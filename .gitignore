@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+work/
+.taste-skill/
+.idea/
+*.iml
+.DS_Store
+*.log

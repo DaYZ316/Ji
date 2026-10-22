@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+project_root=$(git rev-parse --show-toplevel)
+node "$project_root/scripts/check-commit.mjs" --file "$1"

@@ -1,0 +1,65 @@
+# 架构约定
+
+## 当前边界
+
+一个 React 网页应用，一个 Spring Boot 应用，一套 PostgreSQL 数据库。
+当前只实现配置、数据库连接、迁移基础、接口文档、健康检查、安全拒绝规则和最小首页。
+
+不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
+应用暂不引入 Redis 客户端、消息队列、向量库或 AI SDK。
+
+## 技术依据
+
+前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；
+后端为 Java 21、Spring Boot 4.1.1、Spring Security、Spring Data JPA；
+存储为 PostgreSQL 18 与 Flyway，文档和健康检查采用 springdoc-openapi 与 Actuator。
+准确的依赖解析结果分别见[前端锁文件](../frontend/pnpm-lock.yaml)和[后端 POM](../backend/pom.xml)。
+
+数据库容器名为 J-postgres，由[本项目 Compose](../infra/compose.yaml)管理。
+J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisdata，尚未接入应用。
+
+## 接口与数据
+
+- 后续业务接口统一置于 /api/v1；健康检查与 OpenAPI 文档采用框架标准路径。
+- JSON 为默认交互格式；后端错误使用 Spring ProblemDetail，校验错误由 Spring MVC 处理。
+- 前端统一通过 shared/api/client.ts 请求，集中处理地址、超时、取消和 HTTP 错误。
+- 网页默认同源访问。开发期使用 Vite 代理，生产期使用反向代理，当前不开放跨域白名单。
+- Hibernate 只校验数据库结构，表结构由 Flyway 版本化 SQL 管理。
+- 前后端分别保留自己的环境变量示例，实际 .env 不进入版本控制。
+
+| 入口 | dev | prod |
+| --- | --- | --- |
+| /actuator/health | 匿名可读，包含数据库状态，但不暴露组件详情 | 同左 |
+| /actuator/health/liveness | 匿名可读，仅反映应用存活 | 同左 |
+| /swagger-ui/index.html | 可访问 | 关闭并拒绝匿名访问 |
+| /v3/api-docs | 可访问，暂无业务接口 | 关闭并拒绝匿名访问 |
+| /api/** | 拒绝匿名访问，无业务接口 | 同左 |
+
+匿名 GET API 返回 401，缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
+没有默认用户、表单登录、Basic 登录或真实 Token 签发。
+Flyway 初始化自己的历史表；当前没有业务迁移 SQL，也不创建业务表。
+
+## 后续模块
+
+| 业务包边界 | 后续职责 |
+| --- | --- |
+| identity | 自建账号密码注册、登录、Token 校验与续期、退出 |
+| training | 手动训练规划、按组记录、历史回看 |
+| membership | 服务端会员状态与权益判断；支付另行设计 |
+| nutrition | 饮食规划、摄入记录与营养目标 |
+| ai | 通过 Spring AI 接入模型，读取授权数据；AI 建议经用户确认后再写入 |
+| integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
+
+这些是未来的职责边界，当前不创建对应实现。
+用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
+对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
+
+## 跨平台方向
+
+先完成响应式网页。之后 iOS/Android 使用 Capacitor，Windows 使用 Tauri，
+复用网页代码和后端 API，系统通知、安全凭据存储等能力在需要时分别适配。
+
+本阶段不安装原生封装依赖、不生成安装包、不开发离线缓存或同步。
+iOS 原生构建阶段需要 macOS/Xcode 环境；封装成功与真机适配验收分别记录。
+
+产品范围见[产品说明](product.md)，协作入口见[核心目录](../AGENTS.md)。

@@ -1,0 +1,60 @@
+name: 手动发布
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 发布版本，必须与 VERSION 一致，不带 v 前缀
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ji-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: 发布前置检查
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: 检查分支与更新日志
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          node scripts/version.mjs release-check "$RELEASE_VERSION"
+
+  checks:
+    name: 发布提交的完整检查
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: 创建标签与中文 Release
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: 发布已验证提交
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/release.mjs

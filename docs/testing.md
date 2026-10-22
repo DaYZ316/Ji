@@ -1,0 +1,52 @@
+# 测试与验收
+
+## 本地检查
+
+从仓库根目录运行工具检查：
+
+~~~powershell
+node --test scripts/tooling.test.mjs
+node scripts/check-docs.mjs
+node scripts/version.mjs check
+~~~
+
+前端目录执行：
+
+~~~powershell
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm build
+~~~
+
+后端目录执行：
+
+~~~powershell
+.\mvnw.cmd verify
+~~~
+
+后端测试需要 Docker，使用独立 PostgreSQL 测试容器，不连接本地开发数据卷。
+Linux CI 使用 bash ./mvnw verify，运行时与项目声明保持一致。
+CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
+
+## 检查范围
+
+- 工具检查覆盖中文提交的正反例、SemVer、版本不一致及同步、缺失发布日志和失效文档链接。
+- 前端检查覆盖严格类型、ESLint 与生产构建，不等同于浏览器或原生封装验收。
+- 后端覆盖数据库接入、Flyway、安全拒绝规则、dev/prod 文档差异和真实数据库故障恢复。
+- 当前数据库只允许存在 Flyway 历史表，没有业务表；当前没有 SQL 迁移是预期状态。
+- 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。
+
+## 浏览器及真实运行
+
+启动顺序和地址见[开发环境](development.md)。首页应能读取真实后端状态：
+未连接时提示异常，服务恢复后重新检查应显示已连接。
+开发 Swagger UI 可载入，当前无业务操作；生产配置关闭文档并拒绝匿名 API 请求。
+当前框架已有 6 项后端测试，新增业务后按实际覆盖范围更新说明。
+
+## 记录要求
+
+历史证据保存在按日期命名的独立 Markdown 文件中，例如[框架验收](verification/2026-10-23-framework.md)。
+记录执行日期、代码范围或提交、运行环境、命令、结果与未验证事项。
+不要将历史成功写成当前提交的成功；远端检查查看对应 SHA 的 GitHub Actions。
+产品功能实现进度与验证状态分开维护在[路线图](roadmap.md)。
