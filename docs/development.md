@@ -5,7 +5,7 @@
 ## 目录
 
 - frontend/：网页应用，按页面和共享基础能力组织。
-- backend/：单个后端应用，根包 dev.ji，后续按业务包组织。
+- backend/：单个后端应用，根包 io.github.dayz316.ji，后续按业务包组织。
 - infra/：本地 PostgreSQL 与 Redis 的 Compose 配置。
 - docs/：按主题拆分的项目文档，统一入口为[核心目录](../AGENTS.md)。
 

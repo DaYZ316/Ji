@@ -11,6 +11,7 @@
 - 升级至 Java 25 LTS，本地、CI 与 Docker 使用 Java 25。
 - 移除 JPA 与 Hibernate ORM，使用 MyBatis-Plus 3.5.17 的 Java Lambda 查询、更新与分页，保留事务、会话轮换及会员并发保护。
 - 按账号、会员、管理和共享能力组织业务模块，通过 Spring Modulith 显式 API、依赖方向及架构测试检查模块边界。
+- 根包统一为 io.github.dayz316.ji，采用 controller/service/mapper/entity/config 等分层包名，同步 Maven 坐标、类型转换器扫描及测试命名空间。
 - 保留既有数据库与 HTTP 契约，管理员列表组合分页用户摘要与批量会员查询。
 
 ### 管理与品牌
@@ -20,9 +21,10 @@
 
 ### 验证边界
 
-- 后端 28 项测试通过；linux/amd64 生产镜像的迁移兼容、非 root、端口及数据库故障恢复检查通过。
+- 后端模块化阶段 28 项测试通过；linux/amd64 生产镜像的迁移兼容、非 root、端口及数据库故障恢复检查通过。后续包命名检查见[包命名验收](docs/verification/2026-10-23-package-naming.md)。
 - 管理员页面及账号浏览器回归范围、最后一次浏览器检查的工具限制见[独立验收记录](docs/verification/2026-10-23-backend-modernization.md)。
-- 本版本交付代码和本地验收；云端仍为 0.1.0，未触发手动 Release 或部署。
+- 包命名调整后，后端 29 项测试及 linux/amd64 生产镜像启动检查通过。
+- 本版本完成本地验收；main 合并后按现有配置自动部署，云端运行结果须单独核验，未触发手动 GitHub Release。
 
 ## [0.1.0] - 2026-10-23
 

@@ -9,7 +9,7 @@
     <version>4.1.1</version>
     <relativePath/>
   </parent>
-  <groupId>dev.ji</groupId>
+  <groupId>io.github.dayz316.ji</groupId>
   <artifactId>ji-backend</artifactId>
   <version>0.1.1</version>
   <name>迹</name>

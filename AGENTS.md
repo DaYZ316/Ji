@@ -25,6 +25,7 @@
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |
 | 修改模块、接口或存储 | [架构约定](docs/architecture.md) |
 | Java 25、业务包结构与模块依赖验收 | [2026-10-23 后端模块化验收](docs/verification/2026-10-23-backend-modernization.md) |
+| 后端根包与分层包命名规范 | [架构约定](docs/architecture.md)、[2026-10-23 包命名验收](docs/verification/2026-10-23-package-naming.md) |
 | 启动项目、调整环境与 Docker | [开发环境](docs/development.md) |
 | 使用云平台 Skill、MCP 与核对部署 | [云平台 AI 工具](docs/cloud-ai-tools.md) |
 | 提交、分支或 PR | [Git 协作](docs/git-workflow.md) |

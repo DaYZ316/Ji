@@ -63,10 +63,25 @@ identity、membership、administration 和 shared 已实现当前范围；其他
 
 ## 后端目录与依赖规则
 
-根包为 dev.ji，JiApplication 保持在根包；单个 Maven 工程、单个部署产物。
-本次 Java 25 与模块目录优化仅在本地验证，尚未部署云端，结果见[后端模块化验收](verification/2026-10-23-backend-modernization.md)。
-按业务模块组织，api 为显式命名的公开接口，internal 中按现有职责分为 web、application、persistence、security、cli；只在有代码时创建目录。
-账号安全配置归 identity.internal.security，OpenAPI 和时钟归 shared.internal.config，统一错误处理及缓存响应头归 shared.internal.web。
+根包为 io.github.dayz316.ji，JiApplication 保持在根包；单个 Maven 工程、单个部署产物。
+Java 25 与模块目录优化的本地结果见[后端模块化验收](verification/2026-10-23-backend-modernization.md)；历史云端验收不代表新提交已部署，平台状态需核对实际提交。
+包名采用反向域名或个人代码托管命名空间加项目名，当前根包由维护者确认使用 io.github.dayz316.ji；Maven groupId 与根包一致。包名各段仅使用小写英文字母和必要数字，不使用大写、下划线、连字符或版本号，目录必须对应 package 声明。
+按业务模块组织，api 为显式命名的公开接口，internal 中使用常见分层名；只在有代码时创建目录，不建立全局 controller/service/mapper 目录。
+
+| 内部包名 | 职责 |
+| --- | --- |
+| controller | HTTP 控制器、该接口使用的请求与响应类型 |
+| service | 业务服务、模块公开接口的内部实现 |
+| mapper | MyBatis-Plus Mapper 接口 |
+| entity | 数据库持久化实体 |
+| config | Spring 配置类，包括账号安全配置、OpenAPI 和时钟 |
+| security | Token 签发、校验及认证过滤器 |
+| handler | 全局异常处理 |
+| filter | 非认证的 Servlet 过滤器，如缓存响应头 |
+| typehandler | MyBatis JDBC 类型转换器 |
+| cli | 显式启用的运维命令入口 |
+
+例如 io.github.dayz316.ji.identity.internal.mapper.UserMapper 与同模块 internal.entity.UserAccount 分开存放；公开模块 API 保留在 identity.api，不为接口默认增加无实际用途的 impl 层。
 实体与 BaseMapper 只由所属模块使用；共享包不放业务服务或通用仓储基类。
 
 | 模块 | 允许依赖 |
@@ -82,13 +97,14 @@ MembershipQueries 提供 current 和 tiersFor，公开等级、状态及视图�
 
 每个模块使用 package-info.java 声明 allowedDependencies，api 使用 NamedInterface；内部包不开放。
 ModularityTests 在 verify 中检查实际生产模块无循环、无越界访问、只使用声明接口；独立反例检查这些规则确实会拒绝违规代码。
-测试中的单元测试跟随模块目录，跨模块及 HTTP 验收位于 acceptance，公共测试设施位于 support；反例放在独立 modularityfixtures 包，避免污染生产模块扫描。
+测试中的单元测试跟随模块目录，跨模块及 HTTP 验收位于 acceptance，公共测试设施位于 support；反例放在应用根包之外的 io.github.dayz316.modularityfixtures 包，避免污染生产模块扫描。
+架构测试同时约束包名小写以及 Controller、Mapper、实体和配置类的分层位置。此次包名迁移的检查结果见[包命名验收](verification/2026-10-23-package-naming.md)。
 resources 中的 application 配置和 db/migration 保持标准路径，不移动或重写既有迁移。
 
 ## 数据访问约定
 
 使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；不编写 XML Mapper、注解业务 SQL或拼接用户输入。
-实体位于所属模块 internal.persistence，使用 TableName 与 INPUT 类型的 TableId，UUID、枚举名称与既有数据库兼容。跨模块 API 不返回持久化实体。
+实体位于所属模块 internal.entity，Mapper 位于 internal.mapper；使用 TableName 与 INPUT 类型的 TableId，UUID、枚举名称与既有数据库兼容。跨模块 API 不返回持久化实体。
 固定行锁通过 Wrapper.last("FOR UPDATE") 表达；只允许该类开发时确定的固定 SQL 片段，不能接收请求参数作为片段。
 用户名包含搜索先转义 PostgreSQL LIKE 的反斜杠、% 与 _，再交给 Wrapper 参数绑定；排序字段固定，分页沿用原有校验，HTTP 页码 0 起、MP 页码 1 起。
 

@@ -20,7 +20,7 @@ spring:
       enabled: true
 
 mybatis-plus:
-  type-handlers-package: dev.ji.shared.internal.persistence
+  type-handlers-package: io.github.dayz316.ji.shared.internal.typehandler
   configuration:
     map-underscore-to-camel-case: true
     local-cache-scope: statement

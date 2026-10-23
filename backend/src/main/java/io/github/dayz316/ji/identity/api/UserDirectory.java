@@ -1,0 +1,17 @@
+package io.github.dayz316.ji.identity.api;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** User summaries and locking without exposing account persistence. */
+public interface UserDirectory {
+    UserPage search(String query, int page, int size);
+
+    /** Requires an existing transaction; holds the user lock until it completes. */
+    void lockExisting(UUID userId);
+
+    record UserSummary(UUID id, String username, UserRole role, Instant createdAt) {}
+
+    record UserPage(List<UserSummary> items, int page, int size, long totalElements, int totalPages) {}
+}

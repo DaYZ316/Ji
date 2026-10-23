@@ -35,6 +35,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 前端检查覆盖严格类型、ESLint 与生产构建，不等同于浏览器或原生封装验收。
 - 后端覆盖数据库接入、Flyway、安全拒绝规则、dev/prod 文档差异和真实数据库故障恢复。
 - ModularityTests 检查生产模块的闭合边界、无循环和显式依赖；三组独立违规样例验证越界引用、循环及未声明依赖会失败。只有违规样例显式导入测试类，实际生产模块检查使用默认生产代码扫描。
+- 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
 - 账号回归还检查 MP 显式更新后的登录计数及锁定时间清空、会话版本递增和搜索参数绑定；不依赖 ORM 脏检查。
 - ModuleBoundaryTests 验证用户锁必须加入调用方事务、方法返回后锁仍保持至事务结束、缺失用户错误，以及非空会员批次只执行一条查询、空页零查询。
 - 当前应用 schema 应包含 Flyway 历史表及三张账号/会员业务表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
@@ -45,7 +46,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 启动顺序和地址见[开发环境](development.md)。首页应能读取真实后端状态：
 未连接时提示异常，服务恢复后重新检查应显示已连接。
 开发 Swagger UI 包含账号与会员接口；生产关闭文档，仅公开必要认证入口，其余 API 显式授权。
-当前后端共 28 项测试，覆盖基础设施、认证闭环、密码与 Cookie 配置、会员边界与并发变更。浏览器和命令验收见[账号验收](verification/2026-10-23-account-membership.md)。
+当前后端共 29 项测试，覆盖包命名与模块边界、基础设施、认证闭环、密码与 Cookie 配置、会员边界与并发变更。浏览器和命令验收见[账号验收](verification/2026-10-23-account-membership.md)。
 
 ## 部署检查
 

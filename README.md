@@ -37,7 +37,7 @@
 Ji/
 ├── frontend/                 # React 网页
 ├── backend/                  # Spring Boot 应用
-│   └── src/main/java/dev/ji/
+│   └── src/main/java/io/github/dayz316/ji/
 │       ├── identity/          # 账号、认证、会话与角色
 │       ├── membership/        # 会员订阅与资格判断
 │       ├── administration/    # 管理员跨模块查询
