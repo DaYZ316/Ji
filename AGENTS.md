@@ -22,12 +22,14 @@
 | 理解产品、确认本次范围 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
 | 修改模块、接口或存储 | [架构约定](docs/architecture.md) |
 | 启动项目、调整环境与 Docker | [开发环境](docs/development.md) |
+| 使用云平台 Skill、MCP 与核对部署 | [云平台 AI 工具](docs/cloud-ai-tools.md) |
 | 提交、分支或 PR | [Git 协作](docs/git-workflow.md) |
 | 修改版本、更新日志或发布 | [版本管理](docs/versioning.md) |
 | 测试、验收与结果记录 | [测试说明](docs/testing.md) |
 | 查看已执行的框架验收 | [2026-10-23 框架验收](docs/verification/2026-10-23-framework.md) |
 | 查看版本工具与 Redis 归属验收 | [2026-10-23 协作基线验收](docs/verification/2026-10-23-release-baseline.md) |
 | 查看 Render、Vercel 与 Supabase 部署验收 | [2026-10-23 部署验收](docs/verification/2026-10-23-cloud-deployment.md) |
+| 查看官方 Skill 与 MCP 接入核验 | [2026-10-23 AI 工具核验](docs/verification/2026-10-23-cloud-ai-tools.md) |
 
 ## 协作与维护
 
