@@ -31,7 +31,7 @@ Spring prod 与平台 Production 表示本次云端部署所用配置及目标�
 
 本机全局 npm registry 指向不可达的公司内网源，首次安装失败；仅对本次安装显式指定官方 registry 后通过，未改全局设置。
 首次使用未指定 Ubuntu 版本的 Temurin 标签进行 amd64 模拟构建时，Maven 解压报 Function not implemented；最终 Dockerfile 固定使用 21-jdk-jammy / 21-jre-jammy，构建及正常运行检查通过。
-容器以 512 MiB 内存上限运行，正常运行单次采样为 389.9 MiB；这是本地模拟环境采样，Render 实际运行资源仍待云端验证。
+容器以 512 MiB 内存上限运行，正常运行单次采样为 389.9 MiB；这是本地模拟环境采样，Render 长期内存占用尚未持续观测。
 验证工具及日志位于临时目录，不提交依赖目录、构建产物、密码或日志。
 本次创建的测试数据库、应用容器及测试网络均已清理；本地构建镜像 ji-backend:local 保留供复查。
 
@@ -49,4 +49,26 @@ Vercel 创建 Git 部署时拒绝动态 vercel.mjs：rewrites[0] missing require
 静态配置提交 c0103ad0d3522b561584adb3b1a7f20ad8204aff 的三项 CI 检查通过，Vercel 已接受其配置，但因本机公司邮箱未关联 GitHub 账号而阻止部署。
 已核对项目初始提交的署名为 DaYZ，后续仅在本仓库沿用该原署名及邮箱；不修改全局 Git 配置，不改写已有提交或标签。
 
-待完成：修正配置后的 Vercel 平台构建、网页“已连接”、手动检查、静态资源与子路径、同源 API 拒绝规则；两平台最终部署的确切提交与 URL，以及免费休眠后的实际恢复行为。
+## 最终云端验收
+
+2026-10-23 完成云端检查。前后端均部署提交 **7511d492ae6f4ade1acfa93b30b94ced9aae8644**，版本 0.0.2；该提交的 GitHub CI 已全部成功。
+
+| 项目 | 实际结果 |
+| --- | --- |
+| Render Free | [服务](https://dashboard.render.com/web/srv-dbdcfunb9u1s7397c9eg)显示 Live；[最终部署](https://dashboard.render.com/web/srv-dbdcfunb9u1s7397c9eg/deploys/dep-dbdcmfrncjis739o1iag)使用 7511d49，Auto-Deploy 为 Off |
+| Vercel Hobby | [最终 Production 部署](https://vercel.com/da-yz/frontend/2dQdvGVRnvub38rU7JQKgcWYPEFa)显示 Ready，来源为 7511d49，构建日志显示 7 秒 |
+| 对外前端域名 | https://frontend-rho-hazel-40.vercel.app，已在不携带登录 Cookie 的 HTTP 请求中验证健康 JSON 和 API 拒绝规则 |
+| 后端地址 | https://ji-backend-1wzy.onrender.com；整体健康与存活检查均为 200 / UP |
+| 浏览器联调 | 首页实际显示“已连接”；点击“重新检查”经历连接中后恢复“已连接” |
+| 静态资源与路由 | 首页、JS、CSS 均返回 200 且 MIME 正确；直接访问 /training/history 返回 SPA，并在浏览器显示 React 的“页面不存在”及“返回首页” |
+| Vercel 同源转发 | 两个健康检查均取得后端 JSON；匿名 GET /api/v1/plans 返回 401 ProblemDetail，POST 返回 403 ProblemDetail，无首页 HTML 覆盖 API |
+| 后端受限入口 | /swagger-ui/index.html、/v3/api-docs、/actuator/env 均为 401；健康响应不暴露组件详情 |
+| Supabase Free | Session pooler 5432、sslmode=require；日志确认 PostgreSQL 17.11、ji schema 及 Flyway 历史表初始化成功，无业务迁移 |
+
+数据库密码仅由用户在 Render 控制台填写；前端未配置数据库凭据，仓库未保存实际 .env 或密码。
+Vercel 自动生成的 frontend-da-yz.vercel.app 和该次唯一部署域名保留平台登录保护；登录浏览器可访问，匿名 HTTP 会跳到 Vercel 登录页。对外访问使用上表生产域名，未关闭平台保护。
+静态 vercel.json 不读取 BACKEND_ORIGIN；如控制台保留早期同名变量，它不会改变转发目标。修改后端地址须更新静态规则并重新部署。
+本次没有触发 GitHub Release 工作流，没有覆盖已有标签或 Release；后续仅提交验收文档，不需要因文档提交重新部署应用。
+
+未主动等待免费实例闲置 15 分钟，也未暂停云端数据库制造故障，因此休眠后唤醒、Supabase 自动暂停恢复与长期内存行为仍未专项验证。
+Render 两次部署的应用启动约 103 秒；前端保留 8 秒超时和手动重试，不能据此承诺冷启动首次检查成功。当前仍为开发阶段工程框架验收，不是训练、饮食或账号业务验收。
