@@ -134,24 +134,24 @@ Render 使用存活探针，避免数据库短暂故障导致反复重启；部�
 ### 3. 部署 Vercel 前端
 
 使用 Vercel Hobby 免费方案导入同一仓库，Root Directory 选择 frontend，Framework Preset 选择 Vite，Node.js 选择 24.x。
-[vercel.mjs](../frontend/vercel.mjs)已声明安装命令 corepack pnpm install --frozen-lockfile、构建命令 corepack pnpm build 和输出目录 dist。
+[vercel.json](../frontend/vercel.json)已声明安装命令 corepack pnpm install --frozen-lockfile、构建命令 corepack pnpm build 和输出目录 dist。
 在 Vercel Production 环境设置：
 
 | 环境变量 | 值 |
 | --- | --- |
-| BACKEND_ORIGIN | Render 实际 HTTPS 源地址，仅包含协议、主机和可选端口 |
 | ENABLE_EXPERIMENTAL_COREPACK | 1，匹配 packageManager 声明的 pnpm 10.33.0 |
 | VITE_API_BASE_URL | 留空或不设置，保持同源请求 |
 
-BACKEND_ORIGIN 在构建时读取，不从 Vite 本地 .env 自动加载；缺失或格式错误会终止配置加载。
-修改变量后必须重新部署才能生效。程序化配置与包管理器说明见 [Vercel 配置](https://vercel.com/docs/project-configuration/vercel-ts)和 [Package Managers](https://vercel.com/docs/package-managers)。
+后端地址在静态配置的三条外部转发规则中维护，当前为 https://ji-backend-1wzy.onrender.com。
+更换 Render 服务地址时同步更新这些 destination，并重新检查和部署。无需设置 BACKEND_ORIGIN。
+此前动态 vercel.mjs 在 Vercel Git 部署预校验中被拒绝，因此改用静态配置，见 [Vercel 配置](https://vercel.com/docs/project-configuration/vercel-json)。包管理器说明见 [Package Managers](https://vercel.com/docs/package-managers)。
 
 转发顺序为 /api/:path*、/actuator/health、/actuator/health/liveness，均保留后端原路径；最后才将页面请求回退到 /index.html。
 现有静态文件由 Vercel 提供；其他 /actuator 路径没有后端转发规则。不要另加覆盖 API 的全站转发，也不需要开放后端 CORS。
 
 配置已通过 git.deploymentEnabled=false 关闭各分支的 Git 自动部署，见 [Vercel Git 配置](https://vercel.com/docs/project-configuration/git-configuration)。
 首次导入和后续部署均人工选择已检查的确切提交；可在 Deployments 中通过 Create Deployment 输入提交 SHA，核对目标为 Production。
-Preview 不自动共用此后端；将来启用时应单独配置环境及 BACKEND_ORIGIN。
+Preview 自动部署关闭；当前静态规则指向开发期后端。将来启用独立 Preview 时应先调整其后端目标，不能假定环境变量会覆盖静态转发地址。
 
 ### 4. 验收、免费限制与回退
 
@@ -164,7 +164,7 @@ Preview 不自动共用此后端；将来启用时应单独配置环境及 BACKE
 - 回退应用不会回退数据库。当前没有业务迁移；未来引入迁移后需另行确认兼容性，不能用 Flyway clean 或删除 Supabase 项目回退。
 
 连接失败优先检查真实原因：Render 是否监听 0.0.0.0 和 PORT、是否使用 Session pooler 的用户名、SSL 与密码是否正确、数据库是否暂停、账号是否有 ji schema 权限。
-后端存活但整体健康失败时检查数据库；Vercel 配置报错时检查 BACKEND_ORIGIN；前端 API 返回 HTML 时检查代理规则和 VITE_API_BASE_URL。
+后端存活但整体健康失败时检查数据库；Vercel 配置报错时检查 vercel.json；前端 API 返回 HTML 时检查代理规则和 VITE_API_BASE_URL。
 
 ## 停止本地服务
 

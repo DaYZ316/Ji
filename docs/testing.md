@@ -51,7 +51,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 使用 linux/amd64 构建后端 Dockerfile，在独立 PostgreSQL 容器上运行 prod 镜像；检查非 root 用户、容器外部访问、PORT 绑定及 SERVER_PORT 优先级。
 - 核对新数据库中只有 ji.flyway_schema_history，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
 - 暂停测试数据库后，整体健康应返回 503，liveness 仍返回 200；恢复数据库后整体健康恢复。仅操作本次测试容器，不修改开发数据卷。
-- 加载 Vercel 配置，检查 BACKEND_ORIGIN 缺失/非法时失败、API 与两个健康路径保留原路径，以及页面回退规则位于最后。
+- 解析静态 Vercel 配置，检查转发目标为实际 Render HTTPS 地址、API 与两个健康路径保留原路径，以及静态文件优先、页面回退规则位于最后；发布前还需通过平台实际校验。
 - 云端须实际验证前端静态资源、子路径、同源代理、健康 JSON、匿名 API 拒绝、生产文档关闭及冷启动后的手动重试。没有云端资源时标为待验证。
 
 ## 记录要求

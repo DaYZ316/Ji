@@ -20,7 +20,7 @@ Spring prod 与平台 Production 表示本次云端部署所用配置及目标�
 | corepack pnpm typecheck、lint、build | 均通过；Vite 产物已生成，不代表云端网页验收 |
 | node --test scripts/tooling.test.mjs | 通过，7 项工具测试 |
 | node scripts/check-docs.mjs、node scripts/version.mjs release-check 0.0.2 | 通过；文档链接有效，版本已同步为 0.0.2，更新日志有效 |
-| Vercel 配置加载与路由转换 | 通过；使用临时安装的官方 @vercel/routing-utils 6.6.0，缺失或非法 BACKEND_ORIGIN 被拒绝；API/两个健康路径保留原路径，其他健康子路径不转发，静态文件优先，页面回退最后，Git 自动部署关闭 |
+| Vercel 配置加载与路由转换 | 静态 JSON 解析及官方 @vercel/routing-utils 6.6.0 转换通过；API/两个健康路径保留原路径，其他健康子路径不转发，静态文件优先，页面回退最后，Git 自动部署关闭 |
 | Vercel 配置字段 schema 检查 | 所使用字段通过官方 JSON schema 对应定义的校验；完整官方 schema 存在无关字段的 draft 混用，未将其全量校验宣称为通过 |
 | docker build --platform linux/amd64 -t ji-backend:local backend | 通过，Temurin 21 Jammy 多阶段构建；镜像为 linux/amd64、USER ji、直接 Java ENTRYPOINT |
 | 镜像正常运行与生产入口检查 | 通过；容器外部可访问 PORT=10000，健康状态 UP 且不含组件详情；Swagger、API 文档、其他 Actuator 与匿名 GET API 返回 401 ProblemDetail，POST API 返回 403 |
@@ -35,14 +35,15 @@ Spring prod 与平台 Production 表示本次云端部署所用配置及目标�
 验证工具及日志位于临时目录，不提交依赖目录、构建产物、密码或日志。
 本次创建的测试数据库、应用容器及测试网络均已清理；本地构建镜像 ji-backend:local 保留供复查。
 
-## 云端待验证
+## 云端部署进展
 
-未连接 Render、Vercel 或 Supabase 项目，没有创建云端资源，没有注入真实云端密码。
-以下项目均待实际部署后验证，不能以本地构建结果替代：
+2026-10-23 10:39（Asia/Shanghai），Render 首次部署提交 4b9ac539a66d51883f1d12ef2abdb1f0a7904a5e 成功，GitHub CI 的后端、前端、提交/文档/版本三项检查均通过。
+服务使用 Free、新加坡区域、512 MiB，URL 为 https://ji-backend-1wzy.onrender.com。
+日志确认以 ji 用户、prod 配置启动，监听 10000，连接 Supabase PostgreSQL 17.11，创建 ji.flyway_schema_history。
+实际 HTTPS 检查 /actuator/health 与 /actuator/health/liveness 均返回 200 / UP。
 
-- Supabase Session pooler 的 SSL、账号权限、ji schema 创建与实际版本兼容性。
-- Render 平台 PORT、健康检查、免费实例内存与冷启动行为。
-- Vercel 实际构建、Production 变量、静态资源、子路径回退和对 Render 的同源转发。
-- 网页真实显示“已连接”、手动重新检查、冷启动恢复及生产入口限制。
+Vercel 创建 Git 部署时拒绝动态 vercel.mjs：rewrites[0] missing required property destination。
+原先本地 Node 加载、路由转换和 schema 字段检查通过，未覆盖平台 Git 发布预校验；已改用静态 vercel.json 并填写实际公开的 Render 地址，未引入额外依赖。
+数据库密码由用户直接输入 Render 控制台，不写入代码、日志或本文。
 
-云端验收时补记检查通过的确切前后端提交 SHA、部署 URL、时间及结果，不记录凭据。
+待完成：修正配置后的 Vercel 平台构建、网页“已连接”、手动检查、静态资源与子路径、同源 API 拒绝规则；两平台最终部署的确切提交与 URL，以及免费休眠后的实际恢复行为。

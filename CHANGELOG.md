@@ -11,6 +11,7 @@
 - 增加 Java 21 多阶段后端镜像，支持 Render 动态端口及非 root 运行。
 - 增加 Supabase PostgreSQL 生产配置，统一使用独立 ji schema 与小连接池。
 - 增加 Vercel 同源代理、页面回退及人工部署配置。
+- 根据实际 Git 部署校验改用静态 Vercel 配置，转发到开发期 Render 服务。
 - 补充 Render Free、Vercel Hobby、Supabase Free 部署步骤与本地验收记录。
 
 ### 验证边界
