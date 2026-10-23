@@ -6,7 +6,7 @@
 ## 项目摘要
 
 迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的账号登录闭环与两档会员框架，当前云端为 0.1.0。
-训练、饮食与具体会员业务权益尚未实现。开发采用模块化单体；J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
+训练、饮食与具体会员业务权益尚未实现。本地后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查，尚未部署；按业务包组织模块化单体。J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
 
 ## 四项原则
 
@@ -19,9 +19,12 @@
 
 | 任务 | 主要文档 |
 | --- | --- |
+| 品牌配色与图标 | [品牌规范](docs/brand.md)、[品牌接入记录](docs/verification/2026-10-23-brand.md) |
 | 理解产品、确认本次范围 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
+| 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |
 | 修改模块、接口或存储 | [架构约定](docs/architecture.md) |
+| Java 25、业务包结构与模块依赖验收 | [2026-10-23 后端模块化验收](docs/verification/2026-10-23-backend-modernization.md) |
 | 启动项目、调整环境与 Docker | [开发环境](docs/development.md) |
 | 使用云平台 Skill、MCP 与核对部署 | [云平台 AI 工具](docs/cloud-ai-tools.md) |
 | 提交、分支或 PR | [Git 协作](docs/git-workflow.md) |

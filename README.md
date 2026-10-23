@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-准备 Java 21、Node.js 24、pnpm 10.33.0 和 Docker Desktop Linux engine。
+准备 Temurin Java 25 LTS、Node.js 24、pnpm 10.33.0 和 Docker Desktop Linux engine。
 按[开发环境说明](docs/development.md)创建本地配置，分别启动数据库、后端和前端。
 
 ~~~powershell

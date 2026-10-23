@@ -1,0 +1,45 @@
+package dev.ji.identity.internal.application;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import dev.ji.identity.api.UserDirectory;
+import dev.ji.identity.internal.persistence.UserAccount;
+import dev.ji.identity.internal.persistence.UserMapper;
+import dev.ji.shared.api.ApiProblem;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class DefaultUserDirectory implements UserDirectory {
+    private final UserMapper users;
+
+    public DefaultUserDirectory(UserMapper users) {
+        this.users = users;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserPage search(String query, int page, int size) {
+        if (page < 0 || size < 1 || size > 100 || query.length() > 128 || (long) page * size > Integer.MAX_VALUE)
+            throw new ApiProblem(400, "INVALID_PAGINATION", "请检查搜索与分页参数。");
+        String escaped = query.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        var filter = Wrappers.lambdaQuery(UserAccount.class)
+            .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt)
+            .like(UserAccount::getNormalizedUsername, escaped)
+            .orderByDesc(UserAccount::getCreatedAt, UserAccount::getId);
+        var found = users.selectPage(new Page<UserAccount>((long) page + 1, size), filter);
+        var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt)).toList();
+        return new UserPage(items, page, size, found.getTotal(), Math.toIntExact(found.getPages()));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockExisting(UUID userId) {
+        if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE")) == null)
+            throw new ApiProblem(404, "USER_NOT_FOUND", "用户不存在。");
+    }
+}

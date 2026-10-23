@@ -1,3 +1,5 @@
+import { AdminLink } from "../shared/AdminAccess"
+import { Brand } from "../shared/Brand"
 import { Link } from 'react-router'
 import { useAuth } from '../shared/auth'
 import { useEffect, useState } from 'react'
@@ -45,8 +47,8 @@ export function HomePage() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.name}>迹</h1>
-      <p>{auth.status === 'ready' ? <><Link to="/account">个人中心</Link> · <Link to="/membership">会员</Link></> : <><Link to="/login">登录</Link> · <Link to="/register">注册</Link></>}</p>
+      <h1 className={styles.name}><Brand /></h1>
+      <p>{auth.status === 'ready' ? <><Link to="/account">个人中心</Link> · <Link to="/membership">会员</Link></> : <><Link to="/login">登录</Link> · <Link to="/register">注册</Link></>} <AdminLink /></p>
       <section className={styles.connection} aria-labelledby="connection-title">
         <div className={styles.summary}>
           <h2 id="connection-title">服务连接</h2>

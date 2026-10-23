@@ -11,7 +11,8 @@
 ## 技术依据
 
 前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；
-后端为 Java 21、Spring Boot 4.1.1、Spring Security、Spring Data JPA；
+后端为 Temurin Java 25 LTS、Spring Boot 4.1.1、Spring Security、MyBatis-Plus 3.5.17（Spring Boot 4 Starter）；
+Spring Modulith 2.1.1 的 API 用于声明模块，架构分析依赖仅在测试期使用，不启用预览特性或事件持久化。
 本地及集成测试存储为 PostgreSQL 18，生产目标为 Supabase PostgreSQL；表结构均由 Flyway 管理，文档和健康检查采用 springdoc-openapi 与 Actuator。
 准确的依赖解析结果分别见[前端锁文件](../frontend/pnpm-lock.yaml)和[后端 POM](../backend/pom.xml)。
 
@@ -26,8 +27,8 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 - 网页默认同源访问。开发期使用 Vite 代理，生产期使用反向代理，当前不开放跨域白名单。
 - 云端目标为 Vercel 网页及同源代理、Render Docker 后端、Supabase Session pooler 数据库；配置与人工部署步骤见[开发环境](development.md)。Supabase 不承担应用身份认证，前端不直连数据库。
 - 当前为开发阶段，云端统一使用免费套餐；Spring prod 和平台 Production 仅表示部署配置及目标，不代表项目已进入正式运营。
-- Hibernate 只校验数据库结构，表结构由 Flyway 版本化 SQL 管理。
-- dev 使用 public schema；prod 使用独立 ji schema，由 Flyway 创建，Hibernate 使用同一 schema，禁止自动 baseline。生产连接池最大 5、最小空闲 1，数据库连接参数必须显式提供。
+- 表结构由 Flyway 版本化 SQL 管理；MyBatis-Plus 只进行数据访问，不自动建表或修改结构。
+- dev 使用 public schema；prod 使用独立 ji schema，由 Flyway 创建，MyBatis-Plus 生成 SQL 使用同一 schema，禁止自动 baseline。生产连接池最大 5、最小空闲 1，数据库连接参数必须显式提供。
 - 前后端分别保留自己的环境变量示例，实际 .env 不进入版本控制。
 
 | 入口 | dev | prod |
@@ -39,24 +40,63 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 | /api/** | 仅必要认证入口匿名可用，其余显式授权 | 同左 |
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
-使用真实 Token 签发、会话撤销与轮换；没有默认用户、表单登录或 Basic 登录。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表；Hibernate 只校验。
+使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表仅开放 GET。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
 
 | 业务包边界 | 后续职责 |
 | --- | --- |
-| identity | 自建账号密码注册、登录、Token 校验与续期、退出 |
+| identity | 自建账号密码注册、登录、Token 校验与续期、退出、用户目录与事务内用户锁 |
+| administration | 通过账号和会员公开接口组合管理员用户列表 |
+| shared | 通用业务异常、统一错误响应、时钟与全局网页配置 |
 | training | 手动训练规划、按组记录、历史回看 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
 | nutrition | 饮食规划、摄入记录与营养目标 |
 | ai | 通过 Spring AI 接入模型，读取授权数据；AI 建议经用户确认后再写入 |
 | integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
 
-identity 和 membership 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。
+identity、membership、administration 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。
 用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
 对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
+
+## 后端目录与依赖规则
+
+根包为 dev.ji，JiApplication 保持在根包；单个 Maven 工程、单个部署产物。
+本次 Java 25 与模块目录优化仅在本地验证，尚未部署云端，结果见[后端模块化验收](verification/2026-10-23-backend-modernization.md)。
+按业务模块组织，api 为显式命名的公开接口，internal 中按现有职责分为 web、application、persistence、security、cli；只在有代码时创建目录。
+账号安全配置归 identity.internal.security，OpenAPI 和时钟归 shared.internal.config，统一错误处理及缓存响应头归 shared.internal.web。
+实体与 BaseMapper 只由所属模块使用；共享包不放业务服务或通用仓储基类。
+
+| 模块 | 允许依赖 |
+| --- | --- |
+| identity | shared::api |
+| membership | identity::api、shared::api |
+| administration | identity::api、membership::api |
+| shared | 无业务模块依赖 |
+
+UserDirectory 提供分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。
+MembershipQueries 提供 current 和 tiersFor，公开等级、状态及视图类型；批量查询对未生效或无订阅用户返回 FREE，空集合不访问数据库。
+管理员查询先获取用户页，再批量获取该页等级，保留原 HTTP 契约。会员写入通过 UserDirectory 锁定用户，账号模块不依赖会员。
+
+每个模块使用 package-info.java 声明 allowedDependencies，api 使用 NamedInterface；内部包不开放。
+ModularityTests 在 verify 中检查实际生产模块无循环、无越界访问、只使用声明接口；独立反例检查这些规则确实会拒绝违规代码。
+测试中的单元测试跟随模块目录，跨模块及 HTTP 验收位于 acceptance，公共测试设施位于 support；反例放在独立 modularityfixtures 包，避免污染生产模块扫描。
+resources 中的 application 配置和 db/migration 保持标准路径，不移动或重写既有迁移。
+
+## 数据访问约定
+
+使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；不编写 XML Mapper、注解业务 SQL或拼接用户输入。
+实体位于所属模块 internal.persistence，使用 TableName 与 INPUT 类型的 TableId，UUID、枚举名称与既有数据库兼容。跨模块 API 不返回持久化实体。
+固定行锁通过 Wrapper.last("FOR UPDATE") 表达；只允许该类开发时确定的固定 SQL 片段，不能接收请求参数作为片段。
+用户名包含搜索先转义 PostgreSQL LIKE 的反斜杠、% 与 _，再交给 Wrapper 参数绑定；排序字段固定，分页沿用原有校验，HTTP 页码 0 起、MP 页码 1 起。
+
+MP 更新不会跟踪实体字段变更；业务必须显式调用 insert/update。登录失败计数、锁定时间清空、角色变更、刷新轮换与退出撤销均由 LambdaUpdateWrapper 写入。
+账号认证的业务异常继续按原 noRollbackFor 规则提交失败计数；会员变更在同一用户锁事务中先更新撤销记录，再插入新订阅。
+会话保留 version 字段，刷新时带版本条件并递增；撤销同样递增。MyBatis 一级缓存使用 STATEMENT，关闭二级缓存，避免认证与锁查询读取会话级缓存。
+共享配置仅负责 PostgreSQL 分页拦截器及 UUID TypeHandler。dev 使用默认 public；prod 的 MP db-config.schema 与 Flyway 都为 ji，业务迁移继续集中在 db/migration。
+不再依赖 JPA/Hibernate ORM，也不再提供 Hibernate 启动结构校验；迁移校验与真实表、约束、读写兼容由 Flyway 和集成测试验证。
 
 ## 跨平台方向
 

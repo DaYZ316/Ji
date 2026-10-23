@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-jammy AS build
+FROM eclipse-temurin:25-jdk-jammy AS build
 WORKDIR /build
 
 COPY .mvn/ .mvn/
@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package \
     && cp target/ji-backend-*.jar /tmp/app.jar
 
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 RUN groupadd --system ji \
     && useradd --system --gid ji --home-dir /app --shell /usr/sbin/nologin ji
 WORKDIR /app

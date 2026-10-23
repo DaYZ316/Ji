@@ -1,3 +1,5 @@
+import { AdminLink } from "../shared/AdminAccess"
+import { Brand } from "../shared/Brand"
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { authenticate, changePassword, errorMessage, logout, restoreSession } from '../shared/api/client'
@@ -7,7 +9,7 @@ import styles from './Account.module.css'
 
 export function Shell({ children }: { children: ReactNode }) {
   const auth = useAuth()
-  return <main className={styles.page}><nav className={styles.nav} aria-label="主导航"><Link to="/">迹</Link>{auth.status === 'ready' ? <><Link to="/account">个人中心</Link><Link to="/membership">会员</Link></> : <><Link to="/login">登录</Link><Link to="/register">注册</Link></>}</nav>{children}</main>
+  return <main className={styles.page}><nav className={styles.nav} aria-label="主导航"><Brand />{auth.status === 'ready' ? <><Link to="/account">个人中心</Link><Link to="/membership">会员</Link></> : <><Link to="/login">登录</Link><Link to="/register">注册</Link></>}<AdminLink /></nav>{children}</main>
 }
 export function Protected({ children }: { children: ReactNode }) {
   const auth = useAuth()
@@ -43,8 +45,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <form className={styles.form} onSubmit={event => void submit(event)}>
       <label>用户名<input name="username" autoComplete="username" required pattern="[A-Za-z0-9_]{3,32}" minLength={3} maxLength={32} aria-describedby="username-help" /></label>
       <small id="username-help" className={styles.help}>3～32 位字母、数字或下划线，不区分大小写。</small>
-      <label>密码<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={12} maxLength={128} /></label>
-      <small className={styles.help}>12～128 个字符。</small>
+      <label>密码<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 12 : 1} maxLength={128} /></label>
+      <small className={styles.help}>{register ? '12～128 个字符。' : '请输入账号密码。'}</small>
       {register && <label>确认密码<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {new URLSearchParams(location.search).has('passwordChanged') && <p role="status">密码已修改，请重新登录。</p>}
@@ -91,7 +93,7 @@ export function AccountPage() {
     finally { setBusy(false) }
   }
   return <Shell><h1>个人中心</h1>{!data ? <LoadState error={error} retry={retry} /> : <section className={styles.panel}><dl className={styles.details}>
-    <dt>用户名</dt><dd>{data.user.username}</dd><dt>用户 ID</dt><dd>{data.user.id}</dd><dt>注册时间</dt><dd>{date(data.user.createdAt)}</dd>
+    <dt>用户名</dt><dd>{data.user.username}</dd><dt>身份</dt><dd>{data.user.role === 'ADMIN' ? '管理员' : '用户'}</dd><dt>用户 ID</dt><dd>{data.user.id}</dd><dt>注册时间</dt><dd>{date(data.user.createdAt)}</dd>
     <dt>当前等级</dt><dd>{tierName[data.membership.tier]} · <Link to="/membership">查看会员</Link></dd>
   </dl></section>}
   <section className={styles.panel}><h2>修改密码</h2><p>修改成功后，所有设备需要重新登录。</p>

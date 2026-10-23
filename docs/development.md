@@ -11,7 +11,25 @@
 
 ## 本地启动
 
-准备 Java 21、Node.js 24 LTS（至少 24.12）、pnpm 10.33.0，以及正在运行的 Docker Desktop Linux engine。以下 PowerShell 命令均从仓库根目录开始。
+准备 Temurin Java 25 LTS、Node.js 24 LTS（至少 24.12）、pnpm 10.33.0，以及正在运行的 Docker Desktop Linux engine。以下 PowerShell 命令均从仓库根目录开始。
+
+### macOS 的项目 Java 环境
+
+本地、CI、Docker 统一使用 Java 25 的正式版本，不启用 --enable-preview。
+保留其他项目的 Java 21；只在当前项目终端设置 JAVA_HOME。根据实际安装路径设置，例如本轮独立安装的位置：
+
+~~~sh
+export JAVA_HOME="$HOME/.local/share/ji/jdks/jdk-25.0.5+8/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+java -version
+cd backend
+bash ./mvnw --version
+bash ./mvnw spring-boot:run
+~~~
+
+上述独立安装路径不是仓库自带内容；新机器需先安装正式版 Temurin 25，并替换实际路径。
+IDE 的项目 SDK、Maven Runner 和 Importer 均选 Java 25，不需要修改全局默认 Java。首次切换或移动包后先执行 bash ./mvnw clean verify，清除旧包的构建残留。
+下文 PowerShell 流程用于 Windows；macOS 复制配置使用 cp，Maven 使用 bash ./mvnw。
 
 ### 1. 数据库
 
@@ -70,7 +88,7 @@ AUTH_COOKIE_SECURE 在 dev 默认为 false，在 prod 必须为 true；不要将
 
 - 设置 SPRING_PROFILES_ACTIVE=prod，并通过环境变量提供必填的 DB_URL、DB_USERNAME、DB_PASSWORD；生产配置没有本地数据库默认值。
 - 本地默认只监听 127.0.0.1；[后端镜像](../backend/Dockerfile)默认启用 prod 并监听 0.0.0.0。端口依次使用 SERVER_PORT、PORT、8080；Render 中不要设置 SERVER_PORT，以使用平台提供的 PORT。
-- 生产环境的 Flyway 和 Hibernate 均使用 ji schema，Flyway 创建 schema，连接池最大 5、最小空闲 1；本地 dev 仍使用 public。
+- 生产环境的 Flyway 和 MyBatis-Plus 均使用 ji schema，Flyway 创建 schema，连接池最大 5、最小空闲 1；本地 dev 仍使用 public。
 - 使用 HTTPS 和同源反向代理，将 /api 以及首页需要的两个健康检查路径转发到后端；其他 /actuator 路径不要公开。
 - 前端构建产物位于 frontend/dist。生产站点需为 React Router 配置首页回退；接口路径应先于前端回退规则匹配。
 - frontend 的 preview 命令仅用于预览静态产物，不包含开发代理，也不是生产服务器。
@@ -213,3 +231,28 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
 - 仅修改 Compose 密码后连接失败：已有数据卷不会自动修改数据库角色密码，不要通过删除数据卷处理已有数据。
 - 前端显示连接异常：先检查后端健康入口和日志；环境变量、端口与数据库连通性均需核对。
 - Redis 外部卷不存在：先运行 docker volume create docker_redisdata；不要删除已有卷来修复连接问题。
+
+## 管理员命令
+
+在 backend 目录，先确认数据库环境变量指向目标数据库，并使用当前构建的 Jar。普通服务不会自动创建管理员。开发验证使用独立测试库；不要误连云端。
+
+macOS/zsh 初始化管理员（密码按交互提示输入，避免命令历史保存明文）：
+
+~~~sh
+read -s 'ADMIN_INITIAL_PASSWORD?管理员初始密码：'
+export ADMIN_INITIAL_PASSWORD
+java -jar target/ji-backend-0.1.0.jar --spring.profiles.active=dev,identity-cli --app.identity.command-enabled=true --action=initialize
+unset ADMIN_INITIAL_PASSWORD
+~~~
+
+成功仅输出用户 UUID。initialize 固定用户名 admin，已存在则失败；密码不能为空且最多 128 位。初始凭据由操作人提供，不保存在源码或示例文件中。
+
+提升已核实的现有账号：
+
+~~~sh
+java -jar target/ji-backend-0.1.0.jar --spring.profiles.active=dev,identity-cli --app.identity.command-enabled=true --action=promote --user-id=<用户UUID>
+~~~
+
+生产命令需改为 prod,identity-cli，并提供完整生产数据库及签名密钥配置；本次未执行云端命令。不要通过启动 Web 服务的配置自动提升账号。
+
+管理员与普通用户使用统一 /login 登录；/users 为管理员只读用户列表。后端需包含 V2 迁移才支持该功能，本地前端连接旧云端后端时不会出现管理员能力。

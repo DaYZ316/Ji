@@ -1,14 +1,14 @@
 .page { max-width: 720px; margin: 0 auto; padding: 32px 24px; }
 .nav { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 32px; }
 .nav a { color: inherit; }
-.panel { padding: 24px; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px; background: white; }
+.panel { padding: 24px; margin: 20px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .form { display: grid; gap: 16px; max-width: 420px; }
 .form label { display: grid; gap: 6px; }
-.form input { width: 100%; min-height: 44px; border: 1px solid #999; border-radius: 4px; padding: 8px 10px; font: inherit; }
-.form button, .button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 4px; background: #141414; color: white; font: inherit; cursor: pointer; }
+.form input { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font: inherit; }
+.form button, .button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 4px; background: var(--ink); color: var(--ground); font: inherit; cursor: pointer; }
 .form button:disabled, .button:disabled { background: #777; cursor: wait; }
 .error { color: #a31515; overflow-wrap: anywhere; }
-.help { color: #505050; }
+.help { color: var(--muted); }
 .details { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
 .details dt, .details dd { margin: 0; overflow-wrap: anywhere; }
 .tiers { padding-left: 20px; }

@@ -2,14 +2,14 @@
 
 ## 当前能力
 
-用户名密码注册、登录、自动续期、退出、个人信息与修改密码；普通用户、会员、高级会员等级判断及订阅历史。
-本轮页面只保证可用，不含找回密码、管理员后台、支付、计费周期、价格或具体训练/饮食/AI 权益。
+用户名密码注册、登录、自动续期、退出、个人信息与修改密码；管理员身份与只读用户列表；普通用户、会员、高级会员等级判断及订阅历史。
+本轮页面只保证可用，不含找回密码、支付、计费周期、价格或具体训练/饮食/AI 权益。
 训练和饮食尚未实现。实现及验证状态见[路线图](roadmap.md)。
 
 ## 账号与认证协议
 
 - 用户名为 3～32 位英文字母、数字或下划线，大小写不敏感，保留注册时显示形式；数据库对规范化用户名建立唯一约束。
-- 密码为 12～128 个字符，不裁剪空格，使用 Spring Security PBKDF2 v5_8，保存算法标识及盐。注册即登录，无预置账号。
+- 密码为 12～128 个字符，不裁剪空格，使用 Spring Security PBKDF2 v5_8，保存算法标识及盐。注册即登录。普通服务启动不创建默认账号；管理员通过下述受控命令初始化。登录允许 1～128 位密码以兼容初始凭据，注册和修改新密码仍要求 12～128 位。
 - 连续失败 5 次后锁定账号登录 15 分钟；解锁后重新计数，登录成功清零。不存在账号与错误密码提示一致。
 - Access JWT 15 分钟，issuer=ji，sub 为用户 UUID，sid 为会话 UUID。每次认证还检查数据库会话的用户归属、撤销及有效期。
 - Refresh Token 为 32 字节安全随机值，数据库只保存 SHA-256 摘要及上一次摘要。每次使用轮换，绝对有效期为创建后 30 天。
@@ -29,21 +29,22 @@
 | POST /auth/refresh | 通过 Cookie 接收刷新凭据；200 返回访问凭据及轮换 Cookie |
 | POST /auth/logout | 无请求体；204 |
 | POST /auth/change-password | currentPassword、newPassword；需认证；204 |
-| GET /users/me | 当前用户 id、username、createdAt |
+| GET /users/me | 当前用户 id、username、createdAt、role |
 | GET /membership/me | tier、status、subscriptionTier、startsAt、expiresAt |
 
 错误为 Spring ProblemDetail，带稳定 code；字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
-前端路径为 /login、/register、/account、/membership；returnTo 只接受站内路径。
+前端路径为 /login、/register、/account、/membership、/users；returnTo 只接受站内路径。
 
 ## 会员规则与数据
 
 FREE（普通用户）＜MEMBER（会员）＜PREMIUM（高级会员），高级会员包含会员资格，会员不等于管理员。
-新用户没有订阅。服务端 MembershipService 提供 current、hasAtLeast、require，业务后续复用该入口。
+新用户没有订阅。会员模块内部 MembershipService 保留 current、hasAtLeast、require；跨模块读取使用 api 中的 MembershipQueries，不能直接访问内部服务或仓储。
+公开 MembershipView 与 MembershipStatus 提供稳定的状态类型，HTTP 字段和值保持不变；目录与依赖约束见[架构约定](architecture.md)。
 没有面向普通用户的开通或等级修改 HTTP 接口，不能使用前端等级作为授权依据。
 
 订阅记录包含用户、等级、起止时间、撤销时间、创建时间、开通原因与撤销原因，保留历史。
 数据库外键、等级与时间约束，以及未撤销记录的部分唯一索引保证每个用户最多一条当前记录。
-变更时锁定用户，在同一事务中撤销旧记录、创建新记录。指定未来生效时间会立即替换旧订阅，在新订阅生效前按普通用户计算；不实现预约续费队列。
+变更时通过账号模块 UserDirectory 在调用方事务中锁定用户，再在同一事务中撤销旧记录、创建新记录。指定未来生效时间会立即替换旧订阅，在新订阅生效前按普通用户计算；不实现预约续费队列。
 
 状态由服务端时钟即时计算：NONE、SCHEDULED、ACTIVE、EXPIRED、REVOKED；有效区间为 startsAt ≤ now < expiresAt。
 只有 ACTIVE 返回付费等级，其余返回 FREE。expiresAt 为空表示未设期限，不代表提供永久会员商品。
@@ -72,3 +73,15 @@ grant 同样用于更换等级。可选 --starts-at 与 --expires-at 均使用 I
 认证、会员的物理表结构由 Flyway 维护，禁止绕过服务直接手改等级来替代正常维护命令。
 
 运行配置见[开发环境](development.md)，验证方法见[测试说明](testing.md)。
+
+## 管理员与用户列表
+
+用户角色为 USER、ADMIN，与 FREE/MEMBER/PREMIUM 会员等级独立。V2 迁移为存量和新用户默认设置 USER；注册请求不能授予角色。每次 Access Token 认证结合数据库中的当前角色进行授权，提升或降回 USER 后旧 Token 的权限随即变化。
+
+GET /api/v1/admin/users 仅 ADMIN 可读，匿名 401、普通用户 403，Cache-Control 为 no-store。前端 /users 同样检查角色，但服务端才是最终授权边界。普通用户导航不显示用户列表。
+
+参数 query 是不区分大小写、去除首尾空白的用户名包含搜索（最多 128 字符），% 与 _ 按普通字符匹配；page 从 0 开始，size 默认 20、范围 1～100。非法参数返回 400。固定按 createdAt、id 倒序；超出页码返回空 items。返回 items、page、size、totalElements、totalPages，每行只含 id、username、role、tier、createdAt。tier 批量读取当前页订阅，使用服务端即时生效区间，无逐用户查询。
+
+identity-cli 必须同时启用专用 profile 和 app.identity.command-enabled=true；它是不监听 HTTP 的独立命令进程。initialize 创建 admin，密码由 ADMIN_INITIAL_PASSWORD 环境变量传入；同名账号（大小写不敏感）存在则退出失败，不覆盖密码也不提升。promote 按用户 UUID 提升已有账号，不改密码。并发初始化由唯一用户名约束保护。使用方法见[开发环境](development.md)。
+
+本期不提供角色、会员的网页写操作，不包含启禁用、删除和管理员重置密码。

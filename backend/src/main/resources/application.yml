@@ -12,16 +12,19 @@ spring:
     hikari:
       connection-timeout: 3000
       validation-timeout: 2000
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
   flyway:
     locations: classpath:db/migration
     fail-on-missing-locations: true
   mvc:
     problemdetails:
       enabled: true
+
+mybatis-plus:
+  type-handlers-package: dev.ji.shared.internal.persistence
+  configuration:
+    map-underscore-to-camel-case: true
+    local-cache-scope: statement
+    cache-enabled: false
 
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
