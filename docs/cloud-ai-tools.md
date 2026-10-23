@@ -44,7 +44,7 @@ OAuth 授权范围可能比 MCP URL 启用的工具范围更广；read_only=true
 - Supabase 先读取结构和 advisories，仅查询必要元数据，避免无目的读取用户行数据。数据库迁移继续使用 Flyway，不能照搬 Skill 的 Supabase CLI 迁移流程。
 - 维持当前 Java/Spring Boot、React/Vite 架构；不套用 Next.js、Supabase Auth、SSR 或前端 SDK 示例。Supabase 的 public schema 默认 Data API 规则不能替代对 ji 的暴露范围检查。
 - 现有池模式为 Session pooler 5432、Hikari 最大 5；不直接套用面向无状态函数的 Transaction pooler 建议。运行账号权限与备份要求见开发环境文档。
-- MCP 可用不表示授权升级套餐或创建付费资源。继续免费、人工作出部署决定；本轮接入不触发部署、扩容、迁移或 Release。
+- MCP 可用不表示授权升级套餐或创建付费资源。继续免费；开发阶段 Vercel 与 Render 的 Git 自动部署按开发环境文档执行，工具接入本身不授权扩容、付费资源或正式 Release。
 
 ## 后续只读核验
 

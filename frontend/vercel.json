@@ -4,7 +4,7 @@
   "installCommand": "corepack pnpm install --frozen-lockfile",
   "buildCommand": "corepack pnpm build",
   "outputDirectory": "dist",
-  "git": { "deploymentEnabled": false },
+  "git": { "deploymentEnabled": true },
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://ji-backend-1wzy.onrender.com/api/:path*" },
     { "source": "/actuator/health", "destination": "https://ji-backend-1wzy.onrender.com/actuator/health" },
