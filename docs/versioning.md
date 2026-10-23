@@ -8,7 +8,7 @@
 
 ~~~powershell
 node scripts/version.mjs check
-node scripts/version.mjs set 0.0.2
+node scripts/version.mjs set 0.1.0
 ~~~
 
 set 会同步三个位置；check 只读校验。支持 alpha、beta、rc 等合法 SemVer 预发布标识。
@@ -20,7 +20,8 @@ set 会同步三个位置；check 只读校验。支持 alpha、beta、rc 等合
 | 变更 | 版本处理 |
 | --- | --- |
 | 当前工程框架 | 0.0.1 |
-| 首个可用手动训练规划与记录版本 | 计划为 0.1.0 |
+| 账号登录闭环与两档会员框架 | 0.1.0 |
+| 首个可用手动训练规划与记录版本 | 计划为 0.2.0 |
 | 向后兼容的问题修复 | 递增修订号，例如 0.1.1 |
 | 向后兼容的新功能 | 递增次版本号，例如 0.2.0 |
 | 0.x 阶段的不兼容变更 | 递增次版本号，明确迁移事项 |

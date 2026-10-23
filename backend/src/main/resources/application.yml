@@ -55,3 +55,8 @@ logging:
     root: INFO
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} - %msg%n"
+
+app:
+  auth:
+    signing-key: ${AUTH_SIGNING_KEY:}
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}

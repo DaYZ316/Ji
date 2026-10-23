@@ -24,14 +24,14 @@ class ProductionInfrastructureTests extends InfrastructureTestSupport {
     Flyway flyway;
 
     @Test
-    void productionInitializesOnlyFlywayInItsOwnSchema() throws Exception {
+    void productionInitializesBusinessTablesInItsOwnSchema() throws Exception {
         try (var connection = dataSource.getConnection();
              var statement = connection.createStatement()) {
             try (var rows = statement.executeQuery(
                     "select tablename from pg_tables where schemaname = 'ji' order by tablename")) {
-                assertTrue(rows.next());
-                assertEquals("flyway_schema_history", rows.getString(1));
-                assertFalse(rows.next(), "Production must not create business tables.");
+                var tables = new java.util.HashSet<String>();
+                while (rows.next()) tables.add(rows.getString(1));
+                assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription"), tables);
             }
         }
         assertEquals("ji", flyway.getConfiguration().getDefaultSchema());

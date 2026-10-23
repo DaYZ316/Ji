@@ -3,3 +3,7 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+app:
+  auth:
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}

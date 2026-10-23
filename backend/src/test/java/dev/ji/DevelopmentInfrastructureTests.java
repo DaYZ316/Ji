@@ -28,11 +28,11 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void developmentDocumentationIsAvailableWithoutBusinessPaths() throws Exception {
+    void developmentDocumentationIncludesAccountPaths() throws Exception {
         var document = get("/v3/api-docs");
         assertEquals(200, document.statusCode());
         assertEquals("迹 API", json(document).get("info").get("title").asString());
-        assertTrue(json(document).path("paths").isMissingNode() || json(document).path("paths").isEmpty());
+        assertTrue(json(document).path("paths").has("/api/v1/auth/login"));
         assertEquals(200, get("/swagger-ui/index.html").statusCode());
     }
 
@@ -53,17 +53,14 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void flywayInitializesWithoutCreatingBusinessTables() throws Exception {
-        int tableCount = 0;
+    void flywayInitializesAccountAndMembershipTables() throws Exception {
+        var tables = new java.util.HashSet<String>();
         try (Connection connection = dataSource.getConnection();
              ResultSet rows = connection.createStatement().executeQuery(
                      "select tablename from pg_tables where schemaname = 'public'")) {
-            while (rows.next()) {
-                assertEquals("flyway_schema_history", rows.getString(1));
-                tableCount++;
-            }
+            while (rows.next()) tables.add(rows.getString(1));
         }
-        assertEquals(1, tableCount, "Only Flyway's own history table should exist.");
+        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription"), tables);
     }
 
     @Test

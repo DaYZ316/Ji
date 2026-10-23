@@ -49,14 +49,22 @@ pnpm install --frozen-lockfile
 pnpm dev
 ~~~
 
-打开 http://127.0.0.1:5173。首页只有项目名和真实后端连接状态，可点击“重新检查”。
+打开 http://127.0.0.1:5173。首页保留真实后端连接状态，可点击“重新检查”；账号入口进入注册、登录、个人中心和会员页面。
 
 开发代理默认转发 /api 和 /actuator 到 8080。需要修改时复制 frontend/.env.example 为 frontend/.env，再调整 API_PROXY_TARGET。
 
 ## 检查与验收
 
 检查命令、覆盖范围及验收要求统一见[测试说明](testing.md)，接口访问策略见[架构约定](architecture.md)。
-测试需要运行中的 Docker。Flyway 当前没有业务迁移 SQL，启动时“未发现迁移”的提示是框架阶段的预期状态。
+测试需要运行中的 Docker。Flyway V1 创建账号、会话和会员订阅表；仅修改代码不会更新已经部署的云端。
+
+## 账号与会员开发
+
+注册账号后进入个人中心；默认无会员订阅，无预置账号或密码。账号协议、会话规则与会员维护命令见[账号与会员](account-membership.md)。
+本地 dev 可不提供 AUTH_SIGNING_KEY，每次启动生成临时签名密钥，旧 Access Token 失效后可通过仍有效的 Refresh Cookie 恢复。
+生产必须通过环境变量提供 AUTH_SIGNING_KEY（至少 32 个随机字节的 Base64），可用 openssl rand -base64 32 生成后安全保存。
+AUTH_COOKIE_SECURE 在 dev 默认为 false，在 prod 必须为 true；不要将本地 .env 中的 false 复制到云端。
+签名密钥不得放入 VITE_*、仓库或验收日志。更换签名密钥会使旧 Access Token 失效，但不撤销数据库中仍有效的刷新会话。
 
 ## 生产配置边界
 
@@ -95,7 +103,7 @@ Supabase 只提供数据库，前端不使用其 SDK、Auth 或数据库凭据�
 Session pooler 支持 IPv4 和会话能力，SSL 必须开启，见 [Supabase Spring Boot 指南](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot)。
 sslmode=require 要求加密，但不等同于完整的服务器证书身份校验。
 
-首次启动时 Flyway 使用数据库账号创建 ji schema 和历史表，账号需有创建 schema 的权限。
+首次启动时 Flyway 使用数据库账号创建 ji schema、历史表及业务迁移表，账号需有创建 schema 和表的权限。
 不需要手动创建业务表，也不修改 Supabase 的 auth、storage 等系统 schema；ji 不应加入 Supabase Data API 的 exposed schemas。
 若 ji 已存在且包含非 Flyway 管理的对象，先核对归属；不要通过开启 baseline-on-migrate 或删除数据来绕过错误。
 
@@ -166,7 +174,7 @@ Preview 自动部署关闭；当前静态规则指向开发期后端。将来启
 - Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
 - Supabase Free 不应依赖付费方案的每日备份恢复能力。录入需要保留的数据后，定期手工导出并离线保存，结构变更前额外备份，见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。可使用 Supabase CLI db dump，或兼容数据库版本的 pg_dump；导出范围至少包含 ji 的结构、数据和 Flyway 历史表，并在独立测试库验证恢复。密码通过安全输入提供，导出文件不进入仓库。本轮未执行备份或恢复演练。
 - 配置修改失败时恢复上一次有效环境变量，并重新部署之前验证过的提交；Vercel 可回退到已验证部署，Render Free 的回退历史有限。记录前后端各自的 SHA 和部署 URL，不覆盖 Git 标签或已发布版本。
-- 回退应用不会回退数据库。当前没有业务迁移；未来引入迁移后需另行确认兼容性，不能用 Flyway clean 或删除 Supabase 项目回退。
+- 回退应用不会回退数据库。当前已有 V1 业务迁移；发布前须备份并核对兼容性，不能用 Flyway clean 或删除 Supabase 项目回退。
 
 连接失败优先检查真实原因：Render 是否监听 0.0.0.0 和 PORT、是否使用 Session pooler 的用户名、SSL 与密码是否正确、数据库是否暂停、账号是否有 ji schema 权限。
 后端存活但整体健康失败时检查数据库；Vercel 配置报错时检查 vercel.json；前端 API 返回 HTML 时检查代理规则和 VITE_API_BASE_URL。

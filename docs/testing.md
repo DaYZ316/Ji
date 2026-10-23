@@ -34,22 +34,22 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 工具检查覆盖中文提交的正反例、SemVer、版本不一致及同步、缺失发布日志和失效文档链接。
 - 前端检查覆盖严格类型、ESLint 与生产构建，不等同于浏览器或原生封装验收。
 - 后端覆盖数据库接入、Flyway、安全拒绝规则、dev/prod 文档差异和真实数据库故障恢复。
-- 当前应用 schema 只允许存在 Flyway 历史表，没有业务表；dev 检查 public，prod 检查 ji，并核对 JPA/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- 当前应用 schema 应包含 Flyway 历史表及三张账号/会员业务表；dev 检查 public，prod 检查 ji，并核对 JPA/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
 - 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。
 
 ## 浏览器及真实运行
 
 启动顺序和地址见[开发环境](development.md)。首页应能读取真实后端状态：
 未连接时提示异常，服务恢复后重新检查应显示已连接。
-开发 Swagger UI 可载入，当前无业务操作；生产配置关闭文档并拒绝匿名 API 请求。
-当前框架已有 7 项后端测试，新增业务后按实际覆盖范围更新说明。
+开发 Swagger UI 包含账号与会员接口；生产关闭文档，仅公开必要认证入口，其余 API 显式授权。
+当前后端共 15 项测试，覆盖基础设施、认证闭环、密码与 Cookie 配置、会员边界与并发变更。浏览器和命令验收见[账号验收](verification/2026-10-23-account-membership.md)。
 
 ## 部署检查
 
 部署配置及操作步骤统一见[开发环境](development.md)。本地检查通过不等同于云端部署成功。
 
 - 使用 linux/amd64 构建后端 Dockerfile，在独立 PostgreSQL 容器上运行 prod 镜像；检查非 root 用户、容器外部访问、PORT 绑定及 SERVER_PORT 优先级。
-- 核对新数据库中只有 ji.flyway_schema_history，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
+- 核对新数据库中有 ji.flyway_schema_history 及三张业务表，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
 - 暂停测试数据库后，整体健康应返回 503，liveness 仍返回 200；恢复数据库后整体健康恢复。仅操作本次测试容器，不修改开发数据卷。
 - 解析静态 Vercel 配置，检查转发目标为实际 Render HTTPS 地址、API 与两个健康路径保留原路径，以及静态文件优先、页面回退规则位于最后；发布前还需通过平台实际校验。
 - 云端须实际验证前端静态资源、子路径、同源代理、健康 JSON、匿名 API 拒绝、生产文档关闭及冷启动后的手动重试。没有云端资源时标为待验证。

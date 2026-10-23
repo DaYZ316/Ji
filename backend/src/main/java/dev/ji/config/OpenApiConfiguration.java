@@ -13,6 +13,6 @@ public class OpenApiConfiguration {
         return new OpenAPI().info(new Info()
                 .title("迹 API")
                 .version("v1")
-                .description("框架阶段暂无业务接口。后续业务接口统一使用 /api/v1。"));
+                .description("账号认证与会员等级框架，业务接口统一使用 /api/v1。"));
     }
 }

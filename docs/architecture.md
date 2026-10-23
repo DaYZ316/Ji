@@ -3,7 +3,7 @@
 ## 当前边界
 
 一个 React 网页应用，一个 Spring Boot 应用，一套 PostgreSQL 数据库。
-当前只实现配置、数据库连接、迁移基础、接口文档、健康检查、安全拒绝规则和最小首页。
+已实现工程基础、账号登录闭环、两档会员等级与订阅框架；训练与饮食业务尚未实现。
 
 不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
 应用暂不引入 Redis 客户端、消息队列、向量库或 AI SDK。
@@ -35,14 +35,15 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 | /actuator/health | 匿名可读，包含数据库状态，但不暴露组件详情 | 同左 |
 | /actuator/health/liveness | 匿名可读，仅反映应用存活 | 同左 |
 | /swagger-ui/index.html | 可访问 | 关闭并拒绝匿名访问 |
-| /v3/api-docs | 可访问，暂无业务接口 | 关闭并拒绝匿名访问 |
-| /api/** | 拒绝匿名访问，无业务接口 | 同左 |
+| /v3/api-docs | 可访问，包含账号与会员接口 | 关闭并拒绝匿名访问 |
+| /api/** | 仅必要认证入口匿名可用，其余显式授权 | 同左 |
 
-匿名 GET API 返回 401，缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
-没有默认用户、表单登录、Basic 登录或真实 Token 签发。
-Flyway 初始化自己的历史表；当前没有业务迁移 SQL，也不创建业务表。
+未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
+使用真实 Token 签发、会话撤销与轮换；没有默认用户、表单登录或 Basic 登录。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表；Hibernate 只校验。
+具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
-## 后续模块
+## 模块职责
 
 | 业务包边界 | 后续职责 |
 | --- | --- |
@@ -53,7 +54,7 @@ Flyway 初始化自己的历史表；当前没有业务迁移 SQL，也不创建
 | ai | 通过 Spring AI 接入模型，读取授权数据；AI 建议经用户确认后再写入 |
 | integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
 
-这些是未来的职责边界，当前不创建对应实现。
+identity 和 membership 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。
 用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
 对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
 

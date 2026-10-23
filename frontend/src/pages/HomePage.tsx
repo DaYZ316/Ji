@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { useAuth } from '../shared/auth'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../shared/api/client'
 import { getHealth } from '../shared/api/health'
@@ -9,6 +11,7 @@ type ConnectionState =
   | { kind: 'unavailable'; message: string }
 
 export function HomePage() {
+  const auth = useAuth()
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
   const [request, setRequest] = useState(0)
 
@@ -43,6 +46,7 @@ export function HomePage() {
   return (
     <main className={styles.page}>
       <h1 className={styles.name}>迹</h1>
+      <p>{auth.status === 'ready' ? <><Link to="/account">个人中心</Link> · <Link to="/membership">会员</Link></> : <><Link to="/login">登录</Link> · <Link to="/register">注册</Link></>}</p>
       <section className={styles.connection} aria-labelledby="connection-title">
         <div className={styles.summary}>
           <h2 id="connection-title">服务连接</h2>

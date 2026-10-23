@@ -11,7 +11,7 @@
   </parent>
   <groupId>dev.ji</groupId>
   <artifactId>ji-backend</artifactId>
-  <version>0.0.2</version>
+  <version>0.1.0</version>
   <name>迹</name>
   <description>迹的应用基础框架</description>
   <properties>
@@ -43,6 +43,10 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-oauth2-jose</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
