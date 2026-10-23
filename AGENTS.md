@@ -5,8 +5,8 @@
 
 ## 项目摘要
 
-迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及本地验证的账号登录闭环与两档会员框架。
-训练、饮食与具体会员业务权益尚未实现，云端仍为此前框架版本。开发采用模块化单体；J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
+迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的账号登录闭环与两档会员框架，当前云端为 0.1.0。
+训练、饮食与具体会员业务权益尚未实现。开发采用模块化单体；J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
 
 ## 四项原则
 
@@ -28,6 +28,7 @@
 | 修改版本、更新日志或发布 | [版本管理](docs/versioning.md) |
 | 测试、验收与结果记录 | [测试说明](docs/testing.md) |
 | 查看账号与会员本地验收 | [2026-10-23 账号与会员验收](docs/verification/2026-10-23-account-membership.md) |
+| 查看 0.1.0 账号与会员云端验收 | [2026-10-23 账号与会员部署验收](docs/verification/2026-10-23-account-cloud-deployment.md) |
 | 查看已执行的框架验收 | [2026-10-23 框架验收](docs/verification/2026-10-23-framework.md) |
 | 查看版本工具与 Redis 归属验收 | [2026-10-23 协作基线验收](docs/verification/2026-10-23-release-baseline.md) |
 | 查看 Render、Vercel 与 Supabase 部署验收 | [2026-10-23 部署验收](docs/verification/2026-10-23-cloud-deployment.md) |

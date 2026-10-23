@@ -75,11 +75,11 @@ AUTH_COOKIE_SECURE 在 dev 默认为 false，在 prod 必须为 true；不要将
 - 前端构建产物位于 frontend/dist。生产站点需为 React Router 配置首页回退；接口路径应先于前端回退规则匹配。
 - frontend 的 preview 命令仅用于预览静态产物，不包含开发代理，也不是生产服务器。
 - VITE_* 值会进入浏览器构建产物，不能放数据库密码、AI 密钥或其他秘密。
-- 生产环境默认禁用文档；当前框架没有用户认证能力，因此业务 API 保持拒绝访问。
+- 生产环境默认禁用文档；仅公开健康检查、CSRF 初始化与必要认证入口，用户及会员接口要求登录，其余路径显式拒绝。
 
 ## Render + Vercel + Supabase 部署
 
-当前交付的是部署配置，云端验证状态见[部署验收记录](verification/2026-10-23-cloud-deployment.md)。
+当前 0.1.0 已部署，最新云端验证状态见[账号与会员部署验收](verification/2026-10-23-account-cloud-deployment.md)，此前框架证据见[首次部署验收](verification/2026-10-23-cloud-deployment.md)。
 链路为浏览器 → Vercel 静态网页及同源代理 → Render 后端 → Supabase PostgreSQL。
 项目当前处于开发阶段，统一使用 Render Free、Vercel Hobby（免费）和 Supabase Free，不启用付费实例、付费附加项或自动升级。
 本轮只配置平台的 Production 部署目标；Spring prod 表示云端部署配置，项目阶段仍为开发阶段。
@@ -98,6 +98,8 @@ Supabase 只提供数据库，前端不使用其 SDK、Auth 或数据库凭据�
 | DB_URL | jdbc:postgresql://实际池主机:5432/postgres?sslmode=require&currentSchema=ji |
 | DB_USERNAME | Connect 中的 Session pooler 用户名 |
 | DB_PASSWORD | 数据库密码，单独保存原始值，无需 URL 编码 |
+| AUTH_SIGNING_KEY | 至少 32 个随机字节的 Base64，安全生成并仅保存在后端平台 |
+| AUTH_COOKIE_SECURE | true，生产默认值；不得设为 false |
 
 不要使用 Supabase 项目 HTTPS API 地址、anon key 或 service_role key 代替 JDBC 连接信息，也不要将 Transaction pooler 的 6543 端口用于此应用。
 Session pooler 支持 IPv4 和会话能力，SSL 必须开启，见 [Supabase Spring Boot 指南](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot)。
@@ -135,7 +137,7 @@ docker build --platform linux/amd64 -t ji-backend:local backend
 | Health Check Path | /actuator/health/liveness |
 | Auto-Deploy | Off，人工选择检查通过的提交 |
 
-填写上表数据库环境变量后，人工触发部署。不要设置 SERVER_PORT；平台的 PORT 会自动生效。
+填写上表数据库与认证环境变量后，人工触发检查通过的确切提交部署。已有服务先保存环境变量但不部署，再选择提交；不要使用 Restart service 应用新配置。不要设置 SERVER_PORT；平台的 PORT 会自动生效。
 容器以 ji 用户运行，JVM 默认将最大堆设为容器可用内存的 60%，为其他 JVM 内存保留空间。
 构建配置与工作目录关系见 [Render Docker](https://render.com/docs/docker) 和 [Monorepo 支持](https://render.com/docs/monorepo-support)。
 
