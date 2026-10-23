@@ -195,7 +195,7 @@ main 部署 Ready 后核对 SHA、静态资源、/login 子路径、健康 JSON 
 
 Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hobby 免费方案。前端通过 @vercel/analytics/react 在入口挂载 Analytics，采集页面访问，不添加自定义业务事件或用户身份。上报前移除 URL 查询参数与片段；开发模式使用 SDK 调试模式。
 
-修改提交推送后由 Vercel 自动部署，仍须检查对应 CI 与部署 SHA。部署后访问页面并切换路由，在浏览器确认统计脚本与采集请求正常，随后在 Vercel Analytics 核对新增数据。平台开关开启及本地构建通过不代表线上采集已生效；当前 SDK 接入尚未部署。
+修改提交推送 main 后由 Vercel 自动部署，仍须检查对应 CI 与部署 SHA。部署后访问页面并切换路由，在浏览器确认统计脚本与采集请求正常，随后在 Vercel Analytics 核对新增数据。平台开关开启及本地构建通过不代表线上采集已生效；SDK 是否上线与采集验收须按实际部署核验。
 
 官方接入步骤见 [Web Analytics Quickstart](https://vercel.com/docs/analytics/quickstart)。不要为本次接入升级套餐、开通付费事件或修改现有代理规则。
 
