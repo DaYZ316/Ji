@@ -82,7 +82,7 @@ AUTH_COOKIE_SECURE 在 dev 默认为 false，在 prod 必须为 true；不要将
 当前 0.1.0 已部署，最新云端验证状态见[账号与会员部署验收](verification/2026-10-23-account-cloud-deployment.md)，此前框架证据见[首次部署验收](verification/2026-10-23-cloud-deployment.md)。
 链路为浏览器 → Vercel 静态网页及同源代理 → Render 后端 → Supabase PostgreSQL。
 项目当前处于开发阶段，统一使用 Render Free、Vercel Hobby（免费）和 Supabase Free，不启用付费实例、付费附加项或自动升级。
-Production 与自动生成的 Preview 均使用现有开发期后端；Spring prod 表示云端部署配置，项目阶段仍为开发阶段。
+当前只自动部署 Production，Preview 已关闭；Spring prod 表示云端部署配置，项目阶段仍为开发阶段。
 Supabase 只提供数据库，前端不使用其 SDK、Auth 或数据库凭据。
 
 ### 1. 准备 Supabase 数据库
@@ -149,7 +149,7 @@ Render 使用存活探针，避免数据库短暂故障导致反复重启；部�
 
 使用 Vercel Hobby 免费方案导入同一仓库，Root Directory 选择 frontend，Framework Preset 选择 Vite，Node.js 选择 24.x。
 [vercel.json](../frontend/vercel.json)已声明安装命令 corepack pnpm install --frozen-lockfile、构建命令 corepack pnpm build 和输出目录 dist。
-在 Vercel Production 和 Preview 环境设置：
+在 Vercel Production 环境设置（此前 Preview 构建变量保留，但预览部署已关闭）：
 
 | 环境变量 | 值 |
 | --- | --- |
@@ -163,19 +163,15 @@ Render 使用存活探针，避免数据库短暂故障导致反复重启；部�
 转发顺序为 /api/:path*、/actuator/health、/actuator/health/liveness，均保留后端原路径；最后才将页面请求回退到 /index.html。
 现有静态文件由 Vercel 提供；其他 /actuator 路径没有后端转发规则。不要另加覆盖 API 的全站转发，也不需要开放后端 CORS。
 
-配置通过 git.deploymentEnabled=true 开启 Git 自动部署。main 推送触发 Production，其他分支推送生成 Preview，均使用同一 frontend 项目，不需要新建工作流。Vercel 构建与 GitHub CI 独立运行，未设置等待全部 CI 通过的部署门禁。正式版本标签与 GitHub Release 仍由人工触发，见[版本管理](versioning.md)。
+配置通过 git.deploymentEnabled 的分支规则只允许 main 自动部署（** 为 false，main 为 true）。main 推送触发 Production，其他分支不生成 Preview；平台同时设置 previewDeploymentsDisabled=true。Vercel 构建与 GitHub CI 独立运行，未设置等待全部 CI 通过的部署门禁。正式版本标签与 GitHub Release 仍由人工触发，见[版本管理](versioning.md)。
 
-### 自动 Preview Deployment
+### Preview Deployment 已关闭
 
-ENABLE_EXPERIMENTAL_COREPACK 同时覆盖 Production 和 Preview；VITE_API_BASE_URL 不设置，保持同源代理。BACKEND_ORIGIN 不参与当前静态转发，无需为 Preview 复制该变量。
+当前开发阶段直接使用 main 的 Production 自动部署，不创建 Preview。关闭预览不影响现有生产域名、访问保护、Render On Commit 或数据库。此前 Preview 的 Corepack 环境变量可以保留，不会自行触发部署。
 
-1. 提交并推送代码；main 更新公开站点，其他分支生成预览链接。
-2. 在 Deployments 或 PR 中检查部署结果，核对 SHA、Production/Preview 目标与生成的 URL。保留现有 Vercel Authentication 访问保护，使用有权限的账号打开预览。
-3. 等待 Ready 后检查静态资源、直接打开 /login、两个健康路径返回 JSON，以及匿名 /api/v1/users/me 返回 401；接口不能回退成首页 HTML。保护层要求登录时，先完成平台登录再检查应用接口。
-4. 同时查看对应提交的 GitHub CI，构建 Ready 不代表后端测试或完整业务验收通过。前后端独立部署，存在短暂版本不同步，配套接口修改需保持兼容。
+main 部署 Ready 后核对 SHA、静态资源、/login 子路径、健康 JSON 与匿名接口拒绝规则，并查看对应 GitHub CI。前后端独立部署，配套接口修改需保持兼容。
 
-Preview 与 Production 都代理到 https://ji-backend-1wzy.onrender.com，共用同一数据库。注册、修改密码等操作会影响同一组账号；预览验收使用专用测试账号。Cookie 没有 Domain，按部署主机隔离，但这不代表后端或数据隔离。
-将来启用独立 Preview 时，应先调整其后端目标，不能假定环境变量会覆盖静态转发地址。修改环境变量仅影响后续新部署；本次配置核对没有创建 Preview 部署，真实 Preview 运行验收待分支推送产生部署后执行。
+将来恢复 Preview 时须重新确认后端目标和数据隔离；静态转发规则仍指向现有开发期 Render 后端，环境变量不会自动覆盖该地址。
 
 ### Web Analytics
 
