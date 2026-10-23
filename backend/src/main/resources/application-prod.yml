@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    properties:
+      hibernate:
+        default_schema: ji
+  flyway:
+    default-schema: ji
+    schemas: ji
+    create-schemas: true
+    baseline-on-migrate: false

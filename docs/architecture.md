@@ -12,7 +12,7 @@
 
 前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；
 后端为 Java 21、Spring Boot 4.1.1、Spring Security、Spring Data JPA；
-存储为 PostgreSQL 18 与 Flyway，文档和健康检查采用 springdoc-openapi 与 Actuator。
+本地及集成测试存储为 PostgreSQL 18，生产目标为 Supabase PostgreSQL；表结构均由 Flyway 管理，文档和健康检查采用 springdoc-openapi 与 Actuator。
 准确的依赖解析结果分别见[前端锁文件](../frontend/pnpm-lock.yaml)和[后端 POM](../backend/pom.xml)。
 
 数据库容器名为 J-postgres，由[本项目 Compose](../infra/compose.yaml)管理。
@@ -24,7 +24,10 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 - JSON 为默认交互格式；后端错误使用 Spring ProblemDetail，校验错误由 Spring MVC 处理。
 - 前端统一通过 shared/api/client.ts 请求，集中处理地址、超时、取消和 HTTP 错误。
 - 网页默认同源访问。开发期使用 Vite 代理，生产期使用反向代理，当前不开放跨域白名单。
+- 云端目标为 Vercel 网页及同源代理、Render Docker 后端、Supabase Session pooler 数据库；配置与人工部署步骤见[开发环境](development.md)。Supabase 不承担应用身份认证，前端不直连数据库。
+- 当前为开发阶段，云端统一使用免费套餐；Spring prod 和平台 Production 仅表示部署配置及目标，不代表项目已进入正式运营。
 - Hibernate 只校验数据库结构，表结构由 Flyway 版本化 SQL 管理。
+- dev 使用 public schema；prod 使用独立 ji schema，由 Flyway 创建，Hibernate 使用同一 schema，禁止自动 baseline。生产连接池最大 5、最小空闲 1，数据库连接参数必须显式提供。
 - 前后端分别保留自己的环境变量示例，实际 .env 不进入版本控制。
 
 | 入口 | dev | prod |

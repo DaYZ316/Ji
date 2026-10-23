@@ -1,6 +1,6 @@
 # 开发环境
 
-本文维护环境准备、配置、启动停止和部署边界。产品范围见[产品说明](product.md)，技术依据见[架构约定](architecture.md)。
+本文维护环境准备、配置、启动停止和部署步骤。产品范围见[产品说明](product.md)，技术依据见[架构约定](architecture.md)。
 
 ## 目录
 
@@ -60,13 +60,111 @@ pnpm dev
 
 ## 生产配置边界
 
-- 设置 SPRING_PROFILES_ACTIVE=prod，并通过环境变量提供 DB_URL、DB_USERNAME、DB_PASSWORD；不要使用本地示例密码。
-- 默认只监听 127.0.0.1；部署到容器或需要外部监听时显式设置 SERVER_ADDRESS。
+- 设置 SPRING_PROFILES_ACTIVE=prod，并通过环境变量提供必填的 DB_URL、DB_USERNAME、DB_PASSWORD；生产配置没有本地数据库默认值。
+- 本地默认只监听 127.0.0.1；[后端镜像](../backend/Dockerfile)默认启用 prod 并监听 0.0.0.0。端口依次使用 SERVER_PORT、PORT、8080；Render 中不要设置 SERVER_PORT，以使用平台提供的 PORT。
+- 生产环境的 Flyway 和 Hibernate 均使用 ji schema，Flyway 创建 schema，连接池最大 5、最小空闲 1；本地 dev 仍使用 public。
 - 使用 HTTPS 和同源反向代理，将 /api 以及首页需要的两个健康检查路径转发到后端；其他 /actuator 路径不要公开。
 - 前端构建产物位于 frontend/dist。生产站点需为 React Router 配置首页回退；接口路径应先于前端回退规则匹配。
 - frontend 的 preview 命令仅用于预览静态产物，不包含开发代理，也不是生产服务器。
 - VITE_* 值会进入浏览器构建产物，不能放数据库密码、AI 密钥或其他秘密。
 - 生产环境默认禁用文档；当前框架没有用户认证能力，因此业务 API 保持拒绝访问。
+
+## Render + Vercel + Supabase 部署
+
+当前交付的是部署配置，云端验证状态见[部署验收记录](verification/2026-10-23-cloud-deployment.md)。
+链路为浏览器 → Vercel 静态网页及同源代理 → Render 后端 → Supabase PostgreSQL。
+项目当前处于开发阶段，统一使用 Render Free、Vercel Hobby（免费）和 Supabase Free，不启用付费实例、付费附加项或自动升级。
+本轮只配置平台的 Production 部署目标；Spring prod 表示云端部署配置，项目阶段仍为开发阶段。
+Supabase 只提供数据库，前端不使用其 SDK、Auth 或数据库凭据。
+
+### 1. 准备 Supabase 数据库
+
+1. 创建独立的免费 Supabase 项目，保存数据库密码；区域与后续 Render 服务尽可能接近。
+2. 在项目 Connect 中选择 Session pooler，复制实际的主机、5432 端口、数据库名和用户名。共享池用户名通常是 postgres.项目标识，以控制台为准。
+3. 为 Render 准备以下值；不要将包含密码的完整连接串粘贴进仓库或前端环境变量。
+
+| Render 环境变量 | 值或格式 |
+| --- | --- |
+| SPRING_PROFILES_ACTIVE | prod，镜像已默认设置 |
+| SERVER_ADDRESS | 0.0.0.0，镜像已默认设置 |
+| DB_URL | jdbc:postgresql://实际池主机:5432/postgres?sslmode=require&currentSchema=ji |
+| DB_USERNAME | Connect 中的 Session pooler 用户名 |
+| DB_PASSWORD | 数据库密码，单独保存原始值，无需 URL 编码 |
+
+不要使用 Supabase 项目 HTTPS API 地址、anon key 或 service_role key 代替 JDBC 连接信息，也不要将 Transaction pooler 的 6543 端口用于此应用。
+Session pooler 支持 IPv4 和会话能力，SSL 必须开启，见 [Supabase Spring Boot 指南](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot)。
+sslmode=require 要求加密，但不等同于完整的服务器证书身份校验。
+
+首次启动时 Flyway 使用数据库账号创建 ji schema 和历史表，账号需有创建 schema 的权限。
+不需要手动创建业务表，也不修改 Supabase 的 auth、storage 等系统 schema；ji 不应加入 Supabase Data API 的 exposed schemas。
+若 ji 已存在且包含非 Flyway 管理的对象，先核对归属；不要通过开启 baseline-on-migrate 或删除数据来绕过错误。
+
+### 2. 检查并部署 Render 后端
+
+先按[测试说明](testing.md)执行完整检查，并确认待部署的确切提交 CI 通过。Render 会构建 JAR，但镜像内不运行需要 Docker 的集成测试。
+
+从仓库根目录可构建与 Render 架构一致的镜像：
+
+~~~sh
+docker build --platform linux/amd64 -t ji-backend:local backend
+~~~
+
+在 Render 创建 Web Service，连接本仓库并设置：
+
+| 设置 | 值 |
+| --- | --- |
+| Language / Runtime | Docker |
+| Branch | main，实际部署时核对提交 SHA |
+| Root Directory | backend |
+| Dockerfile Path | Dockerfile，相对 backend |
+| Docker Build Context | .，相对 backend |
+| Docker Command | 留空，使用镜像 ENTRYPOINT |
+| Instance Type | Free |
+| Health Check Path | /actuator/health/liveness |
+| Auto-Deploy | Off，人工选择检查通过的提交 |
+
+填写上表数据库环境变量后，人工触发部署。不要设置 SERVER_PORT；平台的 PORT 会自动生效。
+容器以 ji 用户运行，JVM 默认将最大堆设为容器可用内存的 60%，为其他 JVM 内存保留空间。
+构建配置与工作目录关系见 [Render Docker](https://render.com/docs/docker) 和 [Monorepo 支持](https://render.com/docs/monorepo-support)。
+
+记录 Render 实际生成的 HTTPS 源地址，例如 https://实际服务名.onrender.com，供下一步使用。
+部署后分别检查 /actuator/health/liveness 和 /actuator/health：前者反映应用存活，后者还要求数据库正常，二者正常时均应返回 200 和 UP。
+Render 使用存活探针，避免数据库短暂故障导致反复重启；部署验收仍必须检查包含数据库的整体健康状态。
+
+### 3. 部署 Vercel 前端
+
+使用 Vercel Hobby 免费方案导入同一仓库，Root Directory 选择 frontend，Framework Preset 选择 Vite，Node.js 选择 24.x。
+[vercel.mjs](../frontend/vercel.mjs)已声明安装命令 corepack pnpm install --frozen-lockfile、构建命令 corepack pnpm build 和输出目录 dist。
+在 Vercel Production 环境设置：
+
+| 环境变量 | 值 |
+| --- | --- |
+| BACKEND_ORIGIN | Render 实际 HTTPS 源地址，仅包含协议、主机和可选端口 |
+| ENABLE_EXPERIMENTAL_COREPACK | 1，匹配 packageManager 声明的 pnpm 10.33.0 |
+| VITE_API_BASE_URL | 留空或不设置，保持同源请求 |
+
+BACKEND_ORIGIN 在构建时读取，不从 Vite 本地 .env 自动加载；缺失或格式错误会终止配置加载。
+修改变量后必须重新部署才能生效。程序化配置与包管理器说明见 [Vercel 配置](https://vercel.com/docs/project-configuration/vercel-ts)和 [Package Managers](https://vercel.com/docs/package-managers)。
+
+转发顺序为 /api/:path*、/actuator/health、/actuator/health/liveness，均保留后端原路径；最后才将页面请求回退到 /index.html。
+现有静态文件由 Vercel 提供；其他 /actuator 路径没有后端转发规则。不要另加覆盖 API 的全站转发，也不需要开放后端 CORS。
+
+配置已通过 git.deploymentEnabled=false 关闭各分支的 Git 自动部署，见 [Vercel Git 配置](https://vercel.com/docs/project-configuration/git-configuration)。
+首次导入和后续部署均人工选择已检查的确切提交；可在 Deployments 中通过 Create Deployment 输入提交 SHA，核对目标为 Production。
+Preview 不自动共用此后端；将来启用时应单独配置环境及 BACKEND_ORIGIN。
+
+### 4. 验收、免费限制与回退
+
+- 首页显示真实的“已连接”，点击“重新检查”可再次成功；直接打开非首页路径应进入 React 的“页面不存在”，不是平台 404。
+- 从 Vercel 域名请求 /actuator/health 应取得后端 JSON；/api/v1/plans 应返回后端 401 ProblemDetail，不能变成首页 HTML。
+- 直接检查 Render 地址，生产 Swagger、API 文档及其他 Actuator 入口保持 401；健康检查不暴露组件详情。
+- Render Free 闲置 15 分钟会休眠，唤醒约一分钟，见[免费实例限制](https://render.com/docs/free)。当前前端超时仍为 8 秒，首次可能显示连接异常；等待服务启动后点击“重新检查”，不添加自动保活。
+- Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
+- 配置修改失败时恢复上一次有效环境变量，并重新部署之前验证过的提交；Vercel 可回退到已验证部署，Render Free 的回退历史有限。记录前后端各自的 SHA 和部署 URL，不覆盖 Git 标签或已发布版本。
+- 回退应用不会回退数据库。当前没有业务迁移；未来引入迁移后需另行确认兼容性，不能用 Flyway clean 或删除 Supabase 项目回退。
+
+连接失败优先检查真实原因：Render 是否监听 0.0.0.0 和 PORT、是否使用 Session pooler 的用户名、SSL 与密码是否正确、数据库是否暂停、账号是否有 ji schema 权限。
+后端存活但整体健康失败时检查数据库；Vercel 配置报错时检查 BACKEND_ORIGIN；前端 API 返回 HTML 时检查代理规则和 VITE_API_BASE_URL。
 
 ## 停止本地服务
 

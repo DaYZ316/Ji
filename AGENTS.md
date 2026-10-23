@@ -27,6 +27,7 @@
 | 测试、验收与结果记录 | [测试说明](docs/testing.md) |
 | 查看已执行的框架验收 | [2026-10-23 框架验收](docs/verification/2026-10-23-framework.md) |
 | 查看版本工具与 Redis 归属验收 | [2026-10-23 协作基线验收](docs/verification/2026-10-23-release-baseline.md) |
+| 查看 Render、Vercel 与 Supabase 部署验收 | [2026-10-23 部署验收](docs/verification/2026-10-23-cloud-deployment.md) |
 
 ## 协作与维护
 
