@@ -87,16 +87,16 @@ public class AuthController {
     }
 
     public record Credentials(
-        @NotNull @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "用户名需为 3～32 位字母、数字或下划线") String username,
-        @NotNull @Size(min = 12, max = 128, message = "密码需为 12～128 个字符") String password) {
+        @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.username}") String username,
+        @NotNull(message = "{validation.required}") @Size(min = 12, max = 128, message = "{validation.password}") String password) {
     }
 
-    public record LoginCredentials(@NotNull @Pattern(regexp = "[A-Za-z0-9_]{3,32}") String username,
-                                   @NotNull @Size(min = 1, max = 128) String password) {
+    public record LoginCredentials(@NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.username}") String username,
+                                   @NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String password) {
     }
 
-    public record PasswordChange(@NotNull @Size(min = 1, max = 128) String currentPassword,
-                                 @NotNull @Size(min = 12, max = 128, message = "密码需为 12～128 个字符") String newPassword) {
+    public record PasswordChange(@NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String currentPassword,
+                                 @NotNull(message = "{validation.required}") @Size(min = 12, max = 128, message = "{validation.password}") String newPassword) {
     }
 
     public record AccessResponse(String accessToken, Instant expiresAt) {

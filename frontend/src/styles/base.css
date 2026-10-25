@@ -1,0 +1,47 @@
+:root {
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+  line-height: var(--leading-body);
+  font-synthesis: none;
+  color: var(--ink);
+  background: var(--ground);
+  text-rendering: optimizelegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: min(320px, 100%);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+h1 {
+  font-size: var(--font-title);
+}
+h2 {
+  font-size: var(--font-section);
+}
+h3 {
+  font-size: var(--font-heading-small);
+}
+a {
+  color: inherit;
+  text-underline-offset: var(--space-1);
+}
+a:hover {
+  text-decoration: underline;
+}

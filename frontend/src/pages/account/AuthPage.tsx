@@ -1,0 +1,156 @@
+import { ErrorText } from '@/shared/ui/ErrorText'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { authenticate, describeError, restoreSession } from '@/shared/api/client'
+import { useAuth } from '@/shared/auth/useAuth'
+import { Brand } from '@/shared/ui/Brand'
+import { Shell } from '@/shared/layout/Shell'
+import styles from './Account.module.css'
+
+function destination(search: string) {
+  const value = new URLSearchParams(search).get('returnTo')
+  return value &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !/[\r\n]/.test(value) &&
+    !/^\/(login|register)([/?#]|$)/.test(value)
+    ? value
+    : '/account'
+}
+export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  const auth = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [error, setError] = useState<ErrorDescription>()
+  const [busy, setBusy] = useState(false)
+  const register = mode === 'register'
+  if (auth.status === 'ready') return <Navigate to={destination(location.search)} replace />
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    const password = values.get('password') as string
+    if (register && password !== values.get('confirmPassword')) {
+      setError({ kind: 'local', key: 'passwordMismatch' })
+      return
+    }
+    setError(undefined)
+    setBusy(true)
+    try {
+      await authenticate(mode, values.get('username') as string, password)
+      await navigate(destination(location.search), { replace: true })
+    } catch (error) {
+      setError(describeError(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Shell>
+      <div className={styles.auth}>
+        <section className={styles.story} aria-labelledby="brand-statement">
+          <Brand />
+          <h2 id="brand-statement">
+            让每一次进步，
+            <br />
+            都有迹可循
+          </h2>
+          <p>
+            为训练与饮食的规划记录而准备。
+            <br />
+            从这里开始，慢慢积累自己的进步。
+          </p>
+        </section>
+        <section className={styles.authPanel} aria-labelledby="auth-title">
+          <h1 id="auth-title">{register ? '注册账号' : '登录'}</h1>
+          <p className={styles.subtitle}>
+            {register ? '建立你的账号，开始与迹同行。' : '登录你的账号，继续与迹同行。'}
+          </p>
+          {auth.status === 'error' && (
+            <div className={styles.recovery}>
+              <p role="alert">
+                登录恢复失败：
+                <ErrorText error={auth.error} />
+              </p>
+              <button className="secondary" onClick={() => void restoreSession()}>
+                重试恢复
+              </button>
+            </div>
+          )}
+          <form className={styles.form} onSubmit={(event) => void submit(event)}>
+            <div className={styles.field}>
+              <label htmlFor="username">用户名</label>
+              <input
+                id="username"
+                name="username"
+                autoComplete="username"
+                required
+                pattern="[A-Za-z0-9_]{3,32}"
+                minLength={3}
+                maxLength={32}
+                aria-describedby="username-help"
+              />
+              <small id="username-help" className={styles.help}>
+                3～32 位字母、数字或下划线，不区分大小写。
+              </small>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="password">密码</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={register ? 'new-password' : 'current-password'}
+                required
+                minLength={register ? 12 : 1}
+                maxLength={128}
+                aria-describedby="password-help"
+              />
+              <small id="password-help" className={styles.help}>
+                {register ? '12～128 个字符。' : '请输入账号密码。'}
+              </small>
+            </div>
+            {register && (
+              <div className={styles.field}>
+                <label htmlFor="confirm-password">确认密码</label>
+                <input
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  aria-invalid={error?.kind === 'local' && error.key === 'passwordMismatch'}
+                  aria-describedby={error ? 'auth-feedback' : undefined}
+                />
+              </div>
+            )}
+            <div id="auth-feedback" className={styles.feedback} aria-live="polite">
+              {error && (
+                <p role="alert">
+                  <ErrorText error={error} />
+                </p>
+              )}
+              {new URLSearchParams(location.search).has('passwordChanged') && (
+                <p className={styles.success} role="status">
+                  密码已修改，请重新登录。
+                </p>
+              )}
+            </div>
+            <button disabled={busy || auth.status === 'loading'}>
+              {busy ? '正在提交…' : register ? '注册并登录' : '登录'}
+            </button>
+          </form>
+          <p className={styles.switch}>
+            <Link to={(register ? '/login' : '/register') + location.search}>
+              {register ? '已有账号，去登录' : '没有账号，去注册'}
+            </Link>
+          </p>
+          <p className={styles.help}>暂不提供自助找回密码，请妥善保存密码。</p>
+        </section>
+      </div>
+    </Shell>
+  )
+}

@@ -1,0 +1,46 @@
+export default {
+  brand: { home: 'Ji, back to home' },
+  navigation: {
+    main: 'Main navigation',
+    home: 'Home',
+    account: 'Account',
+    membership: 'Membership',
+    users: 'Users',
+    skip: 'Skip to main content',
+    licenses: 'Font licenses',
+  },
+  header: {
+    actions: 'Page settings and app entry',
+    enter: "Let's Start",
+    language: 'Switch to 简体中文',
+    currentLanguage: 'Current language: English',
+    themeLight: 'Switch to light theme',
+    themeDark: 'Switch to dark theme',
+    admin: 'Administrator',
+    user: 'User',
+    userLoading: 'Loading account…',
+    userError: 'Could not load account',
+  },
+  session: {
+    loading: 'Restoring session…',
+    waiting: 'Please wait while we check your session.',
+    error: 'Session recovery failed',
+  },
+  actions: { retry: 'Retry', retrySession: 'Retry session recovery' },
+  connection: {
+    title: 'Service connection',
+    ready: 'Connected',
+    loading: 'Connecting',
+    error: 'Connection failed',
+    checking: 'Connecting…',
+    retry: 'Check again',
+  },
+  errors: {
+    network:
+      'Unable to connect. Please try again later. The operation may not be confirmed; avoid submitting again immediately.',
+    request: 'The request failed. Please try again later.',
+    sessionChanged: 'Your session has changed. Please try again.',
+    passwordMismatch: 'The passwords do not match.',
+    unavailable: 'The service is temporarily unavailable. Please try again later.',
+  },
+} as const

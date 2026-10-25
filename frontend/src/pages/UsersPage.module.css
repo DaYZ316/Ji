@@ -1,9 +1,0 @@
-.search { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
-.search label { display:grid; gap:6px; flex:1; min-width:160px; }
-.search input { width:100%; min-height:44px; padding:8px; font:inherit; border:1px solid var(--border); border-radius:4px; }
-.search button,.pagination button { min-height:44px; padding:8px 16px; border:1px solid var(--border); border-radius:4px; background:var(--surface); color:var(--ink); cursor:pointer; }
-.list { overflow-x:auto; margin:20px 0; } table { width:100%; border-collapse:collapse; text-align:left; } th,td { padding:12px 8px; border-bottom:1px solid var(--border); vertical-align:top; } th { font-weight:500; } td small { display:block; color:var(--muted); overflow-wrap:anywhere; } .caption { text-align:left; margin-bottom:12px; }
-.pagination { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-@media(max-width:480px) { th,td { padding:10px 4px; font-size:14px; } td:first-child { min-width:110px; max-width:130px; } }
-
-th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3) { white-space:nowrap; }

@@ -71,13 +71,13 @@ public class MembershipService implements MembershipQueries {
     }
 
     public void require(UUID userId, MembershipTier tier) {
-        if (!hasAtLeast(userId, tier)) throw new ApiProblem(403, "MEMBERSHIP_REQUIRED", "当前会员等级无法使用此功能。");
+        if (!hasAtLeast(userId, tier)) throw new ApiProblem(403, "MEMBERSHIP_REQUIRED", "problem.membershipRequired");
     }
 
     public void grant(UUID userId, MembershipTier tier, Instant startsAt, Instant expiresAt, String reason) {
         validateReason(reason);
         if (tier == null || tier == MembershipTier.FREE || startsAt == null || (expiresAt != null && !expiresAt.isAfter(startsAt)))
-            throw new ApiProblem(400, "INVALID_SUBSCRIPTION", "请检查等级和有效时间。");
+            throw new ApiProblem(400, "INVALID_SUBSCRIPTION", "problem.invalidSubscription");
         lockUser(userId);
         revokeCurrent(userId, reason);
         var s = new Subscription();
@@ -109,7 +109,7 @@ public class MembershipService implements MembershipQueries {
 
     private void validateReason(String reason) {
         if (reason == null || reason.isBlank() || reason.length() > 500)
-            throw new ApiProblem(400, "INVALID_REASON", "操作原因需为 1～500 个字符。");
+            throw new ApiProblem(400, "INVALID_REASON", "problem.invalidReason");
     }
 
 }

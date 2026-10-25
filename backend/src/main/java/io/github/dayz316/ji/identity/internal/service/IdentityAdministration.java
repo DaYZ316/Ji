@@ -44,7 +44,7 @@ public class IdentityAdministration {
     @Transactional
     public void promote(UUID id) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
-        if (user == null) throw new ApiProblem(404, "USER_NOT_FOUND", "用户不存在。");
+        if (user == null) throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getRole, UserRole.ADMIN));
     }
 }

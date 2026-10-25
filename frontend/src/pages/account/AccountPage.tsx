@@ -1,0 +1,151 @@
+import { ErrorText } from '@/shared/ui/ErrorText'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { changePassword, describeError, logout } from '@/shared/api/client'
+import { tierName } from '@/shared/account/labels'
+import { date } from '@/shared/lib/date'
+import { useAccountData } from './useAccountData'
+import { LoadState } from './LoadState'
+import { Shell } from '@/shared/layout/Shell'
+import styles from './Account.module.css'
+
+export function AccountPage() {
+  const { data, error, retry } = useAccountData()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState<ErrorDescription>()
+  async function password(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    if (values.get('newPassword') !== values.get('confirmPassword')) {
+      setFormError({ kind: 'local', key: 'passwordMismatch' })
+      return
+    }
+    setBusy(true)
+    setFormError(undefined)
+    try {
+      await changePassword(
+        values.get('currentPassword') as string,
+        values.get('newPassword') as string,
+      )
+      await navigate('/login?passwordChanged=1', { replace: true })
+    } catch (error) {
+      setFormError(describeError(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function exit() {
+    setBusy(true)
+    setFormError(undefined)
+    try {
+      await logout()
+      await navigate('/login', { replace: true })
+    } catch (error) {
+      setFormError(describeError(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Shell>
+      <h1>个人中心</h1>
+      <p className={styles.intro}>你的基本资料与账号安全。</p>
+      <section className={styles.section} aria-labelledby="profile-title">
+        <div className={styles.sectionTitle}>
+          <h2 id="profile-title">基本资料</h2>
+          <p>查看你的账号身份和会员等级。</p>
+        </div>
+        <div className={styles.panel}>
+          {!data ? (
+            <LoadState error={error} retry={retry} />
+          ) : (
+            <dl className={styles.details}>
+              <dt>用户名</dt>
+              <dd>{data.user.username}</dd>
+              <dt>身份</dt>
+              <dd>
+                <span className="tag">{data.user.role === 'ADMIN' ? '管理员' : '用户'}</span>
+              </dd>
+              <dt>用户 UUID</dt>
+              <dd className={styles.uuid}>{data.user.id}</dd>
+              <dt>注册时间</dt>
+              <dd className="numeric">{date(data.user.createdAt)}</dd>
+              <dt>会员等级</dt>
+              <dd>
+                <span className="tag">{tierName[data.membership.tier]}</span>{' '}
+                <Link to="/membership">查看会员</Link>
+              </dd>
+            </dl>
+          )}
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="security-title">
+        <div className={styles.sectionTitle}>
+          <h2 id="security-title">账号安全</h2>
+          <p>修改密码后，所有设备需要重新登录。</p>
+        </div>
+        <div className={styles.panel}>
+          <h3>修改密码</h3>
+          <form className={styles.form} onSubmit={(event) => void password(event)}>
+            <div className={styles.field}>
+              <label htmlFor="current-password">原密码</label>
+              <input
+                id="current-password"
+                type="password"
+                name="currentPassword"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="new-password">新密码</label>
+              <input
+                id="new-password"
+                type="password"
+                name="newPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+                aria-describedby="new-password-help"
+              />
+              <small id="new-password-help" className={styles.help}>
+                12～128 个字符。
+              </small>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="confirm-new-password">确认新密码</label>
+              <input
+                id="confirm-new-password"
+                type="password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+                aria-invalid={formError?.kind === 'local' && formError.key === 'passwordMismatch'}
+                aria-describedby={formError ? 'password-feedback' : undefined}
+              />
+            </div>
+            <div id="password-feedback" className={styles.feedback} aria-live="polite">
+              {formError && (
+                <p role="alert">
+                  <ErrorText error={formError} />
+                </p>
+              )}
+            </div>
+            <button disabled={busy}>{busy ? '正在处理…' : '修改密码'}</button>
+          </form>
+          <div className={styles.exit}>
+            <button className="secondary" disabled={busy} onClick={() => void exit()}>
+              退出登录
+            </button>
+          </div>
+        </div>
+      </section>
+    </Shell>
+  )
+}

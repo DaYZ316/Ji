@@ -12,6 +12,7 @@
 | 自建账号、Token 校验与续期、退出和修改密码 | 已实现，0.1.0 已部署 | [本地验收](verification/2026-10-23-account-membership.md)与[云端账号闭环](verification/2026-10-23-account-cloud-deployment.md)通过 |
 | 两档会员等级、订阅记录和服务端资格判断 | 已实现并部署 | 本地自动化、命令与页面联调通过；云端普通用户展示通过，云端运维等级变更未执行；具体业务权益未实现 |
 | 管理员身份与只读用户列表 | 已实现，main 自动部署 | 本地测试、构建与浏览器范围见[管理员验收](verification/2026-10-23-admin-users.md)；云端管理员流程须单独验收 |
+| 全站视觉、响应式与本地字体 | 按用户配色、Stitch 构图及 Lusion 参数参考落实[视觉方案](visual-design.md)，尚未推送 | 当前样式与覆盖范围见[Lusion 变量验收](verification/2026-10-24-lusion-tokens.md)，此前账号回归见[Stitch 视觉验收](verification/2026-10-24-stitch-design.md)，不代表云端已更新 |
 | 饮食规划与记录 | 后续规划 | 未验证 |
 | AI、第三方 API 授权 | 后续规划 | 未验证 |
 | 离线同步及各平台安装包 | 后续规划 | 未验证 |

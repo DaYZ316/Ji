@@ -14,9 +14,7 @@ node scripts/version.mjs check
 
 ~~~powershell
 pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint
-pnpm build
+pnpm check
 ~~~
 
 后端目录执行：
@@ -32,7 +30,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 ## 检查范围
 
 - 工具检查覆盖中文提交的正反例、SemVer、版本不一致及同步、缺失发布日志和失效文档链接。
-- 前端检查覆盖严格类型、ESLint 与生产构建，不等同于浏览器或原生封装验收。
+- 前端 check 依次覆盖 Prettier 格式、类型感知 ESLint、Stylelint、Node 规范正反例与国际化测试、类型检查与生产构建；单项命令见[前端工程规范](frontend-standards.md)。规范测试覆盖导入方向、页面跨组依赖、统一请求、Promise、样式入口、颜色来源与 important 例外，不等同于浏览器、真实后端或原生封装验收。
 - 后端覆盖数据库接入、Flyway、安全拒绝规则、dev/prod 文档差异和真实数据库故障恢复。
 - ModularityTests 检查生产模块的闭合边界、无循环和显式依赖；三组独立违规样例验证越界引用、循环及未声明依赖会失败。只有违规样例显式导入测试类，实际生产模块检查使用默认生产代码扫描。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
@@ -48,6 +46,10 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 开发 Swagger UI 包含账号与会员接口；生产关闭文档，仅公开必要认证入口，其余 API 显式授权。
 当前后端共 29 项测试，覆盖包命名与模块边界、基础设施、认证闭环、密码与 Cookie 配置、会员边界与并发变更。浏览器和命令验收见[账号验收](verification/2026-10-23-account-membership.md)。
 
+## 国际化与远端验收
+
+国际化检查入口为前端 pnpm test:i18n 和后端 InternationalizationTests，范围与限制见[国际化架构](internationalization.md)。按本轮用户要求，先更新版本并推送 GitHub，再分别核对 Vercel Ready、Render Live 的提交 SHA，最后验证公开域名页面、同源 API、Content-Language 及双语错误。部署状态与功能验收分别记录；不以旧 Live、Ready 或 curl 健康代替当前浏览器验收。线上只读或预期拒绝请求不得变为真实账号写操作。
+
 ## 部署检查
 
 部署配置及操作步骤统一见[开发环境](development.md)。本地检查通过不等同于云端部署成功。
@@ -60,6 +62,10 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 账号上线须通过公开域名验证 CSRF、Secure/HttpOnly Cookie、注册与登录、刷新恢复、续期轮换、修改密码撤销全部会话、退出及多标签页同步；接口成功还需核对数据库中真实会话状态。0.1.0 云端结果及未覆盖边界见[账号与会员部署验收](verification/2026-10-23-account-cloud-deployment.md)。
 
 ## 记录要求
+
+每次任务结束前，按[经验沉淀流程](ai-collaboration.md)检查是否形成可复用的检测、排查或验收策略。通用策略更新本文，环境排查步骤更新[开发环境](development.md)，专项策略更新对应主题文档；本次执行证据仍放在按日期命名的验收记录中。
+
+新增策略应说明适用问题、必要环境、检查步骤、预期结果及验证边界；未经执行的策略标为待验证。修复缺陷时保留有效复现方式与回归入口，避免后续任务重复排查。环境限制导致检查未执行时，记录原因与后续验证步骤，不据此宣称功能失败或通过。
 
 历史证据保存在按日期命名的独立 Markdown 文件中，例如[框架验收](verification/2026-10-23-framework.md)。
 记录执行日期、代码范围或提交、运行环境、命令、结果与未验证事项。

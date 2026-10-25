@@ -1,0 +1,386 @@
+.overview,
+.training,
+.miniConcept {
+  margin: 0;
+  min-width: 0;
+  text-align: left;
+}
+.caption {
+  color: var(--muted);
+  font-size: var(--font-small);
+  margin-bottom: var(--space-4);
+}
+.overview > .caption {
+  text-align: center;
+}
+.appWindow {
+  overflow: hidden;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.appBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-7);
+  border-bottom: var(--stroke-width) solid var(--border);
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.productMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.productMark img {
+  object-fit: contain;
+}
+.sample {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+}
+.appLayout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border-right: var(--stroke-width) solid var(--border);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.sidebar > p {
+  padding: var(--space-3);
+}
+.activeItem {
+  display: flex;
+  justify-content: space-between;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-radius: var(--radius-control);
+}
+.sidebarNote {
+  margin-top: auto;
+  padding: var(--space-3);
+  font-size: var(--font-lead);
+  line-height: var(--leading-lead);
+  color: var(--ink);
+}
+.overviewBody {
+  padding: var(--space-7) var(--space-8) var(--space-8);
+  min-width: 0;
+}
+.overviewTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.eyebrow {
+  color: var(--muted);
+  font-size: var(--font-small);
+  margin-bottom: var(--space-3);
+}
+.overviewTitle h2 {
+  font-size: var(--font-lead);
+}
+.weekRange {
+  font-size: var(--font-small);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-6);
+}
+.week > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  background: var(--ground);
+  border-radius: var(--radius-control);
+}
+.week span {
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.week strong {
+  font-size: var(--font-lead);
+  font-weight: var(--weight-medium);
+}
+.week .selectedDay {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.selectedDay span {
+  color: inherit;
+}
+.overviewBottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.today h3 {
+  margin-bottom: var(--space-5);
+  font-size: var(--font-section);
+}
+.today > p:not(.eyebrow) {
+  font-size: var(--font-small);
+}
+.sets {
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--space-4);
+}
+.setHeading,
+.setRow {
+  display: grid;
+  grid-template-columns: 0.6fr 1fr 1fr 0.6fr;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+.setHeading {
+  padding-top: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.setRow > span:first-child,
+.setRow small {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+.setRow strong {
+  font-weight: var(--weight-medium);
+}
+.check {
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+}
+.nextSession {
+  position: relative;
+  background: var(--brand-soft);
+  padding: var(--space-6);
+  border-radius: var(--radius-group);
+}
+.nextSession > span:first-child,
+.nextSession p {
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.nextSession strong {
+  display: block;
+  font-size: var(--font-lead);
+  line-height: var(--leading-lead);
+  font-weight: var(--weight-medium);
+  margin-block: var(--space-4);
+}
+.sessionArrow {
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-4);
+  font-size: var(--font-statement);
+  color: var(--brand-ink);
+}
+.workout {
+  padding: var(--space-8);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  border: var(--stroke-width) solid var(--border);
+}
+.workoutTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
+  border-bottom: var(--stroke-width) solid var(--border);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.workout h3 {
+  font-size: var(--font-statement);
+}
+.exerciseNote {
+  color: var(--muted);
+  margin-top: var(--space-3);
+}
+.workout .sets {
+  margin-block: var(--space-8);
+}
+.workout .setRow {
+  padding-block: var(--space-4);
+}
+.workout .setRow strong {
+  font-size: var(--font-lead);
+}
+.workoutFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--font-small);
+}
+.workoutFoot > span:first-child {
+  color: var(--muted);
+}
+.workoutFoot .check {
+  margin-left: auto;
+}
+.history,
+.nutrition {
+  background: var(--surface);
+  padding: var(--space-6);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
+}
+.miniHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-weight: var(--weight-semibold);
+}
+.miniHeading > span:last-child {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+.historyRow,
+.meal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+  min-height: 104px;
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+.historyDate {
+  display: grid;
+  min-width: var(--space-8);
+  text-align: center;
+}
+.historyDate strong {
+  font-size: var(--font-lead);
+  font-weight: var(--weight-medium);
+}
+.historyDate span,
+.historyRow p,
+.meal p,
+.mealNote,
+.historyNote {
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.historyRow h3,
+.meal h3 {
+  font-size: var(--font-body);
+  margin-bottom: var(--space-1);
+}
+.historyRow > span:last-child {
+  margin-left: auto;
+  color: var(--brand-ink);
+}
+.historyNote {
+  margin-top: var(--space-5);
+}
+.mealMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-circle);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  flex-shrink: 0;
+}
+.mealNote {
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .sidebarNote {
+    font-size: var(--font-heading-small);
+    padding-inline: var(--space-2);
+  }
+  .appLayout {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+  .overviewBody {
+    padding: var(--space-6);
+  }
+  .overviewBottom {
+    grid-template-columns: 1fr;
+  }
+  .nextSession {
+    display: none;
+  }
+  .mealNote {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .appLayout {
+    grid-template-columns: 1fr;
+  }
+  .sidebar,
+  .appBar > span:not(.productMark),
+  .weekRange {
+    display: none;
+  }
+  .appBar {
+    padding: var(--space-4) var(--space-5);
+  }
+  .overviewBody {
+    padding: var(--space-5);
+  }
+  .overviewTitle h2 {
+    font-size: var(--font-section);
+  }
+  .week {
+    gap: var(--space-1);
+    margin-block: var(--space-5);
+  }
+  .week span {
+    font-size: var(--font-id);
+  }
+  .week strong {
+    font-size: var(--font-section);
+  }
+  .week > div {
+    padding-block: var(--space-2);
+  }
+  .workout {
+    padding: var(--space-5);
+  }
+  .workoutTop {
+    gap: var(--space-2);
+  }
+  .workoutTop > span:last-child {
+    font-size: var(--font-id);
+  }
+  .history,
+  .nutrition {
+    padding: var(--space-5);
+  }
+  .historyRow,
+  .meal {
+    gap: var(--space-3);
+  }
+  .caption {
+    font-size: var(--font-id);
+  }
+}

@@ -41,7 +41,7 @@ public class IdentityService {
         String normalized = username.toLowerCase(Locale.ROOT);
         if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class)
             .eq(UserAccount::getNormalizedUsername, normalized).last("FOR UPDATE")) != null)
-            throw new ApiProblem(409, "USERNAME_TAKEN", "用户名已被使用。");
+            throw new ApiProblem(409, "USERNAME_TAKEN", "problem.usernameTaken");
         var user = new UserAccount();
         user.id = UUID.randomUUID();
         user.username = username;
@@ -81,7 +81,7 @@ public class IdentityService {
     }
 
     private ApiProblem invalidLogin() {
-        return new ApiProblem(401, "INVALID_CREDENTIALS", "用户名或密码错误；多次失败后请稍后重试。");
+        return new ApiProblem(401, "INVALID_CREDENTIALS", "problem.invalidCredentials");
     }
 
     private LoginResult loginSession(UUID userId) {
@@ -113,13 +113,13 @@ public class IdentityService {
         if (session == null || session.revokedAt != null || !clock.instant().isBefore(session.expiresAt))
             throw ApiProblem.unauthorized();
         if (!session.refreshHash.equals(hash))
-            throw new ApiProblem(409, "REFRESH_SUPERSEDED", "登录凭据已更新，请重试。");
+            throw new ApiProblem(409, "REFRESH_SUPERSEDED", "problem.refreshSuperseded");
         String next = tokens.refresh();
         int updated = sessions.update(Wrappers.lambdaUpdate(LoginSession.class)
             .eq(LoginSession::getId, session.id).eq(LoginSession::getVersion, session.version)
             .set(LoginSession::getPreviousRefreshHash, session.refreshHash).set(LoginSession::getRefreshHash, tokens.hash(next))
             .setIncrBy(LoginSession::getVersion, 1));
-        if (updated != 1) throw new ApiProblem(409, "REFRESH_SUPERSEDED", "登录凭据已更新，请重试。");
+        if (updated != 1) throw new ApiProblem(409, "REFRESH_SUPERSEDED", "problem.refreshSuperseded");
         return result(session, next);
     }
 
@@ -141,7 +141,7 @@ public class IdentityService {
     public void changePassword(UUID id, String current, String next) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
         if (user == null) throw ApiProblem.unauthorized();
-        if (!passwords.matches(current, user.passwordHash)) throw new ApiProblem(400, "WRONG_PASSWORD", "原密码错误。");
+        if (!passwords.matches(current, user.passwordHash)) throw new ApiProblem(400, "WRONG_PASSWORD", "problem.wrongPassword");
         sessions.selectList(Wrappers.lambdaQuery(LoginSession.class)
             .eq(LoginSession::getUserId, id).isNull(LoginSession::getRevokedAt).last("FOR UPDATE"));
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id)

@@ -25,7 +25,7 @@ public class DefaultUserDirectory implements UserDirectory {
     @Transactional(readOnly = true)
     public UserPage search(String query, int page, int size) {
         if (page < 0 || size < 1 || size > 100 || query.length() > 128 || (long) page * size > Integer.MAX_VALUE)
-            throw new ApiProblem(400, "INVALID_PAGINATION", "请检查搜索与分页参数。");
+            throw new ApiProblem(400, "INVALID_PAGINATION", "problem.invalidPagination");
         String escaped = query.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         var filter = Wrappers.lambdaQuery(UserAccount.class)
             .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt)
@@ -40,6 +40,6 @@ public class DefaultUserDirectory implements UserDirectory {
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockExisting(UUID userId) {
         if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE")) == null)
-            throw new ApiProblem(404, "USER_NOT_FOUND", "用户不存在。");
+            throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
     }
 }

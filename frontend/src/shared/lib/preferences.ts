@@ -1,0 +1,64 @@
+import { useSyncExternalStore } from 'react'
+
+type Theme = 'light' | 'dark'
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+function read(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* Preferences still work for this visit. */
+  }
+}
+const savedTheme = read('ji.theme')
+let themeOverride: Theme | null =
+  savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : null
+let preferences: { theme: Theme } = {
+  theme: themeOverride ?? (systemTheme.matches ? 'dark' : 'light'),
+}
+const listeners = new Set<() => void>()
+function applyTheme() {
+  document.documentElement.dataset.theme = preferences.theme
+  const favicon = document.querySelector<HTMLLinkElement>('#favicon')
+  if (favicon) favicon.href = `/brand/ji-logo-${preferences.theme}.svg?v=6`
+  const ground = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.content = ground
+  })
+}
+function publish() {
+  applyTheme()
+  listeners.forEach((listener) => listener())
+}
+function followSystem() {
+  if (themeOverride) return
+  preferences = { ...preferences, theme: systemTheme.matches ? 'dark' : 'light' }
+  publish()
+}
+export function initializeAppearance() {
+  applyTheme()
+  systemTheme.addEventListener('change', followSystem)
+  if (import.meta.hot)
+    import.meta.hot.dispose(() => systemTheme.removeEventListener('change', followSystem))
+}
+export function toggleTheme() {
+  themeOverride = preferences.theme === 'dark' ? 'light' : 'dark'
+  preferences = { ...preferences, theme: themeOverride }
+  save('ji.theme', themeOverride)
+  publish()
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+export function usePreferences() {
+  return useSyncExternalStore(subscribe, () => preferences)
+}

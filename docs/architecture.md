@@ -10,7 +10,7 @@
 
 ## 技术依据
 
-前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；
+前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；目录与代码约定见[前端工程规范](frontend-standards.md)，AI 日常入口见[前端协作入口](../frontend/AGENTS.md)。
 后端为 Temurin Java 25 LTS、Spring Boot 4.1.1、Spring Security、MyBatis-Plus 3.5.17（Spring Boot 4 Starter）；
 Spring Modulith 2.1.1 的 API 用于声明模块，架构分析依赖仅在测试期使用，不启用预览特性或事件持久化。
 本地及集成测试存储为 PostgreSQL 18，生产目标为 Supabase PostgreSQL；表结构均由 Flyway 管理，文档和健康检查采用 springdoc-openapi 与 Actuator。
@@ -22,8 +22,8 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 ## 接口与数据
 
 - 后续业务接口统一置于 /api/v1；健康检查与 OpenAPI 文档采用框架标准路径。
-- JSON 为默认交互格式；后端错误使用 Spring ProblemDetail，校验错误由 Spring MVC 处理。
-- 前端统一通过 shared/api/client.ts 请求，集中处理地址、超时、取消和 HTTP 错误。
+- JSON 为默认交互格式；后端错误使用 Spring ProblemDetail，校验错误由 Spring MVC 处理。接口按 Accept-Language 返回中英文错误并设置 Content-Language，保持 code、fields 及状态码；资源与边界统一见[国际化架构](internationalization.md)。
+- 前端统一通过 frontend/src/shared/api/client.ts 请求，集中处理地址、超时、取消和 HTTP 错误；页面私有 API 随业务路由组放置，跨组 API 和 DTO 放共享层。
 - 网页默认同源访问。开发期使用 Vite 代理，生产期使用反向代理，当前不开放跨域白名单。
 - 云端目标为 Vercel 网页及同源代理、Render Docker 后端、Supabase Session pooler 数据库；配置与人工部署步骤见[开发环境](development.md)。Supabase 不承担应用身份认证，前端不直连数据库。
 - 当前为开发阶段，云端统一使用免费套餐；Spring prod 和平台 Production 仅表示部署配置及目标，不代表项目已进入正式运营。

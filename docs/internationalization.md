@@ -1,0 +1,71 @@
+# 国际化架构与接入
+
+本文是国际化行为、资源归属及迁移规则的主要维护位置。前端分层见[前端规范](frontend-standards.md)，接口边界见[架构约定](architecture.md)，实际检查结果见[国际化验收](verification/2026-10-25-internationalization.md)。
+
+## 当前范围
+
+支持 `zh-CN` 和 `en`，首次访问默认中文；手动选择保存在原有 `ji.locale`。不按浏览器自动选择，不修改 URL，不保存账号语言字段。无效值及存储不可用时默认中文，存储不可用不影响本次访问切换。
+
+首批迁移登录前后页头、导航、品牌无障碍说明、跳过链接、会话守卫、服务连接状态、默认页脚和 404。首页正文与自定义页脚、账号和管理员页面的业务内容仍为中文。后端现有错误支持中英双语，不代表全站正文已经完成翻译。
+
+## 前端分层
+
+| 位置 | 职责 |
+| --- | --- |
+| `frontend/src/shared/i18n` | i18next 实例、Locale、偏好读写、公共资源、日期与数字格式化 |
+| `frontend/src/pages/<路由组>/locales` | 本组已经迁移的页面资源；当前仅 not-found |
+| `frontend/src/app/i18n.ts` | 汇总资源并声明全站类型，允许依赖 pages 与 shared |
+
+运行时语言只来自 i18next。主题偏好继续由原有 preferences 管理，不维护第二份语言状态。入口在 React 渲染前初始化内置资源；`initReactI18next` 连接组件更新，不需要额外状态仓库。
+
+首批资源静态打包，不安装浏览器语言检测、HTTP 加载、翻译平台或懒加载插件。仅在真实业务迁移时增加 namespace，不预建 home、account、users 的空资源。
+
+### 使用约定
+
+资源使用 TypeScript 对象和 `as const`，使用语义键。公共 namespace 为 common，页面 namespace 例如 notFound。类型汇总留在 app，shared 不反向引用页面，即使只是类型导入也不例外。
+
+```tsx
+const { t } = useTranslation('common')
+return <a href="#main-content">{t($ => $.navigation.skip)}</a>
+```
+
+通过共享 `setLocale()` 切换并保存选择、同步文档 lang；不要在组件中直接调用 changeLanguage。切换不重建路由、不清空表单、不刷新会话、不重发失败请求。不增加跨标签页语言同步行为。
+
+文案按整句翻译，动态内容通过插值传入，数量通过 count 交给复数规则。链接及强调需要嵌入句子时使用 Trans；禁止字符串拼句、HTML 注入及把翻译结果写成模块级常量。
+
+英文运行时缺项回退中文，空串也回退；CI 要求已注册资源完整，回退不是遗漏翻译的交付标准。用户名、UUID、角色及会员枚举等原始数据不翻译；页面迁移时为展示标签建立映射。
+
+### 内容语言与格式
+
+根元素 lang 跟随选择。Shell 默认正文语言为 zh-CN，已迁移页面通过 contentLang 明确传入当前语言；公共区域单独标记当前语言。自定义页脚沿用正文语言，品牌文字“迹”标记中文。
+
+日期与数字通过 `formatDate(value, locale, options)`、`formatNumber(value, locale, options)` 调用原生 Intl；locale 必须显式传入。日期不强制时区，继续使用浏览器时区。语言不改变 API 时间、存储单位或用户数据。原 date 工具作为尚未迁移页面的中文兼容入口保留。
+
+## 后端与错误协议
+
+请求内核为所有 /api/v1 请求设置当前 Accept-Language，包括 CSRF、刷新和重试。语言在每次实际发送时读取；已发送请求保留自身语言。
+
+后端 AcceptHeaderLocaleResolver 支持中文、英文及其地区变体，缺省或不支持时回退中文；Spring 消息资源为 UTF-8 的 messages.properties（中文）及 messages_en.properties，关闭服务器系统语言回退。
+
+ApiProblem 保存状态、稳定业务 code、消息键及参数，业务服务不进行翻译。ProblemResponses 通过 shared 公开接口统一生成 MVC 与 Security 的错误；安全错误直接使用请求解析语言，不依赖 DispatcherServlet 后才建立的上下文。校验注解使用资源键，保持原有约束与每字段首条错误。
+
+- 保留 HTTP 状态、业务 code、fields 字符串映射及成功 DTO；标准 MVC 错误继续不额外添加业务 code。
+- 本地化 title、detail、校验字段文案；错误响应设置实际 Content-Language 为 zh-CN 或 en。
+- MVC 标准异常保留协议相关响应头，例如 Allow、Accept；不暴露异常内部信息。
+- 不修改数据库、认证算法、Cookie、权限、接口版本、健康 JSON、日志或 OpenAPI 说明语言。
+
+### 前端错误展示
+
+ApiError 保存服务端文本、code、fields 和响应语言；缺少 Content-Language 时使用该请求发出时的语言。服务端文案只在后端资源中维护，前端不建立重复业务错误翻译表。
+
+状态保存 ErrorDescription，通过 ErrorText 渲染：服务端错误保留原文与 lang，切换语言后不重译、不重发；网络、超时及非标准错误保存本地语义键，在渲染时使用当前语言。新接入页面不得提前把本地错误翻译成字符串存入状态。
+
+## 检查与后续迁移
+
+`pnpm test:i18n` 纳入 pnpm check，使用 Node 原生测试及真实 i18next，覆盖资源键、空文案、插值一致性、各语言复数形式、偏好、格式、错误语言和请求时机。
+
+i18next selector 的类型检查能拒绝未知键和 options 中缺失的插值，但当前库允许完全省略普通插值的 options。因此 CI 额外检查可静态解析的 `useTranslation('namespace')` + `t($ => $.key)` 调用。动态键须使用类型化映射并测试，不以该静态检查宣称覆盖任意表达式。
+
+后端独立 MVC/Security 测试覆盖语言协商、双语业务错误、字段校验、CSRF、401、无效 JSON 与不支持媒体类型；完整集成测试由 GitHub CI 在隔离容器执行。按用户本轮要求，通过 Git 推送触发云端部署，再核对两个平台的确切提交与公开入口，不把本地构建或受控响应写成线上验收。
+
+后续顺序：登录与注册 → 个人中心与会员 → 首页正文 → 管理员用户列表。每组同时迁移业务文案、标签、状态、日期和枚举展示，资源随实现加入，不预建训练、饮食和支付资源。
