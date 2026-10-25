@@ -7,18 +7,19 @@ import styles from './Protected.module.css'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 
 export function Protected({ children }: { children: ReactNode }) {
   const auth = useAuth()
+  const sessionLoading = useSessionLoading()
   const location = useLocation()
   const { t } = useTranslation('common')
   if (auth.status === 'loading')
     return (
-      <Shell contentLang={getLocale()}>
-        <h1>{t(($) => $.session.loading)}</h1>
-        <p className={styles.intro} role="status">
-          {t(($) => $.session.waiting)}
-        </p>
+      <Shell contentLang={getLocale()} sessionLoadingInContent>
+        <h1>{sessionLoading.title}</h1>
+        <LoadingState label={sessionLoading.description} layout="block" size="lg" />
       </Shell>
     )
   if (auth.status === 'error')

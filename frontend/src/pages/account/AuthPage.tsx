@@ -7,6 +7,8 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { Brand } from '@/shared/ui/Brand'
 import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useTranslation } from 'react-i18next'
 
 function destination(search: string) {
   const value = new URLSearchParams(search).get('returnTo')
@@ -20,6 +22,7 @@ function destination(search: string) {
     : '/account'
 }
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  const { t } = useTranslation('common')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -29,6 +32,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   if (auth.status === 'ready') return <Navigate to={destination(location.search)} replace />
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy || auth.status === 'loading') return
     const values = new FormData(event.currentTarget)
     const password = values.get('password') as string
     if (register && password !== values.get('confirmPassword')) {
@@ -139,9 +143,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </p>
               )}
             </div>
-            <button disabled={busy || auth.status === 'loading'}>
-              {busy ? '正在提交…' : register ? '注册并登录' : '登录'}
-            </button>
+            <LoadingButton
+              busy={busy}
+              busyLabel={t(($) => $.loading.submitting)}
+              disabled={auth.status === 'loading'}
+            >
+              {register ? t(($) => $.actions.register) : t(($) => $.actions.login)}
+            </LoadingButton>
           </form>
           <p className={styles.switch}>
             <Link to={(register ? '/login' : '/register') + location.search}>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
@@ -10,14 +10,34 @@ import { restoreSession } from '@/shared/api/client'
 import { CurrentUserProvider } from './providers/CurrentUserProvider'
 import { Protected } from './routing/Protected'
 
+const LoadingPreview = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/pages/loading-preview/LoadingPreviewPage').then((module) => ({
+        default: module.LoadingPreviewPage,
+      })),
+    )
+  : null
+
 export function App() {
   useEffect(() => {
-    void restoreSession()
+    const controller = new AbortController()
+    void restoreSession(controller.signal)
+    return () => controller.abort()
   }, [])
   return (
     <BrowserRouter>
       <CurrentUserProvider>
         <Routes>
+          {LoadingPreview && (
+            <Route
+              path="/__loading-preview"
+              element={
+                <Suspense fallback={null}>
+                  <LoadingPreview />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="/" element={<HomePage />} />
           <Route
             path="/users"

@@ -16,12 +16,14 @@ export function Shell({
   fullWidth = false,
   footer,
   contentLang = 'zh-CN',
+  sessionLoadingInContent = false,
 }: {
   children: ReactNode
   wide?: boolean
   fullWidth?: boolean
   footer?: ReactNode
   contentLang?: Locale
+  sessionLoadingInContent?: boolean
 }) {
   const auth = useAuth()
   const { user, error } = useCurrentUser()
@@ -33,7 +35,7 @@ export function Shell({
         {t(($) => $.navigation.skip)}
       </a>
       {auth.status !== 'ready' ? (
-        <PublicHeader />
+        <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
       ) : (
         <header className={styles.header} lang={locale}>
           <div className={styles.bar}>

@@ -1,8 +1,11 @@
 import type { ErrorDescription } from '@/shared/api/errors'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import styles from './Account.module.css'
+import { useTranslation } from 'react-i18next'
+import { LoadingState } from '@/shared/ui/LoadingState'
 
 export function LoadState({ error, retry }: { error?: ErrorDescription; retry: () => void }) {
+  const { t } = useTranslation('common')
   return error ? (
     <div className={styles.recovery}>
       <p role="alert">
@@ -13,6 +16,6 @@ export function LoadState({ error, retry }: { error?: ErrorDescription; retry: (
       </button>
     </div>
   ) : (
-    <p role="status">正在读取账号信息…</p>
+    <LoadingState label={t(($) => $.loading.account)} />
   )
 }

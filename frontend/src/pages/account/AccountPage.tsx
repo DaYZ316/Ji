@@ -9,20 +9,25 @@ import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useTranslation } from 'react-i18next'
 
 export function AccountPage() {
+  const { t } = useTranslation('common')
   const { data, error, retry } = useAccountData()
   const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState<'password' | 'logout' | null>(null)
+  const busy = operation !== null
   const [formError, setFormError] = useState<ErrorDescription>()
   async function password(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const values = new FormData(event.currentTarget)
     if (values.get('newPassword') !== values.get('confirmPassword')) {
       setFormError({ kind: 'local', key: 'passwordMismatch' })
       return
     }
-    setBusy(true)
+    setOperation('password')
     setFormError(undefined)
     try {
       await changePassword(
@@ -33,11 +38,12 @@ export function AccountPage() {
     } catch (error) {
       setFormError(describeError(error))
     } finally {
-      setBusy(false)
+      setOperation(null)
     }
   }
   async function exit() {
-    setBusy(true)
+    if (busy) return
+    setOperation('logout')
     setFormError(undefined)
     try {
       await logout()
@@ -45,7 +51,7 @@ export function AccountPage() {
     } catch (error) {
       setFormError(describeError(error))
     } finally {
-      setBusy(false)
+      setOperation(null)
     }
   }
   return (
@@ -137,12 +143,24 @@ export function AccountPage() {
                 </p>
               )}
             </div>
-            <button disabled={busy}>{busy ? '正在处理…' : '修改密码'}</button>
+            <LoadingButton
+              busy={operation === 'password'}
+              disabled={busy}
+              busyLabel={t(($) => $.loading.changingPassword)}
+            >
+              {t(($) => $.actions.changePassword)}
+            </LoadingButton>
           </form>
           <div className={styles.exit}>
-            <button className="secondary" disabled={busy} onClick={() => void exit()}>
-              退出登录
-            </button>
+            <LoadingButton
+              className="secondary"
+              busy={operation === 'logout'}
+              disabled={busy}
+              busyLabel={t(($) => $.loading.signingOut)}
+              onClick={() => void exit()}
+            >
+              {t(($) => $.actions.logout)}
+            </LoadingButton>
           </div>
         </div>
       </section>

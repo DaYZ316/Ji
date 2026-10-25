@@ -9,17 +9,24 @@ import { Shell } from '@/shared/layout/Shell'
 import { useEffect, useState } from 'react'
 import { ApiError, describeError, restoreSession } from '@/shared/api/client'
 import { getHealth } from '@/shared/api/health'
+import { serviceWakeEnabled, ServiceUnavailableError } from '@/shared/api/serviceWake'
+import { useServiceConnection } from '@/shared/api/useServiceConnection'
+import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { getMembership, type Membership } from '@/shared/api/account'
 import { tierName, statusName } from '@/shared/account/labels'
 import { Brand } from '@/shared/ui/Brand'
 import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 
 type ConnectionState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'unavailable'; error: ErrorDescription }
 
 export function HomePage() {
   const auth = useAuth()
+  const service = useServiceConnection()
+  const sessionLoading = useSessionLoading()
   const { t } = useTranslation('common')
   const { user, error: userError, retry: retryUser } = useCurrentUser()
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
@@ -47,13 +54,16 @@ export function HomePage() {
   useEffect(() => {
     const controller = new AbortController()
     getHealth(controller.signal)
-      .then(() => setConnection({ kind: 'ready' }))
+      .then(() => {
+        if (!controller.signal.aborted) setConnection({ kind: 'ready' })
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         setConnection({
           kind: 'unavailable',
           error:
-            error instanceof ApiError && error.status === 503
+            (error instanceof ApiError && error.status === 503) ||
+            error instanceof ServiceUnavailableError
               ? { kind: 'local', key: 'unavailable' }
               : describeError(error),
         })
@@ -61,9 +71,27 @@ export function HomePage() {
     return () => controller.abort()
   }, [request])
 
-  const loading = connection.kind === 'loading'
+  const connectionKind =
+    serviceWakeEnabled && service.status !== 'idle'
+      ? service.status === 'connecting'
+        ? 'loading'
+        : service.status === 'error'
+          ? 'unavailable'
+          : 'ready'
+      : connection.kind
+  const loading = connectionKind === 'loading'
+  const connectionError: ErrorDescription | undefined = serviceWakeEnabled
+    ? { kind: 'local', key: 'unavailable' }
+    : connection.kind === 'unavailable'
+      ? connection.error
+      : undefined
+  const connectingLabel = serviceWakeEnabled
+    ? service.slow
+      ? t(($) => $.connection.firstConnection)
+      : t(($) => $.connection.connecting)
+    : t(($) => $.connection.checking)
   const status =
-    connection.kind === 'ready'
+    connectionKind === 'ready'
       ? t(($) => $.connection.ready)
       : loading
         ? t(($) => $.connection.loading)
@@ -107,25 +135,31 @@ export function HomePage() {
         >
           <div className={styles.connectionSummary}>
             <span id="connection-title">{t(($) => $.connection.title)}</span>
-            <p className={styles.status} role="status" aria-live="polite">
-              <span className={styles.dot} data-state={connection.kind} aria-hidden="true" />
+            <p className={styles.status} role={loading ? undefined : 'status'}>
+              <span className={styles.dot} data-state={connectionKind} aria-hidden="true" />
               {status}
             </p>
-            {connection.kind === 'unavailable' && (
+            {connectionKind === 'unavailable' && (
               <p className={styles.message}>
-                <ErrorText error={connection.error} />
+                <ErrorText error={connectionError} />
               </p>
             )}
           </div>
-          <button type="button" className="secondary" disabled={loading} onClick={refresh}>
-            {loading ? t(($) => $.connection.checking) : t(($) => $.connection.retry)}
-          </button>
+          <LoadingButton
+            type="button"
+            className="secondary"
+            busy={loading}
+            busyLabel={connectingLabel}
+            onClick={refresh}
+          >
+            {t(($) => $.connection.retry)}
+          </LoadingButton>
         </section>
       </div>
     </div>
   )
   return (
-    <Shell fullWidth footer={footer}>
+    <Shell fullWidth footer={footer} sessionLoadingInContent>
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heading}>
           <h1 id="home-title">
@@ -248,9 +282,7 @@ export function HomePage() {
                   </button>
                 </div>
               ) : (
-                <p className={styles.description} role="status">
-                  正在读取账号…
-                </p>
+                <LoadingState label={t(($) => $.loading.account)} />
               )
             ) : auth.status === 'anonymous' ? (
               <>
@@ -273,9 +305,13 @@ export function HomePage() {
               </>
             ) : (
               <div className={styles.loadState}>
-                <p role={auth.status === 'error' ? 'alert' : 'status'}>
-                  {auth.status === 'error' ? <ErrorText error={auth.error} /> : '正在恢复登录…'}
-                </p>
+                {auth.status === 'error' ? (
+                  <p role="alert">
+                    <ErrorText error={auth.error} />
+                  </p>
+                ) : (
+                  <LoadingState label={sessionLoading.label} />
+                )}
                 {auth.status === 'error' && (
                   <button className="secondary" onClick={() => void restoreSession()}>
                     重试恢复
@@ -314,9 +350,7 @@ export function HomePage() {
                   </button>
                 </div>
               ) : (
-                <p className={styles.description} role="status">
-                  正在读取会员状态…
-                </p>
+                <LoadingState label={t(($) => $.loading.membership)} />
               )
             ) : (
               <>

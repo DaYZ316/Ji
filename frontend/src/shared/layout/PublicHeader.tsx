@@ -7,9 +7,16 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { LanguageButton } from './LanguageButton'
 import { useCircleHover } from './useCircleHover'
 import styles from './Shell.module.css'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 
-export function PublicHeader() {
+export function PublicHeader({
+  sessionLoadingInContent = false,
+}: {
+  sessionLoadingInContent?: boolean
+}) {
   const auth = useAuth()
+  const sessionLoading = useSessionLoading()
   const { theme } = usePreferences()
   const { t } = useTranslation('common')
   const locale = getLocale()
@@ -77,9 +84,14 @@ export function PublicHeader() {
             </span>
           </Link>
         </nav>
-        {(auth.status === 'loading' || auth.status === 'error') && (
-          <p className={styles.publicState} role={auth.status === 'error' ? 'alert' : 'status'}>
-            {auth.status === 'loading' ? t(($) => $.session.loading) : t(($) => $.session.error)}
+        {auth.status === 'loading' && !sessionLoadingInContent && (
+          <div className={styles.publicState}>
+            <LoadingState size="sm" label={sessionLoading.label} />
+          </div>
+        )}
+        {auth.status === 'error' && (
+          <p className={styles.publicState} role="alert">
+            {t(($) => $.session.error)}
           </p>
         )}
       </div>

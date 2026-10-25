@@ -6,7 +6,7 @@
 
 ## 项目摘要
 
-迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.1.2；新提交的云端状态须按实际部署核验。
+迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.1.3；新提交的云端状态须按实际部署核验。
 训练、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
 
 ## 四项原则
@@ -24,6 +24,7 @@
 | 前端目录、代码规范、样式工程与 AI 工作方式 | [前端协作入口](frontend/AGENTS.md)、[前端工程规范](docs/frontend-standards.md)、[2026-10-25 前端规范验收](docs/verification/2026-10-25-frontend-standards.md) |
 | 国际化、语言资源与双语错误 | [国际化架构](docs/internationalization.md)、[2026-10-25 国际化验收](docs/verification/2026-10-25-internationalization.md) |
 | 品牌配色与图标 | [品牌规范](docs/brand.md)、[2026-10-25 图片清理验收](docs/verification/2026-10-25-brand-assets-cleanup.md)、[2026-10-25 Logo 轮廓验收](docs/verification/2026-10-25-logo-contour.md)、[2026-10-25 主题图标验收](docs/verification/2026-10-25-theme-icon.md)、[品牌接入记录](docs/verification/2026-10-23-brand.md) |
+| 全局加载、轨迹图标与等待反馈 | [加载动画](docs/loading-animation.md)、[2026-10-25 加载动画验收](docs/verification/2026-10-25-loading-animation.md) |
 | 首页结构、训练与饮食产品构想 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 首页改版验收](docs/verification/2026-10-25-homepage-redesign.md) |
 | 全站视觉、字体、布局与控件 | [全站视觉设计](docs/visual-design.md)、[2026-10-24 Stitch 视觉验收](docs/verification/2026-10-24-stitch-design.md)、[历史视觉验收](docs/verification/2026-10-24-visual-design.md) |
 | 登录前页头、语言与主题切换 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 入口按钮字重验收](docs/verification/2026-10-25-header-button-weight.md)、[2026-10-25 图标律动验收](docs/verification/2026-10-25-header-rhythm.md)、[2026-10-25 圆形按钮动效验收](docs/verification/2026-10-25-header-circle-hover.md)、[2026-10-25 页头吸顶验收](docs/verification/2026-10-25-header-sticky.md)、[2026-10-24 页头布局验收](docs/verification/2026-10-24-public-header.md) |
@@ -35,6 +36,7 @@
 | Java 25、业务包结构与模块依赖验收 | [2026-10-23 后端模块化验收](docs/verification/2026-10-23-backend-modernization.md) |
 | 后端根包与分层包命名规范 | [架构约定](docs/architecture.md)、[2026-10-23 包命名验收](docs/verification/2026-10-23-package-naming.md) |
 | 启动项目、调整环境与 Docker | [开发环境](docs/development.md) |
+| Render 免费实例唤醒、部署开关与等待反馈 | [开发环境](docs/development.md)、[2026-10-26 唤醒体验验收](docs/verification/2026-10-26-service-wake.md) |
 | 使用云平台 Skill、MCP 与核对部署 | [云平台 AI 工具](docs/cloud-ai-tools.md) |
 | 提交、分支或 PR | [Git 协作](docs/git-workflow.md) |
 | 修改版本、更新日志或发布 | [版本管理](docs/versioning.md) |

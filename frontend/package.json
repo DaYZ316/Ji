@@ -1,7 +1,7 @@
 {
   "name": "ji-frontend",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "lint:css": "stylelint \"src/**/*.css\" --max-warnings 0",
     "test:standards": "node --test tests/standards.test.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm lint:css && pnpm test:standards && pnpm test:i18n && pnpm build",
+    "check": "pnpm format:check && pnpm lint && pnpm lint:css && pnpm test:standards && pnpm test:i18n && pnpm test:service-wake && pnpm build",
+    "test:service-wake": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/serviceWake.test.mjs tests/sessionRecovery.test.mjs",
     "test:i18n": "node --import ./tests/register.mjs --test tests/i18n.test.mjs"
   },
   "dependencies": {

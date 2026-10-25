@@ -9,6 +9,8 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import styles from './UsersPage.module.css'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useTranslation } from 'react-i18next'
 
 export function UsersPage() {
   return (
@@ -85,6 +87,7 @@ function Results({
   setPage: (page: number) => void
   setTotal: (total: number) => void
 }) {
+  const { t } = useTranslation('common')
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<{ denied: boolean; message: ErrorDescription }>()
   const [attempt, setAttempt] = useState(0)
@@ -135,9 +138,9 @@ function Results({
     )
   if (!data)
     return (
-      <p className={styles.state} role="status">
-        正在读取用户…
-      </p>
+      <div className={styles.state}>
+        <LoadingState label={t(($) => $.loading.users)} layout="block" />
+      </div>
     )
   return (
     <>
