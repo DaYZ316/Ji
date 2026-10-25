@@ -1,4 +1,5 @@
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -91,6 +92,7 @@ function Results({
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<{ denied: boolean; message: ErrorDescription }>()
   const [attempt, setAttempt] = useState(0)
+  useErrorNotification('users', error?.message, error?.denied ? 'denied' : 'users')
   useEffect(() => {
     const controller = new AbortController()
     getUsers(query, page, controller.signal)
@@ -112,13 +114,7 @@ function Results({
   if (error)
     return (
       <div className={styles.state}>
-        <p role="alert">
-          {error.denied ? (
-            '无权限：仅管理员可以查看用户列表。'
-          ) : (
-            <ErrorText error={error.message} />
-          )}
-        </p>
+        <ErrorNotice id="users" error={error.message} title={error.denied ? 'denied' : 'users'} />
         {error.denied ? (
           <Link className="button" to="/">
             返回主页

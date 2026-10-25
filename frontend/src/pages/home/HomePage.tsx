@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Link } from 'react-router'
 import { useAuth } from '@/shared/auth/useAuth'
@@ -22,6 +23,8 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 
 type ConnectionState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'unavailable'; error: ErrorDescription }
+
+const unavailableError: ErrorDescription = { kind: 'local', key: 'unavailable' }
 
 export function HomePage() {
   const auth = useAuth()
@@ -81,7 +84,7 @@ export function HomePage() {
       : connection.kind
   const loading = connectionKind === 'loading'
   const connectionError: ErrorDescription | undefined = serviceWakeEnabled
-    ? { kind: 'local', key: 'unavailable' }
+    ? unavailableError
     : connection.kind === 'unavailable'
       ? connection.error
       : undefined
@@ -97,6 +100,14 @@ export function HomePage() {
         ? t(($) => $.connection.loading)
         : t(($) => $.connection.error)
   const currentMembership = membership?.auth === auth ? membership : undefined
+  useErrorNotification('home-membership', currentMembership?.error, 'membership')
+  useErrorNotification(
+    'connection',
+    connectionKind === 'unavailable' && (auth.status === 'ready' || auth.status === 'anonymous')
+      ? connectionError
+      : undefined,
+    'connection',
+  )
   function refresh() {
     setConnection({ kind: 'loading' })
     setRequest((value) => value + 1)
@@ -140,9 +151,7 @@ export function HomePage() {
               {status}
             </p>
             {connectionKind === 'unavailable' && (
-              <p className={styles.message}>
-                <ErrorText error={connectionError} />
-              </p>
+              <ErrorNotice id="connection" error={connectionError} title="connection" />
             )}
           </div>
           <LoadingButton
@@ -274,9 +283,7 @@ export function HomePage() {
                 </>
               ) : userError ? (
                 <div className={styles.loadState}>
-                  <p role="alert">
-                    <ErrorText error={userError} />
-                  </p>
+                  <ErrorNotice id="current-user" error={userError} title="account" />
                   <button className="secondary" onClick={retryUser}>
                     重试
                   </button>
@@ -306,9 +313,7 @@ export function HomePage() {
             ) : (
               <div className={styles.loadState}>
                 {auth.status === 'error' ? (
-                  <p role="alert">
-                    <ErrorText error={auth.error} />
-                  </p>
+                  <ErrorNotice id="session" error={auth.error} title="session" />
                 ) : (
                   <LoadingState label={sessionLoading.label} />
                 )}
@@ -336,9 +341,11 @@ export function HomePage() {
                 </>
               ) : currentMembership?.error ? (
                 <div className={styles.loadState}>
-                  <p role="alert">
-                    <ErrorText error={currentMembership.error} />
-                  </p>
+                  <ErrorNotice
+                    id="home-membership"
+                    error={currentMembership.error}
+                    title="membership"
+                  />
                   <button
                     className="secondary"
                     onClick={() => {

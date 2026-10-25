@@ -1,4 +1,23 @@
 export default {
+  notifications: {
+    label: 'Notification',
+    region: 'Notifications ({hotkey})',
+    close: 'Close notification',
+    details: 'View details',
+    titles: {
+      request: 'The request could not be completed',
+      session: 'Your session could not be restored',
+      account: 'Account information could not be loaded',
+      membership: 'Membership information could not be loaded',
+      connection: 'The service could not be reached',
+      login: 'Log in failed',
+      register: 'Registration failed',
+      password: 'Your password could not be changed',
+      logout: 'Log out failed',
+      users: 'The user list could not be loaded',
+      denied: 'Only administrators can view the user list',
+    },
+  },
   brand: { home: 'Ji, back to home' },
   navigation: {
     main: 'Main navigation',
@@ -8,6 +27,7 @@ export default {
     users: 'Users',
     skip: 'Skip to main content',
     licenses: 'Font licenses',
+    scrollbar: 'Page scrollbar',
   },
   header: {
     actions: 'Page settings and app entry',
@@ -19,12 +39,10 @@ export default {
     admin: 'Administrator',
     user: 'User',
     userLoading: 'Loading account…',
-    userError: 'Could not load account',
   },
   session: {
     loading: 'Restoring session…',
     waiting: 'Please wait while we check your session.',
-    error: 'Session recovery failed',
   },
   actions: {
     retry: 'Retry',

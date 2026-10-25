@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
+import * as React from 'react'
+import { ApiError, describeError } from '../src/shared/api/errors.ts'
+
+let states = []
+let cursor = 0
+let values = new Map()
+let notifications = []
+let dismissed = []
+let requests = []
+let failure
+let auth = { status: 'anonymous' }
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('/shared/layout/Shell.tsx'))
+      return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
+    if (url.endsWith('.module.css'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export default new Proxy({}, { get: (_, key) => key })',
+      }
+    return nextLoad(url, context)
+  },
+})
+mock.module('react', {
+  namedExports: {
+    ...React,
+    useState: (initial) => {
+      const index = cursor++
+      if (!Object.hasOwn(states, index))
+        states[index] = typeof initial === 'function' ? initial() : initial
+      return [
+        states[index],
+        (next) => {
+          states[index] = typeof next === 'function' ? next(states[index]) : next
+        },
+      ]
+    },
+  },
+})
+mock.module('react-i18next', {
+  namedExports: { useTranslation: () => ({ t: () => 'Translated action' }) },
+})
+mock.module('react-router', {
+  namedExports: {
+    Link: 'a',
+    NavLink: 'a',
+    Navigate: 'div',
+    useLocation: () => ({ search: '' }),
+    useNavigate: () => async () => {},
+  },
+})
+mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
+mock.module('../src/shared/lib/preferences.ts', {
+  namedExports: { usePreferences: () => ({ theme: 'light' }) },
+})
+mock.module('../src/shared/ui/toast/toastContext.ts', {
+  namedExports: { useToast: () => ({ dismiss: (id) => dismissed.push(id) }) },
+})
+mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
+  namedExports: {
+    useErrorNotification: (id, error, title) => notifications.push({ id, error, title }),
+  },
+})
+mock.module('../src/pages/account/useAccountData.ts', {
+  namedExports: { useAccountData: () => ({ data: null, error: undefined, retry() {} }) },
+})
+async function request(operation) {
+  requests.push(operation)
+  if (failure) throw failure
+}
+mock.module('../src/shared/api/client.ts', {
+  namedExports: {
+    ApiError,
+    describeError,
+    authenticate: async () => request('authenticate'),
+    changePassword: async () => request('password'),
+    logout: async () => request('logout'),
+    restoreSession: async () => {},
+  },
+})
+mock.module('../src/shared/i18n/i18n.ts', {
+  namedExports: { getLocale: () => 'zh-CN', setLocale() {} },
+})
+const { AuthPage } = await import('../src/pages/account/AuthPage.tsx')
+const { AccountPage } = await import('../src/pages/account/AccountPage.tsx')
+
+function setup(t) {
+  states = []
+  values = new Map()
+  requests = []
+  notifications = []
+  dismissed = []
+  failure = undefined
+  auth = { status: 'anonymous' }
+  t.mock.property(
+    globalThis,
+    'FormData',
+    class {
+      get(key) {
+        return values.get(key)
+      }
+    },
+  )
+}
+function render(component, props = {}) {
+  cursor = 0
+  notifications = []
+  return component(props)
+}
+function find(node, predicate) {
+  if (!React.isValidElement(node)) return undefined
+  if (predicate(node)) return node
+  for (const child of React.Children.toArray(node.props.children)) {
+    const match = find(child, predicate)
+    if (match) return match
+  }
+}
+async function submit(tree) {
+  find(tree, (node) => node.type === 'form').props.onSubmit({
+    preventDefault() {},
+    currentTarget: {},
+  })
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+
+test('registration password mismatch stays inline and remains associated with its field', async (t) => {
+  setup(t)
+  values.set('password', 'first-password')
+  values.set('confirmPassword', 'other-password')
+  await submit(render(AuthPage, { mode: 'register' }))
+  const tree = render(AuthPage, { mode: 'register' })
+  const input = find(tree, (node) => node.props.id === 'confirm-password')
+  assert.equal(input.props['aria-invalid'], true)
+  assert.equal(input.props['aria-describedby'], 'auth-feedback')
+  assert.ok(find(tree, (node) => node.props.id === input.props['aria-describedby']))
+  assert.ok(find(tree, (node) => node.props.role === 'alert'))
+  assert.ok(notifications.every((item) => item.error === undefined))
+  assert.deepEqual(requests, [])
+})
+
+test('login failure uses global details and a second attempt clears the previous message', async (t) => {
+  setup(t)
+  failure = new ApiError(401, { detail: 'Invalid credentials' }, 'en')
+  await submit(render(AuthPage, { mode: 'login' }))
+  const tree = render(AuthPage, { mode: 'login' })
+  assert.equal(notifications[0].error.message, 'Invalid credentials')
+  assert.equal(notifications[0].error.locale, 'en')
+  assert.equal(
+    find(tree, (node) => node.props.role === 'alert'),
+    undefined,
+  )
+  assert.ok(find(tree, (node) => node.props.id === 'authenticate'))
+  failure = undefined
+  await submit(tree)
+  render(AuthPage, { mode: 'login' })
+  assert.equal(notifications[0].error, undefined)
+  assert.deepEqual(dismissed, ['authenticate', 'authenticate'])
+})
+
+test('password change keeps validation inline, then routes request errors to notifications', async (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  values.set('newPassword', 'new-password')
+  values.set('confirmPassword', 'other-password')
+  await submit(render(AccountPage))
+  let tree = render(AccountPage)
+  const input = find(tree, (node) => node.props.id === 'confirm-new-password')
+  assert.equal(input.props['aria-invalid'], true)
+  assert.equal(input.props['aria-describedby'], 'password-feedback')
+  assert.ok(find(tree, (node) => node.props.id === 'password-feedback'))
+  assert.ok(notifications.every((item) => item.error === undefined))
+  values.set('confirmPassword', 'new-password')
+  failure = new TypeError('Network failed')
+  await submit(tree)
+  tree = render(AccountPage)
+  assert.equal(notifications.find((item) => item.id === 'password').error.key, 'network')
+  assert.equal(
+    find(tree, (node) => node.props.role === 'alert'),
+    undefined,
+  )
+  assert.ok(find(tree, (node) => node.props.id === 'password'))
+  assert.deepEqual(requests, ['password'])
+})
+
+test('logout failure has its own notice and never marks the password field invalid', async (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  failure = new TypeError('Network failed')
+  const tree = render(AccountPage)
+  find(
+    tree,
+    (node) => node.props.onClick && node.props.busyLabel === 'Translated action',
+  ).props.onClick()
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+  const failed = render(AccountPage)
+  assert.equal(notifications.find((item) => item.id === 'logout').error.key, 'network')
+  assert.equal(
+    find(failed, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
+    false,
+  )
+  assert.ok(find(failed, (node) => node.props.id === 'logout'))
+})

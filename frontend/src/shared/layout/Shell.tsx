@@ -9,6 +9,8 @@ import { LanguageButton } from './LanguageButton'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 
 export function Shell({
   children,
@@ -57,15 +59,19 @@ export function Shell({
             <div className={styles.identity}>
               {user ? (
                 <>
-                  <span className={styles.username} title={user.username}>
-                    {user.username}
-                  </span>
+                  <Tooltip content={user.username} side="bottom">
+                    <span className={styles.username} tabIndex={0}>
+                      {user.username}
+                    </span>
+                  </Tooltip>
                   <span className="tag">
                     {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
                   </span>
                 </>
+              ) : error ? (
+                <ErrorNotice id="current-user" error={error} title="account" />
               ) : (
-                <span>{error ? t(($) => $.header.userError) : t(($) => $.header.userLoading)}</span>
+                <span>{t(($) => $.header.userLoading)}</span>
               )}
               <LanguageButton />
             </div>

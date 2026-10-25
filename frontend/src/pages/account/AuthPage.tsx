@@ -9,6 +9,9 @@ import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
 
 function destination(search: string) {
   const value = new URLSearchParams(search).get('returnTo')
@@ -28,18 +31,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate()
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
+  const toast = useToast()
   const register = mode === 'register'
+  const fieldError = error?.kind === 'local' && error.key === 'passwordMismatch'
+  useErrorNotification('authenticate', fieldError ? undefined : error, mode)
   if (auth.status === 'ready') return <Navigate to={destination(location.search)} replace />
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || auth.status === 'loading') return
+    toast.dismiss('authenticate')
+    setError(undefined)
     const values = new FormData(event.currentTarget)
     const password = values.get('password') as string
     if (register && password !== values.get('confirmPassword')) {
       setError({ kind: 'local', key: 'passwordMismatch' })
       return
     }
-    setError(undefined)
     setBusy(true)
     try {
       await authenticate(mode, values.get('username') as string, password)
@@ -73,10 +80,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </p>
           {auth.status === 'error' && (
             <div className={styles.recovery}>
-              <p role="alert">
-                登录恢复失败：
-                <ErrorText error={auth.error} />
-              </p>
+              <ErrorNotice id="session" error={auth.error} title="session" />
               <button className="secondary" onClick={() => void restoreSession()}>
                 重试恢复
               </button>
@@ -126,17 +130,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   required
                   minLength={12}
                   maxLength={128}
-                  aria-invalid={error?.kind === 'local' && error.key === 'passwordMismatch'}
-                  aria-describedby={error ? 'auth-feedback' : undefined}
+                  aria-invalid={fieldError}
+                  aria-describedby={fieldError ? 'auth-feedback' : undefined}
                 />
               </div>
             )}
-            <div id="auth-feedback" className={styles.feedback} aria-live="polite">
-              {error && (
+            <div id="auth-feedback" className={styles.feedback}>
+              {fieldError && (
                 <p role="alert">
                   <ErrorText error={error} />
                 </p>
               )}
+              {error && !fieldError && <ErrorNotice id="authenticate" error={error} title={mode} />}
               {new URLSearchParams(location.search).has('passwordChanged') && (
                 <p className={styles.success} role="status">
                   密码已修改，请重新登录。

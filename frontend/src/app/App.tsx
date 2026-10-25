@@ -7,6 +7,9 @@ import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
+import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
+import { useAuth } from '@/shared/auth/useAuth'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { CurrentUserProvider } from './providers/CurrentUserProvider'
 import { Protected } from './routing/Protected'
 
@@ -19,6 +22,8 @@ const LoadingPreview = import.meta.env.DEV
   : null
 
 export function App() {
+  const auth = useAuth()
+  useErrorNotification('session', auth.status === 'error' ? auth.error : undefined, 'session')
   useEffect(() => {
     const controller = new AbortController()
     void restoreSession(controller.signal)
@@ -26,6 +31,7 @@ export function App() {
   }, [])
   return (
     <BrowserRouter>
+      <GlobalScrollbar />
       <CurrentUserProvider>
         <Routes>
           {LoadingPreview && (

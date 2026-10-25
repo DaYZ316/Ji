@@ -433,9 +433,6 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
-.publicState[role='alert'] {
-  color: var(--negative);
-}
 @media (max-width: 1023px) {
   .bar {
     gap: var(--space-4);

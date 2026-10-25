@@ -13,11 +13,15 @@
     "format:check": "prettier --check .",
     "lint:css": "stylelint \"src/**/*.css\" --max-warnings 0",
     "test:standards": "node --test tests/standards.test.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm lint:css && pnpm test:standards && pnpm test:i18n && pnpm test:service-wake && pnpm build",
+    "check": "pnpm format:check && pnpm lint && pnpm lint:css && pnpm test:standards && pnpm test:i18n && pnpm test:service-wake && pnpm test:scrollbar && pnpm test:toast && pnpm build",
+    "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/feedbackPages.test.mjs",
+    "test:scrollbar": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/scrollbar.test.mjs",
     "test:service-wake": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/serviceWake.test.mjs tests/sessionRecovery.test.mjs",
     "test:i18n": "node --import ./tests/register.mjs --test tests/i18n.test.mjs"
   },
   "dependencies": {
+    "@radix-ui/react-toast": "^1.3.1",
+    "@radix-ui/react-tooltip": "^1.4.1",
     "@vercel/analytics": "^2.0.1",
     "i18next": "26.5.10",
     "react": "^19.3.1",

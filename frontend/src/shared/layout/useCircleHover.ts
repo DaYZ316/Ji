@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
 
 export function useCircleHover() {
   const ref = useRef<HTMLButtonElement>(null)
@@ -7,9 +7,9 @@ export function useCircleHover() {
   const hovered = useRef(false)
   const focused = useRef(false)
   const direction = useRef({ x: 0, y: 1 })
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  const pointer = useRef<{ x: number; y: number } | null>(null)
 
-  function animate() {
+  const animate = useCallback(() => {
     cancelAnimationFrame(frame.current)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let previous = performance.now()
@@ -34,12 +34,42 @@ export function useCircleHover() {
       if (t !== target) frame.current = requestAnimationFrame(update)
     }
     update(previous)
-  }
+  }, [])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const trackPointer = (event: globalThis.MouseEvent) => {
+      pointer.current = { x: event.clientX, y: event.clientY }
+    }
+    const observer = new MutationObserver(() => {
+      if (root.hasAttribute('data-theme-transition')) return
+      const rect = ref.current?.getBoundingClientRect()
+      const position = pointer.current
+      hovered.current = Boolean(
+        rect &&
+        position &&
+        position.x >= rect.left &&
+        position.x < rect.right &&
+        position.y >= rect.top &&
+        position.y < rect.bottom &&
+        window.matchMedia('(hover: hover)').matches,
+      )
+      animate()
+    })
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme-transition'] })
+    window.addEventListener('mousemove', trackPointer, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('mousemove', trackPointer)
+      cancelAnimationFrame(frame.current)
+    }
+  }, [animate])
 
   return {
     ref,
     onMouseEnter(event: MouseEvent<HTMLButtonElement>) {
       if (!window.matchMedia('(hover: hover)').matches) return
+      pointer.current = { x: event.clientX, y: event.clientY }
       const rect = event.currentTarget.getBoundingClientRect()
       const angle =
         Math.atan2(
@@ -52,6 +82,8 @@ export function useCircleHover() {
       animate()
     },
     onMouseLeave() {
+      // View Transition snapshots temporarily remove the real button from hit testing.
+      if (document.documentElement.hasAttribute('data-theme-transition')) return
       hovered.current = false
       animate()
     },

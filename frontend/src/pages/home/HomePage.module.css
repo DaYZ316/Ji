@@ -249,7 +249,7 @@
 .questions summary > span {
   font-size: var(--font-lead);
   font-weight: var(--weight-medium);
-  transition: transform var(--motion-feedback) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-out);
 }
 .questions details[open] summary > span {
   transform: rotate(45deg);
@@ -344,10 +344,6 @@
 }
 .dot[data-state='unavailable'] {
   background: var(--negative);
-}
-.message {
-  color: var(--muted);
-  max-width: 240px;
 }
 @keyframes heroEnter {
   from {

@@ -11,24 +11,33 @@ import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
 
 export function AccountPage() {
   const { t } = useTranslation('common')
   const { data, error, retry } = useAccountData()
   const navigate = useNavigate()
+  const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | null>(null)
   const busy = operation !== null
   const [formError, setFormError] = useState<ErrorDescription>()
+  const [logoutError, setLogoutError] = useState<ErrorDescription>()
+  const fieldError = formError?.kind === 'local' && formError.key === 'passwordMismatch'
+  useErrorNotification('password', fieldError ? undefined : formError, 'password')
+  useErrorNotification('logout', logoutError, 'logout')
   async function password(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    toast.dismiss('password')
+    setFormError(undefined)
     const values = new FormData(event.currentTarget)
     if (values.get('newPassword') !== values.get('confirmPassword')) {
       setFormError({ kind: 'local', key: 'passwordMismatch' })
       return
     }
     setOperation('password')
-    setFormError(undefined)
     try {
       await changePassword(
         values.get('currentPassword') as string,
@@ -43,13 +52,14 @@ export function AccountPage() {
   }
   async function exit() {
     if (busy) return
+    toast.dismiss('logout')
     setOperation('logout')
-    setFormError(undefined)
+    setLogoutError(undefined)
     try {
       await logout()
       await navigate('/login', { replace: true })
     } catch (error) {
-      setFormError(describeError(error))
+      setLogoutError(describeError(error))
     } finally {
       setOperation(null)
     }
@@ -132,15 +142,18 @@ export function AccountPage() {
                 required
                 minLength={12}
                 maxLength={128}
-                aria-invalid={formError?.kind === 'local' && formError.key === 'passwordMismatch'}
-                aria-describedby={formError ? 'password-feedback' : undefined}
+                aria-invalid={fieldError}
+                aria-describedby={fieldError ? 'password-feedback' : undefined}
               />
             </div>
-            <div id="password-feedback" className={styles.feedback} aria-live="polite">
-              {formError && (
+            <div id="password-feedback" className={styles.feedback}>
+              {fieldError && (
                 <p role="alert">
                   <ErrorText error={formError} />
                 </p>
+              )}
+              {formError && !fieldError && (
+                <ErrorNotice id="password" error={formError} title="password" />
               )}
             </div>
             <LoadingButton
@@ -152,6 +165,7 @@ export function AccountPage() {
             </LoadingButton>
           </form>
           <div className={styles.exit}>
+            {logoutError && <ErrorNotice id="logout" error={logoutError} title="logout" />}
             <LoadingButton
               className="secondary"
               busy={operation === 'logout'}

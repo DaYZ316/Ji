@@ -66,6 +66,7 @@ frontend/src/
 - [变量文件](../frontend/src/styles/tokens.css)集中维护主题、字体层级、间距、圆角、公共尺寸、公共缓动和响应式覆盖；基础定义及主题覆盖保留现有变量名。
 - base 管理根元素、基础排版、字体继承和基础元素；controls 管理现有按钮、输入框、品牌类、标签、状态与少量工具类。避免新增跨页面的无归属全局选择器。
 - CSS Module 类名 camelCase，自定义属性 kebab-case。局部变量可组合或覆盖已有变量；局部列宽、特殊转角、断点、隐藏辅助内容和局部动效不要求全部提升为全局 Token。
+- 普通控件的颜色、尺寸、圆角与位移过渡遵循[系统过渡标准](visual-design.md#系统过渡标准)，分别复用 motion-feedback、motion-resize、motion-move、motion-press 和 ease-out；通用变量集中维护，按钮颜色和位移参数由对应变量共享，不为新增控件另写时长和缓动。已确认的专用动画、等待时间与显隐停留继续按对应主题规范维护。
 - 普通样式引用语义颜色，不写十六进制、命名色或 rgb/hsl 等字面颜色函数。允许 currentColor、transparent 和基于变量的 color-mix；新增颜色在 tokens 中定义，并核对明暗主题。
 - 组件通过 :global 引用现有全局品牌、主题和通用控件是有意的兼容边界，不借此定义新的全局通用参数。注册属性和局部动画保留在所属组件模块。
 - JSX 不使用 style 属性。运行时指针动效可通过 style.setProperty 更新明确命名的动态 CSS 变量；页面固定样式仍归 CSS。

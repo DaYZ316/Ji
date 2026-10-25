@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { transitionTheme } from './themeTransition'
 
 type Theme = 'light' | 'dark'
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
@@ -23,10 +24,12 @@ let preferences: { theme: Theme } = {
   theme: themeOverride ?? (systemTheme.matches ? 'dark' : 'light'),
 }
 const listeners = new Set<() => void>()
+function applyFavicon() {
+  const favicon = document.querySelector<HTMLLinkElement>('#favicon')
+  if (favicon) favicon.href = `/brand/ji-logo-${systemTheme.matches ? 'dark' : 'light'}.svg?v=6`
+}
 function applyTheme() {
   document.documentElement.dataset.theme = preferences.theme
-  const favicon = document.querySelector<HTMLLinkElement>('#favicon')
-  if (favicon) favicon.href = `/brand/ji-logo-${preferences.theme}.svg?v=6`
   const ground = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
     meta.content = ground
@@ -37,21 +40,25 @@ function publish() {
   listeners.forEach((listener) => listener())
 }
 function followSystem() {
+  applyFavicon()
   if (themeOverride) return
   preferences = { ...preferences, theme: systemTheme.matches ? 'dark' : 'light' }
   publish()
 }
 export function initializeAppearance() {
+  applyFavicon()
   applyTheme()
   systemTheme.addEventListener('change', followSystem)
   if (import.meta.hot)
     import.meta.hot.dispose(() => systemTheme.removeEventListener('change', followSystem))
 }
-export function toggleTheme() {
-  themeOverride = preferences.theme === 'dark' ? 'light' : 'dark'
-  preferences = { ...preferences, theme: themeOverride }
-  save('ji.theme', themeOverride)
-  publish()
+export function toggleTheme(event?: { currentTarget: HTMLElement }) {
+  transitionTheme(() => {
+    themeOverride = preferences.theme === 'dark' ? 'light' : 'dark'
+    preferences = { ...preferences, theme: themeOverride }
+    save('ji.theme', themeOverride)
+    publish()
+  }, event?.currentTarget)
 }
 function subscribe(listener: () => void) {
   listeners.add(listener)

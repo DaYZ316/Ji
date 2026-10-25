@@ -1,0 +1,70 @@
+.scrollRoot {
+  scrollbar-width: none;
+}
+
+.scrollRoot::-webkit-scrollbar {
+  display: none;
+}
+
+.thumb {
+  position: fixed;
+  z-index: 250;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: var(--scrollbar-height, 0);
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+  transform: translateY(var(--scrollbar-offset, 0));
+  transition: opacity 1200ms var(--ease-out);
+}
+
+.thumb::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 3px;
+  height: 100%;
+  border-radius: 0;
+  background: var(--scrollbar-thumb);
+  transition:
+    width var(--motion-resize) var(--ease-out),
+    border-radius var(--motion-resize) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.thumb[data-scrollable='true'][data-active='true'] {
+  pointer-events: auto;
+}
+
+.thumb[data-scrollable='true'][data-visible='true'] {
+  opacity: 1;
+  transition-duration: 280ms;
+}
+
+@media (hover: hover) {
+  .thumb:hover::before {
+    width: 4px;
+    border-radius: 2px;
+  }
+}
+
+.thumb:focus-visible::before {
+  width: 4px;
+  border-radius: 2px;
+}
+
+.thumb[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.thumb[data-dragging='true']::before {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--muted);
+}

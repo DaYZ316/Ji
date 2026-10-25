@@ -3,8 +3,7 @@ import { Navigate, useLocation } from 'react-router'
 import { restoreSession } from '@/shared/api/client'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Shell } from '@/shared/layout/Shell'
-import styles from './Protected.module.css'
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LoadingState } from '@/shared/ui/LoadingState'
@@ -25,10 +24,8 @@ export function Protected({ children }: { children: ReactNode }) {
   if (auth.status === 'error')
     return (
       <Shell contentLang={getLocale()}>
-        <h1>{t(($) => $.session.error)}</h1>
-        <p className={styles.intro} role="alert">
-          <ErrorText error={auth.error} />
-        </p>
+        <h1>{t(($) => $.notifications.titles.session)}</h1>
+        <ErrorNotice id="session" error={auth.error} title="session" />
         <button onClick={() => void restoreSession()}>{t(($) => $.actions.retry)}</button>
       </Shell>
     )

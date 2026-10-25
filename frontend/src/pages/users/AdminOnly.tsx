@@ -1,4 +1,4 @@
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -12,9 +12,7 @@ export function AdminOnly({ children }: { children: ReactNode }) {
     return (
       <>
         <h1>用户列表加载失败</h1>
-        <p role="alert" className="state-description">
-          <ErrorText error={error} />
-        </p>
+        <ErrorNotice id="current-user" error={error} title="account" />
         <button onClick={retry}>重试</button>
       </>
     )

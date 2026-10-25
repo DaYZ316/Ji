@@ -1,0 +1,161 @@
+# 全局基础组件
+
+本文件维护「迹」共享反馈、滚动与浮层组件的使用规范及后续草案。配色、字体和公共刻度引用[全站视觉](visual-design.md)，工程边界遵循[前端规范](frontend-standards.md)。
+
+## 实现状态（2026-10-26）
+
+- 已实现：Toast / ErrorNotice、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 本轮工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
+- 尚未实现：ScrollArea、Alert、Popover、Dialog、ConfirmDialog、UiProvider、`/components` 演示页及 `pnpm test:ui`。下文对应章节保留为设计草案，不是当前接口或验收事实；首页「探索功能」仍进入原有训练区。
+- 本轮仅实现通知与错误迁移，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
+
+## 设计与选型
+
+- 保留 React 19、TypeScript、CSS Modules、MiSans / Manrope 与 Air Active / Night Pulse 双主题。
+- ScrollArea 使用原生 overflow；Tooltip、Toast、Popover、Dialog、ConfirmDialog 分别按需使用 Radix Primitives。Alert 为本地语义组件，不增加完整 UI 框架。
+- 根入口分别挂载 TooltipProvider 和 ToastProvider；会话错误由 App、当前用户错误由 CurrentUserProvider 通知，页面请求由所属调用方处理，请求内核不统一弹窗。UiProvider 与模态协调仍是后续草案。
+- 以 WCAG 2.2 AA 为设计目标；基础库能力、Node 受控测试不等于完整无障碍认证或实际浏览器验收。
+
+## 何时使用
+
+| 组件 | 使用场景 | 边界 |
+| --- | --- | --- |
+| ScrollArea | 局部长列表、横向内容、独立滚动区域 | 页面滚动条由全局 CSS 统一；不代理滚轮或触摸 |
+| Toast | 简短操作结果、轻量提醒 | 不是必要信息或唯一操作入口；不放重试等业务动作 |
+| Tooltip | 图标、缩写的简短补充说明 | 只放文本；必要说明直接可见，触摸帮助用 Popover |
+| Alert | 表单错误、服务异常、持续说明与重试 | 不自动消失，不按颜色自动决定播报等级 |
+| Popover | 点按帮助、可交互的短内容 | 非模态；不充当菜单或复杂表单框架 |
+| Dialog | 需要集中处理的内容 | 锁定背景和焦点；首版调用方不叠开多个 Dialog |
+| ConfirmDialog | 普通或危险操作二次确认 | 默认取消聚焦；提交失败留在原框 |
+| LoadingState / LoadingButton | 局部等待与操作等待 | 复用[加载组件](loading-animation.md)，不另建加载动画 |
+
+## 属性与默认值
+
+### ScrollArea
+
+从 `@/shared/ui/scroll-area/ScrollArea` 具名导入。
+
+| 属性 | 默认值与作用 |
+| --- | --- |
+| `axis` | `vertical`；支持 `horizontal`、`both` |
+| `size` | `md`；`sm` 使用原生 thin，标准宽度及自动隐藏由系统决定 |
+| `label` | 必填，区域的可访问名称 |
+| `className` | 宽高和所属场景布局放在调用方 CSS Module |
+
+无溢出时不添加 Tab 停靠点；内容或尺寸改变后重新检测。保留方向键、Page Up/Down、原生拖动与触摸惯性。全局 `scrollbar-color` 使用 muted / ground，强制颜色模式恢复系统外观；WebKit 伪元素仅作为不支持标准属性时的回退。
+
+### Toast / Message
+
+`@/shared/ui/toast/toastContext` 导出 `useToast`；`ToastOptions`、`ToastTone`、`ToastTitle` 定义于同目录 `toastStore.ts`。全站仅一个通知区域，不提供动态位置、size、closable 或独立 Message 组件。
+
+| 属性 | 默认值与作用 |
+| --- | --- |
+| `title` / `description` | 必填简短标题 / 可选补充内容，均为 ReactNode |
+| `tone` | `info`；支持 `success`、`warning`、`error` |
+| `duration` | 成功 4000ms、信息 5000ms、警告/错误 8000ms；0 为手动关闭 |
+| `id` | 自动生成；相同 ID 原位更新并重新计时 |
+| 关闭 | 始终提供关闭按钮；业务操作留在页面 |
+
+```tsx
+const toast = useToast()
+const id = toast.show({ title: '已完成', tone: 'success' })
+toast.update(id, { title: '结果已更新' })
+toast.dismiss(id)
+toast.clear()
+```
+
+调用方负责普通消息的内容；需要随语言更新的文案以组件渲染，不提前将翻译结果存入消息状态。错误使用 `showError({ id, title, error })`：title 是 common.notifications.titles 的语义键，error 为 ErrorDescription；服务端原文及响应 lang 保留，本地语义错误在渲染时翻译。`useErrorNotification(id, error, title)` 自动处理新错误与状态恢复，`ErrorNotice` 显示中性概述及“查看详情”；详情按钮只重新展示原错误，不发送请求。
+
+通知区域固定于桌面右下角，宽 360px、距边缘 24px；639px 及以下底部居中，左右留 16px 并适配安全区。纯色 surface / ink、16px 圆角、16px 内边距，正文保持正常文字色，只有小状态图标着色。关闭目标至少 44px；长文本完整换行，通知区域超高时可滚动。
+
+最多展示 3 条，先进先出，排队不计时。Radix 提供交互暂停事件，单一 countdown 管理实际停留时间；悬停、区域聚焦、窗口失焦暂停，恢复后继续剩余时长。退出动画结束或 120ms 回退后释放名额，更新同 ID 重新计时。进入 160ms、退出 120ms、位移不超过 4px，减少动态时取消动画。未接入模态暂停或模态隐藏。
+
+默认温和播报，使用 Radix 的唯一播报机制；F8 聚焦通知区域，内部 Escape 和滑动可关闭。相同错误对象不因重渲染、语言变化或 StrictMode Effect 重放重复通知。首页健康失败等待会话状态明确后决定是否通知，会话恢复失败时只保留会话通知。正常匿名与被取消请求不作为错误通知。
+
+全站独立错误详情已迁移到通知，页面保留中性概述、查看详情及重试 / 返回入口；公共页头不再显示登录恢复错误。字段校验继续就地显示，保留 aria-invalid / aria-describedby，文字不染红；已移除 role=alert 的全局着色规则。既有成功提示保持不变。
+
+### Tooltip
+
+当前接口只实现 content、children、side、align；下表其余可配置项保留为草案，当前固定延迟与交互以[Tooltip 视觉规范](visual-design.md#全局悬停提示)为准。
+
+从 `@/shared/ui/tooltip/Tooltip` 导入。`children` 是一个能接收 ref 和事件的触发元素，优先原生 button；其可访问名称独立于提示内容。
+
+| 属性 | 默认值与作用 |
+| --- | --- |
+| `content` | 必填文本，空白内容不显示 |
+| `side` / `align` | `top` / `center`；四方向、start / center / end |
+| `delayDuration` / `sideOffset` | 500ms / 8px；键盘聚焦立即打开 |
+| `size` / `disabled` | `md` / false；支持 sm |
+| `open` / `defaultOpen` / `onOpenChange` | 受控或非受控状态 |
+
+悬停或聚焦打开，指针可移入提示内容；无超时，离开或失焦、Escape、触发器激活时关闭。纯触摸指针不触发 hover。提示使用 `role=tooltip` 关联 `aria-describedby`；已替换的原生 title 应移除，禁止在 Tooltip 内放交互元素。
+
+### Alert
+
+从 `@/shared/ui/alert/Alert` 导入。
+
+| 属性 | 默认值与作用 |
+| --- | --- |
+| `tone` | `info`；支持四种语义状态 |
+| `title` / `children` | 可选标题与正文 |
+| `size` | `md` 16px 内边距；`sm` 12px |
+| `action` | 可选重试等操作区域，等待使用 LoadingButton |
+| `closable` / `onClose` | false / 关闭回调 |
+| `announcement` | `off`；`polite` 使用 status，`assertive` 使用 alert |
+
+静态说明默认不播报。动态紧急错误才使用 assertive；同一错误不要同时在 Toast、Alert 和其他 live region 重复播报。组件关闭后返回空内容，调用方可通过 key 或条件挂载重新展示。
+
+### Popover
+
+从 `@/shared/ui/popover/Popover` 导入。
+
+| 属性 | 默认值与作用 |
+| --- | --- |
+| `trigger` / `children` / `title` | 触发元素 / 内容 / 必填可访问名称 |
+| `side` / `align` / `sideOffset` | bottom / start / 8px |
+| `size` | md 320px；sm 240px |
+| `open` / `defaultOpen` / `onOpenChange` | 受控或非受控 |
+| `closeOnOutside` / `closeOnEscape` | 均为 true |
+
+点击或 Enter/Space 开关。打开后聚焦第一个可操作元素，没有交互元素时聚焦内容；Escape 返回触发器，外部点击允许焦点进入目标。默认非模态，不锁背景。屏幕边缘自动避让，内容超长时内部滚动。
+
+### Dialog / ConfirmDialog
+
+分别从 `@/shared/ui/dialog/Dialog` 与 `@/shared/ui/dialog/ConfirmDialog` 导入。
+
+| 属性 | Dialog | ConfirmDialog |
+| --- | --- | --- |
+| `open` / `onOpenChange` | 必填，受控 | 必填，受控 |
+| `title` / `description` | 标题必填，说明可选 | 均必填 |
+| `size` | sm 400 / md 560 / lg 720px | 固定 sm |
+| `children` / `footer` | 正文 / 操作区域 | 由确认流程生成 |
+| `closeOnOutside` / `closeOnEscape` | 默认 true / true | 禁止外部点击；提交期间禁止 Escape |
+| `intent` | 不适用 | default / danger |
+| `confirmLabel` / `cancelLabel` | 调用方提供操作区 | 默认公共确认 / 取消文案 |
+| `onConfirm` / `errorMessage` | 调用方控制 | 同步或 Promise 回调 / 可选本地化失败提示 |
+
+打开时锁定背景滚动及键盘焦点；ConfirmDialog 优先取消。异步确认期间禁止重复提交和关闭；成功关闭，失败留在原框并显示持久 Alert。关闭后返回打开时的元素，已卸载则聚焦主内容区域。模态内 Tooltip/Popover 挂载到当前模态容器，Escape 每次仅关闭最上层。
+
+## 样式规则
+
+- 使用已有语义色和 4px 刻度；不提供任意颜色字符串属性。新颜色仅定义于 tokens.css，组件内不写字面颜色或 JSX style。
+- 正文 16px，辅助说明 14px，弹窗标题 20px；触摸目标至少 44px，焦点沿用 2px 轮廓。
+- 当前 Tooltip 为 ink / surface 反色、最大宽度 280px、圆角 10px；Toast 圆角 16px。草案中的 Popover 圆角 12px；Dialog 圆角 20px，桌面内边距 24px、手机 20px。
+- 当前 Tooltip 层级 300、Toast 400。草案中的 Popover 100、模态遮罩 200、Dialog 210；模态容器提供局部挂载位置，不使用全局浮层事件总线。
+- 进入 160ms，退出 120ms，位移不超过 4px；减少动态时关闭过渡及动画。使用纯色表面和必要边界，不加渐变、玻璃或发光。
+- Toast 固定底部，位置与安全区见 Toast 章节；草案中的 Dialog 用 100dvh 限高，正文滚动，标题和操作区域保留。
+- 局部明确按钮和反馈色；role=alert 只表达播报语义，不再控制全站文字颜色。
+
+## 目录与演示（未实施草案）
+
+`shared/ui` 下按 scroll-area、toast、tooltip、alert、popover、dialog 分目录，TSX 与 CSS Module 相邻；feedback 类型、状态图标和关闭按钮供这些组件实际复用，不创建全站 barrel。全局滚动条 CSS 仅由 styles/index.css 加载。
+
+`pages/components` 保存演示页、私有模拟任务 Hook 与双语资源。每区包含用途、参数、操作示例和状态；桌面分区目录与正文并列，手机目录换行。重置与离开取消计时器、关闭浮层、清空演示消息。页面不受登录或后端可用性门禁限制。
+
+上述演示页与探索入口调整尚未实施。现有开发专用 `/__loading-preview` 和首页「探索功能」保持原有行为；本次错误迁移范围以 Toast 章节为准。
+
+## 验证入口
+
+- `pnpm check`：既有工程、国际化、通知测试与构建检查。
+- `pnpm test:toast`：Node 受控时钟、通知去重与详情重开、表单错误分流；不执行浏览器。
+- 草案 `pnpm test:ui --workers=1` 和 `JI_UI_BASE_URL` 尚未实现，不能作为当前验证入口。
+- 测试的账号和健康响应为受控模拟，只证明前端边界，不证明远程服务和真实账号链路。人工读屏、真实手机软键盘和其他浏览器需要独立记录。

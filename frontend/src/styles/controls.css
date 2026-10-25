@@ -100,9 +100,6 @@ input[aria-invalid='true'] {
 input:focus-visible {
   outline-offset: var(--focus-width);
 }
-[role='alert'] {
-  color: var(--negative);
-}
 .brand {
   display: inline-flex;
   align-items: center;

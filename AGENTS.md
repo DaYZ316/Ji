@@ -25,10 +25,13 @@
 | 国际化、语言资源与双语错误 | [国际化架构](docs/internationalization.md)、[2026-10-25 国际化验收](docs/verification/2026-10-25-internationalization.md) |
 | 品牌配色与图标 | [品牌规范](docs/brand.md)、[2026-10-25 图片清理验收](docs/verification/2026-10-25-brand-assets-cleanup.md)、[2026-10-25 Logo 轮廓验收](docs/verification/2026-10-25-logo-contour.md)、[2026-10-25 主题图标验收](docs/verification/2026-10-25-theme-icon.md)、[品牌接入记录](docs/verification/2026-10-23-brand.md) |
 | 全局加载、轨迹图标与等待反馈 | [加载动画](docs/loading-animation.md)、[2026-10-25 加载动画验收](docs/verification/2026-10-25-loading-animation.md) |
+| 全局通知、错误详情与页面恢复入口 | [全局基础组件](docs/ui-components.md)、[全站视觉设计](docs/visual-design.md#全局通知与错误反馈)、[2026-10-26 通知验收](docs/verification/2026-10-26-notifications.md) |
 | 首页结构、训练与饮食产品构想 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 首页改版验收](docs/verification/2026-10-25-homepage-redesign.md) |
 | 全站视觉、字体、布局与控件 | [全站视觉设计](docs/visual-design.md)、[2026-10-24 Stitch 视觉验收](docs/verification/2026-10-24-stitch-design.md)、[历史视觉验收](docs/verification/2026-10-24-visual-design.md) |
+| 全局悬停提示、Tooltip 与提示动效 | [全站视觉设计](docs/visual-design.md#全局悬停提示)、[2026-10-26 悬停提示验收](docs/verification/2026-10-26-tooltip.md) |
+| 全局细线滚动条、主题切换期间悬停保持 | [全站视觉设计](docs/visual-design.md#全局滚动条)、[2026-10-26 滚动反馈验收](docs/verification/2026-10-26-scrollbar-theme-hover.md) |
 | 登录前页头、语言与主题切换 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 入口按钮字重验收](docs/verification/2026-10-25-header-button-weight.md)、[2026-10-25 图标律动验收](docs/verification/2026-10-25-header-rhythm.md)、[2026-10-25 圆形按钮动效验收](docs/verification/2026-10-25-header-circle-hover.md)、[2026-10-25 页头吸顶验收](docs/verification/2026-10-25-header-sticky.md)、[2026-10-24 页头布局验收](docs/verification/2026-10-24-public-header.md) |
-| 全局样式变量与页面引用 | [样式变量约定](docs/visual-design.md)、[2026-10-24 Lusion 变量验收](docs/verification/2026-10-24-lusion-tokens.md)、[变量收敛验收](docs/verification/2026-10-24-style-tokens.md) |
+| 全局样式变量、页面引用与过渡标准 | [样式变量约定](docs/visual-design.md)、[系统过渡标准](docs/visual-design.md#系统过渡标准)、[2026-10-24 Lusion 变量验收](docs/verification/2026-10-24-lusion-tokens.md)、[变量收敛验收](docs/verification/2026-10-24-style-tokens.md) |
 | 理解产品、确认本次范围 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |

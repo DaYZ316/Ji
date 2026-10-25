@@ -1,4 +1,23 @@
 export default {
+  notifications: {
+    label: '通知',
+    region: '通知（{hotkey}）',
+    close: '关闭通知',
+    details: '查看详情',
+    titles: {
+      request: '请求未能完成',
+      session: '暂时无法恢复登录',
+      account: '暂时无法加载账号资料',
+      membership: '暂时无法加载会员信息',
+      connection: '暂时无法连接服务',
+      login: '登录未成功',
+      register: '注册未成功',
+      password: '密码修改未成功',
+      logout: '退出登录未成功',
+      users: '暂时无法加载用户列表',
+      denied: '仅管理员可以查看用户列表',
+    },
+  },
   brand: { home: '迹，返回首页' },
   navigation: {
     main: '主导航',
@@ -8,6 +27,7 @@ export default {
     users: '用户列表',
     skip: '跳到主要内容',
     licenses: '字体许可',
+    scrollbar: '页面滚动条',
   },
   header: {
     actions: '页面设置与应用入口',
@@ -19,12 +39,10 @@ export default {
     admin: '管理员',
     user: '用户',
     userLoading: '正在读取账号…',
-    userError: '账号信息读取失败',
   },
   session: {
     loading: '正在恢复登录…',
     waiting: '请稍候，正在确认你的登录状态。',
-    error: '登录恢复失败',
   },
   actions: {
     retry: '重试',

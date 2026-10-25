@@ -4,6 +4,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { getUser, type User } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
 import { CurrentUser } from '@/shared/auth/currentUser'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 
 function useUserRequest() {
   const auth = useAuth()
@@ -36,5 +37,6 @@ function useUserRequest() {
 }
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const value = useUserRequest()
+  useErrorNotification('current-user', value.error, 'account')
   return <CurrentUser.Provider value={value}>{children}</CurrentUser.Provider>
 }
