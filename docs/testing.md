@@ -48,7 +48,9 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 
 ## 国际化与远端验收
 
-国际化检查入口为前端 pnpm test:i18n 和后端 InternationalizationTests，范围与限制见[国际化架构](internationalization.md)。按本轮用户要求，先更新版本并推送 GitHub，再分别核对 Vercel Ready、Render Live 的提交 SHA，最后验证公开域名页面、同源 API、Content-Language 及双语错误。部署状态与功能验收分别记录；不以旧 Live、Ready 或 curl 健康代替当前浏览器验收。线上只读或预期拒绝请求不得变为真实账号写操作。
+国际化检查入口为前端 pnpm test:i18n 和后端 InternationalizationTests，范围与限制见[国际化架构](internationalization.md)。上线任务先更新版本并推送 GitHub，分别核对 CI、Vercel Ready 与 Render Live 的确切提交。按用户于 2026-10-25 最新确认的[协作分工](ai-collaboration.md)，部署后的功能验收由用户进行；AI 不主动继续浏览器或业务接口验收，除非另行要求。
+
+部署状态、自动化检查和用户验收分别记录。平台 Ready/Live 不等于用户已确认功能；用户报告问题时再针对该问题复现和回归。下文运行检查是被明确要求进行验收时的检查清单，不是每次部署后自动执行的授权。
 
 ## 部署检查
 
