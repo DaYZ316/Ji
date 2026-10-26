@@ -5,10 +5,7 @@ import type { User } from '@/shared/api/account'
 export const CurrentUser = createContext<{
   user?: User
   error?: ErrorDescription
-  retry: () => void
-}>({
-  retry: () => {},
-})
+}>({})
 export function useCurrentUser() {
   return useContext(CurrentUser)
 }

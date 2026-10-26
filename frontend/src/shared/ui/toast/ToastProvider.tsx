@@ -15,6 +15,9 @@ function ErrorTitle({ title }: { title: ToastTitle }) {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createToastStore)
+  const [loadingScreen, setLoadingScreen] = useState(() =>
+    document.documentElement.hasAttribute('data-startup'),
+  )
   const entries = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const { t } = useTranslation('common')
   const api = useMemo<ToastApi>(
@@ -35,12 +38,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
   useEffect(() => {
     store.start()
+    const syncLoadingScreen = () => {
+      const loading = document.documentElement.hasAttribute('data-startup')
+      setLoadingScreen(loading)
+      if (loading) store.pause('loading-screen')
+      else store.resume('loading-screen')
+    }
+    const observer = new MutationObserver(syncLoadingScreen)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-startup'],
+    })
+    syncLoadingScreen()
     const blur = () => store.pause('window')
     const focus = () => store.resume('window')
     if (!document.hasFocus()) blur()
     window.addEventListener('blur', blur)
     window.addEventListener('focus', focus)
     return () => {
+      observer.disconnect()
       window.removeEventListener('blur', blur)
       window.removeEventListener('focus', focus)
       store.stop()
@@ -120,6 +136,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
         {createPortal(
           <Toast.Viewport
+            inert={loadingScreen}
+            aria-hidden={loadingScreen || undefined}
             className={styles.viewport}
             label={t(($) => $.notifications.region)}
             onPointerMove={() => store.pause('pointer')}

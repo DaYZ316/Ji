@@ -124,13 +124,6 @@ input[aria-invalid='true']:focus {
   text-decoration: none;
   flex-shrink: 0;
 }
-.brand:hover {
-  text-decoration: none;
-}
-.brand:focus-visible {
-  background: var(--selected);
-  text-decoration: none;
-}
 .brand picture,
 .brand img {
   display: block;

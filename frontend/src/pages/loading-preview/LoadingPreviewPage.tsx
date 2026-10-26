@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale } from '@/shared/i18n/i18n'
 import styles from './LoadingPreviewPage.module.css'
@@ -35,6 +36,10 @@ export function LoadingPreviewPage() {
           </label>
         </div>
         <div className={styles.examples}>
+          <section>
+            <h2>{t(($) => $.loadingPreview.routeTransition)}</h2>
+            {active ? <PageTransitionDots size="lg" /> : <p>{t(($) => $.connection.ready)}</p>}
+          </section>
           <section>
             <h2>{t(($) => $.loadingPreview.inline)}</h2>
             {active ? (

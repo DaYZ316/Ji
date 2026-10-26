@@ -18,9 +18,9 @@
   --button-background: var(--ink);
   --button-foreground: var(--surface);
   --button-hover-background: var(--primary);
-  --button-hover-foreground: var(--on-primary);
+  --button-hover-foreground: #fff;
   --button-active-background: var(--primary-pressed);
-  --button-active-foreground: var(--on-primary);
+  --button-active-foreground: var(--button-hover-foreground);
   --button-font-size: calc(clamp(1rem, 1vw, 1.5rem) * 0.875);
   --button-height: max(44px, calc(var(--button-font-size) * 3.2));
   --button-font-weight: var(--weight-semibold);

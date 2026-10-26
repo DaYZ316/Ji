@@ -139,7 +139,6 @@
   justify-content: space-between;
   max-width: none;
 }
-.publicBar :global(.brand),
 .publicActions > *,
 .publicState {
   pointer-events: auto;

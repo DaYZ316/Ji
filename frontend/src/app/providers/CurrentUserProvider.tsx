@@ -5,6 +5,7 @@ import { getUser, type User } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
 import { CurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 function useUserRequest() {
   const auth = useAuth()
@@ -13,7 +14,6 @@ function useUserRequest() {
     user?: User
     error?: ErrorDescription
   }>()
-  const [attempt, retry] = useState(0)
   useEffect(() => {
     if (auth.status !== 'ready') return
     const controller = new AbortController()
@@ -25,18 +25,19 @@ function useUserRequest() {
         if (!controller.signal.aborted) setResult({ auth, error: describeError(error) })
       })
     return () => controller.abort()
-  }, [auth, attempt])
+  }, [auth])
   return {
     user: result?.auth === auth ? result.user : undefined,
     error: result?.auth === auth ? result.error : undefined,
-    retry: () => {
-      setResult(undefined)
-      retry((n) => n + 1)
-    },
   }
 }
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
+  const auth = useAuth()
   const value = useUserRequest()
+  useStartupTask(
+    'currentUser',
+    auth.status !== 'loading' && (auth.status !== 'ready' || !!value.user || !!value.error),
+  )
   useErrorNotification('current-user', value.error, 'account')
   return <CurrentUser.Provider value={value}>{children}</CurrentUser.Provider>
 }

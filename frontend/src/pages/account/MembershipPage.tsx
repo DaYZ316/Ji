@@ -6,7 +6,7 @@ import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
 
 export function MembershipPage() {
-  const { data, error, retry } = useAccountData()
+  const { data, error } = useAccountData()
   return (
     <Shell>
       <h1>会员</h1>
@@ -18,7 +18,7 @@ export function MembershipPage() {
         </div>
         <div className={styles.panel}>
           {!data ? (
-            <LoadState error={error} retry={retry} />
+            <LoadState error={error} />
           ) : (
             <>
               <p className={styles.currentTier}>{tierName[data.membership.tier]}</p>

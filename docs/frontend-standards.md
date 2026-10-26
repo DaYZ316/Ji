@@ -20,7 +20,7 @@
 
 ```text
 frontend/src/
-  main.tsx
+  main.tsx             首屏加载屏与动态启动
   vite-env.d.ts
   app/                 路由、Provider、访问守卫
   pages/
@@ -38,6 +38,7 @@ frontend/src/
   styles/              全局入口、变量、基础元素和通用控件
 ```
 
+- `main.tsx` 先展示首屏加载屏，再动态导入 `app/mountApp.tsx` 完成外观、国际化和 React 挂载；全局样式仍仅由 main.tsx 引入。加载屏与页面的状态衔接见[加载动画](loading-animation.md#首次进入与语言切换2026-10-26)。
 - app 可以依赖 pages、shared；pages 可以依赖 shared；shared 不得依赖 app、pages。
 - pages 的业务路由组互不依赖。同一组内的多个页面可共享 Hook、组件和样式，例如账号与会员页面共用账号数据读取逻辑。
 - 共享层可以有明确业务语义，例如会话、会员标签；不把所有逻辑塞进 utils、common 或一个超大组件。

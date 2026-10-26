@@ -3,7 +3,6 @@ export default {
     label: 'Notification',
     region: 'Notifications ({hotkey})',
     close: 'Close notification',
-    details: 'View details',
     titles: {
       request: 'The request could not be completed',
       session: 'Your session could not be restored',
@@ -18,7 +17,7 @@ export default {
       denied: 'Only administrators can view the user list',
     },
   },
-  brand: { home: 'Ji, back to home' },
+  brand: { name: 'Ji' },
   navigation: {
     main: 'Main navigation',
     home: 'Home',
@@ -45,8 +44,6 @@ export default {
     waiting: 'Please wait while we check your session.',
   },
   actions: {
-    retry: 'Retry',
-    retrySession: 'Retry session recovery',
     login: 'Log in',
     register: 'Register and log in',
     changePassword: 'Change password',
@@ -64,14 +61,15 @@ export default {
   loadingPreview: {
     static: 'Static preview',
     title: 'A trace in motion',
-    description: 'A dot leads the way. A steady rhythm carries each moment forward.',
+    description: 'A dot leads the way. A steady rhythm carries each moment and route forward.',
+    routeTransition: 'Page transition · Jumping dots',
     inline: 'Inline · 16px',
     section: 'Section · 32px',
     page: 'Page · 56px',
     button: 'Action feedback',
     start: 'Start demo',
     stop: 'Stop demo',
-    motion: 'All traces stay still when reduced motion is enabled.',
+    motion: 'All traces and dots stay still when reduced motion is enabled.',
     back: 'Back to home',
   },
   connection: {
@@ -79,10 +77,6 @@ export default {
     ready: 'Connected',
     loading: 'Connecting',
     error: 'Connection failed',
-    checking: 'Connecting…',
-    connecting: 'Connecting to the service…',
-    firstConnection: 'The first connection may take about a minute. Please wait.',
-    retry: 'Check again',
   },
   errors: {
     network:

@@ -1,8 +1,6 @@
-import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { AdminOnly } from './AdminOnly'
 import { ApiError, describeError } from '@/shared/api/client'
 import { getUsers, type UserPage } from './api'
@@ -12,6 +10,7 @@ import { Shell } from '@/shared/layout/Shell'
 import styles from './UsersPage.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useTranslation } from 'react-i18next'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function UsersPage() {
   return (
@@ -91,7 +90,7 @@ function Results({
   const { t } = useTranslation('common')
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<{ denied: boolean; message: ErrorDescription }>()
-  const [attempt, setAttempt] = useState(0)
+  useStartupTask('users', !!data || !!error)
   useErrorNotification('users', error?.message, error?.denied ? 'denied' : 'users')
   useEffect(() => {
     const controller = new AbortController()
@@ -110,28 +109,8 @@ function Results({
           })
       })
     return () => controller.abort()
-  }, [query, page, attempt, setTotal])
-  if (error)
-    return (
-      <div className={styles.state}>
-        <ErrorNotice id="users" error={error.message} title={error.denied ? 'denied' : 'users'} />
-        {error.denied ? (
-          <Link className="button" to="/">
-            返回主页
-          </Link>
-        ) : (
-          <button
-            className="secondary"
-            onClick={() => {
-              setError(undefined)
-              setAttempt((n) => n + 1)
-            }}
-          >
-            重试
-          </button>
-        )}
-      </div>
-    )
+  }, [query, page, setTotal])
+  if (error) return null
   if (!data)
     return (
       <div className={styles.state}>

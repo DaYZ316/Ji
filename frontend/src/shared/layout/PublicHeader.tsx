@@ -26,7 +26,7 @@ export function PublicHeader({
   return (
     <header className={styles.publicHeader} lang={locale}>
       <div className={styles.bar + ' ' + styles.publicBar}>
-        <Brand showName={false} label={t(($) => $.brand.home)} />
+        <Brand showName={false} />
         <nav className={styles.publicActions} aria-label={t(($) => $.header.actions)}>
           <LanguageButton />
           <Tooltip

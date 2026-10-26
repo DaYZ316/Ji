@@ -1,6 +1,5 @@
 import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, describeError, type ErrorDescription, type ProblemDetail } from './errors'
-import { createServiceWake, serviceWakeEnabled, ServiceUnavailableError } from './serviceWake'
 
 export { ApiError, describeError } from './errors'
 const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -8,9 +7,8 @@ const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, ''
 export type AuthState = {
   status: 'loading' | 'ready' | 'anonymous' | 'error'
   error?: ErrorDescription
-  phase?: 'connecting' | 'restoring'
 }
-let state: AuthState = { status: 'loading', phase: serviceWakeEnabled ? 'connecting' : 'restoring' }
+let state: AuthState = { status: 'loading' }
 let accessToken: string | null = null
 let epoch = 0
 const listeners = new Set<() => void>()
@@ -28,7 +26,6 @@ function publish(next: AuthState) {
 function clear() {
   epoch++
   restoring?.controller.abort()
-  connectionRecoveryFailed = false
   accessToken = null
   publish({ status: 'anonymous' })
 }
@@ -61,25 +58,6 @@ async function raw<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
-export const serviceConnection = createServiceWake(async (signal) => {
-  const health = await raw<unknown>('/actuator/health', { signal })
-  if (!health || typeof health !== 'object' || !('status' in health) || health.status !== 'UP') {
-    throw new ServiceUnavailableError()
-  }
-})
-
-let connectionRecoveryFailed = false
-export async function checkServiceConnection(signal: AbortSignal) {
-  if (!serviceWakeEnabled) {
-    const health = await raw<{ status: string }>('/actuator/health', { signal })
-    if (health.status !== 'UP') throw new Error('Service is not healthy.')
-    return
-  }
-  await serviceConnection.wait(signal)
-  signal.throwIfAborted()
-  if (connectionRecoveryFailed && state.status === 'error') await recoverSession(signal, true)
-}
-
 async function csrfHeaders(signal?: AbortSignal) {
   const csrf = await raw<{ token: string; headerName: string }>('/api/v1/auth/csrf', { signal })
   return { [csrf.headerName]: csrf.token }
@@ -124,7 +102,7 @@ async function refreshAccess(signal?: AbortSignal) {
   return promise
 }
 let restoring: { epoch: number; controller: AbortController; promise: Promise<void> } | undefined
-function recoverSession(signal?: AbortSignal, serviceReady = false): Promise<void> {
+export function restoreSession(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.resolve()
   if (restoring?.epoch === epoch && !restoring.controller.signal.aborted) return restoring.promise
   restoring?.controller.abort()
@@ -133,29 +111,18 @@ function recoverSession(signal?: AbortSignal, serviceReady = false): Promise<voi
   const abort = () => controller.abort()
   signal?.addEventListener('abort', abort, { once: true })
   const current = () => !controller.signal.aborted && started === epoch
-  const needsConnection = serviceWakeEnabled && !serviceReady
-  publish({ status: 'loading', phase: needsConnection ? 'connecting' : 'restoring' })
+  publish({ status: 'loading' })
   const task = {
     epoch: started,
     controller,
     promise: Promise.resolve().then(async () => {
-      let connecting = needsConnection
       try {
-        if (connecting) await serviceConnection.wait(controller.signal)
         if (!current()) return
-        connecting = false
-        connectionRecoveryFailed = false
-        publish({ status: 'loading', phase: 'restoring' })
         await refreshAccess(controller.signal)
       } catch (error) {
         if (!current()) return
-        connectionRecoveryFailed = connecting
-        if (!connecting && error instanceof ApiError && error.status === 401) clear()
-        else
-          publish({
-            status: 'error',
-            error: connecting ? { kind: 'local', key: 'unavailable' } : describeError(error),
-          })
+        if (error instanceof ApiError && error.status === 401) clear()
+        else publish({ status: 'error', error: describeError(error) })
       } finally {
         signal?.removeEventListener('abort', abort)
         if (restoring === task) restoring = undefined
@@ -164,9 +131,6 @@ function recoverSession(signal?: AbortSignal, serviceReady = false): Promise<voi
   }
   restoring = task
   return task.promise
-}
-export function restoreSession(signal?: AbortSignal) {
-  return recoverSession(signal)
 }
 export async function authenticate(mode: 'login' | 'register', username: string, password: string) {
   await authLock(async () => {

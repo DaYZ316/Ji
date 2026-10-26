@@ -49,7 +49,7 @@ mock.module('react-router', {
     Link: 'a',
     NavLink: 'a',
     Navigate: 'div',
-    useLocation: () => ({ search: '' }),
+    useLocation: () => ({ pathname: '/account', search: '' }),
     useNavigate: () => async () => {},
   },
 })
@@ -87,6 +87,7 @@ mock.module('../src/shared/i18n/i18n.ts', {
 })
 const { AuthPage } = await import('../src/pages/account/AuthPage.tsx')
 const { AccountPage } = await import('../src/pages/account/AccountPage.tsx')
+const { Protected } = await import('../src/app/routing/Protected.tsx')
 
 function setup(t) {
   states = []
@@ -153,7 +154,10 @@ test('login failure uses global details and a second attempt clears the previous
     find(tree, (node) => node.props.role === 'alert'),
     undefined,
   )
-  assert.ok(find(tree, (node) => node.props.id === 'authenticate'))
+  assert.equal(
+    find(tree, (node) => node.props.id === 'authenticate'),
+    undefined,
+  )
   failure = undefined
   await submit(tree)
   render(AuthPage, { mode: 'login' })
@@ -182,11 +186,14 @@ test('password change keeps validation inline, then routes request errors to not
     find(tree, (node) => node.props.role === 'alert'),
     undefined,
   )
-  assert.ok(find(tree, (node) => node.props.id === 'password'))
+  assert.equal(
+    find(tree, (node) => node.props.id === 'password'),
+    undefined,
+  )
   assert.deepEqual(requests, ['password'])
 })
 
-test('logout failure has its own notice and never marks the password field invalid', async (t) => {
+test('logout failure uses a notification and never marks the password field invalid', async (t) => {
   setup(t)
   auth = { status: 'ready' }
   failure = new TypeError('Network failed')
@@ -202,5 +209,33 @@ test('logout failure has its own notice and never marks the password field inval
     find(failed, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
     false,
   )
-  assert.ok(find(failed, (node) => node.props.id === 'logout'))
+  assert.equal(
+    find(failed, (node) => node.props.id === 'logout'),
+    undefined,
+  )
+})
+
+test('session recovery failure leaves login usable without an inline notice or retry action', async (t) => {
+  setup(t)
+  auth = { status: 'error', error: { kind: 'local', key: 'network' } }
+  const tree = render(AuthPage, { mode: 'login' })
+  assert.ok(find(tree, (node) => node.type === 'form'))
+  assert.equal(
+    find(tree, (node) => node.props.id === 'session'),
+    undefined,
+  )
+  assert.equal(
+    find(tree, (node) => node.props.children === '重试恢复'),
+    undefined,
+  )
+  await submit(tree)
+  assert.deepEqual(requests, ['authenticate'])
+})
+
+test('protected route sends a failed recovery to login and preserves the return destination', (t) => {
+  setup(t)
+  auth = { status: 'error', error: { kind: 'local', key: 'network' } }
+  const tree = render(Protected, { children: 'Protected account content' })
+  assert.equal(tree.props.to, '/login?returnTo=%2Faccount')
+  assert.equal(tree.props.replace, true)
 })

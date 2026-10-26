@@ -1,0 +1,151 @@
+import text from './locales/zh-CN'
+import logo from './StartupLogo.svg?raw'
+import styles from './StartupScreen.module.css'
+import { startupProgress } from './startupProgress'
+
+export function createStartupScreen(progress = startupProgress) {
+  let finish: () => void = () => {}
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  // Apply the saved theme before the larger application module is downloaded.
+  let theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  try {
+    const saved = localStorage.getItem('ji.theme')
+    if (saved === 'dark' || saved === 'light') theme = saved
+  } catch {
+    /* The system theme remains available without storage. */
+  }
+  document.documentElement.dataset.theme = theme
+  document.documentElement.dataset.startup = ''
+  const root = document.getElementById('root')!
+  const previousFocus = document.activeElement
+  const previousInert = root.inert
+  root.inert = true
+  const screen = document.createElement('div')
+  screen.className = styles.screen
+  screen.lang = 'zh-CN'
+  screen.setAttribute('role', 'progressbar')
+  screen.setAttribute('aria-label', text.loading)
+  screen.setAttribute('aria-valuemin', '0')
+  screen.setAttribute('aria-valuemax', '100')
+  screen.innerHTML = `<div class="${styles.logo}">${logo}</div>`
+  document.body.append(screen)
+  const fill = screen.querySelector<SVGRectElement>('[data-startup-fill]')!
+  const dot = screen.querySelector<SVGPathElement>('[data-startup-dot]')!
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let shown = 0
+  let target = 0
+  let readyFrames = 0
+  let settled = false
+  let stopped = false
+  let filledAt: number | undefined
+  let revealAt: number | undefined
+  let frame = 0
+  let previousTime: number | undefined
+  let announced = -1
+  let origin = { x: 0, y: 0, radius: 0 }
+
+  function dispose() {
+    if (stopped) return
+    stopped = true
+    cancelAnimationFrame(frame)
+    unsubscribe()
+    progress.close()
+    screen.remove()
+    root.inert = previousInert
+    delete document.documentElement.dataset.startup
+    if (previousFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true })
+    }
+    finish()
+  }
+  const unsubscribe = progress.subscribe(() => {
+    readyFrames = 0
+    target = Math.max(target, Math.min(0.96, progress.snapshot().progress))
+  })
+  function tick(now: number) {
+    if (stopped) return
+    const delta = Math.min(64, previousTime === undefined ? 0 : now - previousTime)
+    previousTime = now
+    if (!settled) {
+      readyFrames = progress.snapshot().ready ? readyFrames + 1 : 0
+      // Let redirects and dependent page effects register before sealing startup.
+      if (readyFrames >= 2) {
+        settled = true
+        target = 1
+        progress.close()
+      }
+    }
+    shown = motion.matches ? target : shown + (target - shown) * (1 - Math.exp(-delta / 110))
+    if (Math.abs(target - shown) < 0.001) shown = target
+    fill.setAttribute('y', String(951 - 657 * shown))
+    const percentage = Math.floor(shown * 100)
+    if (percentage !== announced) {
+      screen.setAttribute('aria-valuenow', String(percentage))
+      announced = percentage
+    }
+    if (settled && shown === 1) {
+      if (motion.matches) {
+        dispose()
+        return
+      }
+      filledAt ??= now
+      const bloom = Math.min(1, (now - filledAt) / 220)
+      screen.style.setProperty('--startup-dot-scale', String(1 + 0.12 * (1 - (1 - bloom) ** 3)))
+      if (bloom === 1 && revealAt === undefined) {
+        const bounds = dot.getBoundingClientRect()
+        origin = {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+          radius: bounds.width / 2,
+        }
+        screen.style.setProperty('--startup-x', `${origin.x}px`)
+        screen.style.setProperty('--startup-y', `${origin.y}px`)
+        screen.dataset.revealing = ''
+        revealAt = now
+      }
+    }
+    if (revealAt !== undefined) {
+      const elapsed = Math.min(1, (now - revealAt) / 760)
+      const eased = 1 - (1 - elapsed) ** 3
+      // Recalculate the farthest corner so rotation/resize cannot leave a sliver.
+      const radius =
+        Math.hypot(
+          Math.max(origin.x, window.innerWidth - origin.x),
+          Math.max(origin.y, window.innerHeight - origin.y),
+        ) + 4
+      screen.style.setProperty(
+        '--startup-radius',
+        `${origin.radius + (radius - origin.radius) * eased}px`,
+      )
+      if (elapsed === 1) {
+        dispose()
+        return
+      }
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  frame = requestAnimationFrame(tick)
+  return {
+    finished,
+    dispose,
+    fail() {
+      if (stopped) return
+      cancelAnimationFrame(frame)
+      unsubscribe()
+      progress.close()
+      screen.setAttribute('role', 'alert')
+      for (const attribute of ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow'])
+        screen.removeAttribute(attribute)
+      const message = document.createElement('p')
+      message.className = styles.failureMessage
+      message.textContent = text.failed
+      const reload = document.createElement('button')
+      reload.className = styles.reload
+      reload.textContent = text.reload
+      reload.addEventListener('click', () => window.location.reload(), { once: true })
+      screen.append(message, reload)
+    },
+  }
+}

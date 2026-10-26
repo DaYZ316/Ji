@@ -173,9 +173,8 @@ Render 使用存活探针，避免数据库短暂故障导致反复重启；部�
 | --- | --- |
 | ENABLE_EXPERIMENTAL_COREPACK | 1，匹配 packageManager 声明的 pnpm 10.33.0 |
 | VITE_API_BASE_URL | 留空或不设置，保持同源请求 |
-| VITE_SERVICE_WAKE_ENABLED | 可选：`true` 启用有时限的冷启动等待；默认关闭 |
 
-`VITE_SERVICE_WAKE_ENABLED` 是公开的前端构建开关，只有精确值 `true` 启用；未设置、`false` 或其他值均关闭。需要等待 Render 免费实例唤醒时，在 **Vercel 前端项目**对应部署环境中添加该变量并重新构建部署；只在 Render 后端添加不会生效。关闭时删除变量或设为 `false`，同样重新构建；本地修改后重启 Vite。示例见[前端环境模板](../frontend/.env.example)。
+前端已移除冷启动等待开关，旧部署环境中的同名变量不再被代码读取；不需要为等待或防休眠配置前端变量。
 
 后端地址在静态配置的三条外部转发规则中维护，当前为 https://ji-backend-1wzy.onrender.com。
 更换 Render 服务地址时同步更新这些 destination，并重新检查和部署。无需设置 BACKEND_ORIGIN。
@@ -207,8 +206,8 @@ Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hob
 - 首页显示真实的“已连接”，点击“重新检查”可再次成功；直接打开非首页路径应进入 React 的“页面不存在”，不是平台 404。
 - 从 Vercel 域名请求 /actuator/health 应取得后端 JSON；/api/v1/plans 应返回后端 401 ProblemDetail，不能变成首页 HTML。
 - 直接检查 Render 地址，生产 Swagger、API 文档及其他 Actuator 入口保持 401；健康检查不暴露组件详情。
-- Render Free 闲置 15 分钟会休眠，唤醒约一分钟，见[免费实例限制](https://render.com/docs/free)。未启用冷启动等待时，前端保持单次 8 秒超时，首次可能显示连接异常，待启动后可手动重试。启用上述开关后，首页检查与登录恢复共享当前连接等待：检查整体健康 `/actuator/health`，单次最多 8 秒，失败后间隔 3 秒重试，整轮最多 120 秒；8 秒后提示首次连接可能需要约一分钟，就绪后自动继续恢复登录。只对网络错误、超时、502/503/504 和非预期健康响应重试；其他 HTTP 错误立即失败。到期显示服务暂不可用并提供手动重试，首页重新检查成功还会恢复因连接失败中断的登录恢复。
-- 冷启动等待保留首页浏览、局部反馈与原有认证语义，不自动重放登录、注册等提交请求。仅页面初始化、现有会话恢复入口及手动重试会触发，成功、失败或取消后停止；不执行后台保活、不改变免费套餐，也不保证 120 秒内启动。受控验证与云端边界见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
+- Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关，历史证据见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
+- 首页仅在挂载时执行一次健康检查；会话恢复直接请求原有 CSRF 与刷新接口，保留单次 8 秒超时、取消和认证并发控制。失败通过全局通知反馈，无自动健康重试、后台保活、页面重试按钮或健康恢复后自动续接会话；登录、注册等提交不因网络失败自动重放。
 - Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
 - Supabase Free 不应依赖付费方案的每日备份恢复能力。录入需要保留的数据后，定期手工导出并离线保存，结构变更前额外备份，见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。可使用 Supabase CLI db dump，或兼容数据库版本的 pg_dump；导出范围至少包含 ji 的结构、数据和 Flyway 历史表，并在独立测试库验证恢复。密码通过安全输入提供，导出文件不进入仓库。本轮未执行备份或恢复演练。
 - 配置修改失败时恢复上一次有效环境变量，并重新部署之前验证过的提交；Vercel 可回退到已验证部署，Render Free 的回退历史有限。记录前后端各自的 SHA 和部署 URL，不覆盖 Git 标签或已发布版本。

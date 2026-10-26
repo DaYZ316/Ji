@@ -4,9 +4,17 @@ import commonZh from '@/shared/i18n/locales/zh-CN'
 import commonEn from '@/shared/i18n/locales/en'
 import notFoundZh from '@/pages/not-found/locales/zh-CN'
 import notFoundEn from '@/pages/not-found/locales/en'
+import accountZh from '@/pages/account/locales/zh-CN'
+import startupZh from '@/shared/ui/startup/locales/zh-CN'
 
 export const resources = {
-  'zh-CN': { common: commonZh, notFound: notFoundZh, home: homeZh },
+  'zh-CN': {
+    common: commonZh,
+    notFound: notFoundZh,
+    home: homeZh,
+    account: accountZh,
+    startup: startupZh,
+  },
   en: { common: commonEn, notFound: notFoundEn, home: homeEn },
 } as const
 

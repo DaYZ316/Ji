@@ -1,0 +1,83 @@
+import { useLayoutEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
+import type { LoadingSize } from './LoadingIndicator'
+import styles from './PageTransition.module.css'
+
+const LOGO_DOT_PATH =
+  'M811,300 L797,304 L787,309 L780,314 L769,326 L762,338 L758,351 L758,356 L757,357 L758,376 L763,391 L765,393 L767,398 L774,407 L783,415 L796,422 L809,426 L815,426 L816,427 L833,426 L834,425 L844,423 L859,415 L870,405 L876,397 L880,390 L884,378 L885,364 L886,363 L885,361 L885,353 L881,339 L877,331 L868,319 L860,312 L848,305 L836,301 L831,301 L830,300Z'
+
+export function PageTransitionDots({ size = 'lg' }: { size?: LoadingSize }) {
+  return (
+    <span className={`${styles.dots}${size === 'md' ? '' : ' ' + styles[size]}`} aria-hidden="true">
+      {[0, 1, 2].map((index) => (
+        <span key={index} className={styles.dot} data-page-transition-dot="">
+          <svg viewBox="757 300 129 127" focusable="false">
+            <path fill="currentColor" fillRule="evenodd" d={LOGO_DOT_PATH} />
+          </svg>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export function PageTransition() {
+  const location = useLocation()
+  const { t } = useTranslation('startup')
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const previousPathRef = useRef(location.pathname)
+
+  useLayoutEffect(() => {
+    if (previousPathRef.current === location.pathname) return
+    previousPathRef.current = location.pathname
+
+    const overlay = overlayRef.current
+    if (!overlay || document.documentElement.hasAttribute('data-startup')) return
+
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      overlay.hidden = true
+      delete overlay.dataset.state
+      return
+    }
+
+    overlay.hidden = false
+    overlay.dataset.state = 'active'
+    for (const dot of overlay.querySelectorAll<HTMLElement>('[data-page-transition-dot]')) {
+      for (const animation of dot.getAnimations?.() ?? []) {
+        animation.currentTime = 0
+      }
+    }
+
+    const leaveTimer = window.setTimeout(() => {
+      overlay.dataset.state = 'leaving'
+    }, 720)
+    const hideTimer = window.setTimeout(() => {
+      overlay.hidden = true
+      delete overlay.dataset.state
+    }, 900)
+
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(hideTimer)
+    }
+  }, [location.pathname, location.hash])
+
+  return (
+    <div
+      ref={overlayRef}
+      hidden
+      className={styles.overlay}
+      role="status"
+      aria-live="polite"
+      aria-label={t(($) => $.loading)}
+      lang={getLocale()}
+    >
+      <PageTransitionDots size="lg" />
+    </div>
+  )
+}

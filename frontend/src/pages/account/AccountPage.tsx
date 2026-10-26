@@ -11,13 +11,12 @@ import { Shell } from '@/shared/layout/Shell'
 import styles from './Account.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
-import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 
 export function AccountPage() {
   const { t } = useTranslation('common')
-  const { data, error, retry } = useAccountData()
+  const { data, error } = useAccountData()
   const navigate = useNavigate()
   const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | null>(null)
@@ -75,7 +74,7 @@ export function AccountPage() {
         </div>
         <div className={styles.panel}>
           {!data ? (
-            <LoadState error={error} retry={retry} />
+            <LoadState error={error} />
           ) : (
             <dl className={styles.details}>
               <dt>用户名</dt>
@@ -152,9 +151,6 @@ export function AccountPage() {
                   <ErrorText error={formError} />
                 </p>
               )}
-              {formError && !fieldError && (
-                <ErrorNotice id="password" error={formError} title="password" />
-              )}
             </div>
             <LoadingButton
               busy={operation === 'password'}
@@ -165,7 +161,6 @@ export function AccountPage() {
             </LoadingButton>
           </form>
           <div className={styles.exit}>
-            {logoutError && <ErrorNotice id="logout" error={logoutError} title="logout" />}
             <LoadingButton
               className="secondary"
               busy={operation === 'logout'}

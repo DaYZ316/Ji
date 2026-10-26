@@ -8,8 +8,11 @@ import { UsersPage } from '@/pages/users/UsersPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
+import { PageTransition } from '@/shared/ui/PageTransition'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
 import { CurrentUserProvider } from './providers/CurrentUserProvider'
 import { Protected } from './routing/Protected'
 
@@ -23,6 +26,9 @@ const LoadingPreview = import.meta.env.DEV
 
 export function App() {
   const auth = useAuth()
+  useStartupTask('application', true)
+  useStartupTask('session', auth.status !== 'loading')
+  useEffect(watchStartupAssets, [])
   useErrorNotification('session', auth.status === 'error' ? auth.error : undefined, 'session')
   useEffect(() => {
     const controller = new AbortController()
@@ -32,6 +38,7 @@ export function App() {
   return (
     <BrowserRouter>
       <GlobalScrollbar />
+      <PageTransition />
       <CurrentUserProvider>
         <Routes>
           {LoadingPreview && (

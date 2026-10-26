@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react'
 import { getUser, getMembership, type User, type Membership } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function useAccountData() {
   const [data, setData] = useState<{ user: User; membership: Membership } | null>(null)
   const [error, setError] = useState<ErrorDescription>()
-  const [attempt, setAttempt] = useState(0)
+  useStartupTask('account', !!data || !!error)
   useErrorNotification('account-data', error, 'account')
   useEffect(() => {
     const controller = new AbortController()
@@ -22,13 +23,6 @@ export function useAccountData() {
         if (!controller.signal.aborted) setError(describeError(error))
       })
     return () => controller.abort()
-  }, [attempt])
-  return {
-    data,
-    error,
-    retry: () => {
-      setError(undefined)
-      setAttempt((value) => value + 1)
-    },
-  }
+  }, [])
+  return { data, error }
 }

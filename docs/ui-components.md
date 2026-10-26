@@ -4,9 +4,9 @@
 
 ## 实现状态（2026-10-26）
 
-- 已实现：Toast / ErrorNotice、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 本轮工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
+- 已实现：Toast、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 本轮工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
 - 尚未实现：ScrollArea、Alert、Popover、Dialog、ConfirmDialog、UiProvider、`/components` 演示页及 `pnpm test:ui`。下文对应章节保留为设计草案，不是当前接口或验收事实；首页「探索功能」仍进入原有训练区。
-- 本轮仅实现通知与错误迁移，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
+- 通知与错误迁移已经实现；2026-10-26 按用户后续要求移除 ErrorNotice 及页面错误操作，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
 
 ## 设计与选型
 
@@ -20,9 +20,9 @@
 | 组件 | 使用场景 | 边界 |
 | --- | --- | --- |
 | ScrollArea | 局部长列表、横向内容、独立滚动区域 | 页面滚动条由全局 CSS 统一；不代理滚轮或触摸 |
-| Toast | 简短操作结果、轻量提醒 | 不是必要信息或唯一操作入口；不放重试等业务动作 |
+| Toast | 操作结果、会话与请求错误、轻量提醒 | 统一承载请求失败反馈；不放重试等业务动作 |
 | Tooltip | 图标、缩写的简短补充说明 | 只放文本；必要说明直接可见，触摸帮助用 Popover |
-| Alert | 表单错误、服务异常、持续说明与重试 | 不自动消失，不按颜色自动决定播报等级 |
+| Alert | 未来需要持续展示的说明（尚未实现） | 请求失败统一用 Toast，不用于另建错误概述或重试入口 |
 | Popover | 点按帮助、可交互的短内容 | 非模态；不充当菜单或复杂表单框架 |
 | Dialog | 需要集中处理的内容 | 锁定背景和焦点；首版调用方不叠开多个 Dialog |
 | ConfirmDialog | 普通或危险操作二次确认 | 默认取消聚焦；提交失败留在原框 |
@@ -63,7 +63,7 @@ toast.dismiss(id)
 toast.clear()
 ```
 
-调用方负责普通消息的内容；需要随语言更新的文案以组件渲染，不提前将翻译结果存入消息状态。错误使用 `showError({ id, title, error })`：title 是 common.notifications.titles 的语义键，error 为 ErrorDescription；服务端原文及响应 lang 保留，本地语义错误在渲染时翻译。`useErrorNotification(id, error, title)` 自动处理新错误与状态恢复，`ErrorNotice` 显示中性概述及“查看详情”；详情按钮只重新展示原错误，不发送请求。
+调用方负责普通消息的内容；需要随语言更新的文案以组件渲染，不提前将翻译结果存入消息状态。错误使用 `showError({ id, title, error })`：title 是 common.notifications.titles 的语义键，error 为 ErrorDescription；服务端原文及响应 lang 保留，本地语义错误在渲染时翻译。`useErrorNotification(id, error, title)` 自动处理新错误与状态恢复；ErrorNotice 已删除，不提供页面“查看详情”入口。
 
 通知区域固定于桌面右下角，宽 360px、距边缘 24px；639px 及以下底部居中，左右留 16px 并适配安全区。纯色 surface / ink、16px 圆角、16px 内边距，正文保持正常文字色，只有小状态图标着色。关闭目标至少 44px；长文本完整换行，通知区域超高时可滚动。
 
@@ -71,7 +71,7 @@ toast.clear()
 
 默认温和播报，使用 Radix 的唯一播报机制；F8 聚焦通知区域，内部 Escape 和滑动可关闭。相同错误对象不因重渲染、语言变化或 StrictMode Effect 重放重复通知。首页健康失败等待会话状态明确后决定是否通知，会话恢复失败时只保留会话通知。正常匿名与被取消请求不作为错误通知。
 
-全站独立错误详情已迁移到通知，页面保留中性概述、查看详情及重试 / 返回入口；公共页头不再显示登录恢复错误。字段校验继续就地显示，保留 aria-invalid / aria-describedby，文字不染红；已移除 role=alert 的全局着色规则。既有成功提示保持不变。
+2026-10-26 用户后续明确：会话恢复、服务连接、账号资料、会员、用户列表及表单提交等请求失败只通过通知反馈；页面与页头不再保留“暂时无法…”概述、查看详情、恢复重试或重新检查按钮。正常登录、注册、搜索、导航与提交操作继续使用；受保护页面恢复失败时转向登录页并保留 returnTo，错误仍由 App 集中通知。字段校验继续就地显示，保留 aria-invalid / aria-describedby，文字不染红；已移除 role=alert 的全局着色规则。既有成功提示保持不变。
 
 ### Tooltip
 

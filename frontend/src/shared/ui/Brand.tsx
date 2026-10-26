@@ -1,12 +1,11 @@
-import { Link } from 'react-router'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useTranslation } from 'react-i18next'
 
-export function Brand({ showName = true, label }: { showName?: boolean; label?: string }) {
+export function Brand({ showName = true }: { showName?: boolean }) {
   const { theme } = usePreferences()
   const { t } = useTranslation('common')
   return (
-    <Link to="/" className="brand" aria-label={label ?? t(($) => $.brand.home)} draggable={false}>
+    <span className="brand" role="img" aria-label={t(($) => $.brand.name)}>
       <img
         src={`/brand/ji-logo-${theme}.svg?v=6`}
         alt=""
@@ -15,6 +14,6 @@ export function Brand({ showName = true, label }: { showName?: boolean; label?: 
         draggable={false}
       />
       {showName && <span lang="zh-CN">迹</span>}
-    </Link>
+    </span>
   )
 }

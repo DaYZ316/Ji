@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { Brand } from '@/shared/ui/Brand'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function Shell({
   children,
@@ -28,6 +28,8 @@ export function Shell({
   sessionLoadingInContent?: boolean
 }) {
   const auth = useAuth()
+  useStartupTask('route', true)
+  const location = useLocation()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const locale = getLocale()
@@ -36,9 +38,10 @@ export function Shell({
       <a href="#main-content" className={styles.skip} lang={locale}>
         {t(($) => $.navigation.skip)}
       </a>
-      {auth.status !== 'ready' ? (
+      {auth.status !== 'ready' && location.pathname === '/' && (
         <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
-      ) : (
+      )}
+      {auth.status === 'ready' && (
         <header className={styles.header} lang={locale}>
           <div className={styles.bar}>
             <Brand />
@@ -68,11 +71,9 @@ export function Shell({
                     {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
                   </span>
                 </>
-              ) : error ? (
-                <ErrorNotice id="current-user" error={error} title="account" />
-              ) : (
+              ) : !error ? (
                 <span>{t(($) => $.header.userLoading)}</span>
-              )}
+              ) : null}
               <LanguageButton />
             </div>
           </div>

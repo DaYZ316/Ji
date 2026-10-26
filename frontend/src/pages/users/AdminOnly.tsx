@@ -1,4 +1,3 @@
-import { ErrorNotice } from '@/shared/ui/toast/ErrorNotice'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -7,15 +6,8 @@ import { useTranslation } from 'react-i18next'
 
 export function AdminOnly({ children }: { children: ReactNode }) {
   const { t } = useTranslation('common')
-  const { user, error, retry } = useCurrentUser()
-  if (error)
-    return (
-      <>
-        <h1>用户列表加载失败</h1>
-        <ErrorNotice id="current-user" error={error} title="account" />
-        <button onClick={retry}>重试</button>
-      </>
-    )
+  const { user, error } = useCurrentUser()
+  if (error) return <h1>用户列表</h1>
   if (!user)
     return (
       <>

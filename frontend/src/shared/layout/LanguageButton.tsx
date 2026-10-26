@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import { useCircleHover } from './useCircleHover'
 import styles from './Shell.module.css'
 
@@ -9,17 +10,16 @@ export function LanguageButton() {
   const locale = getLocale()
   const languageHover = useCircleHover()
   return (
-    <Tooltip
-      content={`${t(($) => $.header.language)} · ${t(($) => $.header.currentLanguage)}`}
-      side="bottom"
-    >
+    <Tooltip content={t(($) => $.header.language)} side="bottom">
       <button
         {...languageHover}
         type="button"
         className={styles.quietButton + ' ' + styles.languageButton}
         aria-label={t(($) => $.header.language)}
         aria-description={t(($) => $.header.currentLanguage)}
-        onClick={() => void setLocale(locale === 'zh-CN' ? 'en' : 'zh-CN')}
+        onClick={() =>
+          void transitionLanguage(() => setLocale(locale === 'zh-CN' ? 'en' : 'zh-CN'))
+        }
       >
         <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
           <g
