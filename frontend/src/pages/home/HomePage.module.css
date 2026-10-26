@@ -42,8 +42,11 @@
 .textLink:hover svg {
   transform: translateX(var(--arrow-shift));
 }
-.textLink:hover {
+.textLink:is(:hover, :focus-visible) {
   color: var(--brand-ink);
+}
+.textLink:focus-visible {
+  text-decoration: underline;
 }
 .availability {
   font-size: var(--font-small);
@@ -254,7 +257,7 @@
 .questions details[open] summary > span {
   transform: rotate(45deg);
 }
-.questions summary:hover {
+.questions summary:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
 .questions details > p {

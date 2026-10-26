@@ -1,11 +1,13 @@
+import homeZh from '@/pages/home/locales/zh-CN'
+import homeEn from '@/pages/home/locales/en'
 import commonZh from '@/shared/i18n/locales/zh-CN'
 import commonEn from '@/shared/i18n/locales/en'
 import notFoundZh from '@/pages/not-found/locales/zh-CN'
 import notFoundEn from '@/pages/not-found/locales/en'
 
 export const resources = {
-  'zh-CN': { common: commonZh, notFound: notFoundZh },
-  en: { common: commonEn, notFound: notFoundEn },
+  'zh-CN': { common: commonZh, notFound: notFoundZh, home: homeZh },
+  en: { common: commonEn, notFound: notFoundEn, home: homeEn },
 } as const
 
 declare module 'i18next' {

@@ -1,3 +1,5 @@
+import homeZh from '../src/pages/home/locales/zh-CN.ts'
+import homeEn from '../src/pages/home/locales/en.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createInstance } from 'i18next'
@@ -17,8 +19,8 @@ import { ErrorText } from '../src/shared/ui/ErrorText.tsx'
 import { validateResources, validateInterpolationCalls } from './resourceValidation.mjs'
 
 const resources = {
-  'zh-CN': { common: commonZh, notFound: notFoundZh },
-  en: { common: commonEn, notFound: notFoundEn },
+  'zh-CN': { common: commonZh, notFound: notFoundZh, home: homeZh },
+  en: { common: commonEn, notFound: notFoundEn, home: homeEn },
 }
 
 test('all migrated resources have complete keys, messages and interpolation', () => {

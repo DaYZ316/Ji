@@ -45,3 +45,14 @@ a {
 a:hover {
   text-decoration: underline;
 }
+button,
+.button,
+nav a,
+label,
+summary,
+.brand,
+svg[aria-hidden='true'] {
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
+  -webkit-user-select: none;
+  user-select: none;
+}

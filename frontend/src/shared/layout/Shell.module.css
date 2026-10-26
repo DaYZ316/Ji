@@ -29,8 +29,11 @@
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
-.nav a:hover {
+.nav a:is(:hover, :focus-visible) {
   background: var(--hover);
+}
+.nav a:focus-visible {
+  text-decoration: underline;
 }
 .nav a[aria-current='page'] {
   background: var(--selected);
@@ -67,6 +70,11 @@
   min-width: 0;
   max-width: 200px;
   overflow-wrap: anywhere;
+}
+.username:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: var(--focus-width);
+  text-underline-offset: var(--space-1);
 }
 .identity :global(.tag) {
   flex-shrink: 0;
@@ -355,6 +363,9 @@
   line-height: var(--button-line-height);
   text-transform: var(--button-text-transform);
   text-decoration: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
+  -webkit-user-select: none;
+  user-select: none;
   white-space: nowrap;
   flex-shrink: 0;
   transition:

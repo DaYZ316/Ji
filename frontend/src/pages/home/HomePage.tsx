@@ -14,7 +14,6 @@ import { serviceWakeEnabled, ServiceUnavailableError } from '@/shared/api/servic
 import { useServiceConnection } from '@/shared/api/useServiceConnection'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { getMembership, type Membership } from '@/shared/api/account'
-import { tierName, statusName } from '@/shared/account/labels'
 import { Brand } from '@/shared/ui/Brand'
 import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
@@ -30,7 +29,8 @@ export function HomePage() {
   const auth = useAuth()
   const service = useServiceConnection()
   const sessionLoading = useSessionLoading()
-  const { t } = useTranslation('common')
+  const { t: common } = useTranslation('common')
+  const { t } = useTranslation('home')
   const { user, error: userError, retry: retryUser } = useCurrentUser()
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
   const [request, setRequest] = useState(0)
@@ -90,16 +90,17 @@ export function HomePage() {
       : undefined
   const connectingLabel = serviceWakeEnabled
     ? service.slow
-      ? t(($) => $.connection.firstConnection)
-      : t(($) => $.connection.connecting)
-    : t(($) => $.connection.checking)
+      ? common(($) => $.connection.firstConnection)
+      : common(($) => $.connection.connecting)
+    : common(($) => $.connection.checking)
   const status =
     connectionKind === 'ready'
-      ? t(($) => $.connection.ready)
+      ? common(($) => $.connection.ready)
       : loading
-        ? t(($) => $.connection.loading)
-        : t(($) => $.connection.error)
+        ? common(($) => $.connection.loading)
+        : common(($) => $.connection.error)
   const currentMembership = membership?.auth === auth ? membership : undefined
+  const membershipData = currentMembership?.data
   useErrorNotification('home-membership', currentMembership?.error, 'membership')
   useErrorNotification(
     'connection',
@@ -119,33 +120,37 @@ export function HomePage() {
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
           <Brand />
-          <p>让每一次进步，都有迹可循。</p>
+          <p>{t(($) => $.tagline)}</p>
         </div>
-        <nav aria-label="页面导览">
-          <h2>页面导览</h2>
-          <a href="#training">训练构想</a>
-          <a href="#possibilities">记录与饮食</a>
-          <a href="#faq">常见问题</a>
+        <nav aria-label={t(($) => $.pageNavigation)}>
+          <h2>{t(($) => $.pageNavigation)}</h2>
+          <a href="#training">{t(($) => $.trainingLink)}</a>
+          <a href="#possibilities">{t(($) => $.recordsLink)}</a>
+          <a href="#faq">{t(($) => $.faqLink)}</a>
         </nav>
-        <nav aria-label="账号入口">
-          <h2>账号入口</h2>
-          <Link to={accountPath}>{auth.status === 'ready' ? '个人中心' : '登录账号'}</Link>
-          {auth.status === 'anonymous' && <Link to="/register">创建账号</Link>}
+        <nav aria-label={t(($) => $.accountLinks)}>
+          <h2>{t(($) => $.accountLinks)}</h2>
+          <Link to={accountPath}>
+            {auth.status === 'ready' ? t(($) => $.accountCenter) : t(($) => $.signIn)}
+          </Link>
+          {auth.status === 'anonymous' && <Link to="/register">{t(($) => $.createAccount)}</Link>}
           <Link to={auth.status === 'ready' ? '/membership' : '/login?returnTo=%2Fmembership'}>
-            会员状态
+            {t(($) => $.membership)}
           </Link>
         </nav>
       </div>
       <div className={styles.footerBottom}>
-        <p>© {new Date().getFullYear()} 迹 Ji</p>
-        <a href="/fonts/licenses.html">字体许可</a>
+        <p>
+          © {new Date().getFullYear()} <span lang="zh-CN">迹 Ji</span>
+        </p>
+        <a href="/fonts/licenses.html">{t(($) => $.licenses)}</a>
         <section
           className={styles.connection}
           aria-labelledby="connection-title"
           lang={getLocale()}
         >
           <div className={styles.connectionSummary}>
-            <span id="connection-title">{t(($) => $.connection.title)}</span>
+            <span id="connection-title">{common(($) => $.connection.title)}</span>
             <p className={styles.status} role={loading ? undefined : 'status'}>
               <span className={styles.dot} data-state={connectionKind} aria-hidden="true" />
               {status}
@@ -161,32 +166,33 @@ export function HomePage() {
             busyLabel={connectingLabel}
             onClick={refresh}
           >
-            {t(($) => $.connection.retry)}
+            {common(($) => $.connection.retry)}
           </LoadingButton>
         </section>
       </div>
     </div>
   )
   return (
-    <Shell fullWidth footer={footer} sessionLoadingInContent>
+    <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heading}>
           <h1 id="home-title">
-            让每一次进步，
+            {t(($) => $.heroFirst)}
             <br />
-            都有迹可循
+            {t(($) => $.heroSecond)}
           </h1>
-          <p className={styles.heroDescription}>规划训练，记录每一组，回看自己的进步。</p>
+          <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
             <Link className="button" to={accountPath}>
-              {auth.status === 'ready' ? '进入个人中心' : '开始使用'}
+              {auth.status === 'ready' ? t(($) => $.enterAccount) : t(($) => $.getStarted)}
               <Arrow />
             </Link>
             <a className={styles.textLink} href="#training">
-              探索功能<span aria-hidden="true">↓</span>
+              {t(($) => $.explore)}
+              <span aria-hidden="true">↓</span>
             </a>
           </div>
-          <p className={styles.availability}>训练与饮食功能规划中，目前可注册并管理账号。</p>
+          <p className={styles.availability}>{t(($) => $.availability)}</p>
         </div>
         <div className={styles.heroVisual}>
           <OverviewConcept />
@@ -196,12 +202,12 @@ export function HomePage() {
         <div className={styles.trainingLayout}>
           <div className={styles.sectionCopy + ' ' + styles.reveal}>
             <h2 id="training-title">
-              从一次训练，
+              {t(($) => $.trainingFirst)}
               <br />
-              到持续进步。
+              {t(($) => $.trainingSecond)}
             </h2>
-            <p>把训练安排好，把每一组留下来。让下一次出发，有上一次的自己作参考。</p>
-            <p className={styles.planningNote}>训练计划与按组记录 · 规划中</p>
+            <p>{t(($) => $.trainingDescription)}</p>
+            <p className={styles.planningNote}>{t(($) => $.trainingPlanned)}</p>
           </div>
           <div className={styles.reveal}>
             <TrainingConcept />
@@ -209,24 +215,28 @@ export function HomePage() {
         </div>
         <ol className={styles.steps}>
           <li className={styles.reveal}>
-            <h3>安排计划</h3>
-            <p>给一周的训练，留出自己的节奏。</p>
+            <h3>{t(($) => $.planTitle)}</h3>
+            <p>{t(($) => $.planDescription)}</p>
           </li>
           <li className={styles.reveal}>
-            <h3>记录每组</h3>
-            <p>重量与次数，成为下一次的参考。</p>
+            <h3>{t(($) => $.logTitle)}</h3>
+            <p>{t(($) => $.logDescription)}</p>
           </li>
           <li className={styles.reveal}>
-            <h3>回看历史</h3>
-            <p>从一次次记录里，看见自己的变化。</p>
+            <h3>{t(($) => $.historyTitle)}</h3>
+            <p>{t(($) => $.historyDescription)}</p>
           </li>
         </ol>
       </section>
-      <section id="possibilities" className={styles.showcase} aria-label="历史回顾与饮食规划">
+      <section
+        id="possibilities"
+        className={styles.showcase}
+        aria-label={t(($) => $.showcaseLabel)}
+      >
         <article className={styles.historyFeature}>
           <div className={styles.reveal}>
-            <h2>看见自己的变化。</h2>
-            <p className={styles.featureDescription}>记得练过什么，也记得自己走了多远。</p>
+            <h2>{t(($) => $.progressTitle)}</h2>
+            <p className={styles.featureDescription}>{t(($) => $.progressDescription)}</p>
           </div>
           <div className={styles.reveal}>
             <HistoryConcept />
@@ -234,8 +244,8 @@ export function HomePage() {
         </article>
         <article className={styles.nutritionFeature}>
           <div className={styles.reveal}>
-            <h2>让饮食与训练同行。</h2>
-            <p className={styles.featureDescription}>把每天的餐次，放进有条理的日常。</p>
+            <h2>{t(($) => $.nutritionTitle)}</h2>
+            <p className={styles.featureDescription}>{t(($) => $.nutritionDescription)}</p>
           </div>
           <div className={styles.reveal}>
             <NutritionConcept />
@@ -248,24 +258,27 @@ export function HomePage() {
         aria-labelledby="services-title"
       >
         <div className={styles.sectionCopy + ' ' + styles.reveal}>
-          <h2 id="services-title">先从你的账号开始。</h2>
-          <p>注册与登录、查看个人资料、管理密码。账号与会员状态，现在就可以了解。</p>
+          <h2 id="services-title">{t(($) => $.accountTitle)}</h2>
+          <p>{t(($) => $.accountDescription)}</p>
           <ul className={styles.serviceList}>
             <li>
-              个人资料<span>身份与注册信息</span>
+              {t(($) => $.profile)}
+              <span>{t(($) => $.profileDetail)}</span>
             </li>
             <li>
-              账号安全<span>修改密码与退出</span>
+              {t(($) => $.security)}
+              <span>{t(($) => $.securityDetail)}</span>
             </li>
             <li>
-              会员信息<span>查看等级与状态</span>
+              {t(($) => $.membershipInfo)}
+              <span>{t(($) => $.membershipDetail)}</span>
             </li>
           </ul>
         </div>
         <div className={styles.accountPanels}>
           <section className={styles.account} aria-labelledby="account-title">
             <div className={styles.panelHeading}>
-              <h3 id="account-title">你的账号</h3>
+              <h3 id="account-title">{t(($) => $.yourAccount)}</h3>
               <span className={styles.marker} aria-hidden="true" />
             </div>
             {auth.status === 'ready' ? (
@@ -273,11 +286,13 @@ export function HomePage() {
                 <>
                   <p className={styles.username}>{user.username}</p>
                   <p>
-                    <span className="tag">{user.role === 'ADMIN' ? '管理员' : '用户'}</span>
+                    <span className="tag">
+                      {user.role === 'ADMIN' ? t(($) => $.admin) : t(($) => $.user)}
+                    </span>
                   </p>
-                  <p className={styles.description}>查看基本资料，管理你的账号安全。</p>
+                  <p className={styles.description}>{t(($) => $.manageAccount)}</p>
                   <Link className={styles.textLink} to="/account">
-                    查看账号资料
+                    {t(($) => $.viewProfile)}
                     <Arrow />
                   </Link>
                 </>
@@ -285,28 +300,28 @@ export function HomePage() {
                 <div className={styles.loadState}>
                   <ErrorNotice id="current-user" error={userError} title="account" />
                   <button className="secondary" onClick={retryUser}>
-                    重试
+                    {t(($) => $.retry)}
                   </button>
                 </div>
               ) : (
-                <LoadingState label={t(($) => $.loading.account)} />
+                <LoadingState label={common(($) => $.loading.account)} />
               )
             ) : auth.status === 'anonymous' ? (
               <>
-                <p className={styles.lead}>从你的账号开始</p>
-                <p className={styles.description}>让个人资料与会员状态，各就其位。</p>
+                <p className={styles.lead}>{t(($) => $.startAccount)}</p>
+                <p className={styles.description}>{t(($) => $.accountIntro)}</p>
                 <div className={styles.accountRows}>
                   <p>
-                    <span>个人资料</span>
-                    <span>登录后查看</span>
+                    <span>{t(($) => $.profile)}</span>
+                    <span>{t(($) => $.afterSignIn)}</span>
                   </p>
                   <p>
-                    <span>账号安全</span>
-                    <span>密码管理</span>
+                    <span>{t(($) => $.security)}</span>
+                    <span>{t(($) => $.passwordManagement)}</span>
                   </p>
                 </div>
                 <Link className={styles.textLink} to="/login">
-                  前往登录
+                  {t(($) => $.goSignIn)}
                   <Arrow />
                 </Link>
               </>
@@ -319,7 +334,7 @@ export function HomePage() {
                 )}
                 {auth.status === 'error' && (
                   <button className="secondary" onClick={() => void restoreSession()}>
-                    重试恢复
+                    {t(($) => $.retrySession)}
                   </button>
                 )}
               </div>
@@ -327,16 +342,18 @@ export function HomePage() {
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
             <div className={styles.panelHeading}>
-              <h3 id="membership-title">会员状态</h3>
-              <span className="tag">账号服务</span>
+              <h3 id="membership-title">{t(($) => $.membership)}</h3>
+              <span className="tag">{t(($) => $.accountService)}</span>
             </div>
             {auth.status === 'ready' ? (
-              currentMembership?.data ? (
+              membershipData ? (
                 <>
-                  <p className={styles.lead}>{tierName[currentMembership.data.tier]}</p>
-                  <p className={styles.description}>{statusName[currentMembership.data.status]}</p>
+                  <p className={styles.lead}>{t(($) => $.tiers[membershipData.tier])}</p>
+                  <p className={styles.description}>
+                    {t(($) => $.statuses[membershipData.status])}
+                  </p>
                   <Link className="button secondary" to="/membership">
-                    查看会员详情
+                    {t(($) => $.viewMembership)}
                   </Link>
                 </>
               ) : currentMembership?.error ? (
@@ -353,69 +370,68 @@ export function HomePage() {
                       setMembershipAttempt((value) => value + 1)
                     }}
                   >
-                    重试
+                    {t(($) => $.retry)}
                   </button>
                 </div>
               ) : (
-                <LoadingState label={t(($) => $.loading.membership)} />
+                <LoadingState label={common(($) => $.loading.membership)} />
               )
             ) : (
               <>
-                <p className={styles.lead}>了解你的会员等级</p>
-                <p className={styles.description}>登录后可查看当前等级与订阅状态。</p>
+                <p className={styles.lead}>{t(($) => $.membershipIntro)}</p>
+                <p className={styles.description}>{t(($) => $.membershipDescription)}</p>
                 {auth.status === 'anonymous' && (
                   <Link className="button secondary" to="/login?returnTo=%2Fmembership">
-                    登录查看会员
+                    {t(($) => $.signInMembership)}
                   </Link>
                 )}
               </>
             )}
-            <p className={styles.note}>具体业务权益与付费开通尚未开放。</p>
+            <p className={styles.note}>{t(($) => $.benefitsNote)}</p>
           </section>
         </div>
       </section>
       <section id="faq" className={styles.faq} aria-labelledby="faq-title">
         <div className={styles.reveal}>
-          <h2 id="faq-title">你可能想知道。</h2>
+          <h2 id="faq-title">{t(($) => $.faqTitle)}</h2>
         </div>
         <div className={styles.questions}>
           <details open>
             <summary>
-              现在能使用哪些功能？<span aria-hidden="true">+</span>
+              {t(($) => $.faqAvailable)}
+              <span aria-hidden="true">+</span>
             </summary>
-            <p>
-              目前可注册、登录、查看个人资料、修改密码，以及查看会员等级与状态。你可以先建立自己的账号。
-            </p>
+            <p>{t(($) => $.faqAvailableAnswer)}</p>
           </details>
           <details>
             <summary>
-              训练与饮食功能开放了吗？<span aria-hidden="true">+</span>
+              {t(($) => $.faqPlanned)}
+              <span aria-hidden="true">+</span>
             </summary>
-            <p>
-              还没有。训练计划、按组记录与历史回顾是下一阶段的方向，饮食规划将后续加入。页面中的相关界面均为产品构想，数据仅作示例。
-            </p>
+            <p>{t(($) => $.faqPlannedAnswer)}</p>
           </details>
           <details>
             <summary>
-              会员可以付费开通吗？<span aria-hidden="true">+</span>
+              {t(($) => $.faqPaid)}
+              <span aria-hidden="true">+</span>
             </summary>
-            <p>目前仅支持查看会员等级与状态，具体业务权益、价格和付费开通尚未开放。</p>
+            <p>{t(($) => $.faqPaidAnswer)}</p>
           </details>
         </div>
       </section>
       <section className={styles.cta} aria-labelledby="cta-title">
         <div className={styles.reveal}>
           <h2 id="cta-title">
-            为下一次进步，
+            {t(($) => $.ctaFirst)}
             <br />
-            留下起点。
+            {t(($) => $.ctaSecond)}
           </h2>
-          <p>从一个账号开始，期待更多关于你的记录。</p>
+          <p>{t(($) => $.ctaDescription)}</p>
           <Link className="button" to={auth.status === 'ready' ? '/account' : '/register'}>
-            {auth.status === 'ready' ? '进入个人中心' : '创建账号'}
+            {auth.status === 'ready' ? t(($) => $.enterAccount) : t(($) => $.createAccount)}
             <Arrow />
           </Link>
-          <p className={styles.ctaNote}>当前开放账号服务，训练与饮食功能规划中。</p>
+          <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
         </div>
       </section>
     </Shell>

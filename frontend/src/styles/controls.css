@@ -54,7 +54,9 @@ button.secondary,
   border: var(--stroke-width) solid var(--control);
 }
 button.secondary:hover,
-.button.secondary:hover {
+.button.secondary:hover,
+button.secondary:focus-visible,
+.button.secondary:focus-visible {
   background: var(--hover);
   border-color: var(--brand-ink);
 }
@@ -90,15 +92,27 @@ input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
+
+/* Browsers can focus scroll containers without an explicit tabindex. */
+:focus,
+:focus-visible {
+  outline: none;
+}
+a:focus-visible,
+summary:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: var(--focus-width);
+  text-underline-offset: var(--space-1);
+}
+input:focus {
+  border-color: var(--brand-ink);
+  box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--brand-ink);
+}
 input[aria-invalid='true'] {
   border-color: var(--negative);
 }
-:focus-visible {
-  outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: var(--focus-offset);
-}
-input:focus-visible {
-  outline-offset: var(--focus-width);
+input[aria-invalid='true']:focus {
+  box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--negative);
 }
 .brand {
   display: inline-flex;
@@ -111,6 +125,10 @@ input:focus-visible {
   flex-shrink: 0;
 }
 .brand:hover {
+  text-decoration: none;
+}
+.brand:focus-visible {
+  background: var(--selected);
   text-decoration: none;
 }
 .brand picture,

@@ -84,6 +84,9 @@
 .toast[data-state='closed'] {
   pointer-events: none;
 }
+.toast:focus-visible {
+  border-color: var(--brand-ink);
+}
 .toast[data-swipe='move'] {
   transform: translateX(var(--radix-toast-swipe-move-x));
 }

@@ -63,6 +63,7 @@ function setup(t) {
   }
   thumb.getBoundingClientRect = () => ({ left: 984, right: 1000, top: 0, bottom: 250, height: 250 })
   const win = new EventTarget()
+  win.matchMedia = () => Object.assign(new EventTarget(), { matches: false })
   win.setTimeout = (...args) => setTimeout(...args)
   win.clearTimeout = (...args) => clearTimeout(...args)
   win.requestAnimationFrame = (callback) => setTimeout(callback, 16)
@@ -225,4 +226,142 @@ test('overflow changes and unmount clear interaction, scheduled work and native 
   win.dispatchEvent(new Event('scroll'))
   pointer('pointerenter')
   assert.deepEqual(thumb.dataset, before)
+})
+
+const { smoothPageScroll } = await import('../src/shared/ui/smoothPageScroll.ts')
+globalThis.Element = undefined
+globalThis.getComputedStyle = undefined
+
+function setupSmooth(t) {
+  class TestElement extends EventTarget {
+    scrollHeight = 0
+    clientHeight = 0
+    overflowY = 'visible'
+    parentElement = null
+    excluded = false
+    closest() {
+      return this.excluded ? this : null
+    }
+    hasAttribute() {
+      return false
+    }
+  }
+  t.mock.property(globalThis, 'Element', TestElement)
+  t.mock.property(globalThis, 'getComputedStyle', (node) => ({ overflowY: node.overflowY }))
+  const root = new TestElement()
+  Object.assign(root, { scrollHeight: 4000, clientHeight: 1000, scrollTop: 0 })
+  const body = new TestElement()
+  const win = new EventTarget()
+  const desktop = Object.assign(new EventTarget(), { matches: true })
+  const reduced = Object.assign(new EventTarget(), { matches: false })
+  win.matchMedia = (query) => (query.includes('reduce') ? reduced : desktop)
+  let clock = 0
+  let nextId = 0
+  const frames = new Map()
+  win.requestAnimationFrame = (fn) => {
+    frames.set(++nextId, fn)
+    return nextId
+  }
+  win.cancelAnimationFrame = (id) => frames.delete(id)
+  win.scrollTo = ({ top }) => {
+    root.scrollTop = top
+  }
+  t.mock.method(performance, 'now', () => clock)
+  t.mock.property(globalThis, 'window', win)
+  t.mock.property(globalThis, 'document', { documentElement: root, scrollingElement: root, body })
+  const cleanup = smoothPageScroll()
+  t.after(cleanup)
+  const advance = (count = 100) => {
+    for (let i = 0; i < count; i++) {
+      clock += 16
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((fn) => fn(clock))
+    }
+  }
+  const dispatch = (type, values = {}, target) => {
+    const event = new Event(type, { cancelable: true })
+    Object.assign(event, { deltaX: 0, deltaY: 100, deltaMode: 0, key: 'ArrowDown' }, values)
+    if (target) Object.defineProperty(event, 'target', { value: target })
+    win.dispatchEvent(event)
+    return event
+  }
+  return { root, body, win, desktop, reduced, advance, dispatch, cleanup, frames, TestElement }
+}
+
+test('Auris easing accumulates wheel input, normalizes units and clamps keyboard endpoints', (t) => {
+  const { root, dispatch, advance } = setupSmooth(t)
+  assert.equal(dispatch('wheel').defaultPrevented, true)
+  advance(1)
+  assert.ok(root.scrollTop > 0 && root.scrollTop < 100)
+  dispatch('wheel')
+  advance()
+  assert.equal(root.scrollTop, 200)
+  dispatch('wheel', { deltaMode: 1, deltaY: 2 })
+  advance()
+  assert.equal(root.scrollTop, 232)
+  dispatch('wheel', { deltaMode: 2, deltaY: 1 })
+  advance()
+  assert.equal(root.scrollTop, 1232)
+  dispatch('keydown', { key: 'End' })
+  advance()
+  assert.equal(root.scrollTop, 3000)
+  dispatch('keydown', { key: 'Home' })
+  advance()
+  assert.equal(root.scrollTop, 0)
+})
+
+test('form controls, nested scroll, locked pages, touch and reduced motion stay native', (t) => {
+  const { root, body, desktop, reduced, dispatch, TestElement } = setupSmooth(t)
+  assert.equal(dispatch('wheel', { ctrlKey: true }).defaultPrevented, false)
+  assert.equal(dispatch('wheel', { deltaX: 200 }).defaultPrevented, false)
+  const input = new TestElement()
+  input.excluded = true
+  assert.equal(dispatch('wheel', {}, input).defaultPrevented, false)
+  const nested = new TestElement()
+  Object.assign(nested, {
+    scrollHeight: 500,
+    clientHeight: 100,
+    overflowY: 'auto',
+    parentElement: body,
+  })
+  assert.equal(dispatch('wheel', {}, nested).defaultPrevented, false)
+  body.overflowY = 'hidden'
+  assert.equal(dispatch('wheel').defaultPrevented, false)
+  body.overflowY = 'visible'
+  desktop.matches = false
+  assert.equal(dispatch('wheel').defaultPrevented, false)
+  desktop.matches = true
+  reduced.matches = true
+  assert.equal(dispatch('keydown').defaultPrevented, false)
+  reduced.matches = false
+  root.scrollHeight = root.clientHeight
+  assert.equal(dispatch('wheel').defaultPrevented, false)
+})
+
+test('external scroll, pointer interaction, media changes and unmount stop pending easing', (t) => {
+  const { root, win, reduced, dispatch, advance, cleanup, frames } = setupSmooth(t)
+  dispatch('wheel')
+  advance(1)
+  dispatch('pointerdown')
+  const paused = root.scrollTop
+  advance()
+  assert.equal(root.scrollTop, paused)
+  root.scrollTop = 800
+  dispatch('scroll')
+  dispatch('wheel')
+  advance()
+  assert.equal(root.scrollTop, 900)
+  dispatch('wheel')
+  reduced.matches = true
+  reduced.dispatchEvent(new Event('change'))
+  assert.equal(frames.size, 0)
+  reduced.matches = false
+  dispatch('wheel')
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(frames.size, 0)
+  dispatch('wheel')
+  cleanup()
+  assert.equal(frames.size, 0)
+  assert.equal(dispatch('wheel').defaultPrevented, false)
 })

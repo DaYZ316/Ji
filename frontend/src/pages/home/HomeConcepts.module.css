@@ -4,6 +4,9 @@
   margin: 0;
   min-width: 0;
   text-align: left;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 .caption {
   color: var(--muted);

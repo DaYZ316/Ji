@@ -1,28 +1,37 @@
+import { useTranslation } from 'react-i18next'
 import { usePreferences } from '@/shared/lib/preferences'
 import styles from './HomeConcepts.module.css'
 
 function ConceptLabel() {
-  return <figcaption className={styles.caption}>规划中 · 界面示意 · 数据仅作示例</figcaption>
+  const { t } = useTranslation('home')
+  return <figcaption className={styles.caption}>{t(($) => $.conceptCaption)}</figcaption>
 }
 
 function ProductMark() {
   const { theme } = usePreferences()
   return (
     <span className={styles.productMark}>
-      <img src={`/brand/ji-logo-${theme}.svg?v=6`} width="28" height="28" alt="" />
-      <span>迹 Ji</span>
+      <img
+        src={`/brand/ji-logo-${theme}.svg?v=6`}
+        width="28"
+        height="28"
+        alt=""
+        draggable={false}
+      />
+      <span lang="zh-CN">迹 Ji</span>
     </span>
   )
 }
 
 function ExerciseRows() {
+  const { t } = useTranslation('home')
   return (
     <div className={styles.sets}>
       <div className={styles.setHeading}>
-        <span>组数</span>
-        <span>重量</span>
-        <span>次数</span>
-        <span>记录</span>
+        <span>{t(($) => $.sets)}</span>
+        <span>{t(($) => $.weight)}</span>
+        <span>{t(($) => $.reps)}</span>
+        <span>{t(($) => $.record)}</span>
       </div>
       {['01', '02', '03'].map((set) => (
         <div className={styles.setRow} key={set}>
@@ -31,9 +40,9 @@ function ExerciseRows() {
             40 <small>kg</small>
           </strong>
           <strong>
-            10 <small>次</small>
+            10 <small>{t(($) => $.repUnit)}</small>
           </strong>
-          <span className={styles.check} aria-label="示例：已记录">
+          <span className={styles.check} aria-label={t(($) => $.recorded)}>
             ✓
           </span>
         </div>
@@ -43,63 +52,72 @@ function ExerciseRows() {
 }
 
 export function OverviewConcept() {
+  const { t } = useTranslation('home')
   return (
-    <figure className={styles.overview} aria-label="训练计划与记录概念界面">
+    <figure className={styles.overview} aria-label={t(($) => $.overviewLabel)}>
       <ConceptLabel />
       <div className={styles.appWindow}>
         <div className={styles.appBar}>
           <ProductMark />
-          <span>训练，让变化发生。</span>
-          <span className={styles.sample}>产品构想</span>
+          <span>{t(($) => $.conceptTagline)}</span>
+          <span className={styles.sample}>{t(($) => $.conceptBadge)}</span>
         </div>
         <div className={styles.appLayout}>
-          <aside className={styles.sidebar} aria-label="示例界面栏目">
+          <aside className={styles.sidebar} aria-label={t(($) => $.sidebarLabel)}>
             <p className={styles.activeItem}>
-              训练概览 <span>↗</span>
+              {t(($) => $.overview)} <span>↗</span>
             </p>
-            <p>我的计划</p>
-            <p>训练历史</p>
+            <p>{t(($) => $.myPlans)}</p>
+            <p>{t(($) => $.trainingHistory)}</p>
             <div className={styles.sidebarNote}>
-              每一组，
+              {t(($) => $.everySet)}
               <br />
-              都算数。
+              {t(($) => $.counts)}
             </div>
           </aside>
           <div className={styles.overviewBody}>
             <div className={styles.overviewTitle}>
               <div>
-                <p className={styles.eyebrow}>我的训练 / 本周</p>
-                <h2>按自己的节奏，向前。</h2>
+                <p className={styles.eyebrow}>{t(($) => $.thisWeek)}</p>
+                <h2>{t(($) => $.ownPace)}</h2>
               </div>
               <span className={styles.weekRange}>10.19 — 10.25</span>
             </div>
-            <div className={styles.week} aria-label="示例周安排">
-              {['一', '二', '三', '四', '五', '六', '日'].map((day, index) => (
+            <div className={styles.week} aria-label={t(($) => $.weekLabel)}>
+              {[
+                t(($) => $.days.mon),
+                t(($) => $.days.tue),
+                t(($) => $.days.wed),
+                t(($) => $.days.thu),
+                t(($) => $.days.fri),
+                t(($) => $.days.sat),
+                t(($) => $.days.sun),
+              ].map((day, index) => (
                 <div key={day} className={index === 2 ? styles.selectedDay : undefined}>
-                  <span>周{day}</span>
+                  <span>{day}</span>
                   <strong>{19 + index}</strong>
-                  <span>{[0, 2, 4].includes(index) ? '训练' : '休息'}</span>
+                  <span>{[0, 2, 4].includes(index) ? t(($) => $.train) : t(($) => $.rest)}</span>
                 </div>
               ))}
             </div>
             <div className={styles.overviewBottom}>
               <div className={styles.today}>
-                <p className={styles.eyebrow}>周三 · 全身力量</p>
-                <h3>把专注，留给这一组。</h3>
-                <p>杠铃深蹲</p>
+                <p className={styles.eyebrow}>{t(($) => $.wednesdayStrength)}</p>
+                <h3>{t(($) => $.focus)}</h3>
+                <p>{t(($) => $.squat)}</p>
                 <ExerciseRows />
               </div>
               <div className={styles.nextSession}>
-                <span>下一次训练</span>
+                <span>{t(($) => $.nextWorkout)}</span>
                 <strong>
-                  周五
+                  {t(($) => $.friday)}
                   <br />
-                  全身力量
+                  {t(($) => $.strength)}
                 </strong>
                 <p>
-                  按计划继续，
+                  {t(($) => $.continuePlan)}
                   <br />
-                  也可以适时休息。
+                  {t(($) => $.restWhenNeeded)}
                 </p>
                 <span className={styles.sessionArrow} aria-hidden="true">
                   ↗
@@ -114,22 +132,23 @@ export function OverviewConcept() {
 }
 
 export function TrainingConcept() {
+  const { t } = useTranslation('home')
   return (
-    <figure className={styles.training} aria-label="按组记录训练概念界面">
+    <figure className={styles.training} aria-label={t(($) => $.loggingLabel)}>
       <ConceptLabel />
       <div className={styles.workout}>
         <div className={styles.workoutTop}>
           <ProductMark />
-          <span>周三 · 全身力量</span>
+          <span>{t(($) => $.wednesdayStrength)}</span>
         </div>
-        <p className={styles.eyebrow}>训练记录</p>
-        <h3>杠铃深蹲</h3>
-        <p className={styles.exerciseNote}>每一组的重量与次数，清楚留下。</p>
+        <p className={styles.eyebrow}>{t(($) => $.workoutLog)}</p>
+        <h3>{t(($) => $.squat)}</h3>
+        <p className={styles.exerciseNote}>{t(($) => $.exerciseNote)}</p>
         <ExerciseRows />
         <div className={styles.workoutFoot}>
-          <span>训练备注</span>
-          <p>动作稳定，下次继续。</p>
-          <span className={styles.check}>3 组记录</span>
+          <span>{t(($) => $.workoutNotes)}</span>
+          <p>{t(($) => $.workoutNote)}</p>
+          <span className={styles.check}>{t(($) => $.loggedSets)}</span>
         </div>
       </div>
     </figure>
@@ -137,18 +156,19 @@ export function TrainingConcept() {
 }
 
 export function HistoryConcept() {
+  const { t } = useTranslation('home')
   return (
-    <figure className={styles.miniConcept} aria-label="训练历史概念界面">
+    <figure className={styles.miniConcept} aria-label={t(($) => $.historyLabel)}>
       <ConceptLabel />
       <div className={styles.history}>
         <div className={styles.miniHeading}>
-          <span>训练历史</span>
-          <span>10 月</span>
+          <span>{t(($) => $.trainingHistory)}</span>
+          <span>{t(($) => $.october)}</span>
         </div>
         {[
-          ['21', '周三', '全身力量', '深蹲 · 划船 · 推举'],
-          ['19', '周一', '全身力量', '深蹲 · 卧推 · 硬拉'],
-          ['16', '周五', '全身力量', '深蹲 · 划船 · 推举'],
+          ['21', t(($) => $.wednesday), t(($) => $.strength), t(($) => $.rowExercises)],
+          ['19', t(($) => $.monday), t(($) => $.strength), t(($) => $.benchExercises)],
+          ['16', t(($) => $.friday), t(($) => $.strength), t(($) => $.rowExercises)],
         ].map(([date, day, title, description]) => (
           <div className={styles.historyRow} key={date}>
             <div className={styles.historyDate}>
@@ -162,25 +182,36 @@ export function HistoryConcept() {
             <span aria-hidden="true">↗</span>
           </div>
         ))}
-        <p className={styles.historyNote}>把每一次训练，连成自己的轨迹。</p>
+        <p className={styles.historyNote}>{t(($) => $.historyNote)}</p>
       </div>
     </figure>
   )
 }
 
 export function NutritionConcept() {
+  const { t } = useTranslation('home')
   return (
-    <figure className={styles.miniConcept} aria-label="饮食规划概念界面">
+    <figure className={styles.miniConcept} aria-label={t(($) => $.nutritionLabel)}>
       <ConceptLabel />
       <div className={styles.nutrition}>
         <div className={styles.miniHeading}>
-          <span>一天的饮食安排</span>
-          <span>周三</span>
+          <span>{t(($) => $.dailyMeals)}</span>
+          <span>{t(($) => $.wednesday)}</span>
         </div>
         {[
-          ['早', '早餐', '燕麦、牛奶与鸡蛋', '开启一天'],
-          ['午', '午餐', '米饭、鸡肉与时蔬', '好好吃饭'],
-          ['晚', '晚餐', '杂粮饭、鱼与蔬菜', '从容收尾'],
+          [
+            t(($) => $.breakfastMark),
+            t(($) => $.breakfast),
+            t(($) => $.breakfastFood),
+            t(($) => $.breakfastNote),
+          ],
+          [t(($) => $.lunchMark), t(($) => $.lunch), t(($) => $.lunchFood), t(($) => $.lunchNote)],
+          [
+            t(($) => $.dinnerMark),
+            t(($) => $.dinner),
+            t(($) => $.dinnerFood),
+            t(($) => $.dinnerNote),
+          ],
         ].map(([mark, title, description, note]) => (
           <div className={styles.meal} key={title}>
             <span className={styles.mealMark}>{mark}</span>
@@ -191,7 +222,7 @@ export function NutritionConcept() {
             <span className={styles.mealNote}>{note}</span>
           </div>
         ))}
-        <p className={styles.historyNote}>从餐次安排开始，让日常更有条理。</p>
+        <p className={styles.historyNote}>{t(($) => $.nutritionNote)}</p>
       </div>
     </figure>
   )

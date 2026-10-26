@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './GlobalScrollbar.module.css'
+import { smoothPageScroll } from './smoothPageScroll'
 
 export function GlobalScrollbar() {
   const thumbRef = useRef<HTMLDivElement>(null)
@@ -169,6 +170,7 @@ export function GlobalScrollbar() {
       { signal },
     )
 
+    const stopSmoothScroll = smoothPageScroll()
     root.classList.add(styles.scrollRoot)
     update()
     const observer = new ResizeObserver(scheduleUpdate)
@@ -178,6 +180,7 @@ export function GlobalScrollbar() {
     window.addEventListener('resize', scheduleUpdate)
 
     return () => {
+      stopSmoothScroll()
       root.classList.remove(styles.scrollRoot)
       controller.abort()
       if (drag && thumb.hasPointerCapture(drag.pointerId))
