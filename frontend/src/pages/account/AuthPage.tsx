@@ -10,6 +10,7 @@ import { LanguageButton } from '@/shared/layout/LanguageButton'
 import { ThemeButton } from '@/shared/layout/ThemeButton'
 import { getLocale } from '@/shared/i18n/i18n'
 import styles from './Account.module.css'
+import { RhythmBackground } from './RhythmBackground'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -70,7 +71,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       }
     >
       <div className={styles.auth}>
-        <section className={styles.story} aria-labelledby="brand-statement">
+        <section
+          className={`${styles.story} ${register ? '' : styles.storyRhythm}`}
+          aria-labelledby="brand-statement"
+        >
+          {!register && <RhythmBackground />}
           <h2 id="brand-statement">
             让每一次进步，
             <br />

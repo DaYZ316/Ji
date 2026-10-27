@@ -218,3 +218,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 Stitch 原始稿包含不适用的假版本、进度、延迟、资料编辑文案与页脚链接；已修订生成，并在代码中只保留现有业务事实。没有直接照搬生成 HTML 的 Tailwind CDN、远程字体、白字橙底或假链接。
 
 登录前页头滚动行为见[吸顶验收](verification/2026-10-25-header-sticky.md)，此前布局与动效见[页头布局验收](verification/2026-10-24-public-header.md)，样式变量验证见[Lusion 变量验收](verification/2026-10-24-lusion-tokens.md)。此前结果保留为[Stitch 视觉验收](verification/2026-10-24-stitch-design.md)、[变量收敛验收](verification/2026-10-24-style-tokens.md)与[历史视觉验收](verification/2026-10-24-visual-design.md)，不作为本轮检查结果。未提交、未部署；本地通过不代表云端已更新，也不代替用户对灵动感的最终体验判断。
+
+### 登录页律动背景（2026-10-27）
+
+登录页左侧接入用户提供的 `ji_minimal_rhythm_canvas.html` WebGL 光带背景，保留原有品牌文案、分区比例与真实登录表单；注册页保持原样。背景固定使用深色底及橙白光带，不随表单主题反色，手机仍按原规则隐藏左区。保留原始 shader 与 8 秒周期，限制最多 120 万像素、1.5 倍像素密度；离屏和页面隐藏时暂停，减少动态时静态绘制。卸载时清理帧、监听、观察器和 GPU 资源，WebGL 不可用时保留深色底与可读文案。效果与流畅度由用户验收。

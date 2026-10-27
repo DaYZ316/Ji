@@ -1,4 +1,7 @@
 :root {
+  --rhythm-ground: #090a0c;
+  --rhythm-ink: #f7f7f4;
+  --rhythm-muted: #a6a9b0;
   color-scheme: light;
   --ground: #f7f8fa;
   --surface: #fff;
