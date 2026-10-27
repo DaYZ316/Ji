@@ -4,17 +4,13 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Link } from 'react-router'
 import { useAuth } from '@/shared/auth/useAuth'
-import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Shell } from '@/shared/layout/Shell'
 import { useEffect, useState } from 'react'
 import { ApiError, describeError } from '@/shared/api/client'
 import { getHealth } from '@/shared/api/health'
-import { useSessionLoading } from '@/shared/auth/useSessionLoading'
-import { getMembership, type Membership } from '@/shared/api/account'
 import { Brand } from '@/shared/ui/Brand'
 import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
-import { LoadingState } from '@/shared/ui/LoadingState'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 type ConnectionState =
@@ -22,29 +18,9 @@ type ConnectionState =
 
 export function HomePage() {
   const auth = useAuth()
-  const sessionLoading = useSessionLoading()
   const { t: common } = useTranslation('common')
   const { t } = useTranslation('home')
-  const { user, error: userError } = useCurrentUser()
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
-  const [membership, setMembership] = useState<{
-    auth: typeof auth
-    data?: Membership
-    error?: ErrorDescription
-  }>()
-
-  useEffect(() => {
-    if (auth.status !== 'ready') return
-    const controller = new AbortController()
-    getMembership(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setMembership({ auth, data })
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setMembership({ auth, error: describeError(error) })
-      })
-    return () => controller.abort()
-  }, [auth])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -74,13 +50,7 @@ export function HomePage() {
       : loading
         ? common(($) => $.connection.loading)
         : common(($) => $.connection.error)
-  const currentMembership = membership?.auth === auth ? membership : undefined
-  useStartupTask(
-    'home',
-    !loading && auth.status !== 'loading' && (auth.status !== 'ready' || !!currentMembership),
-  )
-  const membershipData = currentMembership?.data
-  useErrorNotification('home-membership', currentMembership?.error, 'membership')
+  useStartupTask('home', !loading)
   useErrorNotification(
     'connection',
     connectionKind === 'unavailable' && (auth.status === 'ready' || auth.status === 'anonymous')
@@ -88,7 +58,6 @@ export function HomePage() {
       : undefined,
     'connection',
   )
-  const accountPath = auth.status === 'ready' ? '/account' : '/login?returnTo=%2Faccount'
   const footer = (
     <div className={styles.footer}>
       <div className={styles.footerTop}>
@@ -104,15 +73,9 @@ export function HomePage() {
         </nav>
         <nav aria-label={t(($) => $.accountLinks)}>
           <h2>{t(($) => $.accountLinks)}</h2>
-          <Link to={accountPath}>
-            {auth.status === 'ready' ? t(($) => $.accountCenter) : t(($) => $.signIn)}
-          </Link>
-          {auth.status !== 'ready' && auth.status !== 'loading' && (
-            <Link to="/register">{t(($) => $.createAccount)}</Link>
-          )}
-          <Link to={auth.status === 'ready' ? '/membership' : '/login?returnTo=%2Fmembership'}>
-            {t(($) => $.membership)}
-          </Link>
+          <Link to="/home">{t(($) => $.getStarted)}</Link>
+          <Link to="/register">{t(($) => $.createAccount)}</Link>
+          <Link to="/membership">{t(($) => $.membership)}</Link>
         </nav>
       </div>
       <div className={styles.footerBottom}>
@@ -147,8 +110,8 @@ export function HomePage() {
           </h1>
           <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
-            <Link className="button" to={accountPath}>
-              {auth.status === 'ready' ? t(($) => $.enterAccount) : t(($) => $.getStarted)}
+            <Link className="button" to="/home">
+              {t(($) => $.getStarted)}
               <Arrow />
             </Link>
             <a className={styles.textLink} href="#training">
@@ -245,79 +208,33 @@ export function HomePage() {
               <h3 id="account-title">{t(($) => $.yourAccount)}</h3>
               <span className={styles.marker} aria-hidden="true" />
             </div>
-            {auth.status === 'ready' ? (
-              user ? (
-                <>
-                  <p className={styles.username}>{user.username}</p>
-                  <p>
-                    <span className="tag">
-                      {user.role === 'ADMIN' ? t(($) => $.admin) : t(($) => $.user)}
-                    </span>
-                  </p>
-                  <p className={styles.description}>{t(($) => $.manageAccount)}</p>
-                  <Link className={styles.textLink} to="/account">
-                    {t(($) => $.viewProfile)}
-                    <Arrow />
-                  </Link>
-                </>
-              ) : !userError ? (
-                <LoadingState label={common(($) => $.loading.account)} />
-              ) : null
-            ) : auth.status !== 'loading' ? (
-              <>
-                <p className={styles.lead}>{t(($) => $.startAccount)}</p>
-                <p className={styles.description}>{t(($) => $.accountIntro)}</p>
-                <div className={styles.accountRows}>
-                  <p>
-                    <span>{t(($) => $.profile)}</span>
-                    <span>{t(($) => $.afterSignIn)}</span>
-                  </p>
-                  <p>
-                    <span>{t(($) => $.security)}</span>
-                    <span>{t(($) => $.passwordManagement)}</span>
-                  </p>
-                </div>
-                <Link className={styles.textLink} to="/login">
-                  {t(($) => $.goSignIn)}
-                  <Arrow />
-                </Link>
-              </>
-            ) : (
-              <div className={styles.loadState}>
-                <LoadingState label={sessionLoading.label} />
-              </div>
-            )}
+            <p className={styles.lead}>{t(($) => $.startAccount)}</p>
+            <p className={styles.description}>{t(($) => $.accountIntro)}</p>
+            <div className={styles.accountRows}>
+              <p>
+                <span>{t(($) => $.profile)}</span>
+                <span>{t(($) => $.afterSignIn)}</span>
+              </p>
+              <p>
+                <span>{t(($) => $.security)}</span>
+                <span>{t(($) => $.passwordManagement)}</span>
+              </p>
+            </div>
+            <Link className={styles.textLink} to="/home">
+              {t(($) => $.goSignIn)}
+              <Arrow />
+            </Link>
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
             <div className={styles.panelHeading}>
               <h3 id="membership-title">{t(($) => $.membership)}</h3>
               <span className="tag">{t(($) => $.accountService)}</span>
             </div>
-            {auth.status === 'ready' ? (
-              membershipData ? (
-                <>
-                  <p className={styles.lead}>{t(($) => $.tiers[membershipData.tier])}</p>
-                  <p className={styles.description}>
-                    {t(($) => $.statuses[membershipData.status])}
-                  </p>
-                  <Link className="button secondary" to="/membership">
-                    {t(($) => $.viewMembership)}
-                  </Link>
-                </>
-              ) : !currentMembership?.error ? (
-                <LoadingState label={common(($) => $.loading.membership)} />
-              ) : null
-            ) : (
-              <>
-                <p className={styles.lead}>{t(($) => $.membershipIntro)}</p>
-                <p className={styles.description}>{t(($) => $.membershipDescription)}</p>
-                {auth.status !== 'loading' && (
-                  <Link className="button secondary" to="/login?returnTo=%2Fmembership">
-                    {t(($) => $.signInMembership)}
-                  </Link>
-                )}
-              </>
-            )}
+            <p className={styles.lead}>{t(($) => $.membershipIntro)}</p>
+            <p className={styles.description}>{t(($) => $.membershipDescription)}</p>
+            <Link className="button secondary" to="/membership">
+              {t(($) => $.signInMembership)}
+            </Link>
             <p className={styles.note}>{t(($) => $.benefitsNote)}</p>
           </section>
         </div>
@@ -358,8 +275,8 @@ export function HomePage() {
             {t(($) => $.ctaSecond)}
           </h2>
           <p>{t(($) => $.ctaDescription)}</p>
-          <Link className="button" to={auth.status === 'ready' ? '/account' : '/register'}>
-            {auth.status === 'ready' ? t(($) => $.enterAccount) : t(($) => $.createAccount)}
+          <Link className="button" to="/register">
+            {t(($) => $.createAccount)}
             <Arrow />
           </Link>
           <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>

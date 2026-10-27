@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.identity.internal.entity;
 
 import io.github.dayz316.ji.identity.api.UserRole;
+import io.github.dayz316.ji.identity.api.UserStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -13,6 +14,8 @@ public class UserAccount {
     @TableId(type = IdType.INPUT)
     public UUID id;
     public UserRole role = UserRole.USER;
+    public UserStatus status = UserStatus.ACTIVE;
+    public String nickname;
     public String username;
     public String normalizedUsername;
     public String passwordHash;
@@ -23,6 +26,10 @@ public class UserAccount {
     public UUID getId() {
         return id;
     }
+
+    public UserStatus getStatus() { return status; }
+
+    public String getNickname() { return nickname; }
 
     public UserRole getRole() {
         return role;

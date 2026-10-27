@@ -105,6 +105,59 @@
   justify-items: start;
   gap: var(--space-4);
 }
+.detailPanel {
+  margin-top: var(--space-6);
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.detailPanel h2 {
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.detailPanel p {
+  margin-bottom: var(--space-4);
+}
+.details {
+  display: grid;
+  grid-template-columns: minmax(80px, 120px) minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+}
+.details dt {
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.details small {
+  display: block;
+  font-size: var(--font-id);
+  color: var(--muted);
+}
+.statusForm {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--form-width);
+}
+.statusForm textarea {
+  width: 100%;
+  resize: vertical;
+}
+.statusForm small {
+  font-size: var(--font-small);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.fieldError {
+  color: var(--negative);
+}
 @media (max-width: 1023px) {
   .list {
     padding-inline: var(--space-4);
@@ -159,11 +212,11 @@
   }
   .list .user small {
     grid-column: 1 / -1;
-    grid-row: 4;
+    grid-row: 5;
     margin: 0;
   }
   .list .user small::before {
-    content: 'UUID ';
+    content: '';
   }
   .list .role {
     grid-column: 2;
@@ -184,5 +237,19 @@
     display: inline-block;
     min-width: 72px;
     color: var(--muted);
+  }
+  .list .status {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .status::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 72px;
+    color: var(--muted);
+  }
+  .rowAction {
+    grid-column: 1 / -1;
+    grid-row: 6;
   }
 }

@@ -1,5 +1,7 @@
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 button,
@@ -75,7 +77,9 @@ button:disabled {
 .button:hover svg {
   transform: translateX(var(--arrow-shift));
 }
-input {
+input,
+select,
+textarea {
   width: 100%;
   min-width: 0;
   height: var(--control-height);
@@ -87,6 +91,17 @@ input {
   transition:
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
+}
+textarea {
+  height: auto;
+  min-height: calc(var(--control-height) * 2);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  cursor: not-allowed;
 }
 input::placeholder {
   color: var(--muted);
@@ -104,14 +119,20 @@ summary:focus-visible {
   text-decoration-thickness: var(--focus-width);
   text-underline-offset: var(--space-1);
 }
-input:focus {
+input:focus,
+select:focus,
+textarea:focus {
   border-color: var(--brand-ink);
   box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--brand-ink);
 }
-input[aria-invalid='true'] {
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--negative);
 }
-input[aria-invalid='true']:focus {
+input[aria-invalid='true']:focus,
+select[aria-invalid='true']:focus,
+textarea[aria-invalid='true']:focus {
   box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--negative);
 }
 .brand {

@@ -33,7 +33,9 @@ public class AuthController {
     }
 
     @GetMapping("/auth/csrf")
-    public CsrfResponse csrf(CsrfToken token) {
+    public CsrfResponse csrf(CsrfToken token, HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("XSRF-TOKEN", "").httpOnly(true).secure(secure)
+            .sameSite("Lax").path("/api/v1/auth").maxAge(Duration.ZERO).build().toString());
         return new CsrfResponse(token.getToken(), token.getHeaderName());
     }
 
@@ -87,16 +89,16 @@ public class AuthController {
     }
 
     public record Credentials(
-        @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.username}") String username,
-        @NotNull(message = "{validation.required}") @Size(min = 12, max = 128, message = "{validation.password}") String password) {
+        @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{6,16}", message = "{validation.username}") String username,
+        @NotNull(message = "{validation.required}") @Size(min = 8, max = 64, message = "{validation.password}") String password) {
     }
 
-    public record LoginCredentials(@NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.username}") String username,
+    public record LoginCredentials(@NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.loginUsername}") String username,
                                    @NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String password) {
     }
 
     public record PasswordChange(@NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String currentPassword,
-                                 @NotNull(message = "{validation.required}") @Size(min = 12, max = 128, message = "{validation.password}") String newPassword) {
+                                 @NotNull(message = "{validation.required}") @Size(min = 8, max = 64, message = "{validation.password}") String newPassword) {
     }
 
     public record AccessResponse(String accessToken, Instant expiresAt) {

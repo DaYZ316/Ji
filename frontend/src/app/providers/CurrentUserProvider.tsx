@@ -1,5 +1,5 @@
 import type { ErrorDescription } from '@/shared/api/errors'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { getUser, type User } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
@@ -26,9 +26,20 @@ function useUserRequest() {
       })
     return () => controller.abort()
   }, [auth])
+  const updateNickname = useCallback(
+    (nickname: string | null) => {
+      setResult((previous) =>
+        previous?.auth === auth && previous.user
+          ? { ...previous, user: { ...previous.user, nickname } }
+          : previous,
+      )
+    },
+    [auth],
+  )
   return {
     user: result?.auth === auth ? result.user : undefined,
     error: result?.auth === auth ? result.error : undefined,
+    updateNickname,
   }
 }
 export function CurrentUserProvider({ children }: { children: ReactNode }) {

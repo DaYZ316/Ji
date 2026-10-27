@@ -5,6 +5,7 @@
   --startup-x: 50%;
   --startup-y: 50%;
   --startup-radius: 0px;
+  --startup-reveal-radius: 0px;
   --startup-dot-scale: 1;
 
   position: fixed;
@@ -40,23 +41,26 @@
 .reload {
   justify-self: center;
 }
-.screen[data-revealing] {
-  mask-image: radial-gradient(
-    circle at var(--startup-x) var(--startup-y),
-    transparent calc(var(--startup-radius) - 1px),
-    var(--ink) var(--startup-radius)
-  );
-}
-.screen[data-revealing]::after {
+.screen[data-expanding]::after {
   position: absolute;
   top: var(--startup-y);
   left: var(--startup-x);
-  width: calc(var(--startup-radius) * 2 + 4px);
-  height: calc(var(--startup-radius) * 2 + 4px);
-  border: 3px solid var(--primary);
+  width: calc(var(--startup-radius) * 2);
+  height: calc(var(--startup-radius) * 2);
   border-radius: var(--radius-circle);
+  background: var(--primary);
   content: '';
   transform: translate(-50%, -50%);
+}
+.screen[data-revealing] {
+  mask-image: radial-gradient(
+    circle at var(--startup-x) var(--startup-y),
+    transparent calc(var(--startup-reveal-radius) - 1px),
+    var(--ink) var(--startup-reveal-radius)
+  );
+}
+.screen[data-revealing] .logo {
+  visibility: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
   .logo [data-startup-dot] {

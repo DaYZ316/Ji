@@ -1,0 +1,29 @@
+package io.github.dayz316.ji.identity.internal.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@TableName("user_profile")
+public class UserProfile {
+    @TableId(type = IdType.INPUT)
+    public UUID userId;
+    public Gender gender;
+    public LocalDate birthDate;
+    public BigDecimal heightCm;
+    public BigDecimal weightKg;
+    public Instant updatedAt;
+
+    public enum Gender { MALE, FEMALE, OTHER }
+
+    public UUID getUserId() { return userId; }
+    public Gender getGender() { return gender; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public BigDecimal getHeightCm() { return heightCm; }
+    public BigDecimal getWeightKg() { return weightKg; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

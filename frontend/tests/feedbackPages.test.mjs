@@ -12,6 +12,8 @@ let dismissed = []
 let requests = []
 let failure
 let auth = { status: 'anonymous' }
+let location = { pathname: '/account', search: '' }
+let navigations = []
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
@@ -49,13 +51,16 @@ mock.module('react-router', {
     Link: 'a',
     NavLink: 'a',
     Navigate: 'div',
-    useLocation: () => ({ pathname: '/account', search: '' }),
-    useNavigate: () => async () => {},
+    useLocation: () => location,
+    useNavigate: () => async (to) => navigations.push(to),
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
 mock.module('../src/shared/lib/preferences.ts', {
-  namedExports: { usePreferences: () => ({ theme: 'light' }) },
+  namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
+})
+mock.module('../src/shared/ui/startup/transitionLanguage.ts', {
+  namedExports: { transitionLanguage: async (update) => update() },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
   namedExports: { useToast: () => ({ dismiss: (id) => dismissed.push(id) }) },
@@ -80,6 +85,7 @@ mock.module('../src/shared/api/client.ts', {
     changePassword: async () => request('password'),
     logout: async () => request('logout'),
     restoreSession: async () => {},
+    requestJson: async () => request('profile'),
   },
 })
 mock.module('../src/shared/i18n/i18n.ts', {
@@ -97,6 +103,8 @@ function setup(t) {
   dismissed = []
   failure = undefined
   auth = { status: 'anonymous' }
+  location = { pathname: '/account', search: '' }
+  navigations = []
   t.mock.property(
     globalThis,
     'FormData',
@@ -238,4 +246,47 @@ test('protected route sends a failed recovery to login and preserves the return 
   const tree = render(Protected, { children: 'Protected account content' })
   assert.equal(tree.props.to, '/login?returnTo=%2Faccount')
   assert.equal(tree.props.replace, true)
+})
+
+for (const mode of ['login', 'register']) {
+  test(`${mode} defaults to the authenticated home after success`, async (t) => {
+    setup(t)
+    values.set('password', 'valid-password')
+    values.set('confirmPassword', 'valid-password')
+    await submit(render(AuthPage, { mode }))
+    assert.deepEqual(navigations, ['/home'])
+    auth = { status: 'ready' }
+    assert.equal(render(AuthPage, { mode }).props.to, '/home')
+  })
+}
+
+for (const [destination, expected] of [
+  ['/membership?tab=current', '/membership?tab=current'],
+  ['/', '/'],
+  ['https://example.com', '/home'],
+  ['//example.com', '/home'],
+  ['/\\example.com', '/home'],
+  ['/login', '/home'],
+  ['/register?returnTo=/', '/home'],
+  ['/home\n', '/home'],
+]) {
+  test(`authentication returns safely from ${JSON.stringify(destination)}`, async (t) => {
+    setup(t)
+    location.search = '?returnTo=' + encodeURIComponent(destination)
+    await submit(render(AuthPage, { mode: 'login' }))
+    assert.deepEqual(navigations, [expected])
+    auth = { status: 'ready' }
+    assert.equal(render(AuthPage, { mode: 'login' }).props.to, expected)
+  })
+}
+
+test('authenticated home requires login, waits for restoration and opens once ready', (t) => {
+  setup(t)
+  location = { pathname: '/home', search: '' }
+  const props = { children: 'Account home' }
+  assert.equal(render(Protected, props).props.to, '/login?returnTo=%2Fhome')
+  auth = { status: 'loading' }
+  assert.equal(render(Protected, props).props.to, undefined)
+  auth = { status: 'ready' }
+  assert.equal(render(Protected, props), 'Account home')
 })

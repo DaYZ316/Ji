@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
+import styles from './Account.module.css'
+
+export function ProfileEditor({
+  username,
+  disabled,
+  onBusyChange,
+}: {
+  username: string
+  disabled: boolean
+  onBusyChange: (busy: boolean) => void
+}) {
+  const { t } = useTranslation('account')
+  const { updateNickname } = useCurrentUser()
+  const toast = useToast()
+  const [profile, setProfile] = useState<Profile>()
+  const [draft, setDraft] = useState<ProfileInput>()
+  const [error, setError] = useState<ErrorDescription>()
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const pending = useRef(false)
+  const request = useRef<AbortController | null>(null)
+  useErrorNotification('profile', error, 'account')
+  useEffect(() => {
+    const controller = new AbortController()
+    getProfile(controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) {
+          setProfile(value)
+          setDraft(value)
+        }
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(describeError(failure))
+      })
+    return () => {
+      controller.abort()
+      request.current?.abort()
+    }
+  }, [])
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!draft || disabled || pending.current) return
+    pending.current = true
+    setSaving(true)
+    onBusyChange(true)
+    setError(undefined)
+    setFields({})
+    toast.dismiss('profile')
+    const controller = new AbortController()
+    request.current = controller
+    try {
+      const result = await saveProfile(draft, controller.signal)
+      if (controller.signal.aborted) return
+      setProfile(result)
+      setDraft(result)
+      updateNickname(result.nickname)
+      toast.show({ id: 'profile-saved', tone: 'success', title: t(($) => $.profile.saved) })
+    } catch (failure) {
+      if (controller.signal.aborted) return
+      if (failure instanceof ApiError && failure.fields && Object.keys(failure.fields).length)
+        setFields(failure.fields)
+      else setError(describeError(failure))
+    } finally {
+      pending.current = false
+      if (!controller.signal.aborted) {
+        setSaving(false)
+        onBusyChange(false)
+      }
+    }
+  }
+  const feedback = (field: string) =>
+    fields[field] ? (
+      <small
+        id={'profile-' + field + '-error'}
+        className={styles.fieldError}
+        role="alert"
+        lang="zh-CN"
+      >
+        {fields[field]}
+      </small>
+    ) : null
+  const fieldProps = (field: string) => ({
+    'aria-invalid': !!fields[field],
+    'aria-describedby': fields[field] ? 'profile-' + field + '-error' : undefined,
+  })
+  return (
+    <section className={styles.section} aria-labelledby="edit-profile-title">
+      <div className={styles.sectionTitle}>
+        <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
+        <p>{t(($) => $.profile.description)}</p>
+      </div>
+      <div className={styles.panel}>
+        {!draft ? (
+          !error && <LoadingState label={t(($) => $.profile.loading)} />
+        ) : (
+          <>
+            <div className={styles.profileIdentity}>
+              <span className={styles.avatar} aria-hidden="true">
+                {Array.from(draft.nickname?.trim() || username)[0]?.toUpperCase()}
+              </span>
+              <strong>{draft.nickname?.trim() || username}</strong>
+            </div>
+            <form className={styles.form} onSubmit={(event) => void save(event)}>
+              <fieldset className={styles.profileFields} disabled={disabled || saving}>
+                <div className={styles.field}>
+                  <label htmlFor="profile-nickname">{t(($) => $.profile.nickname)}</label>
+                  <input
+                    id="profile-nickname"
+                    name="nickname"
+                    autoComplete="nickname"
+                    maxLength={32}
+                    value={draft.nickname ?? ''}
+                    onChange={(event) =>
+                      setDraft({ ...draft, nickname: event.target.value || null })
+                    }
+                    {...fieldProps('nickname')}
+                  />
+                  {feedback('nickname')}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="profile-gender">{t(($) => $.profile.gender)}</label>
+                  <select
+                    id="profile-gender"
+                    name="gender"
+                    value={draft.gender ?? ''}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        gender: (event.target.value || null) as Profile['gender'],
+                      })
+                    }
+                    {...fieldProps('gender')}
+                  >
+                    <option value="">{t(($) => $.profile.unset)}</option>
+                    <option value="MALE">{t(($) => $.profile.male)}</option>
+                    <option value="FEMALE">{t(($) => $.profile.female)}</option>
+                    <option value="OTHER">{t(($) => $.profile.other)}</option>
+                  </select>
+                  {feedback('gender')}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="profile-birthDate">{t(($) => $.profile.birthDate)}</label>
+                  <input
+                    id="profile-birthDate"
+                    name="birthDate"
+                    type="date"
+                    autoComplete="bday"
+                    value={draft.birthDate ?? ''}
+                    onChange={(event) =>
+                      setDraft({ ...draft, birthDate: event.target.value || null })
+                    }
+                    {...fieldProps('birthDate')}
+                  />
+                  {feedback('birthDate')}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="profile-heightCm">{t(($) => $.profile.height)}</label>
+                  <input
+                    id="profile-heightCm"
+                    name="heightCm"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.1"
+                    max="300"
+                    step="0.1"
+                    value={draft.heightCm ?? ''}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        heightCm: event.target.value === '' ? null : event.target.valueAsNumber,
+                      })
+                    }
+                    {...fieldProps('heightCm')}
+                  />
+                  {feedback('heightCm')}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="profile-weightKg">{t(($) => $.profile.weight)}</label>
+                  <input
+                    id="profile-weightKg"
+                    name="weightKg"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    max="1000"
+                    step="0.01"
+                    value={draft.weightKg ?? ''}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        weightKg: event.target.value === '' ? null : event.target.valueAsNumber,
+                      })
+                    }
+                    {...fieldProps('weightKg')}
+                  />
+                  {feedback('weightKg')}
+                </div>
+              </fieldset>
+              <div className={styles.profileActions}>
+                <LoadingButton
+                  busy={saving}
+                  disabled={disabled || saving}
+                  busyLabel={t(($) => $.profile.saving)}
+                >
+                  {t(($) => $.profile.save)}
+                </LoadingButton>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={disabled || saving}
+                  onClick={() => {
+                    setDraft(profile)
+                    setFields({})
+                    setError(undefined)
+                  }}
+                >
+                  {t(($) => $.profile.cancel)}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

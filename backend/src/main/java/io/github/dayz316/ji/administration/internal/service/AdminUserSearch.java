@@ -2,6 +2,9 @@ package io.github.dayz316.ji.administration.internal.service;
 
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.identity.api.UserRole;
+import io.github.dayz316.ji.identity.api.UserStatus;
+import io.github.dayz316.ji.identity.api.UserManagement;
+import io.github.dayz316.ji.membership.api.MembershipView;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import org.springframework.stereotype.Service;
@@ -15,22 +18,37 @@ import java.util.UUID;
 public class AdminUserSearch {
     private final UserDirectory users;
     private final MembershipQueries memberships;
+    private final UserManagement management;
 
-    public AdminUserSearch(UserDirectory users, MembershipQueries memberships) {
+    public AdminUserSearch(UserDirectory users, MembershipQueries memberships, UserManagement management) {
         this.users = users;
         this.memberships = memberships;
+        this.management = management;
     }
 
     @Transactional(readOnly = true)
-    public Result list(String query, int page, int size) {
-        var found = users.search(query, page, size);
+    public Result list(String query, int page, int size, UserStatus status) {
+        var found = users.search(query, page, size, status);
         var tiers = memberships.tiersFor(found.items().stream().map(UserDirectory.UserSummary::id).toList());
         var rows = found.items().stream()
-            .map(u -> new Row(u.id(), u.username(), u.role(), tiers.get(u.id()), u.createdAt())).toList();
+            .map(u -> new Row(u.id(), u.username(), u.role(), tiers.get(u.id()), u.createdAt(), u.nickname(), u.status())).toList();
         return new Result(rows, found.page(), found.size(), found.totalElements(), found.totalPages());
     }
 
-    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt) {}
+    @Transactional(readOnly = true)
+    public Detail detail(UUID id) {
+        return new Detail(management.detail(id), memberships.current(id));
+    }
+
+    @Transactional
+    public Detail changeStatus(UUID actor, UUID id, UserStatus status, String reason) {
+        management.changeStatus(actor, id, status, reason);
+        return detail(id);
+    }
+
+    public record Detail(UserManagement.Detail user, MembershipView membership) {}
+
+    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt, String nickname, UserStatus status) {}
 
     public record Result(List<Row> items, int page, int size, long totalElements, int totalPages) {}
 }

@@ -3,8 +3,10 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
 import { AccountPage } from '@/pages/account/AccountPage'
+import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
+import { UserDetailPage } from '@/pages/users/UserDetailPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
@@ -53,10 +55,26 @@ export function App() {
           )}
           <Route path="/" element={<HomePage />} />
           <Route
+            path="/home"
+            element={
+              <Protected>
+                <AccountHomePage />
+              </Protected>
+            }
+          />
+          <Route
             path="/users"
             element={
               <Protected>
                 <UsersPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/users/:id"
+            element={
+              <Protected>
+                <UserDetailPage />
               </Protected>
             }
           />

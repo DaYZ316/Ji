@@ -181,16 +181,12 @@
   background: var(--primary);
   border-radius: var(--radius-circle);
 }
-.lead,
-.username {
+.lead {
   font-size: var(--font-lead);
   font-weight: var(--weight-medium);
   line-height: var(--leading-lead);
   margin-top: var(--space-5);
   overflow-wrap: anywhere;
-}
-.username {
-  margin-bottom: var(--space-3);
 }
 .description {
   color: var(--muted);
@@ -214,12 +210,6 @@
   color: var(--muted);
   font-size: var(--font-small);
   margin-top: var(--space-4);
-}
-.loadState {
-  display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  margin-top: var(--space-6);
 }
 .faq {
   padding: clamp(64px, 7vw, 112px) var(--page-gutter);

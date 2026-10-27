@@ -6,6 +6,9 @@ import { authenticate, describeError } from '@/shared/api/client'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Brand } from '@/shared/ui/Brand'
 import { Shell } from '@/shared/layout/Shell'
+import { LanguageButton } from '@/shared/layout/LanguageButton'
+import { ThemeButton } from '@/shared/layout/ThemeButton'
+import { getLocale } from '@/shared/i18n/i18n'
 import styles from './Account.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +24,7 @@ function destination(search: string) {
     !/[\r\n]/.test(value) &&
     !/^\/(login|register)([/?#]|$)/.test(value)
     ? value
-    : '/account'
+    : '/home'
 }
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation('common')
@@ -104,6 +107,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               />
             </svg>
           </Link>
+          <nav
+            className={styles.authActions}
+            aria-label={t(($) => $.header.actions)}
+            lang={getLocale()}
+          >
+            <LanguageButton />
+            <ThemeButton />
+          </nav>
           <div className={styles.authContent}>
             <div className={styles.authBrand}>
               <Brand showName={false} />
@@ -120,13 +131,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   name="username"
                   autoComplete="username"
                   required
-                  pattern="[A-Za-z0-9_]{3,32}"
-                  minLength={3}
-                  maxLength={32}
+                  pattern={register ? '[A-Za-z0-9_]{6,16}' : '[A-Za-z0-9_]{3,32}'}
+                  minLength={register ? 6 : 3}
+                  maxLength={register ? 16 : 32}
                   aria-describedby="username-help"
                 />
                 <small id="username-help" className={styles.help}>
-                  3～32 位字母、数字或下划线，不区分大小写。
+                  {register ? '6～16 位字母、数字或下划线，不区分大小写。' : '请输入账号用户名。'}
                 </small>
               </div>
               <div className={styles.field}>
@@ -137,12 +148,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   type="password"
                   autoComplete={register ? 'new-password' : 'current-password'}
                   required
-                  minLength={register ? 12 : 1}
-                  maxLength={128}
+                  minLength={register ? 8 : 1}
+                  maxLength={register ? 64 : 128}
                   aria-describedby="password-help"
                 />
                 <small id="password-help" className={styles.help}>
-                  {register ? '12～128 个字符。' : '请输入账号密码。'}
+                  {register ? '8～64 个字符。' : '请输入账号密码。'}
                 </small>
               </div>
               {register && (
@@ -154,8 +165,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     type="password"
                     autoComplete="new-password"
                     required
-                    minLength={12}
-                    maxLength={128}
+                    minLength={8}
+                    maxLength={64}
                     aria-invalid={fieldError}
                     aria-describedby={fieldError ? 'auth-feedback' : undefined}
                   />
@@ -174,6 +185,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 )}
               </div>
               <LoadingButton
+                className={register ? undefined : styles.loginSubmit}
                 busy={busy}
                 busyLabel={t(($) => $.loading.submitting)}
                 disabled={auth.status === 'loading'}

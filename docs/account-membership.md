@@ -2,21 +2,21 @@
 
 ## 当前能力
 
-用户名密码注册、登录、自动续期、退出、个人信息与修改密码；管理员身份与只读用户列表；普通用户、会员、高级会员等级判断及订阅历史。
+用户名密码注册、登录、自动续期、退出、个人信息与修改密码；管理员身份、用户列表、详情与普通用户启停管理；普通用户、会员、高级会员等级判断及订阅历史。
 本轮页面只保证可用，不含找回密码、支付、计费周期、价格或具体训练/饮食/AI 权益。
 训练和饮食尚未实现。实现及验证状态见[路线图](roadmap.md)。
 
 ## 账号与认证协议
 
-- 用户名为 3～32 位英文字母、数字或下划线，大小写不敏感，保留注册时显示形式；数据库对规范化用户名建立唯一约束。
-- 密码为 12～128 个字符，不裁剪空格，使用 Spring Security PBKDF2 v5_8，保存算法标识及盐。注册即登录。普通服务启动不创建默认账号；管理员通过下述受控命令初始化。登录允许 1～128 位密码以兼容初始凭据，注册和修改新密码仍要求 12～128 位。
+- 新注册用户名为 6～16 位英文字母、数字或下划线，大小写不敏感，保留注册时显示形式；数据库对规范化用户名建立唯一约束。登录保留 3～32 位用户名以兼容已有账号与管理员；数据库原有 3～32 位约束不收紧，避免影响历史数据。
+- 注册和修改新密码要求 8～64 个字符，不裁剪空格，使用 Spring Security PBKDF2 v5_8，保存算法标识及盐。密码上限取 64，依据 [OWASP 认证指南](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)关于至少允许 64 个字符以支持长口令的建议；8 位下限按本项目于 2026-10-26 确认的需求设置，不代表采用该指南的全部密码策略。注册即登录。普通服务启动不创建默认账号；管理员通过下述受控命令初始化。登录和修改密码时的原密码允许 1～128 位，以兼容初始凭据与历史密码。
 - 连续失败 5 次后锁定账号登录 15 分钟；解锁后重新计数，登录成功清零。不存在账号与错误密码提示一致。
 - Access JWT 15 分钟，issuer=ji，sub 为用户 UUID，sid 为会话 UUID。每次认证还检查数据库会话的用户归属、撤销及有效期。
 - Refresh Token 为 32 字节安全随机值，数据库只保存 SHA-256 摘要及上一次摘要。每次使用轮换，绝对有效期为创建后 30 天。
 - 同一旧 Refresh Token 的并发请求，一次成功，后续返回 409/REFRESH_SUPERSEDED；更旧或失效凭据返回 401。不自动撤销整个会话，不在失败响应中清除或覆盖 Cookie。
 - Refresh Cookie 为 ji_refresh，HttpOnly、SameSite=Lax、无 Domain、Path=/api/v1/auth；prod 强制 Secure。退出清除 Cookie 并撤销当前会话，重复退出返回 204。
 - 修改密码验证原密码，锁定用户及活动会话后更新密码并撤销全部会话；所有设备必须重新登录。
-- 写请求使用 CookieCsrfTokenRepository；GET /api/v1/auth/csrf 返回掩码 Token 和 headerName，随后写请求附带该请求头及 Cookie。CSRF Cookie 同样为 HttpOnly，前端不直接读取 Cookie。
+- 写请求使用 CookieCsrfTokenRepository；GET /api/v1/auth/csrf 返回掩码 Token 和 headerName，随后写请求附带该请求头及 Cookie。CSRF Cookie 为 ji_csrf，Path=/api/v1，保留 HttpOnly、SameSite=Lax 和生产 Secure；获取 Token 时清理旧 Path=/api/v1/auth 的 XSRF-TOKEN。刷新 Cookie 仍只覆盖认证路径，前端不直接读取 Cookie。
 - 前端 Access Token 仅在内存，启动时通过刷新会话恢复；请求遇到 401 最多续期并重试一次。网络错误不自动重放写请求，不把网络故障直接当成退出。
 - 同页合并刷新，支持 Web Locks 的浏览器跨标签页协调 Cookie 操作；不支持时依赖服务端冲突保护与一次重试。BroadcastChannel 同步登录状态变更，不传输凭据。
 - 认证和会员响应 Cache-Control: no-store。服务端不记录密码、凭据或 Cookie。开发 Swagger 可用，生产文档关闭。
@@ -29,11 +29,13 @@
 | POST /auth/refresh | 通过 Cookie 接收刷新凭据；200 返回访问凭据及轮换 Cookie |
 | POST /auth/logout | 无请求体；204 |
 | POST /auth/change-password | currentPassword、newPassword；需认证；204 |
-| GET /users/me | 当前用户 id、username、createdAt、role |
+| GET /users/me | 当前用户 id、username、createdAt、role、nickname、status |
+| GET /users/me/profile | 当前用户昵称及可选身体档案，未填写返回 null |
+| PUT /users/me/profile | 完整替换 nickname、gender、birthDate、heightCm、weightKg；null 清空 |
 | GET /membership/me | tier、status、subscriptionTier、startsAt、expiresAt |
 
 错误为 Spring ProblemDetail，带稳定 code；字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
-前端路径为 /login、/register、/account、/membership、/users；returnTo 只接受站内路径。
+前端路径为 /login、/register、/home、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录与注册默认进入该页，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页，页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
 
 ## 会员规则与数据
 
@@ -80,8 +82,28 @@ grant 同样用于更换等级。可选 --starts-at 与 --expires-at 均使用 I
 
 GET /api/v1/admin/users 仅 ADMIN 可读，匿名 401、普通用户 403，Cache-Control 为 no-store。前端 /users 同样检查角色，但服务端才是最终授权边界。普通用户导航不显示用户列表。
 
-参数 query 是不区分大小写、去除首尾空白的用户名包含搜索（最多 128 字符），% 与 _ 按普通字符匹配；page 从 0 开始，size 默认 20、范围 1～100。非法参数返回 400。固定按 createdAt、id 倒序；超出页码返回空 items。返回 items、page、size、totalElements、totalPages，每行只含 id、username、role、tier、createdAt。tier 批量读取当前页订阅，使用服务端即时生效区间，无逐用户查询。
+参数 query 是不区分大小写、去除首尾空白的用户名包含搜索（最多 128 字符），% 与 _ 按普通字符匹配；page 从 0 开始，size 默认 20、范围 1～100。非法参数返回 400。固定按 createdAt、id 倒序；超出页码返回空 items。返回 items、page、size、totalElements、totalPages，增加可选 status=ACTIVE/DISABLED 筛选，不提供时查询全部。每行只含 id、username、nickname、status、role、tier、createdAt。tier 批量读取当前页订阅，使用服务端即时生效区间，无逐用户查询。
 
 identity-cli 必须同时启用专用 profile 和 app.identity.command-enabled=true；它是不监听 HTTP 的独立命令进程。initialize 创建 admin，密码由 ADMIN_INITIAL_PASSWORD 环境变量传入；同名账号（大小写不敏感）存在则退出失败，不覆盖密码也不提升。promote 按用户 UUID 提升已有账号，不改密码。并发初始化由唯一用户名约束保护。使用方法见[开发环境](development.md)。
 
-本期不提供角色、会员的网页写操作，不包含启禁用、删除和管理员重置密码。
+GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）和 membership；不含身体档案、密码散列或会话凭据。PUT /api/v1/admin/users/{id}/status 接收 status 与去除首尾空白后 1～200 字的 reason，返回更新后的同形详情。两个接口均只允许 ADMIN，写入事务内再次确认目标角色为 USER；管理员账号返回 403/ADMIN_ACCOUNT_PROTECTED，用户不存在返回 404。操作者 UUID 来自认证身份，不接受客户端指定。
+
+停用与会话撤销、变更记录在同一事务提交；重复设置相同状态成功但不新增记录。变更记录保留目标、操作者、前后状态、原因和时间；数据库生成 change_order 解决相同时间戳下最近记录的顺序问题。启用不恢复旧会话，不清空登录失败次数或临时锁定，也不更改会员订阅。登录对停用账号仍返回统一 INVALID_CREDENTIALS；Token 认证、续期与资料写入也检查当前状态。刷新、改密及停用统一先锁用户，再锁会话，避免逆序锁与并发停用后新增有效会话。CLI 不允许提升停用用户，需先由管理员启用。
+
+本期不提供角色、会员的网页写操作，不包含删除、找回密码和管理员重置密码。
+
+## 个人资料与身体档案
+
+昵称去除首尾空白后最多 32 字符，空白保存为 null，不要求唯一；显示名与默认头像优先使用昵称，未填写时回退用户名。登录用户名不随昵称改变。个人资料接口只操作当前认证用户，不接受角色、会员等级或目标用户 ID 等敏感写入字段；完整保存采用最后一次成功提交覆盖，null 或未提供的可选字段会清空原值。
+
+性别为 MALE/FEMALE/OTHER/null；出生日期为不晚于服务端当天的日期；身高单位厘米，范围 (0,300]，最多一位小数；体重单位千克，范围 (0,1000]，最多两位小数。所有字段均可选，不阻挡注册和使用。日期校验复用应用 Clock，身体数据使用 BigDecimal/numeric，更新时间使用 UTC Instant/timestamptz。仅保存当前值，不生成历史曲线、BMI、热量或训练计划。
+
+V3 为 app_user 增加昵称、默认 ACTIVE 的状态；user_profile 首次保存时创建，user_id 同时为主键和用户外键；user_status_change 保存启停历史。存量角色、密码、会话及会员数据保留，不补填虚构资料。身体档案仅本人接口返回，不进入管理员详情或应用日志。个人中心支持保存与取消，保存失败保留输入；成功后同步当前用户上下文，过期会话回调不能覆盖新会话。
+
+本轮实现与检查边界见[用户模块验收记录](verification/2026-10-26-user-module.md)。
+
+## 长度规则本地检查（2026-10-26）
+
+- 前端 `pnpm check` 通过，包含格式、静态检查、既有回归测试、类型检查与生产构建；未进行浏览器验收。
+- Java 25 下执行 `mvnw.cmd -Dtest=AuthValidationTests,InternationalizationTests,IdentityCommandTests,TokenConfigurationTests,ModularityTests clean verify`，15 项测试及打包通过。新增边界测试覆盖注册用户名 6/16 位、密码 8/64 位、相邻越界值、修改新密码及旧凭据的校验兼容；错误响应检查确认中英文提示使用新范围。
+- 完整 `mvnw.cmd verify` 因 Docker 引擎不可用而未通过；新增 HTTP 注册、改密与历史长凭据回归已编译，数据库集成运行仍待 Docker 可用后执行。单元测试与构建结果不代表真实账号或云端验收。

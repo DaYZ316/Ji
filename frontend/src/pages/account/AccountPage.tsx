@@ -13,13 +13,14 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { ProfileEditor } from './ProfileEditor'
 
 export function AccountPage() {
   const { t } = useTranslation('common')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const toast = useToast()
-  const [operation, setOperation] = useState<'password' | 'logout' | null>(null)
+  const [operation, setOperation] = useState<'profile' | 'password' | 'logout' | null>(null)
   const busy = operation !== null
   const [formError, setFormError] = useState<ErrorDescription>()
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
@@ -96,6 +97,13 @@ export function AccountPage() {
           )}
         </div>
       </section>
+      {data && (
+        <ProfileEditor
+          username={data.user.username}
+          disabled={busy}
+          onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
+        />
+      )}
       <section className={styles.section} aria-labelledby="security-title">
         <div className={styles.sectionTitle}>
           <h2 id="security-title">账号安全</h2>
@@ -123,12 +131,12 @@ export function AccountPage() {
                 name="newPassword"
                 autoComplete="new-password"
                 required
-                minLength={12}
-                maxLength={128}
+                minLength={8}
+                maxLength={64}
                 aria-describedby="new-password-help"
               />
               <small id="new-password-help" className={styles.help}>
-                12～128 个字符。
+                8～64 个字符。
               </small>
             </div>
             <div className={styles.field}>
@@ -139,8 +147,8 @@ export function AccountPage() {
                 name="confirmPassword"
                 autoComplete="new-password"
                 required
-                minLength={12}
-                maxLength={128}
+                minLength={8}
+                maxLength={64}
                 aria-invalid={fieldError}
                 aria-describedby={fieldError ? 'password-feedback' : undefined}
               />

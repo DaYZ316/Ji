@@ -61,7 +61,7 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
                  "select tablename from pg_tables where schemaname = 'public'")) {
             while (rows.next()) tables.add(rows.getString(1));
         }
-        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription"), tables);
+        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription", "user_profile", "user_status_change"), tables);
     }
 
     @Test
@@ -98,6 +98,39 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
                 assertEquals("USER", rows.getString(1));
             }
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set role='UNKNOWN'"));
+        }
+    }
+
+    @Test
+    void profileMigrationPreservesV2AccountsAndEnforcesProfileConstraints() throws Exception {
+        String schema = "migration_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("2").load().migrate();
+        String id = java.util.UUID.randomUUID().toString();
+        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at,role) values ('" + id + "','existing','existing','preserved-hash',now(),'ADMIN')");
+            statement.executeUpdate("insert into " + schema + ".login_session(id,user_id,refresh_hash,created_at,expires_at) values (gen_random_uuid(),'" + id + "','test-only-hash',now(),now()+interval '30 days')");
+            statement.executeUpdate("insert into " + schema + ".membership_subscription(id,user_id,tier,starts_at,created_at,reason) values (gen_random_uuid(),'" + id + "','MEMBER',now(),now(),'保留测试')");
+            org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
+            try (var rows = statement.executeQuery("select role,status,nickname,password_hash from " + schema + ".app_user where id='" + id + "'")) {
+                assertTrue(rows.next());
+                assertEquals("ADMIN", rows.getString(1));
+                assertEquals("ACTIVE", rows.getString(2));
+                assertNull(rows.getString(3));
+                assertEquals("preserved-hash", rows.getString(4));
+            }
+            for (String table : java.util.List.of("login_session", "membership_subscription")) {
+                try (var rows = statement.executeQuery("select count(*) from " + schema + "." + table)) {
+                    assertTrue(rows.next()); assertEquals(1, rows.getInt(1));
+                }
+            }
+            try (var rows = statement.executeQuery("select count(*) from " + schema + ".user_profile")) {
+                assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+            }
+            assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set status='UNKNOWN'"));
+            assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set nickname=repeat('a',33)"));
+            statement.executeUpdate("insert into " + schema + ".user_profile(user_id,height_cm,weight_kg,updated_at) values ('" + id + "',300,1000,now())");
+            for (String invalid : java.util.List.of("height_cm=0", "height_cm=300.1", "weight_kg=0", "weight_kg=1000.01", "gender='UNKNOWN'"))
+                assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".user_profile set " + invalid));
         }
     }
 }

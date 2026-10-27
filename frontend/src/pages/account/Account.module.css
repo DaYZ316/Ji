@@ -11,7 +11,7 @@
 .back {
   position: absolute;
   top: var(--space-6);
-  left: var(--public-page-gutter);
+  left: var(--space-6);
   display: inline-flex;
   align-items: center;
   gap: 0.625em;
@@ -114,6 +114,14 @@
 .authContent {
   width: min(100%, var(--form-width));
 }
+.authActions {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
 .authBrand {
   display: flex;
   justify-content: center;
@@ -134,6 +142,38 @@
 }
 .authPanel .form {
   margin-top: var(--space-8);
+}
+.loginSubmit [data-page-transition-dot] {
+  animation-duration: 1000ms;
+}
+.loginSubmit [data-page-transition-dot]:nth-child(2) {
+  animation-delay: 120ms;
+}
+.loginSubmit [data-page-transition-dot]:nth-child(3) {
+  animation-delay: 240ms;
+}
+.loginSubmit [data-page-transition-dot] svg {
+  transform-origin: center bottom;
+  animation: loginDotSquash linear infinite;
+  animation-duration: inherit;
+  animation-delay: inherit;
+}
+@keyframes loginDotSquash {
+  0%,
+  69%,
+  90%,
+  100% {
+    transform: scale(1, 1);
+  }
+  73% {
+    transform: scale(1.28, 0.68);
+  }
+  77% {
+    transform: scale(1.18, 0.8);
+  }
+  84% {
+    transform: scale(0.97, 1.04);
+  }
 }
 .authFooter {
   display: grid;
@@ -227,6 +267,39 @@
   padding-top: var(--space-6);
   margin-top: var(--space-8);
   border-top: var(--stroke-width) solid var(--border);
+}
+.profileIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--brand-ink);
+  font-size: var(--font-lead);
+}
+.profileFields {
+  display: grid;
+  gap: var(--field-gap);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.fieldError {
+  color: var(--negative);
 }
 .currentTier {
   font-size: var(--font-lead);

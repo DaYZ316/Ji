@@ -153,7 +153,7 @@ test('slow page tasks never fill the logo or move the dot just because time pass
   assert.equal(env.root.inert, false)
 })
 
-test('fills completely, blooms by at most 12%, then reveals from the actual dot and cleans up', (t) => {
+test('fills completely, blooms by at most 12%, then reveals before orange fills the screen', (t) => {
   const env = setup(t)
   createStartupScreen()
   complete()
@@ -161,17 +161,46 @@ test('fills completely, blooms by at most 12%, then reveals from the actual dot 
   for (let i = 0; i < 200 && !overlay.properties.has('--startup-dot-scale'); i++) env.step()
   assert.equal(fill.attributes.get('y'), '294')
   assert.equal(overlay.attributes.get('aria-valuenow'), '100')
+  assert.equal(overlay.dataset.expanding, undefined)
   assert.equal(overlay.dataset.revealing, undefined)
-  env.step(14)
+  env.step(9)
   const scale = Number(overlay.properties.get('--startup-dot-scale'))
   assert.ok(scale > 1 && scale <= 1.12)
-  assert.equal(overlay.dataset.revealing, '')
+  assert.equal(overlay.dataset.expanding, '')
+  assert.equal(overlay.dataset.revealing, undefined)
   assert.equal(overlay.properties.get('--startup-x'), '615px')
   assert.equal(overlay.properties.get('--startup-y'), '315px')
+  assert.equal(overlay.properties.get('--startup-radius'), '15px')
+  assert.equal(overlay.properties.get('--startup-reveal-radius'), '0px')
+  env.step(11)
+  assert.ok(parseFloat(overlay.properties.get('--startup-radius')) > 15)
+  assert.equal(overlay.dataset.revealing, undefined)
+  assert.equal(overlay.properties.get('--startup-reveal-radius'), '0px')
+  assert.equal(env.root.inert, true)
+  env.step()
+  assert.equal(overlay.dataset.revealing, '')
+  assert.ok(parseFloat(overlay.properties.get('--startup-reveal-radius')) > 0)
+  const radiusAtOpening = parseFloat(overlay.properties.get('--startup-radius'))
+  assert.ok(radiusAtOpening > Math.hypot(825, 585) * 0.6, 'let orange spread before opening')
+  assert.ok(
+    radiusAtOpening < Math.hypot(825, 585) * 0.85,
+    'page starts opening before orange fills the screen',
+  )
   env.window.innerWidth = 2000
-  env.step(20)
-  assert.ok(parseFloat(overlay.properties.get('--startup-radius')) > 1000)
-  env.step(40)
+  env.window.innerHeight = 700
+  let previousOpening = 0
+  const openingSteps = []
+  for (let i = 0; i < 41; i++) {
+    env.step()
+    const outer = parseFloat(overlay.properties.get('--startup-radius'))
+    const inner = parseFloat(overlay.properties.get('--startup-reveal-radius'))
+    assert.ok(inner >= previousOpening)
+    assert.ok(inner < outer || overlay.removed, 'orange remains only between the expanding edges')
+    openingSteps.push(inner - previousOpening)
+    previousOpening = inner
+  }
+  assert.ok(openingSteps[10] > openingSteps[20] && openingSteps[20] > openingSteps[30])
+  assert.ok(previousOpening >= Math.hypot(1385, 385))
   assert.equal(overlay.removed, true)
   assert.equal(env.root.inert, false)
   assert.equal(env.html.dataset.startup, undefined)
@@ -179,6 +208,22 @@ test('fills completely, blooms by at most 12%, then reveals from the actual dot 
   progress.report('later-route', false)
   assert.equal(env.body.children.length, 1)
   assert.equal(progress.isClosed(), true)
+})
+
+test('disposing during expansion cancels frames and releases the startup lock', (t) => {
+  const env = setup(t)
+  const screen = createStartupScreen()
+  complete()
+  const overlay = env.body.children[0]
+  for (let i = 0; i < 200 && overlay.dataset.expanding === undefined; i++) env.step()
+  assert.equal(overlay.dataset.expanding, '')
+  env.step(10)
+  screen.dispose()
+  env.step(100)
+  assert.equal(overlay.removed, true)
+  assert.equal(env.root.inert, false)
+  assert.equal(env.html.dataset.startup, undefined)
+  assert.equal(env.frames.size, 0)
 })
 
 test('dependent tasks and StrictMode replacements block premature completion', () => {

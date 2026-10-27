@@ -3,6 +3,7 @@ package io.github.dayz316.ji.identity.internal.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -23,16 +24,17 @@ public class DefaultUserDirectory implements UserDirectory {
 
     @Override
     @Transactional(readOnly = true)
-    public UserPage search(String query, int page, int size) {
+    public UserPage search(String query, int page, int size, UserStatus status) {
         if (page < 0 || size < 1 || size > 100 || query.length() > 128 || (long) page * size > Integer.MAX_VALUE)
             throw new ApiProblem(400, "INVALID_PAGINATION", "problem.invalidPagination");
         String escaped = query.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         var filter = Wrappers.lambdaQuery(UserAccount.class)
-            .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt)
+            .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt, UserAccount::getNickname, UserAccount::getStatus)
+            .eq(status != null, UserAccount::getStatus, status)
             .like(UserAccount::getNormalizedUsername, escaped)
             .orderByDesc(UserAccount::getCreatedAt, UserAccount::getId);
         var found = users.selectPage(new Page<UserAccount>((long) page + 1, size), filter);
-        var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt)).toList();
+        var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt, u.nickname, u.status)).toList();
         return new UserPage(items, page, size, found.getTotal(), Math.toIntExact(found.getPages()));
     }
 

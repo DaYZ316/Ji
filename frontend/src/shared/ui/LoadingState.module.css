@@ -1,7 +1,6 @@
 .state {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
   color: var(--ink);
   font-size: var(--font-small);
   line-height: var(--leading-body);
@@ -14,6 +13,5 @@
   padding-block: var(--space-8);
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-5);
   text-align: center;
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.internal.entity.LoginSession;
 import io.github.dayz316.ji.identity.api.UserRole;
 import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.identity.internal.security.TokenService;
@@ -52,6 +53,8 @@ class AccountFlowTests extends InfrastructureTestSupport {
     TokenService tokens;
     @Autowired
     IdentityAdministration administration;
+    @Autowired
+    IdentityService identity;
 
     @BeforeEach
     void time() {
@@ -63,7 +66,7 @@ class AccountFlowTests extends InfrastructureTestSupport {
     }
 
     String name() {
-        return "u_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        return "u_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     }
 
     @Test
@@ -92,6 +95,38 @@ class AccountFlowTests extends InfrastructureTestSupport {
         assertEquals(401, new Browser().request("GET", "/users/me", null, false).statusCode());
         assertEquals(403, new Browser().request("POST", "/auth/login", Map.of("username", name, "password", password), false).statusCode());
         assertEquals(403, a.post("/membership/grant", Map.of("tier", "PREMIUM")).statusCode());
+    }
+
+    @Test
+    void credentialLengthBoundariesWorkThroughHttpAndStorage() throws Exception {
+        var b = new Browser();
+        String shortName = UUID.randomUUID().toString().replace("-", "").substring(0, 6);
+        for (String invalidName : List.of("a".repeat(5), "a".repeat(17)))
+            assertEquals(400, b.post("/auth/register", Map.of("username", invalidName, "password", "p".repeat(8))).statusCode());
+        for (int length : new int[]{7, 65})
+            assertEquals(400, b.post("/auth/register", Map.of("username", shortName, "password", "p".repeat(length))).statusCode());
+        var registered = b.post("/auth/register", Map.of("username", shortName, "password", "p".repeat(8)));
+        assertEquals(201, registered.statusCode());
+        b.access = json(registered).get("accessToken").asString();
+        for (int length : new int[]{7, 65})
+            assertEquals(400, b.post("/auth/change-password", Map.of("currentPassword", "p".repeat(8), "newPassword", "p".repeat(length))).statusCode());
+        assertEquals(204, b.post("/auth/change-password", Map.of("currentPassword", "p".repeat(8), "newPassword", "p".repeat(64))).statusCode());
+        b.access = null;
+        assertEquals(200, b.post("/auth/login", Map.of("username", shortName, "password", "p".repeat(64))).statusCode());
+        assertEquals(201, new Browser().post("/auth/register", Map.of("username", name() + "123456", "password", "p".repeat(64))).statusCode());
+    }
+
+    @Test
+    void legacyLongCredentialsCanStillLoginAndChangePassword() throws Exception {
+        String legacyName = UUID.randomUUID().toString().replace("-", "");
+        identity.register(legacyName, "p".repeat(128));
+        var b = new Browser();
+        var login = b.post("/auth/login", Map.of("username", legacyName, "password", "p".repeat(128)));
+        assertEquals(200, login.statusCode());
+        b.access = json(login).get("accessToken").asString();
+        assertEquals(204, b.post("/auth/change-password", Map.of("currentPassword", "p".repeat(128), "newPassword", "p".repeat(8))).statusCode());
+        b.access = null;
+        assertEquals(200, b.post("/auth/login", Map.of("username", legacyName, "password", "p".repeat(8))).statusCode());
     }
 
     @Test
@@ -243,18 +278,18 @@ class AccountFlowTests extends InfrastructureTestSupport {
     @Test
     void adminInitializationAndShortLoginKeepRegistrationPolicy() throws Exception {
         assertThrows(IllegalArgumentException.class, () -> administration.initialize(null));
-        UUID id = administration.initialize("init-123");
+        UUID id = administration.initialize("init-12");
         var before = Objects.requireNonNull(users.selectById(id));
         assertEquals(UserRole.ADMIN, before.role);
         assertThrows(IllegalStateException.class, () -> administration.initialize("another-password"));
         assertEquals(before.passwordHash, Objects.requireNonNull(users.selectById(id)).passwordHash);
         var b = new Browser();
-        var login = b.post("/auth/login", Map.of("username", "ADMIN", "password", "init-123"));
+        var login = b.post("/auth/login", Map.of("username", "ADMIN", "password", "init-12"));
         assertEquals(200, login.statusCode());
         b.access = json(login).get("accessToken").asString();
-        assertEquals(400, b.post("/auth/register", Map.of("username", name(), "password", "init-123")).statusCode());
-        assertEquals(400, b.post("/auth/change-password", Map.of("currentPassword", "init-123", "newPassword", "short")).statusCode());
-        assertEquals(204, b.post("/auth/change-password", Map.of("currentPassword", "init-123", "newPassword", password)).statusCode());
+        assertEquals(400, b.post("/auth/register", Map.of("username", name(), "password", "init-12")).statusCode());
+        assertEquals(400, b.post("/auth/change-password", Map.of("currentPassword", "init-12", "newPassword", "short")).statusCode());
+        assertEquals(204, b.post("/auth/change-password", Map.of("currentPassword", "init-12", "newPassword", password)).statusCode());
         assertEquals(401, b.request("GET", "/admin/users", null, false).statusCode());
         assertThrows(ApiProblem.class, () -> administration.promote(UUID.randomUUID()));
     }

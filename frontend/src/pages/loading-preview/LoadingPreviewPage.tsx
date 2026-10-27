@@ -43,7 +43,7 @@ export function LoadingPreviewPage() {
           <section>
             <h2>{t(($) => $.loadingPreview.inline)}</h2>
             {active ? (
-              <LoadingState size="sm" label={t(($) => $.loading.account)} />
+              <LoadingState label={t(($) => $.loading.account)} />
             ) : (
               <p>{t(($) => $.connection.ready)}</p>
             )}
@@ -59,7 +59,7 @@ export function LoadingPreviewPage() {
           <section className={styles.pageExample}>
             <h2>{t(($) => $.loadingPreview.page)}</h2>
             {active ? (
-              <LoadingState size="lg" layout="block" label={t(($) => $.session.loading)} />
+              <LoadingState layout="block" label={t(($) => $.session.loading)} />
             ) : (
               <p>{t(($) => $.connection.ready)}</p>
             )}

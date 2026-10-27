@@ -1,5 +1,13 @@
 import { requestJson } from './client'
-export type User = { id: string; username: string; createdAt: string; role: 'USER' | 'ADMIN' }
+export type UserStatus = 'ACTIVE' | 'DISABLED'
+export type User = {
+  id: string
+  username: string
+  nickname: string | null
+  status: UserStatus
+  createdAt: string
+  role: 'USER' | 'ADMIN'
+}
 export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM'
 export type Membership = {
   tier: Tier

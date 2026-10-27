@@ -1,6 +1,8 @@
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import type { UserStatus } from '@/shared/api/account'
 import { AdminOnly } from './AdminOnly'
 import { ApiError, describeError } from '@/shared/api/client'
 import { getUsers, type UserPage } from './api'
@@ -22,6 +24,8 @@ export function UsersPage() {
   )
 }
 function Users() {
+  const { t } = useTranslation('users')
+  const [status, setStatus] = useState<UserStatus | ''>('')
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
@@ -35,40 +39,58 @@ function Users() {
   return (
     <>
       <div className={styles.heading}>
-        <h1>用户列表</h1>
+        <h1>{t(($) => $.title)}</h1>
         <span className="numeric" role="status">
-          {total === undefined ? '' : '共 ' + total + ' 位用户'}
+          {total === undefined ? '' : t(($) => $.total, { count: total })}
         </span>
       </div>
-      <p className={styles.intro}>查看账号身份、会员等级与注册信息。</p>
+      <p className={styles.intro}>{t(($) => $.description)}</p>
       <form className={styles.search} onSubmit={search}>
         <div>
-          <label htmlFor="user-query">用户名</label>
+          <label htmlFor="user-query">{t(($) => $.username)}</label>
           <input
             id="user-query"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={128}
-            placeholder="搜索用户名"
+            placeholder={t(($) => $.searchPlaceholder)}
           />
         </div>
-        <button>搜索</button>
+        <div>
+          <label htmlFor="user-status">{t(($) => $.status)}</label>
+          <select
+            id="user-status"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as UserStatus | '')
+              setPage(0)
+              setTotal(undefined)
+            }}
+          >
+            <option value="">{t(($) => $.all)}</option>
+            <option value="ACTIVE">{t(($) => $.statuses.ACTIVE)}</option>
+            <option value="DISABLED">{t(($) => $.statuses.DISABLED)}</option>
+          </select>
+        </div>
+        <button>{t(($) => $.search)}</button>
         <button
           className="secondary"
           type="button"
           onClick={() => {
-            if (query) setTotal(undefined)
+            if (query || status) setTotal(undefined)
+            setStatus('')
             setDraft('')
             setQuery('')
             setPage(0)
           }}
         >
-          清空
+          {t(($) => $.clear)}
         </button>
       </form>
       <Results
-        key={JSON.stringify([query, page])}
+        key={JSON.stringify([query, page, status])}
         query={query}
+        status={status}
         page={page}
         setPage={setPage}
         setTotal={setTotal}
@@ -78,23 +100,25 @@ function Users() {
 }
 function Results({
   query,
+  status,
   page,
   setPage,
   setTotal,
 }: {
   query: string
+  status: UserStatus | ''
   page: number
   setPage: (page: number) => void
   setTotal: (total: number) => void
 }) {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation('users')
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<{ denied: boolean; message: ErrorDescription }>()
   useStartupTask('users', !!data || !!error)
   useErrorNotification('users', error?.message, error?.denied ? 'denied' : 'users')
   useEffect(() => {
     const controller = new AbortController()
-    getUsers(query, page, controller.signal)
+    getUsers(query, page, status, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
           setData(result)
@@ -109,41 +133,45 @@ function Results({
           })
       })
     return () => controller.abort()
-  }, [query, page, setTotal])
+  }, [query, page, status, setTotal])
   if (error) return null
   if (!data)
     return (
       <div className={styles.state}>
-        <LoadingState label={t(($) => $.loading.users)} layout="block" />
+        <LoadingState label={t(($) => $.loading)} layout="block" />
       </div>
     )
   return (
     <>
       {data.items.length === 0 ? (
-        <p className={styles.state}>
-          {page > 0 ? '当前页已超出范围，请返回上一页。' : '没有匹配的用户。'}
-        </p>
+        <p className={styles.state}>{page > 0 ? t(($) => $.outOfRange) : t(($) => $.empty)}</p>
       ) : (
         <div className={styles.list}>
           <table>
-            <caption className={styles.caption}>用户账号与会员信息</caption>
+            <caption className={styles.caption}>{t(($) => $.caption)}</caption>
             <thead>
               <tr>
-                <th scope="col">用户名 / UUID</th>
-                <th scope="col">身份</th>
-                <th scope="col">会员等级</th>
-                <th scope="col">注册时间</th>
+                <th scope="col">{t(($) => $.identity)}</th>
+                <th scope="col">{t(($) => $.role)}</th>
+                <th scope="col">{t(($) => $.tier)}</th>
+                <th scope="col">{t(($) => $.createdAt)}</th>
+                <th scope="col">{t(($) => $.status)}</th>
+                <th scope="col">{t(($) => $.actions)}</th>
               </tr>
             </thead>
             <tbody>
               {data.items.map((user) => (
                 <tr key={user.id}>
                   <td className={styles.user}>
-                    <span className={styles.username}>{user.username}</span>
-                    <small>{user.id}</small>
+                    <Link to={'/users/' + user.id} className={styles.username}>
+                      {user.nickname || user.username}
+                    </Link>
+                    <small>
+                      {user.username} · {user.id}
+                    </small>
                   </td>
                   <td className={styles.role} data-label="身份">
-                    <span className="tag">{user.role === 'ADMIN' ? '管理员' : '用户'}</span>
+                    <span className="tag">{t(($) => $.roles[user.role])}</span>
                   </td>
                   <td data-label="会员">
                     <span className="tag">{tierName[user.tier]}</span>
@@ -151,19 +179,25 @@ function Results({
                   <td className="numeric" data-label="注册时间">
                     {date(user.createdAt)}
                   </td>
+                  <td className={styles.status} data-label={t(($) => $.status)}>
+                    {t(($) => $.statuses[user.status])}
+                  </td>
+                  <td className={styles.rowAction}>
+                    <Link to={'/users/' + user.id}>{t(($) => $.detail)}</Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <nav className={styles.pagination} aria-label="用户分页">
+      <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
         <span className="numeric">
-          共 {data.totalElements}
-          {' 位 · '}
+          {t(($) => $.total, { count: data.totalElements })}
+          {' · '}
           {data.totalPages === 0
-            ? '暂无分页'
-            : '第 ' + (page + 1) + ' 页 / 共 ' + data.totalPages + ' 页'}
+            ? t(($) => $.noPages)
+            : t(($) => $.page, { page: page + 1, total: data.totalPages })}
         </span>
         <div>
           <button
@@ -171,14 +205,14 @@ function Results({
             disabled={page === 0}
             onClick={() => setPage(Math.max(0, Math.min(page - 1, data.totalPages - 1)))}
           >
-            上一页
+            {t(($) => $.previous)}
           </button>
           <button
             className="secondary"
             disabled={page + 1 >= data.totalPages}
             onClick={() => setPage(page + 1)}
           >
-            下一页
+            {t(($) => $.next)}
           </button>
         </div>
       </nav>

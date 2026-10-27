@@ -2,6 +2,7 @@ package io.github.dayz316.ji.identity.internal.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.api.UserRole;
+import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -45,6 +46,7 @@ public class IdentityAdministration {
     public void promote(UUID id) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
         if (user == null) throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
+        if (user.status != UserStatus.ACTIVE) throw new ApiProblem(409, "USER_DISABLED", "problem.userDisabled");
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getRole, UserRole.ADMIN));
     }
 }

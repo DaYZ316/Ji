@@ -3,6 +3,21 @@ import logo from './StartupLogo.svg?raw'
 import styles from './StartupScreen.module.css'
 import { startupProgress } from './startupProgress'
 
+// Match themeTransition.ts: cubic-bezier(.22,1,.35,1), then the 18% / 12% keyframe.
+function themeRevealProgress(progress: number) {
+  if (progress === 0 || progress === 1) return progress
+  let low = 0
+  let high = 1
+  for (let i = 0; i < 16; i++) {
+    const t = (low + high) / 2
+    const x = 3 * (1 - t) ** 2 * t * 0.22 + 3 * (1 - t) * t * t * 0.35 + t ** 3
+    if (x < progress) low = t
+    else high = t
+  }
+  const eased = 1 - (1 - (low + high) / 2) ** 3
+  return eased < 0.18 ? (eased * 0.12) / 0.18 : 0.12 + ((eased - 0.18) * 0.88) / 0.82
+}
+
 export function createStartupScreen(progress = startupProgress) {
   let finish: () => void = () => {}
   const finished = new Promise<void>((resolve) => {
@@ -40,7 +55,7 @@ export function createStartupScreen(progress = startupProgress) {
   let settled = false
   let stopped = false
   let filledAt: number | undefined
-  let revealAt: number | undefined
+  let expansionAt: number | undefined
   let frame = 0
   let previousTime: number | undefined
   let announced = -1
@@ -91,9 +106,9 @@ export function createStartupScreen(progress = startupProgress) {
         return
       }
       filledAt ??= now
-      const bloom = Math.min(1, (now - filledAt) / 220)
-      screen.style.setProperty('--startup-dot-scale', String(1 + 0.12 * (1 - (1 - bloom) ** 3)))
-      if (bloom === 1 && revealAt === undefined) {
+      const bloom = Math.min(1, (now - filledAt) / 140)
+      screen.style.setProperty('--startup-dot-scale', String(1 + 0.12 * bloom * bloom))
+      if (bloom === 1 && expansionAt === undefined) {
         const bounds = dot.getBoundingClientRect()
         origin = {
           x: bounds.x + bounds.width / 2,
@@ -102,14 +117,17 @@ export function createStartupScreen(progress = startupProgress) {
         }
         screen.style.setProperty('--startup-x', `${origin.x}px`)
         screen.style.setProperty('--startup-y', `${origin.y}px`)
-        screen.dataset.revealing = ''
-        revealAt = now
+        screen.dataset.expanding = ''
+        expansionAt = now
       }
     }
-    if (revealAt !== undefined) {
-      const elapsed = Math.min(1, (now - revealAt) / 760)
-      const eased = 1 - (1 - elapsed) ** 3
-      // Recalculate the farthest corner so rotation/resize cannot leave a sliver.
+    if (expansionAt !== undefined) {
+      const elapsedMs = now - expansionAt
+      const expansion = Math.min(1, elapsedMs / 720)
+      const opening = Math.max(0, Math.min(1, (elapsedMs - 180) / 660))
+      const expansionEased = themeRevealProgress(expansion)
+      const openingEased = themeRevealProgress(opening)
+      // Reveal the page shortly after expansion starts, while the orange edge is still moving out.
       const radius =
         Math.hypot(
           Math.max(origin.x, window.innerWidth - origin.x),
@@ -117,9 +135,11 @@ export function createStartupScreen(progress = startupProgress) {
         ) + 4
       screen.style.setProperty(
         '--startup-radius',
-        `${origin.radius + (radius - origin.radius) * eased}px`,
+        `${origin.radius + (radius - origin.radius) * expansionEased}px`,
       )
-      if (elapsed === 1) {
+      screen.style.setProperty('--startup-reveal-radius', `${radius * openingEased}px`)
+      if (elapsedMs >= 180) screen.dataset.revealing = ''
+      if (opening === 1) {
         dispose()
         return
       }

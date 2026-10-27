@@ -30,7 +30,10 @@ export function Shell({
   const auth = useAuth()
   useStartupTask('route', true)
   const location = useLocation()
+  const publicHome = location.pathname === '/'
+  const publicLayout = publicHome || auth.status !== 'ready'
   const { user, error } = useCurrentUser()
+  const displayName = user?.nickname || user?.username || ''
   const { t } = useTranslation('common')
   const locale = getLocale()
   return (
@@ -38,15 +41,13 @@ export function Shell({
       <a href="#main-content" className={styles.skip} lang={locale}>
         {t(($) => $.navigation.skip)}
       </a>
-      {auth.status !== 'ready' && location.pathname === '/' && (
-        <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
-      )}
-      {auth.status === 'ready' && (
+      {publicHome && <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />}
+      {!publicLayout && (
         <header className={styles.header} lang={locale}>
           <div className={styles.bar}>
             <Brand />
             <nav className={styles.nav} aria-label={t(($) => $.navigation.main)}>
-              <NavLink to="/" end>
+              <NavLink to="/home" end>
                 {t(($) => $.navigation.home)}
               </NavLink>
               {auth.status === 'ready' && (
@@ -62,9 +63,9 @@ export function Shell({
             <div className={styles.identity}>
               {user ? (
                 <>
-                  <Tooltip content={user.username} side="bottom">
+                  <Tooltip content={displayName} side="bottom">
                     <span className={styles.username} tabIndex={0}>
-                      {user.username}
+                      {displayName}
                     </span>
                   </Tooltip>
                   <span className="tag">
@@ -84,8 +85,8 @@ export function Shell({
         lang={contentLang}
         className={
           styles.main +
-          (auth.status !== 'ready' ? ' ' + styles.publicMain : '') +
-          (wide ? ' ' + (auth.status === 'ready' ? styles.wide : styles.publicWide) : '') +
+          (publicLayout ? ' ' + styles.publicMain : '') +
+          (wide ? ' ' + (publicLayout ? styles.publicWide : styles.wide) : '') +
           (fullWidth ? ' ' + styles.fullWidth : '')
         }
         tabIndex={-1}
@@ -96,7 +97,7 @@ export function Shell({
         lang={footer ? contentLang : locale}
         className={
           styles.footer +
-          (auth.status !== 'ready' ? ' ' + styles.publicFooter : '') +
+          (publicLayout ? ' ' + styles.publicFooter : '') +
           (footer ? ' ' + styles.customFooter : '')
         }
       >

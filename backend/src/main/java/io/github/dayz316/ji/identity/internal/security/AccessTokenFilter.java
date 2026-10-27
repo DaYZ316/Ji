@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.identity.internal.security;
 
+import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import jakarta.servlet.FilterChain;
@@ -43,7 +44,7 @@ public class AccessTokenFilter extends OncePerRequestFilter {
                 var session = sessions.selectById(UUID.fromString(jwt.getClaimAsString("sid")));
                 if (session != null && session.userId.equals(userId) && session.revokedAt == null && clock.instant().isBefore(session.expiresAt)) {
                     var user = users.selectById(userId);
-                    if (user != null)
+                    if (user != null && user.status == UserStatus.ACTIVE)
                         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.role.name()))));
                 }
             } catch (JwtException | IllegalArgumentException ignored) {

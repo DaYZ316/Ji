@@ -86,9 +86,10 @@ class InternationalizationTests {
                 .contentType("application/json").content("{\"username\":\"!\",\"password\":\"x\"}")).andReturn();
             assertEquals(400, invalid.getResponse().getStatus());
             assertEquals("VALIDATION_ERROR", body(invalid).get("code").asString());
-            assertTrue(body(invalid).get("fields").get("username").isString());
+            String username = body(invalid).get("fields").get("username").asString();
+            assertTrue(username.contains("6") && username.contains("16"), username);
             String password = body(invalid).get("fields").get("password").asString();
-            assertTrue(password.contains("12") && password.contains("128"), password);
+            assertTrue(password.contains("8") && password.contains("64"), password);
             assertLanguage(invalid, locale.equals("en"));
             assertEquals(locale.equals("en"), password.contains("password"));
             var login = mvc.perform(withCsrf(post("/api/v1/auth/login"), locale)
@@ -114,7 +115,7 @@ class InternationalizationTests {
 
     private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request, String locale) throws Exception {
         var csrf = mvc.perform(get("/api/v1/auth/csrf").header("Accept-Language", locale)).andReturn();
-        var cookie = csrf.getResponse().getCookie("XSRF-TOKEN");
+        var cookie = csrf.getResponse().getCookie("ji_csrf");
         assertNotNull(cookie);
         return request.cookie(cookie).header(body(csrf).get("headerName").asString(), body(csrf).get("token").asString())
             .header("Accept-Language", locale);

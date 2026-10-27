@@ -22,7 +22,7 @@ export function AdminOnly({ children }: { children: ReactNode }) {
       <>
         <h1>无权限</h1>
         <p className="state-description">仅管理员可以查看用户列表。</p>
-        <Link className="button" to="/">
+        <Link className="button" to="/home">
           返回主页
         </Link>
       </>

@@ -14,7 +14,7 @@ export function Protected({ children }: { children: ReactNode }) {
     return (
       <Shell contentLang={getLocale()} sessionLoadingInContent>
         <h1>{sessionLoading.title}</h1>
-        <LoadingState label={sessionLoading.description} layout="block" size="lg" />
+        <LoadingState label={sessionLoading.description} layout="block" />
       </Shell>
     )
   if (auth.status === 'anonymous' || auth.status === 'error')

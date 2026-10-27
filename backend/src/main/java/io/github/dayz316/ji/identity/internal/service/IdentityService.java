@@ -2,6 +2,7 @@ package io.github.dayz316.ji.identity.internal.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.api.UserRole;
+import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.entity.LoginSession;
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
@@ -57,7 +58,7 @@ public class IdentityService {
             .eq(UserAccount::getNormalizedUsername, username.toLowerCase(Locale.ROOT)).last("FOR UPDATE"));
         boolean matches = passwords.matches(password, user == null ? dummyHash : user.passwordHash);
         var now = clock.instant();
-        if (user == null) throw invalidLogin();
+        if (user == null || user.status != UserStatus.ACTIVE) throw invalidLogin();
         if (user.lockedUntil != null && now.isBefore(user.lockedUntil)) throw invalidLogin();
         if (user.lockedUntil != null) {
             user.failedAttempts = 0;
@@ -109,6 +110,11 @@ public class IdentityService {
     public LoginResult refresh(String refresh) {
         if (refresh == null || refresh.length() > 256) throw ApiProblem.unauthorized();
         var hash = tokens.hash(refresh);
+        var candidate = sessions.selectOne(Wrappers.lambdaQuery(LoginSession.class)
+            .and(w -> w.eq(LoginSession::getRefreshHash, hash).or().eq(LoginSession::getPreviousRefreshHash, hash)));
+        if (candidate == null) throw ApiProblem.unauthorized();
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, candidate.userId).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         var session = lockSession(hash);
         if (session == null || session.revokedAt != null || !clock.instant().isBefore(session.expiresAt))
             throw ApiProblem.unauthorized();
@@ -134,16 +140,16 @@ public class IdentityService {
 
     public UserView me(UUID id) {
         var user = users.selectById(id);
-        if (user == null) throw ApiProblem.unauthorized();
-        return new UserView(user.id, user.username, user.createdAt, user.role);
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status);
     }
 
     public void changePassword(UUID id, String current, String next) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
-        if (user == null) throw ApiProblem.unauthorized();
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         if (!passwords.matches(current, user.passwordHash)) throw new ApiProblem(400, "WRONG_PASSWORD", "problem.wrongPassword");
         sessions.selectList(Wrappers.lambdaQuery(LoginSession.class)
-            .eq(LoginSession::getUserId, id).isNull(LoginSession::getRevokedAt).last("FOR UPDATE"));
+            .eq(LoginSession::getUserId, id).isNull(LoginSession::getRevokedAt).orderByAsc(LoginSession::getId).last("FOR UPDATE"));
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id)
             .set(UserAccount::getPasswordHash, passwords.encode(next)));
         sessions.update(Wrappers.lambdaUpdate(LoginSession.class).eq(LoginSession::getUserId, id)
@@ -153,5 +159,5 @@ public class IdentityService {
 
     public record LoginResult(String accessToken, Instant expiresAt, String refreshToken, Instant refreshExpiresAt) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role) {}
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status) {}
 }

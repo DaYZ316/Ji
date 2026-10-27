@@ -38,7 +38,8 @@ public class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment, ProblemResponses problems,
                                             TokenService tokens, SessionMapper sessions, UserMapper users, Clock clock) throws Exception {
         var csrf = new CookieCsrfTokenRepository();
-        csrf.setCookiePath("/api/v1/auth");
+        csrf.setCookieName("ji_csrf");
+        csrf.setCookiePath("/api/v1");
         csrf.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax")
             .secure(environment.getProperty("app.auth.cookie-secure", Boolean.class, true)));
         http.formLogin(AbstractHttpConfigurer::disable).httpBasic(AbstractHttpConfigurer::disable)
@@ -49,7 +50,10 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(a -> {
                 a.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/api/v1/auth/csrf").permitAll();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll();
-                a.requestMatchers(HttpMethod.GET, "/api/v1/admin/users").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.GET, "/api/v1/admin/users", "/api/v1/admin/users/{id}").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/profile").authenticated();
+                a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/profile").authenticated();
                 a.requestMatchers("/api/v1/users/me", "/api/v1/membership/me", "/api/v1/auth/change-password").authenticated();
                 if (environment.acceptsProfiles(Profiles.of("dev")))
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();

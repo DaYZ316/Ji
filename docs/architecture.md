@@ -40,8 +40,8 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 | /api/** | 仅必要认证入口匿名可用，其余显式授权 | 同左 |
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
-使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表仅开放 GET。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；不启用其他自动 DDL。
+使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change，目前共五张业务表；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -49,7 +49,7 @@ Flyway V1 创建 app_user、login_session、membership_subscription 三张业务
 | 业务包边界 | 后续职责 |
 | --- | --- |
 | identity | 自建账号密码注册、登录、Token 校验与续期、退出、用户目录与事务内用户锁 |
-| administration | 通过账号和会员公开接口组合管理员用户列表 |
+| administration | 通过账号和会员公开接口组合用户列表、详情与普通用户启停 |
 | shared | 通用业务异常、统一错误响应、时钟与全局网页配置 |
 | training | 手动训练规划、按组记录、历史回看 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
@@ -91,9 +91,9 @@ Java 25 与模块目录优化的本地结果见[后端模块化验收](verificat
 | administration | identity::api、membership::api |
 | shared | 无业务模块依赖 |
 
-UserDirectory 提供分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。
+UserDirectory 提供包含昵称和状态、支持状态筛选的分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。
 MembershipQueries 提供 current 和 tiersFor，公开等级、状态及视图类型；批量查询对未生效或无订阅用户返回 FREE，空集合不访问数据库。
-管理员查询先获取用户页，再批量获取该页等级，保留原 HTTP 契约。会员写入通过 UserDirectory 锁定用户，账号模块不依赖会员。
+UserManagement 公开账号详情与启停命令，DTO 不含身体档案；identity 内部维护资料、状态、会话撤销及启停记录，administration 不能访问其 Mapper 或实体。管理员查询先获取用户页，再批量获取该页等级，保留分页和原有字段并增加昵称、状态。会员写入通过 UserDirectory 锁定用户，账号模块不依赖会员。
 
 每个模块使用 package-info.java 声明 allowedDependencies，api 使用 NamedInterface；内部包不开放。
 ModularityTests 在 verify 中检查实际生产模块无循环、无越界访问、只使用声明接口；独立反例检查这些规则确实会拒绝违规代码。

@@ -1,0 +1,221 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { tierName, statusName } from '@/shared/account/labels'
+import { date } from '@/shared/lib/date'
+import { Shell } from '@/shared/layout/Shell'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { AdminOnly } from './AdminOnly'
+import { changeUserStatus, getUserDetail, type UserDetail } from './api'
+import styles from './UsersPage.module.css'
+
+export function UserDetailPage() {
+  const { id = '' } = useParams()
+  return (
+    <Shell>
+      <AdminOnly>
+        <Detail key={id} id={id} />
+      </AdminOnly>
+    </Shell>
+  )
+}
+
+function Detail({ id }: { id: string }) {
+  const { t } = useTranslation('users')
+  const toast = useToast()
+  const [data, setData] = useState<UserDetail>()
+  const [error, setError] = useState<ErrorDescription>()
+  const [editing, setEditing] = useState(false)
+  const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const pending = useRef(false)
+  const request = useRef<AbortController | null>(null)
+  useErrorNotification('user-detail', error, 'users')
+  useStartupTask('user-detail', !!data || !!error)
+  useEffect(() => {
+    const controller = new AbortController()
+    getUserDetail(id, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setData(value)
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(describeError(failure))
+      })
+    return () => {
+      controller.abort()
+      request.current?.abort()
+    }
+  }, [id])
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!data || pending.current) return
+    pending.current = true
+    setSaving(true)
+    setError(undefined)
+    setReasonError('')
+    toast.dismiss('user-detail')
+    const controller = new AbortController()
+    request.current = controller
+    try {
+      const result = await changeUserStatus(
+        id,
+        data.user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE',
+        reason.trim(),
+        controller.signal,
+      )
+      if (controller.signal.aborted) return
+      setData(result)
+      setEditing(false)
+      setReason('')
+      toast.show({ id: 'user-status-saved', tone: 'success', title: t(($) => $.saved) })
+    } catch (failure) {
+      if (controller.signal.aborted) return
+      if (failure instanceof ApiError && failure.fields?.reason)
+        setReasonError(failure.fields.reason)
+      else setError(describeError(failure))
+    } finally {
+      pending.current = false
+      if (!controller.signal.aborted) setSaving(false)
+    }
+  }
+  const user = data?.user
+  const change = user?.latestStatusChange
+  return (
+    <>
+      <Link to="/users">{t(($) => $.back)}</Link>
+      <h1>{t(($) => $.detailTitle)}</h1>
+      {!data || !user ? (
+        !error && <LoadingState label={t(($) => $.loading)} layout="block" />
+      ) : (
+        <>
+          <section className={styles.detailPanel}>
+            <h2>{user.nickname || user.username}</h2>
+            <dl className={styles.details}>
+              <dt>{t(($) => $.username)}</dt>
+              <dd>{user.username}</dd>
+              <dt>UUID</dt>
+              <dd>{user.id}</dd>
+              <dt>{t(($) => $.nickname)}</dt>
+              <dd>{user.nickname || t(($) => $.notSet)}</dd>
+              <dt>{t(($) => $.role)}</dt>
+              <dd>{t(($) => $.roles[user.role])}</dd>
+              <dt>{t(($) => $.status)}</dt>
+              <dd>{t(($) => $.statuses[user.status])}</dd>
+              <dt>{t(($) => $.createdAt)}</dt>
+              <dd>{date(user.createdAt)}</dd>
+              <dt>{t(($) => $.tier)}</dt>
+              <dd>{tierName[data.membership.tier]}</dd>
+              <dt>{t(($) => $.subscription)}</dt>
+              <dd>{statusName[data.membership.status]}</dd>
+              <dt>{t(($) => $.expiresAt)}</dt>
+              <dd>
+                {data.membership.expiresAt
+                  ? date(data.membership.expiresAt)
+                  : data.membership.status === 'NONE'
+                    ? '—'
+                    : t(($) => $.noExpiry)}
+              </dd>
+            </dl>
+          </section>
+          <section className={styles.detailPanel}>
+            <h2>{t(($) => $.latestChange)}</h2>
+            {!change ? (
+              <p>{t(($) => $.noChanges)}</p>
+            ) : (
+              <dl className={styles.details}>
+                <dt>{t(($) => $.actor)}</dt>
+                <dd>
+                  {change.actorUsername}
+                  <small>{change.actorId}</small>
+                </dd>
+                <dt>{t(($) => $.changedAt)}</dt>
+                <dd>{date(change.createdAt)}</dd>
+                <dt>{t(($) => $.transition)}</dt>
+                <dd>
+                  {t(($) => $.statuses[change.previousStatus])} →{' '}
+                  {t(($) => $.statuses[change.status])}
+                </dd>
+                <dt>{t(($) => $.reason)}</dt>
+                <dd>{change.reason}</dd>
+              </dl>
+            )}
+          </section>
+          <section className={styles.detailPanel}>
+            {user.role === 'ADMIN' ? (
+              <p>{t(($) => $.protected)}</p>
+            ) : (
+              <>
+                <h2>{user.status === 'ACTIVE' ? t(($) => $.disable) : t(($) => $.enable)}</h2>
+                <p>
+                  {user.status === 'ACTIVE'
+                    ? t(($) => $.disableImpact, { username: user.username })
+                    : t(($) => $.enableImpact, { username: user.username })}
+                </p>
+                {!editing ? (
+                  <button className="secondary" type="button" onClick={() => setEditing(true)}>
+                    {user.status === 'ACTIVE' ? t(($) => $.disable) : t(($) => $.enable)}
+                  </button>
+                ) : (
+                  <form className={styles.statusForm} onSubmit={(event) => void submit(event)}>
+                    <label htmlFor="status-reason">{t(($) => $.reason)}</label>
+                    <textarea
+                      id="status-reason"
+                      name="reason"
+                      required
+                      maxLength={200}
+                      rows={3}
+                      disabled={saving}
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                      aria-invalid={!!reasonError}
+                      aria-describedby={
+                        reasonError
+                          ? 'status-reason-error status-reason-help'
+                          : 'status-reason-help'
+                      }
+                    />
+                    <small id="status-reason-help">{t(($) => $.reasonHelp)}</small>
+                    {reasonError && (
+                      <small id="status-reason-error" className={styles.fieldError} role="alert">
+                        {reasonError}
+                      </small>
+                    )}
+                    <div className={styles.actions}>
+                      <LoadingButton
+                        busy={saving}
+                        disabled={saving || !reason.trim()}
+                        busyLabel={t(($) => $.saving)}
+                      >
+                        {t(($) => $.confirm)}
+                      </LoadingButton>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={saving}
+                        onClick={() => {
+                          setEditing(false)
+                          setReason('')
+                          setReasonError('')
+                          setError(undefined)
+                        }}
+                      >
+                        {t(($) => $.cancel)}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  )
+}
