@@ -40,6 +40,10 @@
 
 上述回归源码已补齐，后端用例已编译，前端用例通过静态检查；**均未在本轮执行**。完整功能验收由用户在重启后端、应用 V5 后进行。
 
+## 发布后 CI 修复（2026-10-27）
+
+提交 `b08f474` 的 GitHub CI 中，提交 / 文档 / 版本检查和后端 `mvnw verify` 通过；前端 `pnpm check` 在 `test:users` 执行 OAuth 用例时失败。Node 测试 mock 将 `LoadingButton.tsx` 与 `LoadingState.tsx` 解析到真实 TSX 文件，但测试专用 loader 未提供这两个 UI 模块的替身。已在 OAuth 测试 loader 中返回轻量组件替身，并在 Node 24 本地运行 `pnpm test:users`，12 项（含 OAuth 6 项）通过。该修复随后的 GitHub CI 尚待确认；这不改变本记录中数据库迁移和真实 OAuth 尚未验收的结论。
+
 ## 可复用经验
 
 需要刷新 Cookie 的 OAuth 管理写接口必须位于 Cookie 的 `/api/v1/auth` 作用域内，本轮解绑因此使用 `/auth/oauth/bindings/{provider}`；仅在测试中手工拼 Cookie 会掩盖浏览器实际行为。密码锁定计数与绑定业务事务需分离，否则绑定冲突回滚可能吞掉认证失败计数。短期授权在外部网络调用前消费，最终绑定再检查会话、密码及原绑定快照；这些规则已沉淀到[账号协议](../account-membership.md#github-oauth-登录2026-10-27)和[测试说明](../testing.md)。

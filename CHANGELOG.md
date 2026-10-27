@@ -15,7 +15,7 @@
 
 ### 验证边界
 
-- 后端 Java 25 跳过测试打包、前端类型检查及 OAuth 定向 ESLint/Stylelint、文档与版本检查通过；OAuth 回归用例已补充但本地未运行。
+- 后端 Java 25 跳过测试打包、前端类型检查及 OAuth 定向 ESLint/Stylelint、文档与版本检查通过。GitHub CI 首轮发现 OAuth 测试替身未处理 TSX 加载，已修复并在本地运行 OAuth 与用户回归共 12 项通过；后续 CI 状态按修复提交核验。
 - 未执行前端生产构建、浏览器与真实 GitHub OAuth 验收、数据库迁移或云端检查；详情见[OAuth 账号绑定验收记录](docs/verification/2026-10-27-oauth-bindings.md)。
 
 ## [0.1.6] - 2026-10-27

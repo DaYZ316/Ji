@@ -33,6 +33,10 @@ registerHooks({
   load(url, context, next) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
       return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
+    if (url.endsWith('/shared/ui/LoadingButton.tsx'))
+      return { format: 'module', shortCircuit: true, source: 'export const LoadingButton = "button"' }
+    if (url.endsWith('/shared/ui/LoadingState.tsx'))
+      return { format: 'module', shortCircuit: true, source: 'export const LoadingState = "output"' }
     if (url.endsWith('.module.css'))
       return {
         format: 'module',
@@ -85,8 +89,6 @@ mock.module('../src/shared/ui/toast/toastContext.ts', { namedExports: { useToast
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification: (id, error) => notices.push({ id, error }) },
 })
-mock.module('../src/shared/ui/LoadingState.tsx', { namedExports: { LoadingState: 'output' } })
-mock.module('../src/shared/ui/LoadingButton.tsx', { namedExports: { LoadingButton: 'button' } })
 mock.module('../src/pages/account/oauthApi.ts', {
   namedExports: {
     getOAuthPending: async () => {
