@@ -105,8 +105,7 @@ export function LoginCredentials({
           />
           <button
             type="button"
-            onPointerEnter={highlightOrigin}
-            onFocus={highlightFocus}
+            className={styles.credentialEye}
             aria-label={visible ? '隐藏密码' : '显示密码'}
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}
