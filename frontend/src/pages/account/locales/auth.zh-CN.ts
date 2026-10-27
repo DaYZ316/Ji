@@ -17,7 +17,6 @@ export default {
   },
   register: {
     title: '创建你的账号',
-    description: '从今天开始，让进步有迹可循。',
     submit: '注册账号',
     submitting: '正在创建账号',
     switchPrompt: '已经有账号？',

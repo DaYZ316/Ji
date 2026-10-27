@@ -47,6 +47,7 @@ public class UserAccount {
         return passwordHash;
     }
 
+
     public Instant getCreatedAt() {
         return createdAt;
     }

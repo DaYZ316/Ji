@@ -7,6 +7,7 @@ export type User = {
   status: UserStatus
   createdAt: string
   role: 'USER' | 'ADMIN'
+  passwordEnabled: boolean
 }
 export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM'
 export type Membership = {

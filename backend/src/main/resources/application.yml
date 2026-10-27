@@ -67,3 +67,7 @@ app:
   auth:
     signing-key: ${AUTH_SIGNING_KEY:}
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    github:
+      client-id: ${GITHUB_OAUTH_CLIENT_ID:}
+      client-secret: ${GITHUB_OAUTH_CLIENT_SECRET:}
+      callback-url: ${GITHUB_OAUTH_CALLBACK_URL:}

@@ -12,6 +12,7 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -39,6 +40,10 @@ public class IdentityService {
     }
 
     public LoginResult register(String username, String password) {
+        return loginSession(createAccount(username, password).id);
+    }
+
+    public UserAccount createAccount(String username, String password) {
         String normalized = username.toLowerCase(Locale.ROOT);
         if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class)
             .eq(UserAccount::getNormalizedUsername, normalized).last("FOR UPDATE")) != null)
@@ -50,13 +55,19 @@ public class IdentityService {
         user.passwordHash = passwords.encode(password);
         user.createdAt = clock.instant();
         users.insert(user);
-        return loginSession(user.id);
+        return user;
     }
 
     public LoginResult login(String username, String password) {
+        return loginSession(verifyCredentials(username, password).id);
+    }
+
+    // Separate transaction preserves lockout counters even when the later binding transaction rolls back.
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiProblem.class)
+    public UserAccount verifyCredentials(String username, String password) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class)
             .eq(UserAccount::getNormalizedUsername, username.toLowerCase(Locale.ROOT)).last("FOR UPDATE"));
-        boolean matches = passwords.matches(password, user == null ? dummyHash : user.passwordHash);
+        boolean matches = passwords.matches(password, user == null || user.passwordHash == null ? dummyHash : user.passwordHash);
         var now = clock.instant();
         if (user == null || user.status != UserStatus.ACTIVE) throw invalidLogin();
         if (user.lockedUntil != null && now.isBefore(user.lockedUntil)) throw invalidLogin();
@@ -64,7 +75,7 @@ public class IdentityService {
             user.failedAttempts = 0;
             user.lockedUntil = null;
         }
-        if (!matches) {
+        if (!matches || user.passwordHash == null) {
             user.failedAttempts++;
             if (user.failedAttempts >= 5) user.lockedUntil = now.plusSeconds(900);
             updateLoginState(user);
@@ -73,7 +84,44 @@ public class IdentityService {
         user.failedAttempts = 0;
         user.lockedUntil = null;
         updateLoginState(user);
-        return loginSession(user.id);
+        return user;
+    }
+
+    public UserAccount lockActiveUser(UUID id) {
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        return user;
+    }
+
+    public LoginResult issueSession(UUID id, boolean revokeExisting) {
+        lockActiveUser(id);
+        if (revokeExisting) revokeSessions(id);
+        return loginSession(id);
+    }
+
+    private void revokeSessions(UUID id) {
+        sessions.selectList(Wrappers.lambdaQuery(LoginSession.class).eq(LoginSession::getUserId, id)
+            .isNull(LoginSession::getRevokedAt).orderByAsc(LoginSession::getId).last("FOR UPDATE"));
+        sessions.update(Wrappers.lambdaUpdate(LoginSession.class).eq(LoginSession::getUserId, id)
+            .isNull(LoginSession::getRevokedAt).set(LoginSession::getRevokedAt, clock.instant())
+            .setIncrBy(LoginSession::getVersion, 1));
+    }
+
+    public void setInitialPassword(UUID id, String password) {
+        var user = lockActiveUser(id);
+        if (user.passwordHash != null) throw new ApiProblem(409, "PASSWORD_ALREADY_CONFIGURED", "problem.oauthChanged");
+        users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id)
+            .isNull(UserAccount::getPasswordHash).set(UserAccount::getPasswordHash, passwords.encode(password)));
+    }
+
+    public BrowserSession browserSession(String refresh) {
+        if (refresh == null || refresh.length() > 256) return null;
+        var hash = tokens.hash(refresh);
+        var session = sessions.selectOne(Wrappers.lambdaQuery(LoginSession.class)
+            .and(w -> w.eq(LoginSession::getRefreshHash, hash).or().eq(LoginSession::getPreviousRefreshHash, hash)));
+        if (session == null || session.revokedAt != null || !clock.instant().isBefore(session.expiresAt)) return null;
+        var user = users.selectById(session.userId);
+        return user == null || user.status != UserStatus.ACTIVE ? null : new BrowserSession(user.id, session.id);
     }
 
     private void updateLoginState(UserAccount user) {
@@ -131,7 +179,12 @@ public class IdentityService {
 
     public void logout(String refresh) {
         if (refresh == null || refresh.length() > 256) return;
-        var session = lockSession(tokens.hash(refresh));
+        var hash = tokens.hash(refresh);
+        var candidate = sessions.selectOne(Wrappers.lambdaQuery(LoginSession.class)
+            .and(w -> w.eq(LoginSession::getRefreshHash, hash).or().eq(LoginSession::getPreviousRefreshHash, hash)));
+        if (candidate == null) return;
+        users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, candidate.userId).last("FOR UPDATE"));
+        var session = lockSession(hash);
         if (session != null && session.revokedAt == null)
             sessions.update(Wrappers.lambdaUpdate(LoginSession.class).eq(LoginSession::getId, session.id)
                 .isNull(LoginSession::getRevokedAt).set(LoginSession::getRevokedAt, clock.instant())
@@ -141,12 +194,13 @@ public class IdentityService {
     public UserView me(UUID id) {
         var user = users.selectById(id);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status);
+        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null);
     }
 
     public void changePassword(UUID id, String current, String next) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        if (user.passwordHash == null) throw new ApiProblem(400, "PASSWORD_NOT_CONFIGURED", "problem.passwordNotConfigured");
         if (!passwords.matches(current, user.passwordHash)) throw new ApiProblem(400, "WRONG_PASSWORD", "problem.wrongPassword");
         sessions.selectList(Wrappers.lambdaQuery(LoginSession.class)
             .eq(LoginSession::getUserId, id).isNull(LoginSession::getRevokedAt).orderByAsc(LoginSession::getId).last("FOR UPDATE"));
@@ -159,5 +213,7 @@ public class IdentityService {
 
     public record LoginResult(String accessToken, Instant expiresAt, String refreshToken, Instant refreshExpiresAt) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status) {}
+    public record BrowserSession(UUID userId, UUID sessionId) {}
+
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled) {}
 }

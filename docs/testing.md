@@ -4,6 +4,10 @@
 
 按用户 2026-10-27 最新纠正，前端页面小改动默认只修改代码，不主动编译、构建、运行测试或 pnpm check，不自动提交推送；由用户本地验证，出现问题再修复，等待用户明确要求推送。明确的排错或检查任务按当次要求处理；以下命令保留给 CI 或需要本地检查的任务，不是页面小改动的前置流程。后端需打包时沿用跳过测试的构建约定，版本仅在用户要求时更新。完整分工见[协作偏好](ai-collaboration.md#已确认的协作偏好)。
 
+OAuth 针对性回归入口为 `GithubOAuthClientTests`、`OAuthFlowsTests`、`OAuthAccountFlowTests`，分别覆盖 GitHub 受控 HTTP / PKCE、通用流程浏览器绑定 / 用途 / 过期 / 重放，以及隔离 PostgreSQL 下的应用 HTTP、CSRF、密码锁定、注册绑定、覆盖确认、解绑、会话撤销、历史无密码账号补设与并发抢绑回滚。集成测试使用真实字符串 subject 的测试平台适配器，证明业务流程不依赖 GitHub 数值 ID；开发数据库迁移测试单独验证 V4 → V5 保留历史账号与约束。前端 `oauth.test.mjs` 纳入 test:users，覆盖完成页、确认凭据、失效清理和管理入口；sessionRecovery 增加 OAuth 写请求不重放、密码错误不清除已有会话的用例。
+
+构建或类型检查不等于执行测试，也不证明真实 OAuth App、浏览器跨站回调或 Vite/Vercel 代理 Cookie 可用。真实验收须使用正确的前端 origin，覆盖已绑定登录、未绑定取消 / 绑定 / 注册、覆盖与保留、解绑和补设密码。需要刷新 Cookie 的新写接口必须放在 `/api/v1/auth` 作用域内，或另行设计会话证明；使用 CookieManager 验证真实路径，不手工拼 Cookie。
+
 如需核对工具、文档和版本，从仓库根目录运行：
 
 ~~~powershell
@@ -48,7 +52,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
 - 账号回归还检查 MP 显式更新后的登录计数及锁定时间清空、会话版本递增和搜索参数绑定；不依赖 ORM 脏检查。
 - ModuleBoundaryTests 验证用户锁必须加入调用方事务、方法返回后锁仍保持至事务结束、缺失用户错误，以及非空会员批次只执行一条查询、空页零查询。
-- 当前应用 schema 应包含 Flyway 历史表及五张账号/会员/资料/启停记录业务表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- 当前应用 schema 应包含 Flyway 历史表及七张账号/会员/资料/启停与 OAuth 应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
 - 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。
 
 ## 浏览器及真实运行
@@ -77,7 +81,7 @@ Tooltip 在语言切换后无悬停仍出现时，先检查遮罩是否通过 `p
 部署配置及操作步骤统一见[开发环境](development.md)。本地检查通过不等同于云端部署成功。
 
 - 使用 linux/amd64 构建后端 Dockerfile，在独立 PostgreSQL 容器上运行 prod 镜像；检查非 root 用户、容器外部访问、PORT 绑定及 SERVER_PORT 优先级。
-- 核对新数据库中有 ji.flyway_schema_history 及五张业务表，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
+- 核对新数据库中有 ji.flyway_schema_history 及七张应用表，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
 - 暂停测试数据库后，整体健康应返回 503，liveness 仍返回 200；恢复数据库后整体健康恢复。仅操作本次测试容器，不修改开发数据卷。
 - 解析静态 Vercel 配置，检查转发目标为实际 Render HTTPS 地址、API 与两个健康路径保留原路径，以及静态文件优先、页面回退规则位于最后；发布前还需通过平台实际校验。
 - 云端须实际验证前端静态资源、子路径、同源代理、健康 JSON、匿名 API 拒绝、生产文档关闭及冷启动失败通知。没有云端资源时标为待验证。

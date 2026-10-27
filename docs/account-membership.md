@@ -2,7 +2,8 @@
 
 ## 当前能力
 
-用户名密码注册、登录、自动续期、退出、个人信息与修改密码；管理员身份、用户列表、详情与普通用户启停管理；普通用户、会员、高级会员等级判断及订阅历史。
+用户名密码注册、登录、GitHub OAuth 登录、自动续期、退出、个人信息与修改密码；管理员身份、用户列表、详情与普通用户启停管理；普通用户、会员、高级会员等级判断及订阅历史。
+GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确回调，本机后端凭据已配置；需重启后端读取，云端凭据尚未配置，当前未进行实际 GitHub 登录验收。
 本轮页面只保证可用，不含找回密码、支付、计费周期、价格或具体训练/饮食/AI 权益。
 训练和饮食尚未实现。实现及验证状态见[路线图](roadmap.md)。
 
@@ -26,16 +27,59 @@
 | GET /auth/csrf | 返回 token、headerName；匿名允许 |
 | POST /auth/register | username、password；201 返回 accessToken、expiresAt，Cookie 保存刷新凭据 |
 | POST /auth/login | 同注册请求；200 返回访问凭据 |
+| POST /auth/github | returnTo（可选）；需 CSRF，匿名允许；返回 authorizationUrl 并设置短期授权 Cookie |
+| GET /auth/github/callback | 接收 GitHub code、state 或 error；匿名允许；已绑定时写入刷新 Cookie；未绑定或管理用途进入完成页 |
 | POST /auth/refresh | 通过 Cookie 接收刷新凭据；200 返回访问凭据及轮换 Cookie |
 | POST /auth/logout | 无请求体；204 |
 | POST /auth/change-password | currentPassword、newPassword；需认证；204 |
-| GET /users/me | 当前用户 id、username、createdAt、role、nickname、status |
+| GET /users/me | 当前用户 id、username、createdAt、role、nickname、status、passwordEnabled |
 | GET /users/me/profile | 当前用户昵称及可选身体档案，未填写返回 null |
 | PUT /users/me/profile | 完整替换 nickname、gender、birthDate、heightCm、weightKg；null 清空 |
 | GET /membership/me | tier、status、subscriptionTier、startsAt、expiresAt |
 
 错误为 Spring ProblemDetail，带稳定 code；字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
-前端路径为 /login、/register、/home、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录与注册默认进入该页，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页，页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
+前端路径为 /login、/register、/oauth/complete、/home、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录与注册默认进入该页，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页，页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
+
+## GitHub OAuth 登录（2026-10-27）
+
+当前仅接入 GitHub。已绑定身份可直接登录对应迹账号；首次授权不再自动创建账号，而是在 `/oauth/complete` 提供“绑定已有账号”“注册并绑定”“取消”。绑定完成才签发目标账号会话；注册与绑定在同一事务完成，取消不创建账号。注册沿用现有用户名 / 密码规则与 USER / ACTIVE 默认值，不创建会员订阅。
+
+### 绑定与账号归属
+
+- 所有已有账号的新增绑定、覆盖和解绑均要求验证迹账号用户名与密码；已登录也不能跳过。密码校验复用统一错误、PBKDF2 和失败锁定，独立事务保存失败次数；后续绑定事务重新锁定用户并检查密码散列未变、账号未停用或锁定。
+- 每个迹账号每个平台只绑定一个身份，每个“平台＋稳定身份标识”只能属于一个迹账号。不按邮箱、昵称或平台登录名自动合并，不允许跨迹账号转移身份。
+- 覆盖前返回原绑定标识、原平台账号、新平台账号及目标用户名供确认；确认时再次验证凭据，并比较原绑定标识。旧绑定变化或被删除时拒绝覆盖；保留原绑定、取消授权均不改写绑定。重复绑定同一身份按成功处理。
+- 个人中心可查看绑定、发起绑定或更换、验证密码后解除绑定。解绑需要匹配当前绑定标识，并始终保留密码登录。覆盖、解绑、补设密码会撤销原会话并签发当前浏览器的新会话，其他设备的旧凭据失效；普通新增绑定保留其他设备会话。
+- 历史无本地密码账号保留原用户、用户名和数据，仍可通过绑定平台登录；需从个人中心重新授权**同一个已绑定身份**后补设 8～64 字符的本地密码，再管理绑定。不允许使用其他平台身份绕过此验证，也不提供密码找回或账号合并。
+- 授权用途为 LOGIN、BIND、PASSWORD_SETUP；后两种在发起时要求认证及匹配的刷新会话，并在服务端记录用户与会话。回调、提交时检查会话未变化；管理回调不会登录到其他迹账号。
+
+### 协议与存储
+
+- GitHub 适配器使用授权码流程、state 与 PKCE S256，每次通过 `/user` 读取当前公开身份；只申请公开身份，不申请邮箱或仓库权限。GitHub 数值 ID 在适配器内转为字符串，通用服务只接收平台代码、稳定 subject 和显示名。
+- `OAuthProvider` 与注册表负责平台扩展，`OAuthFlows` 管理授权状态，`OAuthAccounts` 管理账号归属及事务。新平台增加适配器、配置与展示元数据，不在通用流程硬编码平台判断；没有新增其他真实平台或依赖。
+- V5 将 V4 的 github_id 迁入 oauth_identity，移除用户表专属字段与旧约束；旧 github_login_attempt 替换为 oauth_flow。保留既有用户、密码、会员和资料；迁移时旧授权失效，重新授权即可。唯一约束分别覆盖 `(provider, subject)` 与 `(user_id, provider)`，外键与过期查询有对应索引。
+- 每次授权独立生成 32 字节 handle、state 和 verifier，10 分钟有效。数据库只保存这些凭据的 SHA-256 摘要、用途、状态、身份结果、安全回跳及发起会话。Cookie 为 ji_oauth_flow，HttpOnly、SameSite=Lax、Path=/api/v1/auth、无 Domain，prod Secure；前端不读取凭据，URL 不携带待绑定凭据。
+- 流程为 AUTHORIZING → EXCHANGING → PENDING 或完成。回调在短事务内锁定并消费授权状态，再调用平台；外部网络请求不占用数据库事务。最终操作按用户 → 流程 → 绑定 / 会话加锁，依靠唯一约束处理并发抢绑，失败事务回滚账号和绑定变更。不自动重放写请求。
+- 无效或重放回调不会删除仍有效的待绑定流程；已消费的取消或失败流程会清理。完成或主动取消清除流程 Cookie。回调 no-store / no-referrer，错误只返回固定标识，不回显授权码、供应方响应或凭据。平台 Token 不落库、不传前端、不进入日志。
+- 已绑定登录继续写入 ji_refresh 并回到 `/login?oauth=success&returnTo=...` 恢复会话；待处理身份进入 `/oauth/complete`。完成页以中文承载选择与确认，密码仅保留在表单内存，取消、完成或离开后清除；失败采用全局通知。登录页现有 GitHub、Google、微信按钮展示、样式、顺序及动效保持不变，后两者仍提示未开放。
+
+| 方法与路径（均以 /api/v1 开头） | 语义 |
+| --- | --- |
+| GET /auth/oauth/providers | 当前已注册且配置可用的平台元数据；匿名可读，供管理区使用 |
+| POST /auth/oauth/{provider}/start | returnTo、purpose；默认 LOGIN，管理用途需认证；返回 authorizationUrl |
+| GET /auth/oauth/{provider}/callback | 通用回调；GitHub 已注册地址继续使用下述兼容入口 |
+| POST /auth/github、GET /auth/github/callback | GitHub 兼容入口，沿用已有 OAuth App 回调和配置 |
+| GET /auth/oauth/pending | 同浏览器待处理身份、用途、目标用户名（如有）、安全回跳与到期时间 |
+| POST /auth/oauth/pending/bind | username、password、replace、expectedBindingId；需要覆盖确认时返回 replacement，成功返回访问凭据及 returnTo |
+| POST /auth/oauth/pending/register | username、password；原子创建账号并绑定，返回访问凭据及 returnTo |
+| POST /auth/oauth/pending/password | password；需当前认证会话及同身份重新授权，设置历史账号初始密码 |
+| DELETE /auth/oauth/pending | 需 CSRF；清理浏览器待处理流程，不改变绑定或账号 |
+| GET /users/me/oauth-identities | 当前用户绑定列表，仅含绑定标识、平台和显示名称 |
+| DELETE /auth/oauth/bindings/{provider} | username、password、expectedBindingId；需认证及 CSRF；解绑后返回新访问凭据与刷新 Cookie |
+
+写接口均需 CSRF，所有响应 no-store。解绑有意置于 `/auth` 下，以接收限定该路径的刷新 Cookie；客户端不能靠手工拼 Cookie 绕过真实路径规则。未配置或未知平台注册入口返回 OAUTH_PROVIDER_UNAVAILABLE，普通密码登录继续可用。
+
+配置步骤见[开发环境](development.md#github-oauth-配置)，初次接入事实见[原记录](verification/2026-10-27-github-oauth.md)，当前绑定与扩展实现边界见[本轮记录](verification/2026-10-27-oauth-bindings.md)。协议依据：[GitHub 官方 OAuth 文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)。
 
 ## 会员规则与数据
 

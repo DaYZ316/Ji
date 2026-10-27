@@ -11,9 +11,6 @@
 .auth.registerPage {
   grid-template-columns: minmax(0, 1fr);
 }
-.registerContent .subtitle {
-  line-height: var(--leading-comfortable);
-}
 .loginContent.registerContent .form {
   margin-top: var(--space-8);
   gap: var(--space-5);
@@ -74,13 +71,16 @@
   background: var(--raised);
   color: var(--ink);
   font-size: var(--button-font-size);
-  font-weight: var(--weight-medium);
+  font-weight: var(--button-font-weight);
   line-height: var(--button-line-height);
   text-decoration: none;
   white-space: nowrap;
   transition:
     color var(--button-motion-color) var(--button-ease),
     background-color var(--button-motion-color) var(--button-ease);
+}
+.back:lang(en) {
+  font-weight: var(--button-font-weight-en);
 }
 .back::before {
   content: '';
@@ -184,11 +184,6 @@
 .authContent h1,
 .authContent > p {
   text-align: center;
-}
-.subtitle {
-  margin-top: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-small);
 }
 .authPanel .form {
   margin-top: var(--space-8);
@@ -570,6 +565,7 @@
   border-radius: 0;
   background: transparent;
   font-size: var(--font-small);
+  text-transform: none;
   transform: none;
 }
 .loginContent .passwordRecovery:is(:hover, :focus-visible) {

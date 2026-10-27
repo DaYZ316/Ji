@@ -17,7 +17,6 @@ export default {
   },
   register: {
     title: 'Start with Ji',
-    description: 'Create your Ji account. Take it one day at a time.',
     submit: 'Create account',
     submitting: 'Creating your account…',
     switchPrompt: 'Already have an account?',

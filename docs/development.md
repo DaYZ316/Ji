@@ -84,6 +84,40 @@ pnpm dev
 AUTH_COOKIE_SECURE 在 dev 默认为 false，在 prod 必须为 true；不要将本地 .env 中的 false 复制到云端。
 签名密钥不得放入 VITE_*、仓库或验收日志。更换签名密钥会使旧 Access Token 失效，但不撤销数据库中仍有效的刷新会话。
 
+## GitHub OAuth 配置
+
+GitHub 登录需要单独创建 OAuth App；不使用开发者个人访问 Token，也不由 Supabase Auth 托管。未配置时按钮会提示暂不可用，不影响用户名密码登录。
+
+1. 在 [GitHub Developer settings → OAuth Apps](https://github.com/settings/developers) 选择 **New OAuth App**。
+2. 本地 **Homepage URL** 填 `http://127.0.0.1:5173`，**Authorization callback URL** 填 `http://127.0.0.1:5173/api/v1/auth/github/callback`；回调使用网页地址，经过 Vite 同源代理转发到后端。不要填后端 8080，否则相对路径回跳会留在后端地址；线上不同域时 Cookie 也无法供网页会话使用。访问页面须统一使用 `127.0.0.1`，不要混用 localhost。
+3. 将 Client ID 与生成的 Client Secret 填入已有 `backend/.env`，不要覆盖其余配置：
+
+~~~dotenv
+GITHUB_OAUTH_CLIENT_ID=你的_Client_ID
+GITHUB_OAUTH_CLIENT_SECRET=你的_Client_Secret
+GITHUB_OAUTH_CALLBACK_URL=http://127.0.0.1:5173/api/v1/auth/github/callback
+~~~
+
+4. 重启后端，Flyway 自动执行尚未应用的 V4 / V5；前端复用现有 5173 服务。已绑定身份授权后回到原目标页，未指定目标时进入 `/home`；未绑定身份进入 `/oauth/complete`，选择验证已有账号或注册后绑定。取消、失效或失败在完成页显示全局通知，可返回登录页重新发起。个人中心提供绑定、覆盖、解绑及历史无密码账号的补设密码入口。
+5. 同一个 OAuth App 可配置多个回调，当前 GitHub 上限为 10 个；本地与线上可共用 Client ID / Secret，各自的后端实例只配置当前环境的 GITHUB_OAUTH_CALLBACK_URL。线上三个变量只设置在 Render 后端，`AUTH_COOKIE_SECURE=true`；不写入任何 VITE_* 变量。线上回调经 Vercel `/api` 代理转发，不能填 Render 域名。关闭回调通配匹配，填写与后端配置完全相同的地址。若日后需要凭据或管理权限隔离，再拆分应用。
+
+本地 HTTP 仅允许 127.0.0.1 或 localhost；prod 只接受 HTTPS 回调。授权地址与 Token/API 地址固定为 GitHub 官方端点，不从请求 Host 或转发头推导回调。Client Secret 不进版本控制、不在聊天或日志输出。若浏览器端另设 VITE_API_BASE_URL，仍须保持现有同源 Cookie 约定；本项目默认留空。
+
+2026-10-27 已通过用户浏览器在 DaYZ316 账号下注册 [迹 Ji](https://github.com/settings/applications/3967921)，Homepage 为 `https://frontend-rho-hazel-40.vercel.app`，同时保存以下两条回调，均未开启通配匹配；Device Flow 未开启，注册时保留默认的 Token 到期设置。
+
+- 线上：`https://frontend-rho-hazel-40.vercel.app/api/v1/auth/github/callback`
+- 本地：`http://127.0.0.1:5173/api/v1/auth/github/callback`
+
+用户确认后已生成 Client Secret，并将 Client ID、Secret 和本地 callback 写入本机被 Git 忽略的 `backend/.env`（权限 600）。原先没有该文件，本次只创建三项 OAuth 配置，其他数据库与启动配置仍按既有来源提供；未写入云端，重启后端后读取新值。应用注册与配置保存不代表真实授权、部署或功能验收。账号、state、会话和权限边界见[账号与会员](account-membership.md#github-oauth-登录2026-10-27)，多回调能力见 [GitHub 官方创建应用文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)，协议依据为 [GitHub 官方 OAuth 文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)。
+
+### 后续平台接入
+
+在 identity 的 `internal.service` 实现 `OAuthProvider`，提供唯一小写代码、名称、配置状态、授权 URL 和身份交换；返回 `ExternalIdentity(subject, displayName)`，subject 必须为平台内稳定身份（OIDC 等按供应方要求包含 issuer 范围），不能使用昵称或邮箱替代。Spring 自动注册适配器，通用数据模型、绑定事务与完成页无需修改。新平台凭据仅保留后端，沿用 HTTPS / PKCE / 超时 / 不记录 Token 的约束。未实现的平台不增加占位适配器。
+
+个人中心读取可用平台注册表和实际绑定元数据。登录页保留现有三个按钮，未来新增平台时扩展按钮元数据和对应平台代码，复用通用授权入口；当前不移除或重排 Google / 微信占位按钮。GitHub 的既有 callback、环境变量与 OAuth App 均兼容，不需修改本机 Secret 或平台设置。
+
+源码删除或替换 OAuth 类后，后端打包需使用 `clean -DskipTests package`，清除旧 class，避免本地 Spring 继续扫描已删除的 GitHub 专属 Bean。
+
 ## 生产配置边界
 
 - 设置 SPRING_PROFILES_ACTIVE=prod，并通过环境变量提供必填的 DB_URL、DB_USERNAME、DB_PASSWORD；生产配置没有本地数据库默认值。

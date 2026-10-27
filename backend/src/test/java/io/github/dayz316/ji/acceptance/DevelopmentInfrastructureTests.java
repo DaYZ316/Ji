@@ -61,7 +61,7 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
                  "select tablename from pg_tables where schemaname = 'public'")) {
             while (rows.next()) tables.add(rows.getString(1));
         }
-        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription", "user_profile", "user_status_change"), tables);
+        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription", "user_profile", "user_status_change", "oauth_identity", "oauth_flow"), tables);
     }
 
     @Test
@@ -98,6 +98,26 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
                 assertEquals("USER", rows.getString(1));
             }
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set role='UNKNOWN'"));
+        }
+    }
+
+    @Test
+    void oauthMigrationPreservesLegacyGithubAccountsAndEnforcesGenericIdentityUniqueness() throws Exception {
+        String schema = "migration_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("4").load().migrate();
+        String id = java.util.UUID.randomUUID().toString();
+        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,github_id,nickname,created_at) values ('" + id + "','legacy_oauth','legacy_oauth',null,12345,'保留昵称',now())");
+            org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
+            try (var rows = statement.executeQuery("select u.password_hash,u.nickname,i.provider,i.subject from " + schema + ".app_user u join " + schema + ".oauth_identity i on i.user_id=u.id where u.id='" + id + "'")) {
+                assertTrue(rows.next()); assertNull(rows.getString(1)); assertEquals("保留昵称", rows.getString(2));
+                assertEquals("github", rows.getString(3)); assertEquals("12345", rows.getString(4));
+            }
+            assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("insert into " + schema + ".oauth_identity(id,user_id,provider,subject,display_name,created_at) values (gen_random_uuid(),'" + id + "','github','other','duplicate-platform',now())"));
+            String second = java.util.UUID.randomUUID().toString();
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at) values ('" + second + "','second_user','second_user','preserved-password',now())");
+            assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("insert into " + schema + ".oauth_identity(id,user_id,provider,subject,display_name,created_at) values (gen_random_uuid(),'" + second + "','github','12345','duplicate-owner',now())"));
+            statement.executeUpdate("insert into " + schema + ".oauth_identity(id,user_id,provider,subject,display_name,created_at) values (gen_random_uuid(),'" + id + "','future-provider','string-subject','another-platform',now())");
         }
     }
 

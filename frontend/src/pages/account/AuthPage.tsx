@@ -1,8 +1,8 @@
 import { ErrorText } from '@/shared/ui/ErrorText'
 import type { ErrorDescription } from '@/shared/api/errors'
-import { useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { authenticate, describeError } from '@/shared/api/client'
+import { announceGithubLogin, authenticate, describeError } from '@/shared/api/client'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Brand } from '@/shared/ui/Brand'
 import { Shell } from '@/shared/layout/Shell'
@@ -63,6 +63,7 @@ function PasswordVisibilityIcon({ visible }: { visible: boolean }) {
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation('common')
   const { t: authText } = useTranslation('auth')
+  const { t: accountText } = useTranslation('account')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -82,6 +83,32 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       | 'registerPasswordFormat'
   }>()
   const toast = useToast()
+  const handledOauth = useRef(false)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const result = params.get('oauth')
+    if (!result || handledOauth.current) return
+    if (result === 'success') {
+      if (auth.status === 'loading' || auth.status === 'error') return
+      if (auth.status === 'ready') {
+        handledOauth.current = true
+        announceGithubLogin()
+        return
+      }
+    }
+    handledOauth.current = true
+    const reason =
+      result === 'cancelled' || result === 'invalid_state' || result === 'disabled'
+        ? result
+        : 'failed'
+    toast.show({
+      id: 'github-oauth-result',
+      title: <span lang="zh-CN">{accountText(($) => $.oauth[reason])}</span>,
+      tone: 'error',
+    })
+    params.delete('oauth')
+    void navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+  }, [accountText, auth.status, location.pathname, location.search, navigate, toast])
   const register = mode === 'register'
   const fieldError = error?.kind === 'local' && error.key === 'passwordMismatch'
   useErrorNotification('authenticate', fieldError ? undefined : error, mode)
@@ -191,9 +218,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <h1 id="auth-title">
               {register ? authText(($) => $.register.title) : authText(($) => $.login.title)}
             </h1>
-            {register && (
-              <p className={styles.subtitle}>{authText(($) => $.register.description)}</p>
-            )}
             <form
               className={styles.form}
               onSubmit={(event) => void submit(event)}
@@ -277,26 +301,37 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 )}
               </div>
               {register ? (
-                loginStep === 'password' && (
-                  <LoadingButton
-                    className={styles.loginSubmit}
-                    onPointerEnter={setLoginHoverOrigin}
-                    onFocus={(event) => {
-                      if (!event.currentTarget.matches(':focus-visible')) return
-                      event.currentTarget.style.setProperty('--login-hover-x', '50%')
-                      event.currentTarget.style.setProperty('--login-hover-y', '50%')
-                    }}
-                    busy={busy}
-                    busyLabel={authText(($) => $.register.submitting)}
-                    disabled={auth.status === 'loading'}
-                  >
-                    <AuthSubmitContent label={authText(($) => $.register.submit)} />
-                  </LoadingButton>
-                )
+                <div className={styles.loginStage} data-step={loginStep}>
+                  <div className={styles.loginOauthStage} inert={loginStep !== 'username'}>
+                    <LoginOptions
+                      returnTo={destination(location.search)}
+                      disabled={busy || auth.status === 'loading'}
+                    />
+                  </div>
+                  <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
+                    <LoadingButton
+                      className={styles.loginSubmit}
+                      onPointerEnter={setLoginHoverOrigin}
+                      onFocus={(event) => {
+                        if (!event.currentTarget.matches(':focus-visible')) return
+                        event.currentTarget.style.setProperty('--login-hover-x', '50%')
+                        event.currentTarget.style.setProperty('--login-hover-y', '50%')
+                      }}
+                      busy={busy}
+                      busyLabel={authText(($) => $.register.submitting)}
+                      disabled={auth.status === 'loading' || loginStep !== 'password'}
+                    >
+                      <AuthSubmitContent label={authText(($) => $.register.submit)} />
+                    </LoadingButton>
+                  </div>
+                </div>
               ) : (
                 <div className={styles.loginStage} data-step={loginStep}>
                   <div className={styles.loginOauthStage} inert={loginStep !== 'username'}>
-                    <LoginOptions />
+                    <LoginOptions
+                      returnTo={destination(location.search)}
+                      disabled={busy || auth.status === 'loading'}
+                    />
                   </div>
                   <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
                     <LoadingButton

@@ -1,0 +1,78 @@
+package io.github.dayz316.ji.identity.internal.service;
+
+import io.github.dayz316.ji.shared.api.ApiProblem;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+class GithubOAuthClientTests {
+    MockEnvironment configured() {
+        return new MockEnvironment().withProperty("app.auth.github.client-id", "test-client")
+            .withProperty("app.auth.github.client-secret", "test-secret")
+            .withProperty("app.auth.github.callback-url", "http://127.0.0.1:5173/api/v1/auth/github/callback");
+    }
+
+    @Test
+    void pkceMatchesTheRfc7636VectorAndAuthorizationRequestsNoExtraScopes() {
+        assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            GithubOAuthClient.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"));
+        var client = new GithubOAuthClient(configured(), RestClient.create());
+        var url = client.authorizationUrl("test-state", "test-verifier");
+        assertTrue(url.startsWith("https://github.com/login/oauth/authorize?"));
+        assertTrue(url.contains("state=test-state"));
+        assertTrue(url.contains("code_challenge_method=S256"));
+        assertTrue(url.contains("scope="));
+        assertFalse(url.contains("test-secret"));
+        assertFalse(url.contains("test-verifier"));
+    }
+
+    @Test
+    void exchangeUsesTheBackendSecretAndPkceThenReadsTheCurrentIdentity() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var client = new GithubOAuthClient(configured(), builder.build());
+        server.expect(requestTo("https://github.com/login/oauth/access_token")).andExpect(method(HttpMethod.POST))
+            .andExpect(content().contentType(MediaType.APPLICATION_FORM_URLENCODED))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("code_verifier=test-verifier")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("client_secret=test-secret")))
+            .andRespond(withSuccess("{\"access_token\":\"provider-only\",\"token_type\":\"bearer\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.github.com/user")).andExpect(header("Authorization", "Bearer provider-only"))
+            .andRespond(withSuccess("{\"id\":123,\"login\":\"octocat\",\"email\":null}", MediaType.APPLICATION_JSON));
+        assertEquals(new GithubOAuthClient.GithubUser(123, "octocat"), client.authenticate("code", "test-verifier"));
+        server.verify();
+    }
+
+    @Test
+    void providerErrorsAreFixedPublicErrorsAndDoNotReadUserData() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var client = new GithubOAuthClient(configured(), builder.build());
+        server.expect(requestTo("https://github.com/login/oauth/access_token"))
+            .andRespond(withSuccess("{\"error\":\"bad_verification_code\",\"error_description\":\"private-provider-detail\"}", MediaType.APPLICATION_JSON));
+        var failure = assertThrows(ApiProblem.class, () -> client.authenticate("code", "verifier"));
+        assertEquals("GITHUB_LOGIN_FAILED", failure.code);
+        assertFalse(failure.getMessage().contains("private-provider-detail"));
+        server.verify();
+    }
+
+    @Test
+    void disabledConfigurationAndUnsafeCallbacksFailClosed() {
+        var absent = new GithubOAuthClient(new MockEnvironment(), RestClient.create());
+        assertEquals("GITHUB_NOT_CONFIGURED", assertThrows(ApiProblem.class, absent::requireConfigured).code);
+        for (String url : new String[]{"http://example.com/api/v1/auth/github/callback", "https://example.com/other",
+            "https://example.com/api/v1/auth/github/callback?next=evil", "https://user@example.com/api/v1/auth/github/callback"}) {
+            var env = configured().withProperty("app.auth.github.callback-url", url);
+            assertThrows(IllegalStateException.class, () -> new GithubOAuthClient(env, RestClient.create()));
+        }
+        var prod = configured();
+        prod.setActiveProfiles("prod");
+        assertThrows(IllegalStateException.class, () -> new GithubOAuthClient(prod, RestClient.create()));
+    }
+}

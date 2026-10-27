@@ -41,14 +41,14 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change，目前共五张业务表；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表，目前共七张应用表；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
 
 | 业务包边界 | 后续职责 |
 | --- | --- |
-| identity | 自建账号密码注册、登录、Token 校验与续期、退出、用户目录与事务内用户锁 |
+| identity | 自建账号密码注册、OAuth 登录及绑定、平台适配、Token 校验与续期、退出、用户目录与事务内用户锁 |
 | administration | 通过账号和会员公开接口组合用户列表、详情与普通用户启停 |
 | shared | 通用业务异常、统一错误响应、时钟与全局网页配置 |
 | training | 手动训练规划、按组记录、历史回看 |

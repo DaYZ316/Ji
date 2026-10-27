@@ -1,10 +1,15 @@
 import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
+import { describeError, startOAuthLogin } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import styles from './Account.module.css'
 
-const providers = [
+const providers: { name: string; path: string; oauthProvider?: string }[] = [
   {
     name: 'GitHub',
+    oauthProvider: 'github',
     path: 'M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15A10.8 10.8 0 0 1 12 6.17c.96 0 1.92.13 2.82.38 2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z',
   },
   {
@@ -17,29 +22,50 @@ const providers = [
   },
 ]
 
-export function LoginOptions() {
+export function LoginOptions({ returnTo, disabled }: { returnTo: string; disabled: boolean }) {
   const { t } = useTranslation('auth')
   const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ErrorDescription>()
+  useErrorNotification('oauth-login', error, 'login')
+  async function loginOAuth(provider: string) {
+    if (busy || disabled) return
+    setError(undefined)
+    setBusy(true)
+    try {
+      const { authorizationUrl } = await startOAuthLogin(provider, returnTo)
+      window.location.assign(authorizationUrl)
+    } catch (error) {
+      setError(describeError(error))
+      setBusy(false)
+    }
+  }
   return (
     <div>
       <div className={styles.loginDivider}>{t(($) => $.providers.divider)}</div>
       <div className={styles.providerButtons} role="group" aria-label={t(($) => $.providers.label)}>
-        {providers.map(({ name, path }) => {
+        {providers.map(({ name, path, oauthProvider }) => {
           const provider = name === 'WeChat' ? t(($) => $.providers.wechat) : name
           return (
             <button
               key={name}
               type="button"
               className={styles.providerButton}
+              disabled={busy || disabled}
+              aria-busy={!!oauthProvider && busy}
               aria-label={t(($) => $.providers.continueWith, { provider })}
-              onClick={() =>
+              onClick={() => {
+                if (oauthProvider) {
+                  void loginOAuth(oauthProvider)
+                  return
+                }
                 toast.show({
                   id: 'oauth-unavailable',
                   title: t(($) => $.providers.unavailable, { provider }),
                   description: t(($) => $.providers.usePassword),
                   tone: 'info',
                 })
-              }
+              }}
             >
               <span className={styles.providerLogo} aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">

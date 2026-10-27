@@ -1,0 +1,45 @@
+.complete {
+  width: min(100%, 28rem);
+  margin: var(--space-8) auto;
+}
+
+.heading {
+  margin-bottom: var(--space-6);
+}
+
+.choices,
+.actions,
+.list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.actions {
+  margin-top: var(--space-4);
+}
+
+.binding {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.binding:last-child {
+  border-bottom: 0;
+}
+
+.confirmation {
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+.confirmation p {
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--muted);
+  margin-block: var(--space-4);
+}

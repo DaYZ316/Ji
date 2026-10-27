@@ -14,13 +14,17 @@ import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { ProfileEditor } from './ProfileEditor'
+import { OAuthBindings } from './OAuthBindings'
 
 export function AccountPage() {
   const { t } = useTranslation('common')
+  const { t: accountText } = useTranslation('account')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const toast = useToast()
-  const [operation, setOperation] = useState<'profile' | 'password' | 'logout' | null>(null)
+  const [operation, setOperation] = useState<'profile' | 'password' | 'logout' | 'oauth' | null>(
+    null,
+  )
   const busy = operation !== null
   const [formError, setFormError] = useState<ErrorDescription>()
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
@@ -104,70 +108,86 @@ export function AccountPage() {
           onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
         />
       )}
+      {data && (
+        <OAuthBindings
+          username={data.user.username}
+          passwordEnabled={data.user.passwordEnabled}
+          disabled={busy}
+          onBusyChange={(saving) => setOperation(saving ? 'oauth' : null)}
+        />
+      )}
       <section className={styles.section} aria-labelledby="security-title">
         <div className={styles.sectionTitle}>
           <h2 id="security-title">账号安全</h2>
-          <p>修改密码后，所有设备需要重新登录。</p>
+          <p>
+            {data?.user.passwordEnabled === false
+              ? accountText(($) => $.oauth.passwordUnavailable)
+              : '修改密码后，所有设备需要重新登录。'}
+          </p>
         </div>
         <div className={styles.panel}>
-          <h3>修改密码</h3>
-          <form className={styles.form} onSubmit={(event) => void password(event)}>
-            <div className={styles.field}>
-              <label htmlFor="current-password">原密码</label>
-              <input
-                id="current-password"
-                type="password"
-                name="currentPassword"
-                autoComplete="current-password"
-                required
-                maxLength={128}
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="new-password">新密码</label>
-              <input
-                id="new-password"
-                type="password"
-                name="newPassword"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                maxLength={64}
-                aria-describedby="new-password-help"
-              />
-              <small id="new-password-help" className={styles.help}>
-                8～64 个字符。
-              </small>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="confirm-new-password">确认新密码</label>
-              <input
-                id="confirm-new-password"
-                type="password"
-                name="confirmPassword"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                maxLength={64}
-                aria-invalid={fieldError}
-                aria-describedby={fieldError ? 'password-feedback' : undefined}
-              />
-            </div>
-            <div id="password-feedback" className={styles.feedback}>
-              {fieldError && (
-                <p role="alert">
-                  <ErrorText error={formError} />
-                </p>
-              )}
-            </div>
-            <LoadingButton
-              busy={operation === 'password'}
-              disabled={busy}
-              busyLabel={t(($) => $.loading.changingPassword)}
-            >
-              {t(($) => $.actions.changePassword)}
-            </LoadingButton>
-          </form>
+          {data?.user.passwordEnabled !== false && (
+            <>
+              <h3>修改密码</h3>
+              <form className={styles.form} onSubmit={(event) => void password(event)}>
+                <div className={styles.field}>
+                  <label htmlFor="current-password">原密码</label>
+                  <input
+                    id="current-password"
+                    type="password"
+                    name="currentPassword"
+                    autoComplete="current-password"
+                    required
+                    maxLength={128}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="new-password">新密码</label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    name="newPassword"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    maxLength={64}
+                    aria-describedby="new-password-help"
+                  />
+                  <small id="new-password-help" className={styles.help}>
+                    8～64 个字符。
+                  </small>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="confirm-new-password">确认新密码</label>
+                  <input
+                    id="confirm-new-password"
+                    type="password"
+                    name="confirmPassword"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    maxLength={64}
+                    aria-invalid={fieldError}
+                    aria-describedby={fieldError ? 'password-feedback' : undefined}
+                  />
+                </div>
+                <div id="password-feedback" className={styles.feedback}>
+                  {fieldError && (
+                    <p role="alert">
+                      <ErrorText error={formError} />
+                    </p>
+                  )}
+                </div>
+                <LoadingButton
+                  busy={operation === 'password'}
+                  disabled={busy}
+                  busyLabel={t(($) => $.loading.changingPassword)}
+                >
+                  {t(($) => $.actions.changePassword)}
+                </LoadingButton>
+              </form>
+            </>
+          )}
           <div className={styles.exit}>
             <LoadingButton
               className="secondary"

@@ -15,6 +15,9 @@ let failure
 let auth = { status: 'anonymous' }
 let location = { pathname: '/account', search: '' }
 let navigations = []
+let effects = []
+let shown = []
+let githubAnnouncements = 0
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
@@ -42,6 +45,12 @@ mock.module('react', {
         },
       ]
     },
+    useRef: (initial) => {
+      const index = cursor++
+      if (!Object.hasOwn(states, index)) states[index] = { current: initial }
+      return states[index]
+    },
+    useEffect: (create) => effects.push(create),
   },
 })
 mock.module('react-i18next', {
@@ -64,7 +73,9 @@ mock.module('../src/shared/ui/startup/transitionLanguage.ts', {
   namedExports: { transitionLanguage: async (update) => update() },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
-  namedExports: { useToast: () => ({ dismiss: (id) => dismissed.push(id) }) },
+  namedExports: {
+    useToast: () => ({ dismiss: (id) => dismissed.push(id), show: (entry) => shown.push(entry) }),
+  },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: {
@@ -82,6 +93,13 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
     describeError,
+    announceGithubLogin: () => githubAnnouncements++,
+    startGithubLogin: async () => ({
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+    }),
+    startOAuthLogin: async () => ({
+      authorizationUrl: 'https://github.com/login/oauth/authorize',
+    }),
     authenticate: async (...args) => {
       authenticationCalls.push(args)
       await request('authenticate')
@@ -90,6 +108,7 @@ mock.module('../src/shared/api/client.ts', {
     logout: async () => request('logout'),
     restoreSession: async () => {},
     requestJson: async () => request('profile'),
+    oauthWrite: async () => request('oauth'),
   },
 })
 mock.module('../src/shared/i18n/i18n.ts', {
@@ -111,6 +130,9 @@ function setup(t) {
   auth = { status: 'anonymous' }
   location = { pathname: '/account', search: '' }
   navigations = []
+  effects = []
+  shown = []
+  githubAnnouncements = 0
   t.mock.property(
     globalThis,
     'FormData',
@@ -124,7 +146,10 @@ function setup(t) {
 function render(component, props = {}) {
   cursor = 0
   notifications = []
-  return component(props)
+  effects = []
+  const tree = component(props)
+  for (const create of effects) create()
+  return tree
 }
 function find(node, predicate) {
   if (!React.isValidElement(node)) return undefined
@@ -172,8 +197,8 @@ for (const mode of ['login', 'register']) {
     } else {
       assert.equal(find(tree, (node) => node.props.id === 'confirm-password').props.disabled, true)
       assert.equal(
-        find(tree, (node) => node.props.className === 'loginSubmit'),
-        undefined,
+        find(tree, (node) => node.props.className === 'loginSubmit').props.disabled,
+        true,
       )
     }
     tree = await enterPasswordStep(mode)
@@ -208,6 +233,33 @@ for (const mode of ['login', 'register']) {
     await submit(tree)
     assert.deepEqual(authenticationCalls, [[mode, 'second_user', 'saved-password']])
     assert.deepEqual(navigations, ['/home'])
+  })
+}
+
+test('GitHub callback announces login only after the refresh session is ready', (t) => {
+  setup(t)
+  location = { pathname: '/login', search: '?oauth=success&returnTo=%2Faccount' }
+  auth = { status: 'loading' }
+  render(AuthPage, { mode: 'login' })
+  assert.equal(githubAnnouncements, 0)
+  auth = { status: 'ready' }
+  assert.equal(render(AuthPage, { mode: 'login' }).props.to, '/account')
+  render(AuthPage, { mode: 'login' })
+  assert.equal(githubAnnouncements, 1)
+  assert.deepEqual(shown, [])
+})
+
+for (const result of ['cancelled', 'invalid_state', 'disabled', 'failed', 'success']) {
+  test(`GitHub ${result} with an anonymous session shows one global notification`, (t) => {
+    setup(t)
+    location = { pathname: '/login', search: `?oauth=${result}&returnTo=%2Fhome` }
+    render(AuthPage, { mode: 'login' })
+    render(AuthPage, { mode: 'login' })
+    assert.equal(shown.length, 1)
+    assert.equal(shown[0].id, 'github-oauth-result')
+    assert.equal(shown[0].tone, 'error')
+    assert.deepEqual(navigations, [{ pathname: '/login', search: 'returnTo=%2Fhome' }])
+    assert.equal(githubAnnouncements, 0)
   })
 }
 

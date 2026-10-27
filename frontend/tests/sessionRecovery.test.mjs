@@ -138,3 +138,58 @@ test('session recovery retains the single-request 8-second timeout and does not 
   assert.deepEqual(timeouts, [8000])
   assert.deepEqual(calls, ['/api/v1/auth/csrf'])
 })
+
+test('OAuth credential failures and uncertain writes are never replayed or treated as logout', async () => {
+  const client = await freshClient()
+  const calls = []
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  globalThis.fetch = async (url) => {
+    calls.push(url)
+    if (url.endsWith('/csrf')) return csrf()
+    if (url.endsWith('/refresh')) return access()
+    if (url.endsWith('/bind'))
+      return Response.json({ code: 'INVALID_CREDENTIALS' }, { status: 401 })
+    throw new TypeError('uncertain write result')
+  }
+  await assert.rejects(
+    client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {}),
+    (error) => error.code === 'INVALID_CREDENTIALS',
+  )
+  assert.equal(client.getAuthState().status, 'ready')
+  await assert.rejects(client.oauthWrite('/api/v1/auth/oauth/bindings/example', 'DELETE', {}))
+  assert.equal(calls.filter((url) => url.endsWith('/bind')).length, 1)
+  assert.equal(calls.filter((url) => url.endsWith('/bindings/example')).length, 1)
+})
+
+test('expired session recovery stops OAuth writes before submission', async () => {
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  const calls = []
+  globalThis.fetch = async (url) => {
+    calls.push(url)
+    return url.endsWith('/csrf')
+      ? csrf()
+      : Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 })
+  }
+  await assert.rejects(client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {}))
+  assert.equal(client.getAuthState().status, 'anonymous')
+  assert.equal(
+    calls.some((url) => url.endsWith('/pending/bind')),
+    false,
+  )
+})
+
+test('OAuth replacement confirmation does not publish a new session; successful completion does', async () => {
+  const client = await freshClient()
+  globalThis.fetch = async (url) =>
+    url.endsWith('/csrf')
+      ? csrf()
+      : Response.json({ replacement: { username: 'target' }, accessToken: null })
+  await client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {})
+  assert.equal(client.getAuthState().status, 'loading')
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {})
+  assert.equal(client.getAuthState().status, 'ready')
+})

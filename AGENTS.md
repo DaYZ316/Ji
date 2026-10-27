@@ -36,6 +36,8 @@
 | 用户资料、身体档案与启停管理 | [账号与会员](docs/account-membership.md)、[2026-10-26 用户模块验收](docs/verification/2026-10-26-user-module.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |
+| GitHub OAuth 登录与配置 | [账号与会员](docs/account-membership.md#github-oauth-登录2026-10-27)、[开发环境](docs/development.md#github-oauth-配置)、[2026-10-27 GitHub OAuth 接入记录](docs/verification/2026-10-27-github-oauth.md) |
+| OAuth 账号绑定、覆盖、解绑与平台扩展 | [账号与会员](docs/account-membership.md#github-oauth-登录2026-10-27)、[后续平台接入](docs/development.md#后续平台接入)、[2026-10-27 OAuth 绑定记录](docs/verification/2026-10-27-oauth-bindings.md) |
 | 修改模块、接口或存储 | [架构约定](docs/architecture.md) |
 | Java 25、业务包结构与模块依赖验收 | [2026-10-23 后端模块化验收](docs/verification/2026-10-23-backend-modernization.md) |
 | 后端根包与分层包命名规范 | [架构约定](docs/architecture.md)、[2026-10-23 包命名验收](docs/verification/2026-10-23-package-naming.md) |

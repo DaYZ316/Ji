@@ -141,6 +141,62 @@ export async function authenticate(mode: 'login' | 'register', username: string,
     channel?.postMessage('login')
   })
 }
+export async function startGithubLogin(returnTo: string) {
+  return startOAuthLogin('github', returnTo)
+}
+export async function startOAuthLogin(provider: string, returnTo: string) {
+  return oauthWrite<{ authorizationUrl: string }>(
+    `/api/v1/auth/oauth/${encodeURIComponent(provider)}/start`,
+    'POST',
+    {
+      returnTo,
+      purpose: 'LOGIN',
+    },
+  )
+}
+export function announceGithubLogin() {
+  channel?.postMessage('login')
+}
+
+// OAuth writes validate credentials themselves. Never retry a binding mutation after a 401.
+export async function oauthWrite<T>(
+  path: string,
+  method: 'POST' | 'DELETE',
+  body?: unknown,
+): Promise<T> {
+  const started = epoch
+  if (state.status === 'ready') {
+    try {
+      await refreshAccess()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) clear()
+      throw error
+    }
+  }
+  return authLock(async () => {
+    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    const headers = new Headers(await csrfHeaders())
+    if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken)
+    const result = await raw<T>(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (
+      result &&
+      typeof result === 'object' &&
+      'accessToken' in result &&
+      typeof result.accessToken === 'string'
+    ) {
+      epoch++
+      accessToken = result.accessToken
+      publish({ status: 'ready' })
+      channel?.postMessage('login')
+    }
+    return result
+  })
+}
 export async function logout() {
   await authLock(async () => {
     await authPost('/api/v1/auth/logout')

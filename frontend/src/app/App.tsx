@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
+import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
@@ -80,6 +81,7 @@ export function App() {
           />
           <Route path="/login" element={<AuthPage key="login" mode="login" />} />
           <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+          <Route path="/oauth/complete" element={<OAuthCompletePage />} />
           <Route
             path="/account"
             element={

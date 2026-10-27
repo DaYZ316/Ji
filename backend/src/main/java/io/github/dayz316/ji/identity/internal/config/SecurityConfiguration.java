@@ -49,6 +49,14 @@ public class SecurityConfiguration {
             .addFilterBefore(new AccessTokenFilter(tokens, sessions, users, clock), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> {
                 a.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/api/v1/auth/csrf").permitAll();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/auth/github/callback").permitAll();
+                a.requestMatchers(HttpMethod.POST, "/api/v1/auth/github").permitAll();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/auth/oauth/providers", "/api/v1/auth/oauth/pending", "/api/v1/auth/oauth/{provider}/callback").permitAll();
+                a.requestMatchers(HttpMethod.POST, "/api/v1/auth/oauth/{provider}/start", "/api/v1/auth/oauth/pending/bind", "/api/v1/auth/oauth/pending/register").permitAll();
+                a.requestMatchers(HttpMethod.DELETE, "/api/v1/auth/oauth/pending").permitAll();
+                a.requestMatchers(HttpMethod.POST, "/api/v1/auth/oauth/pending/password").authenticated();
+                a.requestMatchers(HttpMethod.DELETE, "/api/v1/auth/oauth/bindings/{provider}").authenticated();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/oauth-identities").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll();
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/users", "/api/v1/admin/users/{id}").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status").hasRole("ADMIN");

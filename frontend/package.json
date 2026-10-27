@@ -1,7 +1,7 @@
 {
   "name": "ji-frontend",
   "private": true,
-  "version": "0.1.6",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -17,7 +17,7 @@
     "test:startup": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/startup.test.mjs tests/pageTransition.test.mjs",
     "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/feedbackPages.test.mjs",
     "test:scrollbar": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/scrollbar.test.mjs",
-    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs",
+    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs",
     "test:session": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/sessionRecovery.test.mjs tests/homeSeparation.test.mjs",
     "test:i18n": "node --import ./tests/register.mjs --test tests/i18n.test.mjs"
   },
