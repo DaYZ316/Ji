@@ -264,6 +264,7 @@
 }
 .providerLabel,
 .providerName {
+  font-weight: 800;
   pointer-events: none;
   transition:
     opacity var(--motion-move) var(--ease-out),
