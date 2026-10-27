@@ -206,6 +206,10 @@
   box-shadow: none;
 }
 .credentialViewport button {
+  --credential-arrow-direction: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   flex-shrink: 0;
   width: 44px;
   min-height: 44px;
@@ -213,12 +217,43 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
-  color: var(--ink);
+  background: var(--credential-button-ground);
+  color: var(--credential-button-ink);
+}
+.credentialViewport button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--primary);
+  clip-path: circle(0 at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
+  transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 .credentialViewport button:is(:hover, :focus-visible) {
-  background: var(--hover);
-  color: var(--brand-ink);
+  background: var(--credential-button-ground);
+  color: var(--button-hover-foreground);
+}
+.credentialViewport button:is(:hover, :focus-visible)::before {
+  clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
+}
+.credentialViewport .credentialPrevious {
+  --credential-arrow-direction: -1;
+}
+.credentialArrowCurrent,
+.credentialArrowIncoming {
+  position: absolute;
+  top: calc(50% - var(--space-2-5));
+  left: calc(50% - var(--space-2-5));
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.credentialArrowIncoming {
+  transform: translateX(calc(-44px * var(--credential-arrow-direction)));
+}
+.credentialViewport button:is(:hover, :focus-visible) .credentialArrowCurrent {
+  transform: translateX(calc(44px * var(--credential-arrow-direction)));
+}
+.credentialViewport button:is(:hover, :focus-visible) .credentialArrowIncoming {
+  transform: translateX(0);
 }
 .credentialViewport button:focus-visible {
   box-shadow: inset 0 0 0 var(--focus-width) var(--brand-ink);
@@ -237,7 +272,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .usernameSlide,
-  .passwordSlide {
+  .passwordSlide,
+  .credentialViewport button,
+  .credentialViewport button::before,
+  .credentialArrowCurrent,
+  .credentialArrowIncoming {
     transition: none;
   }
 }

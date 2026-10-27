@@ -1,5 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type FocusEvent } from 'react'
 import styles from './Account.module.css'
+
+function highlightOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const button = event.currentTarget
+  const rect = button.getBoundingClientRect()
+  button.style.setProperty('--credential-hover-x', `${event.clientX - rect.left}px`)
+  button.style.setProperty('--credential-hover-y', `${event.clientY - rect.top}px`)
+}
+
+function highlightFocus(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  event.currentTarget.style.setProperty('--credential-hover-x', '50%')
+  event.currentTarget.style.setProperty('--credential-hover-y', '50%')
+}
+
+function CredentialArrow({ back = false }: { back?: boolean }) {
+  return (
+    <span aria-hidden="true">
+      {[styles.credentialArrowCurrent, styles.credentialArrowIncoming].map((className) => (
+        <svg key={className} className={className} viewBox="0 0 24 24" fill="none">
+          <path d={back ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'} />
+        </svg>
+      ))}
+    </span>
+  )
+}
 
 export function LoginCredentials({
   step,
@@ -40,25 +65,30 @@ export function LoginCredentials({
             aria-label="用户名"
             disabled={busy}
           />
-          <button type="submit" aria-label="下一步，输入密码" disabled={busy}>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" />
-            </svg>
+          <button
+            type="submit"
+            aria-label="下一步，输入密码"
+            disabled={busy}
+            onPointerEnter={highlightOrigin}
+            onFocus={highlightFocus}
+          >
+            <CredentialArrow />
           </button>
         </div>
         <div className={styles.passwordSlide} inert={!passwordStep}>
           <button
             type="button"
+            className={styles.credentialPrevious}
             aria-label="返回修改用户名"
+            onPointerEnter={highlightOrigin}
+            onFocus={highlightFocus}
             onClick={() => {
               setVisible(false)
               onBack()
             }}
             disabled={busy}
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19 12H5m6-6-6 6 6 6" />
-            </svg>
+            <CredentialArrow back />
           </button>
           <input
             ref={password}
@@ -75,6 +105,8 @@ export function LoginCredentials({
           />
           <button
             type="button"
+            onPointerEnter={highlightOrigin}
+            onFocus={highlightFocus}
             aria-label={visible ? '隐藏密码' : '显示密码'}
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}

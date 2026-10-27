@@ -82,6 +82,8 @@
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
+  --credential-button-ground: #fff;
+  --credential-button-ink: #191c20;
   --leading-body: 1.6;
   --leading-heading: 1.2;
   --leading-display: 1.18;
