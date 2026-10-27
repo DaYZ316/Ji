@@ -38,6 +38,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
   const [loginStep, setLoginStep] = useState<'username' | 'password'>('username')
+  const [loginUsername, setLoginUsername] = useState('')
   const toast = useToast()
   const register = mode === 'register'
   const fieldError = error?.kind === 'local' && error.key === 'passwordMismatch'
@@ -47,6 +48,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     event.preventDefault()
     if (busy || auth.status === 'loading') return
     if (!register && loginStep === 'username') {
+      setLoginUsername(new FormData(event.currentTarget).get('username') as string)
       setLoginStep('password')
       return
     }
@@ -203,20 +205,33 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   </p>
                 )}
               </div>
-              <LoadingButton
-                className={register ? undefined : styles.loginSubmit}
-                busy={busy}
-                busyLabel={t(($) => $.loading.submitting)}
-                disabled={auth.status === 'loading'}
-              >
-                {register
-                  ? t(($) => $.actions.register)
-                  : loginStep === 'username'
-                    ? '继续'
-                    : t(($) => $.actions.login)}
-              </LoadingButton>
+              {register ? (
+                <LoadingButton
+                  busy={busy}
+                  busyLabel={t(($) => $.loading.submitting)}
+                  disabled={auth.status === 'loading'}
+                >
+                  {t(($) => $.actions.register)}
+                </LoadingButton>
+              ) : (
+                <div className={styles.loginStage} data-step={loginStep}>
+                  <div className={styles.loginOauthStage} inert={loginStep !== 'username'}>
+                    <LoginOptions />
+                  </div>
+                  <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
+                    <p className={styles.loginUsername}>{loginUsername}</p>
+                    <LoadingButton
+                      className={styles.loginSubmit}
+                      busy={busy}
+                      busyLabel={t(($) => $.loading.submitting)}
+                      disabled={auth.status === 'loading' || loginStep !== 'password'}
+                    >
+                      {t(($) => $.actions.login)}
+                    </LoadingButton>
+                  </div>
+                </div>
+              )}
             </form>
-            {!register && <LoginOptions />}
             <p className={styles.switch}>
               {!register && <span>还没有账号？</span>}
               <Link to={(register ? '/login' : '/register') + location.search}>

@@ -170,6 +170,51 @@
 .loginContent .feedback:empty {
   display: none;
 }
+.loginStage {
+  display: grid;
+  overflow: hidden;
+}
+.loginOauthStage,
+.loginPasswordStage {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
+}
+.loginOauthStage {
+  display: flow-root;
+}
+.loginPasswordStage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
+  transform: translateX(100%);
+  opacity: 0;
+}
+.loginUsername {
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-bold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.loginStage[data-step='password'] .loginOauthStage {
+  transform: translateX(-100%);
+  opacity: 0;
+}
+.loginStage[data-step='password'] .loginPasswordStage {
+  transform: translateX(0);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loginOauthStage,
+  .loginPasswordStage {
+    transition: none;
+  }
+}
 .credentialViewport {
   position: relative;
   overflow: hidden;
