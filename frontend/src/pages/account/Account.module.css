@@ -144,6 +144,105 @@
 .authPanel .form {
   margin-top: var(--space-8);
 }
+.loginContent {
+  width: min(100%, 360px);
+}
+.loginContent .authBrand {
+  margin-bottom: var(--space-4);
+}
+.loginContent .authBrand :global(.brand) img {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.loginContent h1 {
+  font-size: clamp(32px, 3vw, 44px);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+}
+.loginContent .form {
+  margin-top: var(--space-10);
+  gap: var(--space-4);
+}
+.loginContent .field input {
+  border-radius: var(--radius-tight);
+  background: transparent;
+}
+.loginContent .feedback:empty {
+  display: none;
+}
+.loginContent .switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-10);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.loginContent .switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.loginContent > .help {
+  font-size: var(--font-id);
+  line-height: var(--leading-comfortable);
+}
+.loginDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.loginDivider::before,
+.loginDivider::after {
+  content: '';
+  flex: 1;
+  height: var(--stroke-width);
+  background: var(--border);
+}
+.providerButtons {
+  display: grid;
+  gap: var(--space-2);
+}
+.providerButton {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: var(--space-12);
+  border: var(--stroke-width) solid var(--control);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  text-transform: none;
+}
+.providerButton svg {
+  position: absolute;
+  left: var(--space-5);
+  width: var(--space-6);
+  height: var(--space-6);
+}
+.providerButton:is(:hover, :focus-visible) {
+  border-color: var(--ink);
+  background: var(--subtle);
+  color: var(--ink);
+}
+.providerButton:focus-visible {
+  box-shadow: inset 0 0 0 var(--stroke-width) var(--ink);
+}
+.providerButton:active {
+  border-color: var(--brand-ink);
+  background: var(--hover);
+  color: var(--ink);
+}
 .loginSubmit [data-page-transition-dot] {
   animation-duration: 1000ms;
 }

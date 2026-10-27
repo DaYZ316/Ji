@@ -11,6 +11,7 @@ import { ThemeButton } from '@/shared/layout/ThemeButton'
 import { getLocale } from '@/shared/i18n/i18n'
 import styles from './Account.module.css'
 import { RhythmBackground } from './RhythmBackground'
+import { LoginOptions } from './LoginOptions'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -113,14 +114,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <LanguageButton />
             <ThemeButton />
           </nav>
-          <div className={styles.authContent}>
+          <div className={`${styles.authContent} ${register ? '' : styles.loginContent}`}>
             <div className={styles.authBrand}>
               <Brand showName={false} />
             </div>
-            <h1 id="auth-title">{register ? '注册账号' : '登录'}</h1>
-            <p className={styles.subtitle}>
-              {register ? '建立你的账号，开始与迹同行。' : '登录你的账号，继续与迹同行。'}
-            </p>
+            <h1 id="auth-title">{register ? '注册账号' : '欢迎回来'}</h1>
+            {register && <p className={styles.subtitle}>建立你的账号，开始与迹同行。</p>}
             <form className={styles.form} onSubmit={(event) => void submit(event)}>
               <div className={styles.field}>
                 <label htmlFor="username">用户名</label>
@@ -128,15 +127,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   id="username"
                   name="username"
                   autoComplete="username"
+                  placeholder={register ? undefined : '输入用户名'}
                   required
                   pattern={register ? '[A-Za-z0-9_]{6,16}' : '[A-Za-z0-9_]{3,32}'}
                   minLength={register ? 6 : 3}
                   maxLength={register ? 16 : 32}
-                  aria-describedby="username-help"
+                  aria-describedby={register ? 'username-help' : undefined}
                 />
-                <small id="username-help" className={styles.help}>
-                  {register ? '6～16 位字母、数字或下划线，不区分大小写。' : '请输入账号用户名。'}
-                </small>
+                {register && (
+                  <small id="username-help" className={styles.help}>
+                    6～16 位字母、数字或下划线，不区分大小写。
+                  </small>
+                )}
               </div>
               <div className={styles.field}>
                 <label htmlFor="password">密码</label>
@@ -144,15 +146,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   id="password"
                   name="password"
                   type="password"
+                  placeholder={register ? undefined : '输入密码'}
                   autoComplete={register ? 'new-password' : 'current-password'}
                   required
                   minLength={register ? 8 : 1}
                   maxLength={register ? 64 : 128}
-                  aria-describedby="password-help"
+                  aria-describedby={register ? 'password-help' : undefined}
                 />
-                <small id="password-help" className={styles.help}>
-                  {register ? '8～64 个字符。' : '请输入账号密码。'}
-                </small>
+                {register && (
+                  <small id="password-help" className={styles.help}>
+                    8～64 个字符。
+                  </small>
+                )}
               </div>
               {register && (
                 <div className={styles.field}>
@@ -191,9 +196,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 {register ? t(($) => $.actions.register) : t(($) => $.actions.login)}
               </LoadingButton>
             </form>
+            {!register && <LoginOptions />}
             <p className={styles.switch}>
+              {!register && <span>还没有账号？</span>}
               <Link to={(register ? '/login' : '/register') + location.search}>
-                {register ? '已有账号，去登录' : '没有账号，去注册'}
+                {register ? '已有账号，去登录' : '注册迹'}
               </Link>
             </p>
             <p className={styles.help}>暂不提供自助找回密码，请妥善保存密码。</p>
