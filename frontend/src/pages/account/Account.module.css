@@ -295,8 +295,8 @@
   position: fixed;
   isolation: isolate;
   z-index: 300;
-  top: var(--validation-y, 0px);
-  left: var(--validation-x, 0px);
+  top: var(--validation-y, 0);
+  left: var(--validation-x, 0);
   width: max-content;
   max-width: min(280px, calc(100vw - 24px));
   margin: 0;
