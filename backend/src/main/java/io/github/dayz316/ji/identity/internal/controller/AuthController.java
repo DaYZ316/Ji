@@ -89,7 +89,7 @@ public class AuthController {
     }
 
     public record Credentials(
-        @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{6,16}", message = "{validation.username}") String username,
+        @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{6,32}", message = "{validation.username}") String username,
         @NotNull(message = "{validation.required}") @Size(min = 8, max = 64, message = "{validation.password}") String password) {
     }
 

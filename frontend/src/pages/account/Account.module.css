@@ -8,6 +8,55 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   min-height: 100svh;
 }
+.auth.registerPage {
+  grid-template-columns: minmax(0, 1fr);
+}
+.registerContent .subtitle {
+  line-height: var(--leading-comfortable);
+}
+.loginContent.registerContent .form {
+  margin-top: var(--space-8);
+  gap: var(--space-5);
+}
+.registerContent .loginSubmit {
+  margin-top: var(--space-4);
+}
+.registerContent .help {
+  font-size: var(--font-id);
+  line-height: var(--leading-comfortable);
+}
+.registerPassword {
+  position: relative;
+}
+.registerPassword input {
+  padding-right: 44px;
+}
+.registerContent .registerEye {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  transform: none;
+}
+.registerContent .registerEye:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+.registerEye svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.registerEye:focus-visible svg {
+  stroke-width: 2.5;
+}
 .back {
   position: absolute;
   top: var(--space-6);
@@ -22,8 +71,8 @@
   padding: 0 1.5em 0 1em;
   border: 0;
   border-radius: var(--radius-button);
-  background: var(--button-background);
-  color: var(--button-foreground);
+  background: var(--raised);
+  color: var(--ink);
   font-size: var(--button-font-size);
   font-weight: var(--weight-medium);
   line-height: var(--button-line-height);
@@ -151,8 +200,8 @@
   margin-bottom: var(--space-4);
 }
 .loginContent .authBrand :global(.brand) img {
-  width: var(--space-8);
-  height: var(--space-8);
+  width: var(--space-12);
+  height: var(--space-12);
 }
 .loginContent h1 {
   font-size: clamp(32px, 3vw, 44px);
@@ -240,6 +289,63 @@
 }
 .credentialFields {
   overflow: hidden;
+}
+.credentialValidation {
+  --validation-enter-y: -4px;
+  position: fixed;
+  isolation: isolate;
+  z-index: 300;
+  top: var(--validation-y, 0px);
+  left: var(--validation-x, 0px);
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  margin: 0;
+  padding: var(--space-2-5) var(--space-3);
+  color: var(--surface);
+  font-family: var(--font-family);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+  overflow-wrap: anywhere;
+  text-align: start;
+  pointer-events: none;
+  transform-origin: var(--validation-pointer-x, 24px) top;
+}
+.credentialValidation:not([data-positioned]) {
+  visibility: hidden;
+}
+.validationShape {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: calc(100% + 6px);
+  fill: var(--ink);
+  overflow: visible;
+}
+.credentialValidation[data-side='top'] {
+  --validation-enter-y: 4px;
+  transform-origin: var(--validation-pointer-x, 24px) bottom;
+}
+.credentialValidation[data-side='top'] .validationShape {
+  top: 0;
+  transform: scaleY(-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .credentialValidation {
+    animation: credentialHintIn var(--motion-move) var(--ease-out) both;
+  }
+}
+@keyframes credentialHintIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--validation-enter-y));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .credentialUsernameLabel {
   transition: opacity var(--motion-move) var(--ease-out);
@@ -332,8 +438,8 @@
   color: var(--ink);
 }
 .credentialViewport .credentialNext {
-  background: var(--credential-button-ground);
-  color: var(--credential-button-ink);
+  background: var(--button-background);
+  color: var(--button-foreground);
 }
 .credentialViewport .credentialNext::before {
   content: '';
@@ -345,7 +451,7 @@
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 .credentialViewport .credentialNext:is(:hover, :focus-visible) {
-  background: var(--credential-button-ground);
+  background: var(--button-background);
   color: var(--button-hover-foreground);
 }
 .credentialViewport .credentialNext:is(:hover, :focus-visible)::before {
@@ -434,6 +540,14 @@
 .loginContent[data-step='password'] .switch {
   opacity: 0;
   pointer-events: none;
+}
+.loginContent .switch > span,
+.loginContent .switch > a {
+  width: 100%;
+  text-align: center;
+}
+.loginContent .switch > a {
+  justify-content: center;
 }
 .loginContent .switch a,
 .loginContent .passwordRecovery {
@@ -610,6 +724,72 @@
   .providerLabel,
   .providerName,
   .providerEyes {
+    transition: none;
+  }
+}
+.loginSubmit {
+  isolation: isolate;
+  overflow: hidden;
+}
+.loginSubmit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--primary);
+  clip-path: circle(0 at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
+  transition: clip-path var(--motion-feedback) var(--ease-out);
+}
+.loginSubmit:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--button-background);
+  color: var(--button-hover-foreground);
+}
+.loginSubmit:not(:disabled):is(:hover, :focus-visible)::before {
+  clip-path: circle(150% at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
+}
+.loginSubmit:not(:disabled):active::before {
+  background: var(--primary-pressed);
+}
+.loginSubmitBody {
+  display: inline-block;
+}
+.loginSubmitLabel {
+  display: inline-block;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.loginSubmitArrows {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+.loginSubmitArrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--space-5);
+  height: var(--space-5);
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: translate(-50%, -50%);
+}
+.loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitLabel {
+  transform: translateX(calc(-1 * var(--space-1)));
+}
+.loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitArrows {
+  opacity: 1;
+  transform: translateX(calc(50% - var(--space-4) - var(--space-2-5)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .loginSubmit::before,
+  .loginSubmitLabel,
+  .loginSubmitArrows {
     transition: none;
   }
 }

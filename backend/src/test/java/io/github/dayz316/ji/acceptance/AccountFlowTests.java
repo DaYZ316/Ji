@@ -101,7 +101,7 @@ class AccountFlowTests extends InfrastructureTestSupport {
     void credentialLengthBoundariesWorkThroughHttpAndStorage() throws Exception {
         var b = new Browser();
         String shortName = UUID.randomUUID().toString().replace("-", "").substring(0, 6);
-        for (String invalidName : List.of("a".repeat(5), "a".repeat(17)))
+        for (String invalidName : List.of("a".repeat(5), "a".repeat(33)))
             assertEquals(400, b.post("/auth/register", Map.of("username", invalidName, "password", "p".repeat(8))).statusCode());
         for (int length : new int[]{7, 65})
             assertEquals(400, b.post("/auth/register", Map.of("username", shortName, "password", "p".repeat(length))).statusCode());
@@ -113,7 +113,11 @@ class AccountFlowTests extends InfrastructureTestSupport {
         assertEquals(204, b.post("/auth/change-password", Map.of("currentPassword", "p".repeat(8), "newPassword", "p".repeat(64))).statusCode());
         b.access = null;
         assertEquals(200, b.post("/auth/login", Map.of("username", shortName, "password", "p".repeat(64))).statusCode());
-        assertEquals(201, new Browser().post("/auth/register", Map.of("username", name() + "123456", "password", "p".repeat(64))).statusCode());
+        var longAccount = new Browser();
+        String longName = UUID.randomUUID().toString().replace("-", "");
+        var longRegistered = longAccount.post("/auth/register", Map.of("username", longName, "password", "p".repeat(64)));
+        assertEquals(201, longRegistered.statusCode());
+        assertEquals(200, longAccount.post("/auth/login", Map.of("username", longName, "password", "p".repeat(64))).statusCode());
     }
 
     @Test

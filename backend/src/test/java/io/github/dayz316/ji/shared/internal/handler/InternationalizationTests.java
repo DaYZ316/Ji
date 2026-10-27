@@ -87,7 +87,7 @@ class InternationalizationTests {
             assertEquals(400, invalid.getResponse().getStatus());
             assertEquals("VALIDATION_ERROR", body(invalid).get("code").asString());
             String username = body(invalid).get("fields").get("username").asString();
-            assertTrue(username.contains("6") && username.contains("16"), username);
+            assertTrue(username.contains("6") && username.contains("32"), username);
             String password = body(invalid).get("fields").get("password").asString();
             assertTrue(password.contains("8") && password.contains("64"), password);
             assertLanguage(invalid, locale.equals("en"));

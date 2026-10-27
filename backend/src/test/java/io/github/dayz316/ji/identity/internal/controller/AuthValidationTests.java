@@ -25,8 +25,8 @@ class AuthValidationTests {
     @Test
     void registrationAcceptsOnlyTheNewLengthRange() {
         assertTrue(validator.validate(new AuthController.Credentials("a".repeat(6), "p".repeat(8))).isEmpty());
-        assertTrue(validator.validate(new AuthController.Credentials("a".repeat(16), "p".repeat(64))).isEmpty());
-        for (int length : new int[]{5, 17})
+        assertTrue(validator.validate(new AuthController.Credentials("a".repeat(32), "p".repeat(64))).isEmpty());
+        for (int length : new int[]{5, 33})
             assertFalse(validator.validate(new AuthController.Credentials("a".repeat(length), "p".repeat(8))).isEmpty());
         for (int length : new int[]{7, 65})
             assertFalse(validator.validate(new AuthController.Credentials("abcdef", "p".repeat(length))).isEmpty());

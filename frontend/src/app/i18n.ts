@@ -5,6 +5,8 @@ import commonEn from '@/shared/i18n/locales/en'
 import notFoundZh from '@/pages/not-found/locales/zh-CN'
 import notFoundEn from '@/pages/not-found/locales/en'
 import accountZh from '@/pages/account/locales/zh-CN'
+import authZh from '@/pages/account/locales/auth.zh-CN'
+import authEn from '@/pages/account/locales/auth.en'
 import usersZh from '@/pages/users/locales/zh-CN'
 import startupZh from '@/shared/ui/startup/locales/zh-CN'
 
@@ -14,10 +16,11 @@ export const resources = {
     notFound: notFoundZh,
     home: homeZh,
     account: accountZh,
+    auth: authZh,
     users: usersZh,
     startup: startupZh,
   },
-  en: { common: commonEn, notFound: notFoundEn, home: homeEn },
+  en: { common: commonEn, notFound: notFoundEn, home: homeEn, auth: authEn },
 } as const
 
 declare module 'i18next' {

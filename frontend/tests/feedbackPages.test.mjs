@@ -142,10 +142,10 @@ async function submit(tree) {
   for (let i = 0; i < 20; i++) await Promise.resolve()
 }
 
-async function enterPasswordStep() {
+async function enterPasswordStep(mode = 'login') {
   if (!values.has('username')) values.set('username', 'test_user')
-  await submit(render(AuthPage, { mode: 'login' }))
-  const tree = render(AuthPage, { mode: 'login' })
+  await submit(render(AuthPage, { mode }))
+  const tree = render(AuthPage, { mode })
   assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'password')
   assert.deepEqual(requests, [])
   assert.deepEqual(authenticationCalls, [])
@@ -153,40 +153,69 @@ async function enterPasswordStep() {
   return tree
 }
 
-test('username step advances without authentication and back allows changing the account', async (t) => {
-  setup(t)
-  values.set('username', 'first_user')
-  values.set('password', 'saved-password')
-  let tree = render(AuthPage, { mode: 'login' })
-  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, false)
-  assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, true)
-  tree = await enterPasswordStep()
-  assert.equal(
-    find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
-    'first_user',
-  )
-  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, true)
-  assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, false)
-  find(tree, (node) => node.type === LoginCredentials).props.onBack()
-  tree = render(AuthPage, { mode: 'login' })
-  assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'username')
-  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, false)
-  values.set('username', 'second_user')
-  tree = await enterPasswordStep()
-  assert.equal(
-    find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
-    'second_user',
-  )
-  await submit(tree)
-  assert.deepEqual(authenticationCalls, [['login', 'second_user', 'saved-password']])
-  assert.deepEqual(navigations, ['/home'])
-})
+for (const mode of ['login', 'register']) {
+  test(`${mode} username step advances without authentication and back allows changing the account`, async (t) => {
+    setup(t)
+    values.set('username', 'first_user')
+    values.set('password', 'saved-password')
+    values.set('confirmPassword', 'saved-password')
+    let tree = render(AuthPage, { mode })
+    if (mode === 'login') {
+      assert.equal(
+        find(tree, (node) => node.props.className === 'loginOauthStage').props.inert,
+        false,
+      )
+      assert.equal(
+        find(tree, (node) => node.props.className === 'loginSubmit').props.disabled,
+        true,
+      )
+    } else {
+      assert.equal(find(tree, (node) => node.props.id === 'confirm-password').props.disabled, true)
+      assert.equal(
+        find(tree, (node) => node.props.className === 'loginSubmit'),
+        undefined,
+      )
+    }
+    tree = await enterPasswordStep(mode)
+    assert.equal(
+      find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
+      'first_user',
+    )
+    if (mode === 'login')
+      assert.equal(
+        find(tree, (node) => node.props.className === 'loginOauthStage').props.inert,
+        true,
+      )
+    else
+      assert.equal(find(tree, (node) => node.props.id === 'confirm-password').props.disabled, false)
+    assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, false)
+    find(tree, (node) => node.type === LoginCredentials).props.onBack()
+    tree = render(AuthPage, { mode })
+    assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'username')
+    if (mode === 'login')
+      assert.equal(
+        find(tree, (node) => node.props.className === 'loginOauthStage').props.inert,
+        false,
+      )
+    else
+      assert.equal(find(tree, (node) => node.props.id === 'confirm-password').props.disabled, true)
+    values.set('username', 'second_user')
+    tree = await enterPasswordStep(mode)
+    assert.equal(
+      find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
+      'second_user',
+    )
+    await submit(tree)
+    assert.deepEqual(authenticationCalls, [[mode, 'second_user', 'saved-password']])
+    assert.deepEqual(navigations, ['/home'])
+  })
+}
 
 test('registration password mismatch stays inline and remains associated with its field', async (t) => {
   setup(t)
   values.set('password', 'first-password')
   values.set('confirmPassword', 'other-password')
-  await submit(render(AuthPage, { mode: 'register' }))
+  await submit(await enterPasswordStep('register'))
   const tree = render(AuthPage, { mode: 'register' })
   const input = find(tree, (node) => node.props.id === 'confirm-password')
   assert.equal(input.props['aria-invalid'], true)
@@ -299,7 +328,7 @@ for (const mode of ['login', 'register']) {
     setup(t)
     values.set('password', 'valid-password')
     values.set('confirmPassword', 'valid-password')
-    await submit(mode === 'login' ? await enterPasswordStep() : render(AuthPage, { mode }))
+    await submit(await enterPasswordStep(mode))
     assert.deepEqual(navigations, ['/home'])
     auth = { status: 'ready' }
     assert.equal(render(AuthPage, { mode }).props.to, '/home')
