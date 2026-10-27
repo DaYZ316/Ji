@@ -28,3 +28,5 @@ Flyway V3 新增昵称、ACTIVE/DISABLED、user_profile 和 user_status_change�
 ## 最终构建与提交基线
 
 用户于本轮再次纠正本地流程后，停止运行本地测试。0.1.5 最终前端执行 `pnpm build`，后端在项目 Java 25 终端执行 `mvnw.cmd -Dmaven.test.skip=true clean package`，均成功且无构建警告。日期校验以 Spring Boot 的 ValidationConfigurationCustomizer 接入应用 Clock，保留 Boot 原有消息插值配置。本轮已有相关前端与账号未提交改动一并作为可构建整体提交；自动化测试交给 GitHub CI，部署与用户验收分别核对。
+
+2026-10-27 推送 4c026af 后，Vercel 完成部署，CI 前端和文档版本检查通过；后端 43 项测试仅旧 Cookie 清理断言失败。测试直接向 CookieStore 放入没有 Domain 的 HttpCookie，与服务端按请求域解析的删除指令身份不同。修正为 CookieManager 接收模拟旧 Set-Cookie 响应，让其按实际请求自动绑定域，同时保留清理断言；不放宽断言，也不为此运行本地测试。

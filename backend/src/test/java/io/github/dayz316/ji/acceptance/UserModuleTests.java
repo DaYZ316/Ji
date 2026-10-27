@@ -24,7 +24,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
-import java.net.HttpCookie;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -56,9 +55,8 @@ class UserModuleTests extends InfrastructureTestSupport {
         var a = new Browser();
         var b = new Browser();
         a.register(); b.register();
-        var legacy = new HttpCookie("XSRF-TOKEN", "obsolete-token");
-        legacy.setPath("/api/v1/auth");
-        a.cookies.getCookieStore().add(uri("/auth/csrf"), legacy);
+        a.cookies.put(uri("/auth/csrf"), Map.of("Set-Cookie", java.util.List.of(
+            "XSRF-TOKEN=obsolete-token; Path=/api/v1/auth; HttpOnly; SameSite=Lax")));
         var csrf = a.send("GET", "/auth/csrf", null, false);
         assertTrue(csrf.headers().allValues("Set-Cookie").stream().anyMatch(v -> v.startsWith("XSRF-TOKEN=") && v.contains("Max-Age=0")));
         var cookie = a.cookies.getCookieStore().getCookies().stream().filter(v -> v.getName().equals("ji_csrf")).findFirst().orElseThrow();
