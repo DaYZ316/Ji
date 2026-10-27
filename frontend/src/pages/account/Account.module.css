@@ -174,13 +174,11 @@
   position: relative;
   overflow: hidden;
   height: var(--control-height);
-  border: var(--stroke-width) solid var(--control);
+  border: 0;
   border-radius: var(--radius-tight);
-  transition: border-color var(--motion-feedback) var(--ease-out);
 }
-.credentialViewport:focus-within {
+.credentialViewport:focus-within input {
   border-color: var(--brand-ink);
-  box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--brand-ink);
 }
 .usernameSlide,
 .passwordSlide {
@@ -201,9 +199,16 @@
 }
 .credentialViewport input {
   height: 100%;
-  border: 0;
+  border: var(--stroke-width) solid var(--control);
   border-radius: 0;
   box-shadow: none;
+}
+.credentialViewport .usernameSlide input {
+  border-right: 0;
+  border-radius: var(--radius-tight) 0 0 var(--radius-tight);
+}
+.credentialViewport .passwordSlide input {
+  border-inline: 0;
 }
 .credentialViewport button {
   --credential-arrow-direction: 1;
@@ -257,6 +262,9 @@
 }
 .credentialViewport button:focus-visible {
   box-shadow: inset 0 0 0 var(--focus-width) var(--brand-ink);
+}
+.credentialViewport button:active {
+  transform: none;
 }
 .credentialViewport button:disabled {
   color: var(--disabled-text);
