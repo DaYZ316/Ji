@@ -14,12 +14,12 @@ function highlightFocus(event: FocusEvent<HTMLButtonElement>) {
   event.currentTarget.style.setProperty('--credential-hover-y', '50%')
 }
 
-function CredentialArrow({ back = false }: { back?: boolean }) {
+function CredentialArrow() {
   return (
     <span aria-hidden="true">
       {[styles.credentialArrowCurrent, styles.credentialArrowIncoming].map((className) => (
         <svg key={className} className={className} viewBox="0 0 24 24" fill="none">
-          <path d={back ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'} />
+          <path d="M5 12h14m-6-6 6 6-6 6" />
         </svg>
       ))}
     </span>
@@ -67,6 +67,7 @@ export function LoginCredentials({
           />
           <button
             type="submit"
+            className={styles.credentialNext}
             aria-label="下一步，输入密码"
             disabled={busy}
             onPointerEnter={highlightOrigin}
@@ -80,15 +81,15 @@ export function LoginCredentials({
             type="button"
             className={styles.credentialPrevious}
             aria-label="返回修改用户名"
-            onPointerEnter={highlightOrigin}
-            onFocus={highlightFocus}
             onClick={() => {
               setVisible(false)
               onBack()
             }}
             disabled={busy}
           >
-            <CredentialArrow back />
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 12H5m6-6-6 6 6 6" />
+            </svg>
           </button>
           <input
             ref={password}

@@ -208,9 +208,8 @@
   border-radius: var(--radius-tight) 0 0 var(--radius-tight);
 }
 .credentialViewport .passwordSlide input {
-  padding-right: 44px;
-  border-left: 0;
-  border-radius: 0 var(--radius-tight) var(--radius-tight) 0;
+  padding-inline: 44px;
+  border-radius: var(--radius-tight);
 }
 .credentialViewport button {
   --credential-arrow-direction: 1;
@@ -227,11 +226,11 @@
   background: transparent;
   color: var(--ink);
 }
-.credentialViewport button:not(.credentialEye) {
+.credentialViewport .credentialNext {
   background: var(--credential-button-ground);
   color: var(--credential-button-ink);
 }
-.credentialViewport button:not(.credentialEye)::before {
+.credentialViewport .credentialNext::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -240,15 +239,12 @@
   clip-path: circle(0 at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
-.credentialViewport button:not(.credentialEye):is(:hover, :focus-visible) {
+.credentialViewport .credentialNext:is(:hover, :focus-visible) {
   background: var(--credential-button-ground);
   color: var(--button-hover-foreground);
 }
-.credentialViewport button:not(.credentialEye):is(:hover, :focus-visible)::before {
+.credentialViewport .credentialNext:is(:hover, :focus-visible)::before {
   clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
-}
-.credentialViewport .credentialPrevious {
-  --credential-arrow-direction: -1;
 }
 .credentialArrowCurrent,
 .credentialArrowIncoming {
@@ -276,18 +272,27 @@
   color: var(--disabled-text);
   cursor: not-allowed;
 }
-.credentialViewport .credentialEye {
+.credentialViewport .credentialEye,
+.credentialViewport .credentialPrevious {
   position: absolute;
   top: 0;
-  right: 0;
+  z-index: 1;
   color: var(--muted);
 }
-.credentialViewport .credentialEye:is(:hover, :focus-visible) {
+.credentialViewport .credentialEye {
+  right: 0;
+}
+.credentialViewport .credentialPrevious {
+  left: 0;
+}
+.credentialViewport .credentialEye:is(:hover, :focus-visible),
+.credentialViewport .credentialPrevious:is(:hover, :focus-visible) {
   background: transparent;
   color: var(--brand-ink);
   box-shadow: none;
 }
-.credentialViewport .credentialEye:focus-visible svg {
+.credentialViewport .credentialEye:focus-visible svg,
+.credentialViewport .credentialPrevious:focus-visible svg {
   stroke-width: 2.5;
 }
 .credentialViewport svg {
