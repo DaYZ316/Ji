@@ -213,6 +213,8 @@
 }
 .providerButton {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   min-height: 48px;
   padding-inline: var(--space-12);
@@ -224,24 +226,111 @@
   font-weight: var(--weight-bold);
   text-transform: none;
 }
-.providerButton svg {
+.providerButton::before {
+  content: '';
   position: absolute;
-  left: var(--space-5);
+  inset: 0;
+  z-index: -1;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-feedback) var(--ease-out);
+}
+.providerLogo,
+.providerArrow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition:
+    transform var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+.providerLogo svg,
+.providerArrow svg {
+  position: absolute;
+  top: 50%;
   width: var(--space-6);
   height: var(--space-6);
+  transform: translateY(-50%);
+}
+.providerLogo svg {
+  left: var(--space-5);
+}
+.providerArrow {
+  opacity: 0;
+}
+.providerArrow svg {
+  left: calc(50% - var(--space-3));
+}
+.providerLabel,
+.providerName {
+  pointer-events: none;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+.providerName {
+  position: absolute;
+  left: calc(100% / 3);
+  width: calc(100% / 3);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(var(--space-2));
+}
+.providerEyes {
+  fill: var(--surface);
+  transition: fill var(--motion-feedback) var(--ease-out);
 }
 .providerButton:is(:hover, :focus-visible) {
-  border-color: var(--ink);
-  background: var(--subtle);
-  color: var(--ink);
+  border-color: var(--primary);
+  background: transparent;
+  color: var(--button-hover-foreground);
+}
+.providerButton:is(:hover, :focus-visible)::before {
+  transform: scaleX(1);
+}
+.providerButton:is(:hover, :focus-visible) .providerLogo {
+  transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
+}
+.providerButton:is(:hover, :focus-visible) .providerLabel {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--space-2)));
+}
+.providerButton:is(:hover, :focus-visible) .providerName {
+  opacity: 1;
+  transform: translateY(0);
+}
+.providerButton:is(:hover, :focus-visible) .providerArrow {
+  opacity: 1;
+  transform: translateX(25%);
+}
+.providerButton:is(:hover, :focus-visible) .providerEyes {
+  fill: var(--primary);
 }
 .providerButton:focus-visible {
-  box-shadow: inset 0 0 0 var(--stroke-width) var(--ink);
+  box-shadow: inset 0 0 0 var(--stroke-width) var(--button-hover-foreground);
 }
 .providerButton:active {
-  border-color: var(--brand-ink);
-  background: var(--hover);
-  color: var(--ink);
+  border-color: var(--primary-pressed);
+  background: transparent;
+  color: var(--button-hover-foreground);
+}
+.providerButton:active::before {
+  background: var(--primary-pressed);
+}
+.providerButton:active .providerEyes {
+  fill: var(--primary-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .providerButton,
+  .providerButton::before,
+  .providerLogo,
+  .providerArrow,
+  .providerLabel,
+  .providerName,
+  .providerEyes {
+    transition: none;
+  }
 }
 .loginSubmit [data-page-transition-dot] {
   animation-duration: 1000ms;

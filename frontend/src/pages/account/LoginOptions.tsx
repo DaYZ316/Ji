@@ -27,6 +27,7 @@ export function LoginOptions() {
             key={name}
             type="button"
             className={styles.providerButton}
+            aria-label={`使用 ${name} 登录`}
             onClick={() =>
               toast.show({
                 id: 'oauth-unavailable',
@@ -36,18 +37,36 @@ export function LoginOptions() {
               })
             }
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d={path} />
-              {name === '微信' && (
-                <g fill="var(--surface)">
-                  <circle cx="6.3" cy="7.5" r=".9" />
-                  <circle cx="11.7" cy="7.5" r=".9" />
-                  <circle cx="14.4" cy="11.8" r=".75" />
-                  <circle cx="18.8" cy="11.8" r=".75" />
-                </g>
-              )}
-            </svg>
-            <span>使用 {name} 登录</span>
+            <span className={styles.providerLogo} aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d={path} />
+                {name === '微信' && (
+                  <g className={styles.providerEyes}>
+                    <circle cx="6.3" cy="7.5" r=".9" />
+                    <circle cx="11.7" cy="7.5" r=".9" />
+                    <circle cx="14.4" cy="11.8" r=".75" />
+                    <circle cx="18.8" cy="11.8" r=".75" />
+                  </g>
+                )}
+              </svg>
+            </span>
+            <span className={styles.providerLabel} aria-hidden="true">
+              使用 {name} 登录
+            </span>
+            <span className={styles.providerName} aria-hidden="true">
+              {name === '微信' ? 'WECHAT' : name.toUpperCase()}
+            </span>
+            <span className={styles.providerArrow} aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 12h16m-6-6 6 6-6 6"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
           </button>
         ))}
       </div>
