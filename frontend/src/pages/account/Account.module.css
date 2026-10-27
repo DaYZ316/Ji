@@ -6,7 +6,7 @@
 .auth {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  min-height: calc(100svh - var(--space-16));
+  min-height: 100svh;
 }
 .back {
   position: absolute;
@@ -108,7 +108,8 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter) var(--space-12);
+  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter)
+    calc(var(--space-12) + var(--space-16));
   background: var(--surface);
 }
 .authContent {
@@ -176,14 +177,12 @@
   }
 }
 .authFooter {
+  position: absolute;
+  inset: auto 0 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   min-height: var(--space-16);
-  background: var(--surface);
-}
-.authFooter::before {
-  content: '';
-  background: var(--ink);
+  color: var(--muted);
+  font-size: var(--font-id);
 }
 .authFooter a {
   justify-self: center;
@@ -338,14 +337,8 @@
     display: none;
   }
   .authPanel {
-    padding-block: var(--space-8);
+    padding-bottom: calc(var(--space-8) + var(--space-16));
     padding-top: calc(var(--space-16) + var(--space-8));
-  }
-  .authFooter {
-    grid-template-columns: 1fr;
-  }
-  .authFooter::before {
-    display: none;
   }
   .section {
     grid-template-columns: 1fr;

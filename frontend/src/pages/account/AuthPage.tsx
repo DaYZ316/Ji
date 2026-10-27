@@ -62,14 +62,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   }
   return (
-    <Shell
-      fullWidth
-      footer={
-        <div className={styles.authFooter}>
-          <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>
-        </div>
-      }
-    >
+    <Shell fullWidth footer={false}>
       <div className={styles.auth}>
         <section
           className={`${styles.story} ${register ? '' : styles.storyRhythm}`}
@@ -205,6 +198,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </p>
             <p className={styles.help}>暂不提供自助找回密码，请妥善保存密码。</p>
           </div>
+          <footer className={styles.authFooter}>
+            <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>
+          </footer>
         </section>
       </div>
     </Shell>

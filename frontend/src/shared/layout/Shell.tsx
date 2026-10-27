@@ -93,16 +93,18 @@ export function Shell({
       >
         {children}
       </main>
-      <footer
-        lang={footer ? contentLang : locale}
-        className={
-          styles.footer +
-          (publicLayout ? ' ' + styles.publicFooter : '') +
-          (footer ? ' ' + styles.customFooter : '')
-        }
-      >
-        {footer ?? <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>}
-      </footer>
+      {footer !== false && (
+        <footer
+          lang={footer ? contentLang : locale}
+          className={
+            styles.footer +
+            (publicLayout ? ' ' + styles.publicFooter : '') +
+            (footer ? ' ' + styles.customFooter : '')
+          }
+        >
+          {footer ?? <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>}
+        </footer>
+      )}
     </>
   )
 }
