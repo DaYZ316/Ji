@@ -170,6 +170,77 @@
 .loginContent .feedback:empty {
   display: none;
 }
+.credentialViewport {
+  position: relative;
+  overflow: hidden;
+  height: var(--control-height);
+  border: var(--stroke-width) solid var(--control);
+  border-radius: var(--radius-tight);
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+.credentialViewport:focus-within {
+  border-color: var(--brand-ink);
+  box-shadow: inset 0 0 0 calc(var(--focus-width) - var(--stroke-width)) var(--brand-ink);
+}
+.usernameSlide,
+.passwordSlide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.passwordSlide {
+  transform: translateX(-100%);
+}
+.credentialViewport[data-step='password'] .usernameSlide {
+  transform: translateX(100%);
+}
+.credentialViewport[data-step='password'] .passwordSlide {
+  transform: translateX(0);
+}
+.credentialViewport input {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.credentialViewport button {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.credentialViewport button:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--brand-ink);
+}
+.credentialViewport button:focus-visible {
+  box-shadow: inset 0 0 0 var(--focus-width) var(--brand-ink);
+}
+.credentialViewport button:disabled {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+.credentialViewport svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .usernameSlide,
+  .passwordSlide {
+    transition: none;
+  }
+}
 .loginContent .switch {
   display: flex;
   flex-direction: column;

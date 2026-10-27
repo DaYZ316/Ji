@@ -12,6 +12,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import styles from './Account.module.css'
 import { RhythmBackground } from './RhythmBackground'
 import { LoginOptions } from './LoginOptions'
+import { LoginCredentials } from './LoginCredentials'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -36,6 +37,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate()
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
+  const [loginStep, setLoginStep] = useState<'username' | 'password'>('username')
   const toast = useToast()
   const register = mode === 'register'
   const fieldError = error?.kind === 'local' && error.key === 'passwordMismatch'
@@ -44,6 +46,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || auth.status === 'loading') return
+    if (!register && loginStep === 'username') {
+      setLoginStep('password')
+      return
+    }
     toast.dismiss('authenticate')
     setError(undefined)
     const values = new FormData(event.currentTarget)
@@ -121,44 +127,54 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <h1 id="auth-title">{register ? '注册账号' : '欢迎回来'}</h1>
             {register && <p className={styles.subtitle}>建立你的账号，开始与迹同行。</p>}
             <form className={styles.form} onSubmit={(event) => void submit(event)}>
-              <div className={styles.field}>
-                <label htmlFor="username">用户名</label>
-                <input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  placeholder={register ? undefined : '输入用户名'}
-                  required
-                  pattern={register ? '[A-Za-z0-9_]{6,16}' : '[A-Za-z0-9_]{3,32}'}
-                  minLength={register ? 6 : 3}
-                  maxLength={register ? 16 : 32}
-                  aria-describedby={register ? 'username-help' : undefined}
+              {!register ? (
+                <LoginCredentials
+                  step={loginStep}
+                  onBack={() => setLoginStep('username')}
+                  busy={busy || auth.status === 'loading'}
                 />
-                {register && (
-                  <small id="username-help" className={styles.help}>
-                    6～16 位字母、数字或下划线，不区分大小写。
-                  </small>
-                )}
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="password">密码</label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  placeholder={register ? undefined : '输入密码'}
-                  autoComplete={register ? 'new-password' : 'current-password'}
-                  required
-                  minLength={register ? 8 : 1}
-                  maxLength={register ? 64 : 128}
-                  aria-describedby={register ? 'password-help' : undefined}
-                />
-                {register && (
-                  <small id="password-help" className={styles.help}>
-                    8～64 个字符。
-                  </small>
-                )}
-              </div>
+              ) : (
+                <>
+                  <div className={styles.field}>
+                    <label htmlFor="username">用户名</label>
+                    <input
+                      id="username"
+                      name="username"
+                      autoComplete="username"
+                      placeholder={register ? undefined : '输入用户名'}
+                      required
+                      pattern={register ? '[A-Za-z0-9_]{6,16}' : '[A-Za-z0-9_]{3,32}'}
+                      minLength={register ? 6 : 3}
+                      maxLength={register ? 16 : 32}
+                      aria-describedby={register ? 'username-help' : undefined}
+                    />
+                    {register && (
+                      <small id="username-help" className={styles.help}>
+                        6～16 位字母、数字或下划线，不区分大小写。
+                      </small>
+                    )}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="password">密码</label>
+                    <input
+                      id="password"
+                      name="password"
+                      type="password"
+                      placeholder={register ? undefined : '输入密码'}
+                      autoComplete={register ? 'new-password' : 'current-password'}
+                      required
+                      minLength={register ? 8 : 1}
+                      maxLength={register ? 64 : 128}
+                      aria-describedby={register ? 'password-help' : undefined}
+                    />
+                    {register && (
+                      <small id="password-help" className={styles.help}>
+                        8～64 个字符。
+                      </small>
+                    )}
+                  </div>
+                </>
+              )}
               {register && (
                 <div className={styles.field}>
                   <label htmlFor="confirm-password">确认密码</label>
@@ -193,7 +209,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 busyLabel={t(($) => $.loading.submitting)}
                 disabled={auth.status === 'loading'}
               >
-                {register ? t(($) => $.actions.register) : t(($) => $.actions.login)}
+                {register
+                  ? t(($) => $.actions.register)
+                  : loginStep === 'username'
+                    ? '继续'
+                    : t(($) => $.actions.login)}
               </LoadingButton>
             </form>
             {!register && <LoginOptions />}
