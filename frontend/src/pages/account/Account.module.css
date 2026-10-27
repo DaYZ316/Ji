@@ -255,6 +255,7 @@
 }
 .credentialFields[data-step='password'] .credentialIdentity {
   left: 50%;
+  color: var(--primary);
   opacity: 1;
   transform: translateX(-50%);
 }
@@ -410,8 +411,19 @@
   margin-top: var(--space-10);
   color: var(--muted);
   font-size: var(--font-small);
+  transition: transform var(--motion-move) var(--ease-out);
 }
-.loginContent .switch a {
+.loginContent[data-step='password'] .switch {
+  transform: translateY(calc(-1 * var(--space-4)));
+}
+.loginContent .switch > span {
+  transition: opacity var(--motion-move) var(--ease-out);
+}
+.loginContent[data-step='password'] .switch > span {
+  opacity: 0;
+}
+.loginContent .switch a,
+.loginContent .passwordRecovery {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -419,6 +431,24 @@
   font-weight: var(--weight-bold);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
+}
+.loginContent .passwordRecovery {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  transform: none;
+}
+.loginContent .passwordRecovery:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--brand-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loginContent .switch,
+  .loginContent .switch > span {
+    transition: none;
+  }
 }
 .loginContent > .help {
   font-size: var(--font-id);
