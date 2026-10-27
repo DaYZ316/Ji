@@ -434,9 +434,14 @@
   align-items: center;
   min-height: 44px;
   color: var(--ink);
-  font-weight: var(--weight-bold);
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+  font-weight: 800;
+  text-decoration: none;
+  text-shadow:
+    0.2px 0 currentcolor,
+    -0.2px 0 currentcolor;
+}
+.loginContent .switch a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 .loginContent .passwordRecovery {
   padding: 0;
@@ -527,7 +532,12 @@
 }
 .providerLabel,
 .providerName {
-  font-weight: 800;
+  font-weight: 900;
+  text-shadow:
+    0.25px 0 currentcolor,
+    -0.25px 0 currentcolor,
+    0 0.25px currentcolor,
+    0 -0.25px currentcolor;
   pointer-events: none;
   transition:
     opacity var(--motion-move) var(--ease-out),
