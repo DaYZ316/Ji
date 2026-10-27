@@ -57,31 +57,21 @@ const fragment = `
       float y2=0.10*sin(x*1.15+1.6+0.7*cos(ph))+0.14*sin(x*0.65+ph*0.6)+0.18;
       float y3=0.06*sin(x*1.6-1.0+0.8*sin(ph*1.2))+0.38;
 
-      float y4=0.09*sin(x*1.35+2.1+0.5*cos(ph))+0.16*sin(x*0.8-ph*0.7)-0.36;
-
       float w1=mix(0.020,0.040,breath);
       float w2=mix(0.012,0.024,push);
       float w3=0.010+0.004*sin(ph+1.6);
-
-      float w4=0.011+0.003*sin(ph+2.4);
 
       float d1=q.y-y1;
       float d2=q.y-y2;
       float d3=q.y-y3;
 
-      float d4=q.y-y4;
-
       float b1=band(d1,w1);
       float b2=band(d2,w2);
       float b3=band(d3,w3);
 
-      float b4=band(d4,w4);
-
       float sweep1=pow(0.5+0.5*sin(x*4.6-ph*2.5),6.0);
       float sweep2=pow(0.5+0.5*sin(x*5.0-ph*3.0+1.1),8.0);
       float sweep3=pow(0.5+0.5*sin(x*6.2-ph*2.8-0.9),7.0);
-
-      float sweep4=pow(0.5+0.5*sin(x*5.4-ph*2.2+2.0),7.0);
 
       vec3 orange=vec3(1.0,0.42,0.17);
       vec3 orangeSoft=vec3(1.0,0.62,0.42);
@@ -98,9 +88,6 @@ const fragment = `
 
       col += orange * b3 * 0.22;
       col += white * b3 * sweep3 * 0.08;
-
-      col += white * b4 * (0.38+0.32*sweep4);
-      col += white * band(d4,w4*4.0) * 0.045;
 
       float glow1=band(d1,w1*4.8)*0.12;
       float glow2=band(d2,w2*4.0)*0.08;
