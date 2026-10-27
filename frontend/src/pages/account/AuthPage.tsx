@@ -132,6 +132,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               {!register ? (
                 <LoginCredentials
                   step={loginStep}
+                  usernameValue={loginUsername}
                   onBack={() => setLoginStep('username')}
                   busy={busy || auth.status === 'loading'}
                 />
@@ -219,7 +220,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     <LoginOptions />
                   </div>
                   <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
-                    <p className={styles.loginUsername}>{loginUsername}</p>
                     <LoadingButton
                       className={styles.loginSubmit}
                       busy={busy}

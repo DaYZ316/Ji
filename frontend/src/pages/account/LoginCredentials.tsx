@@ -28,10 +28,12 @@ function CredentialArrow() {
 
 export function LoginCredentials({
   step,
+  usernameValue,
   onBack,
   busy,
 }: {
   step: 'username' | 'password'
+  usernameValue: string
   onBack: () => void
   busy: boolean
 }) {
@@ -46,9 +48,13 @@ export function LoginCredentials({
     ;(step === 'password' ? password : username).current?.focus({ preventScroll: true })
   }, [step])
   return (
-    <div className={styles.field}>
-      <label htmlFor={step} aria-live="polite">
-        {passwordStep ? '密码' : '用户名'}
+    <div className={`${styles.field} ${styles.credentialFields}`} data-step={step}>
+      <label
+        htmlFor="username"
+        className={styles.credentialUsernameLabel}
+        aria-hidden={passwordStep}
+      >
+        用户名
       </label>
       <div className={styles.credentialViewport} data-step={step}>
         <div className={styles.usernameSlide} inert={passwordStep}>
@@ -76,48 +82,58 @@ export function LoginCredentials({
             <CredentialArrow />
           </button>
         </div>
-        <div className={styles.passwordSlide} inert={!passwordStep}>
-          <button
-            type="button"
-            className={styles.credentialPrevious}
-            aria-label="返回修改用户名"
-            onClick={() => {
-              setVisible(false)
-              onBack()
-            }}
-            disabled={busy}
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19 12H5m6-6-6 6 6 6" />
-            </svg>
-          </button>
-          <input
-            ref={password}
-            id="password"
-            name="password"
-            type={visible ? 'text' : 'password'}
-            autoComplete="current-password"
-            placeholder="输入密码"
-            required={passwordStep}
-            minLength={1}
-            maxLength={128}
-            aria-label="密码"
-            disabled={busy}
-          />
-          <button
-            type="button"
-            className={styles.credentialEye}
-            aria-label={visible ? '隐藏密码' : '显示密码'}
-            aria-pressed={visible}
-            onClick={() => setVisible(!visible)}
-            disabled={busy}
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              {visible && <path d="m4 4 16 16" />}
-            </svg>
-          </button>
+        <span className={styles.credentialIdentity} aria-hidden={!passwordStep}>
+          {usernameValue}
+        </span>
+      </div>
+      <div className={styles.passwordReveal} inert={!passwordStep}>
+        <div className={styles.passwordRevealContent}>
+          <label htmlFor="password">密码</label>
+          <div className={styles.credentialViewport}>
+            <div className={styles.passwordSlide}>
+              <button
+                type="button"
+                className={styles.credentialPrevious}
+                aria-label="返回修改用户名"
+                onClick={() => {
+                  setVisible(false)
+                  onBack()
+                }}
+                disabled={busy}
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19 12H5m6-6-6 6 6 6" />
+                </svg>
+              </button>
+              <input
+                ref={password}
+                id="password"
+                name="password"
+                type={visible ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="输入密码"
+                required={passwordStep}
+                minLength={1}
+                maxLength={128}
+                aria-label="密码"
+                disabled={busy}
+              />
+              <button
+                type="button"
+                className={styles.credentialEye}
+                aria-label={visible ? '隐藏密码' : '显示密码'}
+                aria-pressed={visible}
+                onClick={() => setVisible(!visible)}
+                disabled={busy}
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {visible && <path d="m4 4 16 16" />}
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
