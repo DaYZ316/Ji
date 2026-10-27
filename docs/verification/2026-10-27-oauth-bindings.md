@@ -44,6 +44,8 @@
 
 提交 `b08f474` 的 GitHub CI 中，提交 / 文档 / 版本检查和后端 `mvnw verify` 通过；前端 `pnpm check` 在 `test:users` 执行 OAuth 用例时失败。Node 测试 mock 将 `LoadingButton.tsx` 与 `LoadingState.tsx` 解析到真实 TSX 文件，但测试专用 loader 未提供这两个 UI 模块的替身。已在 OAuth 测试 loader 中返回轻量组件替身，并在 Node 24 本地运行 `pnpm test:users`，12 项（含 OAuth 6 项）通过。该修复随后的 GitHub CI 尚待确认；这不改变本记录中数据库迁移和真实 OAuth 尚未验收的结论。
 
+后续提交 `d3d5933` 的 [CI](https://github.com/DaYZ316/Ji/actions/runs/40482548433) 中，文档 / 版本和后端检查通过，前端停在 `format:check`：新增的两个组件替身返回对象未符合 Prettier 换行要求。本地先用 `pnpm exec prettier --check tests/oauth.test.mjs` 复现，再仅格式化该文件；完整 `pnpm check`（格式、ESLint、Stylelint、全部前端回归及生产构建）通过。构建仍有主包超过 500 KB 的提示，不影响构建成功。本次仅修复测试格式，不修改业务行为或版本，不重复运行后端构建；远端结果以本次修复提交为准。
+
 ## 可复用经验
 
 需要刷新 Cookie 的 OAuth 管理写接口必须位于 Cookie 的 `/api/v1/auth` 作用域内，本轮解绑因此使用 `/auth/oauth/bindings/{provider}`；仅在测试中手工拼 Cookie 会掩盖浏览器实际行为。密码锁定计数与绑定业务事务需分离，否则绑定冲突回滚可能吞掉认证失败计数。短期授权在外部网络调用前消费，最终绑定再检查会话、密码及原绑定快照；这些规则已沉淀到[账号协议](../account-membership.md#github-oauth-登录2026-10-27)和[测试说明](../testing.md)。

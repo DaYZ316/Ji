@@ -34,9 +34,17 @@ registerHooks({
     if (url.endsWith('/shared/layout/Shell.tsx'))
       return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
     if (url.endsWith('/shared/ui/LoadingButton.tsx'))
-      return { format: 'module', shortCircuit: true, source: 'export const LoadingButton = "button"' }
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const LoadingButton = "button"',
+      }
     if (url.endsWith('/shared/ui/LoadingState.tsx'))
-      return { format: 'module', shortCircuit: true, source: 'export const LoadingState = "output"' }
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const LoadingState = "output"',
+      }
     if (url.endsWith('.module.css'))
       return {
         format: 'module',
