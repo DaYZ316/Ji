@@ -48,6 +48,31 @@ const fragment = `
       float grain=noise(p*vec2(6.0,26.0)+vec2(0.0,sin(ph)*0.3));
       col+=vec3(1.0)*grain*0.015;
 
+      // Slow, periodic atmosphere behind the main ribbons.
+      vec2 drift=vec2(sin(ph*0.2),cos(ph*0.3));
+      vec2 warmPosition=p-vec2(0.22,-0.42)-drift*vec2(0.16,0.12);
+      vec2 coolPosition=p-vec2(-0.28,0.58)+drift*vec2(0.10,0.16);
+      float mist=noise(p*2.4+drift*0.35);
+      col+=vec3(1.0,0.34,0.12)*exp(-2.8*dot(warmPosition,warmPosition))*(0.025+0.025*mist);
+      col+=vec3(0.48,0.58,0.72)*exp(-3.4*dot(coolPosition,coolPosition))*0.022;
+
+      // Two sparse depth layers; bounded drift keeps particles inside their cells.
+      for(int layer=0;layer<2;layer++){
+        float depth=float(layer);
+        vec2 grid=p*(9.0+depth*6.0)+vec2(depth*17.3);
+        vec2 cell=floor(grid);
+        float seed=hash21(cell+depth*31.7);
+        vec2 anchor=vec2(hash21(cell+12.7),hash21(cell+39.2));
+        anchor=0.28+anchor*0.44;
+        anchor+=vec2(sin(ph*0.3+seed*TAU),cos(ph*0.2+seed*TAU))*0.12;
+        vec2 distanceToParticle=fract(grid)-anchor;
+        float radius=mix(0.025,0.055,seed)/(1.0+depth*0.35);
+        float spark=exp(-dot(distanceToParticle,distanceToParticle)/(radius*radius));
+        float shimmer=0.55+0.45*sin(ph*0.7+seed*TAU);
+        float density=step(0.78,seed);
+        col+=mix(vec3(0.65,0.72,0.80),vec3(1.0,0.52,0.28),seed)*spark*density*shimmer*0.16;
+      }
+
       float rot=0.18;
       mat2 R=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
       vec2 q=R*p;
