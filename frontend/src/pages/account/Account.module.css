@@ -251,22 +251,28 @@
   position: absolute;
   top: 0;
   left: var(--space-3);
-  display: flex;
-  align-items: center;
+  display: block;
+  overflow: hidden;
   height: var(--control-height);
-  max-width: 100%;
+  max-width: calc(100% - var(--space-6));
   color: var(--ink);
+  font-size: var(--font-body);
   font-weight: var(--weight-bold);
+  line-height: var(--control-height);
+  text-overflow: ellipsis;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition:
     left var(--motion-move) var(--ease-out),
+    font-size var(--motion-move) var(--ease-out),
     transform var(--motion-move) var(--ease-out);
 }
 .credentialFields[data-step='password'] .credentialIdentity {
   left: 50%;
   color: var(--primary);
+  font-size: var(--font-lead);
+  text-transform: uppercase;
   opacity: 1;
   transform: translateX(-50%);
 }

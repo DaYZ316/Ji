@@ -257,7 +257,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             >
               {!register && <span>还没有账号？</span>}
               <Link to={(register ? '/login' : '/register') + location.search}>
-                {register ? '已有账号，去登录' : '注册迹'}
+                {register ? '已有账号，去登录' : '注册账号'}
               </Link>
             </p>
           </div>
