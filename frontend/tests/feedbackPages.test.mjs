@@ -10,6 +10,7 @@ let values = new Map()
 let notifications = []
 let dismissed = []
 let requests = []
+let authenticationCalls = []
 let failure
 let auth = { status: 'anonymous' }
 let location = { pathname: '/account', search: '' }
@@ -81,7 +82,10 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
     describeError,
-    authenticate: async () => request('authenticate'),
+    authenticate: async (...args) => {
+      authenticationCalls.push(args)
+      await request('authenticate')
+    },
     changePassword: async () => request('password'),
     logout: async () => request('logout'),
     restoreSession: async () => {},
@@ -92,6 +96,7 @@ mock.module('../src/shared/i18n/i18n.ts', {
   namedExports: { getLocale: () => 'zh-CN', setLocale() {} },
 })
 const { AuthPage } = await import('../src/pages/account/AuthPage.tsx')
+const { LoginCredentials } = await import('../src/pages/account/LoginCredentials.tsx')
 const { AccountPage } = await import('../src/pages/account/AccountPage.tsx')
 const { Protected } = await import('../src/app/routing/Protected.tsx')
 
@@ -99,6 +104,7 @@ function setup(t) {
   states = []
   values = new Map()
   requests = []
+  authenticationCalls = []
   notifications = []
   dismissed = []
   failure = undefined
@@ -136,6 +142,46 @@ async function submit(tree) {
   for (let i = 0; i < 20; i++) await Promise.resolve()
 }
 
+async function enterPasswordStep() {
+  if (!values.has('username')) values.set('username', 'test_user')
+  await submit(render(AuthPage, { mode: 'login' }))
+  const tree = render(AuthPage, { mode: 'login' })
+  assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'password')
+  assert.deepEqual(requests, [])
+  assert.deepEqual(authenticationCalls, [])
+  assert.deepEqual(navigations, [])
+  return tree
+}
+
+test('username step advances without authentication and back allows changing the account', async (t) => {
+  setup(t)
+  values.set('username', 'first_user')
+  values.set('password', 'saved-password')
+  let tree = render(AuthPage, { mode: 'login' })
+  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, false)
+  assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, true)
+  tree = await enterPasswordStep()
+  assert.equal(
+    find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
+    'first_user',
+  )
+  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, true)
+  assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, false)
+  find(tree, (node) => node.type === LoginCredentials).props.onBack()
+  tree = render(AuthPage, { mode: 'login' })
+  assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'username')
+  assert.equal(find(tree, (node) => node.props.className === 'loginOauthStage').props.inert, false)
+  values.set('username', 'second_user')
+  tree = await enterPasswordStep()
+  assert.equal(
+    find(tree, (node) => node.type === LoginCredentials).props.usernameValue,
+    'second_user',
+  )
+  await submit(tree)
+  assert.deepEqual(authenticationCalls, [['login', 'second_user', 'saved-password']])
+  assert.deepEqual(navigations, ['/home'])
+})
+
 test('registration password mismatch stays inline and remains associated with its field', async (t) => {
   setup(t)
   values.set('password', 'first-password')
@@ -154,7 +200,7 @@ test('registration password mismatch stays inline and remains associated with it
 test('login failure uses global details and a second attempt clears the previous message', async (t) => {
   setup(t)
   failure = new ApiError(401, { detail: 'Invalid credentials' }, 'en')
-  await submit(render(AuthPage, { mode: 'login' }))
+  await submit(await enterPasswordStep())
   const tree = render(AuthPage, { mode: 'login' })
   assert.equal(notifications[0].error.message, 'Invalid credentials')
   assert.equal(notifications[0].error.locale, 'en')
@@ -236,7 +282,7 @@ test('session recovery failure leaves login usable without an inline notice or r
     find(tree, (node) => node.props.children === '重试恢复'),
     undefined,
   )
-  await submit(tree)
+  await submit(await enterPasswordStep())
   assert.deepEqual(requests, ['authenticate'])
 })
 
@@ -253,7 +299,7 @@ for (const mode of ['login', 'register']) {
     setup(t)
     values.set('password', 'valid-password')
     values.set('confirmPassword', 'valid-password')
-    await submit(render(AuthPage, { mode }))
+    await submit(mode === 'login' ? await enterPasswordStep() : render(AuthPage, { mode }))
     assert.deepEqual(navigations, ['/home'])
     auth = { status: 'ready' }
     assert.equal(render(AuthPage, { mode }).props.to, '/home')
@@ -273,7 +319,7 @@ for (const [destination, expected] of [
   test(`authentication returns safely from ${JSON.stringify(destination)}`, async (t) => {
     setup(t)
     location.search = '?returnTo=' + encodeURIComponent(destination)
-    await submit(render(AuthPage, { mode: 'login' }))
+    await submit(await enterPasswordStep())
     assert.deepEqual(navigations, [expected])
     auth = { status: 'ready' }
     assert.equal(render(AuthPage, { mode: 'login' }).props.to, expected)
