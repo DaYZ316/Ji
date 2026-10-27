@@ -231,34 +231,35 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     >
                       {t(($) => $.actions.login)}
                     </LoadingButton>
+                    <div className={styles.loginRecoveryMotion}>
+                      <button
+                        type="button"
+                        className={styles.passwordRecovery}
+                        onClick={() =>
+                          toast.show({
+                            id: 'password-recovery-unavailable',
+                            title: '找回密码暂未开放',
+                            tone: 'info',
+                          })
+                        }
+                      >
+                        找回密码
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
             </form>
-            <p className={styles.switch}>
-              {!register && <span aria-hidden={loginStep === 'password'}>还没有账号？</span>}
-              {!register && loginStep === 'password' ? (
-                <button
-                  type="button"
-                  className={styles.passwordRecovery}
-                  onClick={() =>
-                    toast.show({
-                      id: 'password-recovery-unavailable',
-                      title: '找回密码暂未开放',
-                      description: '目前暂不支持自助找回密码。',
-                      tone: 'info',
-                    })
-                  }
-                >
-                  找回密码
-                </button>
-              ) : (
-                <Link to={(register ? '/login' : '/register') + location.search}>
-                  {register ? '已有账号，去登录' : '注册迹'}
-                </Link>
-              )}
+            <p
+              className={styles.switch}
+              inert={!register && loginStep === 'password'}
+              aria-hidden={!register && loginStep === 'password'}
+            >
+              {!register && <span>还没有账号？</span>}
+              <Link to={(register ? '/login' : '/register') + location.search}>
+                {register ? '已有账号，去登录' : '注册迹'}
+              </Link>
             </p>
-            <p className={styles.help}>暂不提供自助找回密码，请妥善保存密码。</p>
           </div>
           <footer className={styles.authFooter}>
             <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>
