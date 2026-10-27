@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import styles from './Account.module.css'
 
+// Shader frequencies are multiples of 0.1: ten 8-second phase turns form a seamless loop.
+const phaseTurnSeconds = 8
+const loopSeconds = phaseTurnSeconds * 10
+
 const vertex = `
     attribute vec2 a_pos;
     void main(){gl_Position=vec4(a_pos,0.0,1.0);} 
@@ -178,12 +182,15 @@ export function RhythmBackground() {
         canvas.height = height
         gl.viewport(0, 0, width, height)
       }
-      if (!motion.matches) elapsed += previous ? Math.min(0.05, (timestamp - previous) / 1000) : 0
+      if (!motion.matches) {
+        const delta = previous ? Math.min(0.05, (timestamp - previous) / 1000) : 0
+        elapsed = (elapsed + delta) % loopSeconds
+      }
       previous = timestamp
       pointerX += (targetX - pointerX) * 0.04
       pointerY += (targetY - pointerY) * 0.04
       gl.uniform2f(resolution, width, height)
-      gl.uniform1f(phase, ((elapsed % 8) / 8) * Math.PI * 2)
+      gl.uniform1f(phase, (elapsed / phaseTurnSeconds) * Math.PI * 2)
       gl.uniform2f(pointerUniform, motion.matches ? 0 : pointerX, motion.matches ? 0 : pointerY)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       if (!motion.matches && visible) frame = requestAnimationFrame(draw)
