@@ -21,7 +21,10 @@ export default {
   navigation: {
     main: '主导航',
     home: '主页',
+    exercises: '动作库',
     account: '个人中心',
+    personalHome: '个人主页',
+    settings: '设置',
     membership: '会员',
     users: '用户列表',
     skip: '跳到主要内容',

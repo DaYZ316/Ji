@@ -33,7 +33,7 @@ class ModularityTests {
     @Test
     void productionModulesAreClosedAcyclicAndUseOnlyDeclaredApis() {
         var modules = ApplicationModules.of(JiApplication.class);
-        assertEquals(Set.of("identity", "membership", "administration", "shared"),
+        assertEquals(Set.of("identity", "membership", "administration", "shared", "training"),
             modules.stream().map(m -> m.getIdentifier().toString()).collect(Collectors.toSet()));
         modules.forEach(module -> assertFalse(module.isOpen(), module.getIdentifier().toString()));
         modules.verify();

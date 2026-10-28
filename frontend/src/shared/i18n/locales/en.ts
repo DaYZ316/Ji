@@ -21,7 +21,10 @@ export default {
   navigation: {
     main: 'Main navigation',
     home: 'Home',
+    exercises: 'Exercises',
     account: 'Account',
+    personalHome: 'Personal home',
+    settings: 'Settings',
     membership: 'Membership',
     users: 'Users',
     skip: 'Skip to main content',

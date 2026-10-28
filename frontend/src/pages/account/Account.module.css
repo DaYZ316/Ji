@@ -903,48 +903,6 @@
 .details dd a {
   font-size: var(--font-small);
 }
-.uuid {
-  font-size: var(--font-id);
-  font-variant-numeric: tabular-nums;
-}
-.exit {
-  padding-top: var(--space-6);
-  margin-top: var(--space-8);
-  border-top: var(--stroke-width) solid var(--border);
-}
-.profileIdentity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  overflow-wrap: anywhere;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: var(--space-12);
-  height: var(--space-12);
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--brand-ink);
-  font-size: var(--font-lead);
-}
-.profileFields {
-  display: grid;
-  gap: var(--field-gap);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.profileActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.fieldError {
-  color: var(--negative);
-}
 .currentTier {
   font-size: var(--font-lead);
   font-weight: var(--weight-semibold);

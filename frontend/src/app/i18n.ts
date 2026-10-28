@@ -9,6 +9,7 @@ import authZh from '@/pages/account/locales/auth.zh-CN'
 import authEn from '@/pages/account/locales/auth.en'
 import usersZh from '@/pages/users/locales/zh-CN'
 import startupZh from '@/shared/ui/startup/locales/zh-CN'
+import exercisesZh from '@/pages/exercises/locales/zh-CN'
 
 export const resources = {
   'zh-CN': {
@@ -19,6 +20,7 @@ export const resources = {
     auth: authZh,
     users: usersZh,
     startup: startupZh,
+    exercises: exercisesZh,
   },
   en: { common: commonEn, notFound: notFoundEn, home: homeEn, auth: authEn },
 } as const

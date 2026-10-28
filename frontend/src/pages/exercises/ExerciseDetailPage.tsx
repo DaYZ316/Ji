@@ -1,0 +1,244 @@
+import { useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Shell } from '@/shared/layout/Shell'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { ExerciseAdminGuard } from './ExerciseAdminGuard'
+import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
+import {
+  exercisePath,
+  exerciseReturn,
+  setExerciseStatus,
+  setFavorite,
+  sourceLink,
+  type Credit,
+  type ExerciseDetail,
+  type Metadata,
+} from './api'
+import styles from './Exercises.module.css'
+
+export function ExerciseDetailPage({ admin = false }: { admin?: boolean }) {
+  const { id = '' } = useParams()
+  const content = <Detail key={id + String(admin)} id={id} admin={admin} />
+  return <Shell wide>{admin ? <ExerciseAdminGuard>{content}</ExerciseAdminGuard> : content}</Shell>
+}
+function Detail({ id, admin }: { id: string; admin: boolean }) {
+  const { t } = useTranslation('exercises')
+  const [params] = useSearchParams()
+  const returnTo = exerciseReturn(params.get('returnTo'), admin)
+  const { data: original, error } = useExerciseResource<ExerciseDetail>(exercisePath(id, admin))
+  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata')
+  const [updated, setUpdated] = useState<ExerciseDetail>()
+  const { busy, run } = useExerciseMutation()
+  const data = updated || original
+  if (!data)
+    return (
+      <>
+        <Link to={returnTo}>{t(($) => $.back)}</Link>
+        {!error && <LoadingState label={t(($) => $.loading)} layout="block" />}
+      </>
+    )
+  const changeStatus = (status: string) => {
+    if (
+      (status === 'ARCHIVED' || (admin && status === 'DRAFT' && data.status === 'ACTIVE')) &&
+      !window.confirm(admin ? t(($) => $.unpublishConfirm) : t(($) => $.archiveConfirm))
+    )
+      return
+    void run(
+      (signal) => setExerciseStatus(id, status, admin, signal),
+      setUpdated,
+      t(($) => $.statusSaved),
+    )
+  }
+  const base = admin ? '/admin/exercises' : '/exercises'
+  const rows = [
+    [t(($) => $.primaryMuscles), data.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')],
+    [
+      t(($) => $.secondaryMuscles),
+      data.secondaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—',
+    ],
+    [t(($) => $.equipment), data.equipment.map((v) => meta?.equipment[v] || v).join(' / ')],
+    [t(($) => $.category), meta?.categories[data.category] || data.category],
+    [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
+  ]
+  return (
+    <>
+      <Link className={styles.back} to={returnTo}>
+        {t(($) => $.back)}
+      </Link>
+      <div className={styles.heading}>
+        <div>
+          <span className={styles.eyebrow}>
+            {t(($) => $.origins[data.origin])}
+            {admin ? ' · ' + t(($) => $.states[data.status]) : ''}
+          </span>
+          <h1>{data.name}</h1>
+          <p>{data.englishName}</p>
+        </div>
+        <div className={styles.actions}>
+          {!admin && (
+            <LoadingButton
+              busy={busy}
+              busyLabel={t(($) => $.saving)}
+              disabled={data.status !== 'ACTIVE'}
+              onClick={() => {
+                void run(
+                  (signal) => setFavorite(id, !data.favorite, signal),
+                  () => setUpdated({ ...data, favorite: !data.favorite }),
+                  t(($) => $.favoriteSaved),
+                )
+              }}
+            >
+              {data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
+            </LoadingButton>
+          )}
+          {!admin && (
+            <Link
+              to={
+                '/exercises/new?copy=' +
+                encodeURIComponent(id) +
+                '&returnTo=' +
+                encodeURIComponent(returnTo)
+              }
+            >
+              {t(($) => $.copy)}
+            </Link>
+          )}
+          {(admin || data.origin === 'CUSTOM') && (
+            <Link
+              className="button secondary"
+              to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
+            >
+              {t(($) => $.edit)}
+            </Link>
+          )}
+        </div>
+      </div>
+      <div className={styles.detailGrid}>
+        <section className={styles.demonstration} aria-label={t(($) => $.media)}>
+          {data.media.length ? (
+            <div className={styles.mediaGrid}>
+              {data.media.map((m) => (
+                <figure key={m.path}>
+                  <img src={m.path} alt={m.caption} width={640} height={480} loading="lazy" />
+                  <figcaption>
+                    {m.caption}
+                    <Attribution credit={m.credit} />
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.noMedia}>
+              <span>{t(($) => $.noMedia)}</span>
+              <p>{data.name}</p>
+            </div>
+          )}
+        </section>
+        <aside className={styles.facts}>
+          <h2>{t(($) => $.detailTitle)}</h2>
+          <dl>
+            {rows.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{t(($) => $.recordHelp)}</p>
+          {data.aliases.length > 0 && (
+            <>
+              <h3>{t(($) => $.aliases)}</h3>
+              <p>{data.aliases.join(' / ')}</p>
+            </>
+          )}
+        </aside>
+      </div>
+      <div className={styles.instructions}>
+        {(
+          [
+            [t(($) => $.instructions), data.instructions],
+            [t(($) => $.tips), data.tips],
+            [t(($) => $.mistakes), data.mistakes],
+          ] as const
+        ).map(([label, value]) => (
+          <section key={label}>
+            <h2>{label}</h2>
+            {value ? (
+              <ol>
+                {value
+                  .split('\n')
+                  .filter(Boolean)
+                  .map((line, index) => (
+                    <li key={index}>{line}</li>
+                  ))}
+              </ol>
+            ) : (
+              <p>{t(($) => $.noDescription)}</p>
+            )}
+          </section>
+        ))}
+      </div>
+      {data.credit.sourceName && (
+        <section className={styles.attribution}>
+          <h2>{t(($) => $.attribution)}</h2>
+          <Attribution credit={data.credit} />
+        </section>
+      )}
+      {(admin || data.origin === 'CUSTOM') && (
+        <div className={styles.statusActions}>
+          {admin ? (
+            <>
+              {data.status !== 'ACTIVE' && (
+                <button disabled={busy} onClick={() => changeStatus('ACTIVE')}>
+                  {t(($) => $.publish)}
+                </button>
+              )}
+              {data.status !== 'DRAFT' && (
+                <button className="secondary" disabled={busy} onClick={() => changeStatus('DRAFT')}>
+                  {t(($) => $.draft)}
+                </button>
+              )}
+              {data.status !== 'ARCHIVED' && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => changeStatus('ARCHIVED')}
+                >
+                  {t(($) => $.unpublish)}
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
+            >
+              {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+function Attribution({ credit }: { credit: Credit }) {
+  return (
+    <div className={styles.credit}>
+      <span>
+        <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
+          {credit.sourceName}
+        </a>
+        {' · '}
+        {credit.author}
+        {' · '}
+        <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
+          {credit.license}
+        </a>
+      </span>
+      {credit.changes && <span>{credit.changes}</span>}
+    </div>
+  )
+}

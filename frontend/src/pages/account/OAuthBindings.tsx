@@ -14,7 +14,7 @@ import {
   type OAuthBinding,
   type OAuthProvider,
 } from './oauthApi'
-import accountStyles from './Account.module.css'
+import accountStyles from './AccountPage.module.css'
 import styles from './OAuth.module.css'
 
 export function OAuthBindings({
@@ -108,26 +108,28 @@ export function OAuthBindings({
   return (
     <section className={accountStyles.section} aria-labelledby="oauth-bindings-title">
       <div className={accountStyles.sectionTitle}>
-        <h2 id="oauth-bindings-title">{t(($) => $.oauth.managementTitle)}</h2>
-        <p>
-          {passwordEnabled
-            ? t(($) => $.oauth.managementDescription)
-            : t(($) => $.oauth.passwordUnavailable)}
-        </p>
+        <div>
+          <h2 id="oauth-bindings-title">{t(($) => $.oauth.managementTitle)}</h2>
+          <p>
+            {passwordEnabled
+              ? t(($) => $.oauth.managementDescription)
+              : t(($) => $.oauth.passwordUnavailable)}
+          </p>
+        </div>
       </div>
-      <div className={accountStyles.panel}>
+      <div>
         {!data ? (
           !error && <LoadingState label={t(($) => $.oauth.verifying)} />
         ) : (
           <>
             {rows.length === 0 && <p>{t(($) => $.oauth.noProviders)}</p>}
-            <div className={styles.list}>
+            <div className={accountStyles.bindings}>
               {rows.map((row) => (
-                <div className={styles.binding} key={row.provider}>
+                <div className={accountStyles.binding} key={row.provider}>
                   <h3>{row.name}</h3>
                   <p>{row.binding?.displayName || t(($) => $.oauth.unbound)}</p>
                   {!row.available && <p className={styles.note}>{t(($) => $.oauth.unavailable)}</p>}
-                  <div className={styles.actions}>
+                  <div className={accountStyles.actions}>
                     {(passwordEnabled || row.binding) && row.available && (
                       <LoadingButton
                         busy={operation === row.provider}
@@ -161,7 +163,7 @@ export function OAuthBindings({
             {unlinking && (
               <form
                 ref={form}
-                className={accountStyles.form}
+                className={accountStyles.form + ' ' + accountStyles.unlinkForm}
                 onSubmit={(event) => void unlink(event)}
               >
                 <div
@@ -196,7 +198,7 @@ export function OAuthBindings({
                     required
                     minLength={1}
                     maxLength={128}
-                    disabled={!!operation}
+                    disabled={!!operation || disabled}
                   />
                 </div>
                 <LoadingButton

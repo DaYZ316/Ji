@@ -19,6 +19,20 @@ import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
 import { CurrentUserProvider } from './providers/CurrentUserProvider'
 import { Protected } from './routing/Protected'
 
+const ExercisesPage = lazy(() =>
+  import('@/pages/exercises/ExercisesPage').then((module) => ({ default: module.ExercisesPage })),
+)
+const ExerciseDetailPage = lazy(() =>
+  import('@/pages/exercises/ExerciseDetailPage').then((module) => ({
+    default: module.ExerciseDetailPage,
+  })),
+)
+const ExerciseEditorPage = lazy(() =>
+  import('@/pages/exercises/ExerciseEditorPage').then((module) => ({
+    default: module.ExerciseEditorPage,
+  })),
+)
+
 const LoadingPreview = import.meta.env.DEV
   ? lazy(() =>
       import('@/pages/loading-preview/LoadingPreviewPage').then((module) => ({
@@ -80,6 +94,86 @@ export function App() {
             }
           />
           <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+          <Route
+            path="/exercises"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExercisesPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/exercises/new"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseEditorPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/exercises/:id"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseDetailPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/exercises/:id/edit"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseEditorPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/exercises"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExercisesPage admin />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/exercises/new"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseEditorPage admin />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/exercises/:id"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseDetailPage admin />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/exercises/:id/edit"
+            element={
+              <Protected>
+                <Suspense fallback={null}>
+                  <ExerciseEditorPage admin />
+                </Suspense>
+              </Protected>
+            }
+          />
           <Route path="/register" element={<AuthPage key="register" mode="register" />} />
           <Route path="/oauth/complete" element={<OAuthCompletePage />} />
           <Route

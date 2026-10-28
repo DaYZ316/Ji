@@ -52,7 +52,9 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
 - 账号回归还检查 MP 显式更新后的登录计数及锁定时间清空、会话版本递增和搜索参数绑定；不依赖 ORM 脏检查。
 - ModuleBoundaryTests 验证用户锁必须加入调用方事务、方法返回后锁仍保持至事务结束、缺失用户错误，以及非空会员批次只执行一条查询、空页零查询。
-- 当前应用 schema 应包含 Flyway 历史表及七张账号/会员/资料/启停与 OAuth 应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- 当前应用 schema 应包含 Flyway 历史表及十三张账号/会员/资料/启停、OAuth 与动作库应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- `pnpm test:exercises` 纳入前端 check，覆盖 500–800 条初始内容的完整性、主要器械肌群分布、记录类型、素材哈希与署名、初始迁移一致性，以及 API 字段白名单、安全返回地址、搜索请求取消、写入去重和卸载隔离。`ExerciseLibraryTests` 使用隔离 PostgreSQL 和真实 CookieManager 覆盖搜索排序、筛选分页、CSRF 路径、两个账号的个人数据与收藏隔离、管理员发布下架、复制署名，以及 V5 存量账号升级后保留和重复启动不覆盖后台修订。本轮没有执行这些回归，交由 CI；构建成功不能替代这些验证。
+- 动作素材入库先按源动作 ID 匹配并保留逐文件许可，再检查画面与转换结果；透明黑线稿在深色主题可能不可见，转换阶段合成白底后检查，不能只用文件存在或 URL 可访问来判定图片可用。
 - 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。
 
 ## 浏览器及真实运行
@@ -81,7 +83,7 @@ Tooltip 在语言切换后无悬停仍出现时，先检查遮罩是否通过 `p
 部署配置及操作步骤统一见[开发环境](development.md)。本地检查通过不等同于云端部署成功。
 
 - 使用 linux/amd64 构建后端 Dockerfile，在独立 PostgreSQL 容器上运行 prod 镜像；检查非 root 用户、容器外部访问、PORT 绑定及 SERVER_PORT 优先级。
-- 核对新数据库中有 ji.flyway_schema_history 及七张应用表，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
+- 核对新数据库中有 ji.flyway_schema_history 及十三张应用表，缺失 DB_URL 或 DB_USERNAME 时启动失败，不使用本地默认连接。
 - 暂停测试数据库后，整体健康应返回 503，liveness 仍返回 200；恢复数据库后整体健康恢复。仅操作本次测试容器，不修改开发数据卷。
 - 解析静态 Vercel 配置，检查转发目标为实际 Render HTTPS 地址、API 与两个健康路径保留原路径，以及静态文件优先、页面回退规则位于最后；发布前还需通过平台实际校验。
 - 云端须实际验证前端静态资源、子路径、同源代理、健康 JSON、匿名 API 拒绝、生产文档关闭及冷启动失败通知。没有云端资源时标为待验证。

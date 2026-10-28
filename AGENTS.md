@@ -7,7 +7,7 @@
 ## 项目摘要
 
 迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.1.6；新提交的云端状态须按实际部署核验。
-训练、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
+动作库一期已在本地实现；训练计划、按组记录、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
 
 ## 四项原则
 
@@ -33,6 +33,7 @@
 | 登录前页头、语言与主题切换 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 入口按钮字重验收](docs/verification/2026-10-25-header-button-weight.md)、[2026-10-25 图标律动验收](docs/verification/2026-10-25-header-rhythm.md)、[2026-10-25 圆形按钮动效验收](docs/verification/2026-10-25-header-circle-hover.md)、[2026-10-25 页头吸顶验收](docs/verification/2026-10-25-header-sticky.md)、[2026-10-24 页头布局验收](docs/verification/2026-10-24-public-header.md) |
 | 全局样式变量、页面引用与过渡标准 | [样式变量约定](docs/visual-design.md)、[系统过渡标准](docs/visual-design.md#系统过渡标准)、[2026-10-24 Lusion 变量验收](docs/verification/2026-10-24-lusion-tokens.md)、[变量收敛验收](docs/verification/2026-10-24-style-tokens.md) |
 | 理解产品、确认本次范围 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
+| 动作库、收藏、个人动作与管理员维护 | [动作模块](docs/exercises.md)、[2026-10-27 动作库记录](docs/verification/2026-10-27-exercises.md) |
 | 用户资料、身体档案与启停管理 | [账号与会员](docs/account-membership.md)、[2026-10-26 用户模块验收](docs/verification/2026-10-26-user-module.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |

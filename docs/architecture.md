@@ -3,7 +3,7 @@
 ## 当前边界
 
 一个 React 网页应用，一个 Spring Boot 应用，一套 PostgreSQL 数据库。
-已实现工程基础、账号登录闭环、两档会员等级与订阅框架；训练与饮食业务尚未实现。
+已实现工程基础、账号登录闭环、两档会员等级与订阅框架，以及动作库一期；训练计划、按组记录与饮食业务尚未实现。
 
 不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
 应用暂不引入 Redis 客户端、消息队列、向量库或 AI SDK。
@@ -41,7 +41,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表，目前共七张应用表；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单，目前共十三张应用表；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -51,13 +51,13 @@ Flyway V1 创建 app_user、login_session、membership_subscription 三张业务
 | identity | 自建账号密码注册、OAuth 登录及绑定、平台适配、Token 校验与续期、退出、用户目录与事务内用户锁 |
 | administration | 通过账号和会员公开接口组合用户列表、详情与普通用户启停 |
 | shared | 通用业务异常、统一错误响应、时钟与全局网页配置 |
-| training | 手动训练规划、按组记录、历史回看 |
+| training | 已实现动作库、收藏及个人动作；后续手动训练规划、按组记录、历史回看 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
 | nutrition | 饮食规划、摄入记录与营养目标 |
 | ai | 通过 Spring AI 接入模型，读取授权数据；AI 建议经用户确认后再写入 |
 | integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
 
-identity、membership、administration 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。
+identity、membership、administration、training 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)。
 用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
 对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
 
@@ -88,7 +88,8 @@ Java 25 与模块目录优化的本地结果见[后端模块化验收](verificat
 | --- | --- |
 | identity | shared::api |
 | membership | identity::api、shared::api |
-| administration | identity::api、membership::api |
+| administration | identity::api、membership::api、training::api |
+| training | identity::api、shared::api |
 | shared | 无业务模块依赖 |
 
 UserDirectory 提供包含昵称和状态、支持状态筛选的分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。

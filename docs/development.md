@@ -197,6 +197,42 @@ docker build --platform linux/amd64 -t ji-backend:local backend
 部署后分别检查 /actuator/health/liveness 和 /actuator/health：前者反映应用存活，后者还要求数据库正常，二者正常时均应返回 200 和 UP。
 Render 使用存活探针，避免数据库短暂故障导致反复重启；部署验收仍必须检查包含数据库的整体健康状态。
 
+### Render 免费后端外部保活
+
+2026-10-27 用户确认使用 [cron-job.org](https://cron-job.org/) 的免费外部定时任务，减少 Render Free 因无人访问而休眠。任务由外部服务调度，独立于电脑、浏览器、前端页面和 CI；无需新增后端接口或前端轮询。账号注册、登录及邮箱验证由用户本人完成，不能把密码、验证码或 API key 写入仓库。
+
+配置前核对 Render 当前工作区、现有 `ji-backend` 的地址和 Free 套餐，并检查 cron-job.org 是否已有同目标任务；已有任务原地更新，避免重复保活。
+
+| 设置 | 值 |
+| --- | --- |
+| 名称 | Ji 后端保活 |
+| URL | `https://ji-backend-1wzy.onrender.com/actuator/health/liveness` |
+| 请求方式 | GET |
+| 调度 | 全天每 5 分钟，时区 Asia/Shanghai，不设置到期时间 |
+| 超时 | 30 秒 |
+| 重定向 | 不将 3xx 判定为成功 |
+| 认证、Cookie、请求体 | 均不设置 |
+| 执行记录 | 开启，保留响应以便核对 UP 与响应耗时 |
+| 通知 | 连续失败 3 次、故障后恢复、任务被自动停用时通知账号邮箱；成功运行不通知 |
+
+首次启用前先访问存活接口唤醒服务，再分别核对 `/actuator/health/liveness` 与 `/actuator/health` 均返回 HTTP 200 和 JSON `status: UP`。保活只检查应用存活，不查询数据库、不续接用户会话；存活成功不能证明数据库或业务正常。
+
+冷启动可能超过 cron-job.org 的 30 秒超时，此时请求可能已经触发唤醒，由下一轮正常调度检查恢复，不追加密集重试。长时间连续失败可能使任务被自动停用，收到通知后先排查故障，再手动重新启用。服务限制见 [cron-job.org FAQ](https://cron-job.org/en/faq/)，通知字段见 [REST API](https://docs.cron-job.org/rest-api.html)。
+
+Render Free 在连续 15 分钟没有入站流量后可能休眠；外部保活只能减少闲置休眠，不能防止平台重启、调度故障或额度耗尽。每个工作区每自然月共享 750 免费实例小时，单实例连续运行 31 天约需 744 小时；启用前在工作区 Billing 的 Monthly Included Usage 核对本月剩余额度及其他 Free 服务，不能仅凭单实例计算认为额度足够。额度耗尽后的暂停和其他限制见 [Render 免费说明](https://render.com/docs/free)。继续使用 Free，不启用付费实例、附加项或自动升级。
+
+验收时停止本轮人工健康探测并关闭本轮打开的控制台标签页，依靠外部任务运行至少 30 分钟，随后从执行历史核对至少连续 6 次定时执行成功、实际执行间隔和响应耗时。手动执行成功不能替代定时执行验收。记录任务 ID、历史入口、通知配置、验收时间范围及未完成项；没有任务配置或执行证据时不得标为已启用或已通过。
+
+发生故障时先看执行历史：存活也失败则检查 Render 是否休眠、暂停、重启或部署失败，以及定时任务是否仍启用；存活正常但业务不可用则再检查整体健康和数据库连接、Supabase 是否暂停。不要通过反复部署、重置密码或自动重放业务请求处理冷启动。回退时在 cron-job.org 停用“Ji 后端保活”即可，无需重新部署应用；更换后端域名时同步更新任务 URL。
+
+本次实施状态（2026-10-28，Asia/Shanghai）：
+
+- 用户完成注册登录后，控制台原有 0 个任务，本次创建并启用“Ji 后端保活”，任务 ID `8735533`。[任务设置](https://console.cron-job.org/jobs/8735533)与[执行历史](https://console.cron-job.org/jobs/8735533/history)需登录账号查看。保存后重新打开确认：每 5 分钟、Asia/Shanghai、无到期时间、保存响应、失败阈值 3、恢复和自动停用通知均已保存；账号默认邮箱通知渠道已启用。高级参数为 GET、30 秒超时、无认证和自定义头、不接受 3xx。
+- Render `My Workspace` / `My project` 仅有 `ji-backend` 一个服务，服务 ID `srv-dbdcfunb9u1s7397c9eg`，Docker / Free / Singapore。当前 Live 提交为 `b08f4745cdec6293e722c0d70b085d6cfdfadede`。Billing 核对本月免费实例已用 25.32 / 750 小时、剩余约 724.68 小时；这是当时读数，后续按控制台实际用量判断。
+- 启用前使用 IPv4 实际检查：存活接口返回 HTTP 200、`status: UP`，耗时约 0.318 秒；包含数据库的整体健康返回 HTTP 200、`status: UP`，耗时约 1.726 秒。先前默认连接在 50 秒后超时，改用 `curl.exe -4` 可通；不能仅凭默认连接超时断定服务休眠或数据库故障。
+- 首轮自动执行已核对：00:15:00 计划、00:15:11 实际执行，调度偏移约 11.24 秒，耗时约 543 毫秒，HTTP 200 OK，保存的响应正文为 `{"status":"UP"}`。本轮控制台标签页已关闭，停止人工健康探测，后续依靠外部调度运行。
+- 30 分钟、连续至少 6 次自动执行验收未完成。2026-10-28 按用户要求删除本聊天的临时验收回查自动化，不再定时回查；cron-job.org 保活任务保持启用，电脑关闭不影响其运行。
+
 ### 3. 部署 Vercel 前端
 
 使用 Vercel Hobby 免费方案导入同一仓库，Root Directory 选择 frontend，Framework Preset 选择 Vite，Node.js 选择 24.x。
@@ -240,7 +276,7 @@ Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hob
 - 首页显示真实的“已连接”，点击“重新检查”可再次成功；直接打开非首页路径应进入 React 的“页面不存在”，不是平台 404。
 - 从 Vercel 域名请求 /actuator/health 应取得后端 JSON；/api/v1/plans 应返回后端 401 ProblemDetail，不能变成首页 HTML。
 - 直接检查 Render 地址，生产 Swagger、API 文档及其他 Actuator 入口保持 401；健康检查不暴露组件详情。
-- Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关，历史证据见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
+- Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-27 选择的外部保活配置、启用状态与限制见上文“Render 免费后端外部保活”。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关，历史证据见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
 - 首页仅在挂载时执行一次健康检查；会话恢复直接请求原有 CSRF 与刷新接口，保留单次 8 秒超时、取消和认证并发控制。失败通过全局通知反馈，无自动健康重试、后台保活、页面重试按钮或健康恢复后自动续接会话；登录、注册等提交不因网络失败自动重放。
 - Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
 - Supabase Free 不应依赖付费方案的每日备份恢复能力。录入需要保留的数据后，定期手工导出并离线保存，结构变更前额外备份，见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。可使用 Supabase CLI db dump，或兼容数据库版本的 pg_dump；导出范围至少包含 ji 的结构、数据和 Flyway 历史表，并在独立测试库验证恢复。密码通过安全输入提供，导出文件不进入仓库。本轮未执行备份或恢复演练。

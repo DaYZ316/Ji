@@ -66,6 +66,9 @@ mock.module('react-router', {
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
+mock.module('../src/shared/auth/currentUser.ts', {
+  namedExports: { useCurrentUser: () => ({ user: undefined }) },
+})
 mock.module('../src/shared/lib/preferences.ts', {
   namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
 })
@@ -83,7 +86,25 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   },
 })
 mock.module('../src/pages/account/useAccountData.ts', {
-  namedExports: { useAccountData: () => ({ data: null, error: undefined, retry() {} }) },
+  namedExports: {
+    useAccountData: () => ({
+      data:
+        auth.status === 'ready'
+          ? {
+              user: {
+                id: 'test-user-id',
+                username: 'test_user',
+                nickname: null,
+                role: 'USER',
+                createdAt: '2026-10-27T00:00:00Z',
+                passwordEnabled: true,
+              },
+              membership: { tier: 'FREE' },
+            }
+          : null,
+      error: undefined,
+    }),
+  },
 })
 async function request(operation) {
   requests.push(operation)
@@ -305,6 +326,7 @@ test('password change keeps validation inline, then routes request errors to not
   auth = { status: 'ready' }
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'other-password')
+  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   await submit(render(AccountPage))
   let tree = render(AccountPage)
   const input = find(tree, (node) => node.props.id === 'confirm-new-password')
@@ -328,10 +350,64 @@ test('password change keeps validation inline, then routes request errors to not
   assert.deepEqual(requests, ['password'])
 })
 
+test('password form starts collapsed and cancel removes controls and clears field feedback', async (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  let tree = render(AccountPage)
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  assert.equal(
+    find(tree, (node) => node.props.id === 'password-toggle').props['aria-expanded'],
+    false,
+  )
+  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
+  values.set('newPassword', 'new-password')
+  values.set('confirmPassword', 'other-password')
+  await submit(render(AccountPage))
+  tree = render(AccountPage)
+  assert.equal(
+    find(tree, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
+    true,
+  )
+  find(tree, (node) => node.props.id === 'password-cancel').props.onClick()
+  tree = render(AccountPage)
+  assert.equal(find(tree, (node) => node.props.id === 'password-panel').props.hidden, true)
+  assert.equal(
+    find(tree, (node) => node.props.id === 'current-password'),
+    undefined,
+  )
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
+  tree = render(AccountPage)
+  assert.equal(
+    find(tree, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
+    false,
+  )
+  assert.deepEqual(requests, [])
+})
+
+test('successful password change keeps the existing sign-in redirect', async (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
+  values.set('currentPassword', 'old-password')
+  values.set('newPassword', 'new-password')
+  values.set('confirmPassword', 'new-password')
+  await submit(render(AccountPage))
+  assert.deepEqual(requests, ['password'])
+  assert.deepEqual(navigations, ['/login?passwordChanged=1'])
+})
+
 test('logout failure uses a notification and never marks the password field invalid', async (t) => {
   setup(t)
   auth = { status: 'ready' }
   failure = new TypeError('Network failed')
+  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   const tree = render(AccountPage)
   find(
     tree,

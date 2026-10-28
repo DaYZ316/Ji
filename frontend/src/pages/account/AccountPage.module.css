@@ -1,0 +1,331 @@
+.heading {
+  margin-bottom: var(--space-8);
+}
+
+.heading h1 {
+  font-size: 28px;
+}
+
+.heading p,
+.sectionTitle p,
+.username,
+.help {
+  color: var(--muted);
+}
+
+.heading p {
+  margin-top: var(--space-2);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.identity,
+.section {
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.identity {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.identityHeading {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--brand-ink);
+  font-size: 28px;
+  font-weight: var(--weight-semibold);
+}
+
+.identityName {
+  min-width: 0;
+}
+
+.identityName h2 {
+  font-size: var(--font-lead);
+  overflow-wrap: anywhere;
+}
+
+.username {
+  margin-top: var(--space-1);
+  font-size: var(--font-small);
+  overflow-wrap: anywhere;
+}
+
+.identityDetails,
+.profileDetails {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  min-width: 0;
+}
+
+.identityDetails > div,
+.profileDetails > div {
+  min-width: 0;
+}
+
+.identityDetails dt,
+.profileDetails dt {
+  margin-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.identityDetails dd,
+.profileDetails dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.membership {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+
+.membership p {
+  font-weight: var(--weight-semibold);
+}
+
+.membership a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-small);
+}
+
+.accountDetails summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.accountDetails p {
+  margin-top: var(--space-2);
+  font-size: var(--font-small);
+}
+
+.accountDetails .uuid {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.sectionTitle h2 {
+  font-size: 18px;
+}
+
+.sectionTitle p {
+  margin-top: var(--space-2);
+  font-size: var(--font-small);
+}
+
+.sectionTitle button {
+  flex-shrink: 0;
+}
+
+.profileDetails,
+.profileFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form,
+.profileFields,
+.passwordFields,
+.field {
+  display: grid;
+  min-width: 0;
+}
+
+.form {
+  gap: var(--space-6);
+}
+
+.profileFields,
+.passwordFields {
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nicknameField {
+  grid-column: 1 / -1;
+}
+
+.field {
+  gap: var(--space-2);
+}
+
+.field label {
+  font-size: var(--font-control);
+  font-weight: var(--weight-medium);
+}
+
+.field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.help,
+.fieldError {
+  font-size: var(--font-small);
+}
+
+.fieldError,
+.feedback {
+  color: var(--negative);
+}
+
+.feedback:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.passwordPanel:not([hidden]) {
+  margin-top: var(--space-6);
+}
+
+.passwordPanel .form {
+  max-width: var(--form-width);
+}
+
+.exit {
+  padding-top: var(--space-6);
+  margin-top: var(--space-6);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.bindings {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.binding {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.binding:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.binding h3 {
+  font-size: var(--font-body);
+}
+
+.binding p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.unlinkForm {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 959px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .identity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .identityHeading,
+  .identityDetails {
+    grid-column: 1 / -1;
+  }
+
+  .identityHeading {
+    display: flex;
+    align-items: center;
+  }
+
+  .avatar {
+    flex-shrink: 0;
+  }
+
+  .identityDetails {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .membership {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .accountDetails {
+    min-width: 0;
+    align-self: start;
+  }
+}
+
+@media (max-width: 639px) {
+  .identity,
+  .section {
+    padding: var(--space-5);
+  }
+
+  .sectionTitle {
+    flex-wrap: wrap;
+  }
+
+  .profileDetails,
+  .profileFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

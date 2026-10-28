@@ -176,13 +176,15 @@ function inner(component, name) {
   return find(component(), (node) => node.type.name === name).type
 }
 const profileProps = {
-  username: 'test_user',
   disabled: false,
   onBusyChange: (value) => busy.push(value),
 }
-async function profile() {
+async function profile(edit = true) {
   render(ProfileEditor, profileProps)
   await flush()
+  if (edit) {
+    byId(render(ProfileEditor, profileProps), 'profile-edit').props.onClick()
+  }
   return render(ProfileEditor, profileProps)
 }
 async function submit(tree) {
@@ -209,6 +211,13 @@ test('profile submits only editable fields, preserves optional nulls and updates
   assert.deepEqual(nicknames, ['新昵称'])
   assert.deepEqual(busy, [true, false])
   assert.equal(shown[0].tone, 'success')
+  tree = render(ProfileEditor, profileProps)
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], false)
+  assert.ok(find(tree, (node) => node.type === 'dd' && node.props.children === '180.5 厘米'))
   await saveProfile({ ...initial, nickname: null, role: 'ADMIN' })
   assert.equal(JSON.parse(requests.at(-1).body).role, undefined)
   assert.equal(JSON.parse(requests.at(-1).body).updatedAt, undefined)
@@ -229,9 +238,45 @@ test('profile failure retains entered values, maps field feedback and cancel res
   tree = render(ProfileEditor, profileProps)
   assert.equal(notifications.at(-1).error.key, 'network')
   assert.equal(byId(tree, 'profile-nickname').props.value, '保留输入')
-  find(tree, (node) => node.type === 'button' && node.props.type === 'button').props.onClick()
+  byId(tree, 'profile-cancel').props.onClick()
+  tree = render(ProfileEditor, profileProps)
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  byId(tree, 'profile-edit').props.onClick()
   assert.equal(byId(render(ProfileEditor, profileProps), 'profile-nickname').props.value, '')
   assert.equal(requests.filter((request) => request.method).length, 2)
+})
+
+test('profile starts with honest empty values and focuses the editor then returns focus on cancel', async () => {
+  reset()
+  let tree = await profile(false)
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  assert.equal(byId(tree, 'profile-editor').props.hidden, true)
+  assert.equal(
+    React.Children.toArray(find(tree, (node) => node.type === 'dl').props.children).filter(
+      (row) => find(row, (node) => node.type === 'dd').props.children === account.profile.unset,
+    ).length,
+    4,
+  )
+  let editorFocus = 0
+  let buttonFocus = 0
+  byId(tree, 'profile-edit').props.ref.current = { focus: () => buttonFocus++ }
+  byId(tree, 'profile-edit').props.onClick()
+  tree = render(ProfileEditor, profileProps)
+  byId(tree, 'profile-nickname').props.ref.current = { focus: () => editorFocus++ }
+  await flush()
+  assert.equal(editorFocus, 1)
+  assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], true)
+  byId(tree, 'profile-cancel').props.onClick()
+  render(ProfileEditor, profileProps)
+  await flush()
+  assert.equal(buttonFocus, 1)
+  assert.equal(requests.filter((request) => request.method).length, 0)
 })
 
 test('profile rejects duplicate submission and aborts a pending save on unmount', async () => {

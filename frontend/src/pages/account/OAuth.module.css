@@ -8,23 +8,13 @@
 }
 
 .choices,
-.actions,
-.list {
+.actions {
   display: grid;
   gap: var(--space-4);
 }
 
 .actions {
   margin-top: var(--space-4);
-}
-
-.binding {
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--border);
-}
-
-.binding:last-child {
-  border-bottom: 0;
 }
 
 .confirmation {

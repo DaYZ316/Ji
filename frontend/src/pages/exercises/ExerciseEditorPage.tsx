@@ -1,0 +1,406 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Shell } from '@/shared/layout/Shell'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { ExerciseAdminGuard } from './ExerciseAdminGuard'
+import {
+  exercisePath,
+  exerciseReturn,
+  saveExercise,
+  type Credit,
+  type ExerciseDetail,
+  type ExerciseInput,
+  type Media,
+  type Metadata,
+} from './api'
+import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
+import styles from './Exercises.module.css'
+
+const emptyCredit: Credit = {
+  sourceName: '',
+  sourceUrl: '',
+  author: '',
+  license: '',
+  licenseUrl: '',
+  changes: '',
+}
+const blank: ExerciseInput = {
+  name: '',
+  englishName: '',
+  aliases: [],
+  primaryMuscles: [],
+  secondaryMuscles: [],
+  equipment: [],
+  category: 'STRENGTH',
+  recordType: 'WEIGHT_REPS',
+  instructions: '',
+  tips: '',
+  mistakes: '',
+}
+
+export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const copy = !admin && !id ? params.get('copy') : null
+  const returnTo = exerciseReturn(params.get('returnTo'), admin)
+  const { data: metadata, error: metadataError } = useExerciseResource<Metadata>(
+    '/api/v1/exercises/metadata',
+  )
+  const { data: source, error } = useExerciseResource<ExerciseDetail>(
+    id || copy ? exercisePath(id || copy || '', admin) : undefined,
+  )
+  const { t } = useTranslation('exercises')
+  const content =
+    !metadata || ((id || copy) && !source) ? (
+      !error && !metadataError && <LoadingState label={t(($) => $.loading)} />
+    ) : (
+      <Editor
+        key={(id || copy || 'new') + String(admin)}
+        id={id}
+        admin={admin}
+        returnTo={returnTo}
+        metadata={metadata}
+        source={source}
+        copy={copy || undefined}
+      />
+    )
+  return <Shell wide>{admin ? <ExerciseAdminGuard>{content}</ExerciseAdminGuard> : content}</Shell>
+}
+
+function Editor({
+  id,
+  admin,
+  returnTo,
+  metadata,
+  source,
+  copy,
+}: {
+  id?: string
+  admin: boolean
+  returnTo: string
+  metadata: Metadata
+  source?: ExerciseDetail
+  copy?: string
+}) {
+  const { t } = useTranslation('exercises')
+  const navigate = useNavigate()
+  const [input, setInput] = useState<ExerciseInput>(() =>
+    source
+      ? {
+          name: source.name,
+          englishName: source.englishName,
+          aliases: source.aliases,
+          primaryMuscles: source.primaryMuscles,
+          secondaryMuscles: source.secondaryMuscles,
+          equipment: source.equipment,
+          category: source.category,
+          recordType: source.recordType,
+          instructions: source.instructions,
+          tips: source.tips,
+          mistakes: source.mistakes,
+          copiedFromId: copy,
+        }
+      : blank,
+  )
+  const [aliases, setAliases] = useState(input.aliases.join('\n'))
+  const [credit, setCredit] = useState(source?.credit || emptyCredit)
+  const [media, setMedia] = useState<Media[]>(source?.media || [])
+  const { busy, fields, run } = useExerciseMutation()
+  const base = admin ? '/admin/exercises' : '/exercises'
+  const cancelTo = id ? base + '/' + id + '?returnTo=' + encodeURIComponent(returnTo) : returnTo
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const exercise = {
+      ...input,
+      aliases: aliases
+        .split('\n')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    }
+    void run(
+      (signal) => saveExercise(exercise, id, admin, credit, media, signal),
+      (result) => {
+        void navigate(base + '/' + result.id + '?returnTo=' + encodeURIComponent(returnTo))
+      },
+      t(($) => $.saved),
+    )
+  }
+  const update = <K extends keyof ExerciseInput>(key: K, value: ExerciseInput[K]) =>
+    setInput((current) => ({ ...current, [key]: value }))
+  const feedback = (key: string) => {
+    const value = fields[key] || fields['exercise.' + key]
+    return value ? (
+      <small id={'exercise-error-' + key} className={styles.fieldError} role="alert">
+        {value}
+      </small>
+    ) : null
+  }
+  const creditFields = [
+    ['sourceName', t(($) => $.sourceName)],
+    ['sourceUrl', t(($) => $.sourceUrl)],
+    ['author', t(($) => $.author)],
+    ['license', t(($) => $.license)],
+    ['licenseUrl', t(($) => $.licenseUrl)],
+    ['changes', t(($) => $.changes)],
+  ] as const
+  return (
+    <>
+      <Link className={styles.back} to={cancelTo}>
+        {t(($) => $.cancel)}
+      </Link>
+      <div className={styles.heading}>
+        <div>
+          <h1>
+            {id
+              ? t(($) => $.editTitle)
+              : admin
+                ? t(($) => $.createSystem)
+                : t(($) => $.createTitle)}
+          </h1>
+          <p>{admin ? t(($) => $.publishHelp) : t(($) => $.customHelp)}</p>
+        </div>
+      </div>
+      <form className={styles.editor} onSubmit={submit}>
+        <fieldset disabled={busy}>
+          <div className={styles.formGrid}>
+            <label>
+              {t(($) => $.name)}
+              <input
+                autoFocus
+                required
+                maxLength={100}
+                value={input.name}
+                aria-invalid={!!(fields.name || fields['exercise.name'])}
+                aria-describedby="exercise-error-name"
+                onChange={(event) => update('name', event.target.value)}
+              />
+              {feedback('name')}
+            </label>
+            <label>
+              {t(($) => $.englishName)}
+              <input
+                maxLength={160}
+                value={input.englishName}
+                onChange={(event) => update('englishName', event.target.value)}
+              />
+              {feedback('englishName')}
+            </label>
+            {(
+              [
+                ['primaryMuscles', t(($) => $.primaryMuscles), metadata.muscles],
+                ['secondaryMuscles', t(($) => $.secondaryMuscles), metadata.muscles],
+                ['equipment', t(($) => $.equipment), metadata.equipment],
+              ] as const
+            ).map(([key, label, options]) => (
+              <label key={key}>
+                {label}
+                <select
+                  multiple
+                  size={5}
+                  required={key !== 'secondaryMuscles'}
+                  value={input[key]}
+                  aria-describedby="exercise-multi-help"
+                  onChange={(event) =>
+                    update(
+                      key,
+                      Array.from(event.target.selectedOptions, (option) => option.value),
+                    )
+                  }
+                >
+                  {Object.entries(options).map(([code, text]) => (
+                    <option key={code} value={code}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+                {feedback(key)}
+              </label>
+            ))}
+            <div className={styles.selectStack}>
+              {(
+                [
+                  ['category', t(($) => $.category), metadata.categories],
+                  ['recordType', t(($) => $.recordType), metadata.recordTypes],
+                ] as const
+              ).map(([key, label, options]) => (
+                <label key={key}>
+                  {label}
+                  <select value={input[key]} onChange={(event) => update(key, event.target.value)}>
+                    {Object.entries(options).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                  {feedback(key)}
+                </label>
+              ))}
+            </div>
+          </div>
+          <p id="exercise-multi-help" className={styles.help}>
+            {t(($) => $.multiHelp)}
+          </p>
+          <p className={styles.help}>{t(($) => $.recordHelp)}</p>
+          <label>
+            {t(($) => $.aliases)}
+            <textarea
+              rows={3}
+              value={aliases}
+              onChange={(event) => setAliases(event.target.value)}
+              aria-describedby="exercise-alias-help"
+            />
+            {feedback('aliases')}
+            <small id="exercise-alias-help">{t(($) => $.aliasesHelp)}</small>
+          </label>
+          <div className={styles.formGrid}>
+            {(
+              [
+                ['instructions', t(($) => $.instructions), 5000],
+                ['tips', t(($) => $.tips), 3000],
+                ['mistakes', t(($) => $.mistakes), 3000],
+              ] as const
+            ).map(([key, label, maxLength]) => (
+              <label key={key}>
+                {label}
+                <textarea
+                  rows={6}
+                  maxLength={maxLength}
+                  value={input[key]}
+                  onChange={(event) => update(key, event.target.value)}
+                />
+                {feedback(key)}
+              </label>
+            ))}
+          </div>
+          <p className={styles.help}>{t(($) => $.linesHelp)}</p>
+          {admin && (
+            <>
+              <h2>{t(($) => $.attribution)}</h2>
+              <div className={styles.formGrid}>
+                {creditFields.map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      type={key.endsWith('Url') ? 'url' : 'text'}
+                      maxLength={
+                        key === 'author'
+                          ? 300
+                          : key === 'license'
+                            ? 120
+                            : key === 'sourceName'
+                              ? 160
+                              : 1000
+                      }
+                      value={credit[key]}
+                      onChange={(event) =>
+                        setCredit((current) => ({ ...current, [key]: event.target.value }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <h2>{t(($) => $.media)}</h2>
+              <p className={styles.help}>{t(($) => $.mediaHelp)}</p>
+              {media.map((item, index) => (
+                <fieldset key={index} className={styles.mediaEditor}>
+                  <legend>
+                    {t(($) => $.media)} {index + 1}
+                  </legend>
+                  <div className={styles.formGrid}>
+                    <label>
+                      {t(($) => $.mediaPath)}
+                      <input
+                        required
+                        pattern="/exercise-media/[a-zA-Z0-9/_-]+\.webp"
+                        maxLength={300}
+                        value={item.path}
+                        onChange={(event) =>
+                          setMedia((current) =>
+                            current.map((m, i) =>
+                              i === index ? { ...m, path: event.target.value } : m,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t(($) => $.caption)}
+                      <input
+                        required
+                        maxLength={200}
+                        value={item.caption}
+                        onChange={(event) =>
+                          setMedia((current) =>
+                            current.map((m, i) =>
+                              i === index ? { ...m, caption: event.target.value } : m,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    {creditFields.map(([key, label]) => (
+                      <label key={key}>
+                        {label}
+                        <input
+                          required={key !== 'changes'}
+                          type={key.endsWith('Url') ? 'url' : 'text'}
+                          maxLength={
+                            key === 'author'
+                              ? 300
+                              : key === 'license'
+                                ? 120
+                                : key === 'sourceName'
+                                  ? 160
+                                  : 1000
+                          }
+                          value={item.credit[key]}
+                          onChange={(event) =>
+                            setMedia((current) =>
+                              current.map((m, i) =>
+                                i === index
+                                  ? { ...m, credit: { ...m.credit, [key]: event.target.value } }
+                                  : m,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setMedia((current) => current.filter((_, i) => i !== index))}
+                  >
+                    {t(($) => $.removeMedia)}
+                  </button>
+                </fieldset>
+              ))}
+              <button
+                type="button"
+                className="secondary"
+                disabled={media.length >= 8}
+                onClick={() =>
+                  setMedia((current) => [
+                    ...current,
+                    { path: '', caption: '', credit: { ...emptyCredit } },
+                  ])
+                }
+              >
+                {t(($) => $.addMedia)}
+              </button>
+            </>
+          )}
+        </fieldset>
+        <div className={styles.actions}>
+          <LoadingButton type="submit" busy={busy} busyLabel={t(($) => $.saving)}>
+            {t(($) => $.save)}
+          </LoadingButton>
+          <Link to={cancelTo}>{t(($) => $.cancel)}</Link>
+        </div>
+      </form>
+    </>
+  )
+}

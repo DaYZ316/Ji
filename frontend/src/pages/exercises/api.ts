@@ -1,0 +1,126 @@
+import { requestJson } from '@/shared/api/client'
+
+export type Metadata = {
+  muscles: Record<string, string>
+  equipment: Record<string, string>
+  categories: Record<string, string>
+  recordTypes: Record<string, string>
+}
+export type Credit = {
+  sourceName: string
+  sourceUrl: string
+  author: string
+  license: string
+  licenseUrl: string
+  changes: string
+}
+export type Media = { path: string; caption: string; credit: Credit }
+export type ExerciseInput = {
+  name: string
+  englishName: string
+  aliases: string[]
+  primaryMuscles: string[]
+  secondaryMuscles: string[]
+  equipment: string[]
+  category: string
+  recordType: string
+  instructions: string
+  tips: string
+  mistakes: string
+  copiedFromId?: string
+}
+export type ExerciseSummary = {
+  id: string
+  name: string
+  englishName: string
+  origin: 'SYSTEM' | 'CUSTOM'
+  status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'
+  primaryMuscles: string[]
+  equipment: string[]
+  category: string
+  recordType: string
+  favorite: boolean
+  thumbnail: string | null
+}
+export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail'> &
+  ExerciseInput & { credit: Credit; media: Media[]; updatedAt: string }
+export type ExercisePage = {
+  items: ExerciseSummary[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+export const exercisePath = (id: string, admin = false) =>
+  `/api/v1/${admin ? 'admin/' : ''}exercises/${encodeURIComponent(id)}`
+export function saveExercise(
+  input: ExerciseInput,
+  id: string | undefined,
+  admin: boolean,
+  credit: Credit,
+  media: Media[],
+  signal: AbortSignal,
+) {
+  const {
+    name,
+    englishName,
+    aliases,
+    primaryMuscles,
+    secondaryMuscles,
+    equipment,
+    category,
+    recordType,
+    instructions,
+    tips,
+    mistakes,
+    copiedFromId,
+  } = input
+  const exercise = {
+    name,
+    englishName,
+    aliases,
+    primaryMuscles,
+    secondaryMuscles,
+    equipment,
+    category,
+    recordType,
+    instructions,
+    tips,
+    mistakes,
+    copiedFromId,
+  }
+  return requestJson<ExerciseDetail>(
+    id ? exercisePath(id, admin) : `/api/v1/${admin ? 'admin/' : ''}exercises`,
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(admin ? { exercise, credit, media } : exercise),
+      signal,
+    },
+  )
+}
+export const setFavorite = (id: string, favorite: boolean, signal: AbortSignal) =>
+  requestJson<void>(exercisePath(id) + '/favorite', { method: favorite ? 'PUT' : 'DELETE', signal })
+export const setExerciseStatus = (
+  id: string,
+  status: string,
+  admin: boolean,
+  signal: AbortSignal,
+) =>
+  requestJson<ExerciseDetail>(exercisePath(id, admin) + '/status', {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+    signal,
+  })
+
+export function exerciseReturn(value: string | null, admin: boolean) {
+  const base = admin ? '/admin/exercises' : '/exercises'
+  return value === base || value?.startsWith(base + '?') ? value : base
+}
+export function sourceLink(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}

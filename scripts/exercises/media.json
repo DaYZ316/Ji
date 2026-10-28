@@ -1,0 +1,912 @@
+{
+  "68": {
+    "path": "/exercise-media/wger-68.webp",
+    "width": 616,
+    "height": 640,
+    "sha256": "e03786bc231e5d3b55e1b8d8947629a89dcaaed73c97c51c3639269995e137be",
+    "bytes": 27776
+  },
+  "70": {
+    "path": "/exercise-media/wger-70.webp",
+    "width": 616,
+    "height": 640,
+    "sha256": "a667a54805af6c09dbc68f89b0db5df7c45591c0883dada6e3ece3220b075aa6",
+    "bytes": 26528
+  },
+  "129": {
+    "path": "/exercise-media/wger-129.webp",
+    "width": 548,
+    "height": 640,
+    "sha256": "3e2cd3b1b0b029dc038c24517e7b9b98301332c955fcbfd5122741db8c2dd5fe",
+    "bytes": 27144
+  },
+  "130": {
+    "path": "/exercise-media/wger-130.webp",
+    "width": 548,
+    "height": 640,
+    "sha256": "1b0d641d701fc49a9275c983fb2db3bea4dd3d373c2f74a89ba8e4d35f38bf36",
+    "bytes": 25724
+  },
+  "115": {
+    "path": "/exercise-media/wger-115.webp",
+    "width": 640,
+    "height": 530,
+    "sha256": "38f5c400ab2535f9005e074ab018b820e275e3bba8763c0d0bdb14b5fe016c14",
+    "bytes": 26148
+  },
+  "116": {
+    "path": "/exercise-media/wger-116.webp",
+    "width": 640,
+    "height": 530,
+    "sha256": "774f197f0a1cc12ee6b947eb065b86ebcf3b917dde50ab995fd10755c0f7b370",
+    "bytes": 27364
+  },
+  "15": {
+    "path": "/exercise-media/wger-15.webp",
+    "width": 640,
+    "height": 630,
+    "sha256": "5eefb49f51a369c766475aad49c4af46399a5ff9410921b9e03a12994756391b",
+    "bytes": 27756
+  },
+  "113": {
+    "path": "/exercise-media/wger-113.webp",
+    "width": 459,
+    "height": 640,
+    "sha256": "fb5392a411da5156cae43527fc71795fe6f168e73fbded1caca6bf9d38457e9a",
+    "bytes": 23870
+  },
+  "114": {
+    "path": "/exercise-media/wger-114.webp",
+    "width": 459,
+    "height": 640,
+    "sha256": "ae37228d1ecdd1353c4a530e56eba55602c1424be6c5903817041cf57023ed3b",
+    "bytes": 22466
+  },
+  "105": {
+    "path": "/exercise-media/wger-105.webp",
+    "width": 298,
+    "height": 450,
+    "sha256": "09fe8689f940e7f0f5eef8858d1b8f9e2fead3dce08042afb54afa740858bb9e",
+    "bytes": 15168
+  },
+  "457": {
+    "path": "/exercise-media/wger-457.webp",
+    "width": 422,
+    "height": 640,
+    "sha256": "77985ad97350af79e43f4264fafbcac29f597338b29764f0d48cc56f64cbd4ee",
+    "bytes": 25950
+  },
+  "107": {
+    "path": "/exercise-media/wger-107.webp",
+    "width": 446,
+    "height": 450,
+    "sha256": "5e2fd9c29e213efd1459fc34f5991a46e3f6fa2358982edd0196435198dbd288",
+    "bytes": 17844
+  },
+  "108": {
+    "path": "/exercise-media/wger-108.webp",
+    "width": 446,
+    "height": 450,
+    "sha256": "de846806892234d30c7c2dddfb430873a33120843a70d905d6cbbc5d94c083cd",
+    "bytes": 18852
+  },
+  "593": {
+    "path": "/exercise-media/wger-593.webp",
+    "width": 640,
+    "height": 451,
+    "sha256": "70a44db9699bcd8e31af575afad7f8c9a355c02fded5551f5e265a0ef22cdd57",
+    "bytes": 33874
+  },
+  "212": {
+    "path": "/exercise-media/wger-212.webp",
+    "width": 532,
+    "height": 640,
+    "sha256": "6e9ed138c019def06b18665930c3a792b01961c5793432917bee0005530e51cf",
+    "bytes": 22956
+  },
+  "213": {
+    "path": "/exercise-media/wger-213.webp",
+    "width": 532,
+    "height": 640,
+    "sha256": "85a3df76d0601c73cc18671228af04fb33c59b20be2c6139f9b130d471dc5202",
+    "bytes": 23018
+  },
+  "127": {
+    "path": "/exercise-media/wger-127.webp",
+    "width": 549,
+    "height": 640,
+    "sha256": "04eff9f8991e597a428b68110f1fc0b0022dfad77409def610872152d14dfbfa",
+    "bytes": 18016
+  },
+  "128": {
+    "path": "/exercise-media/wger-128.webp",
+    "width": 549,
+    "height": 640,
+    "sha256": "a5fe99817cf94d3bbaa357b971ada53f4971627226a1a8bafe82762b61610075",
+    "bytes": 19586
+  },
+  "119": {
+    "path": "/exercise-media/wger-119.webp",
+    "width": 629,
+    "height": 640,
+    "sha256": "805ffe13be31a574049e6bf4c02855dc253ea53b264dd94ae9be3aea103feb1c",
+    "bytes": 27522
+  },
+  "120": {
+    "path": "/exercise-media/wger-120.webp",
+    "width": 629,
+    "height": 640,
+    "sha256": "996d2e0ceb5da3fb6f73f5de49f39ebbe2a99e2313d49cceaef62f177eee6d26",
+    "bytes": 25844
+  },
+  "111": {
+    "path": "/exercise-media/wger-111.webp",
+    "width": 439,
+    "height": 640,
+    "sha256": "bb96dc6dffffc44d1e5a7735340fd079ed9c3cc3516bede0a3e638af0ceced0a",
+    "bytes": 27052
+  },
+  "112": {
+    "path": "/exercise-media/wger-112.webp",
+    "width": 439,
+    "height": 640,
+    "sha256": "e6bc6f7f284a0347554d7cddba502814fc88561023909a39b10006326476a327",
+    "bytes": 20912
+  },
+  "357": {
+    "path": "/exercise-media/wger-357.webp",
+    "width": 640,
+    "height": 158,
+    "sha256": "e53c732e781ab17cfa6544004524a609ea20e9b058cd25658cb65f615fa71e8a",
+    "bytes": 9160
+  },
+  "326": {
+    "path": "/exercise-media/wger-326.webp",
+    "width": 640,
+    "height": 335,
+    "sha256": "467f8f590133d791a74e16e5ecbe61324714545c1d0dbff64b23ff4304a0b54f",
+    "bytes": 11302
+  },
+  "322": {
+    "path": "/exercise-media/wger-322.webp",
+    "width": 640,
+    "height": 460,
+    "sha256": "491a55a50bc172c88eae2b8fce950f095f90c12fcdf84b18a1b88fa04b670f5f",
+    "bytes": 20932
+  },
+  "173": {
+    "path": "/exercise-media/wger-173.webp",
+    "width": 385,
+    "height": 640,
+    "sha256": "63af0303e95b8a2cd80cbb5c5aa923407b03583a10392691034ba791983fcb1a",
+    "bytes": 18530
+  },
+  "174": {
+    "path": "/exercise-media/wger-174.webp",
+    "width": 385,
+    "height": 640,
+    "sha256": "90d80aed5062e22997ebfb751a33d60550adb0c1083386ac20c03b5638b04c0d",
+    "bytes": 18488
+  },
+  "195": {
+    "path": "/exercise-media/wger-195.webp",
+    "width": 438,
+    "height": 640,
+    "sha256": "9948790a430bc23702454fcd9ac6b13bd70bbee95f00c8e8095fd2f3a31e00d6",
+    "bytes": 20184
+  },
+  "196": {
+    "path": "/exercise-media/wger-196.webp",
+    "width": 438,
+    "height": 640,
+    "sha256": "ad4ea1af3ad5a495dc5d9229d2636f1fd7cd48d6572cb6c0cfcf27c431edc79e",
+    "bytes": 22814
+  },
+  "177": {
+    "path": "/exercise-media/wger-177.webp",
+    "width": 575,
+    "height": 640,
+    "sha256": "7294eaacb0fca9883f2eb88a5eaf0f46742fdf2b3d2ea50285c95f2bef44a297",
+    "bytes": 17510
+  },
+  "178": {
+    "path": "/exercise-media/wger-178.webp",
+    "width": 575,
+    "height": 640,
+    "sha256": "a8bd576a31eeafef9645071b7cfb2850362851a3d8fef8e341b055f931f12736",
+    "bytes": 18042
+  },
+  "514": {
+    "path": "/exercise-media/wger-514.webp",
+    "width": 640,
+    "height": 427,
+    "sha256": "4b89ace6b9b1b06148289f287fe44aaf5d7d4335c5fe8b839e29b326dfa595fa",
+    "bytes": 66522
+  },
+  "592": {
+    "path": "/exercise-media/wger-592.webp",
+    "width": 640,
+    "height": 427,
+    "sha256": "ff262895e4edcce777741d9140afbc422f51c34fb916d9f3f95f886c24280b5e",
+    "bytes": 25286
+  },
+  "337": {
+    "path": "/exercise-media/wger-337.webp",
+    "width": 250,
+    "height": 640,
+    "sha256": "9364a14d1498facc4c70b3ba5ebaad23ef1da9a98c87f2196c031180812a7e50",
+    "bytes": 18920
+  },
+  "342": {
+    "path": "/exercise-media/wger-342.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "24657b93a79eb568c924b00a08f5d79aea58b4b7302575b67801441d94833a26",
+    "bytes": 9388
+  },
+  "214": {
+    "path": "/exercise-media/wger-214.webp",
+    "width": 640,
+    "height": 445,
+    "sha256": "99e26e18b7bee310dfcc0536db70b804846e8da1b1c16b529d684a2cf3eac0a3",
+    "bytes": 22910
+  },
+  "216": {
+    "path": "/exercise-media/wger-216.webp",
+    "width": 508,
+    "height": 640,
+    "sha256": "4c4d933f1945de76ae8e2ef6e2919da97efa2f09fb12ff4e0e1f7c9a9f37fc3e",
+    "bytes": 16620
+  },
+  "217": {
+    "path": "/exercise-media/wger-217.webp",
+    "width": 508,
+    "height": 640,
+    "sha256": "a71990849323270513b3355d0776c8dad9626e3ab0dd73ac9705b7695c0dae55",
+    "bytes": 16190
+  },
+  "220": {
+    "path": "/exercise-media/wger-220.webp",
+    "width": 303,
+    "height": 640,
+    "sha256": "24f4fde93aaa29b191ce575d23d17d5c4e1870f8b06b202ed60b1cbe3042cd8f",
+    "bytes": 18088
+  },
+  "221": {
+    "path": "/exercise-media/wger-221.webp",
+    "width": 303,
+    "height": 640,
+    "sha256": "cfb1f7b71dd1ce970204677e05c7a339f281c69d41c67d4bd12ac4c72882e200",
+    "bytes": 17014
+  },
+  "84": {
+    "path": "/exercise-media/wger-84.webp",
+    "width": 615,
+    "height": 640,
+    "sha256": "4b8730c338db4b39fe76a0d4bbfed18b3525814b47f45de44b37afcb34b77709",
+    "bytes": 27192
+  },
+  "90": {
+    "path": "/exercise-media/wger-90.webp",
+    "width": 615,
+    "height": 640,
+    "sha256": "456993a437ca88b0d57e5670bf74d46ad05816d5c95520fcd4e7356a3019b111",
+    "bytes": 25538
+  },
+  "91": {
+    "path": "/exercise-media/wger-91.webp",
+    "width": 605,
+    "height": 640,
+    "sha256": "a0c433f5f9e9413e9d490e047e76a408c1c19ae6d229b8c9d7653eafc4be0791",
+    "bytes": 26590
+  },
+  "92": {
+    "path": "/exercise-media/wger-92.webp",
+    "width": 605,
+    "height": 640,
+    "sha256": "6a98296fc6d4b9ca5017a9ea69e3852a039f01177759738ae2f802160c6fa620",
+    "bytes": 25576
+  },
+  "410": {
+    "path": "/exercise-media/wger-410.webp",
+    "width": 474,
+    "height": 316,
+    "sha256": "daa907bcb8f97cfa23529e929deffe2ed08475d63d81f2dfc7bec30ce6c26c63",
+    "bytes": 21814
+  },
+  "459": {
+    "path": "/exercise-media/wger-459.webp",
+    "width": 400,
+    "height": 195,
+    "sha256": "c0425e79212792d3089be0aa0ad95eb4a8a81f54bd2802ee0332566e25345d3d",
+    "bytes": 8850
+  },
+  "77": {
+    "path": "/exercise-media/wger-77.webp",
+    "width": 595,
+    "height": 640,
+    "sha256": "a479b86f9c65cceb1c16dc8d9b17080e9fa8f72a6d0ea2c92836a5327f5bfcc6",
+    "bytes": 29968
+  },
+  "79": {
+    "path": "/exercise-media/wger-79.webp",
+    "width": 595,
+    "height": 640,
+    "sha256": "01e37ebb4d9794c7d70b471f508ac4d656540e6390ed4dfc4a81e54fd277f50b",
+    "bytes": 30038
+  },
+  "370": {
+    "path": "/exercise-media/wger-370.webp",
+    "width": 474,
+    "height": 266,
+    "sha256": "57066131271fe5ad94e2fb66886866935fe35b4f9d733275e5cc68c986d0e2a5",
+    "bytes": 16574
+  },
+  "374": {
+    "path": "/exercise-media/wger-374.webp",
+    "width": 474,
+    "height": 474,
+    "sha256": "443015f990d9fc7ff72b3e8bac88c8d08e75f40b1f5b0db47177f32e28322f08",
+    "bytes": 14662
+  },
+  "402": {
+    "path": "/exercise-media/wger-402.webp",
+    "width": 375,
+    "height": 250,
+    "sha256": "9b37579c3ac1e579c6858c9fd6a682ef544ad451b0f1ac9ed3b447742df371d4",
+    "bytes": 16922
+  },
+  "391": {
+    "path": "/exercise-media/wger-391.webp",
+    "width": 474,
+    "height": 316,
+    "sha256": "6fd97658f7597f58d102ac99c5c7235e09e73b61eeaedb31bb9d02d5fcb992eb",
+    "bytes": 18656
+  },
+  "404": {
+    "path": "/exercise-media/wger-404.webp",
+    "width": 480,
+    "height": 360,
+    "sha256": "46f16445b6f32e97b890490293f48dfdcc82e54997bba1ea6c77d170ec0ae38e",
+    "bytes": 21222
+  },
+  "323": {
+    "path": "/exercise-media/wger-323.webp",
+    "width": 431,
+    "height": 432,
+    "sha256": "7fa275ad7f93293c68283d82d54772fb83122ac41d0463d9777a6ba87eba0748",
+    "bytes": 15216
+  },
+  "73": {
+    "path": "/exercise-media/wger-73.webp",
+    "width": 405,
+    "height": 640,
+    "sha256": "8fba907c3eff2ce81eaea0a0f60f2d410c1e47cf72de50119dbc1396bcdc4bb4",
+    "bytes": 15692
+  },
+  "75": {
+    "path": "/exercise-media/wger-75.webp",
+    "width": 405,
+    "height": 640,
+    "sha256": "a70b85c74c3b09f15f9459b15558ffcec370ed3c93e580b70396b9cb7a398fef",
+    "bytes": 13928
+  },
+  "428": {
+    "path": "/exercise-media/wger-428.webp",
+    "width": 474,
+    "height": 302,
+    "sha256": "8349502952d7e58919ec0a909cff0d63500b272c0919e1562523fe27570b617a",
+    "bytes": 7918
+  },
+  "272": {
+    "path": "/exercise-media/wger-272.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "6801bab4d1aa5088f8fb8e857661dcd48f8be17bad2a6ecd3acf6a7c6e65aec8",
+    "bytes": 44178
+  },
+  "39": {
+    "path": "/exercise-media/wger-39.webp",
+    "width": 292,
+    "height": 640,
+    "sha256": "22ac8fe869fd0d475610f69986a9e8cc87483dbd45111dcb5ab38014146735ac",
+    "bytes": 19996
+  },
+  "585": {
+    "path": "/exercise-media/wger-585.webp",
+    "width": 640,
+    "height": 336,
+    "sha256": "3902068ef2679d79fdce2241b9e89b331a04e9f27775c30083742ca4b01ef54a",
+    "bytes": 12326
+  },
+  "43": {
+    "path": "/exercise-media/wger-43.webp",
+    "width": 437,
+    "height": 640,
+    "sha256": "a4d1dfc5254e670e730d4a64a8938901234354532b485edf73e9c77dd9cff4e5",
+    "bytes": 20476
+  },
+  "44": {
+    "path": "/exercise-media/wger-44.webp",
+    "width": 437,
+    "height": 640,
+    "sha256": "d6a32cf506fabb566e353e3671080b2770d943379cd9a036a1e45d6d013ecea4",
+    "bytes": 20440
+  },
+  "27": {
+    "path": "/exercise-media/wger-27.webp",
+    "width": 580,
+    "height": 640,
+    "sha256": "a07ab71f532db71a741a7863d223728df98b2a510a8e3102664d8606709b6159",
+    "bytes": 23036
+  },
+  "28": {
+    "path": "/exercise-media/wger-28.webp",
+    "width": 580,
+    "height": 640,
+    "sha256": "894d88906d629d0e6d7c15e5344c42aa090a6d89a1bf8e6860dbc5f8e90d92ee",
+    "bytes": 22400
+  },
+  "23": {
+    "path": "/exercise-media/wger-23.webp",
+    "width": 290,
+    "height": 640,
+    "sha256": "5261d3392c02fe8876e6bf92522015d872d62f0d5cc367764c5dd82ad9f4814c",
+    "bytes": 18562
+  },
+  "24": {
+    "path": "/exercise-media/wger-24.webp",
+    "width": 290,
+    "height": 640,
+    "sha256": "b9727855db31bad7abab6c0828de7262ce31dedbb0afeb112fb40db8326e6551",
+    "bytes": 16836
+  },
+  "425": {
+    "path": "/exercise-media/wger-425.webp",
+    "width": 474,
+    "height": 474,
+    "sha256": "3abca05ff351be4ef99872c9c76041319cc7e7603aae5717038c33ce209a2e73",
+    "bytes": 17012
+  },
+  "93": {
+    "path": "/exercise-media/wger-93.webp",
+    "width": 489,
+    "height": 640,
+    "sha256": "f088fcf7a4c3c3c8c259a65219e37adff2e50c5c9bdc0e57850e46534f1a1368",
+    "bytes": 20220
+  },
+  "94": {
+    "path": "/exercise-media/wger-94.webp",
+    "width": 489,
+    "height": 640,
+    "sha256": "4f3fe35e864ccb5897ce407fbff1a2823190cc537a63e09714771c2d2e209fa4",
+    "bytes": 20664
+  },
+  "378": {
+    "path": "/exercise-media/wger-378.webp",
+    "width": 474,
+    "height": 316,
+    "sha256": "2ade3bd7a2d7ac0f54f689b35fbb15629a5ecf8d17c585a6124395d925e8ecf4",
+    "bytes": 11220
+  },
+  "47": {
+    "path": "/exercise-media/wger-47.webp",
+    "width": 288,
+    "height": 640,
+    "sha256": "a6e128ebfb18541087940a152f6945fb62932aa6fc00a403eca4746e1654b520",
+    "bytes": 18652
+  },
+  "48": {
+    "path": "/exercise-media/wger-48.webp",
+    "width": 288,
+    "height": 640,
+    "sha256": "4f000a3249f8d85ceab7ec1f1498bf5dbe52126db0817a7810506ea0e7e1d22e",
+    "bytes": 16382
+  },
+  "51": {
+    "path": "/exercise-media/wger-51.webp",
+    "width": 255,
+    "height": 640,
+    "sha256": "f8890828401491e11ec7cd369ea93be8a7c14396685a5d9cacdb3439d7083d98",
+    "bytes": 16808
+  },
+  "52": {
+    "path": "/exercise-media/wger-52.webp",
+    "width": 255,
+    "height": 640,
+    "sha256": "41601f68b35e571b4cbf577299ac999eefe18f8fca2f862e926833e3823589fa",
+    "bytes": 16736
+  },
+  "423": {
+    "path": "/exercise-media/wger-423.webp",
+    "width": 474,
+    "height": 320,
+    "sha256": "eb9f3da953bc566f32d25cd6a5f9f46213a952d772dcb6aaa6ff582444e2e29e",
+    "bytes": 13986
+  },
+  "60": {
+    "path": "/exercise-media/wger-60.webp",
+    "width": 640,
+    "height": 567,
+    "sha256": "f87a2a94175af33c68b16ff31bdba5134f54be85da4e9e26ad0b019919e39c6e",
+    "bytes": 21990
+  },
+  "61": {
+    "path": "/exercise-media/wger-61.webp",
+    "width": 640,
+    "height": 567,
+    "sha256": "716020b30dd7e071f2df8a977365a197e6603d1f929121993eaf72c305259b6e",
+    "bytes": 24006
+  },
+  "211": {
+    "path": "/exercise-media/wger-211.webp",
+    "width": 574,
+    "height": 640,
+    "sha256": "5287fdafa0313f0ce1bd62dc7cb9f1f8512ff5d804741bb39c45f434aa70b252",
+    "bytes": 33548
+  },
+  "149": {
+    "path": "/exercise-media/wger-149.webp",
+    "width": 536,
+    "height": 640,
+    "sha256": "e5a80f144e71210b3dd5cb47b97f038e6f2b546cfe4c883e2d66797ba8877a97",
+    "bytes": 21934
+  },
+  "150": {
+    "path": "/exercise-media/wger-150.webp",
+    "width": 536,
+    "height": 640,
+    "sha256": "70f93533b6ed80c8aac45cec04b7a15f70bb2ecb3ef2b31b9d7ba6a062178e64",
+    "bytes": 20954
+  },
+  "328": {
+    "path": "/exercise-media/wger-328.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "197886bba78495148092bc02dc220d55085fcb25c6c6d36d6374f517ecf5d707",
+    "bytes": 30012
+  },
+  "329": {
+    "path": "/exercise-media/wger-329.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "197886bba78495148092bc02dc220d55085fcb25c6c6d36d6374f517ecf5d707",
+    "bytes": 30012
+  },
+  "335": {
+    "path": "/exercise-media/wger-335.webp",
+    "width": 640,
+    "height": 324,
+    "sha256": "158dec93e8f73211c2e95749450ea5fc361d32cdc8685eaa53a193b54e9ef45c",
+    "bytes": 16102
+  },
+  "336": {
+    "path": "/exercise-media/wger-336.webp",
+    "width": 640,
+    "height": 324,
+    "sha256": "158dec93e8f73211c2e95749450ea5fc361d32cdc8685eaa53a193b54e9ef45c",
+    "bytes": 16102
+  },
+  "121": {
+    "path": "/exercise-media/wger-121.webp",
+    "width": 567,
+    "height": 640,
+    "sha256": "85a76d2d2d4ac87a928fdcf679b02424be2251caf3c0d12c01024b80f85bcb47",
+    "bytes": 17020
+  },
+  "652": {
+    "path": "/exercise-media/wger-652.webp",
+    "width": 640,
+    "height": 427,
+    "sha256": "3c0d2ca265f5117adceb7a36fd437ce95364a898c2d314ad37d8aafe1e7b78fe",
+    "bytes": 19582
+  },
+  "386": {
+    "path": "/exercise-media/wger-386.webp",
+    "width": 474,
+    "height": 259,
+    "sha256": "3f7f874a96fff4b15d5ec277ce29b0a08a2e21b1bafe85810c765b197420e32d",
+    "bytes": 16144
+  },
+  "590": {
+    "path": "/exercise-media/wger-590.webp",
+    "width": 640,
+    "height": 336,
+    "sha256": "c65d1f095324592058eedcec5550915def779b7572f04396bad86f75dd164169",
+    "bytes": 11664
+  },
+  "66": {
+    "path": "/exercise-media/wger-66.webp",
+    "width": 591,
+    "height": 640,
+    "sha256": "63f7f6b99eb8ae0e07c44e155c34157d74ca22ef9230ae412560225478d7beb2",
+    "bytes": 19864
+  },
+  "67": {
+    "path": "/exercise-media/wger-67.webp",
+    "width": 591,
+    "height": 640,
+    "sha256": "231736266e8c7c4d40afc41724fc7872be28dae80da55c7466ff034d945f0255",
+    "bytes": 17522
+  },
+  "332": {
+    "path": "/exercise-media/wger-332.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "14b61c56760ca9aa0f0e9325fd2c734e42a84b02079374e2b9c63beb17bfb800",
+    "bytes": 27364
+  },
+  "330": {
+    "path": "/exercise-media/wger-330.webp",
+    "width": 640,
+    "height": 408,
+    "sha256": "6db3b844434606780bc80ab0a9d7808d5b694bf01a03ce9f1c401318b9190a88",
+    "bytes": 9786
+  },
+  "145": {
+    "path": "/exercise-media/wger-145.webp",
+    "width": 390,
+    "height": 640,
+    "sha256": "ae998316e7e74c0ae4890200397babafed402432c694018dfc9f22362f591ecc",
+    "bytes": 16682
+  },
+  "146": {
+    "path": "/exercise-media/wger-146.webp",
+    "width": 390,
+    "height": 640,
+    "sha256": "8d97df8c99fa56b1168148b72ff1f24bb6e66676f895351ec8f24efb71882e7d",
+    "bytes": 16900
+  },
+  "179": {
+    "path": "/exercise-media/wger-179.webp",
+    "width": 640,
+    "height": 365,
+    "sha256": "fcbac0a8860d39b70ae6aa47671df66489cee2a2203ebafc35443a7f2465fe88",
+    "bytes": 17208
+  },
+  "180": {
+    "path": "/exercise-media/wger-180.webp",
+    "width": 640,
+    "height": 365,
+    "sha256": "6d93f3ab2c6cb85163ce548bbe478061e7e5afcc5a33dde085c96a61d68fee8b",
+    "bytes": 17104
+  },
+  "181": {
+    "path": "/exercise-media/wger-181.webp",
+    "width": 426,
+    "height": 640,
+    "sha256": "a967911d1082923d215c371ff137f41ce3f476a2dfd42b97c78f665c07769f33",
+    "bytes": 24446
+  },
+  "182": {
+    "path": "/exercise-media/wger-182.webp",
+    "width": 426,
+    "height": 640,
+    "sha256": "01cfc5657ec4a06d9fea77b1074cd4d9841938441b1b61c941809adf1486ec43",
+    "bytes": 23252
+  },
+  "183": {
+    "path": "/exercise-media/wger-183.webp",
+    "width": 454,
+    "height": 640,
+    "sha256": "5ca654cd7fcd1af49170878df448dc34023c85839992c429d9af46a0aca2bfbf",
+    "bytes": 18978
+  },
+  "184": {
+    "path": "/exercise-media/wger-184.webp",
+    "width": 454,
+    "height": 640,
+    "sha256": "90a784be865855ef059980b052ff6e371f06340ae6e2a19b11e5b593d8fa0a85",
+    "bytes": 21326
+  },
+  "582": {
+    "path": "/exercise-media/wger-582.webp",
+    "width": 640,
+    "height": 336,
+    "sha256": "e7f7f1c30a027b7567d150e2119504ecd8f0407cc6981d7b0680a06257f86a70",
+    "bytes": 10442
+  },
+  "397": {
+    "path": "/exercise-media/wger-397.webp",
+    "width": 300,
+    "height": 200,
+    "sha256": "5f023cc0bd9d1af4cb2784a940d07f341b2f799e344d0f500f6e5e0f25476f15",
+    "bytes": 6826
+  },
+  "11": {
+    "path": "/exercise-media/wger-11.webp",
+    "width": 543,
+    "height": 640,
+    "sha256": "151e76915f43a9366b3c39b91cc39f3ba099365ed6fc1e8ca8a933cca3469997",
+    "bytes": 21712
+  },
+  "12": {
+    "path": "/exercise-media/wger-12.webp",
+    "width": 543,
+    "height": 640,
+    "sha256": "8c5a116399fb23482552ca18ee8e25759cf5568fc45a4be1243f6ee4ab61e4a0",
+    "bytes": 19162
+  },
+  "412": {
+    "path": "/exercise-media/wger-412.webp",
+    "width": 640,
+    "height": 408,
+    "sha256": "ec6f6cf99bf1e75f91e15f0db6031cb9e94b694bb1c4d6ab7a4f6b288acf656b",
+    "bytes": 25338
+  },
+  "437": {
+    "path": "/exercise-media/wger-437.webp",
+    "width": 234,
+    "height": 215,
+    "sha256": "d2583e9b0f31ba1b9644624d07ed9d9b28ac5fa7f9452bf2e0cc371d1e190367",
+    "bytes": 6178
+  },
+  "438": {
+    "path": "/exercise-media/wger-438.webp",
+    "width": 234,
+    "height": 215,
+    "sha256": "d2583e9b0f31ba1b9644624d07ed9d9b28ac5fa7f9452bf2e0cc371d1e190367",
+    "bytes": 6178
+  },
+  "560": {
+    "path": "/exercise-media/wger-560.webp",
+    "width": 300,
+    "height": 168,
+    "sha256": "26ddc6c54977ff01c46abca297a3b7bb2240c7cd9bfbf924ef40605cc780922e",
+    "bytes": 7862
+  },
+  "453": {
+    "path": "/exercise-media/wger-453.webp",
+    "width": 640,
+    "height": 480,
+    "sha256": "c42aa58119265651eca8b9ce0fc8f0c446aad6122689386e5c63141f67d3767d",
+    "bytes": 15520
+  },
+  "4": {
+    "path": "/exercise-media/wger-4.webp",
+    "width": 640,
+    "height": 286,
+    "sha256": "682eee87cb8f7ce0b2923eb64d9f6903bf7b75c0e0064bf05e80a003789bbd09",
+    "bytes": 14152
+  },
+  "135": {
+    "path": "/exercise-media/wger-135.webp",
+    "width": 640,
+    "height": 581,
+    "sha256": "1785c213ef1bd8180bb197771bf166857c2cb2c87be84e0346a838bd75908eea",
+    "bytes": 17096
+  },
+  "136": {
+    "path": "/exercise-media/wger-136.webp",
+    "width": 640,
+    "height": 581,
+    "sha256": "e3edc379580e57260bb6432db98375aba83fe9386aa8650c01f576fdc9341294",
+    "bytes": 17824
+  },
+  "344": {
+    "path": "/exercise-media/wger-344.webp",
+    "width": 640,
+    "height": 606,
+    "sha256": "fb604f3505382699866dadd9faf7518434a06db71fb5184dd27cfa63a8cf8411",
+    "bytes": 4632
+  },
+  "147": {
+    "path": "/exercise-media/wger-147.webp",
+    "width": 640,
+    "height": 317,
+    "sha256": "13f853e8ab4a7c73f52efaf2c953c7b4941d5e37d266543edd358f31ca004100",
+    "bytes": 12728
+  },
+  "148": {
+    "path": "/exercise-media/wger-148.webp",
+    "width": 640,
+    "height": 317,
+    "sha256": "a13c4a926a88e5439c2e499d4215ece45afb2ca99378f090127af4af19153500",
+    "bytes": 15534
+  },
+  "139": {
+    "path": "/exercise-media/wger-139.webp",
+    "width": 640,
+    "height": 540,
+    "sha256": "bc694faa5c2e631968e599759245bfd22443c7643595bcf8bef06ef784fb382e",
+    "bytes": 15274
+  },
+  "140": {
+    "path": "/exercise-media/wger-140.webp",
+    "width": 640,
+    "height": 540,
+    "sha256": "0e76f48a34fb0dfca0358fbc8a3120263078e7d5d693ea3c0a7fde33bbb927b1",
+    "bytes": 15862
+  },
+  "346": {
+    "path": "/exercise-media/wger-346.webp",
+    "width": 640,
+    "height": 233,
+    "sha256": "28fb4c87798fabfd80804468d7d66ac783bc42a001c91858296207db6cba008e",
+    "bytes": 5718
+  },
+  "347": {
+    "path": "/exercise-media/wger-347.webp",
+    "width": 640,
+    "height": 233,
+    "sha256": "28fb4c87798fabfd80804468d7d66ac783bc42a001c91858296207db6cba008e",
+    "bytes": 5718
+  },
+  "271": {
+    "path": "/exercise-media/wger-271.webp",
+    "width": 640,
+    "height": 360,
+    "sha256": "e7e107196d72fac2f4c00530b5b7d86e62f538f64486f88181ac21cd1f2a8d1c",
+    "bytes": 6354
+  },
+  "334": {
+    "path": "/exercise-media/wger-334.webp",
+    "width": 637,
+    "height": 640,
+    "sha256": "8bb82710e7e198cb965885c67f714beb21f8660c2fe5ebb9b95afd730d0c783c",
+    "bytes": 10738
+  },
+  "426": {
+    "path": "/exercise-media/wger-426.webp",
+    "width": 640,
+    "height": 230,
+    "sha256": "75624f20df94e83aa81a95e0507d8b445e75efbceb2177d804b82138e9c50d06",
+    "bytes": 12300
+  },
+  "333": {
+    "path": "/exercise-media/wger-333.webp",
+    "width": 259,
+    "height": 194,
+    "sha256": "f7dd88684499fcc9a5af4f03c558da3126e844461716eefd0efbf80fa4e8f858",
+    "bytes": 3472
+  },
+  "427": {
+    "path": "/exercise-media/wger-427.webp",
+    "width": 350,
+    "height": 367,
+    "sha256": "2c1892c03f6f92fb003af32c3461e90035acc4742e27a25b005890d5f20ebb13",
+    "bytes": 10892
+  },
+  "327": {
+    "path": "/exercise-media/wger-327.webp",
+    "width": 640,
+    "height": 640,
+    "sha256": "d517d4333282f702e01053841a0ac259c1a58c8494b27d100a1bcb09b962f31f",
+    "bytes": 28916
+  },
+  "331": {
+    "path": "/exercise-media/wger-331.webp",
+    "width": 640,
+    "height": 480,
+    "sha256": "8e61f93d82b513ca62bf336975dd4e0d17449812526766020836be74c1892b42",
+    "bytes": 16330
+  },
+  "343": {
+    "path": "/exercise-media/wger-343.webp",
+    "width": 640,
+    "height": 469,
+    "sha256": "e8cba974bf6031bb66fb7013ae518af03447f1456d6e7882a8db83fad2c61aa8",
+    "bytes": 6386
+  },
+  "630": {
+    "path": "/exercise-media/wger-630.webp",
+    "width": 516,
+    "height": 532,
+    "sha256": "839aa2860a01cdfb3d80976d48e7f8657ba5909fcf6a83e70990051ace78067a",
+    "bytes": 42068
+  },
+  "640": {
+    "path": "/exercise-media/wger-640.webp",
+    "width": 640,
+    "height": 330,
+    "sha256": "273249019e11499aa621c38cf13e73650b27ff40bc3445e41ca1e8bc2cf87278",
+    "bytes": 23386
+  },
+  "639": {
+    "path": "/exercise-media/wger-639.webp",
+    "width": 640,
+    "height": 296,
+    "sha256": "217dc49131312f54e9fe2fd580d3a34022af0041e05806286278ec9d865a117e",
+    "bytes": 26588
+  }
+}

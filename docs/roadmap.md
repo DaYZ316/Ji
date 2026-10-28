@@ -9,6 +9,7 @@
 | Render、Vercel 与 Supabase 部署基础 | 已部署到开发期免费云端环境 | 基础页面、数据库连接、同源代理及入口限制通过；休眠恢复等边界见[部署验收记录](verification/2026-10-23-cloud-deployment.md) |
 | Java 25、MyBatis-Plus 与后端业务模块边界 | 已实现，main 自动部署 | 本地结果见[后端模块化验收](verification/2026-10-23-backend-modernization.md)和[包命名验收](verification/2026-10-23-package-naming.md)；云端须按实际提交核验 |
 | 手动训练规划、按组记录、历史 | 计划中，目标 0.2.0 | 未验证 |
+| 动作库、收藏、个人动作及系统动作管理 | 本地实现；初始 705 条动作，130 张 WebP 覆盖 87 条动作；训练记录尚未实现 | 生产构建及定向静态检查通过；CI 回归已编写，数据库、浏览器与用户验收待完成，见[动作库记录](verification/2026-10-27-exercises.md) |
 | 自建账号、Token 校验与续期、退出和修改密码 | 已实现，0.1.0 已部署 | [本地验收](verification/2026-10-23-account-membership.md)与[云端账号闭环](verification/2026-10-23-account-cloud-deployment.md)通过 |
 | GitHub OAuth 登录 | 本地实现，含 V5 通用身份、绑定 / 覆盖 / 解绑与历史密码补设；GitHub 双回调及本机凭据已配置，云端待配置 | 后端跳过测试打包、前端类型及针对性静态检查通过；回归未运行，真实授权与云端未验收，见[绑定记录](verification/2026-10-27-oauth-bindings.md) |
 | 两档会员等级、订阅记录和服务端资格判断 | 已实现并部署 | 本地自动化、命令与页面联调通过；云端普通用户展示通过，云端运维等级变更未执行；具体业务权益未实现 |
