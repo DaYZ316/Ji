@@ -153,7 +153,7 @@ test('writes reject duplicate submission, expose validation fields, and recover 
   reset()
   let resolve,
     calls = 0
-  const mutation = render(useExerciseMutation)
+  const mutation = render(() => useExerciseMutation(['name']))
   const work = () => {
     calls++
     return new Promise((done) => {
@@ -167,7 +167,7 @@ test('writes reject duplicate submission, expose validation fields, and recover 
   resolve('saved')
   await first
   assert.deepEqual(successes, ['saved'])
-  assert.equal(render(useExerciseMutation).busy, false)
+  assert.equal(render(() => useExerciseMutation(['name'])).busy, false)
   await mutation.run(
     async () => {
       throw new ApiError(400, { detail: '字段错误', fields: { name: '名称无效' } })
@@ -175,13 +175,13 @@ test('writes reject duplicate submission, expose validation fields, and recover 
     () => {},
     '',
   )
-  assert.equal(render(useExerciseMutation).fields.name, '名称无效')
-  assert.equal(render(useExerciseMutation).busy, false)
+  assert.equal(render(() => useExerciseMutation(['name'])).fields.name.message, '名称无效')
+  assert.equal(render(() => useExerciseMutation(['name'])).busy, false)
 })
 test('unmount aborts a pending write and suppresses late success/navigation', async () => {
   reset()
   let finish, signal
-  const mutation = render(useExerciseMutation)
+  const mutation = render(() => useExerciseMutation(['name']))
   let navigated = false
   const pending = mutation.run(
     (value) => {
@@ -201,4 +201,35 @@ test('unmount aborts a pending write and suppresses late success/navigation', as
   await pending
   assert.equal(navigated, false)
   assert.equal(shown.length, 0)
+})
+
+test('favorite-style writes update the interface without a success notification', async () => {
+  reset()
+  let updated = false
+  await render(useExerciseMutation).run(
+    async () => undefined,
+    () => {
+      updated = true
+    },
+  )
+  assert.equal(updated, true)
+  assert.deepEqual(shown, [])
+})
+
+test('an unrecognized exercise field produces a notification instead of silently swallowing the error', async () => {
+  reset()
+  const mutation = render(() => useExerciseMutation(['name']))
+  await mutation.run(
+    async () => {
+      throw new ApiError(
+        400,
+        { detail: 'Check your information.', fields: { hidden: 'Invalid.' } },
+        'en',
+      )
+    },
+    () => {},
+  )
+  render(() => useExerciseMutation(['name']))
+  assert.equal(notices.at(-1)[1].message, 'Check your information.')
+  assert.equal(notices.at(-1)[1].locale, 'en')
 })

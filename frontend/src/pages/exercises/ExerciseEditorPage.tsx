@@ -1,3 +1,5 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -107,7 +109,33 @@ function Editor({
   const [aliases, setAliases] = useState(input.aliases.join('\n'))
   const [credit, setCredit] = useState(source?.credit || emptyCredit)
   const [media, setMedia] = useState<Media[]>(source?.media || [])
-  const { busy, fields, run } = useExerciseMutation()
+  const creditKeys = ['sourceName', 'sourceUrl', 'author', 'license', 'licenseUrl', 'changes']
+  const fieldName = (key: string) => (admin ? 'exercise.' + key : key)
+  const { busy, fields, run, props, clear, onInvalid, onInput } = useExerciseMutation([
+    ...[
+      'name',
+      'englishName',
+      'aliases',
+      'primaryMuscles',
+      'secondaryMuscles',
+      'equipment',
+      'category',
+      'recordType',
+      'instructions',
+      'tips',
+      'mistakes',
+    ].map(fieldName),
+    ...(admin
+      ? [
+          ...creditKeys.map((key) => 'credit.' + key),
+          ...media.flatMap((_, index) =>
+            ['path', 'caption', ...creditKeys.map((key) => 'credit.' + key)].map(
+              (key) => `media[${index}].${key}`,
+            ),
+          ),
+        ]
+      : []),
+  ])
   const base = admin ? '/admin/exercises' : '/exercises'
   const cancelTo = id ? base + '/' + id + '?returnTo=' + encodeURIComponent(returnTo) : returnTo
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -124,19 +152,12 @@ function Editor({
       (result) => {
         void navigate(base + '/' + result.id + '?returnTo=' + encodeURIComponent(returnTo))
       },
-      t(($) => $.saved),
+      <LocalizedText ns="exercisesFeedback">{(text) => text(($) => $.saved)}</LocalizedText>,
     )
   }
   const update = <K extends keyof ExerciseInput>(key: K, value: ExerciseInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }))
-  const feedback = (key: string) => {
-    const value = fields[key] || fields['exercise.' + key]
-    return value ? (
-      <small id={'exercise-error-' + key} className={styles.fieldError} role="alert">
-        {value}
-      </small>
-    ) : null
-  }
+  const feedback = (key: string) => <FieldFeedback name={key} error={fields[key]} />
   const creditFields = [
     ['sourceName', t(($) => $.sourceName)],
     ['sourceUrl', t(($) => $.sourceUrl)],
@@ -162,30 +183,35 @@ function Editor({
           <p>{admin ? t(($) => $.publishHelp) : t(($) => $.customHelp)}</p>
         </div>
       </div>
-      <form className={styles.editor} onSubmit={submit}>
+      <form
+        className={styles.editor}
+        onSubmit={submit}
+        onInputCapture={onInput}
+        onInvalidCapture={onInvalid}
+      >
         <fieldset disabled={busy}>
           <div className={styles.formGrid}>
             <label>
               {t(($) => $.name)}
               <input
+                {...props(fieldName('name'))}
                 autoFocus
                 required
                 maxLength={100}
                 value={input.name}
-                aria-invalid={!!(fields.name || fields['exercise.name'])}
-                aria-describedby="exercise-error-name"
                 onChange={(event) => update('name', event.target.value)}
               />
-              {feedback('name')}
+              {feedback(fieldName('name'))}
             </label>
             <label>
               {t(($) => $.englishName)}
               <input
+                {...props(fieldName('englishName'))}
                 maxLength={160}
                 value={input.englishName}
                 onChange={(event) => update('englishName', event.target.value)}
               />
-              {feedback('englishName')}
+              {feedback(fieldName('englishName'))}
             </label>
             {(
               [
@@ -197,11 +223,16 @@ function Editor({
               <label key={key}>
                 {label}
                 <select
+                  {...props(fieldName(key))}
                   multiple
                   size={5}
                   required={key !== 'secondaryMuscles'}
                   value={input[key]}
-                  aria-describedby="exercise-multi-help"
+                  aria-describedby={
+                    fields[fieldName(key)]
+                      ? 'field-error-' + fieldName(key) + ' exercise-multi-help'
+                      : 'exercise-multi-help'
+                  }
                   onChange={(event) =>
                     update(
                       key,
@@ -215,7 +246,7 @@ function Editor({
                     </option>
                   ))}
                 </select>
-                {feedback(key)}
+                {feedback(fieldName(key))}
               </label>
             ))}
             <div className={styles.selectStack}>
@@ -227,14 +258,18 @@ function Editor({
               ).map(([key, label, options]) => (
                 <label key={key}>
                   {label}
-                  <select value={input[key]} onChange={(event) => update(key, event.target.value)}>
+                  <select
+                    {...props(fieldName(key))}
+                    value={input[key]}
+                    onChange={(event) => update(key, event.target.value)}
+                  >
                     {Object.entries(options).map(([code, text]) => (
                       <option key={code} value={code}>
                         {text}
                       </option>
                     ))}
                   </select>
-                  {feedback(key)}
+                  {feedback(fieldName(key))}
                 </label>
               ))}
             </div>
@@ -246,12 +281,17 @@ function Editor({
           <label>
             {t(($) => $.aliases)}
             <textarea
+              {...props(fieldName('aliases'))}
               rows={3}
               value={aliases}
               onChange={(event) => setAliases(event.target.value)}
-              aria-describedby="exercise-alias-help"
+              aria-describedby={
+                fields[fieldName('aliases')]
+                  ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
+                  : 'exercise-alias-help'
+              }
             />
-            {feedback('aliases')}
+            {feedback(fieldName('aliases'))}
             <small id="exercise-alias-help">{t(($) => $.aliasesHelp)}</small>
           </label>
           <div className={styles.formGrid}>
@@ -265,12 +305,13 @@ function Editor({
               <label key={key}>
                 {label}
                 <textarea
+                  {...props(fieldName(key))}
                   rows={6}
                   maxLength={maxLength}
                   value={input[key]}
                   onChange={(event) => update(key, event.target.value)}
                 />
-                {feedback(key)}
+                {feedback(fieldName(key))}
               </label>
             ))}
           </div>
@@ -283,6 +324,7 @@ function Editor({
                   <label key={key}>
                     {label}
                     <input
+                      {...props('credit.' + key)}
                       type={key.endsWith('Url') ? 'url' : 'text'}
                       maxLength={
                         key === 'author'
@@ -298,6 +340,7 @@ function Editor({
                         setCredit((current) => ({ ...current, [key]: event.target.value }))
                       }
                     />
+                    {feedback('credit.' + key)}
                   </label>
                 ))}
               </div>
@@ -315,6 +358,7 @@ function Editor({
                         required
                         pattern="/exercise-media/[a-zA-Z0-9/_-]+\.webp"
                         maxLength={300}
+                        {...props(`media[${index}].path`)}
                         value={item.path}
                         onChange={(event) =>
                           setMedia((current) =>
@@ -324,12 +368,14 @@ function Editor({
                           )
                         }
                       />
+                      {feedback(`media[${index}].path`)}
                     </label>
                     <label>
                       {t(($) => $.caption)}
                       <input
                         required
                         maxLength={200}
+                        {...props(`media[${index}].caption`)}
                         value={item.caption}
                         onChange={(event) =>
                           setMedia((current) =>
@@ -339,6 +385,7 @@ function Editor({
                           )
                         }
                       />
+                      {feedback(`media[${index}].caption`)}
                     </label>
                     {creditFields.map(([key, label]) => (
                       <label key={key}>
@@ -355,6 +402,7 @@ function Editor({
                                   ? 160
                                   : 1000
                           }
+                          {...props(`media[${index}].credit.${key}`)}
                           value={item.credit[key]}
                           onChange={(event) =>
                             setMedia((current) =>
@@ -366,13 +414,17 @@ function Editor({
                             )
                           }
                         />
+                        {feedback(`media[${index}].credit.${key}`)}
                       </label>
                     ))}
                   </div>
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => setMedia((current) => current.filter((_, i) => i !== index))}
+                    onClick={() => {
+                      clear()
+                      setMedia((current) => current.filter((_, i) => i !== index))
+                    }}
                   >
                     {t(($) => $.removeMedia)}
                   </button>

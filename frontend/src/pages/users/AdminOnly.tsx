@@ -1,3 +1,4 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -20,10 +21,14 @@ export function AdminOnly({ children }: { children: ReactNode }) {
   if (user.role !== 'ADMIN')
     return (
       <>
-        <h1>无权限</h1>
-        <p className="state-description">仅管理员可以查看用户列表。</p>
+        <h1>
+          <LocalizedText ns="common">{(text) => text(($) => $.errors.denied)}</LocalizedText>
+        </h1>
+        <p className="state-description">
+          <LocalizedText ns="usersFeedback">{(text) => text(($) => $.denied)}</LocalizedText>
+        </p>
         <Link className="button" to="/home">
-          返回主页
+          <LocalizedText ns="usersFeedback">{(text) => text(($) => $.backHome)}</LocalizedText>
         </Link>
       </>
     )

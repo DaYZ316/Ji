@@ -69,6 +69,7 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/exercises/{id}", "/api/v1/exercises/{id}/status", "/api/v1/exercises/{id}/favorite").authenticated();
                 a.requestMatchers(HttpMethod.DELETE, "/api/v1/exercises/{id}/favorite").authenticated();
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/profile").authenticated();
+                a.requestMatchers(HttpMethod.PATCH, "/api/v1/users/me/profile").authenticated();
                 a.requestMatchers("/api/v1/users/me", "/api/v1/membership/me", "/api/v1/auth/change-password").authenticated();
                 if (environment.acceptsProfiles(Profiles.of("dev")))
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
@@ -76,7 +77,8 @@ public class SecurityConfiguration {
             }).exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> problems.write(req, res, 401, "UNAUTHENTICATED", "problem.loginRequired"))
                 .accessDeniedHandler((req, res, ex) -> problems.write(req, res, 403,
-                    ex instanceof CsrfException ? "CSRF_INVALID" : "FORBIDDEN", "problem.denied")));
+                    ex instanceof CsrfException ? "CSRF_INVALID" : "FORBIDDEN",
+                    ex instanceof CsrfException ? "problem.csrf" : "problem.denied")));
         return http.build();
     }
 }

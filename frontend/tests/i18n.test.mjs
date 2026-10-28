@@ -1,3 +1,10 @@
+import { LocalizedText } from '../src/shared/ui/LocalizedText.tsx'
+import accountFeedbackZh from '../src/pages/account/locales/feedback.zh-CN.ts'
+import accountFeedbackEn from '../src/pages/account/locales/feedback.en.ts'
+import usersFeedbackZh from '../src/pages/users/locales/feedback.zh-CN.ts'
+import usersFeedbackEn from '../src/pages/users/locales/feedback.en.ts'
+import exercisesFeedbackZh from '../src/pages/exercises/locales/feedback.zh-CN.ts'
+import exercisesFeedbackEn from '../src/pages/exercises/locales/feedback.en.ts'
 import authZh from '../src/pages/account/locales/auth.zh-CN.ts'
 import authEn from '../src/pages/account/locales/auth.en.ts'
 import homeZh from '../src/pages/home/locales/zh-CN.ts'
@@ -16,13 +23,36 @@ import notFoundEn from '../src/pages/not-found/locales/en.ts'
 import { initializeI18n, getLocale, setLocale } from '../src/shared/i18n/i18n.ts'
 import { readLocale, normalizeLocale } from '../src/shared/i18n/locale.ts'
 import { formatDate, formatNumber } from '../src/shared/i18n/format.ts'
-import { ApiError, describeError } from '../src/shared/api/errors.ts'
+import {
+  ApiError,
+  RequestFailure,
+  describeError,
+  errorTone,
+  parseProblem,
+  splitFieldErrors,
+} from '../src/shared/api/errors.ts'
 import { ErrorText } from '../src/shared/ui/ErrorText.tsx'
 import { validateResources, validateInterpolationCalls } from './resourceValidation.mjs'
 
 const resources = {
-  'zh-CN': { common: commonZh, notFound: notFoundZh, home: homeZh, auth: authZh },
-  en: { common: commonEn, notFound: notFoundEn, home: homeEn, auth: authEn },
+  'zh-CN': {
+    common: commonZh,
+    notFound: notFoundZh,
+    home: homeZh,
+    auth: authZh,
+    accountFeedback: accountFeedbackZh,
+    usersFeedback: usersFeedbackZh,
+    exercisesFeedback: exercisesFeedbackZh,
+  },
+  en: {
+    common: commonEn,
+    notFound: notFoundEn,
+    home: homeEn,
+    auth: authEn,
+    accountFeedback: accountFeedbackEn,
+    usersFeedback: usersFeedbackEn,
+    exercisesFeedback: exercisesFeedbackEn,
+  },
 }
 
 test('all migrated resources have complete keys, messages and interpolation', () => {
@@ -80,7 +110,7 @@ test('preference, document language and stored server errors survive language ch
       'zh-CN',
     ),
   )
-  const local = describeError(new TypeError('network'))
+  const local = describeError(new RequestFailure('network'))
   await setLocale('en')
   assert.equal(getLocale(), 'en')
   assert.equal(saved.get('ji.locale'), 'en')
@@ -92,7 +122,7 @@ test('preference, document language and stored server errors survive language ch
   )
   assert.match(
     renderToStaticMarkup(createElement(ErrorText, { error: local })),
-    /lang="en">Unable to connect/,
+    /lang="en">Couldn’t connect/,
   )
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
@@ -207,7 +237,10 @@ test('requests, refresh retries and in-flight errors use the correct language', 
         resolve(
           Response.json(
             { code: 'FORBIDDEN', detail: '请求被拒绝。' },
-            { status: 403, headers: { 'Content-Language': 'zh-CN' } },
+            {
+              status: 403,
+              headers: { 'Content-Language': 'zh-CN', 'Content-Type': 'application/problem+json' },
+            },
           ),
         )
     })
@@ -229,11 +262,131 @@ test('requests, refresh retries and in-flight errors use the correct language', 
     return calls.filter((call) => call.url === url && call.locale === 'en').length === 1
       ? Response.json(
           { code: 'UNAUTHENTICATED', detail: 'Please sign in.' },
-          { status: 401, headers: { 'Content-Language': 'en' } },
+          {
+            status: 401,
+            headers: { 'Content-Language': 'en', 'Content-Type': 'application/problem+json' },
+          },
         )
       : Response.json({ id: 'test' })
   }
   assert.deepEqual(await client.requestJson('/api/v1/users/me'), { id: 'test' })
   assert.ok(calls.slice(before).every((call) => call.locale === 'en'))
-  assert.equal(describeError(new ApiError(502, {})).key, 'request')
+  assert.equal(describeError(new ApiError(502, {})).key, 'unavailable')
+})
+
+test('feedback distinguishes transport failures, uncertain writes and application errors', () => {
+  assert.equal(describeError(new RequestFailure('network')).key, 'network')
+  assert.equal(describeError(new RequestFailure('timeout')).key, 'timeout')
+  assert.equal(describeError(new RequestFailure('invalidResponse')).key, 'invalidResponse')
+  assert.equal(describeError(new RequestFailure('network', true)).key, 'unknownOutcome')
+  assert.equal(describeError(new RequestFailure('timeout', true)).key, 'unknownOutcome')
+  assert.equal(describeError(new TypeError('private implementation detail')).key, 'request')
+  assert.equal(errorTone(describeError(new RequestFailure('timeout', true))), 'warning')
+  assert.equal(
+    errorTone(
+      describeError(new ApiError(401, { code: 'UNAUTHENTICATED', detail: 'Log in again.' }, 'en')),
+    ),
+    'warning',
+  )
+  assert.equal(
+    errorTone(
+      describeError(
+        new ApiError(
+          401,
+          { code: 'INVALID_CREDENTIALS', detail: 'Incorrect username or password.' },
+          'en',
+        ),
+      ),
+    ),
+    'error',
+  )
+})
+
+test('only valid problem documents become user-facing server text', () => {
+  for (const value of [
+    null,
+    [],
+    'private stack',
+    { error: 'stack' },
+    { detail: 42 },
+    { detail: 'Invalid', fields: ['private'] },
+    { detail: 'Invalid', fields: { name: {} } },
+  ]) {
+    assert.equal(parseProblem(value), undefined)
+  }
+  const valid = {
+    detail: 'Check your username.',
+    code: 'VALIDATION_ERROR',
+    fields: { username: 'Use 6–32 characters.' },
+  }
+  assert.equal(parseProblem(valid).fields.username, valid.fields.username)
+})
+
+test('field errors retain their response language and unknown fields get one fallback', () => {
+  const failure = new ApiError(
+    400,
+    { detail: 'Check your information.', fields: { nickname: 'Use 32 characters or fewer.' } },
+    'en',
+  )
+  const known = splitFieldErrors(failure, ['nickname'])
+  assert.equal(known.error, undefined)
+  assert.deepEqual(known.fields.nickname, {
+    kind: 'server',
+    message: 'Use 32 characters or fewer.',
+    locale: 'en',
+  })
+  const mixed = splitFieldErrors(
+    new ApiError(
+      400,
+      { detail: 'Check your information.', fields: { nickname: 'Too long.', other: 'Invalid.' } },
+      'en',
+    ),
+    ['nickname'],
+  )
+  assert.ok(mixed.fields.nickname)
+  assert.equal(mixed.error.message, 'Check your information.')
+  assert.ok(splitFieldErrors(failure, []).error)
+  assert.ok(
+    splitFieldErrors(
+      new ApiError(409, { code: 'USERNAME_TAKEN', detail: 'Choose another username.' }, 'en'),
+      ['username'],
+    ).fields.username,
+  )
+  assert.ok(
+    splitFieldErrors(
+      new ApiError(400, { code: 'WRONG_PASSWORD', detail: 'Check your current password.' }, 'en'),
+      ['currentPassword'],
+    ).fields.currentPassword,
+  )
+})
+
+test('existing local success messages translate at render time without changing server field text', async () => {
+  await setLocale('en')
+  const success = createElement(LocalizedText, {
+    ns: 'accountFeedback',
+    children: (t) => t(($) => $.profileSaved),
+  })
+  assert.match(renderToStaticMarkup(success), /lang="en">Profile saved[.]/)
+  const connected = createElement(LocalizedText, {
+    ns: 'accountFeedback',
+    children: (t) => t(($) => $.connected, { provider: 'GitHub' }),
+  })
+  assert.match(renderToStaticMarkup(connected), /GitHub account connected/)
+  const original = { kind: 'server', message: 'Use fewer characters.', locale: 'en' }
+  await setLocale('zh-CN')
+  assert.match(renderToStaticMarkup(success), /lang="zh-CN">资料已保存/)
+  assert.match(
+    renderToStaticMarkup(createElement(ErrorText, { error: original })),
+    /lang="en">Use fewer characters/,
+  )
+  await setLocale('en')
+  const uncertain = { kind: 'local', key: 'unknownOutcome' }
+  assert.match(
+    renderToStaticMarkup(createElement(ErrorText, { error: uncertain, context: 'save' })),
+    /whether your changes were saved/,
+  )
+  assert.doesNotMatch(
+    renderToStaticMarkup(createElement(ErrorText, { error: uncertain })),
+    /changes were saved/,
+  )
 })

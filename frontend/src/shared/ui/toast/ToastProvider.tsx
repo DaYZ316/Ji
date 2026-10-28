@@ -5,13 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import { ToastContext, type ToastApi } from './toastContext'
-import { createToastStore, type ToastTitle } from './toastStore'
+import { errorTone } from '@/shared/api/errors'
+import { createToastStore } from './toastStore'
 import styles from './Toast.module.css'
-
-function ErrorTitle({ title }: { title: ToastTitle }) {
-  const { t } = useTranslation('common')
-  return t(($) => $.notifications.titles[title])
-}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createToastStore)
@@ -26,12 +22,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       update: store.update,
       dismiss: store.dismiss,
       clear: store.clear,
-      showError: ({ id, title, error }) =>
+      showError: ({ id, context, error }) =>
         store.show({
           id,
-          tone: 'error',
-          title: <ErrorTitle title={title} />,
-          description: <ErrorText error={error} />,
+          tone: errorTone(error),
+          title: <ErrorText error={error} context={context} />,
         }),
     }),
     [store],

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { ApiError, describeError, requestJson } from '@/shared/api/client'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -33,39 +34,38 @@ export function useExerciseResource<T>(path: string | undefined) {
   }
 }
 
-export function useExerciseMutation() {
+export function useExerciseMutation(names: readonly string[] = []) {
   const pending = useRef<AbortController | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ErrorDescription>()
-  const [fields, setFields] = useState<Record<string, string>>({})
+  const fieldErrors = useFieldErrors(names)
   const toast = useToast()
-  useErrorNotification('exercise-write', error)
+  useErrorNotification('exercise-write', error, 'save')
   useEffect(() => () => pending.current?.abort(), [])
   async function run<T>(
     work: (signal: AbortSignal) => Promise<T>,
     success: (result: T) => void,
-    title: string,
+    title?: ReactNode,
   ) {
     if (pending.current) return
     const controller = new AbortController()
     pending.current = controller
     setBusy(true)
     setError(undefined)
-    setFields({})
+    fieldErrors.clear()
     try {
       const result = await work(controller.signal)
       if (controller.signal.aborted) return
-      toast.show({ tone: 'success', title })
+      if (title) toast.show({ tone: 'success', title })
       success(result)
     } catch (failure) {
       if (!controller.signal.aborted) {
-        if (failure instanceof ApiError && failure.fields) setFields(failure.fields)
-        setError(describeError(failure))
+        setError(fieldErrors.accept(failure))
       }
     } finally {
       pending.current = null
       if (!controller.signal.aborted) setBusy(false)
     }
   }
-  return { busy, fields, run }
+  return { busy, ...fieldErrors, run }
 }

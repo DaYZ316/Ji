@@ -1,3 +1,9 @@
+import accountFeedbackZh from '@/pages/account/locales/feedback.zh-CN'
+import accountFeedbackEn from '@/pages/account/locales/feedback.en'
+import usersFeedbackZh from '@/pages/users/locales/feedback.zh-CN'
+import usersFeedbackEn from '@/pages/users/locales/feedback.en'
+import exercisesFeedbackZh from '@/pages/exercises/locales/feedback.zh-CN'
+import exercisesFeedbackEn from '@/pages/exercises/locales/feedback.en'
 import homeZh from '@/pages/home/locales/zh-CN'
 import homeEn from '@/pages/home/locales/en'
 import commonZh from '@/shared/i18n/locales/zh-CN'
@@ -21,8 +27,19 @@ export const resources = {
     users: usersZh,
     startup: startupZh,
     exercises: exercisesZh,
+    accountFeedback: accountFeedbackZh,
+    usersFeedback: usersFeedbackZh,
+    exercisesFeedback: exercisesFeedbackZh,
   },
-  en: { common: commonEn, notFound: notFoundEn, home: homeEn, auth: authEn },
+  en: {
+    common: commonEn,
+    notFound: notFoundEn,
+    home: homeEn,
+    auth: authEn,
+    accountFeedback: accountFeedbackEn,
+    usersFeedback: usersFeedbackEn,
+    exercisesFeedback: exercisesFeedbackEn,
+  },
 } as const
 
 declare module 'i18next' {

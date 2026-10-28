@@ -83,6 +83,7 @@ mock.module('react', {
     },
   },
 })
+mock.module('../src/shared/i18n/i18n.ts', { namedExports: { getLocale: () => 'zh-CN' } })
 mock.module('react-i18next', { namedExports: { useTranslation: () => ({ t: translation }) } })
 mock.module('react-router', {
   namedExports: {
@@ -145,7 +146,7 @@ function setup(t) {
   resets = 0
   failure = undefined
   auth = { status: 'anonymous' }
-  location = { pathname: '/oauth/complete', search: '' }
+  location = { pathname: '/welcome', search: '' }
   pending = {
     provider: 'future-service',
     providerName: 'Future Service',
@@ -174,6 +175,14 @@ function find(node, predicate) {
     if (result) return result
   }
 }
+function fieldFeedback(tree, name) {
+  const node = find(
+    tree,
+    (element) => element.type.name === 'FieldFeedback' && element.props.name === name,
+  )
+  return node ? node.type(node.props) : null
+}
+
 function render(Component, props = {}) {
   cursor = 0
   effects = []
@@ -206,7 +215,12 @@ async function submit(tree) {
   await flush()
 }
 function byLabel(tree, label) {
-  return find(tree, (node) => node.type === 'button' && node.props.children === label)
+  return find(
+    tree,
+    (node) =>
+      node.type === 'button' &&
+      (node.props.children === label || node.props['aria-label'] === label),
+  )
 }
 
 test('unbound identities offer explicit bind or registration choices and cancel without creating an account', async (t) => {
@@ -215,15 +229,80 @@ test('unbound identities offer explicit bind or registration choices and cancel 
   assert.ok(byLabel(tree, account.oauth.bindExisting))
   assert.ok(byLabel(tree, account.oauth.registerAndBind))
   assert.deepEqual(calls, [])
-  byLabel(tree, account.oauth.cancel).props.onClick()
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  find(
+    tree,
+    (node) => node.type === 'button' && node.props.className?.split(' ').includes('back'),
+  ).props.onClick()
   await flush()
   assert.deepEqual(calls, [['cancel']])
   assert.deepEqual(navigations, ['/login'])
 })
 
+test('GitHub identity uses the system avatar when the server omits avatarUrl', async (t) => {
+  setup(t)
+  pending = { ...pending, provider: 'github', providerName: 'GitHub', displayName: 'octocat' }
+  const tree = await load()
+  const avatar = find(
+    tree,
+    (node) => typeof node.type === 'function' && node.type.name === 'Avatar',
+  )
+  assert.equal(avatar.props.url, undefined)
+  assert.equal(avatar.props.name, 'octocat')
+})
+
+test('GitHub identity displays the platform avatar when available', async (t) => {
+  setup(t)
+  pending = {
+    ...pending,
+    provider: 'github',
+    displayName: 'octocat',
+    profileName: 'The Octocat',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/123',
+  }
+  const tree = await load()
+  const avatar = find(
+    tree,
+    (node) => typeof node.type === 'function' && node.type.name === 'Avatar',
+  )
+  assert.equal(avatar.props.url, 'https://avatars.githubusercontent.com/u/123')
+  assert.equal(avatar.props.name, 'The Octocat')
+})
+
+test('switching to registration clears credentials and enters shared onboarding after success', async (t) => {
+  setup(t)
+  let tree = await load()
+  byLabel(tree, account.welcome.continue).props.onClick()
+  tree = render(OAuthCompletePage)
+  values.set('username', 'old_user')
+  values.set('password', 'old-password')
+  byLabel(tree, account.oauth.back).props.onClick()
+  assert.equal(resets, 1)
+  assert.equal(values.size, 0)
+  tree = render(OAuthCompletePage)
+  assert.equal(
+    find(tree, (node) => node.type === 'form'),
+    undefined,
+  )
+  byLabel(tree, account.oauth.registerAndBind).props.onClick()
+  tree = render(OAuthCompletePage)
+  assert.deepEqual(calls, [])
+  byLabel(tree, account.welcome.continue).props.onClick()
+  tree = render(OAuthCompletePage)
+  values.set('username', 'new_user')
+  values.set('password', 'new-password')
+  values.set('confirmPassword', 'new-password')
+  await submit(tree)
+  assert.deepEqual(calls, [['register', 'new_user', 'new-password']])
+  assert.match(navigations[0], /^\/welcome\?step=identity&returnTo=/)
+})
+
 test('replacement shows both identities and requires a second explicit submission with the original binding ID', async (t) => {
   setup(t)
-  byLabel(await load(), account.oauth.bindExisting).props.onClick()
+  byLabel(await load(), account.welcome.continue).props.onClick()
   values.set('username', 'target_user')
   values.set('password', 'correct-password')
   outcome = {
@@ -253,7 +332,7 @@ test('replacement shows both identities and requires a second explicit submissio
 
 test('changed session or binding clears password fields and stops further submissions', async (t) => {
   setup(t)
-  byLabel(await load(), account.oauth.bindExisting).props.onClick()
+  byLabel(await load(), account.welcome.continue).props.onClick()
   values.set('username', 'target_user')
   values.set('password', 'secret')
   failure = new ApiError(409, { code: 'OAUTH_CONTEXT_CHANGED', detail: '会话已变化' })
@@ -276,7 +355,13 @@ test('password mismatch never submits registration and legacy password setup use
   values.set('confirmPassword', 'different')
   await submit(tree)
   tree = render(OAuthCompletePage)
-  assert.ok(find(tree, (node) => node.props.role === 'alert'))
+  const feedback = fieldFeedback(tree, 'confirmPassword')
+  assert.equal(feedback.props.role, 'alert')
+  assert.equal(feedback.props.children.props.error.key, 'passwordMismatch')
+  assert.equal(
+    find(tree, (node) => node.props.id === 'oauth-confirm').props['aria-describedby'],
+    feedback.props.id,
+  )
   assert.deepEqual(calls, [])
   values.set('confirmPassword', 'new-password')
   await submit(tree)
@@ -319,3 +404,21 @@ test('passwordless account management offers platform reauthorization instead of
   await flush()
   assert.deepEqual(calls, [['start', 'future-service', 'PASSWORD_SETUP']])
 })
+
+for (const [result, tone] of [
+  ['cancelled', 'info'],
+  ['expired', 'warning'],
+  ['context_changed', 'warning'],
+  ['failed', 'error'],
+]) {
+  test(`authorization callback ${result} shows one ${tone} notification`, (t) => {
+    setup(t)
+    location = { pathname: '/welcome', search: `?result=${result}` }
+    render(OAuthCompletePage)
+    render(OAuthCompletePage)
+    assert.equal(shown.length, 1)
+    assert.equal(shown[0].tone, tone)
+    assert.equal(shown[0].title.props.ns, 'accountFeedback')
+    assert.deepEqual(calls, [])
+  })
+}

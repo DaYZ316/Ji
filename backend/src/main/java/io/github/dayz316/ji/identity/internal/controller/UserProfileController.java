@@ -14,15 +14,22 @@ import java.util.UUID;
 @RequestMapping("/api/v1/users/me/profile")
 public class UserProfileController {
     private final UserProfileService profiles;
+    private final jakarta.validation.Validator validator;
+    private final tools.jackson.databind.json.JsonMapper mapper;
 
-    public UserProfileController(UserProfileService profiles) { this.profiles = profiles; }
+    public UserProfileController(UserProfileService profiles, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) { this.profiles = profiles; this.validator = validator; this.mapper = mapper; }
 
     @GetMapping
     public UserProfileService.Profile get(@AuthenticationPrincipal UUID user) { return profiles.view(user); }
 
+    @PatchMapping
+    public UserProfileService.Profile patch(@AuthenticationPrincipal UUID user, @RequestBody java.util.Map<String, Object> body) {
+        return profiles.patch(user, body, validator, mapper);
+    }
+
     @PutMapping
     public UserProfileService.Profile save(@AuthenticationPrincipal UUID user, @Valid @RequestBody ProfileRequest body) {
-        return profiles.save(user, body.nickname(), body.gender(), body.birthDate(), body.heightCm(), body.weightKg());
+        return profiles.save(user, body.nickname(), body.gender(), body.birthDate(), body.heightCm(), body.weightKg(), body.email());
     }
 
     public record ProfileRequest(
@@ -34,7 +41,9 @@ public class UserProfileController {
         @Digits(integer = 3, fraction = 1, message = "{validation.height}") BigDecimal heightCm,
         @DecimalMin(value = "0", inclusive = false, message = "{validation.weight}")
         @DecimalMax(value = "1000", message = "{validation.weight}")
-        @Digits(integer = 4, fraction = 2, message = "{validation.weight}") BigDecimal weightKg) {
-        public ProfileRequest { nickname = nickname == null ? null : nickname.strip(); }
+        @Digits(integer = 4, fraction = 2, message = "{validation.weight}") BigDecimal weightKg,
+        @Email(message = "{validation.email}") @Size(max = 254, message = "{validation.email}") String email) {
+        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) { this(nickname, gender, birthDate, heightCm, weightKg, null); }
+        public ProfileRequest { nickname = nickname == null ? null : nickname.strip(); email = email == null ? null : email.strip(); }
     }
 }

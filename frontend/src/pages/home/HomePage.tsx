@@ -56,7 +56,6 @@ export function HomePage() {
     connectionKind === 'unavailable' && (auth.status === 'ready' || auth.status === 'anonymous')
       ? connectionError
       : undefined,
-    'connection',
   )
   const footer = (
     <div className={styles.footer}>
@@ -82,7 +81,6 @@ export function HomePage() {
         <p>
           © {new Date().getFullYear()} <span lang="zh-CN">迹 Ji</span>
         </p>
-        <a href="/fonts/licenses.html">{t(($) => $.licenses)}</a>
         <section
           className={styles.connection}
           aria-labelledby="connection-title"

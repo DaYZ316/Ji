@@ -1,8 +1,11 @@
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { ApiError } from '@/shared/api/errors'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { announceGithubLogin, authenticate, describeError } from '@/shared/api/client'
+import { announceGithubLogin, authenticate } from '@/shared/api/client'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Brand } from '@/shared/ui/Brand'
 import { Shell } from '@/shared/layout/Shell'
@@ -20,14 +23,23 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 
 function destination(search: string) {
   const value = new URLSearchParams(search).get('returnTo')
-  return value &&
-    value.startsWith('/') &&
-    !value.startsWith('//') &&
-    !value.includes('\\') &&
-    !/[\r\n]/.test(value) &&
-    !/^\/(login|register)([/?#]|$)/.test(value)
-    ? value
-    : '/home'
+  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\r\n]/.test(value))
+    return '/home'
+  try {
+    const url = new URL(value, 'https://ji.invalid')
+    const path = decodeURIComponent(url.pathname)
+    if (
+      url.origin !== 'https://ji.invalid' ||
+      path.startsWith('//') ||
+      path.includes('\\') ||
+      /[\r\n]/.test(path) ||
+      /^\/(login|register|oauth|welcome|api)([/?#]|$)/i.test(path)
+    )
+      return '/home'
+    return url.pathname + url.search + url.hash
+  } catch {
+    return '/home'
+  }
 }
 
 function setLoginHoverOrigin(event: PointerEvent<HTMLButtonElement>) {
@@ -63,11 +75,13 @@ function PasswordVisibilityIcon({ visible }: { visible: boolean }) {
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation('common')
   const { t: authText } = useTranslation('auth')
-  const { t: accountText } = useTranslation('account')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [error, setError] = useState<ErrorDescription>()
+  const fieldErrors = useFieldErrors(
+    mode === 'register' ? ['username', 'password', 'confirmPassword'] : ['username', 'password'],
+  )
   const [busy, setBusy] = useState(false)
   const [loginStep, setLoginStep] = useState<'username' | 'password'>('username')
   const [loginUsername, setLoginUsername] = useState('')
@@ -84,6 +98,21 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }>()
   const toast = useToast()
   const handledOauth = useRef(false)
+  const handledPasswordChange = useRef(false)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (!params.has('passwordChanged') || handledPasswordChange.current) return
+    handledPasswordChange.current = true
+    toast.show({
+      id: 'password-changed',
+      tone: 'success',
+      title: (
+        <LocalizedText ns="auth">{(text) => text(($) => $.login.passwordChanged)}</LocalizedText>
+      ),
+    })
+    params.delete('passwordChanged')
+    void navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+  }, [location.pathname, location.search, navigate, toast])
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const result = params.get('oauth')
@@ -103,16 +132,28 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         : 'failed'
     toast.show({
       id: 'github-oauth-result',
-      title: <span lang="zh-CN">{accountText(($) => $.oauth[reason])}</span>,
-      tone: 'error',
+      title: (
+        <LocalizedText ns="accountFeedback">
+          {(text) =>
+            reason === 'cancelled'
+              ? text(($) => $.cancelled)
+              : reason === 'invalid_state'
+                ? text(($) => $.expired)
+                : reason === 'disabled'
+                  ? text(($) => $.disabled)
+                  : text(($) => $.loginFailed, { provider: 'GitHub' })
+          }
+        </LocalizedText>
+      ),
+      tone: reason === 'cancelled' ? 'info' : reason === 'invalid_state' ? 'warning' : 'error',
     })
     params.delete('oauth')
     void navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
-  }, [accountText, auth.status, location.pathname, location.search, navigate, toast])
+  }, [auth.status, location.pathname, location.search, navigate, toast])
   const register = mode === 'register'
-  const fieldError = error?.kind === 'local' && error.key === 'passwordMismatch'
-  useErrorNotification('authenticate', fieldError ? undefined : error, mode)
-  if (auth.status === 'ready') return <Navigate to={destination(location.search)} replace />
+  useErrorNotification('authenticate', error)
+  if (auth.status === 'ready' && !busy)
+    return <Navigate to={destination(location.search)} replace />
   function showRegistrationValidation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = event.target
@@ -140,20 +181,28 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setLoginStep('password')
       return
     }
+    fieldErrors.clear()
     toast.dismiss('authenticate')
     setError(undefined)
     const values = new FormData(event.currentTarget)
     const password = values.get('password') as string
     if (register && password !== values.get('confirmPassword')) {
-      setError({ kind: 'local', key: 'passwordMismatch' })
+      fieldErrors.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
       return
     }
     setBusy(true)
     try {
       await authenticate(mode, values.get('username') as string, password)
-      await navigate(destination(location.search), { replace: true })
+      await navigate(
+        register
+          ? '/welcome?step=identity&returnTo=' + encodeURIComponent(destination(location.search))
+          : destination(location.search),
+        { replace: true },
+      )
     } catch (error) {
-      setError(describeError(error))
+      setError(fieldErrors.accept(error))
+      if (error instanceof ApiError && (error.code === 'USERNAME_TAKEN' || error.fields?.username))
+        setLoginStep('username')
     } finally {
       setBusy(false)
     }
@@ -222,7 +271,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               className={styles.form}
               onSubmit={(event) => void submit(event)}
               onInvalidCapture={register ? showRegistrationValidation : undefined}
-              onInputCapture={register ? () => setRegistrationHint(undefined) : undefined}
+              onInputCapture={(event) => {
+                fieldErrors.onInput(event)
+                setRegistrationHint(undefined)
+              }}
               onBlurCapture={register ? () => setRegistrationHint(undefined) : undefined}
               onKeyDown={
                 register
@@ -244,6 +296,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 }}
                 busy={busy || auth.status === 'loading'}
                 registrationValidationField={registrationHint?.field}
+                serverFields={fieldErrors.fields}
               >
                 {register && (
                   <div className={styles.field}>
@@ -261,12 +314,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                         disabled={busy || auth.status === 'loading' || loginStep !== 'password'}
                         minLength={8}
                         maxLength={64}
-                        aria-invalid={fieldError || registrationHint?.field === 'confirm-password'}
+                        aria-invalid={
+                          !!fieldErrors.fields.confirmPassword ||
+                          registrationHint?.field === 'confirm-password'
+                        }
                         aria-describedby={
-                          fieldError
-                            ? 'auth-feedback'
-                            : registrationHint?.field === 'confirm-password'
-                              ? 'registration-validation'
+                          registrationHint?.field === 'confirm-password'
+                            ? 'registration-validation'
+                            : fieldErrors.fields.confirmPassword
+                              ? 'field-error-confirmPassword'
                               : undefined
                         }
                       />
@@ -288,18 +344,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   </div>
                 )}
               </LoginCredentials>
-              <div id="auth-feedback" className={styles.feedback}>
-                {fieldError && (
-                  <p role="alert">
-                    <ErrorText error={error} />
-                  </p>
-                )}
-                {new URLSearchParams(location.search).has('passwordChanged') && (
-                  <p className={styles.success} role="status">
-                    {authText(($) => $.login.passwordChanged)}
-                  </p>
-                )}
-              </div>
+              <FieldFeedback name="confirmPassword" error={fieldErrors.fields.confirmPassword} />
+
               {register ? (
                 <div className={styles.loginStage} data-step={loginStep}>
                   <div className={styles.loginOauthStage} inert={loginStep !== 'username'}>
@@ -355,7 +401,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                         onClick={() =>
                           toast.show({
                             id: 'password-recovery-unavailable',
-                            title: authText(($) => $.login.recoveryUnavailable),
+                            title: (
+                              <LocalizedText ns="auth">
+                                {(text) => text(($) => $.login.recoveryUnavailable)}
+                              </LocalizedText>
+                            ),
                             tone: 'info',
                           })
                         }
@@ -391,9 +441,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </Link>
             </p>
           </div>
-          <footer className={styles.authFooter}>
-            <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>
-          </footer>
         </section>
       </div>
     </Shell>

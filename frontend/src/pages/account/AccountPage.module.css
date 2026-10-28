@@ -208,18 +208,8 @@
   min-width: 0;
 }
 
-.help,
-.fieldError {
+.help {
   font-size: var(--font-small);
-}
-
-.fieldError,
-.feedback {
-  color: var(--negative);
-}
-
-.feedback:empty {
-  display: none;
 }
 
 .actions {

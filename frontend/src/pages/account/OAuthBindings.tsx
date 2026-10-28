@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
@@ -30,12 +33,13 @@ export function OAuthBindings({
 }) {
   const { t } = useTranslation('account')
   const toast = useToast()
+  const fieldErrors = useFieldErrors(['password'])
   const [data, setData] = useState<{ providers: OAuthProvider[]; bindings: OAuthBinding[] }>()
   const [error, setError] = useState<ErrorDescription>()
   const [unlinking, setUnlinking] = useState<OAuthBinding>()
   const [operation, setOperation] = useState<string>()
   const form = useRef<HTMLFormElement>(null)
-  useErrorNotification('oauth-bindings', error, 'account')
+  useErrorNotification('oauth-bindings', error)
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([getOAuthProviders(controller.signal), getOAuthBindings(controller.signal)])
@@ -66,6 +70,7 @@ export function OAuthBindings({
     if (!unlinking || operation || disabled) return
     const password = new FormData(event.currentTarget).get('password') as string
     setError(undefined)
+    fieldErrors.clear()
     setOperation('unlink')
     onBusyChange(true)
     try {
@@ -79,9 +84,17 @@ export function OAuthBindings({
           },
       )
       setUnlinking(undefined)
-      toast.show({ id: 'oauth-unlinked', title: t(($) => $.oauth.unlinked), tone: 'success' })
+      toast.show({
+        id: 'oauth-unlinked',
+        title: (
+          <LocalizedText ns="accountFeedback">
+            {(text) => text(($) => $.disconnected, { provider: unlinking.providerName })}
+          </LocalizedText>
+        ),
+        tone: 'success',
+      })
     } catch (failure) {
-      setError(describeError(failure))
+      setError(fieldErrors.accept(failure))
     } finally {
       setOperation(undefined)
       onBusyChange(false)
@@ -111,9 +124,13 @@ export function OAuthBindings({
         <div>
           <h2 id="oauth-bindings-title">{t(($) => $.oauth.managementTitle)}</h2>
           <p>
-            {passwordEnabled
-              ? t(($) => $.oauth.managementDescription)
-              : t(($) => $.oauth.passwordUnavailable)}
+            {passwordEnabled ? (
+              t(($) => $.oauth.managementDescription)
+            ) : (
+              <LocalizedText ns="accountFeedback">
+                {(text) => text(($) => $.passwordUnavailable)}
+              </LocalizedText>
+            )}
           </p>
         </div>
       </div>
@@ -163,6 +180,8 @@ export function OAuthBindings({
             {unlinking && (
               <form
                 ref={form}
+                onInputCapture={fieldErrors.onInput}
+                onInvalidCapture={fieldErrors.onInvalid}
                 className={accountStyles.form + ' ' + accountStyles.unlinkForm}
                 onSubmit={(event) => void unlink(event)}
               >
@@ -192,7 +211,7 @@ export function OAuthBindings({
                   <label htmlFor="oauth-unlink-password">{t(($) => $.oauth.password)}</label>
                   <input
                     id="oauth-unlink-password"
-                    name="password"
+                    {...fieldErrors.props('password')}
                     type="password"
                     autoComplete="current-password"
                     required
@@ -200,6 +219,7 @@ export function OAuthBindings({
                     maxLength={128}
                     disabled={!!operation || disabled}
                   />
+                  <FieldFeedback name="password" error={fieldErrors.fields.password} />
                 </div>
                 <LoadingButton
                   busy={operation === 'unlink'}
@@ -215,6 +235,7 @@ export function OAuthBindings({
                   disabled={!!operation}
                   onClick={() => {
                     form.current?.reset()
+                    fieldErrors.clear()
                     setUnlinking(undefined)
                   }}
                 >

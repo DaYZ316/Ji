@@ -3,6 +3,9 @@ package io.github.dayz316.ji.shared.internal.handler;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.shared.api.ProblemResponses;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -19,6 +22,7 @@ import java.util.LinkedHashMap;
 
 @RestControllerAdvice
 public class ProblemHandler extends ResponseEntityExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(ProblemHandler.class);
     private final ProblemResponses problems;
 
     public ProblemHandler(ProblemResponses problems) {
@@ -41,16 +45,36 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(response.getBody(), response.getHeaders(), response.getStatusCode());
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ProblemDetail> validation(ConstraintViolationException exception, HttpServletRequest request) {
+        var response = problems.response(request, 400, "VALIDATION_ERROR", "problem.validation");
+        var fields = new LinkedHashMap<String, String>();
+        exception.getConstraintViolations().stream()
+            .sorted(java.util.Comparator.comparing(violation -> violation.getPropertyPath().toString() + violation.getMessageTemplate()))
+            .forEach(violation -> fields.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
+        response.getBody().setProperty("fields", fields);
+        return response;
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ProblemDetail> conflict(HttpServletRequest request) {
         return problems.response(request, 409, "CONFLICT", "problem.conflict");
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> unexpected(Exception exception, HttpServletRequest request) throws Exception {
+        // Let the security filter preserve its own 401/403 response handling.
+        if (exception instanceof org.springframework.security.access.AccessDeniedException
+                || exception instanceof org.springframework.security.core.AuthenticationException) throw exception;
+        log.error("Unhandled API failure", exception);
+        return problems.response(request, 500, null, "problem.unexpected");
     }
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
         var response = problems.response(((ServletWebRequest) request).getRequest(), status.value(), null,
-            "problem.request");
+            status.is5xxServerError() ? "problem.unexpected" : "problem.request");
         var merged = new HttpHeaders();
         merged.putAll(headers);
         merged.putAll(response.getHeaders());

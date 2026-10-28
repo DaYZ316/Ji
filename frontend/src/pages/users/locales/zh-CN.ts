@@ -46,6 +46,5 @@ export default {
   confirm: '确认变更',
   cancel: '取消',
   saving: '正在更新账号状态',
-  saved: '账号状态已更新',
   protected: '管理员账号通过受控命令维护，此处仅展示信息。',
 } as const

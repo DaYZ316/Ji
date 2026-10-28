@@ -1,6 +1,9 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, describeError } from '@/shared/api/client'
+import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -23,7 +26,15 @@ export function ProfileEditor({
   const [profile, setProfile] = useState<Profile>()
   const [draft, setDraft] = useState<ProfileInput>()
   const [error, setError] = useState<ErrorDescription>()
-  const [fields, setFields] = useState<Record<string, string>>({})
+  const fieldErrors = useFieldErrors([
+    'nickname',
+    'email',
+    'gender',
+    'birthDate',
+    'heightCm',
+    'weightKg',
+  ])
+  const { fields } = fieldErrors
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const nicknameInput = useRef<HTMLInputElement>(null)
@@ -31,7 +42,7 @@ export function ProfileEditor({
   const wasEditing = useRef(false)
   const pending = useRef(false)
   const request = useRef<AbortController | null>(null)
-  useErrorNotification('profile', error, 'account')
+  useErrorNotification('profile', error, 'save')
   useEffect(() => {
     if (editing) nicknameInput.current?.focus()
     else if (wasEditing.current) editButton.current?.focus()
@@ -62,7 +73,7 @@ export function ProfileEditor({
     setSaving(true)
     onBusyChange(true)
     setError(undefined)
-    setFields({})
+    fieldErrors.clear()
     toast.dismiss('profile')
     const controller = new AbortController()
     request.current = controller
@@ -73,12 +84,18 @@ export function ProfileEditor({
       setDraft(result)
       updateNickname(result.nickname)
       setEditing(false)
-      toast.show({ id: 'profile-saved', tone: 'success', title: t(($) => $.profile.saved) })
+      toast.show({
+        id: 'profile-saved',
+        tone: 'success',
+        title: (
+          <LocalizedText ns="accountFeedback">
+            {(text) => text(($) => $.profileSaved)}
+          </LocalizedText>
+        ),
+      })
     } catch (failure) {
       if (controller.signal.aborted) return
-      if (failure instanceof ApiError && failure.fields && Object.keys(failure.fields).length)
-        setFields(failure.fields)
-      else setError(describeError(failure))
+      setError(fieldErrors.accept(failure))
     } finally {
       pending.current = false
       if (!controller.signal.aborted) {
@@ -87,21 +104,8 @@ export function ProfileEditor({
       }
     }
   }
-  const feedback = (field: string) =>
-    fields[field] ? (
-      <small
-        id={'profile-' + field + '-error'}
-        className={styles.fieldError}
-        role="alert"
-        lang="zh-CN"
-      >
-        {fields[field]}
-      </small>
-    ) : null
-  const fieldProps = (field: string) => ({
-    'aria-invalid': !!fields[field],
-    'aria-describedby': fields[field] ? 'profile-' + field + '-error' : undefined,
-  })
+  const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
+
   return (
     <section className={styles.section} aria-labelledby="edit-profile-title">
       <div className={styles.sectionTitle}>
@@ -131,6 +135,10 @@ export function ProfileEditor({
           <>
             {!editing && profile && (
               <dl className={styles.profileDetails}>
+                <div>
+                  <dt>{t(($) => $.profile.emailLabel)}</dt>
+                  <dd>{profile.email || t(($) => $.profile.unset)}</dd>
+                </div>
                 <div>
                   <dt>{t(($) => $.profile.genderLabel)}</dt>
                   <dd>
@@ -167,29 +175,47 @@ export function ProfileEditor({
             )}
             <div id="profile-editor" hidden={!editing}>
               {editing && (
-                <form className={styles.form} onSubmit={(event) => void save(event)}>
+                <form
+                  className={styles.form}
+                  onInputCapture={fieldErrors.onInput}
+                  onInvalidCapture={fieldErrors.onInvalid}
+                  onSubmit={(event) => void save(event)}
+                >
                   <fieldset className={styles.profileFields} disabled={disabled || saving}>
                     <div className={styles.field + ' ' + styles.nicknameField}>
                       <label htmlFor="profile-nickname">{t(($) => $.profile.nickname)}</label>
                       <input
                         ref={nicknameInput}
                         id="profile-nickname"
-                        name="nickname"
                         autoComplete="nickname"
                         maxLength={32}
                         value={draft.nickname ?? ''}
                         onChange={(event) =>
                           setDraft({ ...draft, nickname: event.target.value || null })
                         }
-                        {...fieldProps('nickname')}
+                        {...fieldErrors.props('nickname')}
                       />
                       {feedback('nickname')}
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="profile-email">{t(($) => $.profile.email)}</label>
+                      <input
+                        id="profile-email"
+                        type="email"
+                        autoComplete="email"
+                        maxLength={254}
+                        value={draft.email ?? ''}
+                        onChange={(event) =>
+                          setDraft({ ...draft, email: event.target.value || null })
+                        }
+                        {...fieldErrors.props('email')}
+                      />
+                      {feedback('email')}
                     </div>
                     <div className={styles.field}>
                       <label htmlFor="profile-gender">{t(($) => $.profile.gender)}</label>
                       <select
                         id="profile-gender"
-                        name="gender"
                         value={draft.gender ?? ''}
                         onChange={(event) =>
                           setDraft({
@@ -197,7 +223,7 @@ export function ProfileEditor({
                             gender: (event.target.value || null) as Profile['gender'],
                           })
                         }
-                        {...fieldProps('gender')}
+                        {...fieldErrors.props('gender')}
                       >
                         <option value="">{t(($) => $.profile.unset)}</option>
                         <option value="MALE">{t(($) => $.profile.male)}</option>
@@ -210,14 +236,13 @@ export function ProfileEditor({
                       <label htmlFor="profile-birthDate">{t(($) => $.profile.birthDate)}</label>
                       <input
                         id="profile-birthDate"
-                        name="birthDate"
                         type="date"
                         autoComplete="bday"
                         value={draft.birthDate ?? ''}
                         onChange={(event) =>
                           setDraft({ ...draft, birthDate: event.target.value || null })
                         }
-                        {...fieldProps('birthDate')}
+                        {...fieldErrors.props('birthDate')}
                       />
                       {feedback('birthDate')}
                     </div>
@@ -225,7 +250,6 @@ export function ProfileEditor({
                       <label htmlFor="profile-heightCm">{t(($) => $.profile.height)}</label>
                       <input
                         id="profile-heightCm"
-                        name="heightCm"
                         type="number"
                         inputMode="decimal"
                         min="0.1"
@@ -238,7 +262,7 @@ export function ProfileEditor({
                             heightCm: event.target.value === '' ? null : event.target.valueAsNumber,
                           })
                         }
-                        {...fieldProps('heightCm')}
+                        {...fieldErrors.props('heightCm')}
                       />
                       {feedback('heightCm')}
                     </div>
@@ -246,7 +270,6 @@ export function ProfileEditor({
                       <label htmlFor="profile-weightKg">{t(($) => $.profile.weight)}</label>
                       <input
                         id="profile-weightKg"
-                        name="weightKg"
                         type="number"
                         inputMode="decimal"
                         min="0.01"
@@ -259,7 +282,7 @@ export function ProfileEditor({
                             weightKg: event.target.value === '' ? null : event.target.valueAsNumber,
                           })
                         }
-                        {...fieldProps('weightKg')}
+                        {...fieldErrors.props('weightKg')}
                       />
                       {feedback('weightKg')}
                     </div>
@@ -279,7 +302,7 @@ export function ProfileEditor({
                       disabled={disabled || saving}
                       onClick={() => {
                         setDraft(profile)
-                        setFields({})
+                        fieldErrors.clear()
                         setError(undefined)
                         toast.dismiss('profile')
                         setEditing(false)

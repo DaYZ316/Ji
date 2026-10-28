@@ -70,7 +70,7 @@ class OAuthFlowsTests {
 
     @Test void returnPathsCannotEscapeOrLoopIntoAuthentication() {
         for (String path : new String[]{"https://evil.test", "//evil.test", "/%2f/evil.test", "/\\evil.test", "/login?returnTo=/account",
-            "/register", "/api/v1/auth/logout", "/oauth/complete", "/a/../login", "/%0d%0aLocation:evil", "invalid"})
+            "/register", "/api/v1/auth/logout", "/oauth/complete", "/welcome?step=body", "/%77elcome", "/a/../login", "/%0d%0aLocation:evil", "invalid"})
             assertEquals("/home", OAuthFlows.safeReturnTo(path), path);
         assertEquals("/home", OAuthFlows.safeReturnTo(null));
         assertEquals("/account?tab=profile#details", OAuthFlows.safeReturnTo("/account?tab=profile#details"));

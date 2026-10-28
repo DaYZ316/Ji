@@ -12,6 +12,7 @@ import java.util.UUID;
 public class UserProfile {
     @TableId(type = IdType.INPUT)
     public UUID userId;
+    public String email;
     public Gender gender;
     public LocalDate birthDate;
     public BigDecimal heightCm;
@@ -21,6 +22,7 @@ public class UserProfile {
     public enum Gender { MALE, FEMALE, OTHER }
 
     public UUID getUserId() { return userId; }
+    public String getEmail() { return email; }
     public Gender getGender() { return gender; }
     public LocalDate getBirthDate() { return birthDate; }
     public BigDecimal getHeightCm() { return heightCm; }

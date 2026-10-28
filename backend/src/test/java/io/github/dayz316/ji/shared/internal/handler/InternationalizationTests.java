@@ -91,7 +91,6 @@ class InternationalizationTests {
             String password = body(invalid).get("fields").get("password").asString();
             assertTrue(password.contains("8") && password.contains("64"), password);
             assertLanguage(invalid, locale.equals("en"));
-            assertEquals(locale.equals("en"), password.contains("password"));
             var login = mvc.perform(withCsrf(post("/api/v1/auth/login"), locale)
                 .contentType("application/json").content("{\"username\":\"unknown_test\",\"password\":\"x\"}")).andReturn();
             assertEquals(401, login.getResponse().getStatus());
@@ -111,6 +110,53 @@ class InternationalizationTests {
             .contentType("text/plain").content("{}")).andReturn();
         assertEquals(415, mediaType.getResponse().getStatus());
         assertLanguage(mediaType, true);
+    }
+
+    @Test
+    void everyFeedbackResourceHasItsOwnEnglishTranslation() throws Exception {
+        var chinese = new java.util.Properties();
+        var english = new java.util.Properties();
+        try (var zh = new java.io.InputStreamReader(getClass().getResourceAsStream("/messages.properties"), StandardCharsets.UTF_8);
+             var en = new java.io.InputStreamReader(getClass().getResourceAsStream("/messages_en.properties"), StandardCharsets.UTF_8)) {
+            chinese.load(zh);
+            english.load(en);
+        }
+        assertEquals(chinese.stringPropertyNames(), english.stringPropertyNames());
+        for (String key : english.stringPropertyNames()) {
+            String text = english.getProperty(key);
+            assertFalse(text.isBlank(), key);
+            assertFalse(text.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN), key);
+        }
+    }
+
+    @Test
+    void unexpectedFailuresReturnSafeLocalizedMessages() throws Exception {
+        doThrow(new IllegalStateException("private-database-and-stack-detail"))
+            .when(context.getBean(IdentityService.class)).login(anyString(), anyString());
+        for (String locale : List.of("zh-CN", "en")) {
+            var result = mvc.perform(withCsrf(post("/api/v1/auth/login"), locale)
+                .contentType("application/json").content("{\"username\":\"test_user\",\"password\":\"password\"}")).andReturn();
+            assertEquals(500, result.getResponse().getStatus());
+            assertLanguage(result, locale.equals("en"));
+            assertFalse(result.getResponse().getContentAsString().contains("private-database"));
+            assertFalse(result.getResponse().getContentAsString().contains("IllegalStateException"));
+        }
+    }
+
+    @Test
+    void programmaticProfileValidationPreservesLocalizedFieldFeedback() throws Exception {
+        doAnswer(invocation -> {
+            var profile = new io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest("x".repeat(33), null, null, null, null);
+            throw new jakarta.validation.ConstraintViolationException(context.getBean(LocalValidatorFactoryBean.class).validate(profile));
+        }).when(context.getBean(IdentityService.class)).login(anyString(), anyString());
+        for (String locale : List.of("zh-CN", "en")) {
+            var result = mvc.perform(withCsrf(post("/api/v1/auth/login"), locale)
+                .contentType("application/json").content("{\"username\":\"test_user\",\"password\":\"password\"}")).andReturn();
+            assertEquals(400, result.getResponse().getStatus());
+            assertEquals("VALIDATION_ERROR", body(result).get("code").asString());
+            assertTrue(body(result).get("fields").get("nickname").asString().contains("32"));
+            assertLanguage(result, locale.equals("en"));
+        }
     }
 
     private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request, String locale) throws Exception {

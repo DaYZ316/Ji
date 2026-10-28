@@ -78,7 +78,7 @@ public class OAuthController {
                 String[] cookieParts = cookie.split("\\.");
                 var completion = accounts.complete(cookie, refresh, adapter.exchange(code, cookieParts[1], cookieParts.length == 3));
                 if (completion.login() == null) {
-                    redirect(response, "/oauth/complete");
+                    redirect(response, "/welcome");
                     return;
                 }
                 session(completion.login(), response);
@@ -97,7 +97,7 @@ public class OAuthController {
         } catch (DataAccessException exception) { result = "failed"; }
         // An invalid/replayed callback must not cancel an unrelated or already pending browser flow.
         if (consumed) clearFlow(cookie, response);
-        redirect(response, "/oauth/complete?result=" + result);
+        redirect(response, "/welcome?result=" + result);
     }
 
     @GetMapping("/auth/oauth/pending")

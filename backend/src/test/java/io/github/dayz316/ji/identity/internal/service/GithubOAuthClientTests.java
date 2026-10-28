@@ -20,7 +20,7 @@ class GithubOAuthClientTests {
     }
 
     @Test
-    void pkceMatchesTheRfc7636VectorAndAuthorizationRequestsNoExtraScopes() {
+    void pkceMatchesTheRfc7636VectorAndRequestsEmailScope() {
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
             GithubOAuthClient.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"));
         var client = new GithubOAuthClient(configured(), RestClient.create());
@@ -28,7 +28,7 @@ class GithubOAuthClientTests {
         assertTrue(url.startsWith("https://github.com/login/oauth/authorize?"));
         assertTrue(url.contains("state=test-state"));
         assertTrue(url.contains("code_challenge_method=S256"));
-        assertTrue(url.contains("scope="));
+        assertTrue(url.contains("user%3Aemail") || url.contains("user:email"));
         assertFalse(url.contains("test-secret"));
         assertFalse(url.contains("test-verifier"));
     }
@@ -44,8 +44,16 @@ class GithubOAuthClientTests {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("client_secret=test-secret")))
             .andRespond(withSuccess("{\"access_token\":\"provider-only\",\"token_type\":\"bearer\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo("https://api.github.com/user")).andExpect(header("Authorization", "Bearer provider-only"))
-            .andRespond(withSuccess("{\"id\":123,\"login\":\"octocat\",\"email\":null}", MediaType.APPLICATION_JSON));
-        assertEquals(new GithubOAuthClient.GithubUser(123, "octocat"), client.authenticate("code", "test-verifier"));
+            .andRespond(withSuccess("{\"id\":123,\"login\":\"octocat\",\"name\":\"The Octocat\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/123?v=4\",\"html_url\":\"https://github.com/octocat\",\"email\":null}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.github.com/user/emails")).andExpect(header("Authorization", "Bearer provider-only"))
+            .andRespond(withSuccess("[{\"email\":\"other@example.com\",\"primary\":false,\"verified\":true},{\"email\":\"main@example.com\",\"primary\":true,\"verified\":true}]", MediaType.APPLICATION_JSON));
+        var identity = client.exchange("code", "test-verifier");
+        assertEquals("main@example.com", identity.email());
+        assertEquals("123", identity.subject());
+        assertEquals("octocat", identity.displayName());
+        assertEquals("The Octocat", identity.profileName());
+        assertEquals("https://avatars.githubusercontent.com/u/123?v=4", identity.avatarUrl());
+        assertEquals("https://github.com/octocat", identity.profileUrl());
         server.verify();
     }
 
@@ -62,6 +70,8 @@ class GithubOAuthClientTests {
             .andRespond(withSuccess("{\"access_token\":\"token\",\"token_type\":\"bearer\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo("https://api.github.com/user"))
             .andRespond(withSuccess("{\"id\":123,\"login\":\"octocat\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.github.com/user/emails"))
+            .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
         assertEquals("octocat", client.authenticate("code", "verifier", true).login());
         server.verify();
     }

@@ -1,8 +1,9 @@
+import usersFeedback from '../src/pages/users/locales/feedback.zh-CN.ts'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 import * as React from 'react'
-import { ApiError, describeError } from '../src/shared/api/errors.ts'
+import { ApiError, RequestFailure, describeError } from '../src/shared/api/errors.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
 import users from '../src/pages/users/locales/zh-CN.ts'
 
@@ -19,6 +20,7 @@ let deferred
 let auth = { status: 'ready' }
 const initial = {
   nickname: null,
+  email: null,
   gender: null,
   birthDate: null,
   heightCm: null,
@@ -171,6 +173,14 @@ function find(node, predicate) {
     if (found) return found
   }
 }
+function fieldFeedback(tree, name) {
+  const node = find(
+    tree,
+    (element) => element.type.name === 'FieldFeedback' && element.props.name === name,
+  )
+  return node ? node.type(node.props) : null
+}
+
 const byId = (tree, id) => find(tree, (node) => node.props.id === id)
 function inner(component, name) {
   return find(component(), (node) => node.type.name === name).type
@@ -203,6 +213,7 @@ test('profile submits only editable fields, preserves optional nulls and updates
   await submit(render(ProfileEditor, profileProps))
   assert.deepEqual(JSON.parse(requests.at(-1).body), {
     nickname: '新昵称',
+    email: null,
     gender: null,
     birthDate: null,
     heightCm: 180.5,
@@ -231,9 +242,9 @@ test('profile failure retains entered values, maps field feedback and cancel res
   await submit(render(ProfileEditor, profileProps))
   tree = render(ProfileEditor, profileProps)
   assert.equal(byId(tree, 'profile-nickname').props.value, '保留输入')
-  assert.equal(byId(tree, 'profile-nickname').props['aria-describedby'], 'profile-nickname-error')
-  assert.equal(byId(tree, 'profile-nickname-error').props.children, '昵称无效')
-  failure = new TypeError('network')
+  assert.equal(byId(tree, 'profile-nickname').props['aria-describedby'], 'field-error-nickname')
+  assert.equal(fieldFeedback(tree, 'nickname').props.children.props.error.message, '昵称无效')
+  failure = new RequestFailure('network')
   await submit(tree)
   tree = render(ProfileEditor, profileProps)
   assert.equal(notifications.at(-1).error.key, 'network')
@@ -312,7 +323,7 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   await submit(render(Detail, { id: 'user-id' }))
   tree = render(Detail, { id: 'user-id' })
   assert.equal(byId(tree, 'status-reason').props.value, '  测试原因  ')
-  assert.equal(byId(tree, 'status-reason-error').props.children, '请填写原因')
+  assert.equal(fieldFeedback(tree, 'reason').props.children.props.error.message, '请填写原因')
   failure = undefined
   let finish
   deferred = new Promise((resolve) => {
@@ -329,7 +340,11 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
     find(render(Detail, { id: 'user-id' }), (node) => node.type === 'form'),
     undefined,
   )
-  assert.equal(shown.at(-1).title, '账号状态已更新')
+  assert.equal(shown.at(-1).title.props.ns, 'usersFeedback')
+  assert.equal(
+    shown.at(-1).title.props.children((select) => select(usersFeedback)),
+    '账号已停用。',
+  )
   reset()
   detail.user.role = 'ADMIN'
   render(Detail, { id: 'user-id' })

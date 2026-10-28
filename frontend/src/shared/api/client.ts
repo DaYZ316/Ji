@@ -1,5 +1,11 @@
 import { getLocale } from '@/shared/i18n/i18n'
-import { ApiError, describeError, type ErrorDescription, type ProblemDetail } from './errors'
+import {
+  ApiError,
+  RequestFailure,
+  describeError,
+  parseProblem,
+  type ErrorDescription,
+} from './errors'
 
 export { ApiError, describeError } from './errors'
 const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -45,18 +51,49 @@ async function raw<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
   headers.set('Accept', 'application/json, application/problem+json')
   if (options.body) headers.set('Content-Type', 'application/json')
-  const response = await fetch(apiBaseUrl + path, {
-    ...options,
-    headers,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
-  })
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => ({}))) as ProblemDetail
-    throw new ApiError(response.status, problem, response.headers.get('Content-Language') || locale)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  // Refresh is a prerequisite, not confirmation that the caller's business change was sent.
+  const write =
+    path !== '/api/v1/auth/refresh' &&
+    !['GET', 'HEAD'].includes((options.method || 'GET').toUpperCase())
+  let response: Response
+  try {
+    response = await fetch(apiBaseUrl + path, {
+      ...options,
+      headers,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal,
+    })
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw new RequestFailure(
+      timeout.aborted ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
+      write,
+    )
   }
-  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+  let body: unknown
+  if (response.status !== 204) {
+    try {
+      body = await response.json()
+    } catch (error) {
+      if (options.signal?.aborted) throw error
+      if (timeout.aborted) throw new RequestFailure('timeout', write)
+      if (response.ok) throw new RequestFailure('invalidResponse', write)
+    }
+  }
+  if (!response.ok) {
+    const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim()
+    const problem =
+      mediaType === 'application/problem+json' ? parseProblem(body, response.status) : undefined
+    throw new ApiError(
+      response.status,
+      problem || {},
+      response.headers.get('Content-Language') || locale,
+      !problem && write && response.status >= 500,
+    )
+  }
+  return response.status === 204 ? (undefined as T) : (body as T)
 }
 async function csrfHeaders(signal?: AbortSignal) {
   const csrf = await raw<{ token: string; headerName: string }>('/api/v1/auth/csrf', { signal })

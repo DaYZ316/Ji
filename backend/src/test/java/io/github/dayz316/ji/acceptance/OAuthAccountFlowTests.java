@@ -38,11 +38,13 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         var browser = new Browser();
         String subject = subject();
         var callback = browser.authorize(subject, "LOGIN");
-        assertEquals("/oauth/complete", callback.headers().firstValue("Location").orElseThrow());
+        assertEquals("/welcome", callback.headers().firstValue("Location").orElseThrow());
         assertNull(binding(subject));
         var pending = browser.get("/auth/oauth/pending");
         assertEquals(200, pending.statusCode());
         assertEquals("test-provider", json(pending).get("provider").asString());
+        assertEquals("Test Name", json(pending).get("profileName").asString());
+        assertEquals("https://avatars.githubusercontent.com/u/123", json(pending).get("avatarUrl").asString());
         assertEquals(401, browser.post("/auth/refresh", Map.of()).statusCode());
         assertEquals(204, browser.delete("/auth/oauth/pending", null).statusCode());
         assertEquals(410, browser.get("/auth/oauth/pending").statusCode());
@@ -58,6 +60,8 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         var me = browser.get("/users/me");
         assertEquals(username, json(me).get("username").asString());
         assertTrue(json(me).get("passwordEnabled").asBoolean());
+        assertEquals("https://avatars.githubusercontent.com/u/123", json(me).get("avatarUrl").asString());
+        assertEquals("verified@example.com", json(browser.get("/users/me/profile")).get("email").asString());
         assertEquals("USER", json(me).get("role").asString());
         assertEquals("FREE", json(browser.get("/membership/me")).get("tier").asString());
         assertEquals(410, browser.post("/auth/oauth/pending/register", Map.of("username", name(), "password", password)).statusCode());
@@ -66,6 +70,29 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         assertTrue(callback.headers().firstValue("Location").orElseThrow().startsWith("/login?oauth=success"));
         var refresh = returning.post("/auth/refresh", Map.of()); returning.adopt(refresh);
         assertEquals(json(me).get("id").asString(), json(returning.get("/users/me")).get("id").asString());
+    }
+
+    @Test void profilePatchPreservesUnspecifiedFieldsAndOnlyClearsExistingAvatar() throws Exception {
+        var browser = new Browser(); String subject = subject();
+        browser.authorize(subject, "LOGIN");
+        browser.adopt(browser.post("/auth/oauth/pending/register", Map.of("username", name(), "password", password)));
+        assertEquals("verified@example.com", json(browser.get("/users/me/profile")).get("email").asString());
+        assertEquals(400, browser.request("PATCH", "/users/me/profile", Map.of("email", "invalid-address"), true).statusCode());
+        assertEquals(200, browser.request("PATCH", "/users/me/profile", Map.of("email", "updated@example.com"), true).statusCode());
+        assertEquals(200, browser.request("PATCH", "/users/me/profile", Map.of("nickname", "小迹", "heightCm", 175.5), true).statusCode());
+        assertEquals(200, browser.request("PATCH", "/users/me/profile", Map.of("weightKg", 68), true).statusCode());
+        var profile = json(browser.get("/users/me/profile"));
+        assertEquals("小迹", profile.get("nickname").asString());
+        assertEquals("updated@example.com", profile.get("email").asString());
+        assertEquals("175.5", profile.get("heightCm").asString());
+        assertEquals(400, browser.request("PATCH", "/users/me/profile", Map.of("avatarUrl", "https://evil.example/a"), true).statusCode());
+        var clear = new HashMap<String,Object>(); clear.put("avatarUrl", null);
+        assertEquals(200, browser.request("PATCH", "/users/me/profile", clear, true).statusCode());
+        assertTrue(json(browser.get("/users/me")).get("avatarUrl").isNull());
+        var clearEmail = new HashMap<String,Object>(); clearEmail.put("email", null);
+        assertEquals(200, browser.request("PATCH", "/users/me/profile", clearEmail, true).statusCode());
+        assertTrue(json(browser.get("/users/me/profile")).get("email").isNull());
+        assertEquals("小迹", json(browser.get("/users/me/profile")).get("nickname").asString());
     }
 
     @Test void bindingsRequirePasswordsPreserveLockoutsAndRejectForeignOwnership() throws Exception {
@@ -235,7 +262,7 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
                 public String displayName() { return "Test Provider"; }
                 public boolean configured() { return true; }
                 public String authorizationUrl(String state, String verifier) { return "https://provider.example/authorize?state=" + state; }
-                public ExternalIdentity exchange(String code, String verifier) { return new ExternalIdentity(code, "External " + code); }
+                public ExternalIdentity exchange(String code, String verifier) { return new ExternalIdentity(code, "External " + code, "Test Name", "https://avatars.githubusercontent.com/u/123", "https://github.com/test", "verified@example.com"); }
             };
         }
     }

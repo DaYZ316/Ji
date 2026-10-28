@@ -15,7 +15,7 @@
     "test:standards": "node --test tests/standards.test.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm lint:css && pnpm test:standards && pnpm test:i18n && pnpm test:session && pnpm test:users && pnpm test:exercises && pnpm test:scrollbar && pnpm test:toast && pnpm test:startup && pnpm build",
     "test:startup": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/startup.test.mjs tests/pageTransition.test.mjs",
-    "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/feedbackPages.test.mjs",
+    "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/fieldFeedback.test.mjs tests/feedbackPages.test.mjs",
     "test:scrollbar": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/scrollbar.test.mjs",
     "test:exercises": "node --test ../scripts/exercises/catalog.test.mjs && node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/exercises.test.mjs",
     "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs",

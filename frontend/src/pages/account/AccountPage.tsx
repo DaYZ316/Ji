@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +10,8 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
-import { ErrorText } from '@/shared/ui/ErrorText'
+import { Avatar } from '@/shared/ui/Avatar'
+import { patchProfile } from './api'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -21,7 +25,7 @@ export function AccountPage() {
   const { t } = useTranslation('common')
   const { t: accountText } = useTranslation('account')
   const { data, error } = useAccountData()
-  const { user } = useCurrentUser()
+  const { user, updateAvatar } = useCurrentUser()
   const navigate = useNavigate()
   const toast = useToast()
   const [operation, setOperation] = useState<'profile' | 'password' | 'logout' | 'oauth' | null>(
@@ -32,12 +36,14 @@ export function AccountPage() {
   const passwordInput = useRef<HTMLInputElement>(null)
   const passwordToggle = useRef<HTMLButtonElement>(null)
   const [formError, setFormError] = useState<ErrorDescription>()
+  const passwordFields = useFieldErrors(['currentPassword', 'newPassword', 'confirmPassword'])
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
-  const fieldError = formError?.kind === 'local' && formError.key === 'passwordMismatch'
+  const [avatarError, setAvatarError] = useState<ErrorDescription>()
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
-  useErrorNotification('password', fieldError ? undefined : formError, 'password')
-  useErrorNotification('logout', logoutError, 'logout')
+  useErrorNotification('password', formError)
+  useErrorNotification('logout', logoutError)
+  useErrorNotification('avatar', avatarError, 'save')
   useEffect(() => {
     if (passwordOpen) passwordInput.current?.focus()
   }, [passwordOpen])
@@ -45,6 +51,7 @@ export function AccountPage() {
   function closePassword() {
     setPasswordOpen(false)
     setFormError(undefined)
+    passwordFields.clear()
     toast.dismiss('password')
     passwordToggle.current?.focus()
   }
@@ -54,9 +61,10 @@ export function AccountPage() {
     if (busy) return
     toast.dismiss('password')
     setFormError(undefined)
+    passwordFields.clear()
     const values = new FormData(event.currentTarget)
     if (values.get('newPassword') !== values.get('confirmPassword')) {
-      setFormError({ kind: 'local', key: 'passwordMismatch' })
+      passwordFields.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
       return
     }
     setOperation('password')
@@ -67,7 +75,7 @@ export function AccountPage() {
       )
       await navigate('/login?passwordChanged=1', { replace: true })
     } catch (error) {
-      setFormError(describeError(error))
+      setFormError(passwordFields.accept(error))
     } finally {
       setOperation(null)
     }
@@ -102,13 +110,44 @@ export function AccountPage() {
             <>
               <div className={styles.identityHeading}>
                 <span className={styles.avatar} aria-hidden="true">
-                  {Array.from(displayName)[0]?.toUpperCase()}
+                  <Avatar name={displayName} url={identity?.avatarUrl} />
                 </span>
                 <div className={styles.identityName}>
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data.user.username}</p>
                 </div>
               </div>
+              <button type="button" className="secondary" disabled>
+                {accountText(($) => $.welcome.upload)}
+              </button>
+              {identity?.avatarUrl && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setAvatarError(undefined)
+                    setOperation('profile')
+                    void patchProfile({ avatarUrl: null })
+                      .then(() => {
+                        updateAvatar(null)
+                        toast.show({
+                          id: 'avatar-saved',
+                          tone: 'success',
+                          title: (
+                            <LocalizedText ns="accountFeedback">
+                              {(text) => text(($) => $.avatarReset)}
+                            </LocalizedText>
+                          ),
+                        })
+                      })
+                      .catch((failure: unknown) => setAvatarError(describeError(failure)))
+                      .finally(() => setOperation(null))
+                  }}
+                >
+                  {accountText(($) => $.welcome.reset)}
+                </button>
+              )}
               <dl className={styles.identityDetails}>
                 <div>
                   <dt>{accountText(($) => $.center.role)}</dt>
@@ -155,9 +194,13 @@ export function AccountPage() {
               <div>
                 <h2 id="security-title">{accountText(($) => $.center.security)}</h2>
                 <p>
-                  {data?.user.passwordEnabled === false
-                    ? accountText(($) => $.oauth.passwordUnavailable)
-                    : accountText(($) => $.center.passwordNote)}
+                  {data?.user.passwordEnabled === false ? (
+                    <LocalizedText ns="accountFeedback">
+                      {(text) => text(($) => $.passwordUnavailable)}
+                    </LocalizedText>
+                  ) : (
+                    accountText(($) => $.center.passwordNote)
+                  )}
                 </p>
               </div>
             </div>
@@ -180,7 +223,12 @@ export function AccountPage() {
                 </button>
                 <div id="password-panel" className={styles.passwordPanel} hidden={!passwordOpen}>
                   {passwordOpen && (
-                    <form className={styles.form} onSubmit={(event) => void password(event)}>
+                    <form
+                      className={styles.form}
+                      onInvalidCapture={passwordFields.onInvalid}
+                      onInputCapture={passwordFields.onInput}
+                      onSubmit={(event) => void password(event)}
+                    >
                       <fieldset className={styles.passwordFields} disabled={busy}>
                         <div className={styles.field}>
                           <label htmlFor="current-password">
@@ -190,10 +238,14 @@ export function AccountPage() {
                             ref={passwordInput}
                             id="current-password"
                             type="password"
-                            name="currentPassword"
+                            {...passwordFields.props('currentPassword')}
                             autoComplete="current-password"
                             required
                             maxLength={128}
+                          />
+                          <FieldFeedback
+                            name="currentPassword"
+                            error={passwordFields.fields.currentPassword}
                           />
                         </div>
                         <div className={styles.field}>
@@ -203,15 +255,25 @@ export function AccountPage() {
                           <input
                             id="new-password"
                             type="password"
-                            name="newPassword"
+                            {...passwordFields.props('newPassword')}
                             autoComplete="new-password"
                             required
                             minLength={8}
                             maxLength={64}
-                            aria-describedby="new-password-help"
+                            aria-describedby={
+                              passwordFields.fields.newPassword
+                                ? 'field-error-newPassword new-password-help'
+                                : 'new-password-help'
+                            }
+                          />
+                          <FieldFeedback
+                            name="newPassword"
+                            error={passwordFields.fields.newPassword}
                           />
                           <small id="new-password-help" className={styles.help}>
-                            {accountText(($) => $.oauth.passwordRule)}
+                            <LocalizedText ns="auth">
+                              {(text) => text(($) => $.validation.registerPasswordFormat)}
+                            </LocalizedText>
                           </small>
                         </div>
                         <div className={styles.field}>
@@ -221,23 +283,19 @@ export function AccountPage() {
                           <input
                             id="confirm-new-password"
                             type="password"
-                            name="confirmPassword"
+                            {...passwordFields.props('confirmPassword')}
                             autoComplete="new-password"
                             required
                             minLength={8}
                             maxLength={64}
-                            aria-invalid={fieldError}
-                            aria-describedby={fieldError ? 'password-feedback' : undefined}
+                          />
+                          <FieldFeedback
+                            name="confirmPassword"
+                            error={passwordFields.fields.confirmPassword}
                           />
                         </div>
                       </fieldset>
-                      <div id="password-feedback" className={styles.feedback}>
-                        {fieldError && (
-                          <p role="alert">
-                            <ErrorText error={formError} />
-                          </p>
-                        )}
-                      </div>
+
                       <div className={styles.actions}>
                         <LoadingButton
                           type="submit"

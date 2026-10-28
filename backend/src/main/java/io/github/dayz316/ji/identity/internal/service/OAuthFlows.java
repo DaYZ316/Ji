@@ -72,7 +72,9 @@ public class OAuthFlows {
     public void pending(OAuthFlow flow, OAuthProvider.ExternalIdentity identity) {
         flows.update(Wrappers.lambdaUpdate(OAuthFlow.class).eq(OAuthFlow::getIdHash, flow.idHash)
             .eq(OAuthFlow::getStage, "EXCHANGING").set(OAuthFlow::getStage, "PENDING")
-            .set(OAuthFlow::getSubject, identity.subject()).set(OAuthFlow::getDisplayName, identity.displayName()));
+            .set(OAuthFlow::getSubject, identity.subject()).set(OAuthFlow::getDisplayName, identity.displayName())
+            .set(OAuthFlow::getProfileName, identity.profileName()).set(OAuthFlow::getAvatarUrl, identity.avatarUrl())
+            .set(OAuthFlow::getProfileUrl, identity.profileUrl()).set(OAuthFlow::getEmail, identity.email()));
     }
     public void delete(OAuthFlow flow) { flows.deleteById(flow.idHash); }
 
@@ -94,7 +96,7 @@ public class OAuthFlows {
             String path = uri.getPath();
             if (!value.startsWith("/") || value.startsWith("//") || uri.isAbsolute() || uri.getRawAuthority() != null
                 || path == null || path.startsWith("//") || path.contains("\\") || path.codePoints().anyMatch(Character::isISOControl)
-                || path.matches("(?i)^/(login|register|api|oauth)(/.*)?$")) return "/home";
+                || path.matches("(?i)^/(login|register|api|oauth|welcome)(/.*)?$")) return "/home";
             return uri.toASCIIString();
         } catch (IllegalArgumentException exception) { return "/home"; }
     }

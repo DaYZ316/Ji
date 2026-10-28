@@ -7,7 +7,6 @@ export default {
   accountLinks: '账号入口',
   createAccount: '创建账号',
   membership: '会员状态',
-  licenses: '字体许可',
   heroFirst: '让每一次进步，',
   heroSecond: '都有迹可循',
   heroDescription: '规划训练，记录每一组，回看自己的进步。',

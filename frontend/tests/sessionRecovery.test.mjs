@@ -133,7 +133,7 @@ test('session recovery retains the single-request 8-second timeout and does not 
   await pending
   assert.deepEqual(client.getAuthState(), {
     status: 'error',
-    error: { kind: 'local', key: 'network' },
+    error: { kind: 'local', key: 'timeout' },
   })
   assert.deepEqual(timeouts, [8000])
   assert.deepEqual(calls, ['/api/v1/auth/csrf'])
@@ -149,7 +149,10 @@ test('OAuth credential failures and uncertain writes are never replayed or treat
     if (url.endsWith('/csrf')) return csrf()
     if (url.endsWith('/refresh')) return access()
     if (url.endsWith('/bind'))
-      return Response.json({ code: 'INVALID_CREDENTIALS' }, { status: 401 })
+      return Response.json(
+        { code: 'INVALID_CREDENTIALS', detail: 'Incorrect username or password.' },
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+      )
     throw new TypeError('uncertain write result')
   }
   await assert.rejects(
@@ -171,7 +174,10 @@ test('expired session recovery stops OAuth writes before submission', async () =
     calls.push(url)
     return url.endsWith('/csrf')
       ? csrf()
-      : Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 })
+      : Response.json(
+          { code: 'UNAUTHENTICATED', detail: 'Log in again.' },
+          { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+        )
   }
   await assert.rejects(client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {}))
   assert.equal(client.getAuthState().status, 'anonymous')
@@ -192,4 +198,98 @@ test('OAuth replacement confirmation does not publish a new session; successful 
   globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
   await client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {})
   assert.equal(client.getAuthState().status, 'ready')
+})
+
+test('request boundary classifies transport and response failures without replaying writes', async () => {
+  const { describeError } = await import('../src/shared/api/errors.ts')
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  let calls = 0
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('/csrf')) return csrf()
+    calls++
+    throw new TypeError('private transport detail')
+  }
+  await assert.rejects(
+    client.requestJson('/api/v1/example'),
+    (error) => describeError(error).key === 'network',
+  )
+  await assert.rejects(
+    client.requestJson('/api/v1/example', { method: 'POST', body: '{}' }),
+    (error) => describeError(error).key === 'unknownOutcome',
+  )
+  assert.equal(calls, 2)
+  globalThis.fetch = async (url) =>
+    url.endsWith('/csrf')
+      ? csrf()
+      : new Response('<html>private proxy detail</html>', {
+          status: 502,
+          headers: { 'Content-Type': 'text/html' },
+        })
+  await assert.rejects(
+    client.requestJson('/api/v1/example'),
+    (error) => !error.message && describeError(error).key === 'unavailable',
+  )
+  await assert.rejects(
+    client.requestJson('/api/v1/example', { method: 'PUT', body: '{}' }),
+    (error) => !error.message && describeError(error).key === 'unknownOutcome',
+  )
+  globalThis.fetch = async (url) =>
+    url.endsWith('/csrf')
+      ? csrf()
+      : Response.json({ detail: { stack: 'private' }, fields: ['private'] }, { status: 400 })
+  await assert.rejects(
+    client.requestJson('/api/v1/example'),
+    (error) => !error.message && describeError(error).key === 'request',
+  )
+  globalThis.fetch = async () =>
+    Response.json({ detail: 'private exception text', stack: 'private stack' }, { status: 500 })
+  await assert.rejects(
+    client.requestJson('/api/v1/example'),
+    (error) => !error.message && describeError(error).key === 'unavailable',
+  )
+  globalThis.fetch = async (url) =>
+    url.endsWith('/csrf') ? csrf() : new Response('<html>private</html>', { status: 200 })
+  await assert.rejects(
+    client.requestJson('/api/v1/example'),
+    (error) => describeError(error).key === 'invalidResponse',
+  )
+  await assert.rejects(
+    client.requestJson('/api/v1/example', { method: 'PUT', body: '{}' }),
+    (error) => describeError(error).key === 'unknownOutcome',
+  )
+})
+
+test('a CSRF preflight failure never claims the business write might have been saved', async () => {
+  const { describeError } = await import('../src/shared/api/errors.ts')
+  const client = await freshClient()
+  const calls = []
+  globalThis.fetch = async (url) => {
+    calls.push(url)
+    throw new TypeError('connection')
+  }
+  await assert.rejects(
+    client.authenticate('register', 'test_user', 'password'),
+    (error) => describeError(error).key === 'network',
+  )
+  assert.deepEqual(calls, ['/api/v1/auth/csrf'])
+})
+
+test('a refresh failure before changing the password does not claim the password might have changed', async () => {
+  const { describeError } = await import('../src/shared/api/errors.ts')
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  const calls = []
+  globalThis.fetch = async (url) => {
+    calls.push(url)
+    if (url.endsWith('/csrf')) return csrf()
+    throw new TypeError('connection lost during refresh')
+  }
+  await assert.rejects(
+    client.changePassword('current-password', 'new-password'),
+    (error) => describeError(error).key === 'network',
+  )
+  assert.deepEqual(calls, ['/api/v1/auth/csrf', '/api/v1/auth/refresh'])
 })

@@ -12,6 +12,10 @@ export type OAuthPending = {
   provider: string
   providerName: string
   displayName: string
+  profileName: string | null
+  avatarUrl: string | null
+  profileUrl: string | null
+  email: string | null
   purpose: OAuthPurpose
   username: string | null
   returnTo: string

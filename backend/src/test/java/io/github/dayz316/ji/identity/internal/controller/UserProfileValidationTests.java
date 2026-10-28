@@ -15,6 +15,8 @@ class UserProfileValidationTests {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
             assertTrue(validator.validate(new ProfileRequest(null, null, null, null, null)).isEmpty());
+            assertTrue(validator.validate(new ProfileRequest(null, null, null, null, null, "person@example.com")).isEmpty());
+            assertFalse(validator.validate(new ProfileRequest(null, null, null, null, null, "not-an-email")).isEmpty());
             assertTrue(validator.validate(new ProfileRequest("  昵称  ", null, LocalDate.of(1990, 1, 1), new BigDecimal("300.0"), new BigDecimal("1000.00"))).isEmpty());
             assertEquals("昵称", new ProfileRequest("  昵称  ", null, null, null, null).nickname());
             assertTrue(validator.validate(new ProfileRequest(" ".repeat(100) + "a".repeat(32), null, null, null, null)).isEmpty());

@@ -1,3 +1,5 @@
+import type { ErrorDescription } from '@/shared/api/errors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import {
   useEffect,
   useLayoutEffect,
@@ -124,6 +126,7 @@ export function ValidationHint({
 export function LoginCredentials({
   mode = 'login',
   registrationValidationField,
+  serverFields = {},
   children,
   step,
   usernameValue,
@@ -131,6 +134,7 @@ export function LoginCredentials({
   busy,
 }: {
   mode?: 'login' | 'register'
+  serverFields?: Record<string, ErrorDescription>
   registrationValidationField?: string
   children?: ReactNode
   step: 'username' | 'password'
@@ -149,12 +153,12 @@ export function LoginCredentials({
   }>()
   const passwordStep = step === 'password'
   const register = mode === 'register'
-  const usernameInvalid = register
-    ? registrationValidationField === 'username'
-    : hint?.field === 'username'
-  const passwordInvalid = register
-    ? registrationValidationField === 'password'
-    : hint?.field === 'password'
+  const usernameInvalid =
+    !!serverFields.username ||
+    (register ? registrationValidationField === 'username' : hint?.field === 'username')
+  const passwordInvalid =
+    !!serverFields.password ||
+    (register ? registrationValidationField === 'password' : hint?.field === 'password')
   function showValidation(event: InvalidEvent<HTMLInputElement>) {
     event.preventDefault()
     const input = event.currentTarget
@@ -202,11 +206,13 @@ export function LoginCredentials({
             aria-label={t(($) => $.fields.username)}
             aria-invalid={usernameInvalid || undefined}
             aria-describedby={
-              usernameInvalid
-                ? register
-                  ? 'registration-validation'
-                  : 'username-validation'
-                : undefined
+              serverFields.username
+                ? 'field-error-username'
+                : usernameInvalid
+                  ? register
+                    ? 'registration-validation'
+                    : 'username-validation'
+                  : undefined
             }
             onInvalid={register ? undefined : showValidation}
             onInput={() => setHint(undefined)}
@@ -231,6 +237,7 @@ export function LoginCredentials({
           {usernameValue}
         </span>
       </div>
+      <FieldFeedback name="username" error={serverFields.username} />
       {!passwordStep && hint?.field === 'username' && (
         <ValidationHint
           id="username-validation"
@@ -275,11 +282,13 @@ export function LoginCredentials({
                 aria-label={t(($) => $.fields.password)}
                 aria-invalid={passwordInvalid || undefined}
                 aria-describedby={
-                  passwordInvalid
-                    ? register
-                      ? 'registration-validation'
-                      : 'password-validation'
-                    : undefined
+                  serverFields.password
+                    ? 'field-error-password'
+                    : passwordInvalid
+                      ? register
+                        ? 'registration-validation'
+                        : 'password-validation'
+                      : undefined
                 }
                 onInvalid={register ? undefined : showValidation}
                 onInput={() => setHint(undefined)}
@@ -307,6 +316,7 @@ export function LoginCredentials({
               </button>
             </div>
           </div>
+          <FieldFeedback name="password" error={serverFields.password} />
           {children}
           {passwordStep && hint?.field === 'password' && (
             <ValidationHint

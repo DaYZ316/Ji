@@ -36,7 +36,18 @@ function useUserRequest() {
     },
     [auth],
   )
+  const updateAvatar = useCallback(
+    (avatarUrl: string | null) => {
+      setResult((previous) =>
+        previous?.auth === auth && previous.user
+          ? { ...previous, user: { ...previous.user, avatarUrl } }
+          : previous,
+      )
+    },
+    [auth],
+  )
   return {
+    updateAvatar,
     user: result?.auth === auth ? result.user : undefined,
     error: result?.auth === auth ? result.error : undefined,
     updateNickname,
@@ -49,6 +60,6 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     'currentUser',
     auth.status !== 'loading' && (auth.status !== 'ready' || !!value.user || !!value.error),
   )
-  useErrorNotification('current-user', value.error, 'account')
+  useErrorNotification('current-user', value.error)
   return <CurrentUser.Provider value={value}>{children}</CurrentUser.Provider>
 }

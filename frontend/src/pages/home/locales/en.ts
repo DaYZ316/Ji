@@ -7,7 +7,6 @@ export default {
   accountLinks: 'Your account',
   createAccount: 'Create account',
   membership: 'Membership status',
-  licenses: 'Font licenses',
   heroFirst: 'Every step forward,',
   heroSecond: 'leaves a trace',
   heroDescription: 'Plan your training, log every set, and look back on your progress.',

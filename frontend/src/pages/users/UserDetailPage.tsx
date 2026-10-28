@@ -1,7 +1,10 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ApiError, describeError } from '@/shared/api/client'
+import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { tierName, statusName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
@@ -33,11 +36,12 @@ function Detail({ id }: { id: string }) {
   const [error, setError] = useState<ErrorDescription>()
   const [editing, setEditing] = useState(false)
   const [reason, setReason] = useState('')
-  const [reasonError, setReasonError] = useState('')
+  const fieldErrors = useFieldErrors(['reason'])
+  const reasonError = fieldErrors.fields.reason
   const [saving, setSaving] = useState(false)
   const pending = useRef(false)
   const request = useRef<AbortController | null>(null)
-  useErrorNotification('user-detail', error, 'users')
+  useErrorNotification('user-detail', error)
   useStartupTask('user-detail', !!data || !!error)
   useEffect(() => {
     const controller = new AbortController()
@@ -59,7 +63,7 @@ function Detail({ id }: { id: string }) {
     pending.current = true
     setSaving(true)
     setError(undefined)
-    setReasonError('')
+    fieldErrors.clear()
     toast.dismiss('user-detail')
     const controller = new AbortController()
     request.current = controller
@@ -74,12 +78,20 @@ function Detail({ id }: { id: string }) {
       setData(result)
       setEditing(false)
       setReason('')
-      toast.show({ id: 'user-status-saved', tone: 'success', title: t(($) => $.saved) })
+      toast.show({
+        id: 'user-status-saved',
+        tone: 'success',
+        title: (
+          <LocalizedText ns="usersFeedback">
+            {(text) =>
+              result.user.status === 'ACTIVE' ? text(($) => $.enabled) : text(($) => $.disabled)
+            }
+          </LocalizedText>
+        ),
+      })
     } catch (failure) {
       if (controller.signal.aborted) return
-      if (failure instanceof ApiError && failure.fields?.reason)
-        setReasonError(failure.fields.reason)
-      else setError(describeError(failure))
+      setError(fieldErrors.accept(failure))
     } finally {
       pending.current = false
       if (!controller.signal.aborted) setSaving(false)
@@ -163,7 +175,12 @@ function Detail({ id }: { id: string }) {
                     {user.status === 'ACTIVE' ? t(($) => $.disable) : t(($) => $.enable)}
                   </button>
                 ) : (
-                  <form className={styles.statusForm} onSubmit={(event) => void submit(event)}>
+                  <form
+                    className={styles.statusForm}
+                    onInputCapture={fieldErrors.onInput}
+                    onInvalidCapture={fieldErrors.onInvalid}
+                    onSubmit={(event) => void submit(event)}
+                  >
                     <label htmlFor="status-reason">{t(($) => $.reason)}</label>
                     <textarea
                       id="status-reason"
@@ -176,17 +193,11 @@ function Detail({ id }: { id: string }) {
                       onChange={(event) => setReason(event.target.value)}
                       aria-invalid={!!reasonError}
                       aria-describedby={
-                        reasonError
-                          ? 'status-reason-error status-reason-help'
-                          : 'status-reason-help'
+                        reasonError ? 'field-error-reason status-reason-help' : 'status-reason-help'
                       }
                     />
                     <small id="status-reason-help">{t(($) => $.reasonHelp)}</small>
-                    {reasonError && (
-                      <small id="status-reason-error" className={styles.fieldError} role="alert">
-                        {reasonError}
-                      </small>
-                    )}
+                    <FieldFeedback name="reason" error={reasonError} />
                     <div className={styles.actions}>
                       <LoadingButton
                         busy={saving}
@@ -202,7 +213,7 @@ function Detail({ id }: { id: string }) {
                         onClick={() => {
                           setEditing(false)
                           setReason('')
-                          setReasonError('')
+                          fieldErrors.clear()
                           setError(undefined)
                         }}
                       >

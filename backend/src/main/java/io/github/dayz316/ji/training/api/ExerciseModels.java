@@ -20,22 +20,22 @@ public final class ExerciseModels {
 
     public record Metadata(Map<String, String> muscles, Map<String, String> equipment,
                            Map<String, String> categories, Map<String, String> recordTypes) {}
-    public record Credit(@Size(max = 160) String sourceName, @Size(max = 1000) String sourceUrl,
-                         @Size(max = 300) String author, @Size(max = 120) String license,
-                         @Size(max = 1000) String licenseUrl, @Size(max = 1000) String changes) {}
-    public record MediaInput(@NotBlank @Size(max = 300) String path,
-                             @NotBlank @Size(max = 200) String caption, @NotNull @Valid Credit credit) {}
-    public record Input(@NotBlank @Size(max = 100) String name, @Size(max = 160) String englishName,
-                        @NotNull @Size(max = 20) List<@NotBlank @Size(max = 100) String> aliases,
-                        @NotEmpty @Size(max = 5) List<@NotNull Muscle> primaryMuscles,
-                        @NotNull @Size(max = 8) List<@NotNull Muscle> secondaryMuscles,
-                        @NotEmpty @Size(max = 5) List<@NotNull Equipment> equipment,
-                        @NotNull Category category, @NotNull RecordType recordType,
-                        @Size(max = 5000) String instructions, @Size(max = 3000) String tips,
-                        @Size(max = 3000) String mistakes, UUID copiedFromId) {}
-    public record AdminInput(@NotNull @Valid Input exercise, @Valid Credit credit,
-                             @NotNull @Size(max = 8) List<@NotNull @Valid MediaInput> media) {}
-    public record StatusInput(@NotNull Status status) {}
+    public record Credit(@Size(max = 160, message = "{validation.textLength}") String sourceName, @Size(max = 1000, message = "{validation.textLength}") String sourceUrl,
+                         @Size(max = 300, message = "{validation.textLength}") String author, @Size(max = 120, message = "{validation.textLength}") String license,
+                         @Size(max = 1000, message = "{validation.textLength}") String licenseUrl, @Size(max = 1000, message = "{validation.textLength}") String changes) {}
+    public record MediaInput(@NotBlank(message = "{validation.required}") @Size(max = 300, message = "{validation.textLength}") String path,
+                             @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.textLength}") String caption, @NotNull(message = "{validation.required}") @Valid Credit credit) {}
+    public record Input(@NotBlank(message = "{validation.required}") @Size(max = 100, message = "{validation.textLength}") String name, @Size(max = 160, message = "{validation.textLength}") String englishName,
+                        @NotNull(message = "{validation.required}") @Size(max = 20, message = "{validation.items}") List<@NotBlank(message = "{validation.required}") @Size(max = 100, message = "{validation.textLength}") String> aliases,
+                        @NotEmpty(message = "{validation.selection}") @Size(max = 5, message = "{validation.items}") List<@NotNull(message = "{validation.required}") Muscle> primaryMuscles,
+                        @NotNull(message = "{validation.required}") @Size(max = 8, message = "{validation.items}") List<@NotNull(message = "{validation.required}") Muscle> secondaryMuscles,
+                        @NotEmpty(message = "{validation.selection}") @Size(max = 5, message = "{validation.items}") List<@NotNull(message = "{validation.required}") Equipment> equipment,
+                        @NotNull(message = "{validation.required}") Category category, @NotNull(message = "{validation.required}") RecordType recordType,
+                        @Size(max = 5000, message = "{validation.textLength}") String instructions, @Size(max = 3000, message = "{validation.textLength}") String tips,
+                        @Size(max = 3000, message = "{validation.textLength}") String mistakes, UUID copiedFromId) {}
+    public record AdminInput(@NotNull(message = "{validation.required}") @Valid Input exercise, @Valid Credit credit,
+                             @NotNull(message = "{validation.required}") @Size(max = 8, message = "{validation.items}") List<@NotNull(message = "{validation.required}") @Valid MediaInput> media) {}
+    public record StatusInput(@NotNull(message = "{validation.required}") Status status) {}
     public record Summary(UUID id, String name, String englishName, Origin origin, Status status,
                           List<Muscle> primaryMuscles, List<Equipment> equipment, Category category,
                           RecordType recordType, boolean favorite, String thumbnail) {}

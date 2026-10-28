@@ -13,7 +13,7 @@ export default {
     switchAction: '注册账号',
     recovery: '找回密码',
     recoveryUnavailable: '找回密码暂未开放',
-    passwordChanged: '密码已修改，请重新登录。',
+    passwordChanged: '密码已修改，请使用新密码登录。',
   },
   register: {
     title: '创建你的账号',
@@ -53,7 +53,6 @@ export default {
     label: '其他登录方式',
     wechat: '微信',
     continueWith: '使用 {{provider}} 登录',
-    unavailable: '{{provider}} 登录暂未开放',
-    usePassword: '请先使用用户名和密码登录。',
+    unavailable: '暂不支持 {{provider}} 登录，请使用用户名和密码。',
   },
 } as const

@@ -3,18 +3,6 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { createCountdown } from './countdown'
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'error'
-export type ToastTitle =
-  | 'request'
-  | 'session'
-  | 'account'
-  | 'membership'
-  | 'connection'
-  | 'login'
-  | 'register'
-  | 'password'
-  | 'logout'
-  | 'users'
-  | 'denied'
 export type ToastOptions = {
   id?: string
   title: ReactNode
@@ -24,7 +12,7 @@ export type ToastOptions = {
 }
 export type ErrorToastOptions = {
   id: string
-  title: ToastTitle
+  context?: 'save'
   error: ErrorDescription
 }
 export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration'> & {

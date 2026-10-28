@@ -1,3 +1,4 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +26,7 @@ export function ExerciseDetailPage({ admin = false }: { admin?: boolean }) {
 }
 function Detail({ id, admin }: { id: string; admin: boolean }) {
   const { t } = useTranslation('exercises')
+  const { t: feedbackText } = useTranslation('exercisesFeedback')
   const [params] = useSearchParams()
   const returnTo = exerciseReturn(params.get('returnTo'), admin)
   const { data: original, error } = useExerciseResource<ExerciseDetail>(exercisePath(id, admin))
@@ -42,13 +44,27 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
   const changeStatus = (status: string) => {
     if (
       (status === 'ARCHIVED' || (admin && status === 'DRAFT' && data.status === 'ACTIVE')) &&
-      !window.confirm(admin ? t(($) => $.unpublishConfirm) : t(($) => $.archiveConfirm))
+      !window.confirm(
+        admin ? feedbackText(($) => $.unpublishConfirm) : feedbackText(($) => $.archiveConfirm),
+      )
     )
       return
     void run(
       (signal) => setExerciseStatus(id, status, admin, signal),
       setUpdated,
-      t(($) => $.statusSaved),
+      <LocalizedText ns="exercisesFeedback">
+        {(text) =>
+          admin
+            ? status === 'ACTIVE'
+              ? text(($) => $.published)
+              : status === 'DRAFT'
+                ? text(($) => $.drafted)
+                : text(($) => $.unpublished)
+            : status === 'ARCHIVED'
+              ? text(($) => $.archived)
+              : text(($) => $.restored)
+        }
+      </LocalizedText>,
     )
   }
   const base = admin ? '/admin/exercises' : '/exercises'
@@ -86,7 +102,6 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
                 void run(
                   (signal) => setFavorite(id, !data.favorite, signal),
                   () => setUpdated({ ...data, favorite: !data.favorite }),
-                  t(($) => $.favoriteSaved),
                 )
               }}
             >

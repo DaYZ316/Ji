@@ -4,6 +4,7 @@ import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import commonZh from '../src/shared/i18n/locales/zh-CN.ts'
 import commonEn from '../src/shared/i18n/locales/en.ts'
+import { errorTone } from '../src/shared/api/errors.ts'
 import { createToastStore } from '../src/shared/ui/toast/toastStore.ts'
 
 let previous
@@ -41,9 +42,8 @@ function setup(t) {
       shown.push(options)
       return store.show({
         id: options.id,
-        title: options.title,
-        description: options.error,
-        tone: 'error',
+        title: options.error,
+        tone: errorTone(options.error),
       })
     },
   }
@@ -52,7 +52,7 @@ function setup(t) {
 }
 
 function render(error) {
-  useErrorNotification('session', error, 'session')
+  useErrorNotification('session', error)
   effect()
 }
 
@@ -105,7 +105,7 @@ test('local errors follow the current language and server text retains its respo
   language = 'en'
   assert.match(
     renderToStaticMarkup(React.createElement(ErrorText, { error: local })),
-    /passwords do not match/,
+    /Passwords don’t match/,
   )
   assert.equal(
     renderToStaticMarkup(
@@ -115,4 +115,18 @@ test('local errors follow the current language and server text retains its respo
     ),
     '<span lang="zh-CN">服务端原文</span>',
   )
+})
+
+test('changing language does not reset an existing warning countdown', (t) => {
+  const { store, shown } = setup(t)
+  const error = { kind: 'local', key: 'unknownOutcome' }
+  render(error)
+  assert.equal(store.getSnapshot()[0].tone, 'warning')
+  t.mock.timers.tick(4000)
+  language = 'en'
+  render(error)
+  assert.equal(shown.length, 1)
+  t.mock.timers.tick(4000)
+  t.mock.timers.tick(120)
+  assert.equal(store.getSnapshot().length, 0)
 })

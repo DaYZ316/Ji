@@ -4,6 +4,7 @@ export type User = {
   id: string
   username: string
   nickname: string | null
+  avatarUrl: string | null
   status: UserStatus
   createdAt: string
   role: 'USER' | 'ADMIN'

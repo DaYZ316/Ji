@@ -362,9 +362,6 @@
 .mediaEditor button {
   margin-top: 20px;
 }
-.fieldError {
-  color: var(--negative);
-}
 @media (min-width: 768px) {
   .filters > summary {
     padding-block: 8px;

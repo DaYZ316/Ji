@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 import * as React from 'react'
-import { ApiError, describeError } from '../src/shared/api/errors.ts'
+import { ApiError, RequestFailure, describeError } from '../src/shared/api/errors.ts'
 
 let states = []
 let cursor = 0
@@ -82,7 +82,7 @@ mock.module('../src/shared/ui/toast/toastContext.ts', {
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: {
-    useErrorNotification: (id, error, title) => notifications.push({ id, error, title }),
+    useErrorNotification: (id, error) => notifications.push({ id, error }),
   },
 })
 mock.module('../src/pages/account/useAccountData.ts', {
@@ -180,6 +180,14 @@ function find(node, predicate) {
     if (match) return match
   }
 }
+function fieldFeedback(tree, name) {
+  const node = find(
+    tree,
+    (element) => element.type.name === 'FieldFeedback' && element.props.name === name,
+  )
+  return node ? node.type(node.props) : null
+}
+
 async function submit(tree) {
   find(tree, (node) => node.type === 'form').props.onSubmit({
     preventDefault() {},
@@ -278,7 +286,10 @@ for (const result of ['cancelled', 'invalid_state', 'disabled', 'failed', 'succe
     render(AuthPage, { mode: 'login' })
     assert.equal(shown.length, 1)
     assert.equal(shown[0].id, 'github-oauth-result')
-    assert.equal(shown[0].tone, 'error')
+    assert.equal(
+      shown[0].tone,
+      result === 'cancelled' ? 'info' : result === 'invalid_state' ? 'warning' : 'error',
+    )
     assert.deepEqual(navigations, [{ pathname: '/login', search: 'returnTo=%2Fhome' }])
     assert.equal(githubAnnouncements, 0)
   })
@@ -292,9 +303,11 @@ test('registration password mismatch stays inline and remains associated with it
   const tree = render(AuthPage, { mode: 'register' })
   const input = find(tree, (node) => node.props.id === 'confirm-password')
   assert.equal(input.props['aria-invalid'], true)
-  assert.equal(input.props['aria-describedby'], 'auth-feedback')
-  assert.ok(find(tree, (node) => node.props.id === input.props['aria-describedby']))
-  assert.ok(find(tree, (node) => node.props.role === 'alert'))
+  assert.equal(input.props['aria-describedby'], 'field-error-confirmPassword')
+  const feedback = fieldFeedback(tree, 'confirmPassword')
+  assert.equal(feedback.props.id, input.props['aria-describedby'])
+  assert.equal(feedback.props.role, 'alert')
+  assert.equal(feedback.props.children.props.error.key, 'passwordMismatch')
   assert.ok(notifications.every((item) => item.error === undefined))
   assert.deepEqual(requests, [])
 })
@@ -306,10 +319,7 @@ test('login failure uses global details and a second attempt clears the previous
   const tree = render(AuthPage, { mode: 'login' })
   assert.equal(notifications[0].error.message, 'Invalid credentials')
   assert.equal(notifications[0].error.locale, 'en')
-  assert.equal(
-    find(tree, (node) => node.props.role === 'alert'),
-    undefined,
-  )
+  assert.equal(fieldFeedback(tree, 'confirmPassword'), null)
   assert.equal(
     find(tree, (node) => node.props.id === 'authenticate'),
     undefined,
@@ -331,18 +341,19 @@ test('password change keeps validation inline, then routes request errors to not
   let tree = render(AccountPage)
   const input = find(tree, (node) => node.props.id === 'confirm-new-password')
   assert.equal(input.props['aria-invalid'], true)
-  assert.equal(input.props['aria-describedby'], 'password-feedback')
-  assert.ok(find(tree, (node) => node.props.id === 'password-feedback'))
+  assert.equal(input.props['aria-describedby'], 'field-error-confirmPassword')
+  assert.equal(fieldFeedback(tree, 'confirmPassword').props.id, input.props['aria-describedby'])
+  assert.equal(
+    fieldFeedback(tree, 'confirmPassword').props.children.props.error.key,
+    'passwordMismatch',
+  )
   assert.ok(notifications.every((item) => item.error === undefined))
   values.set('confirmPassword', 'new-password')
-  failure = new TypeError('Network failed')
+  failure = new RequestFailure('network')
   await submit(tree)
   tree = render(AccountPage)
   assert.equal(notifications.find((item) => item.id === 'password').error.key, 'network')
-  assert.equal(
-    find(tree, (node) => node.props.role === 'alert'),
-    undefined,
-  )
+  assert.equal(fieldFeedback(tree, 'confirmPassword'), null)
   assert.equal(
     find(tree, (node) => node.props.id === 'password'),
     undefined,
@@ -406,7 +417,7 @@ test('successful password change keeps the existing sign-in redirect', async (t)
 test('logout failure uses a notification and never marks the password field invalid', async (t) => {
   setup(t)
   auth = { status: 'ready' }
-  failure = new TypeError('Network failed')
+  failure = new RequestFailure('network')
   find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   const tree = render(AccountPage)
   find(
@@ -492,4 +503,15 @@ test('authenticated home requires login, waits for restoration and opens once re
   assert.equal(render(Protected, props).props.to, undefined)
   auth = { status: 'ready' }
   assert.equal(render(Protected, props), 'Account home')
+})
+
+test('password changes show one localized success notification on the login page', (t) => {
+  setup(t)
+  location = { pathname: '/login', search: '?passwordChanged=1' }
+  render(AuthPage, { mode: 'login' })
+  render(AuthPage, { mode: 'login' })
+  assert.equal(shown.length, 1)
+  assert.equal(shown[0].id, 'password-changed')
+  assert.equal(shown[0].tone, 'success')
+  assert.equal(shown[0].title.props.ns, 'auth')
 })

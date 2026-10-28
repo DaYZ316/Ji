@@ -155,9 +155,6 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
-.fieldError {
-  color: var(--negative);
-}
 @media (max-width: 1023px) {
   .list {
     padding-inline: var(--space-4);

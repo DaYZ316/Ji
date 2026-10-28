@@ -15,6 +15,7 @@ export function Shell({
   footer,
   contentLang = 'zh-CN',
   sessionLoadingInContent = false,
+  hideHeader = false,
 }: {
   children: ReactNode
   wide?: boolean
@@ -22,6 +23,7 @@ export function Shell({
   footer?: ReactNode
   contentLang?: Locale
   sessionLoadingInContent?: boolean
+  hideHeader?: boolean
 }) {
   const auth = useAuth()
   useStartupTask('route', true)
@@ -35,8 +37,10 @@ export function Shell({
       <a href="#main-content" className={styles.skip} lang={locale}>
         {t(($) => $.navigation.skip)}
       </a>
-      {publicHome && <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />}
-      {!publicLayout && <PublicHeader account />}
+      {!hideHeader && publicHome && (
+        <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
+      )}
+      {!hideHeader && !publicLayout && <PublicHeader account />}
       <main
         id="main-content"
         lang={contentLang}
@@ -50,16 +54,17 @@ export function Shell({
       >
         {children}
       </main>
-      {footer !== false && (
+      {footer && (
         <footer
-          lang={footer ? contentLang : locale}
+          lang={contentLang}
           className={
             styles.footer +
             (publicLayout ? ' ' + styles.publicFooter : '') +
-            (footer ? ' ' + styles.customFooter : '')
+            ' ' +
+            styles.customFooter
           }
         >
-          {footer ?? <a href="/fonts/licenses.html">{t(($) => $.navigation.licenses)}</a>}
+          {footer}
         </footer>
       )}
     </>

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
+import { WelcomeProfilePage } from '@/pages/account/WelcomeProfilePage'
 import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
@@ -41,12 +42,28 @@ const LoadingPreview = import.meta.env.DEV
     )
   : null
 
+function LegacyOAuthRedirect() {
+  const location = useLocation()
+  return <Navigate to={'/welcome' + location.search} replace />
+}
+function WelcomePage() {
+  const location = useLocation()
+  const step = new URLSearchParams(location.search).get('step')
+  return step === 'identity' || step === 'body' ? (
+    <Protected>
+      <WelcomeProfilePage />
+    </Protected>
+  ) : (
+    <OAuthCompletePage />
+  )
+}
+
 export function App() {
   const auth = useAuth()
   useStartupTask('application', true)
   useStartupTask('session', auth.status !== 'loading')
   useEffect(watchStartupAssets, [])
-  useErrorNotification('session', auth.status === 'error' ? auth.error : undefined, 'session')
+  useErrorNotification('session', auth.status === 'error' ? auth.error : undefined)
   useEffect(() => {
     const controller = new AbortController()
     void restoreSession(controller.signal)
@@ -175,7 +192,8 @@ export function App() {
             }
           />
           <Route path="/register" element={<AuthPage key="register" mode="register" />} />
-          <Route path="/oauth/complete" element={<OAuthCompletePage />} />
+          <Route path="/oauth/complete" element={<LegacyOAuthRedirect />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route
             path="/account"
             element={

@@ -16,6 +16,7 @@ public class UserAccount {
     public UserRole role = UserRole.USER;
     public UserStatus status = UserStatus.ACTIVE;
     public String nickname;
+    public String avatarUrl;
     public String username;
     public String normalizedUsername;
     public String passwordHash;
@@ -30,6 +31,7 @@ public class UserAccount {
     public UserStatus getStatus() { return status; }
 
     public String getNickname() { return nickname; }
+    public String getAvatarUrl() { return avatarUrl; }
 
     public UserRole getRole() {
         return role;

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { UserStatus } from '@/shared/api/account'
 import { AdminOnly } from './AdminOnly'
-import { ApiError, describeError } from '@/shared/api/client'
+import { describeError } from '@/shared/api/client'
 import { getUsers, type UserPage } from './api'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
@@ -113,9 +113,9 @@ function Results({
 }) {
   const { t } = useTranslation('users')
   const [data, setData] = useState<UserPage>()
-  const [error, setError] = useState<{ denied: boolean; message: ErrorDescription }>()
+  const [error, setError] = useState<ErrorDescription>()
   useStartupTask('users', !!data || !!error)
-  useErrorNotification('users', error?.message, error?.denied ? 'denied' : 'users')
+  useErrorNotification('users', error)
   useEffect(() => {
     const controller = new AbortController()
     getUsers(query, page, status, controller.signal)
@@ -126,11 +126,7 @@ function Results({
         }
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setError({
-            denied: error instanceof ApiError && error.status === 403,
-            message: describeError(error),
-          })
+        if (!controller.signal.aborted) setError(describeError(error))
       })
     return () => controller.abort()
   }, [query, page, status, setTotal])

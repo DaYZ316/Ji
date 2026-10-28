@@ -9,7 +9,7 @@ export function useAccountData() {
   const [data, setData] = useState<{ user: User; membership: Membership } | null>(null)
   const [error, setError] = useState<ErrorDescription>()
   useStartupTask('account', !!data || !!error)
-  useErrorNotification('account-data', error, 'account')
+  useErrorNotification('account-data', error)
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([getUser(controller.signal), getMembership(controller.signal)])

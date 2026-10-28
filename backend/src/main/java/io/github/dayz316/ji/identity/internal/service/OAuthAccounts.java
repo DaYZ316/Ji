@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.internal.entity.OAuthFlow;
 import io.github.dayz316.ji.identity.internal.entity.OAuthIdentity;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
+import io.github.dayz316.ji.identity.internal.entity.UserProfile;
+import io.github.dayz316.ji.identity.internal.mapper.UserProfileMapper;
 import io.github.dayz316.ji.identity.internal.mapper.OAuthIdentityMapper;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.springframework.stereotype.Service;
@@ -21,8 +23,9 @@ public class OAuthAccounts {
     private final IdentityService identity;
     private final OAuthProviders providers;
     private final Clock clock;
-    public OAuthAccounts(OAuthIdentityMapper identities, OAuthFlows flows, IdentityService identity, OAuthProviders providers, Clock clock) {
-        this.identities = identities; this.flows = flows; this.identity = identity; this.providers = providers; this.clock = clock;
+    private final UserProfileMapper profiles;
+    public OAuthAccounts(OAuthIdentityMapper identities, OAuthFlows flows, IdentityService identity, OAuthProviders providers, Clock clock, UserProfileMapper profiles) {
+        this.identities = identities; this.flows = flows; this.identity = identity; this.providers = providers; this.clock = clock; this.profiles = profiles;
     }
 
     public Completion complete(String cookie, String refresh, OAuthProvider.ExternalIdentity external) {
@@ -51,7 +54,7 @@ public class OAuthAccounts {
     public PendingView pending(String cookie, IdentityService.BrowserSession actor) {
         var flow = flows.require(cookie, actor, "PENDING", false);
         String username = flow.initiatorUserId == null ? null : identity.me(flow.initiatorUserId).username();
-        return new PendingView(flow.provider, providers.name(flow.provider), flow.displayName, flow.purpose, username, flow.returnTo, flow.expiresAt);
+        return new PendingView(flow.provider, providers.name(flow.provider), flow.displayName, flow.purpose, username, flow.returnTo, flow.expiresAt, flow.profileName, flow.avatarUrl, flow.profileUrl, flow.email);
     }
 
     public BindOutcome bind(String cookie, String refresh, UserAccount verified, boolean replace, UUID expectedBindingId) {
@@ -85,6 +88,12 @@ public class OAuthAccounts {
         if (!flow.purpose.equals("LOGIN") || flow.initiatorUserId != null) throw changed();
         if (bySubject(flow.provider, flow.subject) != null) throw owned();
         insert(user.id, flow);
+        identity.setOAuthAvatar(user.id, flow.avatarUrl);
+        if (flow.email != null) {
+            var profile = new UserProfile();
+            profile.userId = user.id; profile.email = flow.email; profile.updatedAt = clock.instant();
+            profiles.insert(profile);
+        }
         var login = identity.issueSession(user.id, false);
         flows.delete(flow);
         return new BindOutcome(login, flow.returnTo, null);
@@ -154,5 +163,5 @@ public class OAuthAccounts {
     public record BindingView(UUID id, String provider, String providerName, String displayName) {}
     public record ReplacementView(String username, BindingView existing, String incomingDisplayName) {}
     public record BindOutcome(IdentityService.LoginResult login, String returnTo, ReplacementView replacement) {}
-    public record PendingView(String provider, String providerName, String displayName, String purpose, String username, String returnTo, java.time.Instant expiresAt) {}
+    public record PendingView(String provider, String providerName, String displayName, String purpose, String username, String returnTo, java.time.Instant expiresAt, String profileName, String avatarUrl, String profileUrl, String email) {}
 }

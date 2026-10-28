@@ -2,9 +2,9 @@
 
 本文件维护「迹」共享反馈、滚动与浮层组件的使用规范及后续草案。配色、字体和公共刻度引用[全站视觉](visual-design.md)，工程边界遵循[前端规范](frontend-standards.md)。
 
-## 实现状态（2026-10-26）
+## 实现状态（2026-10-28）
 
-- 已实现：Toast、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 本轮工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
+- 已实现：Toast、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 历史工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
 - 尚未实现：ScrollArea、Alert、Popover、Dialog、ConfirmDialog、UiProvider、`/components` 演示页及 `pnpm test:ui`。下文对应章节保留为设计草案，不是当前接口或验收事实；首页「探索功能」仍进入原有训练区。
 - 通知与错误迁移已经实现；2026-10-26 按用户后续要求移除 ErrorNotice 及页面错误操作，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
 
@@ -45,11 +45,11 @@
 
 ### Toast / Message
 
-`@/shared/ui/toast/toastContext` 导出 `useToast`；`ToastOptions`、`ToastTone`、`ToastTitle` 定义于同目录 `toastStore.ts`。全站仅一个通知区域，不提供动态位置、size、closable 或独立 Message 组件。
+`@/shared/ui/toast/toastContext` 导出 `useToast`；`ToastOptions`、`ToastTone`、`ErrorToastOptions` 定义于同目录 `toastStore.ts`。全站仅一个通知区域，不提供动态位置、size、closable 或独立 Message 组件。
 
 | 属性 | 默认值与作用 |
 | --- | --- |
-| `title` / `description` | 必填简短标题 / 可选补充内容，均为 ReactNode |
+| `title` / `description` | 必填完整提示 / 可选独立补充内容，均为 ReactNode |
 | `tone` | `info`；支持 `success`、`warning`、`error` |
 | `duration` | 成功 4000ms、信息 5000ms、警告/错误 8000ms；0 为手动关闭 |
 | `id` | 自动生成；相同 ID 原位更新并重新计时 |
@@ -57,13 +57,31 @@
 
 ```tsx
 const toast = useToast()
-const id = toast.show({ title: '已完成', tone: 'success' })
-toast.update(id, { title: '结果已更新' })
+const id = toast.show({
+  id: 'profile-saved',
+  title: (
+    <LocalizedText ns="accountFeedback">
+      {(t) => t(($) => $.profileSaved)}
+    </LocalizedText>
+  ),
+  tone: 'success',
+})
 toast.dismiss(id)
 toast.clear()
 ```
 
-调用方负责普通消息的内容；需要随语言更新的文案以组件渲染，不提前将翻译结果存入消息状态。错误使用 `showError({ id, title, error })`：title 是 common.notifications.titles 的语义键，error 为 ErrorDescription；服务端原文及响应 lang 保留，本地语义错误在渲染时翻译。`useErrorNotification(id, error, title)` 自动处理新错误与状态恢复；ErrorNotice 已删除，不提供页面“查看详情”入口。
+调用方负责普通消息的内容；业务通知用 LocalizedText 在渲染时翻译，不提前将翻译结果存入消息状态。错误使用 `showError({ id, context, error })`：context 可选，仅保存操作传入 `save`，用于区分“保存结果未确认”和其他操作结果未确认，error 为 ErrorDescription，直接作为完整通知内容，不再额外叠加失败标题。服务端原文及响应 lang 保留，本地语义错误在渲染时翻译。`useErrorNotification(id, error, context)` 自动处理新错误与状态恢复。
+
+2026-10-28 全站反馈规则：
+
+| 级别 | 触发条件 |
+| --- | --- |
+| success | 已确认的资料保存、头像重置、改密、设置密码、绑定解绑、动作保存/归档/恢复/发布/下架、用户启停 |
+| info | 功能未开放、用户主动取消授权 |
+| warning | 登录状态变化、授权过期需重启、提交结果无法确认 |
+| error | 其他明确的业务或请求失败 |
+
+优先一条完整提示，必要时最多两句；title 承载这条提示，description 仅在确有独立补充内容时使用。登录、注册、退出及资料引导成功由跳转体现，搜索、正常加载和收藏切换由界面更新体现，不额外弹成功通知。改密成功在登录页发出一次成功通知，不同时显示旧的就地成功文本。字段校验就地显示，已识别字段不重复弹通知；未识别字段保留一条兜底。无权限页面沿用原位置并显示双语反馈，不额外叠加通知。内部请求取消保持安静；取消授权不能使用错误图标。文案标准、语言保留及资源归属见[国际化反馈约定](internationalization.md#全站通知与字段反馈2026-10-28)。
 
 通知区域固定于桌面右下角，宽 360px、距边缘 24px；639px 及以下底部居中，左右留 16px 并适配安全区。纯色 surface / ink、16px 圆角、16px 内边距，正文保持正常文字色，只有小状态图标着色。关闭目标至少 44px；长文本完整换行，通知区域超高时可滚动。
 
@@ -71,7 +89,7 @@ toast.clear()
 
 默认温和播报，使用 Radix 的唯一播报机制；F8 聚焦通知区域，内部 Escape 和滑动可关闭。相同错误对象不因重渲染、语言变化或 StrictMode Effect 重放重复通知。首页健康失败等待会话状态明确后决定是否通知，会话恢复失败时只保留会话通知。正常匿名与被取消请求不作为错误通知。
 
-2026-10-26 用户后续明确：会话恢复、服务连接、账号资料、会员、用户列表及表单提交等请求失败只通过通知反馈；页面与页头不再保留“暂时无法…”概述、查看详情、恢复重试或重新检查按钮。正常登录、注册、搜索、导航与提交操作继续使用；受保护页面恢复失败时转向登录页并保留 returnTo，错误仍由 App 集中通知。字段校验继续就地显示，保留 aria-invalid / aria-describedby，文字不染红；已移除 role=alert 的全局着色规则。既有成功提示保持不变。
+2026-10-26 用户后续明确：会话恢复、服务连接、账号资料、会员、用户列表及表单提交等请求失败只通过通知反馈；页面与页头不再保留“暂时无法…”概述、查看详情、恢复重试或重新检查按钮。正常登录、注册、搜索、导航与提交操作继续使用；受保护页面恢复失败时转向登录页并保留 returnTo，错误仍由 App 集中通知。字段校验统一使用 FieldFeedback 和 useFieldErrors，保留 aria-invalid / aria-describedby，并使用正常文字色；具体语言规则见[国际化约定](internationalization.md#全站通知与字段反馈2026-10-28)。
 
 ### Tooltip
 
@@ -156,6 +174,6 @@ toast.clear()
 ## 验证入口
 
 - `pnpm check`：既有工程、国际化、通知测试与构建检查。
-- `pnpm test:toast`：Node 受控时钟、通知去重与详情重开、表单错误分流；不执行浏览器。
+- `pnpm test:toast`：Node 受控时钟、通知去重、语言切换不重计时、表单错误分流与原生约束；不执行浏览器。本轮新增用例尚未运行。
 - 草案 `pnpm test:ui --workers=1` 和 `JI_UI_BASE_URL` 尚未实现，不能作为当前验证入口。
 - 测试的账号和健康响应为受控模拟，只证明前端边界，不证明远程服务和真实账号链路。人工读屏、真实手机软键盘和其他浏览器需要独立记录。

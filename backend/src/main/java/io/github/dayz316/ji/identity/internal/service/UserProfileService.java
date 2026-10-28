@@ -32,17 +32,23 @@ public class UserProfileService {
     public Profile view(UUID userId) {
         var user = users.selectById(userId);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return view(user.nickname, profiles.selectById(userId));
+        return view(user.nickname, user.avatarUrl, profiles.selectById(userId));
     }
 
     @Transactional
     public Profile save(UUID userId, String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) {
+        return save(userId, nickname, gender, birthDate, heightCm, weightKg, null);
+    }
+
+    @Transactional
+    public Profile save(UUID userId, String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, String email) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         String normalized = nickname == null || nickname.isBlank() ? null : nickname.strip();
         var existing = profiles.selectById(userId);
         var profile = new UserProfile();
         profile.userId = userId;
+        profile.email = email == null || email.isBlank() ? null : email.strip();
         profile.gender = gender;
         profile.birthDate = birthDate;
         profile.heightCm = heightCm;
@@ -51,16 +57,40 @@ public class UserProfileService {
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getNickname, normalized));
         if (existing == null) profiles.insert(profile);
         else profiles.update(Wrappers.lambdaUpdate(UserProfile.class).eq(UserProfile::getUserId, userId)
-            .set(UserProfile::getGender, gender).set(UserProfile::getBirthDate, birthDate)
+            .set(UserProfile::getEmail, profile.email).set(UserProfile::getGender, gender).set(UserProfile::getBirthDate, birthDate)
             .set(UserProfile::getHeightCm, heightCm).set(UserProfile::getWeightKg, weightKg)
             .set(UserProfile::getUpdatedAt, profile.updatedAt));
-        return view(normalized, profile);
+        return view(normalized, user.avatarUrl, profile);
     }
 
-    private Profile view(String nickname, UserProfile profile) {
-        return profile == null ? new Profile(nickname, null, null, null, null, null)
-            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt);
+    @Transactional
+    public Profile patch(UUID userId, java.util.Map<String, Object> changes, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        if (!java.util.Set.of("nickname", "avatarUrl", "gender", "birthDate", "heightCm", "weightKg", "email").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        var current = view(user.nickname, user.avatarUrl, profiles.selectById(userId));
+        var merged = new java.util.HashMap<String, Object>();
+        merged.put("nickname", current.nickname()); merged.put("gender", current.gender()); merged.put("birthDate", current.birthDate());
+        merged.put("email", current.email()); merged.put("heightCm", current.heightCm()); merged.put("weightKg", current.weightKg());
+        changes.forEach((key, value) -> { if (!key.equals("avatarUrl")) merged.put(key, value); });
+        io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest request;
+        try { request = mapper.convertValue(merged, io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest.class); }
+        catch (RuntimeException ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST); }
+        var violations = validator.validate(request);
+        if (!violations.isEmpty()) throw new jakarta.validation.ConstraintViolationException(violations);
+        if (changes.containsKey("avatarUrl")) {
+            Object value = changes.get("avatarUrl");
+            if (value != null && !value.equals(user.avatarUrl)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+            users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getAvatarUrl, value));
+        }
+        save(userId, request.nickname(), request.gender(), request.birthDate(), request.heightCm(), request.weightKg(), request.email());
+        return view(userId);
     }
 
-    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt) {}
+    private Profile view(String nickname, String avatarUrl, UserProfile profile) {
+        return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null)
+            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email);
+    }
+
+    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email) {}
 }

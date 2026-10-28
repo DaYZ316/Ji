@@ -8,4 +8,4 @@
 - Manrope：Google Fonts CSS 提供的 Latin 可变 WOFF2，原始文件 wght 轴为 200～800，应用声明使用 400～700（2026-10-25 为英文入口按钮增加 700）；取得时 CSS 来源：https://fonts.googleapis.com/css2?family=Manrope:wght@400..600&display=swap 。文件来源：https://fonts.gstatic.com/s/manrope/v20/xn7gYHE41ni1AdIRggexSg.woff2 。保留原始字体，不修改字体轮廓。
 - Manrope 使用 SIL Open Font License 1.1，完整版权及许可在 Manrope-OFL.txt，来源：https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt 。
 
-取得日期：2026-10-24。使用者可从应用页脚进入 licenses.html 阅读字体说明与许可。字体加载采用 swap，不预加载中文切片。
+取得日期：2026-10-24。许可文件及说明保留在本目录。字体加载采用 swap，不预加载中文切片。

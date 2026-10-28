@@ -5,8 +5,9 @@ import type { User } from '@/shared/api/account'
 export const CurrentUser = createContext<{
   user?: User
   error?: ErrorDescription
+  updateAvatar: (avatarUrl: string | null) => void
   updateNickname: (nickname: string | null) => void
-}>({ updateNickname() {} })
+}>({ updateNickname() {}, updateAvatar() {} })
 export function useCurrentUser() {
   return useContext(CurrentUser)
 }

@@ -98,7 +98,7 @@ GITHUB_OAUTH_CLIENT_SECRET=你的_Client_Secret
 GITHUB_OAUTH_CALLBACK_URL=http://127.0.0.1:5173/api/v1/auth/github/callback
 ~~~
 
-4. 重启后端，Flyway 自动执行尚未应用的 V4 / V5；前端复用现有 5173 服务。已绑定身份授权后回到原目标页，未指定目标时进入 `/home`；未绑定身份进入 `/oauth/complete`，选择验证已有账号或注册后绑定。取消、失效或失败在完成页显示全局通知，可返回登录页重新发起。个人中心提供绑定、覆盖、解绑及历史无密码账号的补设密码入口。
+4. 重启后端，Flyway 自动执行尚未应用的 V4 / V5；前端复用现有 5173 服务。已绑定身份授权后回到原目标页，未指定目标时进入 `/home`；未绑定身份进入 `/welcome`，选择验证已有账号或注册后绑定。取消、失效或失败在完成页显示全局通知，可返回登录页重新发起。个人中心提供绑定、覆盖、解绑及历史无密码账号的补设密码入口。
 5. 同一个 OAuth App 可配置多个回调，当前 GitHub 上限为 10 个；本地与线上可共用 Client ID / Secret，各自的后端实例只配置当前环境的 GITHUB_OAUTH_CALLBACK_URL。线上三个变量只设置在 Render 后端，`AUTH_COOKIE_SECURE=true`；不写入任何 VITE_* 变量。线上回调经 Vercel `/api` 代理转发，不能填 Render 域名。关闭回调通配匹配，填写与后端配置完全相同的地址。若日后需要凭据或管理权限隔离，再拆分应用。
 
 配置的生产回调须为 HTTPS，本机后端配置允许 HTTP loopback。共用云端后端时，浏览器从 `http://127.0.0.1:5173` 发起 GitHub 授权会选择已注册的本地回调；其他来源使用后端配置的回调，授权和换取 Token 使用相同地址。回调选择绑定到授权流程，不能任意提供 URL；客户端须统一访问 `127.0.0.1:5173`。生产 Secure Cookie 在本地 loopback 的实际浏览器行为及完整授权仍待验收。授权地址与 Token/API 地址固定为 GitHub 官方端点，不从请求 Host 或转发头推导回调。Client Secret 不进版本控制、不在聊天或日志输出。

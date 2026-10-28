@@ -17,6 +17,10 @@ public class OAuthFlow {
     public String stage;
     public String subject;
     public String displayName;
+    public String profileName;
+    public String avatarUrl;
+    public String profileUrl;
+    public String email;
     public String returnTo;
     public UUID initiatorUserId;
     public UUID initiatorSessionId;
@@ -25,5 +29,9 @@ public class OAuthFlow {
     public String getStage() { return stage; }
     public String getSubject() { return subject; }
     public String getDisplayName() { return displayName; }
+    public String getProfileName() { return profileName; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public String getEmail() { return email; }
+    public String getProfileUrl() { return profileUrl; }
     public Instant getExpiresAt() { return expiresAt; }
 }

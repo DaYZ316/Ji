@@ -1,3 +1,4 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { describeError, startOAuthLogin } from '@/shared/api/client'
@@ -28,7 +29,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
   const toast = useToast()
   const [busyProvider, setBusyProvider] = useState<string>()
   const [error, setError] = useState<ErrorDescription>()
-  useErrorNotification('oauth-login', error, 'login')
+  useErrorNotification('oauth-login', error)
   async function loginOAuth(provider: string) {
     if (busyProvider || disabled) return
     setError(undefined)
@@ -62,8 +63,15 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                 }
                 toast.show({
                   id: 'oauth-unavailable',
-                  title: t(($) => $.providers.unavailable, { provider }),
-                  description: t(($) => $.providers.usePassword),
+                  title: (
+                    <LocalizedText ns="auth">
+                      {(text) =>
+                        text(($) => $.providers.unavailable, {
+                          provider: name === 'WeChat' ? text(($) => $.providers.wechat) : name,
+                        })
+                      }
+                    </LocalizedText>
+                  ),
                   tone: 'info',
                 })
               }}

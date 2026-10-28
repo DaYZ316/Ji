@@ -58,6 +58,10 @@ public class IdentityService {
         return user;
     }
 
+    public void setOAuthAvatar(UUID id, String avatarUrl) {
+        if (avatarUrl != null) users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getAvatarUrl, avatarUrl));
+    }
+
     public LoginResult login(String username, String password) {
         return loginSession(verifyCredentials(username, password).id);
     }
@@ -194,7 +198,7 @@ public class IdentityService {
     public UserView me(UUID id) {
         var user = users.selectById(id);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null);
+        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null, user.avatarUrl);
     }
 
     public void changePassword(UUID id, String current, String next) {
@@ -215,5 +219,5 @@ public class IdentityService {
 
     public record BrowserSession(UUID userId, UUID sessionId) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled) {}
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl) {}
 }

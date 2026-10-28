@@ -1,3 +1,6 @@
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -5,6 +8,7 @@ import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Shell } from '@/shared/layout/Shell'
+import { Avatar } from '@/shared/ui/Avatar'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -18,8 +22,46 @@ import {
   type OAuthPending,
   type OAuthReplacement,
 } from './oauthApi'
+import { WelcomeJourney } from './WelcomeJourney'
+import { useWelcomeStepMotion } from './useWelcomeStepMotion'
 import accountStyles from './Account.module.css'
 import styles from './OAuth.module.css'
+
+function BackContent({
+  label,
+  direction = 'left',
+}: {
+  label: string
+  direction?: 'left' | 'right'
+}) {
+  const arrowPath =
+    direction === 'right'
+      ? 'm8 3.757 4.243 4.243L8 12.243M3.757 8h8.486'
+      : 'M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486'
+  return (
+    <>
+      <svg
+        className={accountStyles.backArrow}
+        viewBox="0 0 16 16"
+        preserveAspectRatio={direction === 'right' ? 'xMinYMid meet' : undefined}
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <span className={accountStyles.backText}>{label}</span>
+      <svg
+        className={accountStyles.backArrowNext}
+        viewBox="0 0 16 16"
+        preserveAspectRatio={direction === 'right' ? 'xMaxYMid meet' : undefined}
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </>
+  )
+}
 
 export function OAuthCompletePage() {
   const { t } = useTranslation('account')
@@ -28,18 +70,28 @@ export function OAuthCompletePage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [pending, setPending] = useState<OAuthPending>()
-  const [mode, setMode] = useState<'bind' | 'register'>()
+  const [mode, setMode] = useState<'bind' | 'register'>('bind')
+  const [step, setStep] = useState<'choose' | 'account'>('choose')
   const [replacement, setReplacement] = useState<OAuthReplacement>()
+  const { panel, move } = useWelcomeStepMotion(`${step}-${replacement ? 'confirm' : 'normal'}`)
   const [error, setError] = useState<ErrorDescription>()
   const [terminal, setTerminal] = useState(false)
   const [busy, setBusy] = useState<'save' | 'cancel'>()
-  const [mismatch, setMismatch] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const usernameInput = useRef<HTMLInputElement>(null)
   const loaded = useRef(false)
   const result = new URLSearchParams(location.search).get('result')
-  useErrorNotification('oauth-completion', error, 'account')
+  const handledResult = useRef<string | null>(null)
+  const fieldErrors = useFieldErrors(
+    mode === 'register' || pending?.purpose === 'PASSWORD_SETUP'
+      ? ['username', 'password', 'confirmPassword']
+      : ['username', 'password'],
+  )
+  useErrorNotification('oauth-completion', error)
   useEffect(() => {
-    if (!result) return
+    if (!result || handledResult.current === result) return
+    handledResult.current = result
     const reason =
       result === 'cancelled' ||
       result === 'expired' ||
@@ -49,10 +101,29 @@ export function OAuthCompletePage() {
         : 'failed'
     toast.show({
       id: 'oauth-callback',
-      title: <span lang="zh-CN">{t(($) => $.oauth.callback[reason])}</span>,
-      tone: 'error',
+      title: (
+        <LocalizedText ns="accountFeedback">
+          {(text) =>
+            reason === 'cancelled'
+              ? text(($) => $.cancelled)
+              : reason === 'expired'
+                ? text(($) => $.expired)
+                : reason === 'context_changed'
+                  ? text(($) => $.contextChanged)
+                  : reason === 'in_use'
+                    ? text(($) => $.identityInUse)
+                    : text(($) => $.authorizationFailed)
+          }
+        </LocalizedText>
+      ),
+      tone:
+        reason === 'cancelled'
+          ? 'info'
+          : reason === 'expired' || reason === 'context_changed'
+            ? 'warning'
+            : 'error',
     })
-  }, [result, t, toast])
+  }, [result, toast])
   useEffect(() => {
     if (auth.status === 'loading' || result || loaded.current) return
     const controller = new AbortController()
@@ -62,6 +133,7 @@ export function OAuthCompletePage() {
         loaded.current = true
         setPending(value)
         if (value.purpose === 'BIND') setMode('bind')
+        if (value.purpose !== 'LOGIN' || value.username !== null) setStep('account')
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) {
@@ -71,8 +143,17 @@ export function OAuthCompletePage() {
       })
     return () => controller.abort()
   }, [auth.status, result])
+  useEffect(() => {
+    if (terminal || result) {
+      heading.current?.focus()
+      return
+    }
+    if (!pending) return
+    if (step === 'choose') heading.current?.focus()
+    else if (pending.purpose !== 'PASSWORD_SETUP') usernameInput.current?.focus()
+  }, [step, pending, terminal, result])
   function fail(failure: unknown) {
-    setError(describeError(failure))
+    setError(fieldErrors.accept(failure))
     if (
       failure instanceof ApiError &&
       [
@@ -96,6 +177,13 @@ export function OAuthCompletePage() {
     form.current?.reset()
     try {
       await cancelOAuth()
+      toast.show({
+        id: 'oauth-cancelled',
+        tone: 'info',
+        title: (
+          <LocalizedText ns="accountFeedback">{(text) => text(($) => $.cancelled)}</LocalizedText>
+        ),
+      })
       await navigate(auth.status === 'ready' ? '/account' : '/login', { replace: true })
     } catch (failure) {
       fail(failure)
@@ -105,36 +193,63 @@ export function OAuthCompletePage() {
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!pending || busy) return
+    if (!pending || busy || terminal || result || step !== 'account') return
     const values = new FormData(event.currentTarget)
     const username = values.get('username') as string
     const password = values.get('password') as string
     const setup = pending.purpose === 'PASSWORD_SETUP'
+    fieldErrors.clear()
+    setError(undefined)
     if ((mode === 'register' || setup) && password !== values.get('confirmPassword')) {
-      setMismatch(true)
+      fieldErrors.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
       return
     }
-    setMismatch(false)
-    setError(undefined)
     setBusy('save')
     try {
       if (setup) {
         await setupOAuthPassword(password)
         form.current?.reset()
-        toast.show({ id: 'oauth-saved', title: t(($) => $.oauth.passwordSaved), tone: 'success' })
-        await navigate('/account', { replace: true })
+        toast.show({
+          id: 'oauth-saved',
+          title: (
+            <LocalizedText ns="accountFeedback">
+              {(text) => text(($) => $.passwordSet)}
+            </LocalizedText>
+          ),
+          tone: 'success',
+        })
+        await move(1, () => navigate('/account', { replace: true }))
       } else {
         const outcome =
           mode === 'register'
             ? await registerOAuth(username, password)
             : await bindOAuth(username, password, replacement?.existing.id)
         if (outcome.replacement) {
-          setReplacement(outcome.replacement)
+          await move(1, () => setReplacement(outcome.replacement))
           return
         }
         form.current?.reset()
-        toast.show({ id: 'oauth-saved', title: t(($) => $.oauth.bindingSaved), tone: 'success' })
-        await navigate(outcome.returnTo || '/home', { replace: true })
+        if (mode !== 'register')
+          toast.show({
+            id: 'oauth-saved',
+            title: (
+              <LocalizedText ns="accountFeedback">
+                {(text) => text(($) => $.connected, { provider: pending.providerName })}
+              </LocalizedText>
+            ),
+            tone: 'success',
+          })
+        await move(1, () =>
+          navigate(
+            registering
+              ? '/welcome?step=identity&returnTo=' +
+                  encodeURIComponent(outcome.returnTo || '/home') +
+                  '&name=' +
+                  encodeURIComponent(pending.profileName || pending.displayName)
+              : outcome.returnTo || '/home',
+            { replace: true, state: registering ? { welcomeSlide: true } : null },
+          ),
+        )
       }
     } catch (failure) {
       fail(failure)
@@ -144,187 +259,380 @@ export function OAuthCompletePage() {
   }
   const setup = pending?.purpose === 'PASSWORD_SETUP'
   const registering = mode === 'register'
+  const canChoose = pending?.purpose === 'LOGIN' && pending.username === null
+  const choosing = canChoose && step === 'choose'
+  function chooseMode(choice: 'bind' | 'register') {
+    form.current?.reset()
+    setReplacement(undefined)
+
+    fieldErrors.clear()
+    setError(undefined)
+    setMode(choice)
+  }
+  function backToChoices() {
+    void move(-1, () => {
+      form.current?.reset()
+      setReplacement(undefined)
+      fieldErrors.clear()
+      setError(undefined)
+      setStep('choose')
+    })
+  }
+  if (result || terminal) {
+    return (
+      <Shell fullWidth footer={false} hideHeader>
+        <section className={styles.complete + ' ' + styles.recovery} aria-labelledby="oauth-title">
+          <div className={styles.recoveryContent}>
+            <img
+              className={styles.recoveryLogo}
+              src="/brand/ji-logo-dark.svg?v=6"
+              width="52"
+              height="58"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+            />
+            <div className={styles.recoveryHeading}>
+              <h1 ref={heading} id="oauth-title" tabIndex={-1}>
+                {t(($) => $.oauth.recoveryTitle)}
+              </h1>
+              <p>
+                {auth.status === 'ready'
+                  ? t(($) => $.oauth.recoveryAccountNote)
+                  : t(($) => $.oauth.recoveryLoginNote)}
+              </p>
+            </div>
+            <div className={styles.recoveryActions}>
+              <Link
+                className={accountStyles.back + ' ' + styles.recoveryReturn}
+                to={auth.status === 'ready' ? '/account' : '/login'}
+                replace
+              >
+                <span className={styles.recoveryReturnBody}>
+                  <BackContent
+                    direction="right"
+                    label={
+                      auth.status === 'ready'
+                        ? t(($) => $.oauth.backAccount)
+                        : t(($) => $.oauth.backLogin)
+                    }
+                  />
+                </span>
+              </Link>
+              <Link className={styles.recoveryHome} to="/" replace>
+                {t(($) => $.backHome)}
+              </Link>
+            </div>
+          </div>
+        </section>
+      </Shell>
+    )
+  }
   return (
-    <Shell>
+    <Shell fullWidth footer={false} hideHeader>
       <section className={styles.complete} aria-labelledby="oauth-title">
-        <div className={styles.heading}>
-          <h1 id="oauth-title">
-            {setup ? t(($) => $.oauth.newPassword) : t(($) => $.oauth.title)}
-          </h1>
-          {pending && !setup && (
-            <p>
-              {t(($) => $.oauth.description, {
-                provider: pending.providerName,
-                name: pending.displayName,
-              })}
-            </p>
-          )}
-        </div>
-        {result || terminal ? (
-          <Link to={auth.status === 'ready' ? '/account' : '/login'}>
-            {auth.status === 'ready' ? t(($) => $.oauth.backAccount) : t(($) => $.oauth.backLogin)}
-          </Link>
-        ) : !pending ? (
-          <LoadingState label={t(($) => $.oauth.verifying)} />
-        ) : (
-          <>
-            {!mode && !setup ? (
-              <div className={styles.choices}>
-                <button onClick={() => setMode('bind')} disabled={!!busy}>
-                  {t(($) => $.oauth.bindExisting)}
-                </button>
-                {pending.username === null && (
-                  <button
-                    className="secondary"
-                    onClick={() => setMode('register')}
-                    disabled={!!busy}
-                  >
-                    {t(($) => $.oauth.registerAndBind)}
-                  </button>
+        <header className={styles.topbar}>
+          <button
+            type="button"
+            className={accountStyles.back + ' ' + styles.back}
+            onClick={() => void cancel()}
+            disabled={!!busy}
+          >
+            <BackContent label={t(($) => $.welcome.back)} />
+          </button>
+          {pending?.provider === 'github' && (
+            <div className={styles.githubIdentity}>
+              <div className={styles.githubDetails}>
+                <span className={styles.githubLabel}>{t(($) => $.welcome.githubIdentity)}</span>
+                <strong>{pending.profileName || pending.displayName}</strong>
+                {pending.profileUrl ? (
+                  <a href={pending.profileUrl} target="_blank" rel="noreferrer">
+                    @{pending.displayName} ↗
+                  </a>
+                ) : (
+                  <span>@{pending.displayName}</span>
                 )}
               </div>
-            ) : (
-              <form
-                ref={form}
-                className={accountStyles.form}
-                onSubmit={(event) => void save(event)}
-                onInput={() => setMismatch(false)}
-              >
-                {setup && <p>{t(($) => $.oauth.passwordSetupNote)}</p>}
-                {replacement && (
+              <div className={styles.githubAvatar}>
+                <Avatar name={pending.profileName || pending.displayName} url={pending.avatarUrl} />
+              </div>
+            </div>
+          )}
+        </header>
+        <aside className={styles.intro}>
+          <h1>{t(($) => $.welcome.title)}</h1>
+          <p>{t(($) => $.welcome.intro)}</p>
+          {pending && (
+            <div className={styles.desktopJourney}>
+              <WelcomeJourney
+                stage={setup ? 'password' : replacement ? 'confirm' : step}
+                mode={mode}
+              />
+            </div>
+          )}
+        </aside>
+        <div className={styles.panel} ref={panel}>
+          <div className={styles.heading}>
+            {pending && !setup && (
+              <p className={styles.stepLabel}>
+                {t(($) => $.welcome.connectionStep, { step: choosing ? 1 : 2 })}
+              </p>
+            )}
+            <h2 ref={heading} id="oauth-title" tabIndex={-1}>
+              {setup
+                ? t(($) => $.oauth.newPassword)
+                : choosing
+                  ? t(($) => $.welcome.chooseTitle)
+                  : registering
+                    ? t(($) => $.welcome.registerTitle)
+                    : t(($) => $.welcome.bindTitle)}
+            </h2>
+            {pending && !setup && (
+              <p>
+                {choosing
+                  ? t(($) => $.welcome.chooseNote)
+                  : registering
+                    ? t(($) => $.welcome.registerNote)
+                    : t(($) => $.welcome.bindNote)}
+              </p>
+            )}
+          </div>
+          {!pending ? (
+            <LoadingState label={t(($) => $.oauth.verifying)} />
+          ) : (
+            <>
+              {choosing ? (
+                <div className={styles.choiceStep}>
                   <div
-                    className={styles.confirmation}
+                    className={styles.choices}
                     role="group"
-                    aria-labelledby="oauth-replacement-title"
+                    aria-label={t(($) => $.welcome.choices)}
                   >
-                    <h2 id="oauth-replacement-title">{t(($) => $.oauth.replacementTitle)}</h2>
-                    <p>
-                      {t(($) => $.oauth.replacementAccount, { username: replacement.username })}
-                    </p>
-                    <p>
-                      {t(($) => $.oauth.replacementOld, {
-                        provider: pending.providerName,
-                        name: replacement.existing.displayName,
-                      })}
-                    </p>
-                    <p>
-                      {t(($) => $.oauth.replacementNew, {
-                        provider: pending.providerName,
-                        name: replacement.incomingDisplayName,
-                      })}
-                    </p>
-                    <p>{t(($) => $.oauth.replacementNote)}</p>
+                    {(['bind', 'register'] as const).map((choice) => (
+                      <div key={choice} className={styles.choiceRow}>
+                        <div className={styles.choice} data-selected={choice === mode}>
+                          <button
+                            type="button"
+                            disabled={!!busy}
+                            className={styles.choiceButton}
+                            aria-pressed={choice === mode}
+                            aria-describedby={'welcome-choice-' + choice}
+                            onClick={() => chooseMode(choice)}
+                          >
+                            {choice === 'bind'
+                              ? t(($) => $.oauth.bindExisting)
+                              : t(($) => $.oauth.registerAndBind)}
+                          </button>
+                          <p id={'welcome-choice-' + choice}>
+                            {choice === 'bind'
+                              ? t(($) => $.welcome.bindChoiceNote)
+                              : t(($) => $.welcome.registerChoiceNote)}
+                          </p>
+                        </div>
+                        {choice === mode && (
+                          <button
+                            type="button"
+                            className={styles.choiceContinue}
+                            aria-label={t(($) => $.welcome.continue)}
+                            disabled={!!busy}
+                            onPointerEnter={(event) => {
+                              const rect = event.currentTarget.getBoundingClientRect()
+                              event.currentTarget.style.setProperty(
+                                '--choice-hover-x',
+                                `${event.clientX - rect.left}px`,
+                              )
+                              event.currentTarget.style.setProperty(
+                                '--choice-hover-y',
+                                `${event.clientY - rect.top}px`,
+                              )
+                            }}
+                            onFocus={(event) => {
+                              if (!event.currentTarget.matches(':focus-visible')) return
+                              event.currentTarget.style.setProperty('--choice-hover-x', '50%')
+                              event.currentTarget.style.setProperty('--choice-hover-y', '50%')
+                            }}
+                            onClick={() => void move(1, () => setStep('account'))}
+                          >
+                            <span className={styles.choiceContinueArrow} aria-hidden="true">
+                              {[0, 1].map((index) => (
+                                <svg key={index} viewBox="0 0 24 24" fill="none">
+                                  <path
+                                    d="M5 12h14m-6-6 6 6-6 6"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              ))}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                )}
-                <div className={accountStyles.field}>
-                  <label htmlFor="oauth-username">{t(($) => $.oauth.username)}</label>
-                  <input
-                    id="oauth-username"
-                    name="username"
-                    autoComplete="username"
-                    required
-                    pattern={registering ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
-                    maxLength={32}
-                    defaultValue={pending.username || ''}
-                    readOnly={setup || pending.username !== null || !!replacement}
-                    disabled={!!busy}
-                  />
+                  <p className={styles.note}>{t(($) => $.welcome.choiceHint)}</p>
                 </div>
-                <div className={accountStyles.field}>
-                  <label htmlFor="oauth-password">
-                    {setup ? t(($) => $.oauth.newPassword) : t(($) => $.oauth.password)}
-                  </label>
-                  <input
-                    id="oauth-password"
-                    name="password"
-                    type="password"
-                    autoComplete={registering || setup ? 'new-password' : 'current-password'}
-                    required
-                    minLength={registering || setup ? 8 : 1}
-                    maxLength={registering || setup ? 64 : 128}
-                    readOnly={!!replacement}
-                    disabled={!!busy}
-                  />
-                  {(registering || setup) && <small>{t(($) => $.oauth.passwordRule)}</small>}
-                </div>
-                {(registering || setup) && (
-                  <div className={accountStyles.field}>
-                    <label htmlFor="oauth-confirm">{t(($) => $.oauth.confirmPassword)}</label>
-                    <input
-                      id="oauth-confirm"
-                      name="confirmPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      maxLength={64}
-                      disabled={!!busy}
-                      aria-invalid={mismatch}
-                      aria-describedby={mismatch ? 'oauth-password-mismatch' : undefined}
-                    />
-                  </div>
-                )}
-                {mismatch && (
-                  <p role="alert" id="oauth-password-mismatch">
-                    {t(($) => $.oauth.mismatch)}
-                  </p>
-                )}
-                <LoadingButton
-                  type="submit"
-                  busy={busy === 'save'}
-                  disabled={!!busy}
-                  busyLabel={t(($) => $.oauth.verifying)}
+              ) : (
+                <form
+                  ref={form}
+                  className={accountStyles.form}
+                  onSubmit={(event) => void save(event)}
+                  onInputCapture={fieldErrors.onInput}
+                  onInvalidCapture={fieldErrors.onInvalid}
                 >
-                  {replacement
-                    ? t(($) => $.oauth.confirmReplacement)
-                    : setup
-                      ? t(($) => $.oauth.setupPassword)
-                      : registering
-                        ? t(($) => $.oauth.submitRegistration)
-                        : t(($) => $.oauth.bind)}
-                </LoadingButton>
-                {replacement ? (
-                  <button
-                    type="button"
-                    className="secondary"
+                  {setup && <p>{t(($) => $.oauth.passwordSetupNote)}</p>}
+                  {replacement && (
+                    <div
+                      className={styles.confirmation}
+                      role="group"
+                      aria-labelledby="oauth-replacement-title"
+                    >
+                      <h2 id="oauth-replacement-title">{t(($) => $.oauth.replacementTitle)}</h2>
+                      <p>
+                        {t(($) => $.oauth.replacementAccount, { username: replacement.username })}
+                      </p>
+                      <p>
+                        {t(($) => $.oauth.replacementOld, {
+                          provider: pending.providerName,
+                          name: replacement.existing.displayName,
+                        })}
+                      </p>
+                      <p>
+                        {t(($) => $.oauth.replacementNew, {
+                          provider: pending.providerName,
+                          name: replacement.incomingDisplayName,
+                        })}
+                      </p>
+                      <p>{t(($) => $.oauth.replacementNote)}</p>
+                    </div>
+                  )}
+                  <div className={accountStyles.field}>
+                    <label htmlFor="oauth-username">{t(($) => $.oauth.username)}</label>
+                    <input
+                      ref={usernameInput}
+                      id="oauth-username"
+                      {...fieldErrors.props('username')}
+                      autoComplete="username"
+                      required
+                      pattern={registering ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
+                      maxLength={32}
+                      defaultValue={
+                        pending.username ||
+                        (registering &&
+                        pending.provider === 'github' &&
+                        /^[A-Za-z0-9_]{6,32}$/.test(pending.displayName)
+                          ? pending.displayName
+                          : '')
+                      }
+                      readOnly={setup || pending.username !== null || !!replacement}
+                      disabled={!!busy}
+                    />
+                    <FieldFeedback name="username" error={fieldErrors.fields.username} />
+                  </div>
+                  <div className={accountStyles.field}>
+                    <label htmlFor="oauth-password">
+                      {setup ? t(($) => $.oauth.newPassword) : t(($) => $.oauth.password)}
+                    </label>
+                    <input
+                      id="oauth-password"
+                      {...fieldErrors.props('password')}
+                      type="password"
+                      autoComplete={registering || setup ? 'new-password' : 'current-password'}
+                      required
+                      minLength={registering || setup ? 8 : 1}
+                      maxLength={registering || setup ? 64 : 128}
+                      readOnly={!!replacement}
+                      aria-describedby={
+                        fieldErrors.fields.password
+                          ? 'field-error-password'
+                          : registering || setup
+                            ? 'oauth-password-rule'
+                            : undefined
+                      }
+                      disabled={!!busy}
+                    />
+                    <FieldFeedback name="password" error={fieldErrors.fields.password} />
+                    {(registering || setup) && (
+                      <small id="oauth-password-rule">
+                        <LocalizedText ns="auth">
+                          {(text) => text(($) => $.validation.registerPasswordFormat)}
+                        </LocalizedText>
+                      </small>
+                    )}
+                  </div>
+                  {(registering || setup) && (
+                    <div className={accountStyles.field}>
+                      <label htmlFor="oauth-confirm">{t(($) => $.oauth.confirmPassword)}</label>
+                      <input
+                        id="oauth-confirm"
+                        {...fieldErrors.props('confirmPassword')}
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        maxLength={64}
+                        disabled={!!busy}
+                      />
+                      <FieldFeedback
+                        name="confirmPassword"
+                        error={fieldErrors.fields.confirmPassword}
+                      />
+                    </div>
+                  )}
+
+                  <LoadingButton
+                    type="submit"
+                    busy={busy === 'save'}
                     disabled={!!busy}
-                    onClick={() => {
-                      form.current?.reset()
-                      setReplacement(undefined)
-                    }}
+                    busyLabel={t(($) => $.oauth.verifying)}
                   >
-                    {t(($) => $.oauth.keepExisting)}
-                  </button>
-                ) : (
-                  pending.purpose === 'LOGIN' && (
+                    {replacement
+                      ? t(($) => $.oauth.confirmReplacement)
+                      : setup
+                        ? t(($) => $.oauth.setupPassword)
+                        : registering
+                          ? t(($) => $.oauth.submitRegistration)
+                          : t(($) => $.oauth.bind)}
+                  </LoadingButton>
+                  {replacement && (
                     <button
                       type="button"
                       className="secondary"
                       disabled={!!busy}
                       onClick={() => {
-                        form.current?.reset()
-                        setMode(undefined)
-                        setMismatch(false)
+                        void move(-1, () => {
+                          form.current?.reset()
+                          setReplacement(undefined)
+                        })
                       }}
+                    >
+                      {t(($) => $.oauth.keepExisting)}
+                    </button>
+                  )}
+                  {canChoose && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={!!busy}
+                      onClick={backToChoices}
                     >
                       {t(($) => $.oauth.back)}
                     </button>
-                  )
-                )}
-              </form>
-            )}
-            <div className={styles.actions}>
-              <LoadingButton
-                className="secondary"
-                busy={busy === 'cancel'}
-                busyLabel={t(($) => $.oauth.cancelling)}
-                disabled={!!busy}
-                onClick={() => void cancel()}
-              >
-                {t(($) => $.oauth.cancel)}
-              </LoadingButton>
-            </div>
-          </>
+                  )}
+                </form>
+              )}
+            </>
+          )}
+        </div>
+        {pending && (
+          <details className={styles.mobileJourney}>
+            <summary>{t(($) => $.welcome.viewJourney)}</summary>
+            <WelcomeJourney
+              stage={setup ? 'password' : replacement ? 'confirm' : step}
+              mode={mode}
+            />
+          </details>
         )}
       </section>
     </Shell>
