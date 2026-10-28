@@ -224,8 +224,9 @@ export function OAuthCompletePage() {
           mode === 'register'
             ? await registerOAuth(username, password)
             : await bindOAuth(username, password, replacement?.existing.id)
-        if (outcome.replacement) {
-          await move(1, () => setReplacement(outcome.replacement))
+        const nextReplacement = outcome.replacement
+        if (nextReplacement) {
+          await move(1, () => setReplacement(nextReplacement))
           return
         }
         form.current?.reset()

@@ -147,7 +147,7 @@ class InternationalizationTests {
     void programmaticProfileValidationPreservesLocalizedFieldFeedback() throws Exception {
         doAnswer(invocation -> {
             var profile = new io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest("x".repeat(33), null, null, null, null);
-            throw new jakarta.validation.ConstraintViolationException(context.getBean(LocalValidatorFactoryBean.class).validate(profile));
+            throw new jakarta.validation.ConstraintViolationException(context.getBean("validator", LocalValidatorFactoryBean.class).validate(profile));
         }).when(context.getBean(IdentityService.class)).login(anyString(), anyString());
         for (String locale : List.of("zh-CN", "en")) {
             var result = mvc.perform(withCsrf(post("/api/v1/auth/login"), locale)

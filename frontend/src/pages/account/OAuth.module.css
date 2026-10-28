@@ -17,6 +17,7 @@
   color-scheme: dark;
   position: relative;
   display: grid;
+
   /* Equal gutters enclose two flexible columns and one shared gap. */
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;

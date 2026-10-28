@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import styles from './Avatar.module.css'
 
 export function Avatar({ name, url }: { name: string; url?: string | null }) {
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [url])
-  return url && !failed ? (
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  return url && url !== failedUrl ? (
     <img
       className={styles.image}
       src={url}
       alt=""
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
       referrerPolicy="no-referrer"
     />
   ) : (

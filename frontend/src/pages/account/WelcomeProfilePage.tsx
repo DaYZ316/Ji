@@ -49,8 +49,12 @@ export function WelcomeProfilePage() {
   const navigate = useNavigate()
   const params = new URLSearchParams(location.search)
   const step = params.get('step') === 'body' ? 'body' : 'identity'
-  const { panel, move } = useWelcomeStepMotion(step, location.state?.welcomeSlide === true)
+  const { panel, move } = useWelcomeStepMotion(
+    step,
+    (location.state as { welcomeSlide?: boolean } | null)?.welcomeSlide === true,
+  )
   const target = safeTarget(params.get('returnTo'))
+  const [initialName] = useState(() => params.get('name'))
   const { user, updateNickname, updateAvatar } = useCurrentUser()
   const [profile, setProfile] = useState<Profile>()
   const [nickname, setNickname] = useState('')
@@ -72,7 +76,7 @@ export function WelcomeProfilePage() {
       .then((value) => {
         if (controller.signal.aborted) return
         setProfile(value)
-        setNickname((value.nickname || params.get('name') || '').slice(0, 32))
+        setNickname((value.nickname || initialName || '').slice(0, 32))
         setEmail(value.email || '')
         setGender(value.gender || '')
         setBirthDate(value.birthDate || '')
@@ -83,7 +87,7 @@ export function WelcomeProfilePage() {
         if (!controller.signal.aborted) setError(describeError(failure))
       })
     return () => controller.abort()
-  }, [])
+  }, [initialName])
   function next(nextStep: 'identity' | 'body') {
     setError(undefined)
     fieldErrors.clear()

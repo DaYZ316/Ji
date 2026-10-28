@@ -261,7 +261,9 @@ for (const mode of ['login', 'register']) {
     )
     await submit(tree)
     assert.deepEqual(authenticationCalls, [[mode, 'second_user', 'saved-password']])
-    assert.deepEqual(navigations, ['/home'])
+    assert.deepEqual(navigations, [
+      mode === 'register' ? '/welcome?step=identity&returnTo=%2Fhome' : '/home',
+    ])
   })
 }
 
@@ -463,12 +465,14 @@ test('protected route sends a failed recovery to login and preserves the return 
 })
 
 for (const mode of ['login', 'register']) {
-  test(`${mode} defaults to the authenticated home after success`, async (t) => {
+  test(`${mode} uses the expected destination after success`, async (t) => {
     setup(t)
     values.set('password', 'valid-password')
     values.set('confirmPassword', 'valid-password')
     await submit(await enterPasswordStep(mode))
-    assert.deepEqual(navigations, ['/home'])
+    assert.deepEqual(navigations, [
+      mode === 'register' ? '/welcome?step=identity&returnTo=%2Fhome' : '/home',
+    ])
     auth = { status: 'ready' }
     assert.equal(render(AuthPage, { mode }).props.to, '/home')
   })

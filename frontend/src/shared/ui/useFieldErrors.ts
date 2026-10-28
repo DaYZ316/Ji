@@ -7,9 +7,16 @@ export function useFieldErrors(names: readonly string[]) {
     setFields((current) => {
       if (!name) return Object.keys(current).length ? {} : current
       const confirmation = current.confirmPassword
-      const clearConfirmation = (name === 'password' || name === 'newPassword') && confirmation?.kind === 'local' && confirmation.key === 'passwordMismatch'
+      const clearConfirmation =
+        (name === 'password' || name === 'newPassword') &&
+        confirmation?.kind === 'local' &&
+        confirmation.key === 'passwordMismatch'
       if (!current[name] && !clearConfirmation) return current
-      return Object.fromEntries(Object.entries(current).filter(([key]) => key !== name && !(clearConfirmation && key === 'confirmPassword')))
+      return Object.fromEntries(
+        Object.entries(current).filter(
+          ([key]) => key !== name && !(clearConfirmation && key === 'confirmPassword'),
+        ),
+      )
     })
   }
   function set(name: string, error: ErrorDescription) {

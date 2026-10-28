@@ -272,7 +272,7 @@ test('profile starts with honest empty values and focuses the editor then return
     React.Children.toArray(find(tree, (node) => node.type === 'dl').props.children).filter(
       (row) => find(row, (node) => node.type === 'dd').props.children === account.profile.unset,
     ).length,
-    4,
+    5,
   )
   let editorFocus = 0
   let buttonFocus = 0
