@@ -59,6 +59,7 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         assertEquals(200, registration.statusCode()); browser.adopt(registration);
         var me = browser.get("/users/me");
         assertEquals(username, json(me).get("username").asString());
+        assertEquals("IDENTITY", json(me).get("onboardingStep").asString());
         assertTrue(json(me).get("passwordEnabled").asBoolean());
         assertEquals("https://avatars.githubusercontent.com/u/123", json(me).get("avatarUrl").asString());
         assertEquals("verified@example.com", json(browser.get("/users/me/profile")).get("email").asString());
@@ -70,6 +71,7 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         assertTrue(callback.headers().firstValue("Location").orElseThrow().startsWith("/login?oauth=success"));
         var refresh = returning.post("/auth/refresh", Map.of()); returning.adopt(refresh);
         assertEquals(json(me).get("id").asString(), json(returning.get("/users/me")).get("id").asString());
+        assertEquals("IDENTITY", json(returning.get("/users/me")).get("onboardingStep").asString());
     }
 
     @Test void profilePatchPreservesUnspecifiedFieldsAndOnlyClearsExistingAvatar() throws Exception {

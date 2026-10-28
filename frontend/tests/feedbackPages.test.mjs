@@ -18,6 +18,7 @@ let navigations = []
 let effects = []
 let shown = []
 let githubAnnouncements = 0
+let currentUser
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
@@ -67,7 +68,7 @@ mock.module('react-router', {
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
 mock.module('../src/shared/auth/currentUser.ts', {
-  namedExports: { useCurrentUser: () => ({ user: undefined }) },
+  namedExports: { useCurrentUser: () => currentUser || {} },
 })
 mock.module('../src/shared/lib/preferences.ts', {
   namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
@@ -149,6 +150,7 @@ function setup(t) {
   dismissed = []
   failure = undefined
   auth = { status: 'anonymous' }
+  currentUser = undefined
   location = { pathname: '/account', search: '' }
   navigations = []
   effects = []
@@ -464,6 +466,28 @@ test('protected route sends a failed recovery to login and preserves the return 
   assert.equal(tree.props.replace, true)
 })
 
+test('protected routes wait for the user and resume the saved onboarding step', (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  location = { pathname: '/membership', search: '?tab=current', hash: '#details' }
+  assert.notEqual(render(Protected, { children: 'private' }), 'private')
+  currentUser = { error: { kind: 'local', key: 'network' } }
+  assert.equal(render(Protected, { children: 'private' }), null)
+  currentUser = { user: { onboardingStep: 'IDENTITY' } }
+  assert.equal(
+    render(Protected, { children: 'private' }).props.to,
+    '/welcome?step=identity&returnTo=%2Fmembership%3Ftab%3Dcurrent%23details',
+  )
+  currentUser.user.onboardingStep = 'BODY'
+  assert.equal(
+    render(Protected, { children: 'private' }).props.to,
+    '/welcome?step=body&returnTo=%2Fmembership%3Ftab%3Dcurrent%23details',
+  )
+  assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), 'welcome')
+  currentUser.user.onboardingStep = 'COMPLETED'
+  assert.equal(render(Protected, { children: 'private' }), 'private')
+})
+
 for (const mode of ['login', 'register']) {
   test(`${mode} uses the expected destination after success`, async (t) => {
     setup(t)
@@ -506,6 +530,7 @@ test('authenticated home requires login, waits for restoration and opens once re
   auth = { status: 'loading' }
   assert.equal(render(Protected, props).props.to, undefined)
   auth = { status: 'ready' }
+  currentUser = { user: { onboardingStep: 'COMPLETED' } }
   assert.equal(render(Protected, props), 'Account home')
 })
 

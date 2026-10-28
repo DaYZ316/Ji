@@ -14,6 +14,7 @@ import { restoreSession } from '@/shared/api/client'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
 import { PageTransition } from '@/shared/ui/PageTransition'
 import { useAuth } from '@/shared/auth/useAuth'
+import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
@@ -46,11 +47,31 @@ function LegacyOAuthRedirect() {
   const location = useLocation()
   return <Navigate to={'/welcome' + location.search} replace />
 }
+function PublicHome() {
+  const auth = useAuth()
+  const { user } = useCurrentUser()
+  const location = useLocation()
+  if (auth.status === 'ready' && user && user.onboardingStep !== 'COMPLETED') {
+    const step = user.onboardingStep === 'BODY' ? 'body' : 'identity'
+    return (
+      <Navigate
+        to={
+          '/welcome?step=' +
+          step +
+          '&returnTo=' +
+          encodeURIComponent('/' + location.search + location.hash)
+        }
+        replace
+      />
+    )
+  }
+  return <HomePage />
+}
 function WelcomePage() {
   const location = useLocation()
   const step = new URLSearchParams(location.search).get('step')
   return step === 'identity' || step === 'body' ? (
-    <Protected>
+    <Protected allowOnboarding>
       <WelcomeProfilePage />
     </Protected>
   ) : (
@@ -85,7 +106,7 @@ export function App() {
               }
             />
           )}
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<PublicHome />} />
           <Route
             path="/home"
             element={

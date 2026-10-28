@@ -1,5 +1,6 @@
 import { requestJson } from './client'
 export type UserStatus = 'ACTIVE' | 'DISABLED'
+export type OnboardingStep = 'IDENTITY' | 'BODY' | 'COMPLETED'
 export type User = {
   id: string
   username: string
@@ -9,6 +10,7 @@ export type User = {
   createdAt: string
   role: 'USER' | 'ADMIN'
   passwordEnabled: boolean
+  onboardingStep: OnboardingStep
 }
 export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM'
 export type Membership = {

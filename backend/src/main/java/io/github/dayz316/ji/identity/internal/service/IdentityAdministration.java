@@ -38,6 +38,7 @@ public class IdentityAdministration {
         user.passwordHash = passwords.encode(password);
         user.createdAt = clock.instant();
         user.role = UserRole.ADMIN;
+        user.onboardingStep = "COMPLETED";
         users.insert(user);
         return user.id;
     }

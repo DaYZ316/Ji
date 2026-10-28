@@ -5,9 +5,17 @@ import { Shell } from '@/shared/layout/Shell'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
+import { useCurrentUser } from '@/shared/auth/currentUser'
 
-export function Protected({ children }: { children: ReactNode }) {
+export function Protected({
+  children,
+  allowOnboarding = false,
+}: {
+  children: ReactNode
+  allowOnboarding?: boolean
+}) {
   const auth = useAuth()
+  const { user, error } = useCurrentUser()
   const sessionLoading = useSessionLoading()
   const location = useLocation()
   if (auth.status === 'loading')
@@ -24,5 +32,14 @@ export function Protected({ children }: { children: ReactNode }) {
         replace
       />
     )
+  if (!user)
+    return error ? null : <LoadingState label={sessionLoading.description} layout="block" />
+  if (!allowOnboarding && user.onboardingStep !== 'COMPLETED') {
+    const step = user.onboardingStep === 'BODY' ? 'body' : 'identity'
+    const target = location.pathname + location.search + (location.hash || '')
+    return (
+      <Navigate to={'/welcome?step=' + step + '&returnTo=' + encodeURIComponent(target)} replace />
+    )
+  }
   return children
 }

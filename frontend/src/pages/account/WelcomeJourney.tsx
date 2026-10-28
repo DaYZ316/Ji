@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import styles from './WelcomeJourney.module.css'
@@ -13,8 +13,9 @@ type JourneyNode = {
   conditional?: boolean
   state: NodeState
 }
-type Edge = { from: string; to: string; conditional?: boolean }
+type Edge = { from: string; to: string; conditional?: boolean; walked?: boolean }
 type Point = { x: number; y: number }
+type JourneyLayout = { points: Map<string, Point>; copies: Map<string, Point>; height: number }
 // Keep branch controls visibly away from the chord; reverse along the same curve.
 function connection(from: Point, to: Point) {
   const distance = to.x - from.x
@@ -40,28 +41,12 @@ function connection(from: Point, to: Point) {
   return `M ${from.x} ${from.y} C ${from.x + distance / 3} ${from.y - bend}, ${to.x - distance / 3} ${to.y - bend}, ${to.x} ${to.y}`
 }
 
-function routeBetween(start: string, end: string, edges: Edge[]) {
-  const queue = [{ id: start, route: [] as { from: string; to: string }[] }]
-  const visited = new Set([start])
-  for (const item of queue) {
-    if (item.id === end) return item.route
-    for (const edge of edges) {
-      const next = edge.from === item.id ? edge.to : edge.to === item.id ? edge.from : undefined
-      if (!next || visited.has(next)) continue
-      visited.add(next)
-      queue.push({
-        id: next,
-        route: [...item.route, { from: item.id, to: next }],
-      })
-    }
-  }
-  return []
-}
-
 export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 'register' }) {
   const { t } = useTranslation('account')
   const rootRef = useRef<HTMLDivElement>(null)
-  const previousNode = useRef<string | undefined>(undefined)
+  const previousNode = useRef<{ id: string; position: number } | undefined>(undefined)
+  const previousTransform = useRef<string | undefined>(undefined)
+  const previousLayout = useRef<JourneyLayout | undefined>(undefined)
   const visibleRef = useRef(false)
   const profile = stage === 'identity' || stage === 'body'
   const graph = useMemo(() => {
@@ -79,7 +64,6 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
           id: 'identity',
           title: t(($) => $.welcome.identity),
           note: t(($) => $.welcome.identityShort),
-          optional: true,
         },
         {
           id: 'body',
@@ -120,7 +104,6 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
             id: 'identity',
             title: t(($) => $.welcome.identity),
             note: t(($) => $.welcome.identityShort),
-            optional: true,
           },
           {
             id: 'body',
@@ -164,34 +147,52 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
               : 'bind'
     }
     const index = nodes.findIndex((node) => node.id === current)
-    const branches: JourneyNode[] =
-      stage === 'choose'
-        ? [
-            {
-              id: 'bind',
-              title: t(($) => $.oauth.bindExisting),
-              note: t(($) => $.welcome.bindShort),
-              state: 'pending',
-            },
-            {
-              id: 'register',
-              title: t(($) => $.oauth.registerAndBind),
-              note: t(($) => $.welcome.registerShort),
-              state: 'pending',
-            },
-          ]
-        : []
+    const branchId = mode === 'register' ? 'register' : 'bind'
+    const previous = nodes[index - 1]?.id
+    const next = nodes[index + 1]?.id
+    const branches: JourneyNode[] = nodes.some((node) => node.id === 'choose')
+      ? [
+          {
+            id: 'bind',
+            title: t(($) => $.oauth.bindExisting),
+            note: t(($) => $.welcome.bindShort),
+            state:
+              current === 'bind'
+                ? 'current'
+                : index > 2 && branchId === 'bind'
+                  ? 'passed'
+                  : 'pending',
+          },
+          {
+            id: 'register',
+            title: t(($) => $.oauth.registerAndBind),
+            note: t(($) => $.welcome.registerShort),
+            state:
+              current === 'register'
+                ? 'current'
+                : index > 2 && branchId === 'register'
+                  ? 'passed'
+                  : 'pending',
+          },
+        ]
+      : []
     const edges: Edge[] = nodes.slice(1).map((node, position) => ({
       from: nodes[position].id,
       to: node.id,
       conditional: node.conditional || nodes[position].conditional,
+      walked: position < index,
     }))
     for (const branch of branches) {
-      if (branch.id !== nodes[index + 1]?.id) edges.push({ from: current, to: branch.id })
+      if (!edges.some((edge) => edge.from === 'choose' && edge.to === branch.id))
+        edges.push({ from: 'choose', to: branch.id })
     }
     return {
       current,
-      next: nodes[index + 1]?.id,
+      previous,
+      next,
+      branchId,
+      branchPreview: current === 'choose',
+      branchVisible: branches.some((branch) => [previous, current, next].includes(branch.id)),
       branches,
       nodes: nodes.map((node, position): JourneyNode => ({
         ...node,
@@ -201,21 +202,32 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
     }
   }, [profile, stage, mode, t])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current
     const svg = root?.querySelector('svg')
-    const traveler = root?.querySelector<HTMLElement>('[data-traveler]')
     const viewport = root?.parentElement
-    if (!root || !svg || !traveler || !viewport) return
+    if (!root || !svg || !viewport) return
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const details = root.closest('details')
-    let travelFrom = previousNode.current
-    previousNode.current = graph.current
+    const departing = previousNode.current?.id
+    const position = graph.nodes.findIndex((node) => node.id === graph.current)
+    let changed = !!departing && departing !== graph.current
+    root.dataset.direction =
+      previousNode.current && previousNode.current.position > position ? 'backward' : 'forward'
+    previousNode.current = { id: graph.current, position }
+    for (const node of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
+      node.dataset.departing = String(changed && node.dataset.nodeId === departing)
+    }
     let frame = 0
-    let readyFrame = 0
-    let intersecting = visibleRef.current
+    let intersecting = visibleRef.current || !details || details.open
     let geometry = ''
     let animation: Animation | undefined
+    let layout: JourneyLayout | undefined
+    const layoutAnimations: Animation[] = []
+    const cancelLayout = () => {
+      for (const motion of layoutAnimations) motion.cancel()
+      layoutAnimations.length = 0
+    }
     const active = () =>
       intersecting && !document.hidden && (!details || details.open) && !motionPreference.matches
     const stop = () => {
@@ -225,24 +237,35 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
         animation.effect = null
         animation = undefined
       }
-      delete root.dataset.traveling
-      traveler.style.removeProperty('--journey-travel-path')
+      delete root.dataset.cameraPhase
     }
     const syncMotion = () => {
       root.dataset.active = String(active())
-      if (motionPreference.matches) stop()
-      else if (active()) animation?.play()
-      else animation?.pause()
+      if (motionPreference.matches) {
+        stop()
+        cancelLayout()
+      } else {
+        for (const motion of [animation, ...layoutAnimations]) {
+          if (!motion || motion.playState === 'idle' || motion.playState === 'finished') continue
+          if (active()) motion.play()
+          else motion.pause()
+        }
+      }
     }
     const draw = () => {
       frame = 0
+      if (animation) return
       const bounds = root.getBoundingClientRect()
       if (!bounds.width || !bounds.height) {
-        travelFrom = undefined
+        changed = false
         syncMotion()
         return
       }
       const points = new Map<string, Point>()
+      const copies = new Map<string, Point>()
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(root).transform)
+      const scaleX = matrix.a
+      const scaleY = matrix.d
       for (const element of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
         const anchor = element.querySelector('[data-anchor]')
         if (!anchor) continue
@@ -250,9 +273,17 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
         const id = element.dataset.nodeId
         if (!id) continue
         points.set(id, {
-          x: dot.left + dot.width / 2 - bounds.left,
-          y: dot.top + dot.height / 2 - bounds.top,
+          x: (dot.left + dot.width / 2 - bounds.left) / scaleX,
+          y: (dot.top + dot.height / 2 - bounds.top) / scaleY,
         })
+        const copy = element.querySelector<HTMLElement>('[data-node-copy]')
+        if (copy) {
+          const text = copy.getBoundingClientRect()
+          copies.set(id, {
+            x: (text.left + text.width / 2 - bounds.left) / scaleX,
+            y: (text.top + text.height / 2 - bounds.top) / scaleY,
+          })
+        }
       }
       const signature = JSON.stringify([bounds.width, bounds.height, [...points]])
       if (signature === geometry) {
@@ -261,59 +292,113 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
       }
       geometry = signature
       stop()
+      const before = previousLayout.current
+      previousLayout.current = undefined
+      layout = { points, copies, height: viewport.getBoundingClientRect().height }
       const currentPoint = points.get(graph.current)
       const firstPoint = points.get(graph.nodes[0].id)
-      if (currentPoint && firstPoint) {
-        root.style.setProperty('--journey-camera-x', `${firstPoint.x - currentPoint.x}px`)
-        if (!root.dataset.cameraReady && !readyFrame) {
-          readyFrame = requestAnimationFrame(() => {
-            readyFrame = 0
-            root.dataset.cameraReady = 'true'
-          })
-        }
+      const windowStart = points.get(
+        graph.branchPreview ? graph.current : graph.previous || graph.current,
+      )
+      const startTransform = previousTransform.current || getComputedStyle(root).transform
+      previousTransform.current = undefined
+      if (currentPoint && firstPoint && windowStart) {
+        root.style.setProperty('--journey-camera-x', `${firstPoint.x - windowStart.x}px`)
+        root.style.setProperty('--journey-camera-y', `${firstPoint.y - currentPoint.y}px`)
       }
-      svg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`)
+      svg.setAttribute('viewBox', `0 0 ${bounds.width / scaleX} ${bounds.height / scaleY}`)
       for (const path of svg.querySelectorAll<SVGPathElement>('path')) {
         const from = points.get(path.dataset.from || '')
         const to = points.get(path.dataset.to || '')
         if (from && to) path.setAttribute('d', connection(from, to))
       }
-      const route =
-        travelFrom && travelFrom !== graph.current
-          ? routeBetween(travelFrom, graph.current, graph.edges)
-          : []
-      travelFrom = undefined
-      const travelPath = route
-        .map((edge, index) => {
-          const from = points.get(edge.from),
-            to = points.get(edge.to)
-          if (!from || !to) return ''
-          const path = connection(from, to)
-          return index ? path.replace(/^M [\d.e+-]+ [\d.e+-]+ /, '') : path
-        })
-        .join(' ')
       if (
-        travelPath &&
+        changed &&
+        currentPoint &&
+        firstPoint &&
+        windowStart &&
         active() &&
-        typeof traveler.animate === 'function' &&
-        CSS.supports('offset-path', `path("${travelPath}")`)
+        typeof root.animate === 'function'
       ) {
         const computed = getComputedStyle(root)
-        const duration = computed.getPropertyValue('--motion-move').trim()
-        const milliseconds = Number.parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000)
-        traveler.style.setProperty('--journey-travel-path', `path("${travelPath}")`)
-        root.dataset.traveling = 'true'
-        try {
-          animation = traveler.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], {
-            duration: Number.isFinite(milliseconds) ? milliseconds : 300,
+        const durationFor = (name: string) => {
+          const value = computed.getPropertyValue(name).trim()
+          return Number.parseFloat(value) * (value.endsWith('ms') ? 1 : 1000)
+        }
+        const duration = durationFor('--motion-move')
+        const easing = computed.getPropertyValue('--ease-out').trim() || 'ease-out'
+        const morph = (element: Element, keyframes: Keyframe[]) => {
+          const motion = element.animate(keyframes, { duration, easing, fill: 'both' })
+          motion.onfinish = () => motion.cancel()
+          layoutAnimations.push(motion)
+        }
+        if (before) {
+          morph(viewport, [{ height: `${before.height}px` }, { height: `${layout.height}px` }])
+          for (const node of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
+            const id = node.dataset.nodeId || ''
+            const from = before.points.get(id)
+            const to = points.get(id)
+            if (!from || !to) continue
+            const dx = from.x - to.x
+            const dy = from.y - to.y
+            morph(node, [
+              { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+              { transform: 'translate3d(0, 0, 0)' },
+            ])
+            const copy = node.querySelector<HTMLElement>('[data-node-copy]')
+            const oldCopy = before.copies.get(id)
+            const newCopy = copies.get(id)
+            if (copy && oldCopy && newCopy) {
+              const transform = getComputedStyle(copy).transform
+              const base = transform === 'none' ? '' : transform
+              morph(copy, [
+                {
+                  transform: `translate3d(${oldCopy.x - newCopy.x - dx}px, ${oldCopy.y - newCopy.y - dy}px, 0) ${base}`,
+                },
+                { transform: transform === 'none' ? 'translate3d(0, 0, 0)' : transform },
+              ])
+            }
+          }
+          for (const path of svg.querySelectorAll<SVGPathElement>('path')) {
+            const from = before.points.get(path.dataset.from || '')
+            const to = before.points.get(path.dataset.to || '')
+            const target = path.getAttribute('d')
+            if (from && to && target)
+              morph(path, [{ d: `path("${connection(from, to)}")` }, { d: `path("${target}")` }])
+          }
+        }
+        const scale = 1.2
+        const focusX = viewport.clientWidth / 2 - root.offsetLeft - currentPoint.x * scale
+        const focusY = layout.height / 2 - root.offsetTop - currentPoint.y * scale
+        const focused = `translate3d(${focusX}px, ${focusY}px, 0) scale(${scale})`
+        const settled = `translate3d(${firstPoint.x - windowStart.x}px, ${firstPoint.y - currentPoint.y}px, 0)`
+        const play = (from: string, to: string, duration: number, done: () => void) => {
+          stop()
+          animation = root.animate([{ transform: from }, { transform: to }], {
+            duration,
             easing: computed.getPropertyValue('--ease-out').trim() || 'ease-out',
             fill: 'both',
           })
-          animation.onfinish = stop
+          animation.onfinish = done
+        }
+        try {
+          play(startTransform, focused, duration, () => {
+            play(focused, focused, durationFor('--motion-feedback'), () => {
+              play(focused, settled, duration, () => {
+                stop()
+                schedule()
+              })
+              root.dataset.cameraPhase = 'settling'
+            })
+            root.dataset.cameraPhase = 'highlighting'
+          })
+          root.dataset.cameraPhase = 'focusing'
         } catch {
           stop()
+          cancelLayout()
         }
       }
+      changed = false
       syncMotion()
     }
     const schedule = () => {
@@ -333,22 +418,58 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
     document.addEventListener('visibilitychange', syncMotion)
     motionPreference.addEventListener('change', syncMotion)
     details?.addEventListener('toggle', schedule)
+    syncMotion()
+    if (changed && active()) root.dataset.cameraPhase = 'focusing'
     schedule()
     return () => {
+      previousTransform.current = getComputedStyle(root).transform
+      if (layout) {
+        for (const node of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
+          const id = node.dataset.nodeId || ''
+          const point = layout.points.get(id)
+          if (!point) continue
+          const delta = new DOMMatrixReadOnly(getComputedStyle(node).transform)
+          layout.points.set(id, { x: point.x + delta.e, y: point.y + delta.f })
+          const copy = node.querySelector<HTMLElement>('[data-node-copy]')
+          const text = layout.copies.get(id)
+          if (copy && text) {
+            const copyDelta = new DOMMatrixReadOnly(getComputedStyle(copy).transform)
+            layout.copies.set(id, {
+              x: text.x + delta.e + copyDelta.e,
+              y: text.y + delta.f + copyDelta.f,
+            })
+          }
+        }
+        const heightMoving = layoutAnimations.some(
+          (motion) =>
+            motion.effect instanceof KeyframeEffect &&
+            motion.effect.target === viewport &&
+            (motion.playState === 'running' || motion.playState === 'paused'),
+        )
+        previousLayout.current = {
+          ...layout,
+          height: heightMoving ? viewport.getBoundingClientRect().height : layout.height,
+        }
+      }
       cancelAnimationFrame(frame)
-      cancelAnimationFrame(readyFrame)
       resize.disconnect()
       visibility.disconnect()
       document.removeEventListener('visibilitychange', syncMotion)
       motionPreference.removeEventListener('change', syncMotion)
       details?.removeEventListener('toggle', schedule)
       stop()
-      delete root.dataset.active
+      cancelLayout()
     }
   }, [graph])
 
   const isPreview = (id: string) =>
-    id === graph.next || graph.branches.some((branch) => branch.id === id)
+    id === graph.next ||
+    (graph.current === 'choose' && graph.branches.some((branch) => branch.id === id))
+  const isVisible = (id: string) =>
+    id === graph.current ||
+    isPreview(id) ||
+    (!graph.branchPreview && id === graph.previous) ||
+    (graph.branchVisible && graph.branches.some((branch) => branch.id === id))
   const renderNode = (node: JourneyNode) => {
     const description = node.note || node.title
     const explanation = node.optional
@@ -361,12 +482,12 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
         ? t(($) => $.welcome.currentNode)
         : node.state === 'passed'
           ? t(($) => $.welcome.passedNode)
-          : graph.branches.length > 0
-            ? node.id === graph.next
+          : graph.branches.some((branch) => branch.id === node.id)
+            ? node.id === graph.branchId
               ? t(($) => $.welcome.selectedNode)
               : t(($) => $.welcome.alternativeNode)
             : t(($) => $.welcome.nextNode)
-    const visible = node.id === graph.current || isPreview(node.id)
+    const visible = isVisible(node.id)
     return (
       <Tooltip
         key={node.id}
@@ -377,17 +498,23 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
           data-node-id={node.id}
           data-node-state={node.state}
           data-focus={
-            node.id === graph.current ? 'current' : isPreview(node.id) ? 'next' : 'hidden'
+            node.id === graph.current
+              ? 'current'
+              : isPreview(node.id)
+                ? 'next'
+                : visible
+                  ? 'previous'
+                  : 'hidden'
           }
-          data-selected={graph.branches.length > 0 && node.id === graph.next}
+          data-selected={graph.current === 'choose' && node.id === graph.next}
           aria-hidden={visible ? undefined : true}
           aria-current={node.state === 'current' ? 'step' : undefined}
           tabIndex={visible ? 0 : -1}
         >
           <span className={styles.anchor} data-anchor aria-hidden="true">
-            <span className={styles.dot}>{node.state === 'passed' ? '✓' : ''}</span>
+            <span className={styles.dot} />
           </span>
-          <div className={styles.nodeCopy}>
+          <div className={styles.nodeCopy} data-node-copy>
             <div className={styles.nodeHeading}>
               <strong>{node.title}</strong>
             </div>
@@ -416,19 +543,28 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
                 data-from={edge.from}
                 data-to={edge.to}
                 data-conditional={edge.conditional}
-                data-focus={edge.from === graph.current && isPreview(edge.to)}
-                data-selected={graph.branches.length > 0 && edge.to === graph.next}
+                data-focus={
+                  (isVisible(edge.from) && isVisible(edge.to)) ||
+                  (edge.from === 'choose' && graph.branchVisible) ||
+                  (!graph.branchPreview && (edge.to === graph.previous || edge.from === graph.next))
+                }
+                data-walked={edge.walked}
+                data-selected={
+                  (edge.from === graph.current && edge.to === graph.next) ||
+                  (edge.from === 'choose' && edge.to === graph.branchId)
+                }
               />
             ))}
           </svg>
-          <span className={styles.traveler} data-traveler aria-hidden="true" />
           <ol
             className={styles.route}
-            data-branching={graph.branches.length > 0}
+            data-branching={graph.branchVisible}
+            data-branch-preview={graph.branchPreview}
+            data-branch-selected={graph.branchId}
             aria-label={t(($) => $.welcome.focusedJourney)}
           >
             {graph.nodes.map((node) =>
-              graph.branches.length > 0 && node.id === graph.next ? (
+              graph.branches.length > 0 && node.id === graph.branchId ? (
                 <li key="branches" className={styles.fork}>
                   <ol className={styles.branches} aria-label={t(($) => $.welcome.choices)}>
                     {graph.branches.map(renderNode)}

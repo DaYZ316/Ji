@@ -2,6 +2,29 @@ import type { ReactElement, ReactNode } from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import styles from './Tooltip.module.css'
 
+/*
+ * Curved tail SVG — MIT License
+ * Copyright (c) 2026 Codrops
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
 export function TooltipProvider({ children }: { children: ReactNode }) {
   return (
     <TooltipPrimitive.Provider delayDuration={500} skipDelayDuration={300}>
@@ -44,16 +67,19 @@ export function Tooltip({
           arrowPadding={12}
         >
           {content}
-          <TooltipPrimitive.Arrow asChild width={20} height={6}>
+          <TooltipPrimitive.Arrow asChild width={20} height={10}>
             <svg
               className={styles.arrow}
               width="20"
-              height="6"
-              viewBox="0 0 20 6"
+              height="10"
+              viewBox="0 0 80 80"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              <path d="M0 0H20C16 0 13 3 11 5Q10 6 9 5C7 3 4 0 0 0Z" />
+              <path
+                transform="rotate(-90 40 40)"
+                d="M80,0c0,0-5.631,14.445-25.715,27.213C29.946,42.688,12.79,33.997,3.752,30.417c-3.956-1.567-4.265,1.021-2.966,3.814C16.45,67.934,80,79.614,80,79.614l0,0V0z"
+              />
             </svg>
           </TooltipPrimitive.Arrow>
         </TooltipPrimitive.Content>

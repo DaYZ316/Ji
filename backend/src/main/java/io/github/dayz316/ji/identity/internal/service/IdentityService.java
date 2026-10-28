@@ -54,6 +54,7 @@ public class IdentityService {
         user.normalizedUsername = normalized;
         user.passwordHash = passwords.encode(password);
         user.createdAt = clock.instant();
+        user.onboardingStep = "IDENTITY";
         users.insert(user);
         return user;
     }
@@ -198,7 +199,7 @@ public class IdentityService {
     public UserView me(UUID id) {
         var user = users.selectById(id);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null, user.avatarUrl);
+        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null, user.avatarUrl, user.onboardingStep);
     }
 
     public void changePassword(UUID id, String current, String next) {
@@ -219,5 +220,5 @@ public class IdentityService {
 
     public record BrowserSession(UUID userId, UUID sessionId) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl) {}
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl, String onboardingStep) {}
 }

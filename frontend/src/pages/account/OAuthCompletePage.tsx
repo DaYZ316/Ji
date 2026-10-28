@@ -3,12 +3,13 @@ import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
+import { Brand } from '@/shared/ui/Brand'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -342,43 +343,91 @@ export function OAuthCompletePage() {
             <BackContent label={t(($) => $.welcome.back)} />
           </button>
           {pending?.provider === 'github' && (
-            <div className={styles.githubIdentity}>
-              <div className={styles.githubDetails}>
-                <span className={styles.githubLabel}>{t(($) => $.welcome.githubIdentity)}</span>
-                <strong>{pending.profileName || pending.displayName}</strong>
-                {pending.profileUrl ? (
-                  <a href={pending.profileUrl} target="_blank" rel="noreferrer">
-                    @{pending.displayName} ↗
-                  </a>
-                ) : (
-                  <span>@{pending.displayName}</span>
-                )}
-              </div>
+            <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
+              <h2 className={styles.githubProvider}>
+                <Trans
+                  t={t}
+                  i18nKey={($) => $.welcome.githubIdentity}
+                  components={{ provider: <span className={styles.githubProviderName} /> }}
+                />
+              </h2>
               <div className={styles.githubAvatar}>
                 <Avatar name={pending.profileName || pending.displayName} url={pending.avatarUrl} />
+              </div>
+              <div className={styles.githubDetails}>
+                <dl className={styles.githubFacts}>
+                  {pending.profileName?.trim() && (
+                    <>
+                      <dt>{t(($) => $.welcome.providerNickname)}</dt>
+                      <dd>
+                        <strong>{pending.profileName.trim()}</strong>
+                      </dd>
+                    </>
+                  )}
+                  <dt>{t(($) => $.welcome.providerUsername)}</dt>
+                  <dd>
+                    {pending.profileUrl ? (
+                      <a
+                        className={styles.githubLink}
+                        href={pending.profileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span className={styles.githubLinkLabel}>@{pending.displayName}</span>
+                        <span className={styles.githubLinkArrow} aria-hidden="true">
+                          {[0, 1].map((index) => (
+                            <svg
+                              key={index}
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M7 17 17 7M7 7h10v10" />
+                            </svg>
+                          ))}
+                        </span>
+                      </a>
+                    ) : (
+                      <span>@{pending.displayName}</span>
+                    )}
+                  </dd>
+                  {pending.email?.trim() && (
+                    <>
+                      <dt>{t(($) => $.welcome.profileEmail)}</dt>
+                      <dd>{pending.email.trim()}</dd>
+                    </>
+                  )}
+                </dl>
               </div>
             </div>
           )}
         </header>
-        <aside className={styles.intro}>
-          <h1>{t(($) => $.welcome.title)}</h1>
+        <div className={styles.intro}>
+          <div className={styles.welcomeLogo}>
+            <Brand showName={false} />
+          </div>
+          <h1>
+            <Trans
+              ns="account"
+              i18nKey={($) => $.welcome.title}
+              components={{ brand: <span className={styles.welcomeBrand} /> }}
+            />
+          </h1>
           <p>{t(($) => $.welcome.intro)}</p>
+        </div>
+        <aside className={styles.desktopJourney}>
           {pending && (
-            <div className={styles.desktopJourney}>
-              <WelcomeJourney
-                stage={setup ? 'password' : replacement ? 'confirm' : step}
-                mode={mode}
-              />
-            </div>
+            <WelcomeJourney
+              stage={setup ? 'password' : replacement ? 'confirm' : step}
+              mode={mode}
+            />
           )}
         </aside>
         <div className={styles.panel} ref={panel}>
           <div className={styles.heading}>
-            {pending && !setup && (
-              <p className={styles.stepLabel}>
-                {t(($) => $.welcome.connectionStep, { step: choosing ? 1 : 2 })}
-              </p>
-            )}
             <h2 ref={heading} id="oauth-title" tabIndex={-1}>
               {setup
                 ? t(($) => $.oauth.newPassword)
@@ -388,14 +437,8 @@ export function OAuthCompletePage() {
                     ? t(($) => $.welcome.registerTitle)
                     : t(($) => $.welcome.bindTitle)}
             </h2>
-            {pending && !setup && (
-              <p>
-                {choosing
-                  ? t(($) => $.welcome.chooseNote)
-                  : registering
-                    ? t(($) => $.welcome.registerNote)
-                    : t(($) => $.welcome.bindNote)}
-              </p>
+            {pending && !setup && !choosing && (
+              <p>{registering ? t(($) => $.welcome.registerNote) : t(($) => $.welcome.bindNote)}</p>
             )}
           </div>
           {!pending ? (

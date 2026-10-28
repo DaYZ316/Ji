@@ -1,7 +1,7 @@
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/shared/auth/useAuth'
-import { getUser, type User } from '@/shared/api/account'
+import { getUser, type OnboardingStep, type User } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
 import { CurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -46,8 +46,19 @@ function useUserRequest() {
     },
     [auth],
   )
+  const updateOnboardingStep = useCallback(
+    (onboardingStep: OnboardingStep) => {
+      setResult((previous) =>
+        previous?.auth === auth && previous.user
+          ? { ...previous, user: { ...previous.user, onboardingStep } }
+          : previous,
+      )
+    },
+    [auth],
+  )
   return {
     updateAvatar,
+    updateOnboardingStep,
     user: result?.auth === auth ? result.user : undefined,
     error: result?.auth === auth ? result.error : undefined,
     updateNickname,

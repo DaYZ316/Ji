@@ -102,6 +102,22 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void onboardingMigrationPreservesExistingAccountsAndDefaultsNewAccounts() throws Exception {
+        String schema = "migration_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("9").load().migrate();
+        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at) values (gen_random_uuid(),'existing','existing','test-only',now())");
+            org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at) values (gen_random_uuid(),'new_user','new_user','test-only',now())");
+            try (var rows = statement.executeQuery("select username,onboarding_step from " + schema + ".app_user order by username")) {
+                assertTrue(rows.next()); assertEquals("existing", rows.getString(1)); assertEquals("COMPLETED", rows.getString(2));
+                assertTrue(rows.next()); assertEquals("new_user", rows.getString(1)); assertEquals("IDENTITY", rows.getString(2));
+            }
+            assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set onboarding_step='UNKNOWN'"));
+        }
+    }
+
+    @Test
     void oauthMigrationPreservesLegacyGithubAccountsAndEnforcesGenericIdentityUniqueness() throws Exception {
         String schema = "migration_" + java.util.UUID.randomUUID().toString().replace("-", "");
         org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("4").load().migrate();

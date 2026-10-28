@@ -49,6 +49,54 @@ class UserModuleTests extends InfrastructureTestSupport {
     @Autowired UserProfileService profiles;
     @Autowired MembershipService membership;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired jakarta.validation.Validator validator;
+
+    @Test
+    void onboardingSurvivesLoginAndCannotSkipOrOverwriteCompleted() throws Exception {
+        var user = new Browser(); user.register();
+        assertEquals("IDENTITY", json(user.send("GET", "/users/me", null, false)).get("onboardingStep").asString());
+        assertEquals(409, user.send("POST", "/users/me/onboarding/skip", null, true).statusCode());
+        assertEquals(409, user.send("PUT", "/users/me/onboarding/body", Map.of(), true).statusCode());
+        assertEquals(400, user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "  "), true).statusCode());
+        assertEquals(403, user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "昵称"), false).statusCode());
+        var identitySaved = user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "昵称", "email", "test@example.com"), true);
+        assertEquals(200, identitySaved.statusCode(), identitySaved.body());
+        assertEquals("BODY", json(identitySaved).get("onboardingStep").asString());
+        var resumed = new Browser(); resumed.login(user.username);
+        assertEquals("BODY", json(resumed.send("GET", "/users/me", null, false)).get("onboardingStep").asString());
+        var completed = resumed.send("PUT", "/users/me/onboarding/body", Map.of("heightCm", 175), true);
+        assertEquals(200, completed.statusCode(), completed.body());
+        assertEquals("COMPLETED", json(completed).get("onboardingStep").asString());
+        var duplicate = user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "旧页面"), true);
+        assertEquals("昵称", json(duplicate).get("nickname").asString());
+        assertEquals(175, json(duplicate).get("heightCm").asInt());
+        assertEquals("COMPLETED", json(resumed.send("POST", "/users/me/onboarding/skip", null, true)).get("onboardingStep").asString());
+        resumed.login(user.username);
+        assertEquals("COMPLETED", json(resumed.send("GET", "/users/me", null, false)).get("onboardingStep").asString());
+    }
+
+    @Test
+    void onboardingSkipKeepsProfileAndProfileChangesDoNotAdvanceProgress() throws Exception {
+        var user = new Browser(); user.register();
+        user.send("PUT", "/users/me/profile", Map.of("nickname", "资料"), true);
+        assertEquals("IDENTITY", json(user.send("GET", "/users/me/profile", null, false)).get("onboardingStep").asString());
+        user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "昵称"), true);
+        var skipped = user.send("POST", "/users/me/onboarding/skip", null, true);
+        assertEquals("COMPLETED", json(skipped).get("onboardingStep").asString());
+        assertEquals("昵称", json(skipped).get("nickname").asString());
+    }
+
+    @Test
+    void onboardingProfileAndProgressRollBackTogether() throws Exception {
+        var user = new Browser(); user.register();
+        assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            profiles.onboarding(user.id, "identity", Map.of("nickname", "回滚"), validator, jsonMapper);
+            throw new IllegalStateException("force rollback");
+        }));
+        var result = json(user.send("GET", "/users/me/profile", null, false));
+        assertEquals("IDENTITY", result.get("onboardingStep").asString());
+        assertTrue(result.get("nickname").isNull());
+    }
 
     @Test
     void ownProfileNullsValidationIsolationAndLegacyCsrfCookie() throws Exception {

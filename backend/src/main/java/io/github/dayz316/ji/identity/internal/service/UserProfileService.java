@@ -32,7 +32,7 @@ public class UserProfileService {
     public Profile view(UUID userId) {
         var user = users.selectById(userId);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return view(user.nickname, user.avatarUrl, profiles.selectById(userId));
+        return view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId));
     }
 
     @Transactional
@@ -60,7 +60,7 @@ public class UserProfileService {
             .set(UserProfile::getEmail, profile.email).set(UserProfile::getGender, gender).set(UserProfile::getBirthDate, birthDate)
             .set(UserProfile::getHeightCm, heightCm).set(UserProfile::getWeightKg, weightKg)
             .set(UserProfile::getUpdatedAt, profile.updatedAt));
-        return view(normalized, user.avatarUrl, profile);
+        return view(normalized, user.avatarUrl, user.onboardingStep, profile);
     }
 
     @Transactional
@@ -68,7 +68,7 @@ public class UserProfileService {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         if (!java.util.Set.of("nickname", "avatarUrl", "gender", "birthDate", "heightCm", "weightKg", "email").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
-        var current = view(user.nickname, user.avatarUrl, profiles.selectById(userId));
+        var current = view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId));
         var merged = new java.util.HashMap<String, Object>();
         merged.put("nickname", current.nickname()); merged.put("gender", current.gender()); merged.put("birthDate", current.birthDate());
         merged.put("email", current.email()); merged.put("heightCm", current.heightCm()); merged.put("weightKg", current.weightKg());
@@ -87,10 +87,23 @@ public class UserProfileService {
         return view(userId);
     }
 
-    private Profile view(String nickname, String avatarUrl, UserProfile profile) {
-        return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null)
-            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email);
+    @Transactional
+    public Profile onboarding(UUID userId, String action, java.util.Map<String, Object> changes, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        if ("COMPLETED".equals(user.onboardingStep)) return view(userId);
+        if (!"identity".equals(action) && !"BODY".equals(user.onboardingStep))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT);
+        if (!"skip".equals(action)) patch(userId, changes, validator, mapper);
+        String next = "identity".equals(action) ? "BODY" : "COMPLETED";
+        users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getOnboardingStep, next));
+        return view(userId);
     }
 
-    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email) {}
+    private Profile view(String nickname, String avatarUrl, String onboardingStep, UserProfile profile) {
+        return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null, onboardingStep)
+            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email, onboardingStep);
+    }
+
+    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email, String onboardingStep) {}
 }
