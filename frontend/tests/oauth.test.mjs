@@ -84,7 +84,12 @@ mock.module('react', {
   },
 })
 mock.module('../src/shared/i18n/i18n.ts', { namedExports: { getLocale: () => 'zh-CN' } })
-mock.module('react-i18next', { namedExports: { useTranslation: () => ({ t: translation }) } })
+mock.module('../src/shared/lib/preferences.ts', {
+  namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
+})
+mock.module('react-i18next', {
+  namedExports: { Trans: () => null, useTranslation: () => ({ t: translation }) },
+})
 mock.module('react-router', {
   namedExports: {
     Link: 'a',
