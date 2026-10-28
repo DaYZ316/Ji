@@ -42,6 +42,7 @@ public class OAuthController {
                               @AuthenticationPrincipal UUID currentUser,
                               @CookieValue(name = "ji_refresh", required = false) String refresh,
                               @CookieValue(name = "ji_oauth_flow", required = false) String oldCookie,
+                              @RequestHeader(name = "Origin", required = false) String origin,
                               HttpServletResponse response) {
         var adapter = providers.require(provider);
         var actor = identity.browserSession(refresh);
@@ -51,9 +52,10 @@ public class OAuthController {
             accounts.validateManagementStart(currentUser, provider, purpose);
         }
         flows.cancel(oldCookie);
-        var started = flows.start(provider, purpose, body.returnTo(), actor);
+        boolean localCallback = provider.equals("github") && "http://127.0.0.1:5173".equals(origin);
+        var started = flows.start(provider, purpose, body.returnTo(), actor, localCallback);
         flowCookie(response, started.cookie(), Duration.ofMinutes(10));
-        return new StartResponse(adapter.authorizationUrl(started.state(), started.verifier()));
+        return new StartResponse(adapter.authorizationUrl(started.state(), started.verifier(), localCallback));
     }
 
     @GetMapping("/auth/oauth/{provider}/callback")
@@ -73,7 +75,8 @@ public class OAuthController {
             if (error != null) {
                 result = error.equals("access_denied") ? "cancelled" : "failed";
             } else {
-                var completion = accounts.complete(cookie, refresh, adapter.exchange(code, cookie.split("\\.", 2)[1]));
+                String[] cookieParts = cookie.split("\\.");
+                var completion = accounts.complete(cookie, refresh, adapter.exchange(code, cookieParts[1], cookieParts.length == 3));
                 if (completion.login() == null) {
                     redirect(response, "/oauth/complete");
                     return;

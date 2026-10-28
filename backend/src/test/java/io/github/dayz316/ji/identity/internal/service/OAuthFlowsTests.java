@@ -59,6 +59,15 @@ class OAuthFlowsTests {
         assertThrows(ApiProblem.class, () -> flows.start("test-provider", "UNKNOWN", "/account", null));
     }
 
+    @Test void localCallbackSelectionIsBoundToBrowserProof() {
+        var started = flows.start("github", "LOGIN", "/home", null, true);
+        var row = saved();
+        assertTrue(started.cookie().endsWith(".local"));
+        assertEquals(tokens.hash(started.verifier() + ".local"), row.verifierHash);
+        assertThrows(ApiProblem.class, () -> flows.require(started.cookie().replace(".local", ""), null, "AUTHORIZING", false));
+        assertEquals(row, flows.consumeAuthorization("github", started.state(), started.cookie(), null));
+    }
+
     @Test void returnPathsCannotEscapeOrLoopIntoAuthentication() {
         for (String path : new String[]{"https://evil.test", "//evil.test", "/%2f/evil.test", "/\\evil.test", "/login?returnTo=/account",
             "/register", "/api/v1/auth/logout", "/oauth/complete", "/a/../login", "/%0d%0aLocation:evil", "invalid"})

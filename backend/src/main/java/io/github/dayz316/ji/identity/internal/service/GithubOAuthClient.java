@@ -24,6 +24,7 @@ public class GithubOAuthClient implements OAuthProvider {
     private final String clientId;
     private final String clientSecret;
     private final String callbackUrl;
+    private static final String LOCAL_CALLBACK = "http://127.0.0.1:5173/api/v1/auth/github/callback";
     private final RestClient http;
 
     @Autowired
@@ -62,15 +63,23 @@ public class GithubOAuthClient implements OAuthProvider {
     @Override public String displayName() { return "GitHub"; }
     @Override public boolean configured() { return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty(); }
     @Override public ExternalIdentity exchange(String code, String verifier) {
-        var user = authenticate(code, verifier);
+        return exchange(code, verifier, false);
+    }
+    @Override public ExternalIdentity exchange(String code, String verifier, boolean localCallback) {
+        var user = authenticate(code, verifier, localCallback);
         return new ExternalIdentity(Long.toString(user.id()), user.login());
     }
 
     @Override
     public String authorizationUrl(String state, String verifier) {
+        return authorizationUrl(state, verifier, false);
+    }
+
+    @Override
+    public String authorizationUrl(String state, String verifier, boolean localCallback) {
         requireConfigured();
         return UriComponentsBuilder.fromUriString("https://github.com/login/oauth/authorize")
-            .queryParam("client_id", clientId).queryParam("redirect_uri", callbackUrl)
+            .queryParam("client_id", clientId).queryParam("redirect_uri", localCallback ? LOCAL_CALLBACK : callbackUrl)
             .queryParam("scope", "").queryParam("state", state)
             .queryParam("code_challenge", challenge(verifier)).queryParam("code_challenge_method", "S256")
             .build().encode().toUriString();
@@ -86,12 +95,16 @@ public class GithubOAuthClient implements OAuthProvider {
     }
 
     public GithubUser authenticate(String code, String verifier) {
+        return authenticate(code, verifier, false);
+    }
+
+    GithubUser authenticate(String code, String verifier, boolean localCallback) {
         requireConfigured();
         if (code == null || code.isBlank() || code.length() > 512) throw failed();
         var form = new LinkedMultiValueMap<String, String>();
         form.add("client_id", clientId);
         form.add("client_secret", clientSecret);
-        form.add("redirect_uri", callbackUrl);
+        form.add("redirect_uri", localCallback ? LOCAL_CALLBACK : callbackUrl);
         form.add("code", code);
         form.add("code_verifier", verifier);
         try {

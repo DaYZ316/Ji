@@ -17,8 +17,9 @@ public class GithubOAuthController {
                                                @AuthenticationPrincipal UUID user,
                                                @CookieValue(name = "ji_refresh", required = false) String refresh,
                                                @CookieValue(name = "ji_oauth_flow", required = false) String cookie,
+                                               @RequestHeader(name = "Origin", required = false) String origin,
                                                HttpServletResponse response) {
-        return oauth.start("github", body, user, refresh, cookie, response);
+        return oauth.start("github", body, user, refresh, cookie, origin, response);
     }
     @GetMapping("/callback")
     public void callback(@RequestParam(required = false) String state, @RequestParam(required = false) String code,

@@ -50,6 +50,23 @@ class GithubOAuthClientTests {
     }
 
     @Test
+    void localCallbackIsUsedInBothAuthorizationAndTokenExchange() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var env = configured().withProperty("app.auth.github.callback-url", "https://example.com/api/v1/auth/github/callback");
+        var client = new GithubOAuthClient(env, builder.build());
+        assertTrue(client.authorizationUrl("state", "verifier", true).contains("127.0.0.1:5173"));
+        assertTrue(client.authorizationUrl("state", "verifier", false).contains("example.com"));
+        server.expect(requestTo("https://github.com/login/oauth/access_token"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("redirect_uri=http%3A%2F%2F127.0.0.1%3A5173%2Fapi%2Fv1%2Fauth%2Fgithub%2Fcallback")))
+            .andRespond(withSuccess("{\"access_token\":\"token\",\"token_type\":\"bearer\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.github.com/user"))
+            .andRespond(withSuccess("{\"id\":123,\"login\":\"octocat\"}", MediaType.APPLICATION_JSON));
+        assertEquals("octocat", client.authenticate("code", "verifier", true).login());
+        server.verify();
+    }
+
+    @Test
     void providerErrorsAreFixedPublicErrorsAndDoNotReadUserData() {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();

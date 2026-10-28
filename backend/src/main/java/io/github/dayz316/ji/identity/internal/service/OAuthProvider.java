@@ -6,6 +6,8 @@ public interface OAuthProvider {
     boolean configured();
     String authorizationUrl(String state, String verifier);
     ExternalIdentity exchange(String code, String verifier);
+    default String authorizationUrl(String state, String verifier, boolean localCallback) { return authorizationUrl(state, verifier); }
+    default ExternalIdentity exchange(String code, String verifier, boolean localCallback) { return exchange(code, verifier); }
 
     record ExternalIdentity(String subject, String displayName) {
         public ExternalIdentity {

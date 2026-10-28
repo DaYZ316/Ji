@@ -25,6 +25,10 @@ public class OAuthFlows {
     }
 
     public Started start(String provider, String purpose, String returnTo, IdentityService.BrowserSession actor) {
+        return start(provider, purpose, returnTo, actor, false);
+    }
+
+    public Started start(String provider, String purpose, String returnTo, IdentityService.BrowserSession actor, boolean localCallback) {
         if (!java.util.Set.of("LOGIN", "BIND", "PASSWORD_SETUP").contains(purpose))
             throw new ApiProblem(400, "OAUTH_PURPOSE_INVALID", "problem.request");
         if (!purpose.equals("LOGIN") && actor == null) throw ApiProblem.unauthorized();
@@ -33,13 +37,13 @@ public class OAuthFlows {
         flows.delete(Wrappers.lambdaQuery(OAuthFlow.class).le(OAuthFlow::getExpiresAt, clock.instant()));
         String handle = tokens.refresh(), verifier = tokens.refresh(), state = tokens.refresh();
         var flow = new OAuthFlow();
-        flow.idHash = tokens.hash(handle); flow.stateHash = tokens.hash(state); flow.verifierHash = tokens.hash(verifier);
+        flow.idHash = tokens.hash(handle); flow.stateHash = tokens.hash(state); flow.verifierHash = tokens.hash(verifier + (localCallback ? ".local" : ""));
         flow.provider = provider; flow.purpose = purpose; flow.stage = "AUTHORIZING";
         flow.returnTo = purpose.equals("LOGIN") ? safeReturnTo(returnTo) : "/account";
         if (actor != null) { flow.initiatorUserId = actor.userId(); flow.initiatorSessionId = actor.sessionId(); }
         flow.expiresAt = clock.instant().plusSeconds(600);
         flows.insert(flow);
-        return new Started(state, verifier, handle + "." + verifier);
+        return new Started(state, verifier, handle + "." + verifier + (localCallback ? ".local" : ""));
     }
 
     public OAuthFlow consumeAuthorization(String provider, String state, String cookie, IdentityService.BrowserSession actor) {
@@ -52,7 +56,7 @@ public class OAuthFlows {
     }
 
     public OAuthFlow require(String cookie, IdentityService.BrowserSession actor, String stage, boolean lock) {
-        if (cookie == null || !cookie.matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}")) throw invalid();
+        if (cookie == null || !cookie.matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}(\\.local)?")) throw invalid();
         String[] values = cookie.split("\\.", 2);
         var query = Wrappers.lambdaQuery(OAuthFlow.class).eq(OAuthFlow::getIdHash, tokens.hash(values[0]));
         if (lock) query.last("FOR UPDATE");
@@ -73,7 +77,7 @@ public class OAuthFlows {
     public void delete(OAuthFlow flow) { flows.deleteById(flow.idHash); }
 
     public void cancel(String cookie) {
-        if (cookie == null || !cookie.matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}")) return;
+        if (cookie == null || !cookie.matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}(\\.local)?")) return;
         String[] values = cookie.split("\\.", 2);
         var flow = flows.selectById(tokens.hash(values[0]));
         if (flow != null && equal(flow.verifierHash, tokens.hash(values[1]))) flows.deleteById(flow.idHash);

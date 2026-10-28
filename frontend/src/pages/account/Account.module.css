@@ -698,6 +698,33 @@
 .providerButton:is(:hover, :focus-visible) .providerEyes {
   fill: var(--primary);
 }
+.providerButton[aria-busy='true']:disabled {
+  border-color: var(--primary);
+  background: transparent;
+  color: var(--button-hover-foreground);
+  cursor: wait;
+}
+.providerButton[aria-busy='true']::before {
+  transform: scaleX(1);
+}
+.providerButton[aria-busy='true'] .providerLogo {
+  transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
+}
+.providerButton[aria-busy='true'] .providerLabel,
+.providerButton[aria-busy='true'] .providerName,
+.providerButton[aria-busy='true'] .providerArrow {
+  opacity: 0;
+}
+.providerLoading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.providerLoading [data-page-transition-dot] {
+  color: var(--button-hover-foreground);
+}
 .providerButton:focus-visible {
   box-shadow: inset 0 0 0 var(--stroke-width) var(--button-hover-foreground);
 }
@@ -789,20 +816,29 @@
     transition: none;
   }
 }
-.loginSubmit [data-page-transition-dot] {
+.loginSubmit [data-page-transition-dot],
+.providerLoading [data-page-transition-dot] {
   animation-duration: 1000ms;
 }
-.loginSubmit [data-page-transition-dot]:nth-child(2) {
+.loginSubmit [data-page-transition-dot]:nth-child(2),
+.providerLoading [data-page-transition-dot]:nth-child(2) {
   animation-delay: 120ms;
 }
-.loginSubmit [data-page-transition-dot]:nth-child(3) {
+.loginSubmit [data-page-transition-dot]:nth-child(3),
+.providerLoading [data-page-transition-dot]:nth-child(3) {
   animation-delay: 240ms;
 }
-.loginSubmit [data-page-transition-dot] svg {
+.loginSubmit [data-page-transition-dot] svg,
+.providerLoading [data-page-transition-dot] svg {
   transform-origin: center bottom;
   animation: loginDotSquash linear infinite;
   animation-duration: inherit;
   animation-delay: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .providerLoading [data-page-transition-dot] svg {
+    animation: none;
+  }
 }
 @keyframes loginDotSquash {
   0%,

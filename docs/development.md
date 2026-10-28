@@ -101,14 +101,14 @@ GITHUB_OAUTH_CALLBACK_URL=http://127.0.0.1:5173/api/v1/auth/github/callback
 4. 重启后端，Flyway 自动执行尚未应用的 V4 / V5；前端复用现有 5173 服务。已绑定身份授权后回到原目标页，未指定目标时进入 `/home`；未绑定身份进入 `/oauth/complete`，选择验证已有账号或注册后绑定。取消、失效或失败在完成页显示全局通知，可返回登录页重新发起。个人中心提供绑定、覆盖、解绑及历史无密码账号的补设密码入口。
 5. 同一个 OAuth App 可配置多个回调，当前 GitHub 上限为 10 个；本地与线上可共用 Client ID / Secret，各自的后端实例只配置当前环境的 GITHUB_OAUTH_CALLBACK_URL。线上三个变量只设置在 Render 后端，`AUTH_COOKIE_SECURE=true`；不写入任何 VITE_* 变量。线上回调经 Vercel `/api` 代理转发，不能填 Render 域名。关闭回调通配匹配，填写与后端配置完全相同的地址。若日后需要凭据或管理权限隔离，再拆分应用。
 
-本地 HTTP 仅允许 127.0.0.1 或 localhost；prod 只接受 HTTPS 回调。授权地址与 Token/API 地址固定为 GitHub 官方端点，不从请求 Host 或转发头推导回调。Client Secret 不进版本控制、不在聊天或日志输出。若浏览器端另设 VITE_API_BASE_URL，仍须保持现有同源 Cookie 约定；本项目默认留空。
+配置的生产回调须为 HTTPS，本机后端配置允许 HTTP loopback。共用云端后端时，浏览器从 `http://127.0.0.1:5173` 发起 GitHub 授权会选择已注册的本地回调；其他来源使用后端配置的回调，授权和换取 Token 使用相同地址。回调选择绑定到授权流程，不能任意提供 URL；客户端须统一访问 `127.0.0.1:5173`。生产 Secure Cookie 在本地 loopback 的实际浏览器行为及完整授权仍待验收。授权地址与 Token/API 地址固定为 GitHub 官方端点，不从请求 Host 或转发头推导回调。Client Secret 不进版本控制、不在聊天或日志输出。
 
 2026-10-27 已通过用户浏览器在 DaYZ316 账号下注册 [迹 Ji](https://github.com/settings/applications/3967921)，Homepage 为 `https://frontend-rho-hazel-40.vercel.app`，同时保存以下两条回调，均未开启通配匹配；Device Flow 未开启，注册时保留默认的 Token 到期设置。
 
 - 线上：`https://frontend-rho-hazel-40.vercel.app/api/v1/auth/github/callback`
 - 本地：`http://127.0.0.1:5173/api/v1/auth/github/callback`
 
-用户确认后已生成 Client Secret，并将 Client ID、Secret 和本地 callback 写入本机被 Git 忽略的 `backend/.env`（权限 600）。原先没有该文件，本次只创建三项 OAuth 配置，其他数据库与启动配置仍按既有来源提供；未写入云端，重启后端后读取新值。应用注册与配置保存不代表真实授权、部署或功能验收。账号、state、会话和权限边界见[账号与会员](account-membership.md#github-oauth-登录2026-10-27)，多回调能力见 [GitHub 官方创建应用文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)，协议依据为 [GitHub 官方 OAuth 文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)。
+用户确认后已生成 Client Secret，并将 Client ID、Secret 和本地 callback 写入本机被 Git 忽略的 `backend/.env`（权限 600）。原先没有该文件，本次只创建三项 OAuth 配置，其他数据库与启动配置仍按既有来源提供；本机后端重启后读取新值。2026-10-28 已将同一 OAuth App 的凭据与线上回调配置到 Render ji-backend，并部署构建 c24e72a；线上平台列表已返回 GitHub，真实授权仍待用户验收。本地与线上分别回调的后端调整需部署后生效；部署状态按实际提交核验。账号、state、会话和权限边界见[账号与会员](account-membership.md#github-oauth-登录2026-10-27)，多回调能力见 [GitHub 官方创建应用文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)，协议依据为 [GitHub 官方 OAuth 文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)。
 
 ### 后续平台接入
 

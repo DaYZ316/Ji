@@ -4,6 +4,7 @@ import { describeError, startOAuthLogin } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import styles from './Account.module.css'
 
 const providers: { name: string; path: string; oauthProvider?: string }[] = [
@@ -25,19 +26,19 @@ const providers: { name: string; path: string; oauthProvider?: string }[] = [
 export function LoginOptions({ returnTo, disabled }: { returnTo: string; disabled: boolean }) {
   const { t } = useTranslation('auth')
   const toast = useToast()
-  const [busy, setBusy] = useState(false)
+  const [busyProvider, setBusyProvider] = useState<string>()
   const [error, setError] = useState<ErrorDescription>()
   useErrorNotification('oauth-login', error, 'login')
   async function loginOAuth(provider: string) {
-    if (busy || disabled) return
+    if (busyProvider || disabled) return
     setError(undefined)
-    setBusy(true)
+    setBusyProvider(provider)
     try {
       const { authorizationUrl } = await startOAuthLogin(provider, returnTo)
       window.location.assign(authorizationUrl)
     } catch (error) {
       setError(describeError(error))
-      setBusy(false)
+      setBusyProvider(undefined)
     }
   }
   return (
@@ -51,8 +52,8 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
               key={name}
               type="button"
               className={styles.providerButton}
-              disabled={busy || disabled}
-              aria-busy={!!oauthProvider && busy}
+              disabled={!!busyProvider || disabled}
+              aria-busy={!!oauthProvider && busyProvider === oauthProvider}
               aria-label={t(($) => $.providers.continueWith, { provider })}
               onClick={() => {
                 if (oauthProvider) {
@@ -86,6 +87,11 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
               <span className={styles.providerName} aria-hidden="true">
                 {name.toUpperCase()}
               </span>
+              {oauthProvider && busyProvider === oauthProvider && (
+                <span className={styles.providerLoading} aria-hidden="true">
+                  <PageTransitionDots size="button" count={3} />
+                </span>
+              )}
               <span className={styles.providerArrow} aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none">
                   <path
