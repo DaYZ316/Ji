@@ -61,9 +61,10 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertEquals(0, json(browser.send("GET", "/exercises?query=%25%27%20OR%201%3D1", null, false)).get("totalElements").asInt());
         assertEquals(0, json(browser.send("GET", "/exercises?page=10000", null, false)).get("items").size());
         assertEquals(403, browser.send("POST", "/exercises", input("CSRF拒绝"), false).statusCode());
-        assertEquals(201, browser.send("POST", "/exercises", input("CSRF路径通过"), true).statusCode());
+        assertEquals(200, browser.send("GET", "/auth/csrf", null, false).statusCode());
         var cookie = browser.cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("ji_csrf")).findFirst().orElseThrow();
         assertEquals("/api/v1", cookie.getPath());
+        assertEquals(201, browser.send("POST", "/exercises", input("CSRF路径通过"), true).statusCode());
     }
 
     @Test

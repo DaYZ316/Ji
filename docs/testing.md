@@ -47,6 +47,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - pnpm test:users 纳入前端 check，运行实际资料与管理页面处理函数、请求 DTO 序列化和当前用户上下文，覆盖空值、输入保留、字段反馈、取消、重复提交、卸载取消、昵称同步及过期会话隔离，以及状态筛选归零分页、启停确认和管理员保护展示；使用受控 Hook 与请求，不代表浏览器或数据库验收。
 - UserProfileValidationTests 覆盖可选字段、昵称裁剪、出生日期、身高体重精度与上下界及操作原因。UserModuleTests 在隔离 PostgreSQL 上覆盖真实 CookieManager 路径下的旧 CSRF Cookie 清理、资料保存清空、字段白名单、用户隔离、管理授权、状态筛选、会员保留、会话撤销、原子回滚和停用与登录/刷新/改密/资料写入并发；迁移测试覆盖 V2 存量账号与会话、订阅保留和数据库约束。这些数据库用例在本轮因 Docker 不可用尚未执行，状态见[用户模块记录](verification/2026-10-26-user-module.md)。
 - 新增非认证路径的写接口时，不能只手动拼接 Cookie 验证 CSRF；应使用会遵守 Path 的 CookieManager，覆盖获取 CSRF 后访问真实目标路径，并分别核对刷新 Cookie 与 CSRF Cookie 的作用域。
+- CSRF Cookie 路径断言应在获取令牌后、认证写请求前执行；Spring Security 的认证流程可能清理令牌 Cookie，写请求成功后不能假定旧 Cookie 仍存在。动作库 CI 用例同时保留缺少令牌返回 403 和携带令牌创建返回 201 的断言。
 - 后端覆盖数据库接入、Flyway、安全拒绝规则、dev/prod 文档差异和真实数据库故障恢复。
 - ModularityTests 检查生产模块的闭合边界、无循环和显式依赖；三组独立违规样例验证越界引用、循环及未声明依赖会失败。只有违规样例显式导入测试类，实际生产模块检查使用默认生产代码扫描。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
