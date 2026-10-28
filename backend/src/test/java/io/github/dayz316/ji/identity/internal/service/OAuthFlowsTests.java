@@ -36,6 +36,7 @@ class OAuthFlowsTests {
         var actor = new IdentityService.BrowserSession(UUID.randomUUID(), UUID.randomUUID());
         var started = flows.start("test-provider", "BIND", "/home", actor);
         var row = saved();
+        verify(mapper, never()).delete(any());
         assertEquals(tokens.hash(started.state()), row.stateHash);
         assertEquals(tokens.hash(started.verifier()), row.verifierHash);
         assertEquals(clock.instant().plusSeconds(600), row.expiresAt);

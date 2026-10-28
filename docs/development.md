@@ -163,7 +163,7 @@ sslmode=require 要求加密，但不等同于完整的服务器证书身份校�
 
 本项目只用 Flyway 管理应用结构。官方 Skill 中的 Supabase CLI migration、db pull 和 MCP apply_migration 流程不直接适用于本项目，不应与 Flyway 同时维护 ji schema。
 快速入门中的 ddl-auto=update、示例表和种子数据也不适用，继续保持 validate。
-当前开发期连接使用 postgres 项目账号；它不是最小权限的应用账号。接入真实用户数据前，应设计独立迁移账号与仅能访问 ji 的运行账号，并验证 Session pooler 的自定义角色连接方式；本轮没有创建账号或更换凭据。
+当前开发期连接使用 postgres 项目账号；它不是最小权限的应用账号。接入真实用户数据前，必须落实独立迁移账号与仅能访问 ji 的运行账号，并验证 Session pooler 的自定义角色连接方式；本轮没有创建账号或更换凭据。账号权限、迁移数据源分离及生产使用前要求统一见[数据库规范](database-standards.md#生产使用前必须完成)。
 
 ### 2. 检查并部署 Render 后端
 
@@ -279,7 +279,7 @@ Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hob
 - Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-27 选择的外部保活配置、启用状态与限制见上文“Render 免费后端外部保活”。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关，历史证据见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
 - 首页仅在挂载时执行一次健康检查；会话恢复直接请求原有 CSRF 与刷新接口，保留单次 8 秒超时、取消和认证并发控制。失败通过全局通知反馈，无自动健康重试、后台保活、页面重试按钮或健康恢复后自动续接会话；登录、注册等提交不因网络失败自动重放。
 - Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
-- Supabase Free 不应依赖付费方案的每日备份恢复能力。录入需要保留的数据后，定期手工导出并离线保存，结构变更前额外备份，见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。可使用 Supabase CLI db dump，或兼容数据库版本的 pg_dump；导出范围至少包含 ji 的结构、数据和 Flyway 历史表，并在独立测试库验证恢复。密码通过安全输入提供，导出文件不进入仓库。本轮未执行备份或恢复演练。
+- Supabase Free 不应依赖付费方案的每日备份恢复能力。保存需要保留的数据后按[数据库规范](database-standards.md#生产使用前必须完成)至少每日备份，结构变更前额外备份，并执行隔离恢复演练；不能把规范写入文档当作备份已完成。平台能力见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。本轮未执行备份或恢复演练。
 - 配置修改失败时恢复上一次有效环境变量，并重新部署之前验证过的提交；Vercel 可回退到已验证部署，Render Free 的回退历史有限。记录前后端各自的 SHA 和部署 URL，不覆盖 Git 标签或已发布版本。
 - 回退应用不会回退数据库。当前已有 V1 业务迁移；发布前须备份并核对兼容性，不能用 Flyway clean 或删除 Supabase 项目回退。
 

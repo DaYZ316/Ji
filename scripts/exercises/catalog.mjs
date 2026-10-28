@@ -159,7 +159,7 @@ export function coverage(catalog) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const catalog = buildCatalog(), errors = validateCatalog(catalog)
   if (errors.length) throw new Error(errors.join('\n'))
-  const target = new URL('backend/src/main/resources/db/migration/V7__exercise_catalog.sql', root)
+  const target = new URL('backend/src/main/resources/db/migration/V7__导入初始动作目录.sql', root)
   if (process.argv.includes('--write')) {
     writeFileSync(target, seedSql(catalog))
     mkdirSync(new URL('backend/src/main/resources/exercises/', root), { recursive: true })

@@ -1,0 +1,81 @@
+# 数据库开发与运维规范
+
+适用于本项目 PostgreSQL、Flyway 和 MyBatis-Plus。架构边界见[架构约定](architecture.md)，环境连接见[开发环境](development.md)，验证分工见[测试说明](testing.md)。
+
+## 建模与约束
+
+- 表、列、索引和约束使用小写蛇形命名；新增约束显式命名为 `表名_规则`，索引为 `表名_用途_idx`。迁移文件使用递增版本和简短中文描述，UTF-8 编码。
+- 每个字段明确类型、可空语义、默认值、单位和范围。业务记录沿用应用生成的 UUID；绝对时间用 timestamptz，生日用 date，身高 cm、体重 kg 使用 numeric，不使用浮点数保存需要精确约束的数值。
+- text 是正常类型选择；需要业务长度限制时使用具名 CHECK，不为性能统一改成 varchar。可选资料缺失使用 NULL；动作草稿与个人动作的可选文本沿用现有空串语义。新增默认值必须说明对历史行和新行各自的影响。
+- 主键、外键、NOT NULL、UNIQUE 和稳定的 CHECK 优先由数据库保证；接口仍需校验，数据库错误不能替代字段提示。CHECK 为 NULL 时不会拒绝该行，要求必填时必须配合 NOT NULL 或显式判空。
+- CHECK 只依赖当前行和稳定规则；不引用其他表，也不依赖 CURRENT_DATE/now() 判断随时间变化的资格。生日不能晚于今天由应用校验；无登录方式等跨表异常通过事务保护和只读巡检发现，不引入复杂触发器。
+- 用户名保留现有规范化及唯一约束。动作规范化仍由 Java 维护，不假定数据库 lower() 与 Java Unicode 大小写及空白处理完全一致。邮箱仅为资料，允许不同账号填写相同邮箱，不作为账号身份依据。
+- 外键必须说明删除语义：账号、会员、状态操作记录阻止意外删除；动作的附属关系和收藏随动作删除；OAuth 临时流程依附会话，可随被删除会话级联清理。不统一放宽为级联删除。
+
+## 当前字段边界
+
+V11 不增加业务表，不改变现有字段类型；对已有接口规则补充数据库兜底。长度均为 PostgreSQL 字符数，应用仍按自身校验规则处理输入。
+
+| 表 / 字段 | 数据库规则 |
+| --- | --- |
+| app_user.avatar_url | 可空，最多 2048 |
+| user_profile.email、oauth_flow.email | 可空，存在时长度 1–254，不唯一；格式在应用校验 |
+| login_session.version | 非负 |
+| oauth_flow.provider | 与 oauth_identity 相同的 provider 格式：小写字母开头，后接小写字母、数字、下划线或短横线，总长 1–64 |
+| oauth_flow.return_to / profile_name / avatar_url / profile_url | 回跳地址 1–2048；其余可空，上限依次 256 / 2048 / 2048；安全地址仍由应用校验 |
+| membership_subscription.reason / revocation_reason | reason 保留原非空白约束并限制最多 500；仅撤销后才能有 revocation_reason，且撤销后必须有非空白原因，最多 500 |
+| exercise.english_name / instructions / tips / mistakes | 允许空串，上限依次 160 / 5000 / 3000 / 3000 |
+| exercise.normalized_name、exercise_alias.normalized_name | 不得为空或纯空白；不增加与 lower(name) 的等式约束 |
+| exercise_alias.name | 1–100，且不得为纯空白 |
+| exercise、exercise_media 的来源署名 | source_name 160、source_url 1000、author 300、license 120、license_url 1000、changes 1000；保留现有是否允许为空的业务规则 |
+| exercise_media.path / caption | path 上限 300 并保留原路径前缀约束；caption 1–200，且不得为纯空白 |
+
+现有角色、状态、动作类型范围、会员唯一性、收藏去重、身高体重范围及主外键继续有效。主要肌群/器械非空、发布资料完整性等跨行规则仍由业务事务保证。
+
+## 查询、索引与事务
+
+- 外键不会自动获得引用侧索引；检查现有联合索引是否以引用列开头，再决定是否新增。主键和唯一约束已经提供的索引不得重复创建。暂不因没有查询需求的操作人外键单独增加索引。
+- 索引对应实际 WHERE、连接和排序；部分索引使用稳定条件，例如 revoked_at IS NOT NULL，不在谓词中写 now()。V11 的两个会话索引专用于按到期/撤销时间及 ID 选择清理批次。
+- 动作目录目前使用数据库过滤、Java 排序分页；保持当前小目录实现。规模或耗时出现问题后，收集实际查询和 EXPLAIN，再决定数据库分页及 pg_trgm 等包含搜索优化；普通 B-tree 不能直接解决任意 `%关键词%` 搜索。
+- 保持短事务、固定锁顺序，不在持锁事务中执行外部 HTTP 调用。后台批量任务限制批次、事务时长和每轮工作量，失败只回滚当前批次。
+- 业务数据访问继续使用 MyBatis-Plus，禁止拼接请求输入。清理选择允许固定 `LIMIT 500 FOR UPDATE SKIP LOCKED` 片段；先取主键、再按主键删除，不使用 DELETE LIMIT，不新增 XML 或注解业务 SQL。
+
+## 认证临时数据生命周期
+
+普通后端默认启用 `AUTH_CLEANUP_ENABLED=true`；测试和 identity-cli / membership-cli 关闭调度。启动约 60 秒后首次执行，以每轮完成后再间隔一小时的方式执行；休眠期间不会执行，恢复后的调度继续处理，不依赖任务精确准点运行。
+
+1. 清理 expires_at 不晚于本轮开始时间的 OAuth 临时流程。
+2. 清理 expires_at 不晚于本轮开始时间减 7 天的会话。
+3. 清理 revoked_at 非空且不晚于相同 7 天截止时间的会话。
+
+会话只要过期或撤销之一已满 7 天即符合条件；边界时刻包含在内。每类每批最多 500 条、每轮最多 10 批；多实例通过行锁与 SKIP LOCKED 避免争抢同一批数据。每批独立事务，超时 10 秒；满额或跳过的行留给后续轮次，不承诺一次清空积压。会话删除只级联其 OAuth 临时流程，不删除账号、资料、会员或操作记录。
+
+授权请求不再顺带全量清理历史流程。任务日志只包含类别、删除数量、耗时和异常类型，不输出异常原始消息、SQL 参数、Token、邮箱、密码或连接串；异常类型不足以定位时，在隔离环境中进一步排查。
+
+## 迁移与只读巡检
+
+已经执行的 SQL 不再修改或重新生成；结构调整通过新增版本向前迁移，禁止 Flyway clean、自动 baseline、关闭校验或用无条件 repair 掩盖历史差异。已有中文重命名的兼容步骤单独按[迁移说明](../backend/src/main/resources/db/migration/README.md)执行，本规范不再次改写历史。
+
+V11 前在已达到 V10 的库上运行[只读巡检 SQL](../scripts/database/check-integrity.sql)。在**同一会话**先明确 `SET search_path TO public;`（本地）或 `SET search_path TO ji;`（云端）；用 psql 时开启 `ON_ERROR_STOP`，连接密码通过安全输入或受控环境提供。脚本使用只读一致性事务，设置 30 秒语句超时，返回 12 项规则及计数，每项最多 20 个记录 ID；不会输出个人资料或原始凭据。
+
+- `v11_*` 九项为新增 CHECK 的预检查，必须全部为 0；非零时停止升级，由人确认修复方式，禁止自动截断、删除或重写存量数据。
+- 另三项是无登录方式账号、OAuth 发起人与会话所属人不一致、未来出生日期；需要人工调查，不将其当作自动删改依据。
+- 巡检不证明线上 schema、索引、权限或 Flyway 历史已符合预期；升级后还需核验迁移版本、约束、两个索引与会话外键的级联范围。
+- V11 在事务内增加并立即验证约束，设置 5 秒锁等待和 30 秒语句超时；失败整批回滚。适用于当前小型数据规模；大表变更须另行设计分阶段验证或非事务索引构建，不能照搬到大表后关闭超时。
+
+## 生产使用前必须完成
+
+这些是部署要求，不代表本轮已在云端执行：
+
+- 分离对象所有者/迁移账号与运行账号。运行账号不是对象所有者或超级用户，没有 BYPASSRLS、CREATE、ALTER、DROP、TRUNCATE 或授权能力；按实际业务仅授予目标 schema 的 USAGE、必要表的 SELECT/INSERT/UPDATE/DELETE 和必要序列权限。默认权限由创建对象的迁移角色设置，核查未来新增对象同样受限。
+- 现有启动 Flyway 与业务共享数据源。切换最小权限账号前，必须先选择并验证独立部署迁移步骤（业务进程关闭 Flyway），或单独配置 Flyway 迁移数据源；不能仅替换 DB_USERNAME 后假定启动迁移仍能工作。
+- 云端应用 schema 不加入 Data API exposed schemas，不授予匿名/前端角色不需要的访问。项目使用自建认证，不直接套用 Supabase auth.uid() 策略；需要 RLS 时按实际后端身份模型另行设计和验证。
+- 使用加密连接，连接池保持既有小规模上限。数据库、签名及 OAuth 凭据只保存在受控环境，不进入仓库、日志或前端变量。后台账号启停、会员与授权记录按现有权限访问。
+- 一旦保存需要保留的数据，至少每日备份一次；结构变更前额外备份。导出业务 schema 的结构、数据及 Flyway 历史，并记录恢复所需角色/权限配置；保存在仓库以外的受限存储。导出不覆盖平台管理的 auth/storage 系统 schema。
+- 使用兼容服务端版本的 pg_dump；首次正式使用前及以后每季度在隔离库恢复，核验 Flyway 历史、约束、记录数和应用读取。保留演练日期和结果。回退应用不会自动回退数据库，不删除数据库来回滚。
+
+## 官方依据与验证状态
+
+2026-10-29 已核对：[PostgreSQL 约束](https://www.postgresql.org/docs/18/ddl-constraints.html)、[字符类型](https://www.postgresql.org/docs/18/datatype-character.html)、[分批删除](https://www.postgresql.org/docs/18/sql-delete.html)、[权限](https://www.postgresql.org/docs/18/ddl-priv.html)、[逻辑备份](https://www.postgresql.org/docs/18/backup-dump.html)、[Flyway 版本迁移](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations)、[Spring 调度](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)。
+
+本轮实现及验证范围由[数据库优化记录](verification/2026-10-29-database-integrity.md)维护，构建成功不等同于迁移、清理或真实业务已验收。

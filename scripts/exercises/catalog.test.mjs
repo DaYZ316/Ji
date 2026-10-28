@@ -41,7 +41,7 @@ test('distributed images match attributed manifests, hashes and the server media
   assert.deepEqual(allowlist, [...new Set(catalog.flatMap((e) => e.media.map((m) => m.path)))].sort())
 })
 test('initial migration is reproducible and references existing media without runtime downloads', () => {
-  const sql = readFileSync(new URL('../../backend/src/main/resources/db/migration/V7__exercise_catalog.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../../backend/src/main/resources/db/migration/V7__导入初始动作目录.sql', import.meta.url), 'utf8')
   assert.equal(sql, seedSql(catalog))
   assert.doesNotMatch(sql, /on conflict|delete from|truncate|update exercise/iu)
 })

@@ -40,6 +40,8 @@
 | GitHub OAuth 登录与配置 | [账号与会员](docs/account-membership.md#github-oauth-登录2026-10-27)、[开发环境](docs/development.md#github-oauth-配置)、[2026-10-27 GitHub OAuth 接入记录](docs/verification/2026-10-27-github-oauth.md) |
 | OAuth 账号绑定、覆盖、解绑与平台扩展 | [账号与会员](docs/account-membership.md#github-oauth-登录2026-10-27)、[后续平台接入](docs/development.md#后续平台接入)、[2026-10-27 OAuth 绑定记录](docs/verification/2026-10-27-oauth-bindings.md) |
 | 修改模块、接口或存储 | [架构约定](docs/architecture.md) |
+| 数据库表结构、约束、迁移、清理与生产规范 | [数据库规范](docs/database-standards.md)、[2026-10-29 数据库优化记录](docs/verification/2026-10-29-database-integrity.md) |
+| Flyway 中文描述、迁移命名与已有历史同步 | [数据库迁移说明](backend/src/main/resources/db/migration/README.md) |
 | Java 25、业务包结构与模块依赖验收 | [2026-10-23 后端模块化验收](docs/verification/2026-10-23-backend-modernization.md) |
 | 后端根包与分层包命名规范 | [架构约定](docs/architecture.md)、[2026-10-23 包命名验收](docs/verification/2026-10-23-package-naming.md) |
 | 启动项目、调整环境与 Docker | [开发环境](docs/development.md) |

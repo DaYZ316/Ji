@@ -65,6 +65,8 @@ logging:
 
 app:
   auth:
+    cleanup:
+      enabled: ${AUTH_CLEANUP_ENABLED:true}
     signing-key: ${AUTH_SIGNING_KEY:}
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
     github:

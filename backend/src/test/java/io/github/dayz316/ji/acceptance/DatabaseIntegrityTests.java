@@ -1,0 +1,184 @@
+package io.github.dayz316.ji.acceptance;
+
+import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ActiveProfiles;
+
+import javax.sql.DataSource;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ActiveProfiles("dev")
+class DatabaseIntegrityTests extends InfrastructureTestSupport {
+    @Autowired DataSource dataSource;
+
+    private Flyway migration(String schema, String target) {
+        return Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target(target).load();
+    }
+
+    @Test
+    void freshDatabaseIncludesV11ConstraintsAndCleanupIndexes() throws Exception {
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
+                assertTrue(rows.next()); assertEquals("11", rows.getString(1));
+            }
+            try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
+                assertTrue(rows.next()); assertEquals(9, rows.getInt(1));
+            }
+            try (var rows = sql.executeQuery("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('login_session_expiry_idx','login_session_revoked_idx')")) {
+                assertTrue(rows.next()); assertEquals(2, rows.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void v10UpgradePreservesDataAndChecksTextBoundariesAndRevocationDetails() throws Exception {
+        String schema = "integrity_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "10").migrate();
+        try (var connection = dataSource.getConnection()) {
+            String originalSchema = connection.getSchema();
+            try (var sql = connection.createStatement()) {
+                connection.setSchema(schema);
+                UUID user = UUID.randomUUID(), session = UUID.randomUUID(), subscription = UUID.randomUUID(), flow = UUID.randomUUID();
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','integrity_user','integrity_user','test-only',now())");
+                sql.executeUpdate("INSERT INTO user_profile(user_id,email,updated_at) VALUES ('" + user + "',repeat('a',254),now())");
+                sql.executeUpdate("INSERT INTO login_session(id,user_id,refresh_hash,created_at,expires_at) VALUES ('" + session + "','" + user + "','test-only',now(),now()+interval '30 days')");
+                sql.executeUpdate("INSERT INTO membership_subscription(id,user_id,tier,starts_at,created_at,reason) VALUES ('" + subscription + "','" + user + "','MEMBER',now(),now(),repeat('a',500))");
+                sql.executeUpdate("INSERT INTO oauth_flow(id_hash,state_hash,verifier_hash,provider,purpose,stage,return_to,initiator_user_id,initiator_session_id,expires_at) VALUES ('" + flow + "','state','verifier','test-provider','BIND','AUTHORIZING','/account','" + user + "','" + session + "',now()+interval '10 minutes')");
+                migration(schema, "11").migrate();
+                assertEquals("11", migration(schema, "11").info().current().getVersion().getVersion());
+                assertEquals(705, count(connection, "exercise"));
+                assertEquals(1, count(connection, "app_user"));
+                assertEquals(1, count(connection, "membership_subscription"));
+                sql.executeUpdate("UPDATE app_user SET avatar_url=repeat('a',2048)");
+                sql.executeUpdate("UPDATE oauth_flow SET provider=repeat('a',64), return_to=repeat('/',2048), profile_name=repeat('a',256), avatar_url=repeat('a',2048), profile_url=repeat('a',2048), email=repeat('a',254)");
+                sql.executeUpdate("UPDATE exercise SET english_name=repeat('a',160), instructions=repeat('a',5000), tips=repeat('a',3000), mistakes=repeat('a',3000), source_name=repeat('a',160), source_url=repeat('a',1000), author=repeat('a',300), license=repeat('a',120), license_url=repeat('a',1000), changes=repeat('a',1000) WHERE id=(SELECT id FROM exercise LIMIT 1)");
+                // Locale-sensitive normalization remains application-owned; Unicode names remain valid.
+                sql.executeUpdate("UPDATE exercise SET name='İ 推举', normalized_name='i̇ 推举' WHERE id=(SELECT id FROM exercise LIMIT 1)");
+                sql.executeUpdate("UPDATE exercise_alias SET name=repeat('a',100) WHERE id=(SELECT id FROM exercise_alias LIMIT 1)");
+                sql.executeUpdate("UPDATE exercise_media SET path='/exercise-media/'||repeat('a',284), caption=repeat('a',200), source_name=repeat('a',160), source_url=repeat('a',1000), author=repeat('a',300), license=repeat('a',120), license_url=repeat('a',1000), changes=repeat('a',1000) WHERE id=(SELECT id FROM exercise_media LIMIT 1)");
+                for (String invalid : new String[]{
+                    "UPDATE app_user SET avatar_url=repeat('a',2049)",
+                    "UPDATE user_profile SET email=''", "UPDATE user_profile SET email=repeat('a',255)",
+                    "UPDATE login_session SET version=-1",
+                    "UPDATE oauth_flow SET provider='Invalid'", "UPDATE oauth_flow SET provider=repeat('a',65)",
+                    "UPDATE oauth_flow SET return_to=''", "UPDATE oauth_flow SET return_to=repeat('/',2049)",
+                    "UPDATE oauth_flow SET profile_name=repeat('a',257)", "UPDATE oauth_flow SET avatar_url=repeat('a',2049)",
+                    "UPDATE oauth_flow SET profile_url=repeat('a',2049)", "UPDATE oauth_flow SET email=''", "UPDATE oauth_flow SET email=repeat('a',255)",
+                    "UPDATE membership_subscription SET reason=repeat('a',501)",
+                    "UPDATE membership_subscription SET revocation_reason='unexpected'",
+                    "UPDATE membership_subscription SET revoked_at=now()",
+                    "UPDATE membership_subscription SET revoked_at=now(),revocation_reason=' '",
+                    "UPDATE membership_subscription SET revoked_at=now(),revocation_reason=repeat('a',501)",
+                    "UPDATE exercise SET normalized_name=E' \\t'", "UPDATE exercise SET english_name=repeat('a',161)",
+                    "UPDATE exercise SET instructions=repeat('a',5001)", "UPDATE exercise SET tips=repeat('a',3001)",
+                    "UPDATE exercise SET mistakes=repeat('a',3001)", "UPDATE exercise SET source_name=repeat('a',161)",
+                    "UPDATE exercise SET source_url=repeat('a',1001)", "UPDATE exercise SET author=repeat('a',301)",
+                    "UPDATE exercise SET license=repeat('a',121)", "UPDATE exercise SET license_url=repeat('a',1001)",
+                    "UPDATE exercise SET changes=repeat('a',1001)",
+                    "UPDATE exercise_alias SET name=''", "UPDATE exercise_alias SET name=repeat('a',101)",
+                    "UPDATE exercise_alias SET normalized_name=E' \\t'",
+                    "UPDATE exercise_media SET path='/exercise-media/'||repeat('a',285)",
+                    "UPDATE exercise_media SET caption=''", "UPDATE exercise_media SET caption=repeat('a',201)",
+                    "UPDATE exercise_media SET source_name=repeat('a',161)", "UPDATE exercise_media SET source_url=repeat('a',1001)",
+                    "UPDATE exercise_media SET author=repeat('a',301)", "UPDATE exercise_media SET license=repeat('a',121)",
+                    "UPDATE exercise_media SET license_url=repeat('a',1001)", "UPDATE exercise_media SET changes=repeat('a',1001)"
+                }) {
+                    var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", error.getSQLState(), invalid);
+                }
+                sql.executeUpdate("UPDATE membership_subscription SET revoked_at=now(),revocation_reason=repeat('a',500)");
+                sql.executeUpdate("UPDATE app_user SET avatar_url=NULL");
+                sql.executeUpdate("UPDATE user_profile SET email=NULL");
+                sql.executeUpdate("UPDATE oauth_flow SET email=NULL,profile_name=NULL,avatar_url=NULL,profile_url=NULL");
+                assertThrows(SQLException.class, () -> sql.executeUpdate("DELETE FROM app_user WHERE id='" + user + "'"));
+                sql.executeUpdate("DELETE FROM login_session WHERE id='" + session + "'");
+                assertEquals(0, count(connection, "oauth_flow"));
+                assertEquals(1, count(connection, "app_user"));
+                assertEquals(1, count(connection, "membership_subscription"));
+            } finally {
+                connection.setSchema(originalSchema);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void preflightReportsViolationsAndFailedMigrationRollsBackWithoutCleaningData() throws Exception {
+        String schema = "integrity_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "10").migrate();
+        try (var connection = dataSource.getConnection()) {
+            String originalSchema = connection.getSchema();
+            try (var sql = connection.createStatement()) {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,created_at,avatar_url) VALUES (gen_random_uuid(),'no_login','no_login',now(),repeat('a',2049))");
+                sql.executeUpdate("INSERT INTO user_profile(user_id,email,birth_date,updated_at) SELECT id,repeat('a',255),CURRENT_DATE+1,now() FROM app_user");
+                var violations = audit(connection);
+                assertEquals(1L, violations.get("account_without_login_method"));
+                assertEquals(1L, violations.get("future_birth_date"));
+                assertEquals(1L, violations.get("v11_app_user_avatar_url_length"));
+                assertEquals(1L, violations.get("v11_user_profile_email_length"));
+                sql.executeUpdate("UPDATE app_user SET avatar_url=NULL");
+                sql.executeUpdate("UPDATE user_profile SET email=NULL,birth_date=NULL");
+                sql.executeUpdate("UPDATE exercise_alias SET name=' ',normalized_name=' ' WHERE id=(SELECT id FROM exercise_alias LIMIT 1)");
+                assertEquals(1L, audit(connection).get("v11_exercise_alias_name_bounds"));
+                assertThrows(org.flywaydb.core.api.FlywayException.class, () -> migration(schema, "11").migrate());
+                assertEquals("10", migration(schema, "10").info().current().getVersion().getVersion());
+                try (var rows = sql.executeQuery("SELECT count(*) FROM exercise_alias WHERE name=' ' AND normalized_name=' '")) {
+                    assertTrue(rows.next()); assertEquals(1, rows.getInt(1));
+                }
+                try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='" + schema + "'::regnamespace AND conname='app_user_avatar_url_length'")) {
+                    assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+                }
+                sql.executeUpdate("UPDATE exercise_alias SET name='repaired test alias',normalized_name='repaired test alias' WHERE name=' '");
+                migration(schema, "11").migrate();
+                assertTrue(audit(connection).entrySet().stream().filter(e -> e.getKey().startsWith("v11_")).allMatch(e -> e.getValue() == 0));
+                // The script commits only a read-only transaction and remains safe to rerun.
+                assertEquals(audit(connection), audit(connection));
+            } finally {
+                connection.setSchema(originalSchema);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    private Map<String, Long> audit(Connection connection) throws Exception {
+        String script = Files.readString(Path.of("../scripts/database/check-integrity.sql"));
+        var result = new HashMap<String, Long>();
+        try (var statement = connection.createStatement()) {
+            boolean rows = statement.execute(script);
+            while (true) {
+                if (rows) try (var data = statement.getResultSet()) {
+                    while (data.next()) result.put(data.getString("rule"), data.getLong("violation_count"));
+                }
+                else if (statement.getUpdateCount() == -1) break;
+                rows = statement.getMoreResults();
+            }
+        }
+        assertEquals(12, result.size());
+        return result;
+    }
+
+    private int count(Connection connection, String table) throws SQLException {
+        try (var sql = connection.createStatement(); var rows = sql.executeQuery("SELECT count(*) FROM " + table)) {
+            rows.next(); return rows.getInt(1);
+        }
+    }
+
+    private void drop(String schema) throws SQLException {
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            sql.execute("DROP SCHEMA " + schema + " CASCADE");
+        }
+    }
+}

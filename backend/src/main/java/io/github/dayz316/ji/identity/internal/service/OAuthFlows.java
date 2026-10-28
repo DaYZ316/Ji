@@ -34,7 +34,6 @@ public class OAuthFlows {
         if (!purpose.equals("LOGIN") && actor == null) throw ApiProblem.unauthorized();
         // Keep the user -> flow order, including foreign-key checks while inserting a flow.
         if (actor != null) identity.lockActiveUser(actor.userId());
-        flows.delete(Wrappers.lambdaQuery(OAuthFlow.class).le(OAuthFlow::getExpiresAt, clock.instant()));
         String handle = tokens.refresh(), verifier = tokens.refresh(), state = tokens.refresh();
         var flow = new OAuthFlow();
         flow.idHash = tokens.hash(handle); flow.stateHash = tokens.hash(state); flow.verifierHash = tokens.hash(verifier + (localCallback ? ".local" : ""));

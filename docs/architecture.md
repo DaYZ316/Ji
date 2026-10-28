@@ -28,6 +28,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 - 云端目标为 Vercel 网页及同源代理、Render Docker 后端、Supabase Session pooler 数据库；配置与人工部署步骤见[开发环境](development.md)。Supabase 不承担应用身份认证，前端不直连数据库。
 - 当前为开发阶段，云端统一使用免费套餐；Spring prod 和平台 Production 仅表示部署配置及目标，不代表项目已进入正式运营。
 - 表结构由 Flyway 版本化 SQL 管理；MyBatis-Plus 只进行数据访问，不自动建表或修改结构。
+- Flyway 迁移文件的描述统一使用中文；V1–V10 已仅重命名，SQL 内容不变。已有数据库须先按[中文迁移描述与历史同步说明](../backend/src/main/resources/db/migration/README.md#中文迁移描述2026-10-29)同步历史元数据，再启动本次代码；后续已执行迁移仍不可改写。
 - dev 使用 public schema；prod 使用独立 ji schema，由 Flyway 创建，MyBatis-Plus 生成 SQL 使用同一 schema，禁止自动 baseline。生产连接池最大 5、最小空闲 1，数据库连接参数必须显式提供。
 - 前后端分别保留自己的环境变量示例，实际 .env 不进入版本控制。
 
@@ -41,7 +42,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态，目前共十三张应用表；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义，目前仍共十三张应用表；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -114,6 +115,18 @@ MP 更新不会跟踪实体字段变更；业务必须显式调用 insert/update
 会话保留 version 字段，刷新时带版本条件并递增；撤销同样递增。MyBatis 一级缓存使用 STATEMENT，关闭二级缓存，避免认证与锁查询读取会话级缓存。
 共享配置仅负责 PostgreSQL 分页拦截器及 UUID TypeHandler。dev 使用默认 public；prod 的 MP db-config.schema 与 Flyway 都为 ji，业务迁移继续集中在 db/migration。
 不再依赖 JPA/Hibernate ORM，也不再提供 Hibernate 启动结构校验；迁移校验与真实表、约束、读写兼容由 Flyway 和集成测试验证。
+
+## 数据库结构审阅（2026-10-29）
+
+初次静态检查 V1–V10 迁移及相关业务读写代码，基于 `cf6d9d1`；当时未连接实际数据库、检查存量数据、执行迁移或查询计划，不代表云端结构与数据已验收。后续本地增加 V11 及清理实现，当前规则以[数据库规范](database-standards.md)为准，实际检查见[本轮记录](verification/2026-10-29-database-integrity.md)。主外键、用户名与 OAuth 身份唯一约束、收藏去重及会员单条未撤销记录约束保留，不重建表结构。
+
+- 生命周期：新增认证临时数据清理，先处理过期 `oauth_flow`，再分批处理过期或撤销满 7 天的会话；OAuth 流程的会话外键随会话删除级联清理。授权请求不再承担全量清理；运行时机、开关及批次限制见数据库规范。
+- 数据库兜底：V11 补齐邮箱及动作文本等稳定边界与会话版本约束；生日动态校验、动作 Unicode 规范化仍由应用负责。邮箱是资料字段，不增加唯一约束。新增迁移前先运行只读巡检，不自动清洗存量数据。
+- 登录方式：V5 移除了旧的跨字段登录方式约束；解绑服务检查密码是否存在，但数据库本身允许无密码且无 OAuth 身份的账号。跨表规则不能通过普通 CHECK 完整表达，优先保留事务内业务保护和一致性巡检，不为兜底直接引入复杂触发器。
+- 查询规模：动作搜索读取过滤后的全部动作，再在 Java 排序分页；现有小目录可保留。数据增长后优先评估数据库排序分页与包含搜索的查询计划，不能仅增加普通 B-tree 索引便宣称解决 `%关键词%` 搜索。
+- 运维边界：最小权限运行账号、私有 schema 的 API 暴露核对与备份恢复演练按[开发环境](development.md)维护；文档中的开发期状态不能代替实际平台核验。
+
+后续优化使用新增 Flyway 迁移，不能修改已执行的历史 SQL；补充约束前检查历史数据，性能索引按实际查询与执行计划决定。
 
 ## 跨平台方向
 
