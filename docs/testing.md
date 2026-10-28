@@ -2,7 +2,7 @@
 
 ## 默认交付与可选本地检查
 
-数据库结构与认证清理新增 `DatabaseIntegrityTests`、`AuthCleanupTests`、`AuthCleanupJobTests`、`AuthCleanupConfigurationTests`，由现有后端 CI 执行；本地按用户约定不运行测试。迁移兼容、清理边界、锁跳过与数据保留规则见[数据库规范](database-standards.md)，本轮执行事实见[数据库优化记录](verification/2026-10-29-database-integrity.md)。SQL 巡检不是业务验收，构建也不证明实际数据库已应用 V11。
+数据库结构与认证清理新增 `DatabaseIntegrityTests`、`AuthCleanupTests`、`AuthCleanupJobTests`、`AuthCleanupConfigurationTests`，2026-10-29 随现有后端 CI 的 87 项测试全部通过；本地按用户约定不运行测试。迁移兼容、清理边界、锁跳过与数据保留规则见[数据库规范](database-standards.md)，对应提交及 CI 证据见[数据库优化记录](verification/2026-10-29-database-integrity.md)。SQL 巡检不是业务验收，构建也不证明实际数据库已应用 V11。
 
 新用户引导进度新增 `UserModuleTests`、`OAuthAccountFlowTests`、`DevelopmentInfrastructureTests` 和 `feedbackPages.test.mjs` 回归，覆盖进度持久化、越步拒绝、完成后重复提交、事务回滚、OAuth 注册、V9 存量迁移和受保护页面跳转；2026-10-29 后端回归在隔离 PostgreSQL 的 CI 中通过，前端相关测试在本地通过，真实部署迁移与页面中断恢复仍待验收。
 

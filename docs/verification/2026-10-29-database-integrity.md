@@ -15,7 +15,9 @@
 
 新增 `DatabaseIntegrityTests`、`AuthCleanupTests`、`AuthCleanupJobTests`、`AuthCleanupConfigurationTests`，并在 `OAuthFlowsTests` 保留授权请求不做清理的断言。覆盖空库初始化、V10 升级、原目录保留、字段边界与非法写入、撤销原因、迁移失败回滚、7 天边界、有效数据保留、级联范围、500 条分批、锁跳过、事务回滚、调度开关 / CLI 禁用和清理后的 Token 拒绝；原有认证/OAuth 集成回归继续由 CI 执行。
 
-本地不运行测试、不连接开发数据卷执行测试；补齐全部测试后，后端 Java 25 下 `clean package -DskipTests` 已通过（85 个生产源码、32 个测试源码编译，无构建错误或警告）。59 份 Markdown 的链接检查和差异检查通过。额外静态核对 705 条初始动作目录，现有文本和素材署名没有超出 V11 新增长度边界。测试未运行，不声明回归或真实迁移通过。
+本地不运行测试、不连接开发数据卷执行测试；补齐全部测试后，后端 Java 25 下 `clean package -DskipTests` 已通过（85 个生产源码、32 个测试源码编译，无构建错误或警告）。59 份 Markdown 的链接检查和差异检查通过。额外静态核对 705 条初始动作目录，现有文本和素材署名没有超出 V11 新增长度边界。本地构建不作为回归或真实迁移通过的证据。
+
+2026-10-29 推送实现提交 `de4d2a8b62407ad975d67a6193aa71f60aae0d43` 后，[GitHub Actions CI](https://github.com/DaYZ316/Ji/actions/runs/40732273193) 三项检查全部通过：提交、文档与版本检查，前端 `pnpm check`，后端 Java 25 `mvnw verify`。后端在隔离 PostgreSQL 中执行 87 项测试，失败 0、错误 0、跳过 0，打包成功；无需修正代码。此结果验证该提交的自动化回归，不证明生产 V11 已应用或实际业务验收完成。
 
 ## 云端只读核验
 
