@@ -96,6 +96,7 @@ select option {
   background: var(--surface);
   color: var(--ink);
 }
+
 /* Keep native selection, validation and keyboard handling; older browsers retain their picker. */
 @supports (appearance: base-select) and selector(::picker(select)) {
   select:not([multiple], [size]),
@@ -159,12 +160,12 @@ select option {
       display var(--motion-feedback) allow-discrete,
       overlay var(--motion-feedback) allow-discrete;
   }
-  select:not([multiple], [size])::picker(select):popover-open {
+  select:not([multiple], [size]):open::picker(select) {
     opacity: 1;
     transform: translateY(0);
   }
   @starting-style {
-    select:not([multiple], [size])::picker(select):popover-open {
+    select:not([multiple], [size]):open::picker(select) {
       opacity: 0;
       transform: translateY(var(--space-1));
     }

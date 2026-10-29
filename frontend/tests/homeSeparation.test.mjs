@@ -12,7 +12,7 @@ let auth = { status: 'anonymous' }
 let data
 let error
 globalThis.BroadcastChannel = undefined
-const user = { username: 'PrivateAccount', role: 'USER' }
+const user = { username: 'PrivateAccount', role: 'USER', createdAt: '2026-10-29T00:00:00Z' }
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/LanguageButton.tsx'))
@@ -99,6 +99,8 @@ test('authenticated home shows actual account data and its own active home navig
   assert.match(html, /appHeader/)
   assert.match(html, /aria-current="page"[^>]*href="\/home"/)
   assert.match(html, /aria-expanded="false"/)
+  assert.match(html, /href="\/profile"/)
+  assert.match(html, /href="\/exercises\?view=FAVORITES"/)
   assert.match(html, /href="\/account"/)
   assert.match(html, /href="\/membership"/)
   assert.doesNotMatch(html, /publicHeader|产品构想|home-title/)

@@ -4,6 +4,7 @@ import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
 import { WelcomeProfilePage } from '@/pages/account/WelcomeProfilePage'
 import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
+import { ProfilePage } from '@/pages/account/ProfilePage'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
@@ -232,6 +233,15 @@ export function App() {
           <Route path="/register" element={<AuthPage key="register" mode="register" />} />
           <Route path="/oauth/complete" element={<LegacyOAuthRedirect />} />
           <Route path="/welcome" element={<WelcomePage />} />
+          <Route
+            path="/profile"
+            element={
+              <Protected>
+                <ProfilePage />
+              </Protected>
+            }
+          />
+          <Route path="/settings" element={<Navigate to="/account" replace />} />
           <Route
             path="/account"
             element={

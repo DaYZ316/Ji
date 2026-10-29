@@ -72,7 +72,7 @@ export function AccountMenu() {
             aria-label={t(($) => $.navigation.account)}
             onClick={() => setOpen(false)}
           >
-            <NavLink to="/home" end>
+            <NavLink to="/profile" end>
               {t(($) => $.navigation.personalHome)}
             </NavLink>
             <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>

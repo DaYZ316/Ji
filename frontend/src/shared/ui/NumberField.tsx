@@ -11,7 +11,16 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
   onValueChange: (value: string) => void
 }
 
-export function NumberField({ label, unit, value, pickerDefaultValue, onValueChange, id, disabled, ...props }: Props) {
+export function NumberField({
+  label,
+  unit,
+  value,
+  pickerDefaultValue,
+  onValueChange,
+  id,
+  disabled,
+  ...props
+}: Props) {
   const { t } = useTranslation('common')
   const generated = useId()
   const inputId = id ?? generated
@@ -60,8 +69,14 @@ export function NumberField({ label, unit, value, pickerDefaultValue, onValueCha
       const topEdge = viewport?.offsetTop ?? 0
       const width = viewport?.width ?? window.innerWidth
       const height = viewport?.height ?? window.innerHeight
-      node.style.setProperty('--number-picker-left', `${Math.max(leftEdge + 12, Math.min(rect.left, leftEdge + width - box.width - 12))}px`)
-      node.style.setProperty('--number-picker-top', `${rect.bottom + 8 + box.height <= topEdge + height - 12 ? rect.bottom + 8 : Math.max(topEdge + 12, rect.top - box.height - 8)}px`)
+      node.style.setProperty(
+        '--number-picker-left',
+        `${Math.max(leftEdge + 12, Math.min(rect.left, leftEdge + width - box.width - 12))}px`,
+      )
+      node.style.setProperty(
+        '--number-picker-top',
+        `${rect.bottom + 8 + box.height <= topEdge + height - 12 ? rect.bottom + 8 : Math.max(topEdge + 12, rect.top - box.height - 8)}px`,
+      )
     }
     position()
     const observer = new ResizeObserver(position)
@@ -105,30 +120,81 @@ export function NumberField({ label, unit, value, pickerDefaultValue, onValueCha
           onChange={(event) => onValueChange(event.target.value)}
         />
       </FloatingField>
-      <span id={unitId} className={styles.unit}>{unit}</span>
-      <div ref={popup} id={popupId} popover="auto" data-number-picker-popup="" className={styles.popup} role="dialog" aria-label={t(($) => $.picker.selectValue, { label })} onToggle={(event) => setOpen(event.currentTarget.matches(':popover-open'))} onKeyDown={(event) => {
-        if (event.key === 'Escape') { event.preventDefault(); close() }
-      }}>
+      <span id={unitId} className={styles.unit}>
+        {unit}
+      </span>
+      <div
+        ref={popup}
+        id={popupId}
+        popover="auto"
+        data-number-picker-popup=""
+        className={styles.popup}
+        role="dialog"
+        aria-label={t(($) => $.picker.selectValue, { label })}
+        onToggle={(event) => setOpen(event.currentTarget.matches(':popover-open'))}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            close()
+          }
+        }}
+      >
         <p className={styles.title}>{label}</p>
-        {hasOpened && <div className={styles.wheels}>
-          <WheelColumn label={t(($) => $.picker.integer)} value={integer} min={Math.floor(min)} max={Math.floor(max)} onValueChange={(next) => change(next * scale + fraction)} />
-          {precision > 0 && <>
-            <span className={styles.separator} aria-hidden="true">.</span>
-            <WheelColumn label={t(($) => $.picker.fraction)} value={fraction} min={integer === Math.floor(min) ? Math.round(min * scale) % scale : 0} max={integer === Math.floor(max) ? Math.round(max * scale) % scale : scale - 1} digits={precision} onValueChange={(next) => change(integer * scale + next)} />
-          </>}
-          <span className={styles.wheelUnit}>{unit}</span>
-        </div>}
+        {hasOpened && (
+          <div className={styles.wheels}>
+            <WheelColumn
+              label={t(($) => $.picker.integer)}
+              value={integer}
+              min={Math.floor(min)}
+              max={Math.floor(max)}
+              onValueChange={(next) => change(next * scale + fraction)}
+            />
+            {precision > 0 && (
+              <>
+                <span className={styles.separator} aria-hidden="true">
+                  .
+                </span>
+                <WheelColumn
+                  label={t(($) => $.picker.fraction)}
+                  value={fraction}
+                  min={integer === Math.floor(min) ? Math.round(min * scale) % scale : 0}
+                  max={integer === Math.floor(max) ? Math.round(max * scale) % scale : scale - 1}
+                  digits={precision}
+                  onValueChange={(next) => change(integer * scale + next)}
+                />
+              </>
+            )}
+            <span className={styles.wheelUnit}>{unit}</span>
+          </div>
+        )}
         <div className={styles.actions}>
-          <button type="button" onClick={() => commit('')}>{t(($) => $.picker.clear)}</button>
-          <button type="button" onClick={close}>{t(($) => $.picker.cancel)}</button>
-          <button type="button" className={styles.confirm} onClick={() => commit((pending / scale).toFixed(precision))}>{t(($) => $.picker.confirm)}</button>
+          <button type="button" onClick={() => commit('')}>
+            {t(($) => $.picker.clear)}
+          </button>
+          <button type="button" onClick={close}>
+            {t(($) => $.picker.cancel)}
+          </button>
+          <button
+            type="button"
+            className={styles.confirm}
+            onClick={() => commit((pending / scale).toFixed(precision))}
+          >
+            {t(($) => $.picker.confirm)}
+          </button>
         </div>
       </div>
     </div>
   )
 }
 
-function WheelColumn({ label, value, min, max, digits = 0, onValueChange }: {
+function WheelColumn({
+  label,
+  value,
+  min,
+  max,
+  digits = 0,
+  onValueChange,
+}: {
   label: string
   value: number
   min: number
@@ -146,16 +212,57 @@ function WheelColumn({ label, value, min, max, digits = 0, onValueChange }: {
     if (Math.round(node.scrollTop / 44) !== value - min) node.scrollTop = next
   }, [value, min, max])
   function scrollTo(next: number) {
-    list.current?.scrollTo({ top: (Math.max(min, Math.min(max, next)) - min) * 44, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    list.current?.scrollTo({
+      top: (Math.max(min, Math.min(max, next)) - min) * 44,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
   }
-  return <div ref={list} className={styles.wheel} role="listbox" tabIndex={0} aria-label={label} aria-activedescendant={`${listId}-${value}`} onScroll={(event) => {
-    const next = Math.max(min, Math.min(max, min + Math.round(event.currentTarget.scrollTop / 44)))
-    if (next !== value) onValueChange(next)
-  }} onKeyDown={(event) => {
-    const changes: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 }
-    if (event.key in changes) { event.preventDefault(); scrollTo(value + changes[event.key]) }
-    else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); scrollTo(event.key === 'Home' ? min : max) }
-  }}>
-    {values.map((item) => <div key={item} id={`${listId}-${item}`} role="option" aria-selected={item === value} data-selected={item === value} className={styles.option} onClick={() => scrollTo(item)}>{String(item).padStart(digits, '0')}</div>)}
-  </div>
+  return (
+    <div
+      ref={list}
+      className={styles.wheel}
+      role="listbox"
+      tabIndex={0}
+      aria-label={label}
+      aria-activedescendant={`${listId}-${value}`}
+      onScroll={(event) => {
+        const next = Math.max(
+          min,
+          Math.min(max, min + Math.round(event.currentTarget.scrollTop / 44)),
+        )
+        if (next !== value) onValueChange(next)
+      }}
+      onKeyDown={(event) => {
+        const changes: Record<string, number> = {
+          ArrowUp: -1,
+          ArrowDown: 1,
+          PageUp: -5,
+          PageDown: 5,
+        }
+        if (event.key in changes) {
+          event.preventDefault()
+          scrollTo(value + changes[event.key])
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault()
+          scrollTo(event.key === 'Home' ? min : max)
+        }
+      }}
+    >
+      {values.map((item) => (
+        <div
+          key={item}
+          id={`${listId}-${item}`}
+          role="option"
+          aria-selected={item === value}
+          data-selected={item === value}
+          className={styles.option}
+          onClick={() => scrollTo(item)}
+        >
+          {String(item).padStart(digits, '0')}
+        </div>
+      ))}
+    </div>
+  )
 }

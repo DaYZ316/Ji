@@ -137,7 +137,8 @@
   color: var(--button-hover-foreground);
 }
 @media (prefers-reduced-motion: reduce) {
-  .popup, .option {
+  .popup,
+  .option {
     transition: none;
   }
 }

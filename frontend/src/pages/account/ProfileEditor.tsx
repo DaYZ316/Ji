@@ -240,43 +240,52 @@ export function ProfileEditor({
                     </div>
                     <div className={styles.field}>
                       <DatePicker
-                          label={t(($) => $.profile.birthDate)}
-                          id="profile-birthDate"
-                          value={draft.birthDate ?? ''}
-                          max={new Date().toLocaleDateString('en-CA')}
-                          onValueChange={(value) => { setDraft({ ...draft, birthDate: value || null }); fieldErrors.clear('birthDate') }}
-                          {...fieldErrors.props('birthDate')}
-                        />
+                        label={t(($) => $.profile.birthDate)}
+                        id="profile-birthDate"
+                        value={draft.birthDate ?? ''}
+                        max={new Date().toLocaleDateString('en-CA')}
+                        onValueChange={(value) => {
+                          setDraft({ ...draft, birthDate: value || null })
+                          fieldErrors.clear('birthDate')
+                        }}
+                        {...fieldErrors.props('birthDate')}
+                      />
                       {feedback('birthDate')}
                     </div>
                     <div className={styles.field}>
                       <NumberField
-                          label={t(($) => $.profile.height)}
-                          unit="cm"
-                          id="profile-heightCm"
-                          min="1"
-                          max="300"
-                          step="1"
-                          pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
-                          value={draft.heightCm ?? ''}
-                          onValueChange={(value) => { setDraft({ ...draft, heightCm: value === '' ? null : Number(value) }); fieldErrors.clear('heightCm') }}
-                          {...fieldErrors.props('heightCm')}
-                        />
+                        label={t(($) => $.profile.height)}
+                        unit="cm"
+                        id="profile-heightCm"
+                        min="1"
+                        max="300"
+                        step="1"
+                        pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
+                        value={draft.heightCm ?? ''}
+                        onValueChange={(value) => {
+                          setDraft({ ...draft, heightCm: value === '' ? null : Number(value) })
+                          fieldErrors.clear('heightCm')
+                        }}
+                        {...fieldErrors.props('heightCm')}
+                      />
                       {feedback('heightCm')}
                     </div>
                     <div className={styles.field}>
                       <NumberField
-                          label={t(($) => $.profile.weight)}
-                          unit="kg"
-                          id="profile-weightKg"
-                          pickerDefaultValue={draft.gender === 'FEMALE' ? 59 : 70}
-                          min="1"
-                          max="1000"
-                          step="1"
-                          value={draft.weightKg ?? ''}
-                          onValueChange={(value) => { setDraft({ ...draft, weightKg: value === '' ? null : Number(value) }); fieldErrors.clear('weightKg') }}
-                          {...fieldErrors.props('weightKg')}
-                        />
+                        label={t(($) => $.profile.weight)}
+                        unit="kg"
+                        id="profile-weightKg"
+                        pickerDefaultValue={draft.gender === 'FEMALE' ? 59 : 70}
+                        min="1"
+                        max="1000"
+                        step="1"
+                        value={draft.weightKg ?? ''}
+                        onValueChange={(value) => {
+                          setDraft({ ...draft, weightKg: value === '' ? null : Number(value) })
+                          fieldErrors.clear('weightKg')
+                        }}
+                        {...fieldErrors.props('weightKg')}
+                      />
                       {feedback('weightKg')}
                     </div>
                   </fieldset>

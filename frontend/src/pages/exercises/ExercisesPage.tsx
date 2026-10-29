@@ -8,7 +8,7 @@ import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseResource } from './useExerciseResource'
 import type { ExercisePage, Metadata } from './api'
-import styles from './Exercises.module.css'
+import styles from './ExerciseLibrary.module.css'
 
 export function ExercisesPage({ admin = false }: { admin?: boolean }) {
   return (
@@ -81,6 +81,7 @@ function Library({ admin }: { admin: boolean }) {
         ['category', t(($) => $.category), meta?.categories],
         ['recordType', t(($) => $.recordType), meta?.recordTypes],
       ] as const)
+  const activeFilters = filters.filter(([key]) => Boolean(params.get(key))).length
   return (
     <>
       <div className={styles.heading}>
@@ -118,152 +119,174 @@ function Library({ admin }: { admin: boolean }) {
           ))}
         </nav>
       )}
-      <form className={styles.search} onSubmit={search}>
-        <div data-field className={styles.searchLabel}>
-          <FloatingField label={t(($) => $.query)}>
-            <input
-              id="exercise-query"
-              maxLength={128}
-              value={searchValue}
-              onChange={(event) => setDraft({ query, value: event.target.value })}
-              placeholder={t(($) => $.searchPlaceholder)}
-            />
-          </FloatingField>
-        </div>
-        <button>{t(($) => $.search)}</button>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setDraft({ query: '', value: '' })
-            setParams({})
-          }}
+      <div className={styles.libraryLayout}>
+        <aside className={styles.sidebar} aria-label={t(($) => $.filters)}>
+          <details className={styles.filters} open>
+            <summary>
+              {t(($) => $.filters)}
+              {activeFilters > 0 && <span className={styles.filterCount}>{activeFilters}</span>}
+            </summary>
+            <div className={styles.filterGrid}>
+              {filters.map(([key, label, values]) => (
+                <div data-field key={key}>
+                  <FloatingField label={label}>
+                    <select
+                      disabled={!admin && !meta}
+                      value={params.get(key) || ''}
+                      onChange={(event) => change(key, event.target.value)}
+                    >
+                      <option value="">{t(($) => $.any)}</option>
+                      {Object.entries(values || {}).map(([code, text]) => (
+                        <option value={code} key={code}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  </FloatingField>
+                </div>
+              ))}
+            </div>
+          </details>
+        </aside>
+        <section
+          className={styles.results}
+          aria-label={t(($) => $.results)}
+          aria-busy={!data && !error}
         >
-          {t(($) => $.clear)}
-        </button>
-      </form>
-      <details className={styles.filters}>
-        <summary>{t(($) => $.filters)}</summary>
-        <div className={styles.filterGrid}>
-          {filters.map(([key, label, values]) => (
-            <div data-field key={key}>
-              <FloatingField label={label}>
-                <select
-                  disabled={!admin && !meta}
-                  value={params.get(key) || ''}
-                  onChange={(event) => change(key, event.target.value)}
-                >
-                  <option value="">{t(($) => $.any)}</option>
-                  {Object.entries(values || {}).map(([code, text]) => (
-                    <option value={code} key={code}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
+          <form className={styles.search} onSubmit={search}>
+            <div data-field className={styles.searchLabel}>
+              <FloatingField label={t(($) => $.query)}>
+                <input
+                  id="exercise-query"
+                  maxLength={128}
+                  value={searchValue}
+                  onChange={(event) => setDraft({ query, value: event.target.value })}
+                  placeholder={t(($) => $.searchPlaceholder)}
+                />
               </FloatingField>
             </div>
-          ))}
-        </div>
-      </details>
-      {!admin && view === 'MINE' && (
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={params.get('archived') === 'true'}
-            onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-          />
-          {t(($) => $.archived)}
-        </label>
-      )}
-      {data ? (
-        <>
-          <div className={styles.resultCount} role="status">
-            {t(($) => $.total, { count: data.totalElements })}
-          </div>
-          {data.items.length === 0 ? (
-            <p className={styles.empty}>
-              {page > 0
-                ? t(($) => $.outOfRange)
-                : view === 'FAVORITES'
-                  ? t(($) => $.emptyFavorites)
-                  : t(($) => $.empty)}
-            </p>
-          ) : (
-            <ul className={styles.list}>
-              {data.items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    className={styles.row}
-                    to={base + '/' + item.id + '?returnTo=' + encodeURIComponent(returnTo)}
-                  >
-                    {item.thumbnail && (
-                      <img
-                        className={styles.thumbnail}
-                        src={item.thumbnail}
-                        alt=""
-                        loading="lazy"
-                        width={72}
-                        height={72}
-                      />
-                    )}
-                    <div className={styles.rowIdentity}>
-                      <strong>{item.name}</strong>
-                      <span>{item.englishName}</span>
-                    </div>
-                    <div className={styles.rowMeta}>
-                      <span>
-                        {item.primaryMuscles.map((code) => meta?.muscles[code] || code).join(' / ')}
-                      </span>
-                      <span>
-                        {item.equipment.map((code) => meta?.equipment[code] || code).join(' / ')}
-                      </span>
-                    </div>
-                    <div className={styles.rowState}>
-                      {admin
-                        ? t(($) => $.states[item.status])
-                        : item.favorite
-                          ? t(($) => $.favorites)
-                          : t(($) => $.origins[item.origin])}
-                      <span aria-hidden="true">↗</span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <button>{t(($) => $.search)}</button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setDraft({ query: '', value: '' })
+                setParams({})
+              }}
+            >
+              {t(($) => $.clear)}
+            </button>
+          </form>
+          {!admin && view === 'MINE' && (
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={params.get('archived') === 'true'}
+                onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+              />
+              {t(($) => $.archived)}
+            </label>
           )}
-          <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
-            <span>
-              {data.totalPages > 0 && t(($) => $.page, { page: page + 1, total: data.totalPages })}
-            </span>
-            <div className={styles.actions}>
-              <button
-                className="secondary"
-                disabled={page === 0}
-                onClick={() => {
-                  const next = new URLSearchParams(params)
-                  next.set('page', String(page - 1))
-                  setParams(next)
-                }}
-              >
-                {t(($) => $.previous)}
-              </button>
-              <button
-                className="secondary"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => {
-                  const next = new URLSearchParams(params)
-                  next.set('page', String(page + 1))
-                  setParams(next)
-                }}
-              >
-                {t(($) => $.next)}
-              </button>
-            </div>
-          </nav>
-        </>
-      ) : (
-        !error && <ContentSkeleton label={t(($) => $.loading)} variant="list" />
-      )}
+          {data ? (
+            <>
+              <div className={styles.resultCount} role="status">
+                {t(($) => $.total, { count: data.totalElements })}
+              </div>
+              {data.items.length === 0 ? (
+                <p className={styles.empty}>
+                  {page > 0
+                    ? t(($) => $.outOfRange)
+                    : view === 'FAVORITES'
+                      ? t(($) => $.emptyFavorites)
+                      : t(($) => $.empty)}
+                </p>
+              ) : (
+                <ul className={styles.list}>
+                  {data.items.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        className={styles.row}
+                        to={base + '/' + item.id + '?returnTo=' + encodeURIComponent(returnTo)}
+                      >
+                        {item.thumbnail ? (
+                          <img
+                            className={styles.thumbnail}
+                            src={item.thumbnail}
+                            alt=""
+                            loading="lazy"
+                            width={72}
+                            height={72}
+                          />
+                        ) : (
+                          <span className={styles.thumbnailFallback} aria-hidden="true">
+                            {Array.from(item.name)[0]}
+                          </span>
+                        )}
+                        <div className={styles.rowIdentity}>
+                          <strong>{item.name}</strong>
+                          <span>{item.englishName}</span>
+                        </div>
+                        <div className={styles.rowMeta}>
+                          <span>
+                            {item.primaryMuscles
+                              .map((code) => meta?.muscles[code] || code)
+                              .join(' / ')}
+                          </span>
+                          <span>
+                            {item.equipment
+                              .map((code) => meta?.equipment[code] || code)
+                              .join(' / ')}
+                          </span>
+                        </div>
+                        <div className={styles.rowState}>
+                          {admin
+                            ? t(($) => $.states[item.status])
+                            : item.favorite
+                              ? t(($) => $.favorites)
+                              : t(($) => $.origins[item.origin])}
+                          <span aria-hidden="true">↗</span>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
+                <span>
+                  {data.totalPages > 0 &&
+                    t(($) => $.page, { page: page + 1, total: data.totalPages })}
+                </span>
+                <div className={styles.actions}>
+                  <button
+                    className="secondary"
+                    disabled={page === 0}
+                    onClick={() => {
+                      const next = new URLSearchParams(params)
+                      next.set('page', String(page - 1))
+                      setParams(next)
+                    }}
+                  >
+                    {t(($) => $.previous)}
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={page + 1 >= data.totalPages}
+                    onClick={() => {
+                      const next = new URLSearchParams(params)
+                      next.set('page', String(page + 1))
+                      setParams(next)
+                    }}
+                  >
+                    {t(($) => $.next)}
+                  </button>
+                </div>
+              </nav>
+            </>
+          ) : (
+            !error && <ContentSkeleton label={t(($) => $.loading)} variant="list" />
+          )}
+        </section>
+      </div>
     </>
   )
 }

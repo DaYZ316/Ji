@@ -109,7 +109,9 @@
 .group:has(> :disabled) {
   --field-border: var(--input-border);
 }
-.group:has(> :is(input, select, textarea):is(:hover, :focus, :open):not(:disabled, [aria-invalid='true']))
+.group:has(
+    > :is(input, select, textarea):is(:hover, :focus, :open):not(:disabled, [aria-invalid='true'])
+  )
   > .label {
   color: var(--primary);
 }

@@ -326,7 +326,7 @@ export function OAuthCompletePage() {
                 </span>
               </Link>
               <Link className={styles.recoveryHome} to="/" replace>
-                {t(($) => $.backHome)}
+                {authText(($) => $.backHome)}
               </Link>
             </div>
           </div>
@@ -348,7 +348,13 @@ export function OAuthCompletePage() {
           </button>
           {pending?.provider === 'google' && (
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
-              <h2 className={styles.githubProvider}>{t(($) => $.welcome.googleIdentity)}</h2>
+              <h2 className={styles.githubProvider}>
+                <Trans
+                  t={t}
+                  i18nKey={($) => $.welcome.googleIdentity}
+                  components={{ provider: <span className={styles.githubProviderName} /> }}
+                />
+              </h2>
               <div className={styles.githubAvatar}>
                 <Avatar name={pending.profileName || pending.displayName} url={pending.avatarUrl} />
               </div>
@@ -459,6 +465,7 @@ export function OAuthCompletePage() {
                 <button
                   type="button"
                   className={accountStyles.back + ' ' + styles.back}
+                  aria-label={t(($) => $.oauth.back)}
                   disabled={!!busy}
                   onClick={backToChoices}
                 >

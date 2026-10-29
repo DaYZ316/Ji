@@ -38,7 +38,7 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 | GET /membership/me | tier、status、subscriptionTier、startsAt、expiresAt |
 
 错误为 Spring ProblemDetail，带稳定 code；字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
-前端路径为 /login、/register、/welcome、/home、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录默认进入该页，未完成引导的账号先进入资料引导，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页；已登录但尚未完成引导时先进入 welcome，完成后返回原目标。页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
+前端路径为 /login、/register、/welcome、/home、/profile、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录默认进入该页，未完成引导的账号先进入资料引导，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页；已登录但尚未完成引导时先进入 welcome，完成后返回原目标。个人资料由 `/profile` 管理，设置由 `/account` 承载（`/settings` 重定向至此）；第三方绑定及密码相关回跳仍为 `/account`。页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
 
 ## GitHub OAuth 登录（2026-10-27）
 
@@ -146,7 +146,7 @@ V3 为 app_user 增加昵称、默认 ACTIVE 的状态；user_profile 首次保�
 
 本轮实现与检查边界见[用户模块验收记录](verification/2026-10-26-user-module.md)。
 
-2026-10-27 个人中心改为身份卡与资料、安全分区布局，视觉规则见[个人中心设计](visual-design.md#个人中心设计2026-10-27)。资料默认只读，点击编辑后仍完整提交原五个可选字段；取消不发请求，保存失败保留草稿，成功退出编辑并同步当前用户昵称。UUID 收入账号详情折叠区，第三方绑定状态常显，修改密码默认收起，收起即清除表单值与反馈。原 API、密码与会话撤销、OAuth 验证规则不变；此次未运行构建、测试或真实页面验收。
+2026-10-29 个人主页 `/profile` 与设置 `/account` 分离，资料编辑与头像管理移到个人主页，密码、退出和第三方绑定留在设置；2026-10-27 的身份卡与资料分区交互继续保留，视觉规则见[个人中心设计](visual-design.md#个人中心设计2026-10-27)。资料默认只读，点击编辑后仍完整提交原五个可选字段；取消不发请求，保存失败保留草稿，成功退出编辑并同步当前用户昵称。UUID 收入账号详情折叠区，第三方绑定状态常显，修改密码默认收起，收起即清除表单值与反馈。原 API、密码与会话撤销、OAuth 验证规则不变；此次未运行构建、测试或真实页面验收。
 
 ## 长度规则本地检查（2026-10-26）
 

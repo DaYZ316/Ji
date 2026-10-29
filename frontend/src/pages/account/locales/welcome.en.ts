@@ -4,6 +4,7 @@ export default {
     title: 'Welcome to <brand>Ji</brand>',
     intro: 'Build a practice you can return to, one workout at a time',
     brand: 'Ji',
+    googleIdentity: '<provider>Google</provider> sign-in',
     githubIdentity: 'Signed in with <provider>GitHub</provider>',
     providerNickname: 'Name',
     providerUsername: 'Username',

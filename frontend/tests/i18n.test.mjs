@@ -370,7 +370,7 @@ test('existing local success messages translate at render time without changing 
     ns: 'accountFeedback',
     children: (t) => t(($) => $.profileSaved),
   })
-  assert.match(renderToStaticMarkup(success), /lang="en">Profile saved[.]/)
+  assert.match(renderToStaticMarkup(success), /lang="en">Profile saved<\/span>/)
   const connected = createElement(LocalizedText, {
     ns: 'accountFeedback',
     children: (t) => t(($) => $.connected, { provider: 'GitHub' }),

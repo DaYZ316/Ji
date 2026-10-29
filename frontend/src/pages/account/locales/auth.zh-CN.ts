@@ -53,6 +53,7 @@ export default {
     label: '其他登录方式',
     wechat: '微信',
     continueWith: '使用 {{provider}} 登录',
+    continueWithLabel: '使用 <provider>{{provider}}</provider> 登录',
     unavailable: '暂不支持 {{provider}} 登录，请使用用户名和密码',
   },
 } as const

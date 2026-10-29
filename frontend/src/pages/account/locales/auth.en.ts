@@ -54,6 +54,7 @@ export default {
     label: 'More ways to log in',
     wechat: 'WeChat',
     continueWith: 'Continue with {{provider}}',
+    continueWithLabel: 'Continue with <provider>{{provider}}</provider>',
     unavailable: '{{provider}} login isn’t available yet. Use your username and password',
   },
 } as const

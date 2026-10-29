@@ -207,9 +207,7 @@ test('profile submits only editable fields, preserves optional nulls and updates
   let tree = await profile()
   byId(tree, 'profile-nickname').props.onChange({ target: { value: '新昵称' } })
   tree = render(ProfileEditor, profileProps)
-  byId(tree, 'profile-heightCm').props.onChange({
-    target: { value: '180.5', valueAsNumber: 180.5 },
-  })
+  byId(tree, 'profile-heightCm').props.onValueChange('180.5')
   await submit(render(ProfileEditor, profileProps))
   assert.deepEqual(JSON.parse(requests.at(-1).body), {
     nickname: '新昵称',
@@ -343,7 +341,7 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   assert.equal(shown.at(-1).title.props.ns, 'usersFeedback')
   assert.equal(
     shown.at(-1).title.props.children((select) => select(usersFeedback)),
-    '账号已停用。',
+    '账号已停用',
   )
   reset()
   detail.user.role = 'ADMIN'

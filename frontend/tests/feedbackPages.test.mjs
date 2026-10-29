@@ -56,7 +56,10 @@ mock.module('react', {
   },
 })
 mock.module('react-i18next', {
-  namedExports: { useTranslation: () => ({ t: () => 'Translated action' }) },
+  namedExports: {
+    Trans: () => null,
+    useTranslation: () => ({ t: () => 'Translated action' }),
+  },
 })
 mock.module('react-router', {
   namedExports: {

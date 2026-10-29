@@ -175,8 +175,7 @@ export function WelcomeProfilePage() {
       updateAvatar(saved.avatarUrl)
       updateOnboardingStep(saved.onboardingStep)
       if (saved.onboardingStep !== 'COMPLETED' && step === 'identity') await next('body')
-      else
-        await move(1, () => transitionNavigation(() => navigate(target, { replace: true })))
+      else await move(1, () => transitionNavigation(() => navigate(target, { replace: true })))
     } catch (failure) {
       setError(fieldErrors.accept(failure))
     } finally {
@@ -341,7 +340,9 @@ export function WelcomeProfilePage() {
                 </button>
               )}
               <h2 className={styles.profileTitle}>
-                {step === 'identity' ? t(($) => $.welcome.profileTitle) : t(($) => $.welcome.bodyTitle)}
+                {step === 'identity'
+                  ? t(($) => $.welcome.profileTitle)
+                  : t(($) => $.welcome.bodyTitle)}
               </h2>
             </div>
             <span className={styles.stepLabel}>
@@ -419,41 +420,53 @@ export function WelcomeProfilePage() {
                     </div>
                     <div data-field className={accountStyles.field}>
                       <DatePicker
-                          openOnInputClick
-                          label={t(($) => $.welcome.birth)}
-                          {...fieldErrors.props('birthDate')}
-                          value={birthDate}
-                          max={new Date().toLocaleDateString('en-CA')}
-                          onValueChange={(value) => { setPreviewEditing(true); setBirthDate(value); fieldErrors.clear('birthDate') }}
-                        />
+                        openOnInputClick
+                        label={t(($) => $.welcome.birth)}
+                        {...fieldErrors.props('birthDate')}
+                        value={birthDate}
+                        max={new Date().toLocaleDateString('en-CA')}
+                        onValueChange={(value) => {
+                          setPreviewEditing(true)
+                          setBirthDate(value)
+                          fieldErrors.clear('birthDate')
+                        }}
+                      />
                       <FieldFeedback name="birthDate" error={fieldErrors.fields.birthDate} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <NumberField
-                          label={t(($) => $.welcome.height)}
-                          unit="cm"
-                          min="1"
-                          max="300"
-                          step="1"
-                          pickerDefaultValue={gender === 'FEMALE' ? 158 : 170}
-                          {...fieldErrors.props('heightCm')}
-                          value={height}
-                          onValueChange={(value) => { setPreviewEditing(true); setHeight(value); fieldErrors.clear('heightCm') }}
-                        />
+                        label={t(($) => $.welcome.height)}
+                        unit="cm"
+                        min="1"
+                        max="300"
+                        step="1"
+                        pickerDefaultValue={gender === 'FEMALE' ? 158 : 170}
+                        {...fieldErrors.props('heightCm')}
+                        value={height}
+                        onValueChange={(value) => {
+                          setPreviewEditing(true)
+                          setHeight(value)
+                          fieldErrors.clear('heightCm')
+                        }}
+                      />
                       <FieldFeedback name="heightCm" error={fieldErrors.fields.heightCm} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <NumberField
-                          label={t(($) => $.welcome.weight)}
-                          unit="kg"
-                          pickerDefaultValue={gender === 'FEMALE' ? 59 : 70}
-                          min="1"
-                          max="1000"
-                          step="1"
-                          {...fieldErrors.props('weightKg')}
-                          value={weight}
-                          onValueChange={(value) => { setPreviewEditing(true); setWeight(value); fieldErrors.clear('weightKg') }}
-                        />
+                        label={t(($) => $.welcome.weight)}
+                        unit="kg"
+                        pickerDefaultValue={gender === 'FEMALE' ? 59 : 70}
+                        min="1"
+                        max="1000"
+                        step="1"
+                        {...fieldErrors.props('weightKg')}
+                        value={weight}
+                        onValueChange={(value) => {
+                          setPreviewEditing(true)
+                          setWeight(value)
+                          fieldErrors.clear('weightKg')
+                        }}
+                      />
                       <FieldFeedback name="weightKg" error={fieldErrors.fields.weightKg} />
                     </div>
                   </>
@@ -555,7 +568,12 @@ function useInfoCardAvoidance(
       const right = left + rect.width
       const bottom = top + rect.height
       const gap = hidden ? 24 : 12
-      const activeTargets = [...targets, ...document.querySelectorAll<HTMLElement>('[data-date-picker-popup]:popover-open, [data-number-picker-popup]:popover-open')]
+      const activeTargets = [
+        ...targets,
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-date-picker-popup]:popover-open, [data-number-picker-popup]:popover-open',
+        ),
+      ]
       const next = activeTargets.some((target) => {
         const bounds = target.getBoundingClientRect()
         return (

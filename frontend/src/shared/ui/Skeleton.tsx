@@ -5,7 +5,13 @@ export function Skeleton({ shape = 'text' }: { shape?: 'text' | 'circle' | 'rect
   return <span aria-hidden="true" className={`${styles.skeleton} ${styles[shape]}`} />
 }
 
-export function LoadingRegion({ pending, refreshing = false, label, fallback, children }: {
+export function LoadingRegion({
+  pending,
+  refreshing = false,
+  label,
+  fallback,
+  children,
+}: {
   pending: boolean
   refreshing?: boolean
   label: string
@@ -14,26 +20,40 @@ export function LoadingRegion({ pending, refreshing = false, label, fallback, ch
 }) {
   return (
     <div aria-busy={pending || refreshing}>
-      {(pending || refreshing) && <span className={styles.srOnly} role="status">{label}</span>}
+      {(pending || refreshing) && (
+        <span className={styles.srOnly} role="status">
+          {label}
+        </span>
+      )}
       {pending ? fallback : children}
     </div>
   )
 }
 
-export function ContentSkeleton({ label, variant = 'details' }: {
+export function ContentSkeleton({
+  label,
+  variant = 'details',
+}: {
   label: string
   variant?: 'details' | 'list' | 'editor'
 }) {
   return (
-    <LoadingRegion pending label={label} fallback={
-      <div className={styles[variant]} aria-hidden="true">
-        {Array.from({ length: variant === 'list' ? 6 : variant === 'editor' ? 5 : 4 }, (_, i) => (
-          <div className={styles.row} key={i}>
-            {variant === 'list' && <Skeleton shape="rectangle" />}
-            <div className={styles.lines}><Skeleton /><Skeleton /></div>
-          </div>
-        ))}
-      </div>
-    } />
+    <LoadingRegion
+      pending
+      label={label}
+      fallback={
+        <div className={styles[variant]} aria-hidden="true">
+          {Array.from({ length: variant === 'list' ? 6 : variant === 'editor' ? 5 : 4 }, (_, i) => (
+            <div className={styles.row} key={i}>
+              {variant === 'list' && <Skeleton shape="rectangle" />}
+              <div className={styles.lines}>
+                <Skeleton />
+                <Skeleton />
+              </div>
+            </div>
+          ))}
+        </div>
+      }
+    />
   )
 }

@@ -8,7 +8,11 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 export function RouteLoading({ variant = 'details' }: { variant?: 'details' | 'list' | 'editor' }) {
   const { t } = useTranslation('startup')
   useStartupTask('route-module', false)
-  return <Shell wide><ContentSkeleton label={t(($) => $.loading)} variant={variant} /></Shell>
+  return (
+    <Shell wide>
+      <ContentSkeleton label={t(($) => $.loading)} variant={variant} />
+    </Shell>
+  )
 }
 
 const routeError = { kind: 'local', key: 'request' } as const
@@ -16,11 +20,15 @@ const routeError = { kind: 'local', key: 'request' } as const
 function RouteFailure() {
   useStartupTask('route-module', true)
   useErrorNotification('route-module', routeError)
-  return <Shell wide />
+  return <Shell wide>{null}</Shell>
 }
 
 export class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
-  render() { return this.state.failed ? <RouteFailure /> : this.props.children }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? <RouteFailure /> : this.props.children
+  }
 }

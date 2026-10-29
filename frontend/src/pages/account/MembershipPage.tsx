@@ -1,72 +1,100 @@
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { tierName, statusName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { Shell } from '@/shared/layout/Shell'
-import styles from './Account.module.css'
+import styles from './AccountWorkspace.module.css'
 
 export function MembershipPage() {
+  const { t } = useTranslation('account')
+  const { t: commonText } = useTranslation('common')
   const { data, error } = useAccountData()
+  const levels = [
+    ['FREE', t(($) => $.membership.freeNote)],
+    ['MEMBER', t(($) => $.membership.memberNote)],
+    ['PREMIUM', t(($) => $.membership.premiumNote)],
+  ] as const
   return (
-    <Shell>
-      <h1>会员</h1>
-      <p className={styles.intro}>当前资格与订阅状态</p>
-      <section className={styles.section} aria-labelledby="membership-title">
-        <div className={styles.sectionTitle}>
-          <h2 id="membership-title">当前会员</h2>
-          <p>账号身份与会员等级分别展示</p>
+    <Shell wide>
+      <div className={styles.heading}>
+        <div>
+          <h1>{t(($) => $.membership.title)}</h1>
+          <p>{t(($) => $.membership.description)}</p>
         </div>
-        <div className={styles.panel}>
+        <Link className="button secondary" to="/profile">
+          {t(($) => $.membership.account)}
+        </Link>
+      </div>
+      <section className={styles.membershipSummary} aria-labelledby="membership-title">
+        <div className={styles.tierSummary}>
+          <h2 id="membership-title">{t(($) => $.membership.current)}</h2>
           {!data ? (
             <LoadState error={error} />
           ) : (
-            <>
-              <p className={styles.currentTier}>{tierName[data.membership.tier]}</p>
-              <dl className={styles.details}>
-                <dt>账号身份</dt>
-                <dd>{data.user.role === 'ADMIN' ? '管理员' : '用户'}</dd>
-                <dt>订阅状态</dt>
-                <dd>{statusName[data.membership.status]}</dd>
-                {data.membership.subscriptionTier && (
-                  <>
-                    <dt>订阅等级</dt>
-                    <dd>{tierName[data.membership.subscriptionTier]}</dd>
-                  </>
-                )}
-                {data.membership.startsAt && (
-                  <>
-                    <dt>生效时间</dt>
-                    <dd className="numeric">{date(data.membership.startsAt)}</dd>
-                    <dt>到期时间</dt>
-                    <dd className="numeric">
-                      {data.membership.expiresAt ? date(data.membership.expiresAt) : '暂未设置'}
-                    </dd>
-                  </>
-                )}
-              </dl>
-            </>
+            <p className={styles.tierName}>{tierName[data.membership.tier]}</p>
           )}
+          <p>{t(($) => $.membership.currentNote)}</p>
         </div>
+        {data && (
+          <dl className={styles.subscriptionFacts}>
+            <div>
+              <dt>{t(($) => $.membership.role)}</dt>
+              <dd>
+                {data.user.role === 'ADMIN'
+                  ? commonText(($) => $.header.admin)
+                  : commonText(($) => $.header.user)}
+              </dd>
+            </div>
+            <div>
+              <dt>{t(($) => $.membership.status)}</dt>
+              <dd>{statusName[data.membership.status]}</dd>
+            </div>
+            {data.membership.subscriptionTier && (
+              <div>
+                <dt>{t(($) => $.membership.subscription)}</dt>
+                <dd>{tierName[data.membership.subscriptionTier]}</dd>
+              </div>
+            )}
+            {data.membership.startsAt && (
+              <div>
+                <dt>{t(($) => $.membership.starts)}</dt>
+                <dd>{date(data.membership.startsAt)}</dd>
+              </div>
+            )}
+            {data.membership.startsAt && (
+              <div>
+                <dt>{t(($) => $.membership.expires)}</dt>
+                <dd>
+                  {data.membership.expiresAt
+                    ? date(data.membership.expiresAt)
+                    : t(($) => $.membership.noExpiry)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
       </section>
-      <section className={styles.section} aria-labelledby="tiers-title">
-        <div className={styles.sectionTitle}>
-          <h2 id="tiers-title">会员等级</h2>
-          <p>具体业务权益与付费开通尚未开放</p>
+      <section className={styles.homeSection} aria-labelledby="tiers-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="tiers-title">{t(($) => $.membership.levels)}</h2>
+          <p>{t(($) => $.membership.levelsNote)}</p>
         </div>
-        <ul className={styles.tiers}>
-          <li>
-            <strong>普通用户</strong>
-            <span>注册后的默认等级</span>
-          </li>
-          <li>
-            <strong>会员</strong>
-            <span>第一档会员等级</span>
-          </li>
-          <li>
-            <strong>高级会员</strong>
-            <span>包含会员资格的第二档等级</span>
-          </li>
+        <ul className={styles.levels}>
+          {levels.map(([tier, description]) => (
+            <li key={tier} data-current={data?.membership.tier === tier || undefined}>
+              <div>
+                <h3>{tierName[tier]}</h3>
+                <p>{description}</p>
+              </div>
+              {data?.membership.tier === tier && (
+                <span className={styles.currentLabel}>{t(($) => $.membership.currentLabel)}</span>
+              )}
+            </li>
+          ))}
         </ul>
+        <p className={styles.availability}>{t(($) => $.membership.unavailable)}</p>
       </section>
     </Shell>
   )

@@ -27,6 +27,7 @@
 | 品牌配色与图标 | [品牌规范](docs/brand.md)、[2026-10-25 图片清理验收](docs/verification/2026-10-25-brand-assets-cleanup.md)、[2026-10-25 Logo 轮廓验收](docs/verification/2026-10-25-logo-contour.md)、[2026-10-25 主题图标验收](docs/verification/2026-10-25-theme-icon.md)、[品牌接入记录](docs/verification/2026-10-23-brand.md) |
 | 全局加载、轨迹图标与等待反馈 | [加载动画](docs/loading-animation.md)、[2026-10-25 加载动画验收](docs/verification/2026-10-25-loading-animation.md) |
 | 全站通知、成功反馈、错误与字段提示国际化 | [全局基础组件](docs/ui-components.md)、[反馈国际化](docs/internationalization.md#全站通知与字段反馈2026-10-28)、[全站视觉设计](docs/visual-design.md#全局通知与错误反馈)、[2026-10-26 通知验收](docs/verification/2026-10-26-notifications.md) |
+| 登录后主页、动作库、会员、个人主页与设置布局 | [全站视觉设计](docs/visual-design.md#登录后应用页面2026-10-29)、[2026-10-29 应用页面重构](docs/verification/2026-10-29-app-pages.md) |
 | 首页结构、训练与饮食产品构想 | [全站视觉设计](docs/visual-design.md)、[2026-10-25 首页改版验收](docs/verification/2026-10-25-homepage-redesign.md) |
 | 全站视觉、字体、布局与控件 | [全站视觉设计](docs/visual-design.md)、[2026-10-24 Stitch 视觉验收](docs/verification/2026-10-24-stitch-design.md)、[历史视觉验收](docs/verification/2026-10-24-visual-design.md) |
 | 全局悬停提示、Tooltip 与提示动效 | [全站视觉设计](docs/visual-design.md#全局悬停提示)、[2026-10-26 悬停提示验收](docs/verification/2026-10-26-tooltip.md) |

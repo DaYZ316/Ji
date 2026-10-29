@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 import * as React from 'react'
 import account from '../src/pages/account/locales/zh-CN.ts'
+import authLocale from '../src/pages/account/locales/auth.zh-CN.ts'
 import { ApiError, describeError } from '../src/shared/api/errors.ts'
 
 let slots = [],
@@ -26,8 +27,6 @@ const binding = {
   providerName: 'Future Service',
   displayName: 'old-user',
 }
-const translation = (select, args = {}) =>
-  select(account).replace(/\{\{(\w+)\}\}/g, (_, key) => args[key])
 const toast = { show: (entry) => shown.push(entry), dismiss() {} }
 registerHooks({
   load(url, context, next) {
@@ -88,7 +87,16 @@ mock.module('../src/shared/lib/preferences.ts', {
   namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
 })
 mock.module('react-i18next', {
-  namedExports: { Trans: () => null, useTranslation: () => ({ t: translation }) },
+  namedExports: {
+    Trans: () => null,
+    useTranslation: (namespace) => ({
+      t: (select, args = {}) =>
+        select(namespace === 'auth' ? authLocale : account).replace(
+          /\{\{(\w+)\}\}/g,
+          (_, key) => args[key],
+        ),
+    }),
+  },
 })
 mock.module('react-router', {
   namedExports: {

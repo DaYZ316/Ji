@@ -15,7 +15,9 @@
   height: 4.5rem;
   flex: none;
 }
-.text { max-width: 100%; }
+.text {
+  max-width: 100%;
+}
 .srOnly {
   position: absolute;
   width: 1px;
@@ -31,8 +33,20 @@
   padding-block: var(--space-4);
   border-bottom: 1px solid var(--border);
 }
-.lines { display: grid; gap: var(--space-2); flex: 1; }
-.lines > :last-child { width: min(65%, 8rem); }
-.list { margin-top: var(--space-6); }
-.details .row { min-height: 4rem; }
-.editor .row { min-height: 5rem; }
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+}
+.lines > :last-child {
+  width: min(65%, 8rem);
+}
+.list {
+  margin-top: var(--space-6);
+}
+.details .row {
+  min-height: 4rem;
+}
+.editor .row {
+  min-height: 5rem;
+}

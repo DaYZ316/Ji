@@ -1,5 +1,6 @@
 export default {
   title: '动作库',
+  results: '动作搜索结果',
   adminTitle: '动作管理',
   intro: '找到要练的动作，留下自己的训练方式',
   adminIntro: '维护系统动作的内容、演示署名与发布状态',

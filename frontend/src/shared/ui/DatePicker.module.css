@@ -41,14 +41,21 @@
   overflow-y: auto;
   opacity: 0;
   transform: translateY(var(--space-1));
-  transition: opacity var(--motion-feedback) var(--ease-out), transform var(--motion-feedback) var(--ease-out), display var(--motion-feedback) allow-discrete, overlay var(--motion-feedback) allow-discrete;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
 }
 .popup:popover-open {
   opacity: 1;
   transform: translateY(0);
 }
 @starting-style {
-  .popup:popover-open { opacity: 0; transform: translateY(var(--space-1)); }
+  .popup:popover-open {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
 }
 .heading {
   display: flex;
@@ -68,7 +75,9 @@
   font-size: var(--font-body);
   text-transform: none;
 }
-.heading button { min-width: 44px; }
+.heading button {
+  min-width: 44px;
+}
 .popup .year {
   padding-inline: var(--space-4);
   overflow: hidden;
@@ -79,30 +88,68 @@
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
-.popup button:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: -2px; }
-.popup button:disabled { color: var(--disabled-text); background: transparent; }
-.week, .days {
+.popup button:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
+}
+.popup button:disabled {
+  color: var(--disabled-text);
+  background: transparent;
+}
+.week,
+.days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   column-gap: var(--space-1);
 }
-.days { row-gap: var(--space-1); }
-.dayRow { display: contents; }
-.week { text-align: center; color: var(--muted); font-size: var(--font-small); }
-.days button { position: relative; }
-.days button[data-outside='true'] { color: var(--muted); }
-.days button[data-selected='true']:not(:disabled) { background: var(--primary); color: var(--button-hover-foreground); }
-.days button[data-today='true']::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentcolor; color: var(--primary); }
-.days button[data-today='true'][data-selected='true']::after { color: var(--button-hover-foreground); }
+.days {
+  row-gap: var(--space-1);
+}
+.dayRow {
+  display: contents;
+}
+.week {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.days button {
+  position: relative;
+}
+.days button[data-outside='true'] {
+  color: var(--muted);
+}
+.days button[data-selected='true']:not(:disabled) {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+.days button[data-today='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentcolor;
+  color: var(--primary);
+}
+.days button[data-today='true'][data-selected='true']::after {
+  color: var(--button-hover-foreground);
+}
 .days button[data-today='true']:not(:disabled):is(:hover, :focus-visible)::after {
   color: var(--button-hover-foreground);
 }
-.years, .months {
+.years,
+.months {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-1);
 }
-.footer { display: flex; justify-content: center; margin-top: var(--space-2); }
+.footer {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-2);
+}
 .popup .clearButton {
   position: relative;
   isolation: isolate;
@@ -134,11 +181,43 @@
 .clearButton:not(:disabled):active::before {
   background: var(--button-active-background);
 }
-.days, .years, .months { animation: enter var(--motion-move) var(--ease-out); }
-.days[data-direction='-1'] { animation-name: enterBack; }
-@keyframes enter { from { opacity: 0; transform: translateX(var(--space-2)); } to { opacity: 1; transform: translateX(0); } }
-@keyframes enterBack { from { opacity: 0; transform: translateX(calc(0px - var(--space-2))); } to { opacity: 1; transform: translateX(0); } }
+.days,
+.years,
+.months {
+  animation: enter var(--motion-move) var(--ease-out);
+}
+.days[data-direction='-1'] {
+  animation-name: enterBack;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes enterBack {
+  from {
+    opacity: 0;
+    transform: translateX(calc(0px - var(--space-2)));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .clearButton::before { transition: none; }
-  .popup, .days, .years, .months { transition: none; animation: none; }
+  .clearButton::before {
+    transition: none;
+  }
+  .popup,
+  .days,
+  .years,
+  .months {
+    transition: none;
+    animation: none;
+  }
 }

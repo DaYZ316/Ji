@@ -139,14 +139,16 @@ function Results({
       <div className={styles.list}>
         <table>
           <caption className={styles.caption}>{t(($) => $.caption)}</caption>
-          <thead><tr>
-            <th scope="col">{t(($) => $.identity)}</th>
-            <th scope="col">{t(($) => $.role)}</th>
-            <th scope="col">{t(($) => $.tier)}</th>
-            <th scope="col">{t(($) => $.createdAt)}</th>
-            <th scope="col">{t(($) => $.status)}</th>
-            <th scope="col">{t(($) => $.actions)}</th>
-          </tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">{t(($) => $.identity)}</th>
+              <th scope="col">{t(($) => $.role)}</th>
+              <th scope="col">{t(($) => $.tier)}</th>
+              <th scope="col">{t(($) => $.createdAt)}</th>
+              <th scope="col">{t(($) => $.status)}</th>
+              <th scope="col">{t(($) => $.actions)}</th>
+            </tr>
+          </thead>
         </table>
         <ContentSkeleton label={t(($) => $.loading)} variant="list" />
       </div>

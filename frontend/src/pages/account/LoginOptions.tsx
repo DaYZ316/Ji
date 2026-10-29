@@ -1,5 +1,5 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { describeError, startOAuthLogin } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -91,7 +91,12 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                 </svg>
               </span>
               <span className={styles.providerLabel} aria-hidden="true">
-                {t(($) => $.providers.continueWith, { provider })}
+                <Trans
+                  t={t}
+                  i18nKey={($) => $.providers.continueWithLabel}
+                  values={{ provider }}
+                  components={{ provider: <span className={styles.providerHighlight} /> }}
+                />
               </span>
               <span className={styles.providerName} aria-hidden="true">
                 {name.toUpperCase()}
