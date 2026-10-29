@@ -663,10 +663,6 @@
     transform var(--motion-move) var(--ease-out);
 }
 .providerHighlight {
-  color: var(--primary);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-.providerButton:is(:hover, :focus-visible, [aria-busy='true']) .providerHighlight {
   color: var(--button-hover-foreground);
 }
 .providerName {
