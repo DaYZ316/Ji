@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react'
 import { ApiError, describeError } from '@/shared/api/client'
 import { getHealth } from '@/shared/api/health'
 import { Brand } from '@/shared/ui/Brand'
-import { RhythmBackground } from '@/shared/ui/RhythmBackground'
 import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
@@ -101,28 +100,26 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section className={styles.hero} aria-labelledby="home-title">
-        <div className={styles.stage}>
-          <RhythmBackground />
-          <div className={styles.heading}>
-            <h1 id="home-title">
-              {t(($) => $.heroFirst)}
-              <br />
-              {t(($) => $.heroSecond)}
-            </h1>
-            <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
-            <div className={styles.heroActions}>
-              <Link className="button" to="/home">
-                {t(($) => $.getStarted)}
-                <Arrow />
-              </Link>
-              <a className={styles.textLink} href="#training">
-                {t(($) => $.explore)}
-                <span aria-hidden="true">↓</span>
-              </a>
-            </div>
-            <p className={styles.availability}>{t(($) => $.availability)}</p>
+        <div className={styles.heading}>
+          <h1 id="home-title">
+            {t(($) => $.heroFirst)}
+            <br />
+            {t(($) => $.heroSecond)}
+          </h1>
+          <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
+          <div className={styles.heroActions}>
+            <Link className="button" to="/home">
+              {t(($) => $.getStarted)}
+              <Arrow />
+            </Link>
+            <a className={styles.textLink} href="#training">
+              {t(($) => $.explore)}
+              <span aria-hidden="true">↓</span>
+            </a>
           </div>
+          <p className={styles.availability}>{t(($) => $.availability)}</p>
         </div>
+        <TrainingBeat />
         <div className={styles.heroVisual}>
           <OverviewConcept />
         </div>
@@ -301,5 +298,29 @@ function Arrow() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
       <path d="M5 12h14m-6-6 6 6-6 6" />
     </svg>
+  )
+}
+
+// Decorative session bars: a rising volume trend with deterministic swings, quantized to ten height levels.
+const beatLevels = Array.from({ length: 64 }, (_, index) =>
+  Math.min(
+    10,
+    Math.max(
+      1,
+      Math.round(2 + (index / 63) * 6 + 1.6 * Math.sin(index * 1.7) + Math.sin(index * 0.45)),
+    ),
+  ),
+)
+
+function TrainingBeat() {
+  return (
+    <div className={styles.beat} aria-hidden="true">
+      {beatLevels.map((level, index) => (
+        <span
+          key={index}
+          className={`${styles['level' + level]}${level >= 8 ? ' ' + styles.peak : ''}`}
+        />
+      ))}
+    </div>
   )
 }

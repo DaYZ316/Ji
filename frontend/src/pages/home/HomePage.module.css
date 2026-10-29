@@ -1,25 +1,7 @@
 .hero {
-  --stage-overlap: clamp(72px, 10vw, 160px);
-
-  padding: 0 var(--page-gutter) var(--space-16);
-}
-
-/* The rhythm stage runs behind the transparent header and keeps the page ground as its light field. */
-.stage {
-  --rhythm-ground: var(--ground);
-
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin: calc(var(--header-height) * -1) calc(var(--page-gutter) * -1) 0;
-  padding: calc(var(--header-height) + var(--space-10)) var(--page-gutter)
-    calc(var(--stage-overlap) + var(--space-16));
-  background: var(--rhythm-ground);
-  color: var(--rhythm-ink);
+  padding: var(--space-6) var(--page-gutter) var(--space-16);
 }
 .heading {
-  position: relative;
-  z-index: 1;
   text-align: center;
   max-width: 900px;
   margin-inline: auto;
@@ -32,7 +14,7 @@
 .heroDescription {
   margin-top: var(--space-6);
   font-size: var(--font-heading-small);
-  color: var(--rhythm-muted);
+  color: var(--muted);
   text-wrap: balance;
 }
 .heroActions {
@@ -68,15 +50,86 @@
 }
 .availability {
   font-size: var(--font-small);
-  color: var(--rhythm-muted);
+  color: var(--muted);
   margin-top: var(--space-4);
   text-wrap: balance;
 }
+
+/* Training beat: one bar per session, the volume trend climbing left to right; the tallest sessions are orange like personal bests. */
+.beat {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: clamp(64px, 8vw, 128px);
+  margin-top: var(--space-10);
+  animation: beatSweep 1200ms var(--ease-out) backwards;
+}
+.beat > span {
+  width: clamp(3px, 0.32vw, 5px);
+  border-radius: var(--radius-label) var(--radius-label) 0 0;
+  background: var(--border-strong);
+  transform-origin: bottom;
+  animation: beatPulse 2.4s ease-in-out infinite;
+}
+.beat > .peak {
+  background: var(--primary);
+}
+
+/* Eight phases an eighth of the cycle apart make the crest travel left to right. */
+.beat > :nth-child(8n + 2) {
+  animation-delay: -2.1s;
+}
+.beat > :nth-child(8n + 3) {
+  animation-delay: -1.8s;
+}
+.beat > :nth-child(8n + 4) {
+  animation-delay: -1.5s;
+}
+.beat > :nth-child(8n + 5) {
+  animation-delay: -1.2s;
+}
+.beat > :nth-child(8n + 6) {
+  animation-delay: -0.9s;
+}
+.beat > :nth-child(8n + 7) {
+  animation-delay: -0.6s;
+}
+.beat > :nth-child(8n + 8) {
+  animation-delay: -0.3s;
+}
+.level1 {
+  height: 10%;
+}
+.level2 {
+  height: 20%;
+}
+.level3 {
+  height: 30%;
+}
+.level4 {
+  height: 40%;
+}
+.level5 {
+  height: 50%;
+}
+.level6 {
+  height: 60%;
+}
+.level7 {
+  height: 70%;
+}
+.level8 {
+  height: 80%;
+}
+.level9 {
+  height: 90%;
+}
+.level10 {
+  height: 100%;
+}
 .heroVisual {
-  position: relative;
-  z-index: 1;
   max-width: 1120px;
-  margin: calc(var(--stage-overlap) * -1) auto 0;
+  margin: var(--space-8) auto 0;
   animation: heroEnter 700ms var(--ease-out) both;
 }
 .trainingSection {
@@ -397,6 +450,19 @@
     transform: none;
   }
 }
+@keyframes beatSweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes beatPulse {
+  50% {
+    scale: 1 0.78;
+  }
+}
 @keyframes sectionReveal {
   from {
     opacity: 0.5;
@@ -440,10 +506,11 @@
     font-size: clamp(28px, 8.7vw, 36px);
   }
   .hero {
+    padding-top: var(--space-8);
     padding-bottom: var(--space-12);
   }
-  .stage {
-    padding-top: calc(var(--header-height) + var(--space-8));
+  .beat {
+    margin-top: var(--space-8);
   }
   .heroDescription {
     font-size: var(--font-body);
@@ -517,6 +584,11 @@
   }
   .message {
     width: 100%;
+  }
+}
+@media (max-width: 639px) {
+  .beat > :nth-child(even) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
