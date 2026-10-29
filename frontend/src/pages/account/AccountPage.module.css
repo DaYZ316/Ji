@@ -21,6 +21,7 @@
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  scroll-margin-top: var(--space-6);
 }
 
 .content {
@@ -109,10 +110,6 @@
 
 .passwordPanel .form {
   max-width: var(--form-width);
-}
-
-.section {
-  scroll-margin-top: var(--space-6);
 }
 
 .exit {
