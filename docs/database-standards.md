@@ -12,6 +12,28 @@
 - 用户名保留现有规范化及唯一约束。动作规范化仍由 Java 维护，不假定数据库 lower() 与 Java Unicode 大小写及空白处理完全一致。邮箱仅为资料，允许不同账号填写相同邮箱，不作为账号身份依据。
 - 外键必须说明删除语义：账号、会员、状态操作记录阻止意外删除；动作的附属关系和收藏随动作删除；OAuth 临时流程依附会话，可随被删除会话级联清理。不统一放宽为级联删除。
 
+## 固定业务枚举编码
+
+V12 将固定业务枚举保存为 smallint，接口仍使用英文枚举名称。编码按下表从左至右从 0 开始固定；Java 枚举显式声明数值，不使用 ordinal，已分配的编码不可修改或复用。
+
+| 枚举 | 编码顺序 |
+| --- | --- |
+| 用户角色 | USER、ADMIN |
+| 账号状态 | ACTIVE、DISABLED |
+| 性别 | MALE、FEMALE、OTHER |
+| 引导进度 | IDENTITY、BODY、COMPLETED |
+| OAuth 用途 | LOGIN、BIND、PASSWORD_SETUP |
+| OAuth 阶段 | AUTHORIZING、EXCHANGING、PENDING |
+| 会员等级 | FREE、MEMBER、PREMIUM |
+| 动作来源 | SYSTEM、CUSTOM |
+| 动作状态 | DRAFT、ACTIVE、ARCHIVED |
+| 动作分类 | STRENGTH、CARDIO、WARMUP、MOBILITY、STRETCHING |
+| 记录类型 | WEIGHT_REPS、BODYWEIGHT_REPS、ASSISTED_REPS、DURATION、WEIGHT_DURATION、DISTANCE_DURATION |
+| 肌群 | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY |
+| 器械 | BARBELL、DUMBBELL、CABLE、SMITH、MACHINE、BODYWEIGHT、KETTLEBELL、BAND、BENCH、PULL_UP_BAR、PARALLETTES、RINGS、SUSPENSION、MEDICINE_BALL、STABILITY_BALL、AB_WHEEL、FOAM_ROLLER、BOX、CARDIO_MACHINE、ROPE、LANDMINE、TRAP_BAR、PLATE |
+
+性别缺失仍为 NULL；会员订阅只存 MEMBER=1、PREMIUM=2，FREE=0 表示无有效订阅。布尔字段仍使用 boolean，OAuth provider 保持可扩展字符串。迁移和切换要求见[迁移说明](../backend/src/main/resources/db/migration/README.md#固定业务枚举数字编码v12)。
+
 ## 当前字段边界
 
 V11 不增加业务表，不改变现有字段类型；对已有接口规则补充数据库兜底。长度均为 PostgreSQL 字符数，应用仍按自身校验规则处理输入。

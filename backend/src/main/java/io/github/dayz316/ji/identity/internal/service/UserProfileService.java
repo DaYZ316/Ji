@@ -2,6 +2,7 @@ package io.github.dayz316.ji.identity.internal.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.api.UserStatus;
+import io.github.dayz316.ji.identity.api.OnboardingStep;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile.Gender;
@@ -91,19 +92,19 @@ public class UserProfileService {
     public Profile onboarding(UUID userId, String action, java.util.Map<String, Object> changes, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        if ("COMPLETED".equals(user.onboardingStep)) return view(userId);
-        if (!"identity".equals(action) && !"BODY".equals(user.onboardingStep))
+        if (user.onboardingStep == OnboardingStep.COMPLETED) return view(userId);
+        if (!"identity".equals(action) && user.onboardingStep != OnboardingStep.BODY)
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT);
         if (!"skip".equals(action)) patch(userId, changes, validator, mapper);
-        String next = "identity".equals(action) ? "BODY" : "COMPLETED";
+        OnboardingStep next = "identity".equals(action) ? OnboardingStep.BODY : OnboardingStep.COMPLETED;
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getOnboardingStep, next));
         return view(userId);
     }
 
-    private Profile view(String nickname, String avatarUrl, String onboardingStep, UserProfile profile) {
+    private Profile view(String nickname, String avatarUrl, OnboardingStep onboardingStep, UserProfile profile) {
         return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null, onboardingStep)
             : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email, onboardingStep);
     }
 
-    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email, String onboardingStep) {}
+    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email, OnboardingStep onboardingStep) {}
 }

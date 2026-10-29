@@ -43,10 +43,10 @@ class OAuthFlowsTests {
         assertEquals("/account", row.returnTo);
         assertThrows(ApiProblem.class, () -> flows.consumeAuthorization("other", started.state(), started.cookie(), actor));
         assertThrows(ApiProblem.class, () -> flows.consumeAuthorization("test-provider", tokens.refresh(), started.cookie(), actor));
-        assertThrows(ApiProblem.class, () -> flows.require(started.cookie(), null, "AUTHORIZING", false));
-        assertThrows(ApiProblem.class, () -> flows.require(started.cookie().substring(0,44) + tokens.refresh(), actor, "AUTHORIZING", false));
+        assertThrows(ApiProblem.class, () -> flows.require(started.cookie(), null, io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage.AUTHORIZING, false));
+        assertThrows(ApiProblem.class, () -> flows.require(started.cookie().substring(0,44) + tokens.refresh(), actor, io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage.AUTHORIZING, false));
         assertEquals(row, flows.consumeAuthorization("test-provider", started.state(), started.cookie(), actor));
-        row.stage = "EXCHANGING";
+        row.stage = io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage.EXCHANGING;
         assertThrows(ApiProblem.class, () -> flows.consumeAuthorization("test-provider", started.state(), started.cookie(), actor));
     }
 
@@ -65,7 +65,7 @@ class OAuthFlowsTests {
         var row = saved();
         assertTrue(started.cookie().endsWith(".local"));
         assertEquals(tokens.hash(started.verifier() + ".local"), row.verifierHash);
-        assertThrows(ApiProblem.class, () -> flows.require(started.cookie().replace(".local", ""), null, "AUTHORIZING", false));
+        assertThrows(ApiProblem.class, () -> flows.require(started.cookie().replace(".local", ""), null, io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage.AUTHORIZING, false));
         assertEquals(row, flows.consumeAuthorization("github", started.state(), started.cookie(), null));
     }
 

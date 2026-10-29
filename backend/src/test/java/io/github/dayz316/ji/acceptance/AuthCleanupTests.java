@@ -155,7 +155,7 @@ class AuthCleanupTests extends InfrastructureTestSupport {
     private String flow(UUID session, Instant expiry) throws Exception {
         String id = UUID.randomUUID().toString();
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement(
-            "INSERT INTO oauth_flow(id_hash,state_hash,verifier_hash,provider,purpose,stage,return_to,initiator_user_id,initiator_session_id,expires_at) VALUES (?,?,?,'test','BIND','AUTHORIZING','/account',?,?,?)")) {
+            "INSERT INTO oauth_flow(id_hash,state_hash,verifier_hash,provider,purpose,stage,return_to,initiator_user_id,initiator_session_id,expires_at) VALUES (?,?,?,'test',1,0,'/account',?,?,?)")) {
             sql.setString(1, id); sql.setString(2, id); sql.setString(3, "test-only");
             sql.setObject(4, user); sql.setObject(5, session); sql.setTimestamp(6, Timestamp.from(expiry)); sql.executeUpdate();
         }

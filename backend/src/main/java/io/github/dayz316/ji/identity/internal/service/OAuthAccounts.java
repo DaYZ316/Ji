@@ -2,6 +2,8 @@ package io.github.dayz316.ji.identity.internal.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.internal.entity.OAuthFlow;
+import io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Purpose;
+import io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage;
 import io.github.dayz316.ji.identity.internal.entity.OAuthIdentity;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile;
@@ -30,20 +32,20 @@ public class OAuthAccounts {
 
     public Completion complete(String cookie, String refresh, OAuthProvider.ExternalIdentity external) {
         var actor = identity.browserSession(refresh);
-        var candidate = flows.require(cookie, actor, "EXCHANGING", false);
+        var candidate = flows.require(cookie, actor, Stage.EXCHANGING, false);
         var owner = bySubject(candidate.provider, external.subject());
         UUID userId = actor == null ? owner == null ? null : owner.userId : actor.userId();
         if (userId != null) identity.lockActiveUser(userId);
-        var flow = flows.require(cookie, identity.browserSession(refresh), "EXCHANGING", true);
+        var flow = flows.require(cookie, identity.browserSession(refresh), Stage.EXCHANGING, true);
         owner = bySubject(flow.provider, external.subject());
-        if (flow.purpose.equals("LOGIN") && owner != null) {
+        if (flow.purpose == Purpose.LOGIN && owner != null) {
             if (!owner.userId.equals(userId)) throw changed();
             var login = identity.issueSession(owner.userId, false);
             flows.delete(flow);
             return new Completion(login, flow.returnTo);
         }
-        if (!flow.purpose.equals("LOGIN") && owner != null && !owner.userId.equals(flow.initiatorUserId)) throw owned();
-        if (flow.purpose.equals("PASSWORD_SETUP")) {
+        if (flow.purpose != Purpose.LOGIN && owner != null && !owner.userId.equals(flow.initiatorUserId)) throw owned();
+        if (flow.purpose == Purpose.PASSWORD_SETUP) {
             var user = identity.lockActiveUser(flow.initiatorUserId);
             if (user.passwordHash != null || owner == null || !owner.userId.equals(user.id)) throw changed();
         }
@@ -52,16 +54,16 @@ public class OAuthAccounts {
     }
 
     public PendingView pending(String cookie, IdentityService.BrowserSession actor) {
-        var flow = flows.require(cookie, actor, "PENDING", false);
+        var flow = flows.require(cookie, actor, Stage.PENDING, false);
         String username = flow.initiatorUserId == null ? null : identity.me(flow.initiatorUserId).username();
-        return new PendingView(flow.provider, providers.name(flow.provider), flow.displayName, flow.purpose, username, flow.returnTo, flow.expiresAt, flow.profileName, flow.avatarUrl, flow.profileUrl, flow.email);
+        return new PendingView(flow.provider, providers.name(flow.provider), flow.displayName, flow.purpose.name(), username, flow.returnTo, flow.expiresAt, flow.profileName, flow.avatarUrl, flow.profileUrl, flow.email);
     }
 
     public BindOutcome bind(String cookie, String refresh, UserAccount verified, boolean replace, UUID expectedBindingId) {
         var user = lockVerified(verified);
         var actor = identity.browserSession(refresh);
-        var flow = flows.require(cookie, actor, "PENDING", true);
-        if (flow.purpose.equals("PASSWORD_SETUP") || (flow.initiatorUserId != null && !flow.initiatorUserId.equals(user.id))) throw changed();
+        var flow = flows.require(cookie, actor, Stage.PENDING, true);
+        if (flow.purpose == Purpose.PASSWORD_SETUP || (flow.initiatorUserId != null && !flow.initiatorUserId.equals(user.id))) throw changed();
         var owner = bySubject(flow.provider, flow.subject);
         if (owner != null && !owner.userId.equals(user.id)) throw owned();
         var old = byUser(user.id, flow.provider);
@@ -81,11 +83,11 @@ public class OAuthAccounts {
     }
 
     public BindOutcome register(String cookie, String refresh, String username, String password) {
-        var candidate = flows.require(cookie, identity.browserSession(refresh), "PENDING", false);
-        if (!candidate.purpose.equals("LOGIN") || candidate.initiatorUserId != null) throw changed();
+        var candidate = flows.require(cookie, identity.browserSession(refresh), Stage.PENDING, false);
+        if (candidate.purpose != Purpose.LOGIN || candidate.initiatorUserId != null) throw changed();
         var user = identity.createAccount(username, password);
-        var flow = flows.require(cookie, identity.browserSession(refresh), "PENDING", true);
-        if (!flow.purpose.equals("LOGIN") || flow.initiatorUserId != null) throw changed();
+        var flow = flows.require(cookie, identity.browserSession(refresh), Stage.PENDING, true);
+        if (flow.purpose != Purpose.LOGIN || flow.initiatorUserId != null) throw changed();
         if (bySubject(flow.provider, flow.subject) != null) throw owned();
         insert(user.id, flow);
         identity.setOAuthAvatar(user.id, flow.avatarUrl);
@@ -101,8 +103,8 @@ public class OAuthAccounts {
 
     public IdentityService.LoginResult setupPassword(String cookie, String refresh, UUID currentUser, String password) {
         identity.lockActiveUser(currentUser);
-        var flow = flows.require(cookie, identity.browserSession(refresh), "PENDING", true);
-        if (!flow.purpose.equals("PASSWORD_SETUP") || !currentUser.equals(flow.initiatorUserId)) throw changed();
+        var flow = flows.require(cookie, identity.browserSession(refresh), Stage.PENDING, true);
+        if (flow.purpose != Purpose.PASSWORD_SETUP || !currentUser.equals(flow.initiatorUserId)) throw changed();
         var bound = bySubject(flow.provider, flow.subject);
         if (bound == null || !bound.userId.equals(currentUser)) throw changed();
         identity.setInitialPassword(currentUser, password);

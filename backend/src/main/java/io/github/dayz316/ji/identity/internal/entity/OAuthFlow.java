@@ -13,8 +13,8 @@ public class OAuthFlow {
     public String stateHash;
     public String verifierHash;
     public String provider;
-    public String purpose;
-    public String stage;
+    public Purpose purpose;
+    public Stage stage;
     public String subject;
     public String displayName;
     public String profileName;
@@ -26,7 +26,18 @@ public class OAuthFlow {
     public UUID initiatorSessionId;
     public Instant expiresAt;
     public String getIdHash() { return idHash; }
-    public String getStage() { return stage; }
+    public Stage getStage() { return stage; }
+
+    public enum Purpose {
+        LOGIN(0), BIND(1), PASSWORD_SETUP(2);
+        @com.baomidou.mybatisplus.annotation.EnumValue private final int code;
+        Purpose(int code) { this.code = code; }
+    }
+    public enum Stage {
+        AUTHORIZING(0), EXCHANGING(1), PENDING(2);
+        @com.baomidou.mybatisplus.annotation.EnumValue private final int code;
+        Stage(int code) { this.code = code; }
+    }
     public String getSubject() { return subject; }
     public String getDisplayName() { return displayName; }
     public String getProfileName() { return profileName; }

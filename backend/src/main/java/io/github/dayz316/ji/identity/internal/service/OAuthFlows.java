@@ -2,6 +2,8 @@ package io.github.dayz316.ji.identity.internal.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.internal.entity.OAuthFlow;
+import io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Purpose;
+import io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage;
 import io.github.dayz316.ji.identity.internal.mapper.OAuthFlowMapper;
 import io.github.dayz316.ji.identity.internal.security.TokenService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -37,7 +39,7 @@ public class OAuthFlows {
         String handle = tokens.refresh(), verifier = tokens.refresh(), state = tokens.refresh();
         var flow = new OAuthFlow();
         flow.idHash = tokens.hash(handle); flow.stateHash = tokens.hash(state); flow.verifierHash = tokens.hash(verifier + (localCallback ? ".local" : ""));
-        flow.provider = provider; flow.purpose = purpose; flow.stage = "AUTHORIZING";
+        flow.provider = provider; flow.purpose = Purpose.valueOf(purpose); flow.stage = Stage.AUTHORIZING;
         flow.returnTo = purpose.equals("LOGIN") ? safeReturnTo(returnTo) : "/account";
         if (actor != null) { flow.initiatorUserId = actor.userId(); flow.initiatorSessionId = actor.sessionId(); }
         flow.expiresAt = clock.instant().plusSeconds(600);
@@ -46,22 +48,22 @@ public class OAuthFlows {
     }
 
     public OAuthFlow consumeAuthorization(String provider, String state, String cookie, IdentityService.BrowserSession actor) {
-        var flow = require(cookie, actor, "AUTHORIZING", true);
+        var flow = require(cookie, actor, Stage.AUTHORIZING, true);
         if (!flow.provider.equals(provider) || state == null || state.length() != 43 || !equal(flow.stateHash, tokens.hash(state)))
             throw invalid();
         flows.update(Wrappers.lambdaUpdate(OAuthFlow.class).eq(OAuthFlow::getIdHash, flow.idHash)
-            .eq(OAuthFlow::getStage, "AUTHORIZING").set(OAuthFlow::getStage, "EXCHANGING"));
+            .eq(OAuthFlow::getStage, Stage.AUTHORIZING).set(OAuthFlow::getStage, Stage.EXCHANGING));
         return flow;
     }
 
-    public OAuthFlow require(String cookie, IdentityService.BrowserSession actor, String stage, boolean lock) {
+    public OAuthFlow require(String cookie, IdentityService.BrowserSession actor, Stage stage, boolean lock) {
         if (cookie == null || !cookie.matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}(\\.local)?")) throw invalid();
         String[] values = cookie.split("\\.", 2);
         var query = Wrappers.lambdaQuery(OAuthFlow.class).eq(OAuthFlow::getIdHash, tokens.hash(values[0]));
         if (lock) query.last("FOR UPDATE");
         var flow = flows.selectOne(query);
         if (flow == null || !equal(flow.verifierHash, tokens.hash(values[1])) || !clock.instant().isBefore(flow.expiresAt)
-            || (stage != null && !stage.equals(flow.stage))) throw invalid();
+            || (stage != null && stage != flow.stage)) throw invalid();
         var expected = flow.initiatorUserId == null ? null : new IdentityService.BrowserSession(flow.initiatorUserId, flow.initiatorSessionId);
         if (!Objects.equals(actor, expected))
             throw new ApiProblem(409, "OAUTH_CONTEXT_CHANGED", "problem.oauthContextChanged");
@@ -70,7 +72,7 @@ public class OAuthFlows {
 
     public void pending(OAuthFlow flow, OAuthProvider.ExternalIdentity identity) {
         flows.update(Wrappers.lambdaUpdate(OAuthFlow.class).eq(OAuthFlow::getIdHash, flow.idHash)
-            .eq(OAuthFlow::getStage, "EXCHANGING").set(OAuthFlow::getStage, "PENDING")
+            .eq(OAuthFlow::getStage, Stage.EXCHANGING).set(OAuthFlow::getStage, Stage.PENDING)
             .set(OAuthFlow::getSubject, identity.subject()).set(OAuthFlow::getDisplayName, identity.displayName())
             .set(OAuthFlow::getProfileName, identity.profileName()).set(OAuthFlow::getAvatarUrl, identity.avatarUrl())
             .set(OAuthFlow::getProfileUrl, identity.profileUrl()).set(OAuthFlow::getEmail, identity.email()));
