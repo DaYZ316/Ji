@@ -277,6 +277,30 @@ test('GitHub identity displays the platform avatar when available', async (t) =>
   assert.equal(avatar.props.name, 'The Octocat')
 })
 
+test('Google identity shows its profile without a GitHub username or profile link', async (t) => {
+  setup(t)
+  pending = {
+    ...pending,
+    provider: 'google',
+    providerName: 'Google',
+    displayName: 'Example',
+    profileName: 'Example',
+    email: 'user@example.com',
+    avatarUrl: 'https://lh3.googleusercontent.com/avatar',
+  }
+  const tree = await load()
+  const avatar = find(
+    tree,
+    (node) => typeof node.type === 'function' && node.type.name === 'Avatar',
+  )
+  assert.equal(avatar.props.url, pending.avatarUrl)
+  assert.ok(find(tree, (node) => node.type === 'dd' && node.props.children === pending.email))
+  assert.equal(
+    find(tree, (node) => node.type === 'a' && node.props.href?.includes('github.com')),
+    undefined,
+  )
+})
+
 test('switching to registration clears credentials and enters shared onboarding after success', async (t) => {
   setup(t)
   let tree = await load()

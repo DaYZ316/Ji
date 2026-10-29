@@ -135,3 +135,6 @@ Tooltip 在语言切换后无悬停仍出现时，先检查遮罩是否通过 `p
 注册引导与头像回归：OAuth 受控测试覆盖绑定与注册导航切换清理凭据及注册后进入 `/welcome`；后端 OAuth 集成测试覆盖回调路由、公开资料、头像初始化、资料部分更新和头像清空。此次新增用例尚未运行，不代表真实 GitHub、数据库或页面验收。
 
 GitHub 头像排查先核对前端实际 `API_PROXY_TARGET` 与后端是否包含头像字段；旧云端后端可能缺少 `avatarUrl`，不能仅凭本地源码判断响应。`GithubOAuthClientTests` 覆盖 GitHub `avatar_url` / `html_url` 的解析，`oauth.test.mjs` 覆盖有无平台头像的授权页展示；这些受控测试不等于真实授权或浏览器图片加载验收。
+
+Google OAuth 受控回归入口为 `GoogleOAuthClientTests`，覆盖授权参数、PKCE、nonce、身份映射、未验证邮箱、错误 nonce、签名与令牌声明。以本机 Java 21 临时覆盖编译版本时 5 项通过，另有 GitHub 和通用流程 9 项通过；这不替代 Java 25 CI、真实 Google 授权或页面验收。
+前端 OAuth 定向回归 14 项与 TypeScript 检查通过；真实 Google 回调、密钥轮换和部署仍待验证。

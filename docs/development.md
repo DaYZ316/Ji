@@ -110,11 +110,17 @@ GITHUB_OAUTH_CALLBACK_URL=http://127.0.0.1:5173/api/v1/auth/github/callback
 
 用户确认后已生成 Client Secret，并将 Client ID、Secret 和本地 callback 写入本机被 Git 忽略的 `backend/.env`（权限 600）。原先没有该文件，本次只创建三项 OAuth 配置，其他数据库与启动配置仍按既有来源提供；本机后端重启后读取新值。2026-10-28 已将同一 OAuth App 的凭据与线上回调配置到 Render ji-backend，并部署构建 c24e72a；线上平台列表已返回 GitHub，真实授权仍待用户验收。本地与线上分别回调的后端调整需部署后生效；部署状态按实际提交核验。账号、state、会话和权限边界见[账号与会员](account-membership.md#github-oauth-登录2026-10-27)，多回调能力见 [GitHub 官方创建应用文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)，协议依据为 [GitHub 官方 OAuth 文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)。
 
+## Google OAuth 配置
+
+Google 登录使用网页 OAuth 客户端和 OpenID Connect，权限为 `openid email profile`。在 Google Cloud Console 的 Google Auth Platform 创建 External 应用和网页客户端，注册前端同源回调：本地 `http://127.0.0.1:5173/api/v1/auth/oauth/google/callback`，线上使用公开前端域名加同一路径。浏览器访问本地时使用 127.0.0.1，回调由 Vite 或 Vercel 转发。
+
+后端配置 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET`、`GOOGLE_OAUTH_CALLBACK_URL`；本地写入被忽略的 `backend/.env`，线上仅设置在 Render，密钥不进入前端或版本控制。生产回调必须 HTTPS；本地来源可以选用固定 loopback 回调。配置后需要重启或部署，真实授权须另行验收。
+
 ### 后续平台接入
 
 在 identity 的 `internal.service` 实现 `OAuthProvider`，提供唯一小写代码、名称、配置状态、授权 URL 和身份交换；返回 `ExternalIdentity(subject, displayName)`，subject 必须为平台内稳定身份（OIDC 等按供应方要求包含 issuer 范围），不能使用昵称或邮箱替代。Spring 自动注册适配器，通用数据模型、绑定事务与完成页无需修改。新平台凭据仅保留后端，沿用 HTTPS / PKCE / 超时 / 不记录 Token 的约束。未实现的平台不增加占位适配器。
 
-个人中心读取可用平台注册表和实际绑定元数据。登录页保留现有三个按钮，未来新增平台时扩展按钮元数据和对应平台代码，复用通用授权入口；当前不移除或重排 Google / 微信占位按钮。GitHub 的既有 callback、环境变量与 OAuth App 均兼容，不需修改本机 Secret 或平台设置。
+个人中心读取可用平台注册表和实际绑定元数据。登录页保留现有三个按钮，未来新增平台时扩展按钮元数据和对应平台代码，复用通用授权入口；不移除或重排 Google / 微信按钮。GitHub 的既有 callback、环境变量与 OAuth App 均兼容，不需修改本机 Secret 或平台设置。
 
 源码删除或替换 OAuth 类后，后端打包需使用 `clean -DskipTests package`，清除旧 class，避免本地 Spring 继续扫描已删除的 GitHub 专属 Bean。
 

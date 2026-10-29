@@ -73,3 +73,7 @@ app:
       client-id: ${GITHUB_OAUTH_CLIENT_ID:}
       client-secret: ${GITHUB_OAUTH_CLIENT_SECRET:}
       callback-url: ${GITHUB_OAUTH_CALLBACK_URL:}
+    google:
+      client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+      client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
+      callback-url: ${GOOGLE_OAUTH_CALLBACK_URL:}
