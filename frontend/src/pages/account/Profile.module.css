@@ -1,6 +1,4 @@
 .page {
-  --beat-step: 70ms;
-
   display: grid;
   gap: var(--layout-gap);
 }
@@ -187,7 +185,7 @@
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
-  transform: skewX(-6deg);
+  transform: skewX(var(--figure-slant));
 }
 .unit {
   color: var(--primary);
@@ -232,7 +230,7 @@
 .metric > *,
 .detail > * {
   animation: profileRise var(--motion-move) var(--ease-out) both;
-  animation-delay: calc(var(--beat, 0) * var(--beat-step));
+  animation-delay: calc(var(--beat, 0) * var(--motion-beat));
 }
 .tally:nth-child(1),
 .metrics > :nth-child(2) {

@@ -98,6 +98,7 @@
   --tracking-heading: -0.025em;
   --tracking-display: -0.035em;
   --tracking-statement: -0.025em;
+  --figure-slant: -6deg;
   --space-0-5: 2px;
   --space-1: 4px;
   --space-2: 8px;
@@ -142,6 +143,7 @@
   --motion-move: var(--button-motion-content);
   --motion-resize: 500ms;
   --motion-press: 140ms;
+  --motion-beat: 70ms;
   --press-scale: 0.985;
   --arrow-shift: 4px;
   --header-hover-light-ink: #fff;

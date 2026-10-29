@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import styles from './Account.module.css'
+import styles from './RhythmBackground.module.css'
 
 // Shader frequencies are multiples of 0.1: ten 8-second phase turns form a seamless loop.
 const phaseTurnSeconds = 8
@@ -279,5 +279,5 @@ export function RhythmBackground() {
       release()
     }
   }, [])
-  return <canvas ref={ref} className={styles.rhythmCanvas} aria-hidden="true" />
+  return <canvas ref={ref} className={styles.canvas} aria-hidden="true" />
 }

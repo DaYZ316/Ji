@@ -16,7 +16,7 @@ import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { ProfileEditor } from './ProfileEditor'
 import { AccountNavigation } from './AccountNavigation'
-import { RhythmBackground } from './RhythmBackground'
+import { RhythmBackground } from '@/shared/ui/RhythmBackground'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
 
