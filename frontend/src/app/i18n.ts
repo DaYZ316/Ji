@@ -11,6 +11,7 @@ import commonEn from '@/shared/i18n/locales/en'
 import notFoundZh from '@/pages/not-found/locales/zh-CN'
 import notFoundEn from '@/pages/not-found/locales/en'
 import accountZh from '@/pages/account/locales/zh-CN'
+import welcomeEn from '@/pages/account/locales/welcome.en'
 import authZh from '@/pages/account/locales/auth.zh-CN'
 import authEn from '@/pages/account/locales/auth.en'
 import usersZh from '@/pages/users/locales/zh-CN'
@@ -23,6 +24,7 @@ export const resources = {
     notFound: notFoundZh,
     home: homeZh,
     account: accountZh,
+    welcome: { welcome: accountZh.welcome, oauth: accountZh.oauth },
     auth: authZh,
     users: usersZh,
     startup: startupZh,
@@ -36,6 +38,7 @@ export const resources = {
     notFound: notFoundEn,
     home: homeEn,
     auth: authEn,
+    welcome: welcomeEn,
     accountFeedback: accountFeedbackEn,
     usersFeedback: usersFeedbackEn,
     exercisesFeedback: exercisesFeedbackEn,

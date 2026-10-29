@@ -23,6 +23,40 @@ test('startup restores directly without health probes; concurrent recovery sends
   assert.deepEqual(calls, ['/api/v1/auth/csrf', '/api/v1/auth/refresh'])
 })
 
+test('expired access refresh preserves the ready session while retrying an onboarding save', async () => {
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  const session = client.getAuthState()
+  let notifications = 0
+  const unsubscribe = client.subscribeAuth(() => notifications++)
+  const calls = []
+  const body = JSON.stringify({ nickname: '新昵称', email: null })
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, body: options.body })
+    if (url.endsWith('/csrf')) return csrf()
+    if (url.endsWith('/refresh')) return access()
+    if (calls.filter((call) => call.url.endsWith('/identity')).length === 1)
+      return Response.json({}, { status: 401 })
+    return Response.json({ onboardingStep: 'BODY' })
+  }
+  try {
+    assert.deepEqual(
+      await client.requestJson('/api/v1/users/me/onboarding/identity', { method: 'PUT', body }),
+      { onboardingStep: 'BODY' },
+    )
+    assert.equal(client.getAuthState(), session)
+    assert.equal(notifications, 0)
+    assert.deepEqual(
+      calls.filter((call) => call.url.endsWith('/identity')).map((call) => call.body),
+      [body, body],
+    )
+    assert.equal(calls.filter((call) => call.url.endsWith('/refresh')).length, 1)
+  } finally {
+    unsubscribe()
+  }
+})
+
 test('refresh 401 means anonymous; server failures remain errors without polling', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   for (const status of [401, 503]) {

@@ -131,7 +131,8 @@ async function refreshAccess(signal?: AbortSignal) {
     signal?.throwIfAborted()
     if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
     accessToken = result.accessToken
-    publish({ status: 'ready' })
+    // Token renewal keeps the same session; consumers must not discard its loaded user.
+    if (state.status !== 'ready') publish({ status: 'ready' })
   }).finally(() => {
     if (refreshing?.promise === promise) refreshing = null
   })

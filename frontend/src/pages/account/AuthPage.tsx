@@ -1,3 +1,5 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -193,12 +195,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true)
     try {
       await authenticate(mode, values.get('username') as string, password)
-      await navigate(
-        register
-          ? '/welcome?step=identity&returnTo=' + encodeURIComponent(destination(location.search))
-          : destination(location.search),
-        { replace: true },
-      )
+      if (register) {
+        await transitionNavigation(() =>
+          navigate(
+            '/welcome?step=identity&returnTo=' + encodeURIComponent(destination(location.search)),
+            { replace: true },
+          ),
+        )
+      } else {
+        await navigate(destination(location.search), { replace: true })
+      }
     } catch (error) {
       setError(fieldErrors.accept(error))
       if (error instanceof ApiError && (error.code === 'USERNAME_TAKEN' || error.fields?.username))
@@ -300,32 +306,31 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               >
                 {register && (
                   <div className={styles.field}>
-                    <label htmlFor="confirm-password">
-                      {authText(($) => $.fields.confirmPassword)}
-                    </label>
                     <div className={styles.registerPassword}>
-                      <input
-                        id="confirm-password"
-                        name="confirmPassword"
-                        type={registerConfirmVisible ? 'text' : 'password'}
-                        placeholder={authText(($) => $.fields.confirmPasswordPlaceholder)}
-                        autoComplete="new-password"
-                        required={loginStep === 'password'}
-                        disabled={busy || auth.status === 'loading' || loginStep !== 'password'}
-                        minLength={8}
-                        maxLength={64}
-                        aria-invalid={
-                          !!fieldErrors.fields.confirmPassword ||
-                          registrationHint?.field === 'confirm-password'
-                        }
-                        aria-describedby={
-                          registrationHint?.field === 'confirm-password'
-                            ? 'registration-validation'
-                            : fieldErrors.fields.confirmPassword
-                              ? 'field-error-confirmPassword'
-                              : undefined
-                        }
-                      />
+                      <FloatingField label={authText(($) => $.fields.confirmPassword)}>
+                        <input
+                          id="confirm-password"
+                          name="confirmPassword"
+                          type={registerConfirmVisible ? 'text' : 'password'}
+                          placeholder={authText(($) => $.fields.confirmPasswordPlaceholder)}
+                          autoComplete="new-password"
+                          required={loginStep === 'password'}
+                          disabled={busy || auth.status === 'loading' || loginStep !== 'password'}
+                          minLength={8}
+                          maxLength={64}
+                          aria-invalid={
+                            !!fieldErrors.fields.confirmPassword ||
+                            registrationHint?.field === 'confirm-password'
+                          }
+                          aria-describedby={
+                            registrationHint?.field === 'confirm-password'
+                              ? 'registration-validation'
+                              : fieldErrors.fields.confirmPassword
+                                ? 'field-error-confirmPassword'
+                                : undefined
+                          }
+                        />
+                      </FloatingField>
                       <button
                         type="button"
                         className={styles.registerEye}

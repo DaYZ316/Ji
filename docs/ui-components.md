@@ -2,9 +2,14 @@
 
 本文件维护「迹」共享反馈、滚动与浮层组件的使用规范及后续草案。配色、字体和公共刻度引用[全站视觉](visual-design.md)，工程边界遵循[前端规范](frontend-standards.md)。
 
-## 实现状态（2026-10-28）
+## 实现状态（2026-10-29）
+
+- 身高与体重共用 `NumberField`，保留原生 number 输入与约束，支持点击后弹出的滚轮选择，身高和体重使用整数步长，确定后回填，右侧独立显示单位。接口在原生 input 属性外提供 label、unit、value、pickerDefaultValue 与 onValueChange；pickerDefaultValue 只决定空值打开时的滚轮位置，确定前不写入表单；数值变化交给调用页同步资料和清除字段错误。视觉规则见[身体数值控件](visual-design.md#身体数值控件2026-10-29)。
+
+- 日期选择器 `DatePicker` 已接入新用户资料及个人中心的生日字段；支持输入日期、年月选择、键盘操作与原生 Popover 浮层，日期以 `YYYY-MM-DD` 传递。视觉与验收边界见[日期选择](visual-design.md#日期选择2026-10-29)。
 
 - 已实现：Toast、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 历史工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
+- 原生单选下拉的全局样式维护于 `frontend/src/styles/controls.css`，性别、动作分类及用户状态筛选等现有 select 自动复用；无需新增组件或改写表单事件。面板、选项和箭头规格及兼容边界见[全局下拉选择](visual-design.md#全局下拉选择2026-10-29)。
 - 尚未实现：ScrollArea、Alert、Popover、Dialog、ConfirmDialog、UiProvider、`/components` 演示页及 `pnpm test:ui`。下文对应章节保留为设计草案，不是当前接口或验收事实；首页「探索功能」仍进入原有训练区。
 - 通知与错误迁移已经实现；2026-10-26 按用户后续要求移除 ErrorNotice 及页面错误操作，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
 
@@ -177,3 +182,5 @@ toast.clear()
 - `pnpm test:toast`：Node 受控时钟、通知去重、语言切换不重计时、表单错误分流与原生约束；不执行浏览器。本轮新增用例尚未运行。
 - 草案 `pnpm test:ui --workers=1` 和 `JI_UI_BASE_URL` 尚未实现，不能作为当前验证入口。
 - 测试的账号和健康响应为受控模拟，只证明前端边界，不证明远程服务和真实账号链路。人工读屏、真实手机软键盘和其他浏览器需要独立记录。
+
+静态骨架使用 `Skeleton`（文字、圆形、矩形）和 `LoadingRegion`，具体规则见[加载反馈](loading-animation.md#静态内容骨架2026-10-29)。

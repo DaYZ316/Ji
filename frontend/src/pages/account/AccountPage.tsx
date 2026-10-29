@@ -1,3 +1,4 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
@@ -231,41 +232,39 @@ export function AccountPage() {
                     >
                       <fieldset className={styles.passwordFields} disabled={busy}>
                         <div className={styles.field}>
-                          <label htmlFor="current-password">
-                            {accountText(($) => $.center.currentPassword)}
-                          </label>
-                          <input
-                            ref={passwordInput}
-                            id="current-password"
-                            type="password"
-                            {...passwordFields.props('currentPassword')}
-                            autoComplete="current-password"
-                            required
-                            maxLength={128}
-                          />
+                          <FloatingField label={accountText(($) => $.center.currentPassword)}>
+                            <input
+                              ref={passwordInput}
+                              id="current-password"
+                              type="password"
+                              {...passwordFields.props('currentPassword')}
+                              autoComplete="current-password"
+                              required
+                              maxLength={128}
+                            />
+                          </FloatingField>
                           <FieldFeedback
                             name="currentPassword"
                             error={passwordFields.fields.currentPassword}
                           />
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor="new-password">
-                            {accountText(($) => $.center.newPassword)}
-                          </label>
-                          <input
-                            id="new-password"
-                            type="password"
-                            {...passwordFields.props('newPassword')}
-                            autoComplete="new-password"
-                            required
-                            minLength={8}
-                            maxLength={64}
-                            aria-describedby={
-                              passwordFields.fields.newPassword
-                                ? 'field-error-newPassword new-password-help'
-                                : 'new-password-help'
-                            }
-                          />
+                          <FloatingField label={accountText(($) => $.center.newPassword)}>
+                            <input
+                              id="new-password"
+                              type="password"
+                              {...passwordFields.props('newPassword')}
+                              autoComplete="new-password"
+                              required
+                              minLength={8}
+                              maxLength={64}
+                              aria-describedby={
+                                passwordFields.fields.newPassword
+                                  ? 'field-error-newPassword new-password-help'
+                                  : 'new-password-help'
+                              }
+                            />
+                          </FloatingField>
                           <FieldFeedback
                             name="newPassword"
                             error={passwordFields.fields.newPassword}
@@ -277,18 +276,17 @@ export function AccountPage() {
                           </small>
                         </div>
                         <div className={styles.field}>
-                          <label htmlFor="confirm-new-password">
-                            {accountText(($) => $.oauth.confirmPassword)}
-                          </label>
-                          <input
-                            id="confirm-new-password"
-                            type="password"
-                            {...passwordFields.props('confirmPassword')}
-                            autoComplete="new-password"
-                            required
-                            minLength={8}
-                            maxLength={64}
-                          />
+                          <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
+                            <input
+                              id="confirm-new-password"
+                              type="password"
+                              {...passwordFields.props('confirmPassword')}
+                              autoComplete="new-password"
+                              required
+                              minLength={8}
+                              maxLength={64}
+                            />
+                          </FloatingField>
                           <FieldFeedback
                             name="confirmPassword"
                             error={passwordFields.fields.confirmPassword}

@@ -3,7 +3,7 @@
 ## 仓库与分支
 
 目标仓库为 DaYZ316/Ji，保持私有，默认分支 main。
-日常开发使用短期分支，例如 feat/manual-plan、fix/health-check、docs/onboarding。
+默认直接在 `main` 上完成用户授权的提交和推送；只有用户明确要求时才创建或切换到短期分支，例如 feat/manual-plan、fix/health-check、docs/onboarding。
 PR 使用 Squash 合并，最终提交标题沿用符合规范的中文 PR 标题。
 现有 Git 署名保持不变，不修改全局 Git 配置。
 
@@ -44,4 +44,4 @@ CI 检查本次提交范围；PR 额外检查标题。
 node_modules/、dist/、target/ 或数据卷内容。文档样例 .env.example 可以提交。
 一次提交围绕同一个可解释目标；不要改写已经发布的标签或强推覆盖他人提交。
 
-版本发布单独遵循[版本管理](versioning.md)，其他协作要求见[核心目录](../AGENTS.md)。
+版本和正式发布遵循[版本管理](versioning.md)，其他协作要求见[核心目录](../AGENTS.md)。

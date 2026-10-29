@@ -1,3 +1,4 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -10,7 +11,7 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import styles from './UsersPage.module.css'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
@@ -47,30 +48,32 @@ function Users() {
       <p className={styles.intro}>{t(($) => $.description)}</p>
       <form className={styles.search} onSubmit={search}>
         <div>
-          <label htmlFor="user-query">{t(($) => $.username)}</label>
-          <input
-            id="user-query"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={128}
-            placeholder={t(($) => $.searchPlaceholder)}
-          />
+          <FloatingField label={t(($) => $.username)}>
+            <input
+              id="user-query"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={128}
+              placeholder={t(($) => $.searchPlaceholder)}
+            />
+          </FloatingField>
         </div>
         <div>
-          <label htmlFor="user-status">{t(($) => $.status)}</label>
-          <select
-            id="user-status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as UserStatus | '')
-              setPage(0)
-              setTotal(undefined)
-            }}
-          >
-            <option value="">{t(($) => $.all)}</option>
-            <option value="ACTIVE">{t(($) => $.statuses.ACTIVE)}</option>
-            <option value="DISABLED">{t(($) => $.statuses.DISABLED)}</option>
-          </select>
+          <FloatingField label={t(($) => $.status)}>
+            <select
+              id="user-status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value as UserStatus | '')
+                setPage(0)
+                setTotal(undefined)
+              }}
+            >
+              <option value="">{t(($) => $.all)}</option>
+              <option value="ACTIVE">{t(($) => $.statuses.ACTIVE)}</option>
+              <option value="DISABLED">{t(($) => $.statuses.DISABLED)}</option>
+            </select>
+          </FloatingField>
         </div>
         <button>{t(($) => $.search)}</button>
         <button
@@ -133,8 +136,19 @@ function Results({
   if (error) return null
   if (!data)
     return (
-      <div className={styles.state}>
-        <LoadingState label={t(($) => $.loading)} layout="block" />
+      <div className={styles.list}>
+        <table>
+          <caption className={styles.caption}>{t(($) => $.caption)}</caption>
+          <thead><tr>
+            <th scope="col">{t(($) => $.identity)}</th>
+            <th scope="col">{t(($) => $.role)}</th>
+            <th scope="col">{t(($) => $.tier)}</th>
+            <th scope="col">{t(($) => $.createdAt)}</th>
+            <th scope="col">{t(($) => $.status)}</th>
+            <th scope="col">{t(($) => $.actions)}</th>
+          </tr></thead>
+        </table>
+        <ContentSkeleton label={t(($) => $.loading)} variant="list" />
       </div>
     )
   return (

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
@@ -38,7 +38,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
     return (
       <>
         <Link to={returnTo}>{t(($) => $.back)}</Link>
-        {!error && <LoadingState label={t(($) => $.loading)} layout="block" />}
+        {!error && <ContentSkeleton label={t(($) => $.loading)} />}
       </>
     )
   const changeStatus = (status: string) => {

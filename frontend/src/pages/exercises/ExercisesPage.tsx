@@ -1,9 +1,10 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseResource } from './useExerciseResource'
 import type { ExercisePage, Metadata } from './api'
@@ -118,16 +119,17 @@ function Library({ admin }: { admin: boolean }) {
         </nav>
       )}
       <form className={styles.search} onSubmit={search}>
-        <label htmlFor="exercise-query" className={styles.searchLabel}>
-          {t(($) => $.query)}
-          <input
-            id="exercise-query"
-            maxLength={128}
-            value={searchValue}
-            onChange={(event) => setDraft({ query, value: event.target.value })}
-            placeholder={t(($) => $.searchPlaceholder)}
-          />
-        </label>
+        <div data-field className={styles.searchLabel}>
+          <FloatingField label={t(($) => $.query)}>
+            <input
+              id="exercise-query"
+              maxLength={128}
+              value={searchValue}
+              onChange={(event) => setDraft({ query, value: event.target.value })}
+              placeholder={t(($) => $.searchPlaceholder)}
+            />
+          </FloatingField>
+        </div>
         <button>{t(($) => $.search)}</button>
         <button
           type="button"
@@ -144,20 +146,22 @@ function Library({ admin }: { admin: boolean }) {
         <summary>{t(($) => $.filters)}</summary>
         <div className={styles.filterGrid}>
           {filters.map(([key, label, values]) => (
-            <label key={key}>
-              {label}
-              <select
-                value={params.get(key) || ''}
-                onChange={(event) => change(key, event.target.value)}
-              >
-                <option value="">{t(($) => $.any)}</option>
-                {Object.entries(values || {}).map(([code, text]) => (
-                  <option value={code} key={code}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div data-field key={key}>
+              <FloatingField label={label}>
+                <select
+                  disabled={!admin && !meta}
+                  value={params.get(key) || ''}
+                  onChange={(event) => change(key, event.target.value)}
+                >
+                  <option value="">{t(($) => $.any)}</option>
+                  {Object.entries(values || {}).map(([code, text]) => (
+                    <option value={code} key={code}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </FloatingField>
+            </div>
           ))}
         </div>
       </details>
@@ -258,7 +262,7 @@ function Library({ admin }: { admin: boolean }) {
           </nav>
         </>
       ) : (
-        !error && <LoadingState label={t(($) => $.loading)} layout="block" />
+        !error && <ContentSkeleton label={t(($) => $.loading)} variant="list" />
       )}
     </>
   )

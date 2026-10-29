@@ -1,0 +1,129 @@
+/* Adapted from https://uiverse.io/Maximinodotpy/thin-sheep-13 (MIT). */
+.group {
+  --field-border: var(--input-border);
+  --field-radius: var(--input-radius);
+  --field-border-end-width: var(--input-border-width);
+  --field-label-offset: 0px;
+
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  margin-top: 1em;
+  font-size: var(--font-body);
+}
+.group > :is(input, select, textarea) {
+  padding: calc(0.8em + var(--input-border-width));
+  border: 0;
+  border-radius: var(--field-radius);
+}
+.group > .outline {
+  position: absolute;
+  inset: -0.5em 0 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: var(--input-border-width) solid var(--field-border);
+  border-right-width: var(--field-border-end-width);
+  border-radius: var(--field-radius);
+  pointer-events: none;
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+.outline > .notch {
+  display: block;
+  float: none;
+  width: auto;
+  max-width: 0;
+  height: 1em;
+  margin-left: calc(1.3em + var(--field-label-offset));
+  padding: 0;
+  overflow: hidden;
+  font-size: inherit;
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  visibility: hidden;
+  transition: max-width var(--motion-move) var(--ease-out);
+}
+.notch > span {
+  display: inline-block;
+  padding-inline: 0.4em;
+  font-size: 0.9em;
+}
+.group > .label {
+  position: absolute;
+  top: calc(var(--control-height) / 2);
+  left: var(--field-label-offset);
+  max-width: calc(100% - 2.6em - var(--field-label-offset));
+  margin-left: 0.5em;
+  padding: 0.4em;
+  overflow: hidden;
+  background: transparent;
+  color: var(--muted);
+  font-size: 100%;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  pointer-events: none;
+  transition:
+    top var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    margin-left var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.group > :is(input, textarea)::placeholder {
+  opacity: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+.group > :is(input, textarea):focus::placeholder {
+  opacity: 1;
+}
+.group:has(
+    > :is(input, textarea):is(:focus, :not(:placeholder-shown), :autofill),
+    > input[type='date'],
+    > select
+  )
+  > .label {
+  top: 0;
+  margin-left: 1.3em;
+  transform: translateY(-50%) scale(0.9);
+}
+.group:has(
+    > :is(input, textarea):is(:focus, :not(:placeholder-shown), :autofill),
+    > input[type='date'],
+    > select
+  )
+  > .outline
+  > .notch {
+  max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
+}
+.group:has(> :is(input, select, textarea):is(:hover, :focus, :open):not(:disabled)) {
+  --field-border: var(--primary);
+}
+.group:has(> [aria-invalid='true']) {
+  --field-border: var(--negative);
+}
+.group:has(> :disabled) {
+  --field-border: var(--input-border);
+}
+.group:has(> :is(input, select, textarea):is(:hover, :focus, :open):not(:disabled, [aria-invalid='true']))
+  > .label {
+  color: var(--primary);
+}
+.group:has(> [aria-invalid='true']) > .label {
+  color: var(--negative);
+}
+.group:has(> :disabled) > .label {
+  color: var(--disabled-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .group > .outline,
+  .outline > .notch,
+  .group > .label,
+  .group > :is(input, textarea)::placeholder {
+    transition: none;
+  }
+}

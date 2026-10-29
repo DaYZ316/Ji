@@ -1,3 +1,4 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import {
@@ -179,49 +180,46 @@ export function LoginCredentials({
   }, [step])
   return (
     <div className={`${styles.field} ${styles.credentialFields}`} data-step={step}>
-      <label
-        htmlFor="username"
-        className={styles.credentialUsernameLabel}
-        aria-hidden={passwordStep}
-      >
-        {t(($) => $.fields.username)}
-      </label>
       <div className={styles.credentialViewport} data-step={step}>
         <div className={styles.usernameSlide} inert={passwordStep}>
-          <input
-            ref={username}
-            id="username"
-            name="username"
-            autoComplete="username"
-            placeholder={
-              register
-                ? t(($) => $.fields.registerUsernamePlaceholder)
-                : t(($) => $.fields.loginUsernamePlaceholder)
-            }
-            required={!passwordStep}
-            pattern={register ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
-            minLength={register ? 6 : 3}
-            maxLength={32}
-            aria-description={register ? t(($) => $.fields.registerUsernameDescription) : undefined}
-            aria-label={t(($) => $.fields.username)}
-            aria-invalid={usernameInvalid || undefined}
-            aria-describedby={
-              serverFields.username
-                ? 'field-error-username'
-                : usernameInvalid
-                  ? register
-                    ? 'registration-validation'
-                    : 'username-validation'
-                  : undefined
-            }
-            onInvalid={register ? undefined : showValidation}
-            onInput={() => setHint(undefined)}
-            onBlur={() => setHint(undefined)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setHint(undefined)
-            }}
-            disabled={busy}
-          />
+          <FloatingField className={styles.credentialInput} label={t(($) => $.fields.username)}>
+            <input
+              ref={username}
+              id="username"
+              name="username"
+              autoComplete="username"
+              placeholder={
+                register
+                  ? t(($) => $.fields.registerUsernamePlaceholder)
+                  : t(($) => $.fields.loginUsernamePlaceholder)
+              }
+              required={!passwordStep}
+              pattern={register ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
+              minLength={register ? 6 : 3}
+              maxLength={32}
+              aria-description={
+                register ? t(($) => $.fields.registerUsernameDescription) : undefined
+              }
+              aria-label={t(($) => $.fields.username)}
+              aria-invalid={usernameInvalid || undefined}
+              aria-describedby={
+                serverFields.username
+                  ? 'field-error-username'
+                  : usernameInvalid
+                    ? register
+                      ? 'registration-validation'
+                      : 'username-validation'
+                    : undefined
+              }
+              onInvalid={register ? undefined : showValidation}
+              onInput={() => setHint(undefined)}
+              onBlur={() => setHint(undefined)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setHint(undefined)
+              }}
+              disabled={busy}
+            />
+          </FloatingField>
           <button
             type="submit"
             className={styles.credentialNext}
@@ -247,7 +245,6 @@ export function LoginCredentials({
       )}
       <div className={styles.passwordReveal} inert={!passwordStep}>
         <div className={styles.passwordRevealContent}>
-          <label htmlFor="password">{t(($) => $.fields.password)}</label>
           <div className={styles.credentialViewport}>
             <div className={styles.passwordSlide}>
               <button
@@ -265,39 +262,41 @@ export function LoginCredentials({
                   <path d="M19 12H5m6-6-6 6 6 6" />
                 </svg>
               </button>
-              <input
-                ref={password}
-                id="password"
-                name="password"
-                type={visible ? 'text' : 'password'}
-                autoComplete={register ? 'new-password' : 'current-password'}
-                placeholder={
-                  register
-                    ? t(($) => $.fields.registerPasswordPlaceholder)
-                    : t(($) => $.fields.loginPasswordPlaceholder)
-                }
-                required={passwordStep}
-                minLength={register ? 8 : 1}
-                maxLength={register ? 64 : 128}
-                aria-label={t(($) => $.fields.password)}
-                aria-invalid={passwordInvalid || undefined}
-                aria-describedby={
-                  serverFields.password
-                    ? 'field-error-password'
-                    : passwordInvalid
-                      ? register
-                        ? 'registration-validation'
-                        : 'password-validation'
-                      : undefined
-                }
-                onInvalid={register ? undefined : showValidation}
-                onInput={() => setHint(undefined)}
-                onBlur={() => setHint(undefined)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setHint(undefined)
-                }}
-                disabled={busy || !passwordStep}
-              />
+              <FloatingField className={styles.credentialInput} label={t(($) => $.fields.password)}>
+                <input
+                  ref={password}
+                  id="password"
+                  name="password"
+                  type={visible ? 'text' : 'password'}
+                  autoComplete={register ? 'new-password' : 'current-password'}
+                  placeholder={
+                    register
+                      ? t(($) => $.fields.registerPasswordPlaceholder)
+                      : t(($) => $.fields.loginPasswordPlaceholder)
+                  }
+                  required={passwordStep}
+                  minLength={register ? 8 : 1}
+                  maxLength={register ? 64 : 128}
+                  aria-label={t(($) => $.fields.password)}
+                  aria-invalid={passwordInvalid || undefined}
+                  aria-describedby={
+                    serverFields.password
+                      ? 'field-error-password'
+                      : passwordInvalid
+                        ? register
+                          ? 'registration-validation'
+                          : 'password-validation'
+                        : undefined
+                  }
+                  onInvalid={register ? undefined : showValidation}
+                  onInput={() => setHint(undefined)}
+                  onBlur={() => setHint(undefined)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setHint(undefined)
+                  }}
+                  disabled={busy || !passwordStep}
+                />
+              </FloatingField>
               <button
                 type="button"
                 className={styles.credentialEye}

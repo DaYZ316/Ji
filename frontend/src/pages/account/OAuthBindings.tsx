@@ -1,3 +1,4 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -6,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import {
@@ -136,7 +137,7 @@ export function OAuthBindings({
       </div>
       <div>
         {!data ? (
-          !error && <LoadingState label={t(($) => $.oauth.verifying)} />
+          !error && <ContentSkeleton label={t(($) => $.oauth.verifying)} />
         ) : (
           <>
             {rows.length === 0 && <p>{t(($) => $.oauth.noProviders)}</p>}
@@ -199,26 +200,28 @@ export function OAuthBindings({
                   </p>
                 </div>
                 <div className={accountStyles.field}>
-                  <label htmlFor="oauth-unlink-username">{t(($) => $.oauth.username)}</label>
-                  <input
-                    id="oauth-unlink-username"
-                    autoComplete="username"
-                    value={username}
-                    readOnly
-                  />
+                  <FloatingField label={t(($) => $.oauth.username)}>
+                    <input
+                      id="oauth-unlink-username"
+                      autoComplete="username"
+                      value={username}
+                      readOnly
+                    />
+                  </FloatingField>
                 </div>
                 <div className={accountStyles.field}>
-                  <label htmlFor="oauth-unlink-password">{t(($) => $.oauth.password)}</label>
-                  <input
-                    id="oauth-unlink-password"
-                    {...fieldErrors.props('password')}
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    minLength={1}
-                    maxLength={128}
-                    disabled={!!operation || disabled}
-                  />
+                  <FloatingField label={t(($) => $.oauth.password)}>
+                    <input
+                      id="oauth-unlink-password"
+                      {...fieldErrors.props('password')}
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      minLength={1}
+                      maxLength={128}
+                      disabled={!!operation || disabled}
+                    />
+                  </FloatingField>
                   <FieldFeedback name="password" error={fieldErrors.fields.password} />
                 </div>
                 <LoadingButton

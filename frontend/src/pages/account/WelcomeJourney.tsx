@@ -17,15 +17,19 @@ type Edge = { from: string; to: string; conditional?: boolean; walked?: boolean 
 type Point = { x: number; y: number }
 type JourneyLayout = { points: Map<string, Point>; copies: Map<string, Point>; height: number }
 // Keep branch controls visibly away from the chord; reverse along the same curve.
-function connection(from: Point, to: Point) {
+function connection(from: Point, to: Point, reverseBow = false) {
   const distance = to.x - from.x
   if (Math.abs(from.y - to.y) > 1) {
     const [left, right] = distance >= 0 ? [from, to] : [to, from]
     const width = right.x - left.x
     const drop = right.y - left.y
-    const lift = Math.min(28, width * 0.14)
-    const controls =
-      drop > 0
+    const lift = reverseBow ? Math.min(48, width * 0.22) : Math.min(28, width * 0.14)
+    const controls = reverseBow
+      ? [
+          { x: left.x + width * 0.3, y: left.y + lift },
+          { x: left.x + width * 0.8, y: right.y + lift },
+        ]
+      : drop > 0
         ? [
             { x: left.x + width * 0.45, y: left.y + drop * 0.05 },
             { x: left.x + width * 0.86, y: left.y + drop * 0.45 },
@@ -42,7 +46,7 @@ function connection(from: Point, to: Point) {
 }
 
 export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 'register' }) {
-  const { t } = useTranslation('account')
+  const { t } = useTranslation('welcome')
   const rootRef = useRef<HTMLDivElement>(null)
   const previousNode = useRef<{ id: string; position: number } | undefined>(undefined)
   const previousTransform = useRef<string | undefined>(undefined)
@@ -300,17 +304,20 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
       const windowStart = points.get(
         graph.branchPreview ? graph.current : graph.previous || graph.current,
       )
+      const cameraY =
+        graph.branchVisible && currentPoint && firstPoint ? firstPoint.y - currentPoint.y : 0
       const startTransform = previousTransform.current || getComputedStyle(root).transform
       previousTransform.current = undefined
       if (currentPoint && firstPoint && windowStart) {
         root.style.setProperty('--journey-camera-x', `${firstPoint.x - windowStart.x}px`)
-        root.style.setProperty('--journey-camera-y', `${firstPoint.y - currentPoint.y}px`)
+        root.style.setProperty('--journey-camera-y', `${cameraY}px`)
       }
       svg.setAttribute('viewBox', `0 0 ${bounds.width / scaleX} ${bounds.height / scaleY}`)
       for (const path of svg.querySelectorAll<SVGPathElement>('path')) {
         const from = points.get(path.dataset.from || '')
         const to = points.get(path.dataset.to || '')
-        if (from && to) path.setAttribute('d', connection(from, to))
+        if (from && to)
+          path.setAttribute('d', connection(from, to, path.dataset.reverseBow === 'true'))
       }
       if (
         changed &&
@@ -364,14 +371,17 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
             const to = before.points.get(path.dataset.to || '')
             const target = path.getAttribute('d')
             if (from && to && target)
-              morph(path, [{ d: `path("${connection(from, to)}")` }, { d: `path("${target}")` }])
+              morph(path, [
+                { d: `path("${connection(from, to, path.dataset.reverseBow === 'true')}")` },
+                { d: `path("${target}")` },
+              ])
           }
         }
         const scale = 1.2
         const focusX = viewport.clientWidth / 2 - root.offsetLeft - currentPoint.x * scale
         const focusY = layout.height / 2 - root.offsetTop - currentPoint.y * scale
         const focused = `translate3d(${focusX}px, ${focusY}px, 0) scale(${scale})`
-        const settled = `translate3d(${firstPoint.x - windowStart.x}px, ${firstPoint.y - currentPoint.y}px, 0)`
+        const settled = `translate3d(${firstPoint.x - windowStart.x}px, ${cameraY}px, 0)`
         const play = (from: string, to: string, duration: number, done: () => void) => {
           stop()
           animation = root.animate([{ transform: from }, { transform: to }], {
@@ -527,8 +537,8 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
     )
   }
   return (
-    <div className={styles.journey}>
-      <div className={styles.viewport}>
+    <div className={styles.journey} data-current-node={graph.current}>
+      <div className={styles.viewport} data-profile={profile}>
         <div className={styles.map} ref={rootRef}>
           <svg
             className={styles.connections}
@@ -542,8 +552,10 @@ export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 
                 className={styles.path}
                 data-from={edge.from}
                 data-to={edge.to}
+                data-reverse-bow={edge.from === 'identity' && edge.to === 'body'}
                 data-conditional={edge.conditional}
                 data-focus={
+                  edge.to === graph.current ||
                   (isVisible(edge.from) && isVisible(edge.to)) ||
                   (edge.from === 'choose' && graph.branchVisible) ||
                   (!graph.branchPreview && (edge.to === graph.previous || edge.from === graph.next))

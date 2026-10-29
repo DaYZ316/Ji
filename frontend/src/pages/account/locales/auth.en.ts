@@ -3,7 +3,7 @@ export default {
   story: {
     titleFirst: 'Small steps.',
     titleSecond: 'Lasting progress.',
-    description: 'Make time for yourself. Build a routine that moves you forward.',
+    description: 'Make time for yourself. Build a routine that moves you forward',
   },
   login: {
     title: 'Welcome back',
@@ -12,8 +12,8 @@ export default {
     switchPrompt: 'New to Ji?',
     switchAction: 'Create an account',
     recovery: 'Forgot your password?',
-    recoveryUnavailable: 'Password reset isn’t available yet.',
-    passwordChanged: 'Password changed. Log in with your new password.',
+    recoveryUnavailable: 'Password reset isn’t available yet',
+    passwordChanged: 'Password changed. Log in with your new password',
   },
   register: {
     title: 'Start with Ji',
@@ -30,7 +30,7 @@ export default {
     loginPasswordPlaceholder: 'Enter your password',
     registerUsernamePlaceholder: '6–32 letters, numbers or _',
     registerUsernameDescription:
-      'Use 6–32 letters, numbers or underscores. Usernames are not case-sensitive.',
+      'Use 6–32 letters, numbers or underscores. Usernames are not case-sensitive',
     registerPasswordPlaceholder: '8–64 characters',
     confirmPasswordPlaceholder: 'Re-enter your password',
     next: 'Continue to password',
@@ -41,19 +41,19 @@ export default {
     hideConfirmPassword: 'Hide confirmation password',
   },
   validation: {
-    usernameRequired: 'Enter your username.',
-    passwordRequired: 'Enter your password.',
-    confirmPasswordRequired: 'Re-enter your password.',
-    loginUsernameFormat: 'Use 3–32 letters, numbers or underscores.',
-    loginPasswordFormat: 'Use no more than 128 characters.',
-    registerUsernameFormat: 'Use 6–32 letters, numbers or underscores.',
-    registerPasswordFormat: 'Use 8–64 characters.',
+    usernameRequired: 'Enter your username',
+    passwordRequired: 'Enter your password',
+    confirmPasswordRequired: 'Re-enter your password',
+    loginUsernameFormat: 'Use 3–32 letters, numbers or underscores',
+    loginPasswordFormat: 'Use no more than 128 characters',
+    registerUsernameFormat: 'Use 6–32 letters, numbers or underscores',
+    registerPasswordFormat: 'Use 8–64 characters',
   },
   providers: {
     divider: 'or',
     label: 'More ways to log in',
     wechat: 'WeChat',
     continueWith: 'Continue with {{provider}}',
-    unavailable: '{{provider}} login isn’t available yet. Use your username and password.',
+    unavailable: '{{provider}} login isn’t available yet. Use your username and password',
   },
 } as const

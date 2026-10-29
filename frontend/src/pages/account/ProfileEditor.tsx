@@ -1,3 +1,6 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { NumberField } from '@/shared/ui/NumberField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
@@ -7,7 +10,7 @@ import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
@@ -130,7 +133,7 @@ export function ProfileEditor({
       </div>
       <div>
         {!draft ? (
-          !error && <LoadingState label={t(($) => $.profile.loading)} />
+          !error && <ContentSkeleton label={t(($) => $.profile.loading)} />
         ) : (
           <>
             {!editing && profile && (
@@ -183,107 +186,97 @@ export function ProfileEditor({
                 >
                   <fieldset className={styles.profileFields} disabled={disabled || saving}>
                     <div className={styles.field + ' ' + styles.nicknameField}>
-                      <label htmlFor="profile-nickname">{t(($) => $.profile.nickname)}</label>
-                      <input
-                        ref={nicknameInput}
-                        id="profile-nickname"
-                        autoComplete="nickname"
-                        maxLength={32}
-                        value={draft.nickname ?? ''}
-                        onChange={(event) =>
-                          setDraft({ ...draft, nickname: event.target.value || null })
-                        }
-                        {...fieldErrors.props('nickname')}
-                      />
+                      <FloatingField label={t(($) => $.profile.nickname)}>
+                        <input
+                          ref={nicknameInput}
+                          id="profile-nickname"
+                          autoComplete="nickname"
+                          maxLength={32}
+                          value={draft.nickname ?? ''}
+                          onChange={(event) =>
+                            setDraft({ ...draft, nickname: event.target.value || null })
+                          }
+                          {...fieldErrors.props('nickname')}
+                        />
+                      </FloatingField>
                       {feedback('nickname')}
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="profile-email">{t(($) => $.profile.email)}</label>
-                      <input
-                        id="profile-email"
-                        type="email"
-                        autoComplete="email"
-                        maxLength={254}
-                        value={draft.email ?? ''}
-                        onChange={(event) =>
-                          setDraft({ ...draft, email: event.target.value || null })
-                        }
-                        {...fieldErrors.props('email')}
-                      />
+                      <FloatingField label={t(($) => $.profile.email)}>
+                        <input
+                          id="profile-email"
+                          type="email"
+                          autoComplete="email"
+                          maxLength={254}
+                          value={draft.email ?? ''}
+                          onChange={(event) =>
+                            setDraft({ ...draft, email: event.target.value || null })
+                          }
+                          {...fieldErrors.props('email')}
+                        />
+                      </FloatingField>
                       {feedback('email')}
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="profile-gender">{t(($) => $.profile.gender)}</label>
-                      <select
-                        id="profile-gender"
-                        value={draft.gender ?? ''}
-                        onChange={(event) =>
-                          setDraft({
-                            ...draft,
-                            gender: (event.target.value || null) as Profile['gender'],
-                          })
-                        }
-                        {...fieldErrors.props('gender')}
-                      >
-                        <option value="">{t(($) => $.profile.unset)}</option>
-                        <option value="MALE">{t(($) => $.profile.male)}</option>
-                        <option value="FEMALE">{t(($) => $.profile.female)}</option>
-                        <option value="OTHER">{t(($) => $.profile.other)}</option>
-                      </select>
+                      <FloatingField label={t(($) => $.profile.gender)}>
+                        <select
+                          id="profile-gender"
+                          value={draft.gender ?? ''}
+                          onChange={(event) =>
+                            setDraft({
+                              ...draft,
+                              gender: (event.target.value || null) as Profile['gender'],
+                            })
+                          }
+                          {...fieldErrors.props('gender')}
+                        >
+                          <option value="">{t(($) => $.profile.unset)}</option>
+                          <option value="MALE">{t(($) => $.profile.male)}</option>
+                          <option value="FEMALE">{t(($) => $.profile.female)}</option>
+                          <option value="OTHER">{t(($) => $.profile.other)}</option>
+                        </select>
+                      </FloatingField>
                       {feedback('gender')}
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="profile-birthDate">{t(($) => $.profile.birthDate)}</label>
-                      <input
-                        id="profile-birthDate"
-                        type="date"
-                        autoComplete="bday"
-                        value={draft.birthDate ?? ''}
-                        onChange={(event) =>
-                          setDraft({ ...draft, birthDate: event.target.value || null })
-                        }
-                        {...fieldErrors.props('birthDate')}
-                      />
+                      <DatePicker
+                          label={t(($) => $.profile.birthDate)}
+                          id="profile-birthDate"
+                          value={draft.birthDate ?? ''}
+                          max={new Date().toLocaleDateString('en-CA')}
+                          onValueChange={(value) => { setDraft({ ...draft, birthDate: value || null }); fieldErrors.clear('birthDate') }}
+                          {...fieldErrors.props('birthDate')}
+                        />
                       {feedback('birthDate')}
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="profile-heightCm">{t(($) => $.profile.height)}</label>
-                      <input
-                        id="profile-heightCm"
-                        type="number"
-                        inputMode="decimal"
-                        min="0.1"
-                        max="300"
-                        step="0.1"
-                        value={draft.heightCm ?? ''}
-                        onChange={(event) =>
-                          setDraft({
-                            ...draft,
-                            heightCm: event.target.value === '' ? null : event.target.valueAsNumber,
-                          })
-                        }
-                        {...fieldErrors.props('heightCm')}
-                      />
+                      <NumberField
+                          label={t(($) => $.profile.height)}
+                          unit="cm"
+                          id="profile-heightCm"
+                          min="1"
+                          max="300"
+                          step="1"
+                          pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
+                          value={draft.heightCm ?? ''}
+                          onValueChange={(value) => { setDraft({ ...draft, heightCm: value === '' ? null : Number(value) }); fieldErrors.clear('heightCm') }}
+                          {...fieldErrors.props('heightCm')}
+                        />
                       {feedback('heightCm')}
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="profile-weightKg">{t(($) => $.profile.weight)}</label>
-                      <input
-                        id="profile-weightKg"
-                        type="number"
-                        inputMode="decimal"
-                        min="0.01"
-                        max="1000"
-                        step="0.01"
-                        value={draft.weightKg ?? ''}
-                        onChange={(event) =>
-                          setDraft({
-                            ...draft,
-                            weightKg: event.target.value === '' ? null : event.target.valueAsNumber,
-                          })
-                        }
-                        {...fieldErrors.props('weightKg')}
-                      />
+                      <NumberField
+                          label={t(($) => $.profile.weight)}
+                          unit="kg"
+                          id="profile-weightKg"
+                          pickerDefaultValue={draft.gender === 'FEMALE' ? 59 : 70}
+                          min="1"
+                          max="1000"
+                          step="1"
+                          value={draft.weightKg ?? ''}
+                          onValueChange={(value) => { setDraft({ ...draft, weightKg: value === '' ? null : Number(value) }); fieldErrors.clear('weightKg') }}
+                          {...fieldErrors.props('weightKg')}
+                        />
                       {feedback('weightKg')}
                     </div>
                   </fieldset>

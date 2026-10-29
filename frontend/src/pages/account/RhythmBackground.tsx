@@ -14,6 +14,11 @@ const fragment = `
     uniform vec2 u_resolution;
     uniform float u_phase;
     uniform vec2 u_pointer;
+    uniform float u_light;
+    uniform vec3 u_ground;
+    uniform vec3 u_highlight;
+    uniform vec3 u_accent;
+    uniform vec3 u_line;
     #define TAU 6.28318530718
 
     float hash21(vec2 p){
@@ -101,6 +106,19 @@ const fragment = `
       float vign=1.0-0.20*smoothstep(0.2,1.35,length(vec2(p.x/max(aspect,1.0),p.y)));
       col*=vign;
       col=pow(col,vec3(0.95));
+
+      if(u_light>0.5){
+        // On a light surface, pigment replaces additive light so the ribbons stay visible.
+        float field=smoothstep(0.0,1.25,length(p*vec2(0.78,1.0)));
+        col=mix(u_highlight,u_ground,field);
+        col-=vec3(grain*0.004);
+        col=mix(col,u_accent,band(d1,w1*2.8)*0.045);
+        col=mix(col,u_line,band(d2,w2*2.4)*0.035);
+        col=mix(col,u_accent,b1*(0.48+0.38*sweep1));
+        col=mix(col,u_line,b2*(0.26+0.32*sweep2));
+        col=mix(col,u_accent,b3*(0.22+0.20*sweep3));
+        col=mix(col,u_highlight,band(d1,w1*0.24)*sweep1*0.34);
+      }
       gl_FragColor=vec4(col,1.0);
     }
   `
@@ -156,6 +174,11 @@ export function RhythmBackground() {
     const resolution = gl.getUniformLocation(program, 'u_resolution')
     const phase = gl.getUniformLocation(program, 'u_phase')
     const pointerUniform = gl.getUniformLocation(program, 'u_pointer')
+    const lightUniform = gl.getUniformLocation(program, 'u_light')
+    const palette = ['ground', 'highlight', 'accent', 'line'].map((name) => ({
+      token: `--rhythm-${name}`,
+      uniform: gl.getUniformLocation(program, `u_${name}`),
+    }))
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let previous = 0
@@ -209,6 +232,28 @@ export function RhythmBackground() {
       targetX = 0
       targetY = 0
     }
+    function syncTheme() {
+      if (!gl || !canvas) return
+      const root = document.documentElement
+      const paletteStyles = getComputedStyle(canvas)
+      gl.uniform1f(lightUniform, root.dataset.theme === 'dark' ? 0 : 1)
+      // Rhythm palette tokens resolve to six-digit hex values in tokens.css.
+      for (const { token, uniform } of palette) {
+        const value = Number.parseInt(paletteStyles.getPropertyValue(token).trim().slice(1), 16)
+        gl.uniform3f(
+          uniform,
+          ((value >> 16) & 255) / 255,
+          ((value >> 8) & 255) / 255,
+          (value & 255) / 255,
+        )
+      }
+      // Paint before the theme transition captures its new snapshot, including reduced motion.
+      cancelAnimationFrame(frame)
+      previous = 0
+      draw(performance.now())
+    }
+    const theme = new MutationObserver(syncTheme)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     const resize = new ResizeObserver(restart)
     resize.observe(canvas)
     const intersection = new IntersectionObserver(([entry]) => {
@@ -221,11 +266,12 @@ export function RhythmBackground() {
     canvas.addEventListener('pointerleave', leave)
     document.addEventListener('visibilitychange', restart)
     motion.addEventListener('change', restart)
-    restart()
+    syncTheme()
     return () => {
       cancelAnimationFrame(frame)
       resize.disconnect()
       intersection.disconnect()
+      theme.disconnect()
       canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', restart)

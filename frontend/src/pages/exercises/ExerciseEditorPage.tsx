@@ -1,10 +1,11 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import {
@@ -56,7 +57,7 @@ export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
   const { t } = useTranslation('exercises')
   const content =
     !metadata || ((id || copy) && !source) ? (
-      !error && !metadataError && <LoadingState label={t(($) => $.loading)} />
+      !error && !metadataError && <ContentSkeleton label={t(($) => $.loading)} variant="editor" />
     ) : (
       <Editor
         key={(id || copy || 'new') + String(admin)}
@@ -191,28 +192,30 @@ function Editor({
       >
         <fieldset disabled={busy}>
           <div className={styles.formGrid}>
-            <label>
-              {t(($) => $.name)}
-              <input
-                {...props(fieldName('name'))}
-                autoFocus
-                required
-                maxLength={100}
-                value={input.name}
-                onChange={(event) => update('name', event.target.value)}
-              />
+            <div data-field>
+              <FloatingField label={t(($) => $.name)}>
+                <input
+                  {...props(fieldName('name'))}
+                  autoFocus
+                  required
+                  maxLength={100}
+                  value={input.name}
+                  onChange={(event) => update('name', event.target.value)}
+                />
+              </FloatingField>
               {feedback(fieldName('name'))}
-            </label>
-            <label>
-              {t(($) => $.englishName)}
-              <input
-                {...props(fieldName('englishName'))}
-                maxLength={160}
-                value={input.englishName}
-                onChange={(event) => update('englishName', event.target.value)}
-              />
+            </div>
+            <div data-field>
+              <FloatingField label={t(($) => $.englishName)}>
+                <input
+                  {...props(fieldName('englishName'))}
+                  maxLength={160}
+                  value={input.englishName}
+                  onChange={(event) => update('englishName', event.target.value)}
+                />
+              </FloatingField>
               {feedback(fieldName('englishName'))}
-            </label>
+            </div>
             {(
               [
                 ['primaryMuscles', t(($) => $.primaryMuscles), metadata.muscles],
@@ -220,34 +223,35 @@ function Editor({
                 ['equipment', t(($) => $.equipment), metadata.equipment],
               ] as const
             ).map(([key, label, options]) => (
-              <label key={key}>
-                {label}
-                <select
-                  {...props(fieldName(key))}
-                  multiple
-                  size={5}
-                  required={key !== 'secondaryMuscles'}
-                  value={input[key]}
-                  aria-describedby={
-                    fields[fieldName(key)]
-                      ? 'field-error-' + fieldName(key) + ' exercise-multi-help'
-                      : 'exercise-multi-help'
-                  }
-                  onChange={(event) =>
-                    update(
-                      key,
-                      Array.from(event.target.selectedOptions, (option) => option.value),
-                    )
-                  }
-                >
-                  {Object.entries(options).map(([code, text]) => (
-                    <option key={code} value={code}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
+              <div data-field key={key}>
+                <FloatingField label={label}>
+                  <select
+                    {...props(fieldName(key))}
+                    multiple
+                    size={5}
+                    required={key !== 'secondaryMuscles'}
+                    value={input[key]}
+                    aria-describedby={
+                      fields[fieldName(key)]
+                        ? 'field-error-' + fieldName(key) + ' exercise-multi-help'
+                        : 'exercise-multi-help'
+                    }
+                    onChange={(event) =>
+                      update(
+                        key,
+                        Array.from(event.target.selectedOptions, (option) => option.value),
+                      )
+                    }
+                  >
+                    {Object.entries(options).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </FloatingField>
                 {feedback(fieldName(key))}
-              </label>
+              </div>
             ))}
             <div className={styles.selectStack}>
               {(
@@ -256,21 +260,22 @@ function Editor({
                   ['recordType', t(($) => $.recordType), metadata.recordTypes],
                 ] as const
               ).map(([key, label, options]) => (
-                <label key={key}>
-                  {label}
-                  <select
-                    {...props(fieldName(key))}
-                    value={input[key]}
-                    onChange={(event) => update(key, event.target.value)}
-                  >
-                    {Object.entries(options).map(([code, text]) => (
-                      <option key={code} value={code}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
+                <div data-field key={key}>
+                  <FloatingField label={label}>
+                    <select
+                      {...props(fieldName(key))}
+                      value={input[key]}
+                      onChange={(event) => update(key, event.target.value)}
+                    >
+                      {Object.entries(options).map(([code, text]) => (
+                        <option key={code} value={code}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  </FloatingField>
                   {feedback(fieldName(key))}
-                </label>
+                </div>
               ))}
             </div>
           </div>
@@ -278,22 +283,23 @@ function Editor({
             {t(($) => $.multiHelp)}
           </p>
           <p className={styles.help}>{t(($) => $.recordHelp)}</p>
-          <label>
-            {t(($) => $.aliases)}
-            <textarea
-              {...props(fieldName('aliases'))}
-              rows={3}
-              value={aliases}
-              onChange={(event) => setAliases(event.target.value)}
-              aria-describedby={
-                fields[fieldName('aliases')]
-                  ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
-                  : 'exercise-alias-help'
-              }
-            />
+          <div data-field>
+            <FloatingField label={t(($) => $.aliases)}>
+              <textarea
+                {...props(fieldName('aliases'))}
+                rows={3}
+                value={aliases}
+                onChange={(event) => setAliases(event.target.value)}
+                aria-describedby={
+                  fields[fieldName('aliases')]
+                    ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
+                    : 'exercise-alias-help'
+                }
+              />
+            </FloatingField>
             {feedback(fieldName('aliases'))}
             <small id="exercise-alias-help">{t(($) => $.aliasesHelp)}</small>
-          </label>
+          </div>
           <div className={styles.formGrid}>
             {(
               [
@@ -302,17 +308,18 @@ function Editor({
                 ['mistakes', t(($) => $.mistakes), 3000],
               ] as const
             ).map(([key, label, maxLength]) => (
-              <label key={key}>
-                {label}
-                <textarea
-                  {...props(fieldName(key))}
-                  rows={6}
-                  maxLength={maxLength}
-                  value={input[key]}
-                  onChange={(event) => update(key, event.target.value)}
-                />
+              <div data-field key={key}>
+                <FloatingField label={label}>
+                  <textarea
+                    {...props(fieldName(key))}
+                    rows={6}
+                    maxLength={maxLength}
+                    value={input[key]}
+                    onChange={(event) => update(key, event.target.value)}
+                  />
+                </FloatingField>
                 {feedback(fieldName(key))}
-              </label>
+              </div>
             ))}
           </div>
           <p className={styles.help}>{t(($) => $.linesHelp)}</p>
@@ -321,27 +328,28 @@ function Editor({
               <h2>{t(($) => $.attribution)}</h2>
               <div className={styles.formGrid}>
                 {creditFields.map(([key, label]) => (
-                  <label key={key}>
-                    {label}
-                    <input
-                      {...props('credit.' + key)}
-                      type={key.endsWith('Url') ? 'url' : 'text'}
-                      maxLength={
-                        key === 'author'
-                          ? 300
-                          : key === 'license'
-                            ? 120
-                            : key === 'sourceName'
-                              ? 160
-                              : 1000
-                      }
-                      value={credit[key]}
-                      onChange={(event) =>
-                        setCredit((current) => ({ ...current, [key]: event.target.value }))
-                      }
-                    />
+                  <div data-field key={key}>
+                    <FloatingField label={label}>
+                      <input
+                        {...props('credit.' + key)}
+                        type={key.endsWith('Url') ? 'url' : 'text'}
+                        maxLength={
+                          key === 'author'
+                            ? 300
+                            : key === 'license'
+                              ? 120
+                              : key === 'sourceName'
+                                ? 160
+                                : 1000
+                        }
+                        value={credit[key]}
+                        onChange={(event) =>
+                          setCredit((current) => ({ ...current, [key]: event.target.value }))
+                        }
+                      />
+                    </FloatingField>
                     {feedback('credit.' + key)}
-                  </label>
+                  </div>
                 ))}
               </div>
               <h2>{t(($) => $.media)}</h2>
@@ -352,70 +360,73 @@ function Editor({
                     {t(($) => $.media)} {index + 1}
                   </legend>
                   <div className={styles.formGrid}>
-                    <label>
-                      {t(($) => $.mediaPath)}
-                      <input
-                        required
-                        pattern="/exercise-media/[a-zA-Z0-9/_-]+\.webp"
-                        maxLength={300}
-                        {...props(`media[${index}].path`)}
-                        value={item.path}
-                        onChange={(event) =>
-                          setMedia((current) =>
-                            current.map((m, i) =>
-                              i === index ? { ...m, path: event.target.value } : m,
-                            ),
-                          )
-                        }
-                      />
-                      {feedback(`media[${index}].path`)}
-                    </label>
-                    <label>
-                      {t(($) => $.caption)}
-                      <input
-                        required
-                        maxLength={200}
-                        {...props(`media[${index}].caption`)}
-                        value={item.caption}
-                        onChange={(event) =>
-                          setMedia((current) =>
-                            current.map((m, i) =>
-                              i === index ? { ...m, caption: event.target.value } : m,
-                            ),
-                          )
-                        }
-                      />
-                      {feedback(`media[${index}].caption`)}
-                    </label>
-                    {creditFields.map(([key, label]) => (
-                      <label key={key}>
-                        {label}
+                    <div data-field>
+                      <FloatingField label={t(($) => $.mediaPath)}>
                         <input
-                          required={key !== 'changes'}
-                          type={key.endsWith('Url') ? 'url' : 'text'}
-                          maxLength={
-                            key === 'author'
-                              ? 300
-                              : key === 'license'
-                                ? 120
-                                : key === 'sourceName'
-                                  ? 160
-                                  : 1000
-                          }
-                          {...props(`media[${index}].credit.${key}`)}
-                          value={item.credit[key]}
+                          required
+                          pattern="/exercise-media/[a-zA-Z0-9/_-]+\.webp"
+                          maxLength={300}
+                          {...props(`media[${index}].path`)}
+                          value={item.path}
                           onChange={(event) =>
                             setMedia((current) =>
                               current.map((m, i) =>
-                                i === index
-                                  ? { ...m, credit: { ...m.credit, [key]: event.target.value } }
-                                  : m,
+                                i === index ? { ...m, path: event.target.value } : m,
                               ),
                             )
                           }
                         />
+                      </FloatingField>
+                      {feedback(`media[${index}].path`)}
+                    </div>
+                    <div data-field>
+                      <FloatingField label={t(($) => $.caption)}>
+                        <input
+                          required
+                          maxLength={200}
+                          {...props(`media[${index}].caption`)}
+                          value={item.caption}
+                          onChange={(event) =>
+                            setMedia((current) =>
+                              current.map((m, i) =>
+                                i === index ? { ...m, caption: event.target.value } : m,
+                              ),
+                            )
+                          }
+                        />
+                      </FloatingField>
+                      {feedback(`media[${index}].caption`)}
+                    </div>
+                    {creditFields.map(([key, label]) => (
+                      <div data-field key={key}>
+                        <FloatingField label={label}>
+                          <input
+                            required={key !== 'changes'}
+                            type={key.endsWith('Url') ? 'url' : 'text'}
+                            maxLength={
+                              key === 'author'
+                                ? 300
+                                : key === 'license'
+                                  ? 120
+                                  : key === 'sourceName'
+                                    ? 160
+                                    : 1000
+                            }
+                            {...props(`media[${index}].credit.${key}`)}
+                            value={item.credit[key]}
+                            onChange={(event) =>
+                              setMedia((current) =>
+                                current.map((m, i) =>
+                                  i === index
+                                    ? { ...m, credit: { ...m.credit, [key]: event.target.value } }
+                                    : m,
+                                ),
+                              )
+                            }
+                          />
+                        </FloatingField>
                         {feedback(`media[${index}].credit.${key}`)}
-                      </label>
+                      </div>
                     ))}
                   </div>
                   <button

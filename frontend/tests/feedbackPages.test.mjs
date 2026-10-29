@@ -19,6 +19,7 @@ let effects = []
 let shown = []
 let githubAnnouncements = 0
 let currentUser
+let navigationTransitions = 0
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
@@ -75,6 +76,14 @@ mock.module('../src/shared/lib/preferences.ts', {
 })
 mock.module('../src/shared/ui/startup/transitionLanguage.ts', {
   namedExports: { transitionLanguage: async (update) => update() },
+})
+mock.module('../src/shared/ui/startup/transitionNavigation.ts', {
+  namedExports: {
+    transitionNavigation: async (navigate) => {
+      navigationTransitions++
+      await navigate()
+    },
+  },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
   namedExports: {
@@ -156,6 +165,7 @@ function setup(t) {
   effects = []
   shown = []
   githubAnnouncements = 0
+  navigationTransitions = 0
   t.mock.property(
     globalThis,
     'FormData',
@@ -486,6 +496,38 @@ test('protected routes wait for the user and resume the saved onboarding step', 
   assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), 'welcome')
   currentUser.user.onboardingStep = 'COMPLETED'
   assert.equal(render(Protected, { children: 'private' }), 'private')
+})
+
+test('welcome recovery uses the logo transition until the session and user are ready', (t) => {
+  setup(t)
+  const previousDocument = globalThis.document
+  globalThis.document = { documentElement: { hasAttribute: () => false } }
+  try {
+    auth = { status: 'loading' }
+    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
+    assert.equal(navigationTransitions, 1)
+    auth = { status: 'ready' }
+    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
+    currentUser = { user: { onboardingStep: 'BODY' } }
+    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), 'welcome')
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  }
+})
+
+test('welcome recovery reuses an existing startup screen', (t) => {
+  setup(t)
+  const previousDocument = globalThis.document
+  globalThis.document = { documentElement: { hasAttribute: () => true } }
+  try {
+    auth = { status: 'loading' }
+    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
+    assert.equal(navigationTransitions, 0)
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  }
 })
 
 for (const mode of ['login', 'register']) {

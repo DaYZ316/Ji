@@ -1,3 +1,6 @@
+import { getLocale } from '@/shared/i18n/i18n'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -65,7 +68,8 @@ function BackContent({
 }
 
 export function OAuthCompletePage() {
-  const { t } = useTranslation('account')
+  const { t } = useTranslation('welcome')
+  const { t: authText } = useTranslation('auth')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -230,28 +234,28 @@ export function OAuthCompletePage() {
           await move(1, () => setReplacement(nextReplacement))
           return
         }
-        form.current?.reset()
-        if (mode !== 'register')
-          toast.show({
-            id: 'oauth-saved',
-            title: (
-              <LocalizedText ns="accountFeedback">
-                {(text) => text(($) => $.connected, { provider: pending.providerName })}
-              </LocalizedText>
-            ),
-            tone: 'success',
-          })
-        await move(1, () =>
-          navigate(
+        await transitionNavigation(() => {
+          form.current?.reset()
+          if (mode !== 'register')
+            toast.show({
+              id: 'oauth-saved',
+              title: (
+                <LocalizedText ns="accountFeedback">
+                  {(text) => text(($) => $.connected, { provider: pending.providerName })}
+                </LocalizedText>
+              ),
+              tone: 'success',
+            })
+          return navigate(
             registering
               ? '/welcome?step=identity&returnTo=' +
                   encodeURIComponent(outcome.returnTo || '/home') +
                   '&name=' +
                   encodeURIComponent(pending.profileName || pending.displayName)
               : outcome.returnTo || '/home',
-            { replace: true, state: registering ? { welcomeSlide: true } : null },
-          ),
-        )
+            { replace: true },
+          )
+        })
       }
     } catch (failure) {
       fail(failure)
@@ -282,7 +286,7 @@ export function OAuthCompletePage() {
   }
   if (result || terminal) {
     return (
-      <Shell fullWidth footer={false} hideHeader>
+      <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
         <section className={styles.complete + ' ' + styles.recovery} aria-labelledby="oauth-title">
           <div className={styles.recoveryContent}>
             <img
@@ -331,7 +335,7 @@ export function OAuthCompletePage() {
     )
   }
   return (
-    <Shell fullWidth footer={false} hideHeader>
+    <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
       <section className={styles.complete} aria-labelledby="oauth-title">
         <header className={styles.topbar}>
           <button
@@ -340,7 +344,7 @@ export function OAuthCompletePage() {
             onClick={() => void cancel()}
             disabled={!!busy}
           >
-            <BackContent label={t(($) => $.welcome.back)} />
+            <BackContent label={t(($) => $.welcome.cancel)} />
           </button>
           {pending?.provider === 'google' && (
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
@@ -433,7 +437,7 @@ export function OAuthCompletePage() {
           </div>
           <h1>
             <Trans
-              ns="account"
+              ns="welcome"
               i18nKey={($) => $.welcome.title}
               components={{ brand: <span className={styles.welcomeBrand} /> }}
             />
@@ -450,15 +454,27 @@ export function OAuthCompletePage() {
         </aside>
         <div className={styles.panel} ref={panel}>
           <div className={styles.heading}>
-            <h2 ref={heading} id="oauth-title" tabIndex={-1}>
-              {setup
-                ? t(($) => $.oauth.newPassword)
-                : choosing
-                  ? t(($) => $.welcome.chooseTitle)
-                  : registering
-                    ? t(($) => $.welcome.registerTitle)
-                    : t(($) => $.welcome.bindTitle)}
-            </h2>
+            <div className={styles.headingRow}>
+              {canChoose && !choosing && (
+                <button
+                  type="button"
+                  className={accountStyles.back + ' ' + styles.back}
+                  disabled={!!busy}
+                  onClick={backToChoices}
+                >
+                  <BackContent label={t(($) => $.oauth.back)} />
+                </button>
+              )}
+              <h2 ref={heading} id="oauth-title" tabIndex={-1}>
+                {setup
+                  ? t(($) => $.oauth.newPassword)
+                  : choosing
+                    ? t(($) => $.welcome.chooseTitle)
+                    : registering
+                      ? t(($) => $.welcome.registerTitle)
+                      : t(($) => $.welcome.bindTitle)}
+              </h2>
+            </div>
             {pending && !setup && !choosing && (
               <p>{registering ? t(($) => $.welcome.registerNote) : t(($) => $.welcome.bindNote)}</p>
             )}
@@ -574,53 +590,60 @@ export function OAuthCompletePage() {
                     </div>
                   )}
                   <div className={accountStyles.field}>
-                    <label htmlFor="oauth-username">{t(($) => $.oauth.username)}</label>
-                    <input
-                      ref={usernameInput}
-                      id="oauth-username"
-                      {...fieldErrors.props('username')}
-                      autoComplete="username"
-                      required
-                      pattern={registering ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
-                      maxLength={32}
-                      defaultValue={
-                        pending.username ||
-                        (registering &&
-                        pending.provider === 'github' &&
-                        /^[A-Za-z0-9_]{6,32}$/.test(pending.displayName)
-                          ? pending.displayName
-                          : '')
-                      }
-                      readOnly={setup || pending.username !== null || !!replacement}
-                      disabled={!!busy}
-                    />
+                    <FloatingField label={t(($) => $.oauth.username)}>
+                      <input
+                        ref={usernameInput}
+                        id="oauth-username"
+                        {...fieldErrors.props('username')}
+                        autoComplete="username"
+                        required
+                        pattern={registering ? '[A-Za-z0-9_]{6,32}' : '[A-Za-z0-9_]{3,32}'}
+                        maxLength={32}
+                        defaultValue={
+                          pending.username ||
+                          (registering &&
+                          pending.provider === 'github' &&
+                          /^[A-Za-z0-9_]{6,32}$/.test(pending.displayName)
+                            ? pending.displayName
+                            : '')
+                        }
+                        readOnly={setup || pending.username !== null || !!replacement}
+                        disabled={!!busy}
+                      />
+                    </FloatingField>
                     <FieldFeedback name="username" error={fieldErrors.fields.username} />
                   </div>
                   <div className={accountStyles.field}>
-                    <label htmlFor="oauth-password">
-                      {setup ? t(($) => $.oauth.newPassword) : t(($) => $.oauth.password)}
-                    </label>
-                    <input
-                      id="oauth-password"
-                      {...fieldErrors.props('password')}
-                      type="password"
-                      autoComplete={registering || setup ? 'new-password' : 'current-password'}
-                      required
-                      minLength={registering || setup ? 8 : 1}
-                      maxLength={registering || setup ? 64 : 128}
-                      readOnly={!!replacement}
-                      aria-describedby={
-                        fieldErrors.fields.password
-                          ? 'field-error-password'
-                          : registering || setup
-                            ? 'oauth-password-rule'
+                    <FloatingField
+                      label={setup ? t(($) => $.oauth.newPassword) : t(($) => $.oauth.password)}
+                    >
+                      <input
+                        id="oauth-password"
+                        {...fieldErrors.props('password')}
+                        type="password"
+                        autoComplete={registering || setup ? 'new-password' : 'current-password'}
+                        placeholder={
+                          registering || setup
+                            ? authText(($) => $.validation.registerPasswordFormat)
                             : undefined
-                      }
-                      disabled={!!busy}
-                    />
+                        }
+                        required
+                        minLength={registering || setup ? 8 : 1}
+                        maxLength={registering || setup ? 64 : 128}
+                        readOnly={!!replacement}
+                        aria-describedby={
+                          fieldErrors.fields.password
+                            ? 'field-error-password'
+                            : registering || setup
+                              ? 'oauth-password-rule'
+                              : undefined
+                        }
+                        disabled={!!busy}
+                      />
+                    </FloatingField>
                     <FieldFeedback name="password" error={fieldErrors.fields.password} />
                     {(registering || setup) && (
-                      <small id="oauth-password-rule">
+                      <small id="oauth-password-rule" hidden>
                         <LocalizedText ns="auth">
                           {(text) => text(($) => $.validation.registerPasswordFormat)}
                         </LocalizedText>
@@ -629,17 +652,18 @@ export function OAuthCompletePage() {
                   </div>
                   {(registering || setup) && (
                     <div className={accountStyles.field}>
-                      <label htmlFor="oauth-confirm">{t(($) => $.oauth.confirmPassword)}</label>
-                      <input
-                        id="oauth-confirm"
-                        {...fieldErrors.props('confirmPassword')}
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        minLength={8}
-                        maxLength={64}
-                        disabled={!!busy}
-                      />
+                      <FloatingField label={t(($) => $.oauth.confirmPassword)}>
+                        <input
+                          id="oauth-confirm"
+                          {...fieldErrors.props('confirmPassword')}
+                          type="password"
+                          autoComplete="new-password"
+                          required
+                          minLength={8}
+                          maxLength={64}
+                          disabled={!!busy}
+                        />
+                      </FloatingField>
                       <FieldFeedback
                         name="confirmPassword"
                         error={fieldErrors.fields.confirmPassword}
@@ -649,17 +673,55 @@ export function OAuthCompletePage() {
 
                   <LoadingButton
                     type="submit"
+                    className={styles.submitButton}
                     busy={busy === 'save'}
                     disabled={!!busy}
                     busyLabel={t(($) => $.oauth.verifying)}
+                    onPointerEnter={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect()
+                      event.currentTarget.style.setProperty(
+                        '--submit-hover-x',
+                        `${event.clientX - rect.left}px`,
+                      )
+                      event.currentTarget.style.setProperty(
+                        '--submit-hover-y',
+                        `${event.clientY - rect.top}px`,
+                      )
+                    }}
+                    onFocus={(event) => {
+                      if (!event.currentTarget.matches(':focus-visible')) return
+                      event.currentTarget.style.setProperty('--submit-hover-x', '50%')
+                      event.currentTarget.style.setProperty('--submit-hover-y', '50%')
+                    }}
                   >
-                    {replacement
-                      ? t(($) => $.oauth.confirmReplacement)
-                      : setup
-                        ? t(($) => $.oauth.setupPassword)
-                        : registering
-                          ? t(($) => $.oauth.submitRegistration)
-                          : t(($) => $.oauth.bind)}
+                    <span className={styles.submitContent}>
+                      <span className={styles.submitText}>
+                        {replacement
+                          ? t(($) => $.oauth.confirmReplacement)
+                          : setup
+                            ? t(($) => $.oauth.setupPassword)
+                            : registering
+                              ? t(($) => $.oauth.submitRegistration)
+                              : t(($) => $.oauth.bind)}
+                      </span>
+                      {[0, 1].map((index) => (
+                        <svg
+                          key={index}
+                          className={index === 0 ? styles.submitArrow : styles.submitArrowIncoming}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M5 12h14m-6-6 6 6-6 6"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ))}
+                    </span>
                   </LoadingButton>
                   {replacement && (
                     <button
@@ -674,16 +736,6 @@ export function OAuthCompletePage() {
                       }}
                     >
                       {t(($) => $.oauth.keepExisting)}
-                    </button>
-                  )}
-                  {canChoose && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={!!busy}
-                      onClick={backToChoices}
-                    >
-                      {t(($) => $.oauth.back)}
                     </button>
                   )}
                 </form>

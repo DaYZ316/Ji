@@ -1,3 +1,4 @@
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
@@ -10,7 +11,7 @@ import { tierName, statusName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
@@ -104,7 +105,7 @@ function Detail({ id }: { id: string }) {
       <Link to="/users">{t(($) => $.back)}</Link>
       <h1>{t(($) => $.detailTitle)}</h1>
       {!data || !user ? (
-        !error && <LoadingState label={t(($) => $.loading)} layout="block" />
+        !error && <ContentSkeleton label={t(($) => $.loading)} />
       ) : (
         <>
           <section className={styles.detailPanel}>
@@ -181,21 +182,24 @@ function Detail({ id }: { id: string }) {
                     onInvalidCapture={fieldErrors.onInvalid}
                     onSubmit={(event) => void submit(event)}
                   >
-                    <label htmlFor="status-reason">{t(($) => $.reason)}</label>
-                    <textarea
-                      id="status-reason"
-                      name="reason"
-                      required
-                      maxLength={200}
-                      rows={3}
-                      disabled={saving}
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                      aria-invalid={!!reasonError}
-                      aria-describedby={
-                        reasonError ? 'field-error-reason status-reason-help' : 'status-reason-help'
-                      }
-                    />
+                    <FloatingField label={t(($) => $.reason)}>
+                      <textarea
+                        id="status-reason"
+                        name="reason"
+                        required
+                        maxLength={200}
+                        rows={3}
+                        disabled={saving}
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                        aria-invalid={!!reasonError}
+                        aria-describedby={
+                          reasonError
+                            ? 'field-error-reason status-reason-help'
+                            : 'status-reason-help'
+                        }
+                      />
+                    </FloatingField>
                     <small id="status-reason-help">{t(($) => $.reasonHelp)}</small>
                     <FieldFeedback name="reason" error={reasonError} />
                     <div className={styles.actions}>

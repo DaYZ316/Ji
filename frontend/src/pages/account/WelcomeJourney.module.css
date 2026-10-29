@@ -1,4 +1,7 @@
 .journey {
+  --journey-stagger: var(--space-10);
+  --journey-body-lift: var(--space-6);
+
   width: 100%;
   margin-top: var(--space-8);
 }
@@ -66,6 +69,12 @@
 }
 .route[data-branch-preview='false'] {
   grid-auto-columns: calc((100% - var(--space-6) * 2) / 3);
+}
+.route[data-branching='false'] > .node:nth-child(even) {
+  margin-top: var(--journey-stagger);
+}
+.route[data-branching='false'] > .node[data-node-id='body'] {
+  margin-top: calc(var(--journey-body-lift) * -1);
 }
 .route[data-branching='true'][data-branch-preview='false'][data-branch-selected='bind']
   > .node:not([data-node-id='choose']) {
@@ -190,7 +199,7 @@
 .node[data-node-state='current'] .dot {
   border-color: var(--primary);
   background: var(--primary);
-  transform: scale(1.2);
+  transform: scale(1.6);
 }
 .map[data-camera-phase='focusing'] .node[data-node-state='current'] .dot {
   border-color: var(--primary);
@@ -213,7 +222,7 @@
   transition: transform var(--motion-move) var(--ease-out);
 }
 .node[data-node-state='current'] .nodeCopy {
-  transform: scale(1.06);
+  transform: scale(1.16);
 }
 .map[data-camera-phase='focusing'] .node[data-node-state='current'] .nodeCopy {
   transform: scale(0.96);
@@ -221,10 +230,10 @@
 .map[data-camera-phase='focusing'] .node[data-departing='true'] .dot {
   border-color: var(--primary);
   background: var(--primary);
-  transform: scale(1.2);
+  transform: scale(1.6);
 }
 .map[data-camera-phase='focusing'] .node[data-departing='true'] .nodeCopy {
-  transform: scale(1.06);
+  transform: scale(1.16);
 }
 .map[data-camera-ready='true'][data-active='true'] .node[data-node-state='current'] .nodeCopy {
   transition-delay: var(--motion-move);
@@ -278,11 +287,22 @@
 }
 @media (min-width: 768px) {
   .journey {
+    --journey-stagger: var(--space-16);
+    --journey-body-lift: calc(var(--space-16) * 2);
+
     margin-top: var(--space-10);
+    transition: transform var(--motion-move) var(--ease-out);
+  }
+  .journey[data-current-node='register'] {
+    transform: translateY(calc(var(--space-12) * -2));
   }
   .viewport {
     min-height: 16rem;
     padding-block: var(--space-6);
+  }
+  .viewport[data-profile='true'] {
+    overflow: visible;
+    clip-path: inset(calc(var(--journey-body-lift) * -1) 0 0);
   }
   .map {
     padding-block: var(--space-8);
@@ -338,6 +358,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .journey,
   .path,
   .node,
   .dot,

@@ -11,6 +11,10 @@
   background: var(--ground);
   color: var(--ink);
 }
+.complete > :is(.intro, .desktopJourney, .panel, .mobileJourney) {
+  position: relative;
+  top: calc(0px - var(--space-12));
+}
 .topbar {
   grid-column: 1 / -1;
   display: flex;
@@ -38,16 +42,25 @@
   margin: 0;
   padding: var(--space-6) var(--public-page-gutter);
   background: transparent;
+  overflow-x: clip;
   pointer-events: none;
 }
-.profileTopbar > :global(.brand) {
-  --brand-size: var(--header-control-size);
+.profileTopbar > .back {
+  pointer-events: auto;
 }
 .profileTopbar > .githubAccount {
-  max-width: min(26rem, calc(100% - var(--header-control-size) - var(--space-6)));
+  max-width: 26rem;
   max-height: calc(100svh - var(--space-12));
   overflow-y: auto;
   pointer-events: auto;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+.profileTopbar > .githubAccount[data-collapsed='true'] {
+  transform: translateX(calc(100% + var(--public-page-gutter)));
+  opacity: 0;
+  pointer-events: none;
 }
 .githubIdentity {
   display: flex;
@@ -112,6 +125,17 @@
   grid-column: 1 / -1;
   min-width: 0;
 }
+.accountFact[data-editing='true'] > dt {
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+.accountFact[data-editing='true'][data-visible='false'] > dt {
+  opacity: 0;
+}
+@starting-style {
+  .accountFact[data-editing='true'] > dt {
+    opacity: 0;
+  }
+}
 .accountFactValue {
   position: relative;
 }
@@ -124,6 +148,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.accountFactPrevious > span:not(.accountFactUnchanged) {
+  opacity: 0;
 }
 .accountFactUnchanged {
   visibility: hidden;
@@ -255,6 +282,20 @@
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
+.headingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.headingRow .back {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
+}
+.headingRow h2 {
+  min-width: 0;
+}
 .heading h2,
 .profileTitle {
   color: var(--ink);
@@ -263,14 +304,104 @@
 .heading h2:focus {
   outline: none;
 }
-.stepLabel {
+.panel .submitButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: var(--space-6);
+}
+.submitButton::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--button-hover-background);
+  clip-path: circle(0 at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
+  pointer-events: none;
+  transition:
+    clip-path var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.panel .submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--button-background);
+  color: var(--button-hover-foreground);
+}
+.submitButton:not(:disabled):is(:hover, :focus-visible, :active)::before {
+  clip-path: circle(150% at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
+}
+.submitButton:not(:disabled):active::before {
+  background: var(--button-active-background);
+}
+.submitButton:disabled::before {
+  transition: none;
+}
+.submitContent {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--button-gap);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.submitArrow,
+.submitArrowIncoming {
+  display: block;
+  flex-shrink: 0;
+  width: var(--button-icon-size);
+  height: var(--button-icon-size);
+}
+.submitText,
+.submitArrow,
+.submitArrowIncoming {
+  transition: transform var(--motion-feedback) var(--button-ease);
+}
+.submitArrowIncoming {
+  position: absolute;
+  top: calc(50% - var(--button-icon-size) / 2);
+  left: 0;
+  transform: translateX(-2em);
+}
+.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText {
+  transform: translateX(calc(var(--button-icon-size) + var(--button-gap)));
+}
+.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
+  transform: translateX(2em);
+}
+.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
+  transform: translateX(0);
+}
+.submitButton:disabled :is(.submitText, .submitArrow, .submitArrowIncoming) {
+  transition: none;
+}
+.profileHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   margin-bottom: var(--space-3);
+}
+.stepLabel {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-lead);
   font-variant-numeric: tabular-nums;
 }
+.currentStep {
+  color: var(--primary);
+  font-weight: var(--weight-semibold);
+}
 .profileTitle {
-  margin-bottom: var(--space-3);
+  min-width: 0;
+  margin: 0;
+}
+.panel .skipButton {
+  justify-self: center;
+  width: fit-content;
+}
+.panel .skipButton:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--primary);
 }
 .choiceStep {
   display: grid;
@@ -303,13 +434,13 @@
   inset: 0;
   background: var(--button-background);
   clip-path: circle(0 at calc(100% - var(--space-5) - var(--space-2)) calc(var(--space-5) + 22px));
-  transition: clip-path var(--motion-move) var(--ease-out);
   pointer-events: none;
 }
 .choice[data-selected='true']::before {
   clip-path: circle(
     150% at calc(100% - var(--space-5) - var(--space-2)) calc(var(--space-5) + 22px)
   );
+  transition: clip-path var(--motion-move) var(--ease-out);
 }
 .choice .choiceButton {
   justify-content: flex-start;
@@ -405,6 +536,9 @@
 .choice .choiceButton:focus-visible {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
+}
+.choice .choiceButton:active {
+  transform: none;
 }
 .choice .choiceButton:disabled {
   color: var(--disabled-text);
@@ -604,6 +738,9 @@
   }
 }
 @media (max-width: 767px) {
+  .complete > :is(.intro, .desktopJourney, .panel, .mobileJourney) {
+    top: calc(0px - var(--space-6));
+  }
   .complete {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
@@ -652,6 +789,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .profileTopbar > .githubAccount {
+    transition: none;
+  }
   .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:first-child {
     transform: none;
   }
@@ -666,13 +806,25 @@
     animation: none;
   }
   .choice::before,
+  .choice[data-selected='true']::before,
   .githubLinkArrow svg,
   .choice .choiceButton,
   .choice .choiceButton::after,
   .choice p,
+  .submitButton::before,
+  .submitText,
+  .submitArrow,
+  .submitArrowIncoming,
   .choiceContinue::before,
   .choiceContinueArrow svg {
     transition: none;
+  }
+  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText,
+  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
+    transform: none;
+  }
+  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
+    transform: translateX(-2em);
   }
   .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:first-child {
     transform: none;

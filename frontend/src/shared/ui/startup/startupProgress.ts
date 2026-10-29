@@ -1,4 +1,4 @@
-// Only the first document initialization participates; later requests stay local.
+// Initial startup and explicit transitions use separate progress instances.
 export function createStartupProgress(
   required = ['application', 'session', 'currentUser', 'route', 'assets'],
 ) {

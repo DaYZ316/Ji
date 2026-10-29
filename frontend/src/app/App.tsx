@@ -20,6 +20,7 @@ import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
 import { CurrentUserProvider } from './providers/CurrentUserProvider'
 import { Protected } from './routing/Protected'
+import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
 
 const ExercisesPage = lazy(() =>
   import('@/pages/exercises/ExercisesPage').then((module) => ({ default: module.ExercisesPage })),
@@ -136,9 +137,11 @@ export function App() {
             path="/exercises"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExercisesPage />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <ExercisesPage />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -146,9 +149,11 @@ export function App() {
             path="/exercises/new"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseEditorPage />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -156,9 +161,11 @@ export function App() {
             path="/exercises/:id"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseDetailPage />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseDetailPage />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -166,9 +173,11 @@ export function App() {
             path="/exercises/:id/edit"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseEditorPage />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -176,9 +185,11 @@ export function App() {
             path="/admin/exercises"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExercisesPage admin />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <ExercisesPage admin />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -186,9 +197,11 @@ export function App() {
             path="/admin/exercises/new"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseEditorPage admin />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage admin />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -196,9 +209,11 @@ export function App() {
             path="/admin/exercises/:id"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseDetailPage admin />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseDetailPage admin />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />
@@ -206,9 +221,11 @@ export function App() {
             path="/admin/exercises/:id/edit"
             element={
               <Protected>
-                <Suspense fallback={null}>
-                  <ExerciseEditorPage admin />
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage admin />
+                  </Suspense>
+                </RouteErrorBoundary>
               </Protected>
             }
           />

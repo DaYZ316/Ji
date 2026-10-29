@@ -5,6 +5,8 @@ import usersFeedbackZh from '../src/pages/users/locales/feedback.zh-CN.ts'
 import usersFeedbackEn from '../src/pages/users/locales/feedback.en.ts'
 import exercisesFeedbackZh from '../src/pages/exercises/locales/feedback.zh-CN.ts'
 import exercisesFeedbackEn from '../src/pages/exercises/locales/feedback.en.ts'
+import accountZh from '../src/pages/account/locales/zh-CN.ts'
+import welcomeEn from '../src/pages/account/locales/welcome.en.ts'
 import authZh from '../src/pages/account/locales/auth.zh-CN.ts'
 import authEn from '../src/pages/account/locales/auth.en.ts'
 import homeZh from '../src/pages/home/locales/zh-CN.ts'
@@ -40,6 +42,7 @@ const resources = {
     notFound: notFoundZh,
     home: homeZh,
     auth: authZh,
+    welcome: { welcome: accountZh.welcome, oauth: accountZh.oauth },
     accountFeedback: accountFeedbackZh,
     usersFeedback: usersFeedbackZh,
     exercisesFeedback: exercisesFeedbackZh,
@@ -49,6 +52,7 @@ const resources = {
     notFound: notFoundEn,
     home: homeEn,
     auth: authEn,
+    welcome: welcomeEn,
     accountFeedback: accountFeedbackEn,
     usersFeedback: usersFeedbackEn,
     exercisesFeedback: exercisesFeedbackEn,

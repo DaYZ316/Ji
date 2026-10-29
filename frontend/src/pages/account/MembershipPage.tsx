@@ -10,11 +10,11 @@ export function MembershipPage() {
   return (
     <Shell>
       <h1>会员</h1>
-      <p className={styles.intro}>当前资格与订阅状态。</p>
+      <p className={styles.intro}>当前资格与订阅状态</p>
       <section className={styles.section} aria-labelledby="membership-title">
         <div className={styles.sectionTitle}>
           <h2 id="membership-title">当前会员</h2>
-          <p>账号身份与会员等级分别展示。</p>
+          <p>账号身份与会员等级分别展示</p>
         </div>
         <div className={styles.panel}>
           {!data ? (
@@ -51,20 +51,20 @@ export function MembershipPage() {
       <section className={styles.section} aria-labelledby="tiers-title">
         <div className={styles.sectionTitle}>
           <h2 id="tiers-title">会员等级</h2>
-          <p>具体业务权益与付费开通尚未开放。</p>
+          <p>具体业务权益与付费开通尚未开放</p>
         </div>
         <ul className={styles.tiers}>
           <li>
             <strong>普通用户</strong>
-            <span>注册后的默认等级。</span>
+            <span>注册后的默认等级</span>
           </li>
           <li>
             <strong>会员</strong>
-            <span>第一档会员等级。</span>
+            <span>第一档会员等级</span>
           </li>
           <li>
             <strong>高级会员</strong>
-            <span>包含会员资格的第二档等级。</span>
+            <span>包含会员资格的第二档等级</span>
           </li>
         </ul>
       </section>

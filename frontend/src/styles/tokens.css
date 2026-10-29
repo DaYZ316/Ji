@@ -1,7 +1,10 @@
 :root {
-  --rhythm-ground: #090a0c;
-  --rhythm-ink: #f7f7f4;
-  --rhythm-muted: #a6a9b0;
+  --rhythm-ground: #eef1f4;
+  --rhythm-highlight: #fcfcfd;
+  --rhythm-accent: var(--primary);
+  --rhythm-line: #8793a1;
+  --rhythm-ink: var(--ink);
+  --rhythm-muted: var(--muted);
   color-scheme: light;
   --ground: #f7f8fa;
   --surface: #fff;
@@ -14,6 +17,10 @@
   --border: #e3e8ee;
   --border-strong: #d0d7e0;
   --control: #7e8895;
+  --input-background: var(--surface);
+  --input-border: var(--border-strong);
+  --input-border-width: 1px;
+  --input-radius: 20px;
   --primary: #ff6b3d;
   --primary-hover: #ff845f;
   --primary-pressed: #e5542a;
@@ -79,7 +86,7 @@
   --font-control: 15px;
   --font-small: 14px;
   --font-id: 12px;
-  --weight-medium: 500;
+  --weight-medium: 600;
   --weight-semibold: 600;
   --weight-bold: 700;
   --leading-body: 1.6;
@@ -123,7 +130,6 @@
   --header-height: 96px;
   --header-control-font: var(--button-font-size);
   --header-control-size: var(--button-height);
-  --input-padding-block: 9px;
   --icon-size: 18px;
   --status-size: 8px;
   --brand-size: 38px;
@@ -141,6 +147,9 @@
   --header-hover-light-ink: #fff;
 }
 :root[data-theme='dark'] {
+  --rhythm-ground: #090a0c;
+  --rhythm-ink: #f7f7f4;
+  --rhythm-muted: #a6a9b0;
   color-scheme: dark;
   --ground: #0f1115;
   --surface: #14171c;
@@ -153,6 +162,7 @@
   --border: #232830;
   --border-strong: #313844;
   --control: #6b7583;
+  --input-border: var(--control);
   --primary-pressed: #ff5a2b;
   --on-primary: #191c20;
   --brand-ink: #ff9a74;

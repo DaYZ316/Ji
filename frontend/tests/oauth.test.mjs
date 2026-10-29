@@ -98,6 +98,9 @@ mock.module('react-router', {
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
+mock.module('../src/shared/ui/startup/transitionNavigation.ts', {
+  namedExports: { transitionNavigation: async (navigate) => navigate() },
+})
 mock.module('../src/shared/api/client.ts', { namedExports: { ApiError, describeError } })
 mock.module('../src/shared/ui/toast/toastContext.ts', { namedExports: { useToast: () => toast } })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {

@@ -1,6 +1,6 @@
 # 前端 AI 协作入口
 
-遵循[根目录约定](../AGENTS.md)，按需阅读[前端工程规范](../docs/frontend-standards.md)、[视觉设计](../docs/visual-design.md)、[品牌规范](../docs/brand.md)和[测试说明](../docs/testing.md)。
+遵循[根目录约定](../AGENTS.md)，按需阅读[前端工程规范](../docs/frontend-standards.md)、[视觉设计](../docs/visual-design.md)、[品牌规范](../docs/brand.md)、[测试说明](../docs/testing.md)和项目的 [Ji 页面审美 skill](../skills/ji-ui-aesthetic/SKILL.md)。
 
 ## 开始任务
 
