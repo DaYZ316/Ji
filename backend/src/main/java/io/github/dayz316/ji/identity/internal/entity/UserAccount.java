@@ -2,6 +2,7 @@ package io.github.dayz316.ji.identity.internal.entity;
 
 import io.github.dayz316.ji.identity.api.UserRole;
 import io.github.dayz316.ji.identity.api.UserStatus;
+import io.github.dayz316.ji.identity.api.OnboardingStep;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -17,7 +18,7 @@ public class UserAccount {
     public UserStatus status = UserStatus.ACTIVE;
     public String nickname;
     public String avatarUrl;
-    public String onboardingStep;
+    public OnboardingStep onboardingStep;
     public String username;
     public String normalizedUsername;
     public String passwordHash;
@@ -33,7 +34,7 @@ public class UserAccount {
 
     public String getNickname() { return nickname; }
     public String getAvatarUrl() { return avatarUrl; }
-    public String getOnboardingStep() { return onboardingStep; }
+    public OnboardingStep getOnboardingStep() { return onboardingStep; }
 
     public UserRole getRole() {
         return role;

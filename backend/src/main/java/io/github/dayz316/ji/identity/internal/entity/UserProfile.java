@@ -19,7 +19,11 @@ public class UserProfile {
     public BigDecimal weightKg;
     public Instant updatedAt;
 
-    public enum Gender { MALE, FEMALE, OTHER }
+    public enum Gender {
+        MALE(0), FEMALE(1), OTHER(2);
+        @com.baomidou.mybatisplus.annotation.EnumValue private final int code;
+        Gender(int code) { this.code = code; }
+    }
 
     public UUID getUserId() { return userId; }
     public String getEmail() { return email; }

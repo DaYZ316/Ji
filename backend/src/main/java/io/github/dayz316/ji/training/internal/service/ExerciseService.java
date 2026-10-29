@@ -249,9 +249,9 @@ public class ExerciseService implements ExerciseAdministration {
             .eq(ExerciseFavorite::getUserId, user).in(ExerciseFavorite::getExerciseId, ids)).stream().map(f -> f.exerciseId).collect(Collectors.toSet());
         return items.stream().map(e -> new Detail(e.id, e.name, e.englishName, e.origin, e.status,
             a.getOrDefault(e.id, List.of()).stream().map(x -> x.name).toList(),
-            m.getOrDefault(e.id, List.of()).stream().filter(x -> x.isPrimary).map(x -> x.muscle).toList(),
-            m.getOrDefault(e.id, List.of()).stream().filter(x -> !x.isPrimary).map(x -> x.muscle).toList(),
-            d.getOrDefault(e.id, List.of()).stream().map(x -> x.equipment).toList(), e.category, e.recordType,
+            m.getOrDefault(e.id, List.of()).stream().filter(x -> x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
+            m.getOrDefault(e.id, List.of()).stream().filter(x -> !x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
+            d.getOrDefault(e.id, List.of()).stream().map(x -> x.equipment).sorted(Comparator.comparing(Enum::name)).toList(), e.category, e.recordType,
             e.instructions, e.tips, e.mistakes, starred.contains(e.id), credit(e),
             images.getOrDefault(e.id, List.of()).stream().map(x -> new Media(x.path, x.caption,
                 new Credit(x.sourceName, x.sourceUrl, x.author, x.license, x.licenseUrl, x.changes))).toList(), e.updatedAt)).toList();

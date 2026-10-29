@@ -54,7 +54,7 @@ public class IdentityService {
         user.normalizedUsername = normalized;
         user.passwordHash = passwords.encode(password);
         user.createdAt = clock.instant();
-        user.onboardingStep = "IDENTITY";
+        user.onboardingStep = io.github.dayz316.ji.identity.api.OnboardingStep.IDENTITY;
         users.insert(user);
         return user;
     }
@@ -220,5 +220,5 @@ public class IdentityService {
 
     public record BrowserSession(UUID userId, UUID sessionId) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl, String onboardingStep) {}
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl, io.github.dayz316.ji.identity.api.OnboardingStep onboardingStep) {}
 }

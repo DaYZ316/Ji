@@ -1,5 +1,7 @@
 # 测试与验收
 
+固定业务枚举 V12 新增 EnumMigrationTests，覆盖存量值转换、字段类型、非法值约束及未知旧值回滚；既有账号、OAuth、动作和会员回归验证实际映射及英文接口。新增断言本轮未执行，真实迁移和部署切换仍待验证。
+
 ## 默认交付与可选本地检查
 
 数据库结构与认证清理新增 `DatabaseIntegrityTests`、`AuthCleanupTests`、`AuthCleanupJobTests`、`AuthCleanupConfigurationTests`，2026-10-29 随现有后端 CI 的 87 项测试全部通过；本地按用户约定不运行测试。迁移兼容、清理边界、锁跳过与数据保留规则见[数据库规范](database-standards.md)，对应提交及 CI 证据见[数据库优化记录](verification/2026-10-29-database-integrity.md)。SQL 巡检不是业务验收，构建也不证明实际数据库已应用 V11。

@@ -38,7 +38,7 @@ public class IdentityAdministration {
         user.passwordHash = passwords.encode(password);
         user.createdAt = clock.instant();
         user.role = UserRole.ADMIN;
-        user.onboardingStep = "COMPLETED";
+        user.onboardingStep = io.github.dayz316.ji.identity.api.OnboardingStep.COMPLETED;
         users.insert(user);
         return user.id;
     }

@@ -42,7 +42,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义，目前仍共十三张应用表；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码，目前仍共十三张应用表；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -106,14 +106,14 @@ resources 中的 application 配置和 db/migration 保持标准路径，不移�
 ## 数据访问约定
 
 使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；不编写 XML Mapper、注解业务 SQL或拼接用户输入。
-实体位于所属模块 internal.entity，Mapper 位于 internal.mapper；使用 TableName 与 INPUT 类型的 TableId，UUID、枚举名称与既有数据库兼容。跨模块 API 不返回持久化实体。
+实体位于所属模块 internal.entity，Mapper 位于 internal.mapper；使用 TableName 与 INPUT 类型的 TableId。固定业务枚举通过显式数字编码持久化，接口仍使用名称；编码表见[数据库规范](database-standards.md#固定业务枚举编码)。跨模块 API 不返回持久化实体。
 固定行锁通过 Wrapper.last("FOR UPDATE") 表达；只允许该类开发时确定的固定 SQL 片段，不能接收请求参数作为片段。
 用户名包含搜索先转义 PostgreSQL LIKE 的反斜杠、% 与 _，再交给 Wrapper 参数绑定；排序字段固定，分页沿用原有校验，HTTP 页码 0 起、MP 页码 1 起。
 
 MP 更新不会跟踪实体字段变更；业务必须显式调用 insert/update。登录失败计数、锁定时间清空、角色变更、刷新轮换与退出撤销均由 LambdaUpdateWrapper 写入。
 账号认证的业务异常继续按原 noRollbackFor 规则提交失败计数；会员变更在同一用户锁事务中先更新撤销记录，再插入新订阅。
 会话保留 version 字段，刷新时带版本条件并递增；撤销同样递增。MyBatis 一级缓存使用 STATEMENT，关闭二级缓存，避免认证与锁查询读取会话级缓存。
-共享配置仅负责 PostgreSQL 分页拦截器及 UUID TypeHandler。dev 使用默认 public；prod 的 MP db-config.schema 与 Flyway 都为 ji，业务迁移继续集中在 db/migration。
+共享配置仅负责 PostgreSQL 分页拦截器及 UUID TypeHandler，枚举使用 MyBatis-Plus 的 EnumValue 映射。dev 使用默认 public；prod 的 MP db-config.schema 与 Flyway 都为 ji，业务迁移继续集中在 db/migration。
 不再依赖 JPA/Hibernate ORM，也不再提供 Hibernate 启动结构校验；迁移校验与真实表、约束、读写兼容由 Flyway 和集成测试验证。
 
 ## 数据库结构审阅（2026-10-29）
