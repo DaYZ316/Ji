@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, describeError } from '@/shared/api/client'
 import { getHealth } from '@/shared/api/health'
 import { Brand } from '@/shared/ui/Brand'
+import { RhythmBackground } from '@/shared/ui/RhythmBackground'
 import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
@@ -100,24 +101,27 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section className={styles.hero} aria-labelledby="home-title">
-        <div className={styles.heading}>
-          <h1 id="home-title">
-            {t(($) => $.heroFirst)}
-            <br />
-            {t(($) => $.heroSecond)}
-          </h1>
-          <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
-          <div className={styles.heroActions}>
-            <Link className="button" to="/home">
-              {t(($) => $.getStarted)}
-              <Arrow />
-            </Link>
-            <a className={styles.textLink} href="#training">
-              {t(($) => $.explore)}
-              <span aria-hidden="true">↓</span>
-            </a>
+        <div className={styles.stage}>
+          <RhythmBackground />
+          <div className={styles.heading}>
+            <h1 id="home-title">
+              {t(($) => $.heroFirst)}
+              <br />
+              {t(($) => $.heroSecond)}
+            </h1>
+            <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
+            <div className={styles.heroActions}>
+              <Link className="button" to="/home">
+                {t(($) => $.getStarted)}
+                <Arrow />
+              </Link>
+              <a className={styles.textLink} href="#training">
+                {t(($) => $.explore)}
+                <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+            <p className={styles.availability}>{t(($) => $.availability)}</p>
           </div>
-          <p className={styles.availability}>{t(($) => $.availability)}</p>
         </div>
         <div className={styles.heroVisual}>
           <OverviewConcept />
@@ -140,14 +144,23 @@ export function HomePage() {
         </div>
         <ol className={styles.steps}>
           <li className={styles.reveal}>
+            <span className={styles.stepNumber} aria-hidden="true">
+              01
+            </span>
             <h3>{t(($) => $.planTitle)}</h3>
             <p>{t(($) => $.planDescription)}</p>
           </li>
           <li className={styles.reveal}>
+            <span className={styles.stepNumber} aria-hidden="true">
+              02
+            </span>
             <h3>{t(($) => $.logTitle)}</h3>
             <p>{t(($) => $.logDescription)}</p>
           </li>
           <li className={styles.reveal}>
+            <span className={styles.stepNumber} aria-hidden="true">
+              03
+            </span>
             <h3>{t(($) => $.historyTitle)}</h3>
             <p>{t(($) => $.historyDescription)}</p>
           </li>

@@ -37,10 +37,10 @@ function ExerciseRows() {
         <div className={styles.setRow} key={set}>
           <span>{set}</span>
           <strong>
-            40 <small>kg</small>
+            <span className={styles.figure}>40</span> <small>kg</small>
           </strong>
           <strong>
-            10 <small>{t(($) => $.repUnit)}</small>
+            <span className={styles.figure}>10</span> <small>{t(($) => $.repUnit)}</small>
           </strong>
           <span className={styles.check} aria-label={t(($) => $.recorded)}>
             ✓
@@ -95,7 +95,7 @@ export function OverviewConcept() {
               ].map((day, index) => (
                 <div key={day} className={index === 2 ? styles.selectedDay : undefined}>
                   <span>{day}</span>
-                  <strong>{19 + index}</strong>
+                  <strong className={styles.figure}>{19 + index}</strong>
                   <span>{[0, 2, 4].includes(index) ? t(($) => $.train) : t(($) => $.rest)}</span>
                 </div>
               ))}
@@ -172,7 +172,7 @@ export function HistoryConcept() {
         ].map(([date, day, title, description]) => (
           <div className={styles.historyRow} key={date}>
             <div className={styles.historyDate}>
-              <strong>{date}</strong>
+              <strong className={styles.figure}>{date}</strong>
               <span>{day}</span>
             </div>
             <div>

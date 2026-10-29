@@ -122,7 +122,7 @@
 }
 .week strong {
   font-size: var(--font-lead);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
 }
 .week .selectedDay {
   background: var(--primary);
@@ -167,8 +167,20 @@
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
 }
+.setRow small {
+  text-transform: uppercase;
+}
 .setRow strong {
   font-weight: var(--weight-medium);
+}
+
+/* Sample numbers share the profile scoreboard's slanted sport figures. */
+.figure {
+  display: inline-block;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
 }
 .check {
   color: var(--brand-ink);
@@ -277,8 +289,9 @@
   text-align: center;
 }
 .historyDate strong {
+  justify-self: center;
   font-size: var(--font-lead);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
 }
 .historyDate span,
 .historyRow p,

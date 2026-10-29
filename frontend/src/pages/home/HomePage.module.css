@@ -1,7 +1,25 @@
 .hero {
-  padding: var(--space-6) var(--page-gutter) var(--space-16);
+  --stage-overlap: clamp(72px, 10vw, 160px);
+
+  padding: 0 var(--page-gutter) var(--space-16);
+}
+
+/* The rhythm stage runs behind the transparent header and keeps the page ground as its light field. */
+.stage {
+  --rhythm-ground: var(--ground);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: calc(var(--header-height) * -1) calc(var(--page-gutter) * -1) 0;
+  padding: calc(var(--header-height) + var(--space-10)) var(--page-gutter)
+    calc(var(--stage-overlap) + var(--space-16));
+  background: var(--rhythm-ground);
+  color: var(--rhythm-ink);
 }
 .heading {
+  position: relative;
+  z-index: 1;
   text-align: center;
   max-width: 900px;
   margin-inline: auto;
@@ -14,7 +32,7 @@
 .heroDescription {
   margin-top: var(--space-6);
   font-size: var(--font-heading-small);
-  color: var(--muted);
+  color: var(--rhythm-muted);
   text-wrap: balance;
 }
 .heroActions {
@@ -50,13 +68,15 @@
 }
 .availability {
   font-size: var(--font-small);
-  color: var(--muted);
+  color: var(--rhythm-muted);
   margin-top: var(--space-4);
   text-wrap: balance;
 }
 .heroVisual {
+  position: relative;
+  z-index: 1;
   max-width: 1120px;
-  margin: var(--space-10) auto 0;
+  margin: calc(var(--stage-overlap) * -1) auto 0;
   animation: heroEnter 700ms var(--ease-out) both;
 }
 .trainingSection {
@@ -89,14 +109,36 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-8);
   list-style: none;
-  padding: var(--space-10) 0 0;
+  padding: 0;
   margin: var(--space-12) 0 0;
   border-top: var(--stroke-width) solid var(--border-strong);
 }
+
+/* Each step is a lap: a slanted ordinal over its copy, separated by lane lines. */
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-8) var(--space-8) 0 0;
+}
+.steps li + li {
+  padding-left: var(--space-8);
+  border-left: var(--stroke-width) solid var(--border-strong);
+}
+.stepNumber {
+  justify-self: start;
+  margin-bottom: var(--space-2);
+  color: var(--primary);
+  font-size: clamp(40px, 4vw, 64px);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
 .steps h3 {
-  margin-bottom: var(--space-3);
   font-size: var(--font-section);
 }
 .steps p {
@@ -256,18 +298,25 @@
   max-width: 680px;
   line-height: var(--leading-comfortable);
 }
+
+/* The closing band inverts the theme like a finish line; its button keeps the opposite contrast. */
 .cta {
-  padding: clamp(64px, 7vw, 112px) var(--page-gutter);
+  --button-background: var(--ground);
+  --button-foreground: var(--ink);
+
+  padding: clamp(72px, 8vw, 128px) var(--page-gutter);
   text-align: center;
-  background: var(--brand-soft);
+  background: var(--ink);
+  color: var(--ground);
 }
 .cta h2 {
-  font-size: clamp(34px, 4vw, 56px);
-  line-height: var(--leading-lead);
+  font-size: clamp(34px, 4.4vw, 64px);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
 }
 .cta p {
   margin-top: var(--space-6);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ground) 72%, var(--ink));
   text-wrap: balance;
 }
 .cta :global(.button) {
@@ -364,6 +413,12 @@
     animation-timeline: view();
     animation-range: entry 0% entry 25%;
   }
+  .steps li:nth-child(2) {
+    animation-range: entry 6% entry 31%;
+  }
+  .steps li:nth-child(3) {
+    animation-range: entry 12% entry 37%;
+  }
 }
 @media (max-width: 1023px) {
   .trainingLayout {
@@ -385,8 +440,10 @@
     font-size: clamp(28px, 8.7vw, 36px);
   }
   .hero {
-    padding-top: var(--space-8);
     padding-bottom: var(--space-12);
+  }
+  .stage {
+    padding-top: calc(var(--header-height) + var(--space-8));
   }
   .heroDescription {
     font-size: var(--font-body);
@@ -400,9 +457,6 @@
     max-width: 270px;
     margin-inline: auto;
   }
-  .heroVisual {
-    margin-top: var(--space-8);
-  }
   .trainingLayout,
   .accountSection,
   .showcase {
@@ -415,9 +469,22 @@
   }
   .steps {
     grid-template-columns: 1fr;
-    gap: var(--space-6);
     margin-top: var(--space-8);
-    padding-top: var(--space-8);
+  }
+  .steps li {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding: var(--space-6) 0;
+  }
+  .steps li + li {
+    padding-left: 0;
+    border-top: var(--stroke-width) solid var(--border-strong);
+    border-left: 0;
+  }
+  .stepNumber {
+    grid-row: span 2;
+    margin-bottom: 0;
+    font-size: var(--font-statement);
   }
   .historyFeature,
   .nutritionFeature {
