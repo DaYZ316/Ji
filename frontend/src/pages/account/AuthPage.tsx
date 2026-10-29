@@ -222,12 +222,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             aria-labelledby="brand-statement"
           >
             <RhythmBackground />
-            <h2 id="brand-statement">
-              {authText(($) => $.story.titleFirst)}
-              <br />
-              {authText(($) => $.story.titleSecond)}
-            </h2>
-            <p>{authText(($) => $.story.description)}</p>
+            <span className={styles.storyMark} aria-hidden="true">
+              <span className={styles.storyPulse} />
+              <span lang="zh-CN">迹 Ji</span>
+            </span>
+            <div className={styles.storyCopy}>
+              <h2 id="brand-statement">
+                {authText(($) => $.story.titleFirst)}
+                <br />
+                {authText(($) => $.story.titleSecond)}
+              </h2>
+              <p>{authText(($) => $.story.description)}</p>
+            </div>
           </section>
         )}
         <section className={styles.authPanel} aria-labelledby="auth-title">
@@ -273,6 +279,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <h1 id="auth-title">
               {register ? authText(($) => $.register.title) : authText(($) => $.login.title)}
             </h1>
+            <ol
+              className={styles.stepRail}
+              data-step={loginStep}
+              aria-label={authText(($) => $.steps.label)}
+            >
+              <li aria-current={loginStep === 'username' ? 'step' : undefined}>
+                {authText(($) => $.fields.username)}
+              </li>
+              <li aria-current={loginStep === 'password' ? 'step' : undefined}>
+                {authText(($) => $.fields.password)}
+              </li>
+            </ol>
             <form
               className={styles.form}
               onSubmit={(event) => void submit(event)}

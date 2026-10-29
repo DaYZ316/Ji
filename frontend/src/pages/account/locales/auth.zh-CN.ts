@@ -22,6 +22,9 @@ export default {
     switchPrompt: '已经有账号？',
     switchAction: '直接登录',
   },
+  steps: {
+    label: '账号步骤',
+  },
   fields: {
     username: '用户名',
     password: '密码',

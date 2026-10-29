@@ -22,6 +22,9 @@ export default {
     switchPrompt: 'Already have an account?',
     switchAction: 'Log in',
   },
+  steps: {
+    label: 'Account steps',
+  },
   fields: {
     username: 'Username',
     password: 'Password',
