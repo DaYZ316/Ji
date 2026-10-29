@@ -226,7 +226,11 @@ test('profile submits only editable fields, preserves optional nulls and updates
     undefined,
   )
   assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], false)
-  assert.ok(find(tree, (node) => node.type === 'dd' && node.props.children === '180.5 厘米'))
+  const height = find(
+    tree,
+    (node) => node.type === 'dd' && find(node, (child) => child.props.children === 180.5),
+  )
+  assert.ok(find(height, (node) => node.props.children === 'cm'))
   await saveProfile({ ...initial, nickname: null, role: 'ADMIN' })
   assert.equal(JSON.parse(requests.at(-1).body).role, undefined)
   assert.equal(JSON.parse(requests.at(-1).body).updatedAt, undefined)

@@ -1,0 +1,314 @@
+.page {
+  --beat-step: 70ms;
+
+  display: grid;
+  gap: var(--layout-gap);
+}
+
+/* Text stays on the surface; the rhythm ribbons only run through the cover. */
+.hero {
+  --avatar-size: clamp(96px, 9vw, 136px);
+
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  height: clamp(120px, 14vw, 208px);
+  overflow: hidden;
+  background: var(--rhythm-ground);
+}
+.pending {
+  padding: var(--space-6) var(--panel-padding) var(--panel-padding);
+}
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-6);
+  padding: 0 var(--panel-padding) var(--space-8);
+}
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  margin-top: calc(var(--avatar-size) / -2);
+  border: var(--stroke-accent) solid var(--surface);
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--brand-ink);
+  font-size: calc(var(--avatar-size) * 0.36);
+  font-weight: var(--weight-semibold);
+}
+.nameplate {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding-top: var(--space-5);
+}
+.nameplate h2 {
+  font-size: clamp(28px, 3.2vw, 48px);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
+  overflow-wrap: anywhere;
+}
+.username {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.avatarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+/* Tallies and the body scoreboard share lane lines aligned with the panel content. */
+.tallies,
+.metrics {
+  display: grid;
+  margin: 0;
+  border-top: var(--stroke-width) solid var(--border);
+}
+.tallies {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-inline: var(--panel-padding);
+}
+.metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.tally,
+.metric,
+.detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-6) var(--space-6) var(--space-6) 0;
+}
+.tally {
+  padding-bottom: var(--panel-padding);
+}
+.metric {
+  grid-column: span 3;
+}
+.detail {
+  grid-column: span 2;
+  border-top: var(--stroke-width) solid var(--border);
+}
+.tally + .tally,
+.metric + .metric,
+.detail + .detail {
+  padding-left: var(--space-6);
+  border-left: var(--stroke-width) solid var(--border);
+}
+.tally dt,
+.metrics dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.tally dd,
+.metrics dd {
+  min-width: 0;
+  margin: 0;
+}
+.tally dd {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+.count,
+.reading {
+  line-height: 1.1;
+}
+.count {
+  color: var(--muted);
+  font-size: var(--font-body);
+}
+.reading,
+.count .figure {
+  color: var(--ink);
+  font-size: clamp(24px, 2.6vw, 40px);
+}
+.reading {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.note {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+.tallyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.tallyLink:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+.metric dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.metric .figure {
+  font-size: var(--font-display);
+  line-height: 1.05;
+}
+.detail dd {
+  font-size: var(--font-section);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:is(.metric, .detail)[data-empty] dd {
+  color: var(--muted);
+  font-size: var(--font-body);
+  font-weight: inherit;
+}
+
+/* Upright labels with slanted figures keep the numbers moving like a scoreboard. */
+.figure {
+  display: inline-block;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(-6deg);
+}
+.unit {
+  color: var(--primary);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+.utilities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--layout-gap);
+}
+.accountDetails {
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.accountDetails summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
+.accountDetails p {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.accountDetails .uuid {
+  margin-top: var(--space-1);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each lane enters one beat after the previous one; reduced motion shows the final state. */
+.identity > *,
+.tally > *,
+.metric > *,
+.detail > * {
+  animation: profileRise var(--motion-move) var(--ease-out) both;
+  animation-delay: calc(var(--beat, 0) * var(--beat-step));
+}
+.tally:nth-child(1),
+.metrics > :nth-child(2) {
+  --beat: 1;
+}
+.tally:nth-child(2),
+.metrics > :nth-child(3) {
+  --beat: 2;
+}
+.tally:nth-child(3),
+.metrics > :nth-child(4) {
+  --beat: 3;
+}
+.metrics > :nth-child(5) {
+  --beat: 4;
+}
+@keyframes profileRise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+}
+@media (max-width: 767px) {
+  .utilities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .hero {
+    --avatar-size: 88px;
+  }
+  .identity {
+    padding-bottom: var(--space-6);
+  }
+  .nameplate {
+    flex-basis: 100%;
+    padding-top: 0;
+  }
+  .avatarActions {
+    padding-top: 0;
+  }
+  .tallies {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tally {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    padding: var(--space-4) 0;
+  }
+  .tally + .tally {
+    padding-left: 0;
+    border-top: var(--stroke-width) solid var(--border);
+    border-left: 0;
+  }
+  .tally:last-child {
+    padding-bottom: var(--panel-padding);
+  }
+  .tally dd {
+    justify-items: end;
+    text-align: end;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric,
+  .detail {
+    grid-column: span 1;
+    padding-right: var(--space-4);
+  }
+  .metric + .metric,
+  .detail + .detail {
+    padding-left: var(--space-4);
+  }
+  .detail:last-child {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    border-left: 0;
+  }
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -16,8 +16,20 @@ import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { ProfileEditor } from './ProfileEditor'
 import { AccountNavigation } from './AccountNavigation'
-import styles from './AccountPage.module.css'
+import { RhythmBackground } from './RhythmBackground'
+import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
+
+const dayLength = 86400000
+
+// Calendar days in the viewer's time zone, counting the registration day as day one.
+function joinedDays(createdAt: string) {
+  const joined = new Date(createdAt)
+  const today = new Date()
+  const start = Date.UTC(joined.getFullYear(), joined.getMonth(), joined.getDate())
+  const end = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  return Math.max(1, Math.round((end - start) / dayLength) + 1)
+}
 
 export function ProfilePage() {
   const { t } = useTranslation('common')
@@ -40,85 +52,110 @@ export function ProfilePage() {
         </div>
         <AccountNavigation />
       </div>
-      <div className={styles.layout}>
-        <aside className={styles.identity} aria-label={accountText(($) => $.center.identity)}>
-          {!data ? (
-            <LoadState error={error} />
-          ) : (
+      <div className={styles.page}>
+        <section className={styles.hero} aria-label={accountText(($) => $.center.identity)}>
+          <div className={styles.cover}>
+            <RhythmBackground />
+          </div>
+          {data ? (
             <>
-              <div className={styles.identityHeading}>
+              <div className={styles.identity}>
                 <span className={styles.avatar} aria-hidden="true">
                   <Avatar name={displayName} url={identity?.avatarUrl} />
                 </span>
-                <div className={styles.identityName}>
+                <div className={styles.nameplate}>
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data.user.username}</p>
                 </div>
+                <div className={styles.avatarActions}>
+                  <button type="button" className="secondary" disabled>
+                    {accountText(($) => $.welcome.upload)}
+                  </button>
+                  {identity?.avatarUrl && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setAvatarError(undefined)
+                        setOperation('profile')
+                        void patchProfile({ avatarUrl: null })
+                          .then(() => {
+                            updateAvatar(null)
+                            toast.show({
+                              id: 'avatar-saved',
+                              tone: 'success',
+                              title: (
+                                <LocalizedText ns="accountFeedback">
+                                  {(text) => text(($) => $.avatarReset)}
+                                </LocalizedText>
+                              ),
+                            })
+                          })
+                          .catch((failure: unknown) => setAvatarError(describeError(failure)))
+                          .finally(() => setOperation(null))
+                      }}
+                    >
+                      {accountText(($) => $.welcome.reset)}
+                    </button>
+                  )}
+                </div>
               </div>
-              <button type="button" className="secondary" disabled>
-                {accountText(($) => $.welcome.upload)}
-              </button>
-              {identity?.avatarUrl && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    setAvatarError(undefined)
-                    setOperation('profile')
-                    void patchProfile({ avatarUrl: null })
-                      .then(() => {
-                        updateAvatar(null)
-                        toast.show({
-                          id: 'avatar-saved',
-                          tone: 'success',
-                          title: (
-                            <LocalizedText ns="accountFeedback">
-                              {(text) => text(($) => $.avatarReset)}
-                            </LocalizedText>
-                          ),
-                        })
-                      })
-                      .catch((failure: unknown) => setAvatarError(describeError(failure)))
-                      .finally(() => setOperation(null))
-                  }}
-                >
-                  {accountText(($) => $.welcome.reset)}
-                </button>
-              )}
-              <dl className={styles.identityDetails}>
-                <div>
-                  <dt>{accountText(($) => $.center.role)}</dt>
+              <dl className={styles.tallies}>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.joined)}</dt>
                   <dd>
-                    {data.user.role === 'ADMIN'
-                      ? t(($) => $.header.admin)
-                      : t(($) => $.header.user)}
+                    <span className={styles.count}>
+                      <Trans
+                        t={accountText}
+                        i18nKey={($) => $.center.joinedDays}
+                        values={{ days: joinedDays(data.user.createdAt) }}
+                        components={{ value: <span className={styles.figure} /> }}
+                      />
+                    </span>
+                    <span className={styles.note}>
+                      {accountText(($) => $.center.joinedAt, {
+                        date: date(data.user.createdAt),
+                      })}
+                    </span>
                   </dd>
                 </div>
-                <div>
-                  <dt>{accountText(($) => $.center.joined)}</dt>
-                  <dd>{date(data.user.createdAt)}</dd>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.tier)}</dt>
+                  <dd>
+                    <span className={styles.reading}>{tierName[data.membership.tier]}</span>
+                    <Link className={styles.tallyLink} to="/membership">
+                      {accountText(($) => $.center.membership)} <span aria-hidden="true">↗</span>
+                    </Link>
+                  </dd>
+                </div>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.role)}</dt>
+                  <dd>
+                    <span className={styles.reading}>
+                      {data.user.role === 'ADMIN'
+                        ? t(($) => $.header.admin)
+                        : t(($) => $.header.user)}
+                    </span>
+                  </dd>
                 </div>
               </dl>
-              <div className={styles.membership}>
-                <p>{tierName[data.membership.tier]}</p>
-                <Link to="/membership">{accountText(($) => $.center.membership)}</Link>
-              </div>
-              <details className={styles.accountDetails}>
-                <summary>{accountText(($) => $.center.details)}</summary>
-                <p>{accountText(($) => $.center.uuid)}</p>
-                <p className={styles.uuid}>{data.user.id}</p>
-              </details>
             </>
+          ) : (
+            !error && (
+              <div className={styles.pending}>
+                <LoadState />
+              </div>
+            )
           )}
-        </aside>
-        <div className={styles.content}>
-          {data && (
-            <ProfileEditor
-              disabled={busy}
-              onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
-            />
-          )}
+        </section>
+        {data && (
+          <ProfileEditor
+            disabled={busy}
+            onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
+          />
+        )}
+        <div className={styles.utilities}>
           <Link className={workspace.linkRow} to="/account">
             <span>
               <strong>{accountText(($) => $.settings.securityLink)}</strong>
@@ -126,6 +163,13 @@ export function ProfilePage() {
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
+          {data && (
+            <details className={styles.accountDetails}>
+              <summary>{accountText(($) => $.center.details)}</summary>
+              <p>{accountText(($) => $.center.uuid)}</p>
+              <p className={styles.uuid}>{data.user.id}</p>
+            </details>
+          )}
         </div>
       </div>
     </Shell>

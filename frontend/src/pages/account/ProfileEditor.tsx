@@ -15,6 +15,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
 import styles from './AccountPage.module.css'
+import board from './Profile.module.css'
 
 export function ProfileEditor({
   disabled,
@@ -137,12 +138,38 @@ export function ProfileEditor({
         ) : (
           <>
             {!editing && profile && (
-              <dl className={styles.profileDetails}>
-                <div>
-                  <dt>{t(($) => $.profile.emailLabel)}</dt>
-                  <dd>{profile.email || t(($) => $.profile.unset)}</dd>
+              <dl className={board.metrics}>
+                <div className={board.metric} data-empty={profile.heightCm === null || undefined}>
+                  <dt>{t(($) => $.profile.heightLabel)}</dt>
+                  <dd>
+                    {profile.heightCm === null ? (
+                      t(($) => $.profile.unset)
+                    ) : (
+                      <>
+                        <span className={board.figure}>{profile.heightCm}</span>
+                        <span className={board.unit}>cm</span>
+                      </>
+                    )}
+                  </dd>
                 </div>
-                <div>
+                <div className={board.metric} data-empty={profile.weightKg === null || undefined}>
+                  <dt>{t(($) => $.profile.weightLabel)}</dt>
+                  <dd>
+                    {profile.weightKg === null ? (
+                      t(($) => $.profile.unset)
+                    ) : (
+                      <>
+                        <span className={board.figure}>{profile.weightKg}</span>
+                        <span className={board.unit}>kg</span>
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div className={board.detail} data-empty={profile.birthDate === null || undefined}>
+                  <dt>{t(($) => $.profile.birthDateLabel)}</dt>
+                  <dd>{profile.birthDate ?? t(($) => $.profile.unset)}</dd>
+                </div>
+                <div className={board.detail} data-empty={profile.gender === null || undefined}>
                   <dt>{t(($) => $.profile.genderLabel)}</dt>
                   <dd>
                     {profile.gender === 'MALE'
@@ -154,25 +181,9 @@ export function ProfileEditor({
                           : t(($) => $.profile.unset)}
                   </dd>
                 </div>
-                <div>
-                  <dt>{t(($) => $.profile.birthDateLabel)}</dt>
-                  <dd>{profile.birthDate ?? t(($) => $.profile.unset)}</dd>
-                </div>
-                <div>
-                  <dt>{t(($) => $.profile.heightLabel)}</dt>
-                  <dd>
-                    {profile.heightCm === null
-                      ? t(($) => $.profile.unset)
-                      : t(($) => $.profile.heightValue, { value: profile.heightCm })}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t(($) => $.profile.weightLabel)}</dt>
-                  <dd>
-                    {profile.weightKg === null
-                      ? t(($) => $.profile.unset)
-                      : t(($) => $.profile.weightValue, { value: profile.weightKg })}
-                  </dd>
+                <div className={board.detail} data-empty={!profile.email || undefined}>
+                  <dt>{t(($) => $.profile.emailLabel)}</dt>
+                  <dd>{profile.email || t(($) => $.profile.unset)}</dd>
                 </div>
               </dl>
             )}
