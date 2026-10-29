@@ -236,7 +236,9 @@
   justify-content: center;
 }
 .intro h1 {
-  font-size: clamp(28px, 2.5vw, 36px);
+  font-size: clamp(32px, 3vw, 44px);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
 }
 .intro > p,
 .heading > p,
@@ -382,15 +384,20 @@
 }
 .stepLabel {
   display: inline-flex;
+  align-items: baseline;
   flex-shrink: 0;
   gap: var(--space-1);
   color: var(--muted);
   font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .currentStep {
+  display: inline-block;
   color: var(--primary);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-statement);
+  line-height: 1;
+  transform: skewX(var(--figure-slant));
 }
 .profileTitle {
   min-width: 0;

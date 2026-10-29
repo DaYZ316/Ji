@@ -117,6 +117,13 @@ export function WelcomeProfilePage() {
   )
   useErrorNotification('welcome-profile', error, 'save')
   useErrorNotification('welcome-logout', logoutError)
+  const focusedStep = useRef(step)
+  useEffect(() => {
+    // Each step remounts the form; wait until saving ends so the new first field is enabled.
+    if (busy || focusedStep.current === step) return
+    focusedStep.current = step
+    panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select')?.focus()
+  }, [busy, panel, step])
   useEffect(() => {
     const controller = new AbortController()
     getProfile(controller.signal)
