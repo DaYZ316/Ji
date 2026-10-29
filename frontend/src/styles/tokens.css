@@ -143,7 +143,6 @@
   --motion-move: var(--button-motion-content);
   --motion-resize: 500ms;
   --motion-press: 140ms;
-  --motion-beat: 70ms;
   --press-scale: 0.985;
   --arrow-shift: 4px;
   --header-hover-light-ink: #fff;

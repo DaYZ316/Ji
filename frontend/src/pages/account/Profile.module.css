@@ -1,9 +1,11 @@
 .page {
+  --beat-step: 70ms;
+  --profile-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --profile-sprint: cubic-bezier(0.16, 1, 0.3, 1);
+
   display: grid;
   gap: var(--layout-gap);
 }
-
-/* Text stays on the surface; the rhythm ribbons only run through the cover. */
 .hero {
   --avatar-size: clamp(96px, 9vw, 136px);
 
@@ -12,12 +14,68 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
+/* A running track seen from above: lanes are laid one beat apart, then the runner sprints along lane 2. */
 .cover {
+  --cover-height: clamp(120px, 14vw, 208px);
+
   position: relative;
-  isolation: isolate;
-  height: clamp(120px, 14vw, 208px);
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  height: var(--cover-height);
   overflow: hidden;
-  background: var(--rhythm-ground);
+  background: var(--raised);
+}
+.lane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: var(--panel-padding);
+}
+.lane:nth-child(2) {
+  --lane: 1;
+}
+.lane:nth-child(3) {
+  --lane: 2;
+}
+.lane:nth-child(4) {
+  --lane: 3;
+}
+.lane + .lane::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--stroke-width);
+  background: var(--border-strong);
+  transform-origin: left;
+  animation: laneDraw 600ms var(--ease-out) backwards;
+  animation-delay: calc(var(--lane) * var(--beat-step));
+}
+.laneNumber {
+  color: var(--tertiary);
+  font-size: calc(var(--cover-height) * 0.14);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+  animation: laneNumberIn var(--motion-move) var(--ease-out) backwards;
+  animation-delay: calc(var(--lane, 0) * var(--beat-step));
+}
+.lane:nth-child(2) .laneNumber {
+  color: var(--primary);
+}
+.runner {
+  position: absolute;
+  top: 37.5%;
+  left: 0;
+  width: 64%;
+  height: var(--space-2);
+  border-radius: 0 var(--radius-label) var(--radius-label) 0;
+  background: var(--primary);
+  transform: translateY(-50%);
+  animation: runnerSprint 900ms var(--profile-sprint) backwards;
+  animation-delay: calc(4 * var(--beat-step));
 }
 .pending {
   padding: var(--space-6) var(--panel-padding) var(--panel-padding);
@@ -43,6 +101,8 @@
   color: var(--brand-ink);
   font-size: calc(var(--avatar-size) * 0.36);
   font-weight: var(--weight-semibold);
+  animation: avatarPop 520ms var(--profile-spring) backwards;
+  animation-delay: calc(2 * var(--beat-step));
 }
 .nameplate {
   flex: 1 1 18rem;
@@ -224,33 +284,68 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Each lane enters one beat after the previous one; reduced motion shows the final state. */
-.identity > *,
-.tally > *,
-.metric > *,
-.detail > * {
-  animation: profileRise var(--motion-move) var(--ease-out) both;
-  animation-delay: calc(var(--beat, 0) * var(--motion-beat));
+/* Readings roll up into their slots like a scoreboard, one beat apart; reduced motion shows them settled. */
+.tally dd > *,
+.metrics dd {
+  animation: scoreRoll 600ms var(--profile-spring) backwards;
+  animation-delay: calc(var(--beat, 0) * var(--beat-step));
 }
-.tally:nth-child(1),
+.tally:nth-child(1) {
+  --beat: 3;
+}
+.tally:nth-child(2) {
+  --beat: 4;
+}
+.tally:nth-child(3) {
+  --beat: 5;
+}
 .metrics > :nth-child(2) {
   --beat: 1;
 }
-.tally:nth-child(2),
 .metrics > :nth-child(3) {
   --beat: 2;
 }
-.tally:nth-child(3),
 .metrics > :nth-child(4) {
   --beat: 3;
 }
 .metrics > :nth-child(5) {
   --beat: 4;
 }
-@keyframes profileRise {
+@keyframes laneDraw {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes laneNumberIn {
   from {
     opacity: 0;
-    transform: translateY(var(--space-4));
+    translate: var(--space-4) 0;
+  }
+}
+@keyframes runnerSprint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes avatarPop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* The clip follows the slide so the reading appears from its own baseline; the side inset keeps slanted figures whole. */
+@keyframes scoreRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
   }
 }
 @media (max-width: 767px) {
