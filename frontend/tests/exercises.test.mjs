@@ -149,6 +149,23 @@ test('changing search aborts the old request and its late response cannot replac
   unmount()
   assert.equal(pending[1].options.signal.aborted, true)
 })
+test('localized metadata reloads on language change without dropping existing data', async () => {
+  reset()
+  const pending = []
+  responder = (path, options) => new Promise((resolve) => pending.push({ path, options, resolve }))
+  render(() => useExerciseResource('/metadata', 'zh-CN'))
+  pending[0].resolve({ muscle: '胸部' })
+  await flush()
+  assert.deepEqual(render(() => useExerciseResource('/metadata', 'en')).data, { muscle: '胸部' })
+  assert.equal(pending[0].options.signal.aborted, true)
+  render(() => useExerciseResource('/metadata', 'zh-CN'))
+  assert.equal(pending[1].options.signal.aborted, true)
+  pending[1].resolve({ muscle: 'Chest' })
+  pending[2].resolve({ muscle: '胸部' })
+  await flush()
+  assert.deepEqual(render(() => useExerciseResource('/metadata', 'zh-CN')).data, { muscle: '胸部' })
+  unmount()
+})
 test('writes reject duplicate submission, expose validation fields, and recover from failure', async () => {
   reset()
   let resolve,

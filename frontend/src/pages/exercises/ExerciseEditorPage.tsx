@@ -4,6 +4,7 @@ import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -44,17 +45,18 @@ const blank: ExerciseInput = {
 }
 
 export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
+  const { t } = useTranslation('exercises')
   const { id } = useParams()
   const [params] = useSearchParams()
   const copy = !admin && !id ? params.get('copy') : null
   const returnTo = exerciseReturn(params.get('returnTo'), admin)
   const { data: metadata, error: metadataError } = useExerciseResource<Metadata>(
     '/api/v1/exercises/metadata',
+    getLocale(),
   )
   const { data: source, error } = useExerciseResource<ExerciseDetail>(
     id || copy ? exercisePath(id || copy || '', admin) : undefined,
   )
-  const { t } = useTranslation('exercises')
   const content =
     !metadata || ((id || copy) && !source) ? (
       !error && !metadataError && <ContentSkeleton label={t(($) => $.loading)} variant="editor" />

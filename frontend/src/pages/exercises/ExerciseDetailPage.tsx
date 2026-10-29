@@ -2,6 +2,7 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -30,7 +31,7 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
   const [params] = useSearchParams()
   const returnTo = exerciseReturn(params.get('returnTo'), admin)
   const { data: original, error } = useExerciseResource<ExerciseDetail>(exercisePath(id, admin))
-  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata')
+  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const [updated, setUpdated] = useState<ExerciseDetail>()
   const { busy, run } = useExerciseMutation()
   const data = updated || original

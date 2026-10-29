@@ -8,13 +8,18 @@ import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Locale;
+import org.springframework.context.MessageSource;
+import org.springframework.http.HttpHeaders;
+import jakarta.servlet.http.HttpServletResponse;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @RestController
 @RequestMapping("/api/v1/exercises")
 public class ExercisesController {
     private final ExerciseService exercises;
-    public ExercisesController(ExerciseService exercises) { this.exercises = exercises; }
+    private final MessageSource messages;
+    public ExercisesController(ExerciseService exercises, MessageSource messages) { this.exercises = exercises; this.messages = messages; }
 
     @GetMapping
     public Page list(@AuthenticationPrincipal UUID user, @RequestParam(defaultValue = "") String query,
@@ -25,11 +30,12 @@ public class ExercisesController {
         return exercises.list(user, query, view, archived, muscle, equipment, category, recordType, page, size);
     }
     @GetMapping("/metadata")
-    public Metadata metadata() {
-        return new Metadata(labels(Muscle.values(), "胸部,背部,肩部,肱二头肌,肱三头肌,前臂,臀部,股四头肌,腘绳肌,小腿,核心,内收肌群,外展肌群,全身"),
-            labels(Equipment.values(), "杠铃,哑铃,绳索,史密斯,固定器械,自重,壶铃,弹力带,训练凳,单杠,双杠,吊环,悬吊训练带,药球,健身球,健腹轮,泡沫轴,跳箱,有氧器械,绳,地雷架,六角杠,杠铃片"),
-            labels(Category.values(), "力量,有氧,热身,活动度,拉伸"),
-            labels(RecordType.values(), "重量 × 次数,自重次数,辅助重量 × 次数,时长,重量 × 时长,距离 × 时长"));
+    public Metadata metadata(Locale locale, HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.getLanguage().equals("en") ? "en" : "zh-CN");
+        response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
+        return new Metadata(labels(Muscle.values(), "muscles", locale),
+            labels(Equipment.values(), "equipment", locale), labels(Category.values(), "categories", locale),
+            labels(RecordType.values(), "recordTypes", locale));
     }
     @GetMapping("/{id}")
     public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.detail(user, id); }
@@ -44,9 +50,9 @@ public class ExercisesController {
     @DeleteMapping("/{id}/favorite") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unfavorite(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { exercises.favorite(user, id, false); }
 
-    private static Map<String, String> labels(Enum<?>[] values, String text) {
-        var result = new LinkedHashMap<String, String>(); var labels = text.split(",");
-        for (int i = 0; i < values.length; i++) result.put(values[i].name(), labels[i]);
+    private Map<String, String> labels(Enum<?>[] values, String group, Locale locale) {
+        var result = new LinkedHashMap<String, String>();
+        for (var value : values) result.put(value.name(), messages.getMessage("exercise." + group + "." + value.name(), null, locale));
         return result;
     }
 }

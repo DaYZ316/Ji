@@ -17,6 +17,35 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     @Autowired javax.sql.DataSource dataSource;
 
     @Test
+    void translationMigrationPreservesCurrentSystemEditsAndPersonalData() throws Exception {
+        String schema = "exercise_i18n_" + UUID.randomUUID().toString().replace("-", "");
+        var baseline = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("12").load();
+        baseline.migrate();
+        UUID user = UUID.randomUUID();
+        UUID personal = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,nickname,created_at) values ('" + user + "','i18n_legacy','i18n_legacy','unchanged-hash','保留资料',now())");
+            statement.executeUpdate("insert into " + schema + ".exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,created_at,updated_at) values ('" + personal + "','个人动作','个人动作',1,'" + user + "',1,0,0,now(),now())");
+            statement.executeUpdate("update " + schema + ".exercise set tips='后台已修订' where english_name='Bench Press'");
+            var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load();
+            upgraded.migrate();
+            try (var rows = statement.executeQuery("select t.tips, e.tips from " + schema + ".exercise_translation t join " + schema + ".exercise e on e.id=t.exercise_id where e.english_name='Bench Press' and t.locale='zh-CN'")) {
+                assertTrue(rows.next()); assertEquals("后台已修订", rows.getString(1)); assertEquals("后台已修订", rows.getString(2));
+            }
+            try (var rows = statement.executeQuery("select count(*) from " + schema + ".exercise_translation where exercise_id='" + personal + "'")) {
+                assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+            }
+            try (var rows = statement.executeQuery("select count(*) from " + schema + ".exercise_translation where locale='en' and instructions=''")) {
+                assertTrue(rows.next()); assertEquals(705, rows.getInt(1));
+            }
+            upgraded.migrate();
+            try (var rows = statement.executeQuery("select count(*) from " + schema + ".exercise_translation")) {
+                assertTrue(rows.next()); assertEquals(1410, rows.getInt(1));
+            }
+        }
+    }
+
+    @Test
     void migrationFromAccountOnlySchemaPreservesUsersAndDoesNotReseedEdits() throws Exception {
         String schema = "exercise_migration_" + UUID.randomUUID().toString().replace("-", "");
         var baseline = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("5").load();

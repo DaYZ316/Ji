@@ -2,6 +2,7 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
@@ -37,7 +38,7 @@ function Library({ admin }: { admin: boolean }) {
     Number.isSafeInteger(parsedPage) && parsedPage >= 0 && parsedPage <= 1000000 ? parsedPage : 0
   const [draft, setDraft] = useState({ query, value: query })
   const searchValue = draft.query === query ? draft.value : query
-  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata')
+  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const apiParams = new URLSearchParams({ query, page: String(page), size: '30' })
   if (!admin) apiParams.set('view', view)
   for (const key of admin

@@ -6,31 +6,42 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
-export function useExerciseResource<T>(path: string | undefined) {
-  const [value, setValue] = useState<{ path: string; data?: T; error?: ErrorDescription }>()
+export function useExerciseResource<T>(path: string | undefined, locale?: string) {
+  const [value, setValue] = useState<{
+    path: string
+    locale?: string
+    data?: T
+    error?: ErrorDescription
+  }>()
   useStartupTask(
     'exercise:' + (path || 'empty'),
-    !path || (value?.path === path && !!(value?.data || value?.error)),
+    !path || (value?.path === path && value.locale === locale && !!(value.data || value.error)),
   )
   useErrorNotification(
     'exercise-load-' + (path || ''),
-    value?.path === path ? value?.error : undefined,
+    value && value.path === path && value.locale === locale ? value.error : undefined,
   )
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
     requestJson<T>(path, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setValue({ path, data })
+        if (!controller.signal.aborted) setValue({ path, locale, data })
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setValue({ path, error: describeError(error) })
+        if (!controller.signal.aborted)
+          setValue((previous) => ({
+            path,
+            locale,
+            data: previous?.path === path ? previous.data : undefined,
+            error: describeError(error),
+          }))
       })
     return () => controller.abort()
-  }, [path])
+  }, [path, locale])
   return {
     data: value?.path === path ? value?.data : undefined,
-    error: value?.path === path ? value?.error : undefined,
+    error: value && value.path === path && value.locale === locale ? value.error : undefined,
   }
 }
 

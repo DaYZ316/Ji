@@ -1,5 +1,7 @@
 # 动作库
 
+2026-10-29 国际化阶段进度：页面界面文案及固定标签支持中英文；V13 增加系统动作及素材翻译表，从数据库现有值迁入中文与已有英文名称，英文教学内容仍为空。应用尚未读写翻译表，完整双语内容与维护流程尚待实现。当前发布校验仍是原规则。
+
 本模块为后续训练计划、按组记录与历史统计提供稳定动作 ID。本期实现动作查询与个人管理，不保存实际训练数据。实现与验收状态见[本轮记录](verification/2026-10-27-exercises.md)。
 
 ## 使用与权限
@@ -19,6 +21,14 @@
 
 内容源包括[逐条动作目录](../scripts/exercises/definitions.mjs)、[特定动作说明](../scripts/exercises/technique.mjs)和[wger 对应及授权快照](../scripts/exercises/sources.json)。使用 wger 提供的动作名称与来源元数据，没有运行时第三方 API 请求；不直接复制训记内容，也不使用 free-exercise-db 配图。
 
+### 英文名称与教学内容审校
+
+2026-10-29 用户要求动作库英文翻译以资料核对，尤其是动作名称和教学内容；不能将英文名称非空、机器翻译或资源键完整等同于翻译正确。按动作逐条对照器械、姿势、动作轨迹、角度、单侧形式与安全提示，优先核查训练机构的动作示范和可追溯的原始资料；有歧义时保留待审校状态，不能虚构动作细节。外部资料仅作为核对依据，使用其文字或图片须单独确认许可与署名。
+
+初步资料：[ACE 的上斜推胸](https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/)明确使用上斜凳和哑铃；其动作库列出 Barbell、Dumbbells、Resistance Bands/Cables、Stability Ball、Medicine Ball 等器械术语。这可用于核对相关术语和姿势，不代表已逐条核验本库 705 个动作。当前“器械辅助引体向上”的英文 `Pull Ups on Machine` 未体现辅助，需在后续动作英文审校中核对修订；`PARALLETTES` 在现有目录同时用于支架俯卧撑与双杠动作，不能简单将器械名称当作两个动作的精确同义词。
+
+现有目录以初始英文名称派生动作 UUID，V7 也固化了英文名称。修订时先建立与既有 UUID 的稳定映射，再通过新增迁移处理存量数据和管理员修订冲突；禁止直接改写已执行的 V7，或只改初始英文名称导致 UUID 改变。逐条审校、翻译和迁移均尚未完成。
+
 ### 演示素材与署名
 
 - 当前发布 130 张 WebP，覆盖 87 个动作，其中核心清单 33 / 100 已配图；其余明确显示“演示素材待补充”。素材总量约 2.53 MB（十进制），最大边 640 像素，按需加载。
@@ -29,14 +39,14 @@
 
 ## 存储与接口
 
-`training` 模块拥有六张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
+`training` 模块拥有八张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`、`exercise_translation` 和 `exercise_media_translation`。翻译表目前仅由 V13 初始化，尚未接入应用读写。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
 
 V6 新建表结构；V7 仅首次导入初始数据。Flyway 已执行的迁移不得重新生成或修改。应用启动不会重建动作库或覆盖后台修订。新增内容批次须建立后续迁移，后台日常修改不回写初始清单。
 
 | 接口 | 说明 |
 | --- | --- |
 | `GET /api/v1/exercises` | query、view（ALL / FAVORITES / MINE）、archived（仅 MINE）、muscle、equipment、category、recordType、page、size |
-| `GET /api/v1/exercises/metadata` | 固定肌群、器械、类别、记录类型的代码与中文标签 |
+| `GET /api/v1/exercises/metadata` | 固定肌群、器械、类别、记录类型的代码与请求语言标签 |
 | `GET /api/v1/exercises/{id}` | 当前用户可访问的详情、署名及收藏状态 |
 | `POST /api/v1/exercises`、`PUT /api/v1/exercises/{id}` | 创建 / 编辑本人动作；创建时可指定 copiedFromId，来源及演示署名由服务端继承 |
 | `PUT /api/v1/exercises/{id}/status` | 本人动作 ACTIVE / ARCHIVED |
