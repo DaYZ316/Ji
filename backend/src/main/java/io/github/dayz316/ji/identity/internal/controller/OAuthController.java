@@ -52,7 +52,7 @@ public class OAuthController {
             accounts.validateManagementStart(currentUser, provider, purpose);
         }
         flows.cancel(oldCookie);
-        boolean localCallback = provider.equals("github") && "http://127.0.0.1:5173".equals(origin);
+        boolean localCallback = adapter.supportsLocalCallback() && "http://127.0.0.1:5173".equals(origin);
         var started = flows.start(provider, purpose, body.returnTo(), actor, localCallback);
         flowCookie(response, started.cookie(), Duration.ofMinutes(10));
         return new StartResponse(adapter.authorizationUrl(started.state(), started.verifier(), localCallback));

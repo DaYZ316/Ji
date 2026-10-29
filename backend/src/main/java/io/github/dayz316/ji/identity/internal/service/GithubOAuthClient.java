@@ -59,6 +59,7 @@ public class GithubOAuthClient implements OAuthProvider {
             throw new ApiProblem(503, "GITHUB_NOT_CONFIGURED", "problem.githubNotConfigured");
     }
 
+    @Override public boolean supportsLocalCallback() { return true; }
     @Override public String id() { return "github"; }
     @Override public String displayName() { return "GitHub"; }
     @Override public boolean configured() { return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty(); }

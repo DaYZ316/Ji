@@ -4,6 +4,7 @@ public interface OAuthProvider {
     String id();
     String displayName();
     boolean configured();
+    default boolean supportsLocalCallback() { return false; }
     String authorizationUrl(String state, String verifier);
     ExternalIdentity exchange(String code, String verifier);
     default String authorizationUrl(String state, String verifier, boolean localCallback) { return authorizationUrl(state, verifier); }

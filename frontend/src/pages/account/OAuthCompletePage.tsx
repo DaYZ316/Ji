@@ -342,6 +342,28 @@ export function OAuthCompletePage() {
           >
             <BackContent label={t(($) => $.welcome.back)} />
           </button>
+          {pending?.provider === 'google' && (
+            <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
+              <h2 className={styles.githubProvider}>{t(($) => $.welcome.googleIdentity)}</h2>
+              <div className={styles.githubAvatar}>
+                <Avatar name={pending.profileName || pending.displayName} url={pending.avatarUrl} />
+              </div>
+              <div className={styles.githubDetails}>
+                <dl className={styles.githubFacts}>
+                  <dt>{t(($) => $.welcome.providerNickname)}</dt>
+                  <dd>
+                    <strong>{pending.profileName || pending.displayName}</strong>
+                  </dd>
+                  {pending.email?.trim() && (
+                    <>
+                      <dt>{t(($) => $.welcome.profileEmail)}</dt>
+                      <dd>{pending.email.trim()}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+          )}
           {pending?.provider === 'github' && (
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
               <h2 className={styles.githubProvider}>

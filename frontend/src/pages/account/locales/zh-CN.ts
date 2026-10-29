@@ -19,6 +19,7 @@ export default {
     title: '欢迎来到<brand>迹</brand>',
     intro: '从一个属于你的账号开始，让每一次行动都有迹可循。',
     brand: '迹 Ji',
+    googleIdentity: 'Google 登录',
     githubIdentity: '<provider>GitHub</provider> 登录',
     providerNickname: '昵称',
     providerUsername: '用户名',

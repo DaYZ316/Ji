@@ -16,6 +16,7 @@ const providers: { name: string; path: string; oauthProvider?: string }[] = [
   },
   {
     name: 'Google',
+    oauthProvider: 'google',
     path: 'M21.6 12.23c0-.71-.06-1.4-.18-2.06H12v3.9h5.38a4.6 4.6 0 0 1-2 3.02 6.1 6.1 0 0 1-9.48-5.1 6.1 6.1 0 0 1 10.4-4.32l2.9-2.9A10.1 10.1 0 0 0 1.9 12a10.1 10.1 0 0 0 10.1 10.1c5.83 0 9.6-4.1 9.6-9.87Z',
   },
   {
