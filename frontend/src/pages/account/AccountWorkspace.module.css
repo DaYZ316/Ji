@@ -16,11 +16,13 @@
 .accountNav {
   /* Matches the route wave in PageTransition, which covers the page before the thumb can be seen. */
   --nav-slide-delay: 720ms;
+  --nav-gap: var(--space-4);
 
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nav-gap);
   flex-shrink: 0;
   padding: var(--space-1);
   overflow: hidden;
@@ -28,7 +30,7 @@
   background: var(--raised);
 }
 
-/* The current page sits on an ink thumb, the same contrast as Ji's primary buttons. */
+/* The current page sits on an orange thumb. */
 .accountNav::before {
   content: '';
   position: absolute;
@@ -36,13 +38,13 @@
   top: var(--space-1);
   bottom: var(--space-1);
   left: var(--space-1);
-  width: calc(50% - var(--space-1));
+  width: calc(50% - var(--space-1) - var(--nav-gap) / 2);
   border-radius: var(--radius-button);
-  background: var(--button-background);
+  background: var(--primary);
   translate: 0 0;
 }
 .accountNav[data-current='settings']::before {
-  translate: 100% 0;
+  translate: calc(100% + var(--nav-gap)) 0;
 }
 .accountNav a {
   position: relative;
@@ -78,7 +80,7 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 .accountNav a[aria-current='page'] {
-  color: var(--button-foreground);
+  color: var(--button-hover-foreground);
   cursor: default;
 }
 .accountNav a[aria-current='page']:focus-visible {
@@ -123,7 +125,7 @@
 }
 @keyframes navThumbFromSettings {
   from {
-    translate: 100% 0;
+    translate: calc(100% + var(--nav-gap)) 0;
   }
 }
 @keyframes navLabelOn {
@@ -133,7 +135,7 @@
 }
 @keyframes navLabelOff {
   from {
-    color: var(--button-foreground);
+    color: var(--button-hover-foreground);
   }
 }
 .homeGrid {
