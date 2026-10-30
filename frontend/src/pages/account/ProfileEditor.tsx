@@ -17,6 +17,35 @@ import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
 import styles from './AccountPage.module.css'
 import board from './Profile.module.css'
 
+// A tape measure centered on the reading: one tick per unit, longer every 5, labeled every 10.
+// Half-unit slots keep decimal readings on the needle; marks at or below zero stay blank.
+function MeasureTape({ value }: { value: number }) {
+  const center = Math.round(value * 2) / 2
+  return (
+    <span className={board.tape} aria-hidden="true">
+      <span className={board.tapeTrack}>
+        {Array.from({ length: 61 }, (_, index) => {
+          const mark = center + (index - 30) / 2
+          const tick =
+            mark <= 0 || !Number.isInteger(mark)
+              ? undefined
+              : mark % 10 === 0
+                ? 'major'
+                : mark % 5 === 0
+                  ? 'mid'
+                  : 'minor'
+          return (
+            <span key={index} className={board.tapeSlot} data-tick={tick}>
+              {tick === 'major' && <span className={board.tapeLabel}>{mark}</span>}
+            </span>
+          )
+        })}
+      </span>
+      <span className={board.tapeNeedle} />
+    </span>
+  )
+}
+
 export function ProfileEditor({
   disabled,
   onBusyChange,
@@ -146,8 +175,11 @@ export function ProfileEditor({
                       t(($) => $.profile.unset)
                     ) : (
                       <>
-                        <span className={board.figure}>{profile.heightCm}</span>
-                        <span className={board.unit}>cm</span>
+                        <span className={board.readingLine}>
+                          <span className={board.figure}>{profile.heightCm}</span>
+                          <span className={board.unit}>cm</span>
+                        </span>
+                        <MeasureTape value={profile.heightCm} />
                       </>
                     )}
                   </dd>
@@ -159,8 +191,11 @@ export function ProfileEditor({
                       t(($) => $.profile.unset)
                     ) : (
                       <>
-                        <span className={board.figure}>{profile.weightKg}</span>
-                        <span className={board.unit}>kg</span>
+                        <span className={board.readingLine}>
+                          <span className={board.figure}>{profile.weightKg}</span>
+                          <span className={board.unit}>kg</span>
+                        </span>
+                        <MeasureTape value={profile.weightKg} />
                       </>
                     )}
                   </dd>

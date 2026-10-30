@@ -6,129 +6,141 @@
   display: grid;
   gap: var(--layout-gap);
 }
+
+/* Identity sits on the page ground without a card frame; a stopwatch bezel rings the avatar. */
 .hero {
-  --avatar-size: clamp(96px, 9vw, 136px);
-
-  min-width: 0;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-
-/* A running track seen from above: lanes are laid one beat apart, then the runner sprints along lane 2. */
-.cover {
-  --cover-height: clamp(120px, 14vw, 208px);
-
-  position: relative;
   display: grid;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  height: var(--cover-height);
-  overflow: hidden;
-  background: var(--raised);
-}
-.lane {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-inline: var(--panel-padding);
-}
-.lane:nth-child(2) {
-  --lane: 1;
-}
-.lane:nth-child(3) {
-  --lane: 2;
-}
-.lane:nth-child(4) {
-  --lane: 3;
-}
-.lane + .lane::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--stroke-width);
-  background: var(--border-strong);
-  transform-origin: left;
-  animation: laneDraw 600ms var(--ease-out) backwards;
-  animation-delay: calc(var(--lane) * var(--beat-step));
-}
-.laneNumber {
-  color: var(--tertiary);
-  font-size: calc(var(--cover-height) * 0.14);
-  font-weight: var(--weight-bold);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  transform: skewX(var(--figure-slant));
-  animation: laneNumberIn var(--motion-move) var(--ease-out) backwards;
-  animation-delay: calc(var(--lane, 0) * var(--beat-step));
-}
-.lane:nth-child(2) .laneNumber {
-  color: var(--primary);
-}
-.runner {
-  position: absolute;
-  top: 37.5%;
-  left: 0;
-  width: 64%;
-  height: var(--space-2);
-  border-radius: 0 var(--radius-label) var(--radius-label) 0;
-  background: var(--primary);
-  transform: translateY(-50%);
-  animation: runnerSprint 900ms var(--profile-sprint) backwards;
-  animation-delay: calc(4 * var(--beat-step));
+  gap: var(--space-8);
+  min-width: 0;
 }
 .pending {
-  padding: var(--space-6) var(--panel-padding) var(--panel-padding);
+  padding-block: var(--space-6);
 }
 .identity {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-4) var(--space-6);
-  padding: 0 var(--panel-padding) var(--space-8);
+  align-items: center;
+  gap: var(--space-6) var(--space-8);
+  min-width: 0;
+}
+.dial {
+  --dial-size: clamp(136px, 12vw, 176px);
+
+  position: relative;
+  flex: none;
+  width: var(--dial-size);
+  height: var(--dial-size);
+}
+.bezel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: bezelWind 900ms var(--profile-spring) backwards;
+}
+.bezel line {
+  stroke: var(--control);
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.bezel .majorTick {
+  stroke: var(--ink);
+  stroke-width: 2;
 }
 .avatar {
-  position: relative;
+  position: absolute;
+  inset: 14%;
   display: grid;
   place-items: center;
-  flex: none;
-  width: var(--avatar-size);
-  height: var(--avatar-size);
-  margin-top: calc(var(--avatar-size) / -2);
-  border: var(--stroke-accent) solid var(--surface);
+  overflow: hidden;
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--brand-ink);
-  font-size: calc(var(--avatar-size) * 0.36);
+  font-size: calc(var(--dial-size) * 0.28);
   font-weight: var(--weight-semibold);
+  line-height: 1;
   animation: avatarPop 520ms var(--profile-spring) backwards;
   animation-delay: calc(2 * var(--beat-step));
+}
+
+/* One orange tick steps round the bezel each second: the page's resting heartbeat. */
+.hand {
+  position: absolute;
+  inset: 0;
+  animation:
+    handIn 300ms var(--ease-out) backwards,
+    dialTick 60s steps(60, end) infinite;
+  animation-delay: 900ms;
+}
+.hand::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: 10%;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  translate: -50% 0;
 }
 .nameplate {
   flex: 1 1 18rem;
   min-width: 0;
-  padding-top: var(--space-5);
 }
 .nameplate h2 {
-  font-size: clamp(28px, 3.2vw, 48px);
-  line-height: var(--leading-heading);
+  font-size: var(--font-display);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
   overflow-wrap: anywhere;
+  animation: nameSprint 700ms var(--profile-sprint) backwards;
+  animation-delay: calc(3 * var(--beat-step));
 }
 .username {
   margin-top: var(--space-2);
   color: var(--muted);
   overflow-wrap: anywhere;
+  animation: lineIn var(--motion-move) var(--ease-out) backwards;
+  animation-delay: calc(5 * var(--beat-step));
 }
 .avatarActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
+  gap: 0 var(--space-6);
+  margin-top: var(--space-1);
+  animation: lineIn var(--motion-move) var(--ease-out) backwards;
+  animation-delay: calc(6 * var(--beat-step));
 }
 
-/* Tallies and the body scoreboard share lane lines aligned with the panel content. */
+/* Avatar actions read as quiet text so the name stays the loudest element. */
+.avatarActions .quietAction {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.avatarActions .quietAction:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
+}
+.avatarActions .quietAction:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.avatarActions .quietAction:disabled {
+  background: transparent;
+  color: var(--disabled-text);
+}
+
+/* Readouts and the body board share lane lines aligned with the content edges. */
 .tallies,
 .metrics {
   display: grid;
@@ -137,7 +149,6 @@
 }
 .tallies {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-inline: var(--panel-padding);
 }
 .metrics {
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -149,10 +160,13 @@
   align-content: start;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-6) var(--space-6) var(--space-6) 0;
 }
 .tally {
-  padding-bottom: var(--panel-padding);
+  padding: var(--space-6) var(--space-6) 0 0;
+}
+.metric,
+.detail {
+  padding: var(--space-6) var(--space-6) var(--space-6) 0;
 }
 .metric {
   grid-column: span 3;
@@ -180,7 +194,7 @@
 .tally dd {
   display: grid;
   justify-items: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .count,
 .reading {
@@ -216,7 +230,36 @@
 .tallyLink:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
+
+/* Tier rank as three lane segments; the lit ones fill in one beat apart. */
+.meter {
+  display: flex;
+  gap: var(--space-1);
+}
+.meter > span {
+  width: var(--space-6);
+  height: var(--stroke-accent);
+  border-radius: var(--radius-label);
+  background: var(--border-strong);
+  transform-origin: left;
+}
+.meter > :nth-child(2) {
+  --segment: 1;
+}
+.meter > :nth-child(3) {
+  --segment: 2;
+}
+.meter[data-level='1'] > :first-child,
+.meter[data-level='2'] > :nth-child(-n + 2),
+.meter[data-level='3'] > * {
+  background: var(--primary);
+  animation: meterFill 420ms var(--profile-spring) backwards;
+  animation-delay: calc((var(--beat, 0) + 3 + var(--segment, 0)) * var(--beat-step));
+}
 .metric dd {
+  display: grid;
+}
+.readingLine {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -253,6 +296,70 @@
   font-weight: var(--weight-semibold);
   text-transform: uppercase;
 }
+
+/* The tape slides in under a fixed needle and settles on the stored reading. */
+.tape {
+  position: relative;
+  display: block;
+  height: var(--space-10);
+  margin-top: var(--space-4);
+  overflow: hidden;
+}
+.tapeTrack {
+  position: absolute;
+  inset: var(--space-1) 0 0;
+  display: flex;
+  border-top: var(--stroke-width) solid var(--border-strong);
+  animation: tapeSettle 1000ms var(--profile-spring) backwards;
+  animation-delay: calc(var(--beat, 0) * var(--beat-step));
+}
+.tapeSlot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tapeSlot[data-tick]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--stroke-width);
+  height: var(--space-1);
+  background: var(--border-strong);
+  translate: -50% 0;
+}
+.tapeSlot[data-tick='mid']::before {
+  height: var(--space-2);
+  background: var(--control);
+}
+.tapeSlot[data-tick='major']::before {
+  height: var(--space-3);
+  background: var(--muted);
+}
+.tapeLabel {
+  position: absolute;
+  top: var(--space-5);
+  left: 50%;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.tapeNeedle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: var(--space-5);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  translate: -50% 0;
+  transform-origin: top;
+  animation: needleDrop 500ms var(--profile-spring) backwards;
+  animation-delay: calc(var(--beat, 0) * var(--beat-step) + 600ms);
+}
 .utilities {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -266,11 +373,34 @@
   background: var(--surface);
 }
 .accountDetails summary {
-  display: list-item;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   min-height: 44px;
-  padding-block: var(--space-2);
   cursor: pointer;
   font-weight: var(--weight-semibold);
+  list-style: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.accountDetails summary::-webkit-details-marker {
+  display: none;
+}
+.accountDetails summary::after {
+  content: '+';
+  color: var(--muted);
+  font-size: var(--font-section);
+  line-height: 1;
+  transition:
+    rotate var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.accountDetails summary:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+.accountDetails[open] summary::after {
+  color: var(--primary);
+  rotate: 45deg;
 }
 .accountDetails p {
   margin-top: var(--space-3);
@@ -284,20 +414,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Readings roll up into their slots like a scoreboard, one beat apart; reduced motion shows them settled. */
+/* Readings roll up into their slots like a counter, one beat apart; reduced motion shows them settled. */
 .tally dd > *,
-.metrics dd {
+.metric .readingLine,
+.metric[data-empty] dd,
+.detail dd {
   animation: scoreRoll 600ms var(--profile-spring) backwards;
   animation-delay: calc(var(--beat, 0) * var(--beat-step));
 }
 .tally:nth-child(1) {
-  --beat: 3;
+  --beat: 5;
 }
 .tally:nth-child(2) {
-  --beat: 4;
+  --beat: 6;
 }
 .tally:nth-child(3) {
-  --beat: 5;
+  --beat: 7;
 }
 .metrics > :nth-child(2) {
   --beat: 1;
@@ -311,23 +443,15 @@
 .metrics > :nth-child(5) {
   --beat: 4;
 }
-@keyframes laneDraw {
-  from {
-    scale: 0 1;
-  }
+
+/* Hold the entrance while the startup curtain covers the page so the build-up plays in view. */
+:global(:root[data-startup]) .page * {
+  animation-play-state: paused;
 }
-@keyframes laneNumberIn {
+@keyframes bezelWind {
   from {
     opacity: 0;
-    translate: var(--space-4) 0;
-  }
-}
-@keyframes runnerSprint {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    rotate: -90deg;
   }
 }
 @keyframes avatarPop {
@@ -336,8 +460,52 @@
     scale: 0.6;
   }
 }
+@keyframes handIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialTick {
+  to {
+    rotate: 360deg;
+  }
+}
 
-/* The clip follows the slide so the reading appears from its own baseline; the side inset keeps slanted figures whole. */
+/* Clip paths only interpolate between matching shapes, so the finish frame is explicit. */
+@keyframes nameSprint {
+  from {
+    clip-path: inset(-0.2em 100% -0.2em 0);
+    translate: -0.25em 0;
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.2em 0);
+    translate: 0 0;
+  }
+}
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+@keyframes meterFill {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes tapeSettle {
+  from {
+    opacity: 0;
+    translate: 24% 0;
+  }
+}
+@keyframes needleDrop {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* The side inset keeps slanted figures whole while the clip follows the slide. */
 @keyframes scoreRoll {
   from {
     clip-path: inset(0 -0.25em 100% -0.25em);
@@ -354,18 +522,19 @@
   }
 }
 @media (max-width: 639px) {
-  .hero {
-    --avatar-size: 88px;
-  }
   .identity {
-    padding-bottom: var(--space-6);
+    flex-direction: column;
+    text-align: center;
+  }
+  .dial {
+    --dial-size: 120px;
   }
   .nameplate {
-    flex-basis: 100%;
-    padding-top: 0;
+    flex-basis: auto;
+    width: 100%;
   }
   .avatarActions {
-    padding-top: 0;
+    justify-content: center;
   }
   .tallies {
     grid-template-columns: minmax(0, 1fr);
@@ -379,9 +548,6 @@
     padding-left: 0;
     border-top: var(--stroke-width) solid var(--border);
     border-left: 0;
-  }
-  .tally:last-child {
-    padding-bottom: var(--panel-padding);
   }
   .tally dd {
     justify-items: end;
@@ -403,5 +569,11 @@
     grid-column: 1 / -1;
     padding-left: 0;
     border-left: 0;
+  }
+
+  /* Narrow cells keep ten units either side of the needle so ticks stay readable. */
+  .tapeSlot:nth-child(-n + 10),
+  .tapeSlot:nth-last-child(-n + 10) {
+    display: none;
   }
 }
