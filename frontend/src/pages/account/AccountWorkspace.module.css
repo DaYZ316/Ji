@@ -22,6 +22,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--nav-gap);
   flex-shrink: 0;
+  overflow: hidden;
   border-radius: var(--radius-button);
   background: var(--raised);
 }
@@ -94,7 +95,7 @@
 /* Arriving through the switch, the thumb and both labels replay the move from the previous segment. */
 .accountNav[data-from]::before,
 .accountNav[data-from] a {
-  animation-duration: 1000ms;
+  animation-duration: 600ms;
   animation-timing-function: var(--ease-out);
   animation-fill-mode: backwards;
 }
@@ -102,13 +103,13 @@
   --nav-start: 0%;
   --nav-end: calc(100% + var(--nav-gap));
 
-  animation-name: navThumbBounce;
+  animation-name: navThumbMove;
 }
 .accountNav[data-from='settings']::before {
   --nav-start: calc(100% + var(--nav-gap));
   --nav-end: 0%;
 
-  animation-name: navThumbBounce;
+  animation-name: navThumbMove;
 }
 .accountNav[data-from] a[aria-current='page'] {
   animation-name: navLabelOn;
@@ -116,42 +117,27 @@
 .accountNav[data-from] a:not([aria-current='page']) {
   animation-name: navLabelOff;
 }
-@keyframes navThumbBounce {
+@keyframes navThumbMove {
   0%,
   100% {
     clip-path: inset(0 round 999px);
-    transform: translateY(0);
   }
   0%,
-  57% {
+  33% {
     translate: var(--nav-start) 0;
   }
-  25%,
-  85% {
-    clip-path: inset(calc(50% - 6px) round 50%);
+  33%,
+  67% {
+    clip-path: inset(calc(100% - 14px) calc(50% - 6px) 2px round 50%);
   }
-  25% {
-    transform: translateY(0);
-  }
-  37%,
-  57%,
-  76% {
-    transform: translateY(65%) scale(1.2, 0.75);
-  }
-  47% {
-    transform: translateY(45%) scale(0.95, 1.05);
-  }
-  85% {
-    transform: translateY(0);
-  }
-  76%,
+  67%,
   100% {
     translate: var(--nav-end) 0;
   }
 }
 @keyframes navLabelOn {
   0%,
-  85% {
+  67% {
     color: var(--ink);
   }
 }
@@ -159,7 +145,7 @@
   0% {
     color: var(--button-hover-foreground);
   }
-  25%,
+  33%,
   100% {
     color: var(--ink);
   }
