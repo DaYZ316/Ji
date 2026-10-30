@@ -128,7 +128,7 @@
   }
   33%,
   67% {
-    clip-path: inset(calc(100% - 14px) calc(50% - 6px) 2px round 50%);
+    clip-path: inset(calc(100% - 5px) 33.333% 2px round 999px);
   }
   67%,
   100% {
