@@ -2,7 +2,7 @@ interface:
   display_name: "Ji 页面审美"
   short_description: "Ji 页面审美与 UI 实现规范"
   brand_color: "#FF6B3D"
-  default_prompt: "使用 $ji-ui-aesthetic 设计或评审 Ji 页面，并遵循项目的双主题、语义 token 和表单交互规范。"
+  default_prompt: "使用 $ji-ui-aesthetic 新建、设计或评审 Ji 页面：先读 references/style-guide.md，遵循运动律动的视觉语言、双主题语义 token、页面专属动效和表单交互规范。"
 
 policy:
   allow_implicit_invocation: true

@@ -22,7 +22,7 @@
 | --- | --- |
 | 每次任务的经验沉淀、用户开发偏好与验证策略 | [AI 协作与经验沉淀](docs/ai-collaboration.md)、[测试说明](docs/testing.md) |
 | 前端目录、代码规范、样式工程与 AI 工作方式 | [前端协作入口](frontend/AGENTS.md)、[前端工程规范](docs/frontend-standards.md)、[2026-10-25 前端规范验收](docs/verification/2026-10-25-frontend-standards.md) |
-| 项目 UI 审美 skill | [Ji 页面审美](skills/ji-ui-aesthetic/SKILL.md)、[页面模式](skills/ji-ui-aesthetic/references/page-patterns.md)、[审美验收](skills/ji-ui-aesthetic/references/verification.md) |
+| 项目 UI 审美 skill；新建或重做页面前的风格总纲 | [Ji 页面审美](skills/ji-ui-aesthetic/SKILL.md)、[UI 风格总纲](skills/ji-ui-aesthetic/references/style-guide.md)、[页面模式](skills/ji-ui-aesthetic/references/page-patterns.md)、[审美验收](skills/ji-ui-aesthetic/references/verification.md) |
 | 国际化、语言资源与双语错误 | [国际化架构](docs/internationalization.md)、[2026-10-25 国际化验收](docs/verification/2026-10-25-internationalization.md) |
 | 品牌配色与图标 | [品牌规范](docs/brand.md)、[2026-10-25 图片清理验收](docs/verification/2026-10-25-brand-assets-cleanup.md)、[2026-10-25 Logo 轮廓验收](docs/verification/2026-10-25-logo-contour.md)、[2026-10-25 主题图标验收](docs/verification/2026-10-25-theme-icon.md)、[品牌接入记录](docs/verification/2026-10-23-brand.md) |
 | 全局加载、轨迹图标与等待反馈 | [加载动画](docs/loading-animation.md)、[2026-10-25 加载动画验收](docs/verification/2026-10-25-loading-animation.md) |
