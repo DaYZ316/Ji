@@ -214,6 +214,9 @@ button.inlineBack:disabled > :last-child {
   color: var(--ink);
   font-size: clamp(24px, 2.6vw, 40px);
 }
+.count .figure {
+  color: var(--brand-ink);
+}
 .reading {
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
