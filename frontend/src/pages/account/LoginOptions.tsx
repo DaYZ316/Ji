@@ -95,7 +95,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                   t={t}
                   i18nKey={($) => $.providers.continueWithLabel}
                   values={{ provider }}
-                  components={{ provider: <span className={styles.providerHighlight} /> }}
+                  components={{ provider: <span /> }}
                 />
               </span>
               <span className={styles.providerName} aria-hidden="true">

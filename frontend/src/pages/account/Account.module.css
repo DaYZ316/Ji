@@ -728,9 +728,6 @@
     opacity var(--motion-move) var(--ease-out),
     transform var(--motion-move) var(--ease-out);
 }
-.providerHighlight {
-  color: var(--button-hover-foreground);
-}
 .providerName {
   position: absolute;
   left: calc(100% / 3);
