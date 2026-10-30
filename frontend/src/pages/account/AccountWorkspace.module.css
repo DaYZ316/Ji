@@ -24,7 +24,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--nav-gap);
   flex-shrink: 0;
-  padding: var(--space-1);
   overflow: hidden;
   border-radius: var(--radius-button);
   background: var(--raised);
@@ -35,10 +34,10 @@
   content: '';
   position: absolute;
   z-index: -1;
-  top: var(--space-1);
-  bottom: var(--space-1);
-  left: var(--space-1);
-  width: calc(50% - var(--space-1) - var(--nav-gap) / 2);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(50% - var(--nav-gap) / 2);
   border-radius: var(--radius-button);
   background: var(--button-background);
   translate: 0 0;
