@@ -17,6 +17,7 @@ import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { ProfileEditor } from './ProfileEditor'
 import { AccountNavigation } from './AccountNavigation'
+import authStyles from './Account.module.css'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
 
@@ -64,6 +65,27 @@ function useCountUp(target: number) {
     }
   }, [target])
   return value
+}
+
+// Outbound arrow that hands off upward like Welcome's GitHub profile link.
+function OutArrow() {
+  return (
+    <span className={styles.outArrow} aria-hidden="true">
+      {[0, 1].map((index) => (
+        <svg
+          key={index}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      ))}
+    </span>
+  )
 }
 
 function JoinedDays({ createdAt }: { createdAt: string }) {
@@ -130,13 +152,17 @@ export function ProfilePage() {
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data.user.username}</p>
                   <div className={styles.avatarActions}>
-                    <button type="button" className={styles.quietAction} disabled>
+                    <button
+                      type="button"
+                      className={`${authStyles.back} ${styles.inlineBack} ${styles.compactBack}`}
+                      disabled
+                    >
                       {accountText(($) => $.welcome.upload)}
                     </button>
                     {identity?.avatarUrl && (
                       <button
                         type="button"
-                        className={styles.quietAction}
+                        className={`${authStyles.back} ${styles.inlineBack} ${styles.compactBack}`}
                         disabled={busy}
                         onClick={() => {
                           setAvatarError(undefined)
@@ -189,8 +215,9 @@ export function ProfilePage() {
                       <span />
                       <span />
                     </span>
-                    <Link className={styles.tallyLink} to="/membership">
-                      {accountText(($) => $.center.membership)} <span aria-hidden="true">↗</span>
+                    <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
+                      {accountText(($) => $.center.membership)}
+                      <OutArrow />
                     </Link>
                   </dd>
                 </div>
@@ -221,12 +248,12 @@ export function ProfilePage() {
           />
         )}
         <div className={styles.utilities}>
-          <Link className={workspace.linkRow} to="/account">
+          <Link className={`${workspace.linkRow} ${styles.outLink}`} to="/account">
             <span>
               <strong>{accountText(($) => $.settings.securityLink)}</strong>
               <span>{accountText(($) => $.settings.securityLinkNote)}</span>
             </span>
-            <span aria-hidden="true">↗</span>
+            <OutArrow />
           </Link>
           {data && (
             <details className={styles.accountDetails}>

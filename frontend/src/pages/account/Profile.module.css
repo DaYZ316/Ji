@@ -108,36 +108,41 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-6);
-  margin-top: var(--space-1);
+  gap: var(--space-3);
+  margin-top: var(--space-5);
   animation: lineIn var(--motion-move) var(--ease-out) backwards;
   animation-delay: calc(6 * var(--beat-step));
 }
 
-/* Avatar actions read as quiet text so the name stays the loudest element. */
-.avatarActions .quietAction {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  text-transform: none;
-  transition: color var(--motion-feedback) var(--ease-out);
+/* Welcome / login Back capsules placed inline; the shared class is positioned for the auth corner. */
+button.inlineBack {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
 }
-.avatarActions .quietAction:not(:disabled):is(:hover, :focus-visible, :active) {
-  background: transparent;
-  color: var(--brand-ink);
+
+/* Keep the base raised so the orange visibly rises from the bottom, as on the auth page's link Back. */
+button.inlineBack:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--raised);
+}
+
+/* Without arrows the capsule stays compact, like Welcome's secondary actions. */
+button.compactBack {
+  padding-inline: var(--space-5);
+}
+
+/* The shared capsule keeps its hover fill when disabled, so disabled capsules here stay still. */
+button.inlineBack:disabled {
+  color: var(--disabled-text);
+}
+button.inlineBack:disabled::before {
+  transform: scaleY(0);
+}
+button.inlineBack:disabled > :not(:last-child) {
   transform: none;
 }
-.avatarActions .quietAction:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
-}
-.avatarActions .quietAction:disabled {
-  background: transparent;
-  color: var(--disabled-text);
+button.inlineBack:disabled > :last-child {
+  transform: translate3d(1em, 0, 0);
 }
 
 /* Readouts and the body board share lane lines aligned with the content edges. */
@@ -229,6 +234,35 @@
 }
 .tallyLink:is(:hover, :focus-visible) {
   color: var(--brand-ink);
+}
+
+/* Outbound links hand their arrow off upward, like Welcome's GitHub profile link. */
+.outLink:is(:hover, :focus-visible) {
+  text-decoration: none;
+}
+.outArrow {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+}
+.outArrow svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.outArrow svg:last-child {
+  transform: translateY(100%);
+}
+.outLink:is(:hover, :focus-visible) .outArrow svg:first-child {
+  transform: translateY(-100%);
+}
+.outLink:is(:hover, :focus-visible) .outArrow svg:last-child {
+  transform: translateY(0);
 }
 
 /* Tier rank as three lane segments; the lit ones fill in one beat apart. */

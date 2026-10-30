@@ -306,10 +306,14 @@
 .heading h2:focus {
   outline: none;
 }
-.panel .submitButton {
+
+/* The expanding submit also serves the profile editor, so only the spacing stays panel-scoped. */
+.submitButton {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+}
+.panel .submitButton {
   margin-top: var(--space-6);
 }
 .submitButton::before {
@@ -324,7 +328,7 @@
     clip-path var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
-.panel .submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
+.submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }

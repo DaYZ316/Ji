@@ -4,7 +4,14 @@ import { NumberField } from '@/shared/ui/NumberField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type PointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -15,7 +22,60 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
 import styles from './AccountPage.module.css'
+import authStyles from './Account.module.css'
+import welcomeStyles from './OAuth.module.css'
 import board from './Profile.module.css'
+
+// Forward actions reuse Welcome's submit: orange spreads from the pointer, or the center on keyboard focus.
+function setSubmitOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.style.setProperty('--submit-hover-x', `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty('--submit-hover-y', `${event.clientY - rect.top}px`)
+}
+
+function centerSubmitOrigin(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  event.currentTarget.style.setProperty('--submit-hover-x', '50%')
+  event.currentTarget.style.setProperty('--submit-hover-y', '50%')
+}
+
+function SubmitContent({ label }: { label: string }) {
+  return (
+    <span className={welcomeStyles.submitContent}>
+      <span className={welcomeStyles.submitText}>{label}</span>
+      {[0, 1].map((index) => (
+        <svg
+          key={index}
+          className={index === 0 ? welcomeStyles.submitArrow : welcomeStyles.submitArrowIncoming}
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 12h14m-6-6 6 6-6 6"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+function BackArrow({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
 
 // A tape measure centered on the reading: one tick per unit, longer every 5, labeled every 10.
 // Half-unit slots keep decimal readings on the needle; marks at or below zero stay blank.
@@ -151,13 +211,15 @@ export function ProfileEditor({
             ref={editButton}
             id="profile-edit"
             type="button"
-            className="secondary"
+            className={welcomeStyles.submitButton}
             disabled={disabled || editing}
             aria-expanded={editing}
             aria-controls="profile-editor"
+            onPointerEnter={setSubmitOrigin}
+            onFocus={centerSubmitOrigin}
             onClick={() => setEditing(true)}
           >
-            {t(($) => $.profile.edit)}
+            <SubmitContent label={t(($) => $.profile.edit)} />
           </button>
         )}
       </div>
@@ -337,16 +399,19 @@ export function ProfileEditor({
                   </fieldset>
                   <div className={styles.actions}>
                     <LoadingButton
+                      className={welcomeStyles.submitButton}
                       busy={saving}
                       disabled={disabled || saving}
                       busyLabel={t(($) => $.profile.saving)}
+                      onPointerEnter={setSubmitOrigin}
+                      onFocus={centerSubmitOrigin}
                     >
-                      {t(($) => $.profile.save)}
+                      <SubmitContent label={t(($) => $.profile.save)} />
                     </LoadingButton>
                     <button
                       id="profile-cancel"
                       type="button"
-                      className="secondary"
+                      className={authStyles.back + ' ' + board.inlineBack}
                       disabled={disabled || saving}
                       onClick={() => {
                         setDraft(profile)
@@ -356,7 +421,9 @@ export function ProfileEditor({
                         setEditing(false)
                       }}
                     >
-                      {t(($) => $.profile.cancel)}
+                      <BackArrow className={authStyles.backArrow} />
+                      <span className={authStyles.backText}>{t(($) => $.profile.cancel)}</span>
+                      <BackArrow className={authStyles.backArrowNext} />
                     </button>
                   </div>
                 </form>
