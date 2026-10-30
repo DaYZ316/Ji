@@ -29,7 +29,7 @@
   background: var(--raised);
 }
 
-/* The current page sits on an ink thumb, the same contrast as Ji's primary buttons. */
+/* The current page sits on an orange thumb. */
 .accountNav::before {
   content: '';
   position: absolute;
@@ -39,7 +39,7 @@
   left: 0;
   width: calc(50% - var(--nav-gap) / 2);
   border-radius: var(--radius-button);
-  background: var(--button-background);
+  background: var(--primary);
   translate: 0 0;
 }
 .accountNav[data-current='settings']::before {
@@ -72,14 +72,14 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
   clip-path: circle(0 at var(--nav-hover-x, 50%) var(--nav-hover-y, 50%));
   transition:
     clip-path var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
 .accountNav a[aria-current='page'] {
-  color: var(--button-foreground);
+  color: var(--button-hover-foreground);
   cursor: default;
 }
 .accountNav a[aria-current='page']:focus-visible {
@@ -87,14 +87,11 @@
   text-decoration-thickness: var(--focus-width);
   text-underline-offset: var(--space-1);
 }
-.accountNav a:not([aria-current='page']):is(:hover, :focus-visible) {
-  color: var(--button-hover-foreground);
-}
 .accountNav a:not([aria-current='page']):is(:hover, :focus-visible)::before {
   clip-path: circle(150% at var(--nav-hover-x, 50%) var(--nav-hover-y, 50%));
 }
 .accountNav a:not([aria-current='page']):active::before {
-  background: var(--primary-pressed);
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 /* Arriving through the switch, the thumb and both labels replay the move from the previous segment. */
@@ -134,7 +131,7 @@
 }
 @keyframes navLabelOff {
   from {
-    color: var(--button-foreground);
+    color: var(--button-hover-foreground);
   }
 }
 .homeGrid {
