@@ -222,18 +222,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             aria-labelledby="brand-statement"
           >
             <RhythmBackground />
-            <span className={styles.storyMark} aria-hidden="true">
-              <span className={styles.storyPulse} />
-              <span lang="zh-CN">迹 Ji</span>
-            </span>
-            <div className={styles.storyCopy}>
-              <h2 id="brand-statement">
-                {authText(($) => $.story.titleFirst)}
-                <br />
-                {authText(($) => $.story.titleSecond)}
-              </h2>
-              <p>{authText(($) => $.story.description)}</p>
-            </div>
+            <h2 id="brand-statement">
+              {authText(($) => $.story.titleFirst)}
+              <br />
+              {authText(($) => $.story.titleSecond)}
+            </h2>
+            <p>{authText(($) => $.story.description)}</p>
           </section>
         )}
         <section className={styles.authPanel} aria-labelledby="auth-title">

@@ -132,44 +132,22 @@
 .back:active::before {
   background: var(--button-active-background);
 }
-
-/* A poster column: brand cue on top, statement anchored to the bottom over the rhythm ribbons. */
 .story {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-10);
-  padding: var(--space-8) clamp(24px, 3vw, 64px) clamp(48px, 6vw, 96px);
+  padding: var(--space-16) clamp(24px, 3vw, 64px);
   background: var(--ink);
   color: var(--ground);
 }
-.storyMark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--font-small);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.storyPulse {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-}
-.storyCopy {
-  display: grid;
-  gap: var(--space-6);
-}
 .story h2 {
-  font-size: clamp(36px, 3.6vw, 72px);
-  line-height: var(--leading-heading);
-  letter-spacing: var(--tracking-display);
-  font-weight: var(--weight-bold);
+  font-size: clamp(32px, 3.2vw, 64px);
+  line-height: var(--leading-comfortable);
+  letter-spacing: var(--tracking-statement);
+  font-weight: var(--weight-semibold);
 }
 .story p {
-  max-width: 24rem;
   color: color-mix(in srgb, var(--ground) 72%, var(--ink));
   font-size: var(--font-small);
   line-height: var(--leading-comfortable);
@@ -1072,29 +1050,12 @@
   background: var(--rhythm-ground);
   color: var(--rhythm-ink);
 }
-.storyRhythm .storyMark,
-.storyRhythm .storyCopy {
+.storyRhythm h2,
+.storyRhythm p {
   position: relative;
   z-index: 1;
   pointer-events: none;
 }
 .storyRhythm p {
   color: var(--rhythm-muted);
-}
-
-/* The orange dot keeps a slow heartbeat; reduced motion leaves it still. */
-@media (prefers-reduced-motion: no-preference) {
-  .storyPulse {
-    animation: storyPulse 2.4s var(--ease-out) infinite;
-  }
-}
-@keyframes storyPulse {
-  0%,
-  60%,
-  100% {
-    transform: scale(1);
-  }
-  20% {
-    transform: scale(1.5);
-  }
 }
