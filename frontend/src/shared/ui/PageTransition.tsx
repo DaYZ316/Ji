@@ -35,6 +35,7 @@ export function PageTransition() {
 
   useLayoutEffect(() => {
     if (previousPathRef.current === location.pathname) return
+    const previousPath = previousPathRef.current
     previousPathRef.current = location.pathname
 
     const overlay = overlayRef.current
@@ -44,7 +45,12 @@ export function PageTransition() {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     }
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const from = (location.state as { accountNavFrom?: string } | null)?.accountNavFrom
+    const accountSwitch =
+      (previousPath === '/profile' && location.pathname === '/account' && from === 'profile') ||
+      (previousPath === '/account' && location.pathname === '/profile' && from === 'settings')
+
+    if (accountSwitch || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       overlay.hidden = true
       delete overlay.dataset.state
       return
@@ -68,7 +74,7 @@ export function PageTransition() {
       overlay.hidden = true
       delete overlay.dataset.state
     }
-  }, [location.pathname, location.hash])
+  }, [location.pathname, location.hash, location.state])
 
   return (
     <div

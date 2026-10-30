@@ -14,8 +14,6 @@
   color: var(--muted);
 }
 .accountNav {
-  /* Matches the route wave in PageTransition, which covers the page before the thumb can be seen. */
-  --nav-slide-delay: 720ms;
   --nav-gap: var(--space-4);
 
   position: relative;
@@ -97,9 +95,8 @@
 /* Arriving through the switch, the thumb and both labels replay the move from the previous segment. */
 .accountNav[data-from]::before,
 .accountNav[data-from] a {
-  animation-duration: var(--motion-move);
+  animation-duration: 600ms;
   animation-timing-function: var(--ease-out);
-  animation-delay: var(--nav-slide-delay);
   animation-fill-mode: backwards;
 }
 .accountNav[data-from='profile']::before {
@@ -115,23 +112,60 @@
   animation-name: navLabelOff;
 }
 @keyframes navThumbFromProfile {
-  from {
+  0%,
+  100% {
+    clip-path: inset(0 round 999px);
+  }
+  0%,
+  33% {
     translate: 0 0;
   }
-}
-@keyframes navThumbFromSettings {
-  from {
+  33%,
+  67% {
+    clip-path: inset(calc(50% - 6px) round 50%);
+  }
+  67%,
+  100% {
     translate: calc(100% + var(--nav-gap)) 0;
   }
 }
+@keyframes navThumbFromSettings {
+  0%,
+  100% {
+    clip-path: inset(0 round 999px);
+  }
+  0%,
+  33% {
+    translate: calc(100% + var(--nav-gap)) 0;
+  }
+  33%,
+  67% {
+    clip-path: inset(calc(50% - 6px) round 50%);
+  }
+  67%,
+  100% {
+    translate: 0 0;
+  }
+}
 @keyframes navLabelOn {
-  from {
+  0%,
+  67% {
     color: var(--ink);
   }
 }
 @keyframes navLabelOff {
-  from {
+  0% {
     color: var(--button-hover-foreground);
+  }
+  33%,
+  100% {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accountNav[data-from]::before,
+  .accountNav[data-from] a {
+    animation: none;
   }
 }
 .homeGrid {

@@ -5,7 +5,7 @@ import styles from './AccountWorkspace.module.css'
 
 type Section = 'profile' | 'settings'
 
-// The free segment takes the login button's press: orange spreads from the pointer, or the center on keyboard focus.
+// The free segment spreads translucent orange from the pointer, or the center on keyboard focus.
 function setHoverOrigin(event: PointerEvent<HTMLAnchorElement>) {
   const rect = event.currentTarget.getBoundingClientRect()
   event.currentTarget.style.setProperty('--nav-hover-x', `${event.clientX - rect.left}px`)
@@ -22,7 +22,7 @@ export function AccountNavigation() {
   const { t } = useTranslation('account')
   const location = useLocation()
   const current: Section = location.pathname === '/account' ? 'settings' : 'profile'
-  // Switching through this control remembers the previous segment so the thumb can slide over from it.
+  // Switching through this control remembers the previous segment so the thumb can animate from it.
   const from = (location.state as { accountNavFrom?: Section } | null)?.accountNavFrom
   return (
     <nav
