@@ -7,44 +7,72 @@
   display: grid;
   gap: var(--layout-gap);
 }
-.loadingOverlay {
-  grid-area: 1 / 1;
-  z-index: 1;
-  pointer-events: none;
-}
-.hero {
-  grid-area: 1 / 1;
-}
-.loadingOverlay .dial,
-.loadingOverlay .nameplate {
+.profileLoading .dial,
+.profileLoading .nameplate {
   animation: none;
 }
 .loadingBody {
   grid-column: 1 / -1;
 }
-.loadingOverlay[data-revealing] :is(.dial, .nameplate, .profileTitle, .detail, .tally, .metric) {
-  animation: skeletonExit 1ms step-end forwards;
+.loadingEdit {
+  width: 44px;
+  height: 44px;
 }
-.loadingOverlay[data-revealing] .dial {
-  animation-delay: calc(2 * var(--beat-step));
+.loadingEdit > span {
+  height: 100%;
 }
-.loadingOverlay[data-revealing] .nameplate {
-  animation-delay: calc(3 * var(--beat-step));
+.reveal {
+  position: relative;
+  min-width: 0;
 }
-.loadingOverlay[data-revealing] .profileTitle {
-  animation-delay: calc(6 * var(--beat-step));
+.reveal[data-beat='2'] {
+  --beat: 2;
 }
-.loadingOverlay[data-revealing] :is(.detail, .tally, .metric) {
-  animation-delay: calc(var(--beat) * var(--beat-step));
+.reveal[data-beat='3'] {
+  --beat: 3;
 }
-@keyframes skeletonExit {
-  to {
-    visibility: hidden;
-  }
+.revealPlaceholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+.revealPlaceholder > span {
+  height: 100%;
+}
+.revealContent {
+  animation: lineIn 600ms var(--ease-out) backwards;
+  animation-delay: calc(var(--beat, 0) * var(--beat-step));
+}
+.nameplate .revealContent {
+  animation-name: nameSprint;
+  animation-duration: 700ms;
+  animation-timing-function: var(--profile-sprint);
+}
+:is(.detail, .tally, .metric) .revealContent {
+  animation-name: scoreRoll;
+  animation-timing-function: var(--profile-spring);
+}
+.tally .revealContent {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.identity > .reveal {
+  flex: none;
+}
+.identity > .reveal .revealContent {
+  animation-name: avatarPop;
+  animation-duration: 520ms;
+  animation-timing-function: var(--profile-spring);
+}
+:global(:root[data-startup]) .page .revealContent {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .loadingOverlay[data-revealing] {
-    display: none;
+  .revealContent {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
   }
 }
 
@@ -101,6 +129,7 @@
   --dial-size: clamp(112px, 10vw, 136px);
 
   position: relative;
+  display: block;
   flex: none;
   width: var(--dial-size);
   height: var(--dial-size);
@@ -134,8 +163,6 @@
   font-size: calc(var(--dial-size) * 0.28);
   font-weight: var(--weight-semibold);
   line-height: 1;
-  animation: avatarPop 520ms var(--profile-spring) backwards;
-  animation-delay: calc(2 * var(--beat-step));
 }
 
 /* One orange tick steps round the bezel each second: the page's resting heartbeat. */
@@ -168,15 +195,11 @@
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
   overflow-wrap: anywhere;
-  animation: nameSprint 700ms var(--profile-sprint) backwards;
-  animation-delay: calc(3 * var(--beat-step));
 }
 .username {
   margin-top: var(--space-1);
   color: var(--muted);
   overflow-wrap: anywhere;
-  animation: lineIn var(--motion-move) var(--ease-out) backwards;
-  animation-delay: calc(5 * var(--beat-step));
 }
 /* Welcome / login Back capsules placed inline; the shared class is positioned for the auth corner. */
 button.inlineBack {
@@ -215,8 +238,6 @@ button.inlineBack:disabled > :last-child {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
   min-width: 0;
-  animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(10 * var(--beat-step));
 }
 .personalDetails {
   display: grid;
@@ -435,10 +456,6 @@ button.inlineBack:disabled > :last-child {
 .cardDetails {
   min-width: 0;
 }
-.cardDetails[data-ready] {
-  animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(6 * var(--beat-step));
-}
 .profileSection {
   grid-column: 1 / -1;
   min-width: 0;
@@ -457,17 +474,6 @@ button.inlineBack:disabled > :last-child {
 }
 .profileTitle h2 {
   font-size: var(--font-section);
-}
-.profileSection[data-ready] {
-  animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(15 * var(--beat-step));
-}
-/* Readings roll up into their slots like a counter, one beat apart; reduced motion shows them settled. */
-.tally dd > *,
-.metric[data-empty] dd,
-.cardDetails[data-ready] .detail dd {
-  animation: scoreRoll 600ms var(--profile-spring) backwards;
-  animation-delay: calc(var(--beat, 0) * var(--beat-step));
 }
 .tally:nth-child(1) {
   --beat: 10;
@@ -594,6 +600,9 @@ button.inlineBack:disabled > :last-child {
   .tally dd {
     justify-items: end;
     text-align: end;
+  }
+  .tally .revealContent {
+    justify-items: end;
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));

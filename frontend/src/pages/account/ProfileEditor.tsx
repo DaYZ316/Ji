@@ -24,6 +24,7 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
 import { ProfileBoardLoading, ProfileDetailsLoading } from './ProfileLoading'
+import { ProfileReveal } from './ProfileReveal'
 import styles from './AccountPage.module.css'
 import authStyles from './Account.module.css'
 import welcomeStyles from './OAuth.module.css'
@@ -171,12 +172,10 @@ export function ProfileEditor({
   disabled,
   onBusyChange,
   accountSummary,
-  onReadyChange,
 }: {
   disabled: boolean
   onBusyChange: (busy: boolean) => void
   accountSummary: ReactNode
-  onReadyChange: (ready: boolean) => void
 }) {
   const { t } = useTranslation('account')
   const { updateNickname } = useCurrentUser()
@@ -229,20 +228,18 @@ export function ProfileEditor({
         if (!controller.signal.aborted) {
           setProfile(value)
           setDraft(value)
-          onReadyChange(true)
         }
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) {
           setError(describeError(failure))
-          onReadyChange(true)
         }
       })
     return () => {
       controller.abort()
       request.current?.abort()
     }
-  }, [onReadyChange])
+  }, [])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -294,7 +291,7 @@ export function ProfileEditor({
 
   return (
     <>
-      <div className={board.cardDetails} data-ready={!!profile || undefined}>
+      <div className={board.cardDetails}>
         <div className={board.profileTitle}>
           <div>
             <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
@@ -330,23 +327,29 @@ export function ProfileEditor({
           <dl className={board.personalDetails}>
             <div className={board.detail} data-empty={profile.birthDate === null || undefined}>
               <dt>{t(($) => $.profile.birthDateLabel)}</dt>
-              <dd>{profile.birthDate ?? t(($) => $.profile.unset)}</dd>
+              <dd>
+                <ProfileReveal>{profile.birthDate ?? t(($) => $.profile.unset)}</ProfileReveal>
+              </dd>
             </div>
             <div className={board.detail} data-empty={profile.gender === null || undefined}>
               <dt>{t(($) => $.profile.genderLabel)}</dt>
               <dd>
-                {profile.gender === 'MALE'
-                  ? t(($) => $.profile.male)
-                  : profile.gender === 'FEMALE'
-                    ? t(($) => $.profile.female)
-                    : profile.gender === 'OTHER'
-                      ? t(($) => $.profile.other)
-                      : t(($) => $.profile.unset)}
+                <ProfileReveal>
+                  {profile.gender === 'MALE'
+                    ? t(($) => $.profile.male)
+                    : profile.gender === 'FEMALE'
+                      ? t(($) => $.profile.female)
+                      : profile.gender === 'OTHER'
+                        ? t(($) => $.profile.other)
+                        : t(($) => $.profile.unset)}
+                </ProfileReveal>
               </dd>
             </div>
             <div className={board.detail} data-empty={!profile.email || undefined}>
               <dt>{t(($) => $.profile.emailLabel)}</dt>
-              <dd>{profile.email || t(($) => $.profile.unset)}</dd>
+              <dd>
+                <ProfileReveal>{profile.email || t(($) => $.profile.unset)}</ProfileReveal>
+              </dd>
             </div>
           </dl>
         ) : (
@@ -356,7 +359,6 @@ export function ProfileEditor({
       </div>
       <section
         className={board.profileSection}
-        data-ready={!!profile || undefined}
         aria-labelledby="edit-profile-title"
       >
         <div>
@@ -369,21 +371,25 @@ export function ProfileEditor({
                   <div className={board.metric} data-empty={profile.heightCm === null || undefined}>
                     <dt>{t(($) => $.profile.heightLabel)}</dt>
                     <dd>
-                      {profile.heightCm === null ? (
-                        t(($) => $.profile.unset)
-                      ) : (
-                        <MeasurementReading value={profile.heightCm} unit="cm" />
-                      )}
+                      <ProfileReveal shape="rectangle">
+                        {profile.heightCm === null ? (
+                          t(($) => $.profile.unset)
+                        ) : (
+                          <MeasurementReading value={profile.heightCm} unit="cm" />
+                        )}
+                      </ProfileReveal>
                     </dd>
                   </div>
                   <div className={board.metric} data-empty={profile.weightKg === null || undefined}>
                     <dt>{t(($) => $.profile.weightLabel)}</dt>
                     <dd>
-                      {profile.weightKg === null ? (
-                        t(($) => $.profile.unset)
-                      ) : (
-                        <MeasurementReading value={profile.weightKg} unit="kg" />
-                      )}
+                      <ProfileReveal shape="rectangle">
+                        {profile.weightKg === null ? (
+                          t(($) => $.profile.unset)
+                        ) : (
+                          <MeasurementReading value={profile.weightKg} unit="kg" />
+                        )}
+                      </ProfileReveal>
                     </dd>
                   </div>
                 </dl>

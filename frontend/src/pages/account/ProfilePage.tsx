@@ -8,6 +8,7 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { useAccountData } from './useAccountData'
 import { ProfileHeroLoading } from './ProfileLoading'
 import { ProfileEditor } from './ProfileEditor'
+import { ProfileReveal } from './ProfileReveal'
 import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
@@ -80,7 +81,6 @@ export function ProfilePage() {
   const { data, error } = useAccountData()
   const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
-  const [profileReady, setProfileReady] = useState(false)
   const busy = operation !== null
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
@@ -94,51 +94,56 @@ export function ProfilePage() {
         <AccountNavigation />
       </div>
       <div className={styles.page}>
-        {!error && <ProfileHeroLoading revealing={!!data && profileReady} />}
-        <div className={styles.hero} hidden={!data || !profileReady}>
+        {!error && !data && <ProfileHeroLoading />}
+        <div className={styles.hero} hidden={!data}>
           {data && (
             <>
               <div className={styles.identity}>
-                <span className={styles.dial} aria-hidden="true">
-                  <svg className={styles.bezel} viewBox="0 0 100 100">
-                    {bezelTicks.map((index) => (
-                      <line
-                        key={index}
-                        className={index % 5 === 0 ? styles.majorTick : undefined}
-                        x1="50"
-                        y1="1"
-                        x2="50"
-                        y2={index % 5 === 0 ? 8 : 5}
-                        transform={`rotate(${index * 6} 50 50)`}
-                      />
-                    ))}
-                  </svg>
-                  <span className={styles.avatar}>
-                    <Avatar name={displayName} url={identity?.avatarUrl} />
+                <ProfileReveal beat={2} shape="circle">
+                  <span className={styles.dial} aria-hidden="true">
+                    <svg className={styles.bezel} viewBox="0 0 100 100">
+                      {bezelTicks.map((index) => (
+                        <line
+                          key={index}
+                          className={index % 5 === 0 ? styles.majorTick : undefined}
+                          x1="50"
+                          y1="1"
+                          x2="50"
+                          y2={index % 5 === 0 ? 8 : 5}
+                          transform={`rotate(${index * 6} 50 50)`}
+                        />
+                      ))}
+                    </svg>
+                    <span className={styles.avatar}>
+                      <Avatar name={displayName} url={identity?.avatarUrl} />
+                    </span>
+                    <span className={styles.hand} />
                   </span>
-                  <span className={styles.hand} />
-                </span>
+                </ProfileReveal>
                 <div className={styles.nameplate}>
-                  <h2>{displayName}</h2>
-                  <p className={styles.username}>{data.user.username}</p>
+                  <ProfileReveal beat={3}>
+                    <h2>{displayName}</h2>
+                    <p className={styles.username}>{data.user.username}</p>
+                  </ProfileReveal>
                 </div>
               </div>
               <ProfileEditor
-                onReadyChange={setProfileReady}
                 disabled={busy}
                 onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
                 accountSummary={
-                  profileReady ? (
-                    <dl className={styles.tallies}>
-                      <div className={styles.tally}>
-                        <dt>{accountText(($) => $.center.joined)}</dt>
-                        <dd>
+                  <dl className={styles.tallies}>
+                    <div className={styles.tally}>
+                      <dt>{accountText(($) => $.center.joined)}</dt>
+                      <dd>
+                        <ProfileReveal>
                           <JoinedDays createdAt={data.user.createdAt} />
-                        </dd>
-                      </div>
-                      <div className={styles.tally}>
-                        <dt>{accountText(($) => $.center.tier)}</dt>
-                        <dd>
+                        </ProfileReveal>
+                      </dd>
+                    </div>
+                    <div className={styles.tally}>
+                      <dt>{accountText(($) => $.center.tier)}</dt>
+                      <dd>
+                        <ProfileReveal>
                           <span className={styles.reading}>{tierName[data.membership.tier]}</span>
                           <span
                             className={styles.meter}
@@ -149,20 +154,22 @@ export function ProfilePage() {
                             <span />
                             <span />
                           </span>
-                        </dd>
-                      </div>
-                      <div className={styles.tally}>
-                        <dt>{accountText(($) => $.center.role)}</dt>
-                        <dd>
+                        </ProfileReveal>
+                      </dd>
+                    </div>
+                    <div className={styles.tally}>
+                      <dt>{accountText(($) => $.center.role)}</dt>
+                      <dd>
+                        <ProfileReveal>
                           <span className={styles.reading}>
                             {data.user.role === 'ADMIN'
                               ? t(($) => $.header.admin)
                               : t(($) => $.header.user)}
                           </span>
-                        </dd>
-                      </div>
-                    </dl>
-                  ) : null
+                        </ProfileReveal>
+                      </dd>
+                    </div>
+                  </dl>
                 }
               />
             </>
