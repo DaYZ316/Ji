@@ -61,6 +61,7 @@ export function DatePicker({
   const trigger = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const focusPopup = useRef(true)
+  const restoringFocus = useRef(false)
   const popup = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState(value)
   const [open, setOpen] = useState(false)
@@ -123,22 +124,31 @@ export function DatePicker({
   }, [open, view, cursor])
   function show(fromInput = false, keepInputFocus = false) {
     if (disabled || input.current?.matches(':disabled')) return
-    if (popup.current?.matches(':popover-open')) return
+    if (popup.current?.matches(':popover-open')) {
+      if (!keepInputFocus)
+        popup.current.querySelector<HTMLButtonElement>('[data-current="true"]')?.focus()
+      return
+    }
     opener.current = fromInput ? input.current : trigger.current
     focusPopup.current = !keepInputFocus
     setCursor(parse(draft) ?? (value || localDate()))
     setView('days')
     popup.current?.showPopover()
   }
-  function close() {
-    popup.current?.hidePopover()
+  function close(restoreFocus = false) {
+    restoringFocus.current = true
+    try {
+      popup.current?.hidePopover()
+      if (restoreFocus) opener.current?.focus({ preventScroll: true })
+    } finally {
+      restoringFocus.current = false
+    }
   }
   function choose(next: string) {
     setDraft(next)
     input.current?.setCustomValidity('')
     onValueChange(next)
-    close()
-    opener.current?.focus({ preventScroll: true })
+    close(true)
   }
   function shift(months: number) {
     setDirection(months < 0 ? -1 : 1)
@@ -208,6 +218,9 @@ export function DatePicker({
           required={required}
           autoComplete="bday"
           placeholder="YYYY-MM-DD"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={popupId}
           {...aria}
           onChange={(event) => {
             const next = event.target.value
@@ -225,8 +238,14 @@ export function DatePicker({
           onClick={() => {
             if (openOnInputClick) show(true, true)
           }}
+          onFocus={() => {
+            if (!restoringFocus.current) show(true, true)
+          }}
           onKeyDown={(event) => {
-            if (event.altKey && event.key === 'ArrowDown') {
+            if (event.key === 'Escape' && popup.current?.matches(':popover-open')) {
+              event.preventDefault()
+              close(true)
+            } else if (event.altKey && event.key === 'ArrowDown') {
               event.preventDefault()
               show(true)
             }
@@ -273,8 +292,7 @@ export function DatePicker({
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
-            close()
-            opener.current?.focus({ preventScroll: true })
+            close(true)
           }
         }}
       >
