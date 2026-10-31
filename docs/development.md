@@ -33,18 +33,15 @@ IDE 的项目 SDK、Maven Runner 和 Importer 均选 Java 25，不需要修改�
 
 ### 1. 数据库
 
-首次运行，复制本地配置；已有 .env 时不要覆盖：
+当前开发使用现有远端数据库，暂不启动本地 PostgreSQL。首次运行复制后端配置，已有 .env 时不要覆盖：
 
 ~~~powershell
-Copy-Item infra/.env.example infra/.env
 Copy-Item backend/.env.example backend/.env
-docker volume create docker_redisdata
-docker compose -f infra/compose.yaml --env-file infra/.env up -d --wait
 ~~~
 
-数据库容器名为 J-postgres，仅绑定本机 15432 端口，使用独立的 ji Compose 项目和数据卷。示例密码仅供本地开发；修改密码时同步修改两个 .env。已有数据卷中的数据库密码不会因修改环境变量自动改变。
+在 `backend/.env` 填写远端数据库的 `DB_URL`、`DB_USERNAME` 和 `DB_PASSWORD`；文件不提交。后端启动会执行 Flyway，连接前确认目标数据库及迁移状态。`infra/compose.yaml` 保留本地 PostgreSQL 配置，当前无需启动或删除数据卷。
 
-Redis 容器名为 J-redis，由同一 ji Compose 项目管理，保留 6379 端口、AOF 持久化和原有外部数据卷 docker_redisdata。首次在新机器运行时，上面的 volume create 命令创建该卷；卷已存在时不会清空数据。应用当前尚未接入 Redis。
+Redis 容器名为 J-redis，由同一 ji Compose 项目管理，保留 6379 端口、AOF 持久化和原有外部数据卷 docker_redisdata。应用当前尚未接入 Redis，无需启动。
 
 ### 2. 后端
 
@@ -56,6 +53,8 @@ Set-Location backend
 ~~~
 
 后端地址为 http://127.0.0.1:8080。Spring Boot 从 backend/.env 读取本地配置，系统环境变量优先；默认使用 dev 配置。首次 Maven Wrapper 运行需要联网下载 Maven 和依赖。
+
+Docker 后端创建时可使用 `--env-file backend/.env` 并设置 `SERVER_ADDRESS=0.0.0.0`；修改文件后需重新创建容器，单纯重启不会更新容器环境变量。宿主机与容器不要同时占用 8080。
 
 ### 3. 前端
 
@@ -311,7 +310,7 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
 ## 常见问题
 
 - Docker engine 未启动：先启动 Docker Desktop，并确认使用 Linux engine。
-- 15432 端口被占用：同步修改 infra/.env 的 POSTGRES_PORT 与 backend/.env 的 DB_URL。
+- 远端数据库连接失败：检查 backend/.env、网络、数据库状态及连接凭据；不要切换到本地数据库排查。
 - 8080 端口被占用：修改后端 SERVER_PORT，并同步前端 API_PROXY_TARGET。
 - 仅修改 Compose 密码后连接失败：已有数据卷不会自动修改数据库角色密码，不要通过删除数据卷处理已有数据。
 - 前端显示连接异常：先检查后端健康入口和日志；环境变量、端口与数据库连通性均需核对。

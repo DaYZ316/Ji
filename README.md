@@ -54,17 +54,13 @@ Ji/
 
 以下命令适用于 macOS / Linux，从仓库根目录开始。Windows 使用 PowerShell 时，将 `cp -n` 换成 `Copy-Item`，将 `bash ./mvnw` 换成 `.\mvnw.cmd`；已有 `.env` 时跳过复制。
 
-### 1. 准备配置并启动数据库
+### 1. 准备数据库配置
 
 ```sh
-cp -n infra/.env.example infra/.env
 cp -n backend/.env.example backend/.env
-
-docker volume create docker_redisdata
-docker compose -f infra/compose.yaml --env-file infra/.env up -d --wait
 ```
 
-示例配置已匹配本地数据库。若修改密码，请同步修改两个 `.env`；这些文件只用于本地，不提交到仓库。应用启动时由 Flyway 创建业务表，无需手动建表。
+在 `backend/.env` 中填写现有远端数据库的 `DB_URL`、`DB_USERNAME` 和 `DB_PASSWORD`，不要提交该文件。当前开发暂不使用本地数据库；应用启动会执行 Flyway 迁移，连接远端前先确认目标数据库及迁移状态。详细配置见[开发环境](docs/development.md)。
 
 ### 2. 启动后端
 
