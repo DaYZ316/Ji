@@ -153,7 +153,10 @@ export function AccountPage() {
             role="tabpanel"
             id="panel-appearance-title"
             aria-labelledby="tab-appearance-title"
-            hidden={current !== 'appearance-title'}
+            className={styles.tabPanel}
+            data-position={current === 'appearance-title' ? 'current' : 'before'}
+            aria-hidden={current !== 'appearance-title'}
+            inert={current !== 'appearance-title'}
           >
             <section className={styles.section} aria-labelledby="appearance-title">
               <div className={styles.sectionTitle}>
@@ -216,7 +219,16 @@ export function AccountPage() {
             role="tabpanel"
             id="panel-security-title"
             aria-labelledby="tab-security-title"
-            hidden={current !== 'security-title'}
+            className={styles.tabPanel}
+            data-position={
+              current === 'security-title'
+                ? 'current'
+                : current === 'appearance-title'
+                  ? 'after'
+                  : 'before'
+            }
+            aria-hidden={current !== 'security-title'}
+            inert={current !== 'security-title'}
           >
             <section className={styles.section} aria-labelledby="security-title">
               <div className={styles.sectionTitle}>
@@ -373,7 +385,10 @@ export function AccountPage() {
             role="tabpanel"
             id="panel-connections"
             aria-labelledby="tab-connections"
-            hidden={current !== 'connections'}
+            className={styles.tabPanel}
+            data-position={current === 'connections' ? 'current' : 'after'}
+            aria-hidden={current !== 'connections'}
+            inert={current !== 'connections'}
           >
             {!data && !error && (
               <section className={styles.section} aria-labelledby="oauth-loading-title">

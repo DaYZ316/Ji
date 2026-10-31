@@ -360,7 +360,7 @@ test('settings category follows the hash and preserves an open password form', (
   find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
   location.hash = '#connections'
   tree = render(AccountPage)
-  assert.equal(find(tree, (node) => node.props.id === 'panel-security-title').props.hidden, true)
+  assert.equal(find(tree, (node) => node.props.id === 'panel-security-title').props.inert, true)
   location.hash = '#security-title'
   tree = render(AccountPage)
   assert.ok(find(tree, (node) => node.props.id === 'current-password'))

@@ -25,9 +25,39 @@
 }
 
 .content {
+  position: relative;
   display: grid;
   gap: var(--space-6);
   min-width: 0;
+}
+
+.tabPanel {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s var(--motion-feedback);
+}
+.tabPanel[data-position='before'] {
+  transform: translateY(calc(-1 * var(--space-4)));
+}
+.tabPanel[data-position='after'] {
+  transform: translateY(var(--space-4));
+}
+.tabPanel[data-position='current'] {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s;
 }
 
 .tabs {
@@ -47,10 +77,14 @@
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
-.tabs button[aria-selected='true'],
 .tabs button:is(:hover, :focus-visible) {
   background: var(--surface);
   color: var(--ink);
+}
+.tabs button[aria-selected='true'],
+.tabs button[aria-selected='true']:is(:hover, :focus-visible) {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 .tabs button:focus-visible,
 .choices button:focus-visible,
