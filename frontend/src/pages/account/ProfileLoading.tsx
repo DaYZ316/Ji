@@ -2,14 +2,17 @@ import { useTranslation } from 'react-i18next'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import styles from './Profile.module.css'
 
-export function ProfileHeroLoading() {
+export function ProfileHeroLoading({ revealing }: { revealing: boolean }) {
   const { t } = useTranslation('common')
   const { t: accountText } = useTranslation('account')
   return (
-    <LoadingRegion
-      pending
-      label={t(($) => $.loading.account)}
-      fallback={
+    <div
+      className={styles.loadingOverlay}
+      data-revealing={revealing || undefined}
+      aria-hidden={revealing || undefined}
+      aria-busy={!revealing}
+      aria-label={t(($) => $.loading.account)}
+    >
         <div className={styles.profileLoading} aria-hidden="true">
           <div className={styles.identity}>
             <div className={`${styles.dial} ${styles.loadingAvatar}`}>
@@ -49,9 +52,11 @@ export function ProfileHeroLoading() {
               ))}
             </dl>
           </div>
+          <div className={styles.loadingBody}>
+            <ProfileBoardLoading />
+          </div>
         </div>
-      }
-    />
+    </div>
   )
 }
 

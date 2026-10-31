@@ -94,7 +94,7 @@ export function ProfilePage() {
         <AccountNavigation />
       </div>
       <div className={styles.page}>
-        {!error && (!data || !profileReady) && <ProfileHeroLoading />}
+        {!error && <ProfileHeroLoading revealing={!!data && profileReady} />}
         <div className={styles.hero} hidden={!data || !profileReady}>
           {data && (
             <>

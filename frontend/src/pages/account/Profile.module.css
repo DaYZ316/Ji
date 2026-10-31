@@ -7,6 +7,46 @@
   display: grid;
   gap: var(--layout-gap);
 }
+.loadingOverlay {
+  grid-area: 1 / 1;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero {
+  grid-area: 1 / 1;
+}
+.loadingOverlay .dial,
+.loadingOverlay .nameplate {
+  animation: none;
+}
+.loadingBody {
+  grid-column: 1 / -1;
+}
+.loadingOverlay[data-revealing] :is(.dial, .nameplate, .profileTitle, .detail, .tally, .metric) {
+  animation: skeletonExit 1ms step-end forwards;
+}
+.loadingOverlay[data-revealing] .dial {
+  animation-delay: calc(2 * var(--beat-step));
+}
+.loadingOverlay[data-revealing] .nameplate {
+  animation-delay: calc(3 * var(--beat-step));
+}
+.loadingOverlay[data-revealing] .profileTitle {
+  animation-delay: calc(6 * var(--beat-step));
+}
+.loadingOverlay[data-revealing] :is(.detail, .tally, .metric) {
+  animation-delay: calc(var(--beat) * var(--beat-step));
+}
+@keyframes skeletonExit {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loadingOverlay[data-revealing] {
+    display: none;
+  }
+}
 
 /* Identity sits on the page ground without a card frame; a stopwatch bezel rings the avatar. */
 .hero,
