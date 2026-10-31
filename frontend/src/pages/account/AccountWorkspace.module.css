@@ -118,20 +118,20 @@
   animation-name: navLabelOff;
 }
 @keyframes navThumbMove {
-  0%,
-  100% {
+  0% {
     clip-path: inset(0 round 999px);
-  }
-  0%,
-  33% {
     translate: var(--nav-start) 0;
   }
-  33%,
+  33% {
+    clip-path: inset(calc(100% - 5px) 33.333% 2px round 999px);
+    translate: var(--nav-start) 0;
+  }
   67% {
     clip-path: inset(calc(100% - 5px) 33.333% 2px round 999px);
+    translate: var(--nav-end) 0;
   }
-  67%,
   100% {
+    clip-path: inset(0 round 999px);
     translate: var(--nav-end) 0;
   }
 }
