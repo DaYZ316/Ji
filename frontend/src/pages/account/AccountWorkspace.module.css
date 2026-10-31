@@ -14,7 +14,7 @@
   color: var(--muted);
 }
 .accountNav {
-  --nav-gap: var(--space-4);
+  --nav-gap: 0px;
 
   position: relative;
   isolation: isolate;
@@ -65,17 +65,6 @@
 .accountNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
-.accountNav a::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
-  clip-path: circle(0 at var(--nav-hover-x, 50%) var(--nav-hover-y, 50%));
-  transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
 .accountNav a[aria-current='page'] {
   color: var(--button-hover-foreground);
   cursor: default;
@@ -84,12 +73,6 @@
   text-decoration: underline;
   text-decoration-thickness: var(--focus-width);
   text-underline-offset: var(--space-1);
-}
-.accountNav a:not([aria-current='page']):is(:hover, :focus-visible)::before {
-  clip-path: circle(150% at var(--nav-hover-x, 50%) var(--nav-hover-y, 50%));
-}
-.accountNav a:not([aria-current='page']):active::before {
-  background: color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 /* Arriving through the switch, the thumb and both labels replay the move from the previous segment. */

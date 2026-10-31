@@ -1,22 +1,8 @@
-import type { FocusEvent, PointerEvent } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import styles from './AccountWorkspace.module.css'
 
 type Section = 'profile' | 'settings'
-
-// The free segment spreads translucent orange from the pointer, or the center on keyboard focus.
-function setHoverOrigin(event: PointerEvent<HTMLAnchorElement>) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--nav-hover-x', `${event.clientX - rect.left}px`)
-  event.currentTarget.style.setProperty('--nav-hover-y', `${event.clientY - rect.top}px`)
-}
-
-function centerHoverOrigin(event: FocusEvent<HTMLAnchorElement>) {
-  if (!event.currentTarget.matches(':focus-visible')) return
-  event.currentTarget.style.setProperty('--nav-hover-x', '50%')
-  event.currentTarget.style.setProperty('--nav-hover-y', '50%')
-}
 
 export function AccountNavigation() {
   const { t } = useTranslation('account')
@@ -34,16 +20,12 @@ export function AccountNavigation() {
       <NavLink
         to="/profile"
         state={{ accountNavFrom: current }}
-        onPointerEnter={setHoverOrigin}
-        onFocus={centerHoverOrigin}
       >
         {t(($) => $.center.title)}
       </NavLink>
       <NavLink
         to="/account"
         state={{ accountNavFrom: current }}
-        onPointerEnter={setHoverOrigin}
-        onFocus={centerHoverOrigin}
       >
         {t(($) => $.settings.title)}
       </NavLink>
