@@ -95,7 +95,7 @@ export function AccountPage() {
           frame(target, full, 1),
         ],
         {
-          duration: 600,
+          duration: 800,
           easing: getComputedStyle(list).getPropertyValue('--ease-out').trim() || 'ease-out',
         },
       )
