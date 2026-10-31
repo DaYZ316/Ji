@@ -247,7 +247,7 @@ export function ProfilePage() {
             onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
           />
         )}
-        <div className={styles.utilities}>
+        <div className={styles.utilities} data-ready={!!data || undefined}>
           <Link className={`${workspace.linkRow} ${styles.outLink}`} to="/account">
             <span>
               <strong>{accountText(($) => $.settings.securityLink)}</strong>

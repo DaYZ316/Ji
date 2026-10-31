@@ -20,6 +20,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
 import styles from './AccountPage.module.css'
 import authStyles from './Account.module.css'
@@ -135,6 +136,7 @@ export function ProfileEditor({
   const wasEditing = useRef(false)
   const pending = useRef(false)
   const request = useRef<AbortController | null>(null)
+  useStartupTask('profile-data', !!profile || !!error)
   useErrorNotification('profile', error, 'save')
   useEffect(() => {
     if (editing) nicknameInput.current?.focus()
@@ -200,7 +202,10 @@ export function ProfileEditor({
   const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
 
   return (
-    <section className={styles.section} aria-labelledby="edit-profile-title">
+    <section
+      className={`${styles.section}${profile ? ` ${board.profileSection}` : ''}`}
+      aria-labelledby="edit-profile-title"
+    >
       <div className={styles.sectionTitle}>
         <div>
           <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>

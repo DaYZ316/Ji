@@ -403,6 +403,16 @@ button.inlineBack:disabled > :last-child {
   align-items: start;
   gap: var(--layout-gap);
 }
+
+/* The profile board and account links follow the identity and its readouts once on entry. */
+.profileSection {
+  animation: lineIn 600ms var(--ease-out) backwards;
+  animation-delay: calc(6 * var(--beat-step));
+}
+.utilities[data-ready] {
+  animation: lineIn 600ms var(--ease-out) backwards;
+  animation-delay: calc(9 * var(--beat-step));
+}
 .accountDetails {
   min-width: 0;
   padding: var(--space-6);
