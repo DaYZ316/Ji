@@ -17,16 +17,10 @@ export function AccountNavigation() {
       data-current={current}
       data-from={from !== current ? from : undefined}
     >
-      <NavLink
-        to="/profile"
-        state={{ accountNavFrom: current }}
-      >
+      <NavLink to="/profile" state={{ accountNavFrom: current }}>
         {t(($) => $.center.title)}
       </NavLink>
-      <NavLink
-        to="/account"
-        state={{ accountNavFrom: current }}
-      >
+      <NavLink to="/account" state={{ accountNavFrom: current }}>
         {t(($) => $.settings.title)}
       </NavLink>
     </nav>

@@ -207,6 +207,7 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
 /* Welcome / login Back capsules placed inline; the shared class is positioned for the auth corner. */
 button.inlineBack {
   position: relative;
@@ -323,6 +324,7 @@ button.inlineBack:disabled > :last-child {
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
+
 /* Tier rank as three lane segments; the lit ones fill in one beat apart. */
 .meter {
   display: flex;
@@ -454,6 +456,7 @@ button.inlineBack:disabled > :last-child {
   background: var(--primary);
   translate: -50% 0;
 }
+
 /* The complete name card leads, followed by the body readings. */
 .cardDetails {
   min-width: 0;
@@ -551,6 +554,7 @@ button.inlineBack:disabled > :last-child {
     scale: 0 1;
   }
 }
+
 /* The side inset keeps slanted figures whole while the clip follows the slide. */
 @keyframes scoreRoll {
   from {

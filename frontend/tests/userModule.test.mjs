@@ -56,6 +56,8 @@ registerHooks({
 mock.module('react', {
   namedExports: {
     ...React,
+    // The profile workspace has completed its entrance before editing is available.
+    useContext: () => true,
     useState(initialValue) {
       const index = cursor++
       if (!Object.hasOwn(slots, index))
@@ -155,11 +157,24 @@ function reset() {
   deferred = undefined
   auth = { status: 'ready' }
   detail = { user: { ...user }, membership: { tier: 'FREE', status: 'NONE', expiresAt: null } }
+  globalThis.document = { documentElement: { style: { overflow: '' } } }
 }
 function render(component, props = {}) {
   cursor = 0
   notifications = []
-  return component(props)
+  const tree = component(props)
+  const dialog = byId(tree, 'profile-editor')
+  if (dialog && !dialog.props.ref.current)
+    dialog.props.ref.current = {
+      open: false,
+      showModal() {
+        this.open = true
+      },
+      close() {
+        this.open = false
+      },
+    }
+  return tree
 }
 async function flush() {
   for (const effect of effects.splice(0)) effect()
@@ -188,6 +203,8 @@ function inner(component, name) {
 const profileProps = {
   disabled: false,
   onBusyChange: (value) => busy.push(value),
+  accountSummary: null,
+  onReadyChange() {},
 }
 async function profile(edit = true) {
   render(ProfileEditor, profileProps)
@@ -228,9 +245,9 @@ test('profile submits only editable fields, preserves optional nulls and updates
   assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], false)
   const height = find(
     tree,
-    (node) => node.type === 'dd' && find(node, (child) => child.props.children === 180.5),
+    (node) => node.type.name === 'MeasurementReading' && node.props.unit === 'cm',
   )
-  assert.ok(find(height, (node) => node.props.children === 'cm'))
+  assert.equal(height.props.value, 180.5)
   await saveProfile({ ...initial, nickname: null, role: 'ADMIN' })
   assert.equal(JSON.parse(requests.at(-1).body).role, undefined)
   assert.equal(JSON.parse(requests.at(-1).body).updatedAt, undefined)
@@ -269,13 +286,14 @@ test('profile starts with honest empty values and focuses the editor then return
     find(tree, (node) => node.type === 'form'),
     undefined,
   )
-  assert.equal(byId(tree, 'profile-editor').props.hidden, true)
-  assert.equal(
-    React.Children.toArray(find(tree, (node) => node.type === 'dl').props.children).filter(
-      (row) => find(row, (node) => node.type === 'dd').props.children === account.profile.unset,
-    ).length,
-    5,
-  )
+  assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
+  let unsetReadings = 0
+  find(tree, (node) => {
+    if (node.type === 'dd' && find(node, (child) => child.props.children === account.profile.unset))
+      unsetReadings++
+    return false
+  })
+  assert.equal(unsetReadings, 5)
   let editorFocus = 0
   let buttonFocus = 0
   byId(tree, 'profile-edit').props.ref.current = { focus: () => buttonFocus++ }
@@ -284,11 +302,15 @@ test('profile starts with honest empty values and focuses the editor then return
   byId(tree, 'profile-nickname').props.ref.current = { focus: () => editorFocus++ }
   await flush()
   assert.equal(editorFocus, 1)
+  assert.equal(byId(tree, 'profile-editor').props.ref.current.open, true)
+  assert.equal(globalThis.document.documentElement.style.overflow, 'hidden')
   assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], true)
   byId(tree, 'profile-cancel').props.onClick()
   render(ProfileEditor, profileProps)
   await flush()
   assert.equal(buttonFocus, 1)
+  assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
+  assert.equal(globalThis.document.documentElement.style.overflow, '')
   assert.equal(requests.filter((request) => request.method).length, 0)
 })
 
