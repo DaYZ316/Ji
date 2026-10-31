@@ -279,6 +279,11 @@
   margin-top: var(--space-6);
 }
 
+.unlinkForm .actions > button {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+}
+
 @media (max-width: 639px) {
   .bindingSummary {
     align-items: flex-start;
