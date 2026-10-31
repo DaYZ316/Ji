@@ -282,6 +282,57 @@
 .passwordPanel .form {
   max-width: 640px;
 }
+.securitySection {
+  max-width: 640px;
+}
+.securityHeading {
+  margin-bottom: var(--space-8);
+}
+.securityHeading h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-section);
+}
+.securityHeading h2::before {
+  content: '';
+  width: var(--space-6);
+  height: var(--stroke-accent);
+  flex: none;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+.securityHeading p,
+.sessionCopy p {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+.passwordHelp {
+  margin-top: calc(-1 * var(--space-3));
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.passwordActions {
+  justify-content: flex-end;
+}
+.passwordActions > button {
+  min-height: var(--button-height);
+}
+.securityLoadingHeading {
+  display: grid;
+  gap: var(--space-3);
+}
+.securityLoadingHeading > :first-child {
+  width: 7rem;
+}
+.securityLoadingHeading > :last-child {
+  width: min(24rem, 100%);
+}
+.securityLoading.passwordActions > span {
+  height: var(--button-height);
+}
 .passwordFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
@@ -297,12 +348,31 @@
   .passwordFields {
     grid-template-columns: minmax(0, 1fr);
   }
+  .passwordActions > button {
+    flex: 1;
+  }
 }
 
 .exit {
-  padding-top: var(--space-6);
-  margin-top: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  max-width: 640px;
+  padding-top: var(--space-8);
+  margin-top: var(--space-10);
   border-top: var(--stroke-width) solid var(--border);
+}
+.sessionCopy {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+.sessionCopy h2 {
+  font-size: var(--font-heading-small);
+}
+.exit > button {
+  flex-shrink: 0;
 }
 
 .bindings {

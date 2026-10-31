@@ -64,8 +64,9 @@ export function SecurityLoading() {
       pending
       label={t(($) => $.loading.account)}
       fallback={
-        <div aria-hidden="true">
-          <div className={styles.entryIntro}>
+        <div className={styles.securitySection} aria-hidden="true">
+          <div className={`${styles.securityHeading} ${styles.securityLoadingHeading}`}>
+            <Skeleton />
             <Skeleton />
           </div>
           <div className={styles.passwordPanel}>
@@ -77,12 +78,20 @@ export function SecurityLoading() {
                   </div>
                 ))}
               </div>
-              <div className={styles.securityLoading}>
+              <Skeleton />
+              <div
+                className={`${styles.actions} ${styles.passwordActions} ${styles.securityLoading}`}
+              >
+                <Skeleton shape="rectangle" />
                 <Skeleton shape="rectangle" />
               </div>
             </div>
           </div>
           <div className={styles.exit + ' ' + styles.securityLoading}>
+            <div className={`${styles.sessionCopy} ${styles.loadingIdentityText}`}>
+              <Skeleton />
+              <Skeleton />
+            </div>
             <Skeleton shape="rectangle" />
           </div>
         </div>

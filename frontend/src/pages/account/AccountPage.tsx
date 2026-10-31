@@ -20,6 +20,7 @@ import { setTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
+import welcomeStyles from './OAuth.module.css'
 import workspace from './AccountWorkspace.module.css'
 
 export function AccountPage() {
@@ -346,21 +347,24 @@ export function AccountPage() {
           >
             <section
               id="security-title"
-              className={styles.settingsSection}
+              className={`${styles.settingsSection} ${styles.securitySection}`}
               aria-labelledby="tab-security-title"
             >
               {!data && !error && <SecurityLoading />}
               {(data || error) && (
                 <>
-                  <p className={styles.sectionIntro}>
-                    {data?.user.passwordEnabled === false ? (
-                      <LocalizedText ns="accountFeedback">
-                        {(text) => text(($) => $.passwordUnavailable)}
-                      </LocalizedText>
-                    ) : (
-                      accountText(($) => $.center.passwordNote)
-                    )}
-                  </p>
+                  <div className={styles.securityHeading}>
+                    <h2>{accountText(($) => $.settings.passwordTitle)}</h2>
+                    <p>
+                      {data?.user.passwordEnabled === false ? (
+                        <LocalizedText ns="accountFeedback">
+                          {(text) => text(($) => $.passwordUnavailable)}
+                        </LocalizedText>
+                      ) : (
+                        accountText(($) => $.center.passwordNote)
+                      )}
+                    </p>
+                  </div>
                   {data?.user.passwordEnabled === false && (
                     <button
                       type="button"
@@ -419,11 +423,6 @@ export function AccountPage() {
                                 name="newPassword"
                                 error={passwordFields.fields.newPassword}
                               />
-                              <small id="new-password-help" className={styles.help}>
-                                <LocalizedText ns="auth">
-                                  {(text) => text(($) => $.validation.registerPasswordFormat)}
-                                </LocalizedText>
-                              </small>
                             </div>
                             <div className={styles.field}>
                               <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
@@ -443,8 +442,12 @@ export function AccountPage() {
                               />
                             </div>
                           </fieldset>
-
-                          <div className={styles.actions}>
+                          <small id="new-password-help" className={styles.passwordHelp}>
+                            <LocalizedText ns="auth">
+                              {(text) => text(($) => $.validation.registerPasswordFormat)}
+                            </LocalizedText>
+                          </small>
+                          <div className={`${styles.actions} ${styles.passwordActions}`}>
                             <button
                               id="password-cancel"
                               type="button"
@@ -455,10 +458,26 @@ export function AccountPage() {
                               {t(($) => $.actions.reset)}
                             </button>
                             <LoadingButton
+                              className={welcomeStyles.submitButton}
                               type="submit"
                               busy={operation === 'password'}
                               disabled={busy || !data}
                               busyLabel={t(($) => $.loading.changingPassword)}
+                              onPointerEnter={(event) => {
+                                const rect = event.currentTarget.getBoundingClientRect()
+                                event.currentTarget.style.setProperty(
+                                  '--submit-hover-x',
+                                  `${event.clientX - rect.left}px`,
+                                )
+                                event.currentTarget.style.setProperty(
+                                  '--submit-hover-y',
+                                  `${event.clientY - rect.top}px`,
+                                )
+                              }}
+                              onFocus={(event) => {
+                                event.currentTarget.style.setProperty('--submit-hover-x', '50%')
+                                event.currentTarget.style.setProperty('--submit-hover-y', '50%')
+                              }}
                             >
                               {t(($) => $.actions.changePassword)}
                             </LoadingButton>
@@ -468,6 +487,10 @@ export function AccountPage() {
                     </>
                   )}
                   <div className={styles.exit}>
+                    <div className={styles.sessionCopy}>
+                      <h2>{accountText(($) => $.settings.sessionTitle)}</h2>
+                      <p>{accountText(($) => $.settings.logoutNote)}</p>
+                    </div>
                     <LoadingButton
                       className={`${styles.compact} ${styles.logoutButton}`}
                       busy={operation === 'logout'}

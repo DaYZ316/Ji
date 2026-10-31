@@ -192,6 +192,9 @@ export default {
     languageNote: '切换中文或 English，部分页面仍以中文展示',
     securityLink: '管理账号安全',
     securityLinkNote: '密码、第三方登录和退出登录，请前往设置',
+    passwordTitle: '登录密码',
+    sessionTitle: '登录状态',
+    logoutNote: '退出后可重新登录或切换其他账号',
   },
   membership: {
     title: '会员',
