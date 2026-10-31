@@ -59,11 +59,12 @@ Docker 本地后端单独使用 `backend/.env.docker.local`，不读取普通本
 两份文件的变量清单以 `backend/.env.example` 为准，各自保留环境值。普通本地 `SERVER_ADDRESS=127.0.0.1`，Docker 本地为 `0.0.0.0`；两者均使用远端数据库、dev profile 和本地 HTTP Cookie。`AI_ALLOW_LOCAL_API=true` 仅用于可信本地开发。Render 使用 prod profile、Secure Cookie 和平台 PORT，不设置 SERVER_PORT，且关闭本地 AI 网络访问。共用数据库的实例须使用同一有效 `AI_ENCRYPTION_KEY` 才能读取已有 AI 凭据；不得生成新主密钥覆盖旧值。
 
 ~~~powershell
-docker build -t ji-backend:local backend
-docker compose -f infra/compose.backend.yaml up -d
+docker compose -f infra/compose.backend.yaml up -d --build
 ~~~
 
 Compose 使用 dev 配置并绑定本机 8080；宿主机与容器不要同时占用该端口。修改 `.env.docker.local` 后再次执行 `docker compose -f infra/compose.backend.yaml up -d` 使 Compose 重新创建容器；单纯重启不会更新环境变量。后端启动会检查并执行 Flyway 迁移，连接前确认远端数据库及迁移状态。
+
+后端源码变更后使用 `up -d --build` 更新镜像；仅重新创建容器仍会运行旧镜像。排查环境开关不生效时，同时核对容器环境变量与镜像内实际代码。
 
 ### 3. 前端
 

@@ -2,6 +2,8 @@ name: ji-backend-local
 
 services:
   backend:
+    build:
+      context: ../backend
     image: ji-backend:local
     container_name: ji-backend-local
     env_file:
