@@ -80,6 +80,7 @@ export function ProfilePage() {
   const { data, error } = useAccountData()
   const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
+  const [profileReady, setProfileReady] = useState(false)
   const busy = operation !== null
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
@@ -93,8 +94,9 @@ export function ProfilePage() {
         <AccountNavigation />
       </div>
       <div className={styles.page}>
-        <div className={styles.hero}>
-          {data ? (
+        {!error && (!data || !profileReady) && <ProfileHeroLoading />}
+        <div className={styles.hero} hidden={!data || !profileReady}>
+          {data && (
             <>
               <div className={styles.identity}>
                 <span className={styles.dial} aria-hidden="true">
@@ -122,47 +124,48 @@ export function ProfilePage() {
                 </div>
               </div>
               <ProfileEditor
+                onReadyChange={setProfileReady}
                 disabled={busy}
                 onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
                 accountSummary={
-                  <dl className={styles.tallies}>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.joined)}</dt>
-                      <dd>
-                        <JoinedDays createdAt={data.user.createdAt} />
-                      </dd>
-                    </div>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.tier)}</dt>
-                      <dd>
-                        <span className={styles.reading}>{tierName[data.membership.tier]}</span>
-                        <span
-                          className={styles.meter}
-                          data-level={tierLevel[data.membership.tier]}
-                          aria-hidden="true"
-                        >
-                          <span />
-                          <span />
-                          <span />
-                        </span>
-                      </dd>
-                    </div>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.role)}</dt>
-                      <dd>
-                        <span className={styles.reading}>
-                          {data.user.role === 'ADMIN'
-                            ? t(($) => $.header.admin)
-                            : t(($) => $.header.user)}
-                        </span>
-                      </dd>
-                    </div>
-                  </dl>
+                  profileReady ? (
+                    <dl className={styles.tallies}>
+                      <div className={styles.tally}>
+                        <dt>{accountText(($) => $.center.joined)}</dt>
+                        <dd>
+                          <JoinedDays createdAt={data.user.createdAt} />
+                        </dd>
+                      </div>
+                      <div className={styles.tally}>
+                        <dt>{accountText(($) => $.center.tier)}</dt>
+                        <dd>
+                          <span className={styles.reading}>{tierName[data.membership.tier]}</span>
+                          <span
+                            className={styles.meter}
+                            data-level={tierLevel[data.membership.tier]}
+                            aria-hidden="true"
+                          >
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        </dd>
+                      </div>
+                      <div className={styles.tally}>
+                        <dt>{accountText(($) => $.center.role)}</dt>
+                        <dd>
+                          <span className={styles.reading}>
+                            {data.user.role === 'ADMIN'
+                              ? t(($) => $.header.admin)
+                              : t(($) => $.header.user)}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : null
                 }
               />
             </>
-          ) : (
-            !error && <ProfileHeroLoading />
           )}
         </div>
       </div>

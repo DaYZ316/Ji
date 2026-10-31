@@ -19,6 +19,9 @@
 .hero > :only-child {
   grid-column: 1 / -1;
 }
+.hero[hidden] {
+  display: none;
+}
 .loadingAvatar {
   display: grid;
   place-items: center;

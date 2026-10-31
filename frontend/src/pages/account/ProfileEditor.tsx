@@ -171,10 +171,12 @@ export function ProfileEditor({
   disabled,
   onBusyChange,
   accountSummary,
+  onReadyChange,
 }: {
   disabled: boolean
   onBusyChange: (busy: boolean) => void
   accountSummary: ReactNode
+  onReadyChange: (ready: boolean) => void
 }) {
   const { t } = useTranslation('account')
   const { updateNickname } = useCurrentUser()
@@ -227,16 +229,20 @@ export function ProfileEditor({
         if (!controller.signal.aborted) {
           setProfile(value)
           setDraft(value)
+          onReadyChange(true)
         }
       })
       .catch((failure: unknown) => {
-        if (!controller.signal.aborted) setError(describeError(failure))
+        if (!controller.signal.aborted) {
+          setError(describeError(failure))
+          onReadyChange(true)
+        }
       })
     return () => {
       controller.abort()
       request.current?.abort()
     }
-  }, [])
+  }, [onReadyChange])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
