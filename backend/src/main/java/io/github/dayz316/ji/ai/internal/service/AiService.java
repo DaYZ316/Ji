@@ -176,27 +176,22 @@ public class AiService {
         try { return new Resolved(c.baseUrl,cipher().decrypt(user,c.id,new CredentialCipher.Encrypted(c.keyVersion,c.keyNonce,c.keyCiphertext)),c.model,c); }
         catch(IllegalStateException e) { throw problem(503,"AI_KEY_UNAVAILABLE"); }
     }
-    private boolean localOllama(Target target,Resolved resolved) {
-        return target.source()==Source.BUILTIN && env.matchesProfiles("dev & !prod")
-            && resolved.url.equals("http://127.0.0.1:11434/v1");
-    }
     public List<String> models(UUID user,Target target) {
         long deadline=System.nanoTime()+6_000_000_000L;
-        var resolved=resolve(user,target); boolean local=localOllama(target,resolved); upstream.validate(resolved.url,deadline,local);
+        var resolved=resolve(user,target); upstream.validate(resolved.url,deadline);
         var date=reserve(user,target.source());
         AiUpstream.Result result;
-        try { result=upstream.call(resolved.url,resolved.key,resolved.model,false,deadline,local); }
+        try { result=upstream.call(resolved.url,resolved.key,resolved.model,false,deadline); }
         catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
         finish(user,target.source(),date,true,null,null);
         return result.models();
     }
     public Check check(UUID user,Target target) {
-        var resolved=resolve(user,target); boolean local=localOllama(target,resolved);
-        long deadline=System.nanoTime()+(local?120_000_000_000L:20_000_000_000L);
-        upstream.validate(resolved.url,deadline,local);
+        long deadline=System.nanoTime()+20_000_000_000L;
+        var resolved=resolve(user,target); upstream.validate(resolved.url,deadline);
         var date=reserve(user,target.source()); long start=System.nanoTime();
         AiUpstream.Result result;
-        try { result=upstream.call(resolved.url,resolved.key,resolved.model,true,deadline,local); }
+        try { result=upstream.call(resolved.url,resolved.key,resolved.model,true,deadline); }
         catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
         finish(user,target.source(),date,true,result.input(),result.output());
         long duration=(System.nanoTime()-start)/1_000_000; var now=clock.instant();
