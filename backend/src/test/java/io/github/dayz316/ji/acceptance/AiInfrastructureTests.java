@@ -60,7 +60,7 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
         assertEquals(403,rejected.statusCode());
         var csrf=json(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/auth/csrf"))
             .GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString()));
-        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong(),eq(false)))
             .thenThrow(new ApiProblem(502,"AI_UPSTREAM_AUTH_FAILED","problem.ai.AI_UPSTREAM_AUTH_FAILED"));
         var failed=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/checks"))
             .header("Authorization","Bearer "+token).header("Content-Type","application/json")
@@ -91,7 +91,7 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     @Test
     void concurrentConnectionsShareDailyQuotaAndFailedRequestsConsumeAttempts() throws Exception {
         UUID user=user(); var first=connection(user); var second=connection(user);
-        when(upstream.call(anyString(),anyString(),anyString(),eq(false),anyLong()))
+        when(upstream.call(anyString(),anyString(),anyString(),eq(false),anyLong(),eq(false)))
             .thenThrow(new ApiProblem(502,"TEST_FAILURE","problem.unexpected"));
         var gate=new CountDownLatch(1);
         try(var pool=Executors.newFixedThreadPool(8)) {
@@ -112,13 +112,13 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
         }
         var counts=ai.usage(user).stream().filter(u->u.source()==Source.BYOK).findFirst().orElseThrow();
         assertEquals(2,counts.attempts()); assertEquals(2,counts.failures());
-        verify(upstream,times(2)).call(anyString(),anyString(),anyString(),eq(false),anyLong());
+        verify(upstream,times(2)).call(anyString(),anyString(),anyString(),eq(false),anyLong(),eq(false));
     }
 
     @Test
     void remembersChecksAndInvalidatesThemAfterModelChange() {
         UUID user=user(); var c=connection(user);
-        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong(),eq(false)))
             .thenReturn(new AiUpstream.Result(List.of(),3L,1L));
         ai.check(user,new Target(Source.BYOK,c.id()));
         assertNotNull(ai.settings(user).connections().getFirst().checkedAt());
@@ -130,7 +130,7 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
 
     @Test
     void builtinBudgetIsSharedAcrossUsers() throws Exception {
-        when(upstream.call(anyString(),eq("platform-secret"),anyString(),eq(false),anyLong()))
+        when(upstream.call(anyString(),eq("platform-secret"),anyString(),eq(false),anyLong(),eq(false)))
             .thenReturn(new AiUpstream.Result(List.of("test-model"),null,null));
         var users=List.of(user(),user(),user());
         int succeeded=0,denied=0;

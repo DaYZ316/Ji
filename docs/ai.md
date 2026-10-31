@@ -50,7 +50,7 @@ V14 新增 ai_connection、ai_selection、ai_daily_usage、ai_daily_budget。用
 
 ## 网络与错误
 
-仅允许公网 HTTPS，拒绝 URL 凭据、查询参数、片段及特殊地址。预检查与实际 HTTP DNS 解析均校验公网地址，禁止自动重定向、重试及系统代理，保留 TLS 验证。返回体限制 1 MiB。
+用户自定义来源仅允许公网 HTTPS；`dev` 且不同时启用 `prod` 时，内置来源可使用固定地址 `http://127.0.0.1:11434/v1` 连接同机 Ollama，其他本地地址仍被拒绝。Ollama 作为内置来源可在 `backend/.env` 配置 `AI_BUILTIN_ENABLED=true`、`AI_BUILTIN_NAME=Ollama Qwen3.5 4B`、`AI_BUILTIN_BASE_URL=http://127.0.0.1:11434/v1`、`AI_BUILTIN_API_KEY=ollama`（占位）和 `AI_BUILTIN_MODEL=qwen3.5:4b`，后端与 Ollama 必须在同一网络命名空间，修改后重启后端。内置服务使用本地模型时测试超时为 120 秒，首次加载可能较慢。拒绝 URL 凭据、查询参数、片段及特殊地址。预检查与实际 HTTP DNS 解析均校验公网地址，禁止自动重定向、重试及系统代理，保留 TLS 验证。返回体限制 1 MiB。
 
 错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。普通前端请求仍为 8 秒超时，模型获取和测试局部延长到 10 秒和 25 秒。
 
@@ -61,3 +61,5 @@ V14 新增 ai_connection、ai_selection、ai_daily_usage、ai_daily_budget。用
 尚未应用真实数据库迁移、配置线上密钥、执行真实服务商请求或部署。真实验收应使用专用测试密钥，覆盖未配置内置、配置增删改、模型发现、正常生成、无效密钥、超时、额度、跨用户访问，以及两种主题、窄屏和键盘。页面体验由用户验收。上线前备份数据库、核对 Flyway 历史；代码回退不删除新增表，不使用 Flyway clean。
 
 参考：[CC Switch 配置管理](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/2-providers/2.1-add.md)、[Spring HTTP 客户端](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html)。
+
+2026-10-31 本机 Ollama 已发现 `qwen3.5:4b`，兼容接口的固定生成请求已直接验证；Ji 登录后的模型发现和连接测试仍须重启后端并验收。

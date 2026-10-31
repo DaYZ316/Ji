@@ -32,7 +32,9 @@ public class AiUpstream {
             resolve(host); return host;
         }
     };
-    public void validate(String baseUrl,long deadline) {
+    public void validate(String baseUrl,long deadline) { validate(baseUrl,deadline,false); }
+    public void validate(String baseUrl,long deadline,boolean local) {
+        if(local && baseUrl.equals("http://127.0.0.1:11434/v1")) return;
         final URI uri;
         try { uri=PublicEndpoint.parse(baseUrl); }
         catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
@@ -43,9 +45,12 @@ public class AiUpstream {
         catch(ExecutionException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
     }
     public Result call(String baseUrl,String key,String model,boolean check,long deadline) {
-        int seconds=check?20:6;
+        return call(baseUrl,key,model,check,deadline,false);
+    }
+    public Result call(String baseUrl,String key,String model,boolean check,long deadline,boolean local) {
+        int seconds=check?(local?120:20):6;
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,check,seconds));
+        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,check,seconds,local));
         try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
         catch(TimeoutException e) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
         catch(InterruptedException e) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
@@ -54,8 +59,15 @@ public class AiUpstream {
             throw problem(502,"AI_UPSTREAM_FAILED");
         }
     }
-    private Result exchange(String baseUrl,String key,String model,boolean check,int seconds) {
-        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(PUBLIC_DNS)
+    private Result exchange(String baseUrl,String key,String model,boolean check,int seconds,boolean local) {
+        if(local && !baseUrl.equals("http://127.0.0.1:11434/v1")) throw problem(400,"AI_ENDPOINT_INVALID");
+        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(local ? new DnsResolver() {
+                public InetAddress[] resolve(String host) throws UnknownHostException {
+                    if(!host.equals("127.0.0.1")) throw new UnknownHostException();
+                    return new InetAddress[]{InetAddress.getByAddress(new byte[]{127,0,0,1})};
+                }
+                public String resolveCanonicalHostname(String host) throws UnknownHostException { resolve(host); return host; }
+            } : PUBLIC_DNS)
             .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
                 .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
         var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
@@ -64,10 +76,10 @@ public class AiUpstream {
                 .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
             var factory=new HttpComponentsClientHttpRequestFactory(client);
             var http=RestClient.builder().requestFactory(factory).build();
-            var uri=PublicEndpoint.parse(baseUrl+(check?"/chat/completions":"/models"));
+            var uri=local ? URI.create(baseUrl+(check?"/chat/completions":"/models")) : PublicEndpoint.parse(baseUrl+(check?"/chat/completions":"/models"));
             var request=check ? http.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("model",model,"messages",List.of(Map.of("role","user","content","Reply with OK.")),
-                    "stream",false,"max_tokens",32)) : http.get().uri(uri);
+                    "stream",false,"max_tokens",local?512:32)) : http.get().uri(uri);
             return request.header("Authorization","Bearer "+key).accept(MediaType.APPLICATION_JSON)
                 .exchange((req,response) -> decode(response.getStatusCode().value(), response.getBody().readNBytes(1_048_577), check));
         } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }

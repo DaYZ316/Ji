@@ -32,6 +32,9 @@ class AiUpstreamTests {
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("127.0.0.1"));
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("::1"));
         var upstream=new AiUpstream();
+        assertDoesNotThrow(()->upstream.validate("http://127.0.0.1:11434/v1",System.nanoTime()+1_000_000_000L,true));
+        assertThrows(ApiProblem.class,()->upstream.validate("http://127.0.0.1:11435/v1",System.nanoTime()+1_000_000_000L,true));
+        assertThrows(ApiProblem.class,()->upstream.validate("http://127.0.0.1:11434/v1",System.nanoTime()+1_000_000_000L));
         assertEquals("AI_ENDPOINT_INVALID",assertThrows(ApiProblem.class,()->upstream.validate("https://127.0.0.1",System.nanoTime()+1_000_000_000L)).code);
         assertEquals("AI_UPSTREAM_TIMEOUT",assertThrows(ApiProblem.class,()->upstream.call("https://example.com","secret","model",true,0)).code);
     }
