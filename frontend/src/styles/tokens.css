@@ -42,7 +42,7 @@
   --button-gap: 0.625em;
   --button-icon-size: 1em;
   --button-border-width: 0;
-  --button-text-transform: uppercase;
+  --button-text-transform: none;
   --button-motion-color: 400ms;
   --button-motion-content: 300ms;
   --button-motion-dot: 100ms;

@@ -99,7 +99,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                 />
               </span>
               <span className={styles.providerName} aria-hidden="true">
-                {name.toUpperCase()}
+                {name}
               </span>
               {oauthProvider && busyProvider === oauthProvider && (
                 <span className={styles.providerLoading} aria-hidden="true">
