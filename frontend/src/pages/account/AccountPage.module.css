@@ -215,6 +215,47 @@
   min-width: 0;
 }
 
+.bindingHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.providerAvatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.providerAvatar svg {
+  width: 22px;
+  height: 22px;
+}
+
+.bindingButton {
+  min-width: 7rem;
+}
+
+.unlinkButton {
+  color: var(--negative);
+}
+
+.unlinkButton:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--negative);
+  color: var(--surface);
+}
+
+.unlinkButton:focus-visible {
+  outline-color: var(--negative);
+}
+
 .bindingActions {
   display: flex;
   flex-wrap: wrap;

@@ -420,6 +420,8 @@ test('personal account management renders provider metadata and requires passwor
   }
   let tree = await load(OAuthBindings, props)
   assert.ok(find(tree, (node) => node.type === 'h3' && node.props.children === 'Future Service'))
+  assert.equal(byLabel(tree, account.oauth.startReplace), undefined)
+  assert.equal(byLabel(tree, account.oauth.startBind), undefined)
   byLabel(tree, account.oauth.unlink).props.onClick()
   tree = render(OAuthBindings, props)
   assert.ok(find(tree, (node) => node.props.id === 'oauth-unlink-password').props.required)

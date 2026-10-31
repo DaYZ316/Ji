@@ -21,6 +21,13 @@ import {
 import accountStyles from './AccountPage.module.css'
 import styles from './OAuth.module.css'
 
+const providerIcons: Record<string, string> = {
+  github:
+    'M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15A10.8 10.8 0 0 1 12 6.17c.96 0 1.92.13 2.82.38 2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z',
+  google:
+    'M21.6 12.23c0-.71-.06-1.4-.18-2.06H12v3.9h5.38a4.6 4.6 0 0 1-2 3.02 6.1 6.1 0 0 1-9.48-5.1 6.1 6.1 0 0 1 10.4-4.32l2.9-2.9A10.1 10.1 0 0 0 1.9 12a10.1 10.1 0 0 0 10.1 10.1c5.83 0 9.6-4.1 9.6-9.87Z',
+}
+
 export function OAuthBindings({
   username,
   passwordEnabled,
@@ -147,28 +154,40 @@ export function OAuthBindings({
                   <div className={accountStyles.binding} key={row.provider}>
                     <div className={accountStyles.bindingSummary}>
                       <div className={accountStyles.bindingIdentity}>
-                        <h3>{row.name}</h3>
-                        <p>{row.binding?.displayName || t(($) => $.oauth.unbound)}</p>
+                        <div className={accountStyles.bindingHeading}>
+                          <span className={accountStyles.providerAvatar} aria-hidden="true">
+                            {providerIcons[row.provider] ? (
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d={providerIcons[row.provider]} />
+                              </svg>
+                            ) : (
+                              row.name.charAt(0).toUpperCase()
+                            )}
+                          </span>
+                          <h3>{row.name}</h3>
+                          <p>{row.binding?.displayName || t(($) => $.oauth.unbound)}</p>
+                        </div>
                         {!row.available && <p>{t(($) => $.oauth.unavailable)}</p>}
                       </div>
                       <div className={accountStyles.bindingActions}>
-                        {(passwordEnabled || row.binding) && row.available && (
-                          <LoadingButton
-                            busy={operation === row.provider}
-                            busyLabel={t(($) => $.oauth.authorizing)}
-                            disabled={disabled || !!operation || !!unlinking}
-                            onClick={() => void authorize(row.provider)}
-                          >
-                            {!passwordEnabled
-                              ? t(($) => $.oauth.initializePassword)
-                              : row.binding
-                                ? t(($) => $.oauth.startReplace)
+                        {row.available &&
+                          ((passwordEnabled && !row.binding) ||
+                            (!passwordEnabled && row.binding)) && (
+                            <LoadingButton
+                              className={`${accountStyles.compact} ${accountStyles.bindingButton}`}
+                              busy={operation === row.provider}
+                              busyLabel={t(($) => $.oauth.authorizing)}
+                              disabled={disabled || !!operation || !!unlinking}
+                              onClick={() => void authorize(row.provider)}
+                            >
+                              {!passwordEnabled
+                                ? t(($) => $.oauth.initializePassword)
                                 : t(($) => $.oauth.startBind)}
-                          </LoadingButton>
-                        )}
+                            </LoadingButton>
+                          )}
                         {passwordEnabled && row.binding && (
                           <button
-                            className={accountStyles.compact}
+                            className={`${accountStyles.compact} ${accountStyles.bindingButton} ${accountStyles.unlinkButton}`}
                             disabled={disabled || !!operation || !!unlinking}
                             onClick={() => {
                               setError(undefined)
