@@ -3,7 +3,7 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { changePassword, describeError, logout } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -15,8 +15,9 @@ import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
-import { ThemeButton } from '@/shared/layout/ThemeButton'
-import { LanguageButton } from '@/shared/layout/LanguageButton'
+import { setTheme, usePreferences } from '@/shared/lib/preferences'
+import { getLocale, setLocale } from '@/shared/i18n/i18n'
+import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
 import workspace from './AccountWorkspace.module.css'
 
@@ -25,9 +26,17 @@ export function AccountPage() {
   const { t: accountText } = useTranslation('account')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { theme } = usePreferences()
+  const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | null>(null)
   const busy = operation !== null
+  const sections = ['appearance-title', 'security-title', 'connections'] as const
+  const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
+  function selectSection(section: (typeof sections)[number]) {
+    if (!busy && section !== current) void navigate({ hash: `#${section}` }, { replace: true })
+  }
   const [passwordOpen, setPasswordOpen] = useState(false)
   const passwordInput = useRef<HTMLInputElement>(null)
   const passwordToggle = useRef<HTMLButtonElement>(null)
@@ -98,177 +107,274 @@ export function AccountPage() {
         <AccountNavigation />
       </div>
       <div className={workspace.settingsLayout}>
-        <nav className={workspace.sectionNav} aria-label={accountText(($) => $.settings.sections)}>
-          <a href="#appearance-title">{accountText(($) => $.settings.appearance)}</a>
-          <a href="#security-title">{accountText(($) => $.center.security)}</a>
-          <a href="#connections">{accountText(($) => $.oauth.managementTitle)}</a>
-          <Link to="/profile">{accountText(($) => $.profile.title)} ↗</Link>
-        </nav>
+        <div
+          className={styles.tabs}
+          role="tablist"
+          aria-label={accountText(($) => $.settings.title)}
+        >
+          {sections.map((section, index) => (
+            <button
+              key={section}
+              type="button"
+              role="tab"
+              id={`tab-${section}`}
+              aria-controls={`panel-${section}`}
+              aria-selected={current === section}
+              tabIndex={current === section ? 0 : -1}
+              disabled={busy}
+              onClick={() => selectSection(section)}
+              onKeyDown={(event) => {
+                const next =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? 2
+                      : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                        ? (index + 1) % 3
+                        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                          ? (index + 2) % 3
+                          : -1
+                if (next < 0) return
+                event.preventDefault()
+                selectSection(sections[next])
+                document.getElementById(`tab-${sections[next]}`)?.focus()
+              }}
+            >
+              {index === 0
+                ? accountText(($) => $.settings.appearance)
+                : index === 1
+                  ? accountText(($) => $.center.security)
+                  : accountText(($) => $.oauth.managementTitle)}
+            </button>
+          ))}
+        </div>
         <div className={styles.content}>
-          <section className={styles.section} aria-labelledby="appearance-title">
-            <div className={styles.sectionTitle}>
-              <div>
-                <h2 id="appearance-title">{accountText(($) => $.settings.appearance)}</h2>
-                <p>{accountText(($) => $.settings.appearanceNote)}</p>
-              </div>
-            </div>
-            <div className={workspace.preferenceRow}>
-              <div>
-                <strong>{accountText(($) => $.settings.theme)}</strong>
-                <p>{accountText(($) => $.settings.themeNote)}</p>
-              </div>
-              <ThemeButton />
-            </div>
-            <div className={workspace.preferenceRow}>
-              <div>
-                <strong>{accountText(($) => $.settings.language)}</strong>
-                <p>{accountText(($) => $.settings.languageNote)}</p>
-              </div>
-              <LanguageButton />
-            </div>
-          </section>
-          {!data && <LoadState error={error} />}
-          <section className={styles.section} aria-labelledby="security-title">
-            <div className={styles.sectionTitle}>
-              <div>
-                <h2 id="security-title">{accountText(($) => $.center.security)}</h2>
-                <p>
-                  {data?.user.passwordEnabled === false ? (
-                    <LocalizedText ns="accountFeedback">
-                      {(text) => text(($) => $.passwordUnavailable)}
-                    </LocalizedText>
-                  ) : (
-                    accountText(($) => $.center.passwordNote)
-                  )}
-                </p>
-              </div>
-            </div>
-            {data?.user.passwordEnabled !== false && (
-              <>
-                <button
-                  ref={passwordToggle}
-                  id="password-toggle"
-                  type="button"
-                  className="secondary"
-                  disabled={busy || !data}
-                  aria-expanded={passwordOpen}
-                  aria-controls="password-panel"
-                  onClick={() => {
-                    if (passwordOpen) closePassword()
-                    else setPasswordOpen(true)
-                  }}
-                >
-                  {t(($) => $.actions.changePassword)}
-                </button>
-                <div id="password-panel" className={styles.passwordPanel} hidden={!passwordOpen}>
-                  {passwordOpen && (
-                    <form
-                      className={styles.form}
-                      onInvalidCapture={passwordFields.onInvalid}
-                      onInputCapture={passwordFields.onInput}
-                      onSubmit={(event) => void password(event)}
-                    >
-                      <fieldset className={styles.passwordFields} disabled={busy}>
-                        <div className={styles.field}>
-                          <FloatingField label={accountText(($) => $.center.currentPassword)}>
-                            <input
-                              ref={passwordInput}
-                              id="current-password"
-                              type="password"
-                              {...passwordFields.props('currentPassword')}
-                              autoComplete="current-password"
-                              required
-                              maxLength={128}
-                            />
-                          </FloatingField>
-                          <FieldFeedback
-                            name="currentPassword"
-                            error={passwordFields.fields.currentPassword}
-                          />
-                        </div>
-                        <div className={styles.field}>
-                          <FloatingField label={accountText(($) => $.center.newPassword)}>
-                            <input
-                              id="new-password"
-                              type="password"
-                              {...passwordFields.props('newPassword')}
-                              autoComplete="new-password"
-                              required
-                              minLength={8}
-                              maxLength={64}
-                              aria-describedby={
-                                passwordFields.fields.newPassword
-                                  ? 'field-error-newPassword new-password-help'
-                                  : 'new-password-help'
-                              }
-                            />
-                          </FloatingField>
-                          <FieldFeedback
-                            name="newPassword"
-                            error={passwordFields.fields.newPassword}
-                          />
-                          <small id="new-password-help" className={styles.help}>
-                            <LocalizedText ns="auth">
-                              {(text) => text(($) => $.validation.registerPasswordFormat)}
-                            </LocalizedText>
-                          </small>
-                        </div>
-                        <div className={styles.field}>
-                          <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
-                            <input
-                              id="confirm-new-password"
-                              type="password"
-                              {...passwordFields.props('confirmPassword')}
-                              autoComplete="new-password"
-                              required
-                              minLength={8}
-                              maxLength={64}
-                            />
-                          </FloatingField>
-                          <FieldFeedback
-                            name="confirmPassword"
-                            error={passwordFields.fields.confirmPassword}
-                          />
-                        </div>
-                      </fieldset>
-
-                      <div className={styles.actions}>
-                        <LoadingButton
-                          type="submit"
-                          busy={operation === 'password'}
-                          disabled={busy}
-                          busyLabel={t(($) => $.loading.changingPassword)}
-                        >
-                          {t(($) => $.actions.changePassword)}
-                        </LoadingButton>
-                        <button
-                          id="password-cancel"
-                          type="button"
-                          className="secondary"
-                          disabled={busy}
-                          onClick={closePassword}
-                        >
-                          {accountText(($) => $.profile.cancel)}
-                        </button>
-                      </div>
-                    </form>
-                  )}
+          <div
+            role="tabpanel"
+            id="panel-appearance-title"
+            aria-labelledby="tab-appearance-title"
+            hidden={current !== 'appearance-title'}
+          >
+            <section className={styles.section} aria-labelledby="appearance-title">
+              <div className={styles.sectionTitle}>
+                <div>
+                  <h2 id="appearance-title">{accountText(($) => $.settings.appearance)}</h2>
+                  <p>{accountText(($) => $.settings.appearanceNote)}</p>
                 </div>
-              </>
-            )}
-            <div className={styles.exit}>
-              <LoadingButton
-                className="secondary"
-                busy={operation === 'logout'}
-                disabled={busy}
-                busyLabel={t(($) => $.loading.signingOut)}
-                onClick={() => void exit()}
-              >
-                {t(($) => $.actions.logout)}
-              </LoadingButton>
-            </div>
-          </section>
-          <div id="connections">
+              </div>
+              <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
+                <div>
+                  <strong>{accountText(($) => $.settings.theme)}</strong>
+                  <p>{accountText(($) => $.settings.themeNote)}</p>
+                </div>
+                <div
+                  className={styles.choices}
+                  role="group"
+                  aria-label={accountText(($) => $.settings.theme)}
+                >
+                  {(['light', 'dark'] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={theme === value}
+                      onClick={(event) => setTheme(value, event.currentTarget)}
+                    >
+                      {value === 'light'
+                        ? accountText(($) => $.settings.light)
+                        : accountText(($) => $.settings.dark)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
+                <div>
+                  <strong>{accountText(($) => $.settings.language)}</strong>
+                  <p>{accountText(($) => $.settings.languageNote)}</p>
+                </div>
+                <div
+                  className={styles.choices}
+                  role="group"
+                  aria-label={accountText(($) => $.settings.language)}
+                >
+                  {(['zh-CN', 'en'] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={locale === value}
+                      onClick={() => {
+                        if (locale !== value) void transitionLanguage(() => setLocale(value))
+                      }}
+                    >
+                      {value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+          <div
+            role="tabpanel"
+            id="panel-security-title"
+            aria-labelledby="tab-security-title"
+            hidden={current !== 'security-title'}
+          >
+            {!data && <LoadState error={error} />}
+            <section className={styles.section} aria-labelledby="security-title">
+              <div className={styles.sectionTitle}>
+                <div>
+                  <h2 id="security-title">{accountText(($) => $.center.security)}</h2>
+                  <p>
+                    {data?.user.passwordEnabled === false ? (
+                      <LocalizedText ns="accountFeedback">
+                        {(text) => text(($) => $.passwordUnavailable)}
+                      </LocalizedText>
+                    ) : (
+                      accountText(($) => $.center.passwordNote)
+                    )}
+                  </p>
+                </div>
+              </div>
+              {data?.user.passwordEnabled === false && (
+                <button
+                  type="button"
+                  className={styles.compact}
+                  onClick={() => selectSection('connections')}
+                >
+                  {accountText(($) => $.oauth.managementTitle)} ↗
+                </button>
+              )}
+              {data?.user.passwordEnabled !== false && (
+                <>
+                  <button
+                    ref={passwordToggle}
+                    id="password-toggle"
+                    type="button"
+                    className={styles.compact}
+                    disabled={busy || !data}
+                    aria-expanded={passwordOpen}
+                    aria-controls="password-panel"
+                    onClick={() => {
+                      if (passwordOpen) closePassword()
+                      else setPasswordOpen(true)
+                    }}
+                  >
+                    {t(($) => $.actions.changePassword)}
+                  </button>
+                  <div id="password-panel" className={styles.passwordPanel} hidden={!passwordOpen}>
+                    {passwordOpen && (
+                      <form
+                        className={styles.form}
+                        onInvalidCapture={passwordFields.onInvalid}
+                        onInputCapture={passwordFields.onInput}
+                        onSubmit={(event) => void password(event)}
+                      >
+                        <fieldset className={styles.passwordFields} disabled={busy}>
+                          <div className={styles.field}>
+                            <FloatingField label={accountText(($) => $.center.currentPassword)}>
+                              <input
+                                ref={passwordInput}
+                                id="current-password"
+                                type="password"
+                                {...passwordFields.props('currentPassword')}
+                                autoComplete="current-password"
+                                required
+                                maxLength={128}
+                              />
+                            </FloatingField>
+                            <FieldFeedback
+                              name="currentPassword"
+                              error={passwordFields.fields.currentPassword}
+                            />
+                          </div>
+                          <div className={styles.field}>
+                            <FloatingField label={accountText(($) => $.center.newPassword)}>
+                              <input
+                                id="new-password"
+                                type="password"
+                                {...passwordFields.props('newPassword')}
+                                autoComplete="new-password"
+                                required
+                                minLength={8}
+                                maxLength={64}
+                                aria-describedby={
+                                  passwordFields.fields.newPassword
+                                    ? 'field-error-newPassword new-password-help'
+                                    : 'new-password-help'
+                                }
+                              />
+                            </FloatingField>
+                            <FieldFeedback
+                              name="newPassword"
+                              error={passwordFields.fields.newPassword}
+                            />
+                            <small id="new-password-help" className={styles.help}>
+                              <LocalizedText ns="auth">
+                                {(text) => text(($) => $.validation.registerPasswordFormat)}
+                              </LocalizedText>
+                            </small>
+                          </div>
+                          <div className={styles.field}>
+                            <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
+                              <input
+                                id="confirm-new-password"
+                                type="password"
+                                {...passwordFields.props('confirmPassword')}
+                                autoComplete="new-password"
+                                required
+                                minLength={8}
+                                maxLength={64}
+                              />
+                            </FloatingField>
+                            <FieldFeedback
+                              name="confirmPassword"
+                              error={passwordFields.fields.confirmPassword}
+                            />
+                          </div>
+                        </fieldset>
+
+                        <div className={styles.actions}>
+                          <LoadingButton
+                            type="submit"
+                            busy={operation === 'password'}
+                            disabled={busy}
+                            busyLabel={t(($) => $.loading.changingPassword)}
+                          >
+                            {t(($) => $.actions.changePassword)}
+                          </LoadingButton>
+                          <button
+                            id="password-cancel"
+                            type="button"
+                            className={styles.compact}
+                            disabled={busy}
+                            onClick={closePassword}
+                          >
+                            {accountText(($) => $.profile.cancel)}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                </>
+              )}
+              <div className={styles.exit}>
+                <LoadingButton
+                  className={styles.compact}
+                  busy={operation === 'logout'}
+                  disabled={busy}
+                  busyLabel={t(($) => $.loading.signingOut)}
+                  onClick={() => void exit()}
+                >
+                  {t(($) => $.actions.logout)}
+                </LoadingButton>
+              </div>
+            </section>
+          </div>
+          <div
+            role="tabpanel"
+            id="panel-connections"
+            aria-labelledby="tab-connections"
+            hidden={current !== 'connections'}
+          >
             {data && (
               <OAuthBindings
                 username={data.user.username}

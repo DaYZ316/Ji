@@ -52,13 +52,17 @@ export function initializeAppearance() {
   if (import.meta.hot)
     import.meta.hot.dispose(() => systemTheme.removeEventListener('change', followSystem))
 }
-export function toggleTheme(event?: { currentTarget: HTMLElement }) {
+export function setTheme(theme: Theme, origin?: HTMLElement) {
+  if (theme === preferences.theme) return
   transitionTheme(() => {
-    themeOverride = preferences.theme === 'dark' ? 'light' : 'dark'
+    themeOverride = theme
     preferences = { ...preferences, theme: themeOverride }
     save('ji.theme', themeOverride)
     publish()
-  }, event?.currentTarget)
+  }, origin)
+}
+export function toggleTheme(event?: { currentTarget: HTMLElement }) {
+  setTheme(preferences.theme === 'dark' ? 'light' : 'dark', event?.currentTarget)
 }
 function subscribe(listener: () => void) {
   listeners.add(listener)

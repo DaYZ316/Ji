@@ -406,7 +406,7 @@ test('password mismatch never submits registration and legacy password setup use
   values.set('confirmPassword', 'new-password')
   await submit(tree)
   assert.deepEqual(calls, [['password', 'new-password']])
-  assert.deepEqual(navigations, ['/account'])
+  assert.deepEqual(navigations, ['/account#connections'])
 })
 
 test('personal account management renders provider metadata and requires password before unlinking', async (t) => {

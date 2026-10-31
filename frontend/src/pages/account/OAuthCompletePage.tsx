@@ -189,7 +189,7 @@ export function OAuthCompletePage() {
           <LocalizedText ns="accountFeedback">{(text) => text(($) => $.cancelled)}</LocalizedText>
         ),
       })
-      await navigate(auth.status === 'ready' ? '/account' : '/login', { replace: true })
+      await navigate(auth.status === 'ready' ? '/account#connections' : '/login', { replace: true })
     } catch (failure) {
       fail(failure)
     } finally {
@@ -223,7 +223,7 @@ export function OAuthCompletePage() {
           ),
           tone: 'success',
         })
-        await move(1, () => navigate('/account', { replace: true }))
+        await move(1, () => navigate('/account#connections', { replace: true }))
       } else {
         const outcome =
           mode === 'register'
@@ -252,7 +252,9 @@ export function OAuthCompletePage() {
                   encodeURIComponent(outcome.returnTo || '/home') +
                   '&name=' +
                   encodeURIComponent(pending.profileName || pending.displayName)
-              : outcome.returnTo || '/home',
+              : pending.purpose === 'BIND'
+                ? '/account#connections'
+                : outcome.returnTo || '/home',
             { replace: true },
           )
         })
@@ -311,7 +313,7 @@ export function OAuthCompletePage() {
             <div className={styles.recoveryActions}>
               <Link
                 className={accountStyles.back + ' ' + styles.recoveryReturn}
-                to={auth.status === 'ready' ? '/account' : '/login'}
+                to={auth.status === 'ready' ? '/account#connections' : '/login'}
                 replace
               >
                 <span className={styles.recoveryReturnBody}>

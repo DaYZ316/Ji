@@ -30,6 +30,77 @@
   min-width: 0;
 }
 
+.tabs {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.tabs button {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.tabs button[aria-selected='true'],
+.tabs button:is(:hover, :focus-visible) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.tabs button:focus-visible,
+.choices button:focus-visible,
+.compact:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+}
+.choices button,
+.compact {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--ink);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.choices button[aria-pressed='true'] {
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+.choices button:not([aria-pressed='true']):is(:hover, :focus-visible),
+.compact:is(:hover, :focus-visible) {
+  background: var(--button-hover-background);
+  color: var(--button-hover-foreground);
+}
+.compact {
+  background: var(--raised);
+}
+@media (max-width: 959px) {
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
 .sectionTitle {
   display: flex;
   align-items: start;
@@ -149,6 +220,9 @@
 }
 
 @media (max-width: 639px) {
+  .preferenceRow {
+    flex-wrap: wrap;
+  }
   .section {
     padding: var(--space-5);
   }

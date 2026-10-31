@@ -75,7 +75,7 @@ mock.module('../src/shared/auth/currentUser.ts', {
   namedExports: { useCurrentUser: () => currentUser || {} },
 })
 mock.module('../src/shared/lib/preferences.ts', {
-  namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {} },
+  namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {}, setTheme() {} },
 })
 mock.module('../src/shared/ui/startup/transitionLanguage.ts', {
   namedExports: { transitionLanguage: async (update) => update() },
@@ -346,6 +346,24 @@ test('login failure uses global details and a second attempt clears the previous
   render(AuthPage, { mode: 'login' })
   assert.equal(notifications[0].error, undefined)
   assert.deepEqual(dismissed, ['authenticate', 'authenticate'])
+})
+
+test('settings category follows the hash and preserves an open password form', (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  location.hash = '#security-title'
+  let tree = render(AccountPage)
+  assert.equal(
+    find(tree, (node) => node.props.id === 'tab-security-title').props['aria-selected'],
+    true,
+  )
+  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
+  location.hash = '#connections'
+  tree = render(AccountPage)
+  assert.equal(find(tree, (node) => node.props.id === 'panel-security-title').props.hidden, true)
+  location.hash = '#security-title'
+  tree = render(AccountPage)
+  assert.ok(find(tree, (node) => node.props.id === 'current-password'))
 })
 
 test('password change keeps validation inline, then routes request errors to notifications', async (t) => {
