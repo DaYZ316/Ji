@@ -275,8 +275,34 @@
 }
 
 .unlinkForm {
-  max-width: var(--form-width);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--form-width));
+  align-items: start;
   margin-top: var(--space-6);
+}
+
+.unlinkFields {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  animation: unlinkFieldsIn var(--motion-move) var(--ease-out) backwards;
+}
+
+.unlinkActions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+@keyframes unlinkFieldsIn {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-4)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unlinkFields {
+    animation: none;
+  }
 }
 
 .unlinkForm .actions > button {
@@ -285,6 +311,9 @@
 }
 
 @media (max-width: 639px) {
+  .unlinkForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .bindingSummary {
     align-items: flex-start;
     flex-direction: column;

@@ -47,7 +47,16 @@ export function OAuthBindings({
   const [unlinking, setUnlinking] = useState<OAuthBinding>()
   const [operation, setOperation] = useState<string>()
   const form = useRef<HTMLFormElement>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
+  const returnTarget = useRef<HTMLElement>(null)
   useErrorNotification('oauth-bindings', error)
+  useEffect(() => {
+    if (unlinking) passwordInput.current?.focus()
+    else
+      returnTarget.current
+        ?.querySelector<HTMLButtonElement>(`.${accountStyles.unlinkButton}`)
+        ?.focus()
+  }, [unlinking])
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([getOAuthProviders(controller.signal), getOAuthBindings(controller.signal)])
@@ -185,12 +194,15 @@ export function OAuthBindings({
                                 : t(($) => $.oauth.startBind)}
                             </LoadingButton>
                           )}
-                        {passwordEnabled && row.binding && (
+                        {passwordEnabled && row.binding && unlinking?.id !== row.binding.id && (
                           <button
                             className={`${accountStyles.compact} ${accountStyles.bindingButton} ${accountStyles.unlinkButton}`}
                             disabled={disabled || !!operation || !!unlinking}
-                            onClick={() => {
+                            onClick={(event) => {
                               setError(undefined)
+                              returnTarget.current = event.currentTarget.closest<HTMLElement>(
+                                `.${accountStyles.binding}`,
+                              )
                               setUnlinking(row.binding)
                             }}
                           >
@@ -220,32 +232,35 @@ export function OAuthBindings({
                             })}
                           </p>
                         </div>
-                        <div className={accountStyles.field}>
-                          <FloatingField label={t(($) => $.oauth.username)}>
-                            <input
-                              id="oauth-unlink-username"
-                              autoComplete="username"
-                              value={username}
-                              readOnly
-                            />
-                          </FloatingField>
+                        <div className={accountStyles.unlinkFields}>
+                          <div className={accountStyles.field}>
+                            <FloatingField label={t(($) => $.oauth.username)}>
+                              <input
+                                id="oauth-unlink-username"
+                                autoComplete="username"
+                                value={username}
+                                readOnly
+                              />
+                            </FloatingField>
+                          </div>
+                          <div className={accountStyles.field}>
+                            <FloatingField label={t(($) => $.oauth.password)}>
+                              <input
+                                ref={passwordInput}
+                                id="oauth-unlink-password"
+                                {...fieldErrors.props('password')}
+                                type="password"
+                                autoComplete="current-password"
+                                required
+                                minLength={1}
+                                maxLength={128}
+                                disabled={!!operation || disabled}
+                              />
+                            </FloatingField>
+                            <FieldFeedback name="password" error={fieldErrors.fields.password} />
+                          </div>
                         </div>
-                        <div className={accountStyles.field}>
-                          <FloatingField label={t(($) => $.oauth.password)}>
-                            <input
-                              id="oauth-unlink-password"
-                              {...fieldErrors.props('password')}
-                              type="password"
-                              autoComplete="current-password"
-                              required
-                              minLength={1}
-                              maxLength={128}
-                              disabled={!!operation || disabled}
-                            />
-                          </FloatingField>
-                          <FieldFeedback name="password" error={fieldErrors.fields.password} />
-                        </div>
-                        <div className={accountStyles.actions}>
+                        <div className={`${accountStyles.actions} ${accountStyles.unlinkActions}`}>
                           <LoadingButton
                             busy={operation === 'unlink'}
                             busyLabel={t(($) => $.oauth.verifying)}
