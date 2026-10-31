@@ -40,11 +40,6 @@
 .loadingReading > :first-child {
   width: min(6rem, 100%);
 }
-.loadingName > :last-child {
-  width: min(8rem, 100%);
-  height: 44px;
-  border-radius: var(--radius-button);
-}
 .loadingReading > :last-child {
   width: min(9rem, 100%);
   height: var(--font-body);
@@ -140,16 +135,6 @@
   animation: lineIn var(--motion-move) var(--ease-out) backwards;
   animation-delay: calc(5 * var(--beat-step));
 }
-.avatarActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  animation: lineIn var(--motion-move) var(--ease-out) backwards;
-  animation-delay: calc(6 * var(--beat-step));
-}
-
 /* Welcome / login Back capsules placed inline; the shared class is positioned for the auth corner. */
 button.inlineBack {
   position: relative;
@@ -160,11 +145,6 @@ button.inlineBack {
 /* Keep the base raised so the orange visibly rises from the bottom, as on the auth page's link Back. */
 button.inlineBack:not(:disabled):is(:hover, :focus-visible, :active) {
   background: var(--raised);
-}
-
-/* Without arrows the capsule stays compact, like Welcome's secondary actions. */
-button.compactBack {
-  padding-inline: var(--space-5);
 }
 
 /* The shared capsule keeps its hover fill when disabled, so disabled capsules here stay still. */
@@ -466,9 +446,8 @@ button.inlineBack:disabled > :last-child {
 }
 .utilities {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--layout-gap);
+  grid-column: 1 / -1;
+  justify-items: start;
   padding-top: var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
 }
@@ -480,15 +459,6 @@ button.inlineBack:disabled > :last-child {
 .cardDetails[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
   animation-delay: calc(6 * var(--beat-step));
-}
-.loadingEditAction {
-  width: 8rem;
-  max-width: 100%;
-}
-.loadingEditAction > span {
-  width: 100%;
-  height: 44px;
-  border-radius: var(--radius-button);
 }
 .profileSection {
   grid-column: 1 / -1;
@@ -509,9 +479,6 @@ button.inlineBack:disabled > :last-child {
 .profileTitle h2 {
   font-size: var(--font-section);
 }
-.profileTitle > button {
-  flex-shrink: 0;
-}
 .profileSection[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
   animation-delay: calc(15 * var(--beat-step));
@@ -520,77 +487,6 @@ button.inlineBack:disabled > :last-child {
   animation: lineIn 600ms var(--ease-out) backwards;
   animation-delay: calc(22 * var(--beat-step));
 }
-.securityLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  min-width: 0;
-  min-height: 44px;
-  color: var(--ink);
-  text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-.securityLink > span:first-child {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-2);
-}
-.securityLink strong {
-  font-weight: var(--weight-semibold);
-}
-.securityLink > span:first-child > span {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-.securityLink:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-}
-.accountDetails {
-  min-width: 0;
-}
-.accountDetails summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: var(--weight-semibold);
-  list-style: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-.accountDetails summary::-webkit-details-marker {
-  display: none;
-}
-.accountDetails summary::after {
-  content: '+';
-  color: var(--muted);
-  font-size: var(--font-section);
-  line-height: 1;
-  transition:
-    rotate var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-.accountDetails summary:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-}
-.accountDetails[open] summary::after {
-  color: var(--primary);
-  rotate: 45deg;
-}
-.accountDetails p {
-  margin-top: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-.accountDetails .uuid {
-  margin-top: var(--space-1);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Readings roll up into their slots like a counter, one beat apart; reduced motion shows them settled. */
 .tally dd > *,
 .metric[data-empty] dd,
@@ -692,11 +588,6 @@ button.inlineBack:disabled > :last-child {
     border-left: var(--stroke-width) solid var(--border);
   }
 }
-@media (max-width: 767px) {
-  .utilities {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 639px) {
   .page {
     --profile-name-size: var(--font-title);
@@ -706,13 +597,6 @@ button.inlineBack:disabled > :last-child {
   }
   .dial {
     --dial-size: 88px;
-  }
-  button.compactBack {
-    max-width: 100%;
-    height: auto;
-    padding-block: var(--space-2);
-    padding-inline: var(--space-3);
-    white-space: normal;
   }
   .profileSection .profileFields {
     grid-template-columns: minmax(0, 1fr);

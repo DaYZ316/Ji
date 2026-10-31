@@ -270,22 +270,6 @@ export function ProfileEditor({
           <div>
             <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
           </div>
-          {draft && (
-            <button
-              ref={editButton}
-              id="profile-edit"
-              type="button"
-              className={welcomeStyles.submitButton}
-              disabled={disabled || editing}
-              aria-expanded={editing}
-              aria-controls="profile-editor"
-              onPointerEnter={setSubmitOrigin}
-              onFocus={centerSubmitOrigin}
-              onClick={() => setEditing(true)}
-            >
-              <SubmitContent label={t(($) => $.profile.edit)} />
-            </button>
-          )}
         </div>
         {profile ? (
           <dl className={board.personalDetails}>
@@ -501,6 +485,24 @@ export function ProfileEditor({
           )}
         </div>
       </section>
+      <div className={board.utilities} data-ready={!!profile || undefined}>
+        {draft && (
+          <button
+            ref={editButton}
+            id="profile-edit"
+            type="button"
+            className={welcomeStyles.submitButton}
+            disabled={disabled || editing}
+            aria-expanded={editing}
+            aria-controls="profile-editor"
+            onPointerEnter={setSubmitOrigin}
+            onFocus={centerSubmitOrigin}
+            onClick={() => setEditing(true)}
+          >
+            <SubmitContent label={t(($) => $.profile.edit)} />
+          </button>
+        )}
+      </div>
     </>
   )
 }

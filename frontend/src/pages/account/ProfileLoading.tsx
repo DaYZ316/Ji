@@ -18,15 +18,11 @@ export function ProfileHeroLoading() {
             <div className={`${styles.nameplate} ${styles.loadingName}`}>
               <Skeleton />
               <Skeleton />
-              <Skeleton shape="rectangle" />
             </div>
           </div>
           <div className={styles.cardDetails}>
             <div className={styles.profileTitle}>
               <h2>{accountText(($) => $.profile.title)}</h2>
-              <span className={styles.loadingEditAction}>
-                <Skeleton shape="rectangle" />
-              </span>
             </div>
             <ProfileDetailsLoading />
             <dl className={`${styles.tallies} ${styles.loadingTallies}`}>

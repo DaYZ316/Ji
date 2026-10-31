@@ -11,7 +11,6 @@ import { useAccountData } from './useAccountData'
 import { ProfileHeroLoading } from './ProfileLoading'
 import { ProfileEditor } from './ProfileEditor'
 import { AccountNavigation } from './AccountNavigation'
-import authStyles from './Account.module.css'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
 
@@ -143,15 +142,6 @@ export function ProfilePage() {
                 <div className={styles.nameplate}>
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data.user.username}</p>
-                  <div className={styles.avatarActions}>
-                    <button
-                      type="button"
-                      className={`${authStyles.back} ${styles.inlineBack} ${styles.compactBack}`}
-                      disabled
-                    >
-                      {accountText(($) => $.welcome.upload)}
-                    </button>
-                  </div>
                 </div>
               </div>
               <ProfileEditor
@@ -205,22 +195,6 @@ export function ProfilePage() {
             </>
           ) : (
             !error && <ProfileHeroLoading />
-          )}
-        </div>
-        <div className={styles.utilities} data-ready={!!data || undefined}>
-          <Link className={`${styles.securityLink} ${styles.outLink}`} to="/account">
-            <span>
-              <strong>{accountText(($) => $.settings.securityLink)}</strong>
-              <span>{accountText(($) => $.settings.securityLinkNote)}</span>
-            </span>
-            <OutArrow />
-          </Link>
-          {data && (
-            <details className={styles.accountDetails}>
-              <summary>{accountText(($) => $.center.details)}</summary>
-              <p>{accountText(($) => $.center.uuid)}</p>
-              <p className={styles.uuid}>{data.user.id}</p>
-            </details>
           )}
         </div>
       </div>
