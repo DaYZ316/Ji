@@ -5,10 +5,11 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { tierName } from '@/shared/account/labels'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import { useAccountData } from './useAccountData'
-import { ProfileHeroLoading } from './ProfileLoading'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileReveal } from './ProfileReveal'
+import { ProfileEntrance } from './profileEntrance'
 import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
@@ -81,9 +82,11 @@ export function ProfilePage() {
   const { data, error } = useAccountData()
   const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
+  const [profileReady, setProfileReady] = useState(false)
   const busy = operation !== null
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
+  const ready = (!!data || !!error) && profileReady
   return (
     <Shell wide>
       <div className={workspace.heading}>
@@ -94,87 +97,99 @@ export function ProfilePage() {
         <AccountNavigation />
       </div>
       <div className={styles.page}>
-        {!error && !data && <ProfileHeroLoading />}
-        <div className={styles.hero} hidden={!data}>
-          {data && (
-            <>
-              <div className={styles.identity}>
-                <ProfileReveal beat={2} shape="circle">
-                  <span className={styles.dial} aria-hidden="true">
-                    <svg className={styles.bezel} viewBox="0 0 100 100">
-                      {bezelTicks.map((index) => (
-                        <line
-                          key={index}
-                          className={index % 5 === 0 ? styles.majorTick : undefined}
-                          x1="50"
-                          y1="1"
-                          x2="50"
-                          y2={index % 5 === 0 ? 8 : 5}
-                          transform={`rotate(${index * 6} 50 50)`}
-                        />
-                      ))}
-                    </svg>
-                    <span className={styles.avatar}>
-                      <Avatar name={displayName} url={identity?.avatarUrl} />
-                    </span>
-                    <span className={styles.hand} />
+        <ProfileEntrance value={ready}>
+          <div className={styles.hero}>
+            <div className={styles.identity}>
+              <ProfileReveal beat={2} shape="circle">
+                <span className={styles.dial} aria-hidden="true">
+                  <svg className={styles.bezel} viewBox="0 0 100 100">
+                    {bezelTicks.map((index) => (
+                      <line
+                        key={index}
+                        className={index % 5 === 0 ? styles.majorTick : undefined}
+                        x1="50"
+                        y1="1"
+                        x2="50"
+                        y2={index % 5 === 0 ? 8 : 5}
+                        transform={`rotate(${index * 6} 50 50)`}
+                      />
+                    ))}
+                  </svg>
+                  <span className={styles.avatar}>
+                    <Avatar name={displayName} url={identity?.avatarUrl} />
                   </span>
+                  <span className={styles.hand} />
+                </span>
+              </ProfileReveal>
+              <div className={styles.nameplate}>
+                <ProfileReveal
+                  beat={3}
+                  placeholder={
+                    <span className={styles.loadingName}>
+                      <Skeleton />
+                      <Skeleton />
+                    </span>
+                  }
+                >
+                  <h2>{displayName}</h2>
+                  <p className={styles.username}>{data?.user.username}</p>
                 </ProfileReveal>
-                <div className={styles.nameplate}>
-                  <ProfileReveal beat={3}>
-                    <h2>{displayName}</h2>
-                    <p className={styles.username}>{data.user.username}</p>
-                  </ProfileReveal>
-                </div>
               </div>
-              <ProfileEditor
-                disabled={busy}
-                onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
-                accountSummary={
-                  <dl className={styles.tallies}>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.joined)}</dt>
-                      <dd>
-                        <ProfileReveal>
-                          <JoinedDays createdAt={data.user.createdAt} />
-                        </ProfileReveal>
-                      </dd>
-                    </div>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.tier)}</dt>
-                      <dd>
-                        <ProfileReveal>
-                          <span className={styles.reading}>{tierName[data.membership.tier]}</span>
-                          <span
-                            className={styles.meter}
-                            data-level={tierLevel[data.membership.tier]}
-                            aria-hidden="true"
-                          >
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                        </ProfileReveal>
-                      </dd>
-                    </div>
-                    <div className={styles.tally}>
-                      <dt>{accountText(($) => $.center.role)}</dt>
-                      <dd>
-                        <ProfileReveal>
-                          <span className={styles.reading}>
-                            {data.user.role === 'ADMIN'
+            </div>
+            <ProfileEditor
+              onReadyChange={setProfileReady}
+              disabled={busy}
+              onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
+              accountSummary={
+                <dl className={styles.tallies}>
+                  <div className={styles.tally}>
+                    <dt>{accountText(($) => $.center.joined)}</dt>
+                    <dd>
+                      <ProfileReveal>
+                        {ready && data && <JoinedDays createdAt={data.user.createdAt} />}
+                      </ProfileReveal>
+                    </dd>
+                  </div>
+                  <div className={styles.tally}>
+                    <dt>{accountText(($) => $.center.tier)}</dt>
+                    <dd>
+                      <ProfileReveal>
+                        <span className={styles.reading}>
+                          {data
+                            ? tierName[data.membership.tier]
+                            : accountText(($) => $.profile.unset)}
+                        </span>
+                        <span
+                          className={styles.meter}
+                          data-level={data ? tierLevel[data.membership.tier] : undefined}
+                          aria-hidden="true"
+                        >
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </ProfileReveal>
+                    </dd>
+                  </div>
+                  <div className={styles.tally}>
+                    <dt>{accountText(($) => $.center.role)}</dt>
+                    <dd>
+                      <ProfileReveal>
+                        <span className={styles.reading}>
+                          {!data
+                            ? accountText(($) => $.profile.unset)
+                            : data.user.role === 'ADMIN'
                               ? t(($) => $.header.admin)
                               : t(($) => $.header.user)}
-                          </span>
-                        </ProfileReveal>
-                      </dd>
-                    </div>
-                  </dl>
-                }
-              />
-            </>
-          )}
-        </div>
+                        </span>
+                      </ProfileReveal>
+                    </dd>
+                  </div>
+                </dl>
+              }
+            />
+          </div>
+        </ProfileEntrance>
       </div>
     </Shell>
   )
