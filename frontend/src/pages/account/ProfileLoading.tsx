@@ -21,32 +21,67 @@ export function ProfileHeroLoading() {
               <Skeleton shape="rectangle" />
             </div>
           </div>
-          <dl className={`${styles.tallies} ${styles.loadingTallies}`}>
-            {[
-              accountText(($) => $.center.joined),
-              accountText(($) => $.center.tier),
-              accountText(($) => $.center.role),
-            ].map((label, index) => (
-              <div className={styles.tally} key={index}>
-                <dt>{label}</dt>
-                <dd>
-                  <Skeleton />
-                  {index === 0 && <Skeleton />}
-                  {index === 1 && (
-                    <>
-                      <span className={styles.meter}>
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                      <Skeleton />
-                    </>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className={styles.cardDetails}>
+            <div className={styles.profileTitle}>
+              <h2>{accountText(($) => $.profile.title)}</h2>
+              <span className={styles.loadingEditAction}>
+                <Skeleton shape="rectangle" />
+              </span>
+            </div>
+            <ProfileDetailsLoading />
+            <dl className={`${styles.tallies} ${styles.loadingTallies}`}>
+              {[
+                accountText(($) => $.center.joined),
+                accountText(($) => $.center.tier),
+                accountText(($) => $.center.role),
+              ].map((label, index) => (
+                <div className={styles.tally} key={index}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <Skeleton />
+                    {index === 0 && <Skeleton />}
+                    {index === 1 && (
+                      <>
+                        <span className={styles.meter}>
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <Skeleton />
+                      </>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
+      }
+    />
+  )
+}
+
+export function ProfileDetailsLoading() {
+  const { t } = useTranslation('account')
+  return (
+    <LoadingRegion
+      pending
+      label={t(($) => $.profile.loading)}
+      fallback={
+        <dl className={styles.personalDetails} aria-hidden="true">
+          {[
+            t(($) => $.profile.birthDateLabel),
+            t(($) => $.profile.genderLabel),
+            t(($) => $.profile.emailLabel),
+          ].map((label, index) => (
+            <div className={styles.detail} key={index}>
+              <dt>{label}</dt>
+              <dd>
+                <Skeleton />
+              </dd>
+            </div>
+          ))}
+        </dl>
       }
     />
   )
@@ -60,11 +95,8 @@ export function ProfileBoardLoading() {
       label={t(($) => $.profile.loading)}
       fallback={
         <div className={styles.metrics} aria-hidden="true">
-          {Array.from({ length: 5 }, (_, index) => (
-            <div
-              className={`${index < 2 ? styles.metric : styles.detail} ${styles.loadingReading}`}
-              key={index}
-            >
+          {Array.from({ length: 2 }, (_, index) => (
+            <div className={`${styles.metric} ${styles.loadingReading}`} key={index}>
               <Skeleton />
               <Skeleton />
             </div>
