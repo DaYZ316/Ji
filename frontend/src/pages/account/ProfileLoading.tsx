@@ -20,14 +20,6 @@ export function ProfileHeroLoading() {
               <Skeleton shape="rectangle" />
             </div>
           </div>
-          <div className={styles.tallies}>
-            {Array.from({ length: 3 }, (_, index) => (
-              <div className={`${styles.tally} ${styles.loadingReading}`} key={index}>
-                <Skeleton />
-                <Skeleton />
-              </div>
-            ))}
-          </div>
         </div>
       }
     />

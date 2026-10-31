@@ -153,48 +153,6 @@ export function ProfilePage() {
                   </div>
                 </div>
               </div>
-              <dl className={styles.tallies}>
-                <div className={styles.tally}>
-                  <dt>{accountText(($) => $.center.joined)}</dt>
-                  <dd>
-                    <JoinedDays createdAt={data.user.createdAt} />
-                    <span className={styles.note}>
-                      {accountText(($) => $.center.joinedAt, {
-                        date: date(data.user.createdAt),
-                      })}
-                    </span>
-                  </dd>
-                </div>
-                <div className={styles.tally}>
-                  <dt>{accountText(($) => $.center.tier)}</dt>
-                  <dd>
-                    <span className={styles.reading}>{tierName[data.membership.tier]}</span>
-                    <span
-                      className={styles.meter}
-                      data-level={tierLevel[data.membership.tier]}
-                      aria-hidden="true"
-                    >
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
-                      {accountText(($) => $.center.membership)}
-                      <OutArrow />
-                    </Link>
-                  </dd>
-                </div>
-                <div className={styles.tally}>
-                  <dt>{accountText(($) => $.center.role)}</dt>
-                  <dd>
-                    <span className={styles.reading}>
-                      {data.user.role === 'ADMIN'
-                        ? t(($) => $.header.admin)
-                        : t(($) => $.header.user)}
-                    </span>
-                  </dd>
-                </div>
-              </dl>
             </>
           ) : (
             !error && <ProfileHeroLoading />
@@ -205,6 +163,50 @@ export function ProfilePage() {
             disabled={busy}
             onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
           />
+        )}
+        {data && (
+          <dl className={styles.tallies}>
+            <div className={styles.tally}>
+              <dt>{accountText(($) => $.center.joined)}</dt>
+              <dd>
+                <JoinedDays createdAt={data.user.createdAt} />
+                <span className={styles.note}>
+                  {accountText(($) => $.center.joinedAt, {
+                    date: date(data.user.createdAt),
+                  })}
+                </span>
+              </dd>
+            </div>
+            <div className={styles.tally}>
+              <dt>{accountText(($) => $.center.tier)}</dt>
+              <dd>
+                <span className={styles.reading}>{tierName[data.membership.tier]}</span>
+                <span
+                  className={styles.meter}
+                  data-level={tierLevel[data.membership.tier]}
+                  aria-hidden="true"
+                >
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
+                  {accountText(($) => $.center.membership)}
+                  <OutArrow />
+                </Link>
+              </dd>
+            </div>
+            <div className={styles.tally}>
+              <dt>{accountText(($) => $.center.role)}</dt>
+              <dd>
+                <span className={styles.reading}>
+                  {data.user.role === 'ADMIN'
+                    ? t(($) => $.header.admin)
+                    : t(($) => $.header.user)}
+                </span>
+              </dd>
+            </div>
+          </dl>
         )}
         <div className={styles.utilities} data-ready={!!data || undefined}>
           <Link className={`${workspace.linkRow} ${styles.outLink}`} to="/account">

@@ -203,7 +203,7 @@ export function ProfileEditor({
 
   return (
     <section
-      className={`${styles.section}${profile ? ` ${board.profileSection}` : ''}`}
+      className={`${styles.settingsSection}${profile ? ` ${board.profileSection}` : ''}`}
       aria-labelledby="edit-profile-title"
     >
       <div className={styles.sectionTitle}>
