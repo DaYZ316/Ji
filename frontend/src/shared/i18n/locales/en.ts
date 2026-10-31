@@ -50,6 +50,7 @@ export default {
     login: 'Log in',
     register: 'Register and log in',
     changePassword: 'Change password',
+    reset: 'Reset',
     logout: 'Log out',
   },
   loading: {

@@ -50,6 +50,7 @@ export default {
     login: '登录',
     register: '注册并登录',
     changePassword: '修改密码',
+    reset: '重置',
     logout: '退出登录',
   },
   loading: {

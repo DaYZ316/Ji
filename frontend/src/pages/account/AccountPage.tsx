@@ -445,6 +445,15 @@ export function AccountPage() {
                           </fieldset>
 
                           <div className={styles.actions}>
+                            <button
+                              id="password-cancel"
+                              type="button"
+                              className={styles.compact}
+                              disabled={busy}
+                              onClick={resetPassword}
+                            >
+                              {t(($) => $.actions.reset)}
+                            </button>
                             <LoadingButton
                               type="submit"
                               busy={operation === 'password'}
@@ -453,15 +462,6 @@ export function AccountPage() {
                             >
                               {t(($) => $.actions.changePassword)}
                             </LoadingButton>
-                            <button
-                              id="password-cancel"
-                              type="button"
-                              className={styles.compact}
-                              disabled={busy}
-                              onClick={resetPassword}
-                            >
-                              {accountText(($) => $.profile.cancel)}
-                            </button>
                           </div>
                         </form>
                       </div>
