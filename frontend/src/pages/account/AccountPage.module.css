@@ -245,6 +245,15 @@
 
 .unlinkButton {
   color: var(--negative);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.unlinkButton[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .unlinkButton:not(:disabled):is(:hover, :focus-visible) {
@@ -274,10 +283,23 @@
   overflow-wrap: anywhere;
 }
 
+.unlinkReveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+  animation: unlinkOpen var(--motion-resize) var(--ease-out) backwards;
+}
+
+.unlinkReveal[data-closing] {
+  animation: unlinkClose var(--motion-resize) var(--ease-out) forwards;
+}
+
 .unlinkForm {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  margin-top: var(--space-6);
+  min-height: 0;
+  overflow: hidden;
+  padding-top: var(--space-6);
 }
 
 .unlinkFields {
@@ -285,7 +307,6 @@
   gap: var(--space-5);
   min-width: 0;
   max-width: var(--form-width);
-  animation: unlinkFieldsIn var(--motion-move) var(--ease-out) backwards;
 }
 
 .unlinkActions {
@@ -293,16 +314,29 @@
   justify-content: flex-end;
 }
 
-@keyframes unlinkFieldsIn {
+@keyframes unlinkOpen {
   from {
     opacity: 0;
-    transform: translateX(var(--space-4));
+    grid-template-rows: 0fr;
+    transform: translateY(calc(-1 * var(--space-4)));
+  }
+}
+
+@keyframes unlinkClose {
+  to {
+    opacity: 0;
+    grid-template-rows: 0fr;
+    transform: translateY(calc(-1 * var(--space-4)));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .unlinkFields {
+  .unlinkReveal,
+  .unlinkReveal[data-closing] {
     animation: none;
+  }
+  .unlinkButton {
+    transition: none;
   }
 }
 

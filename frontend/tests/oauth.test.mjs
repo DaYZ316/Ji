@@ -424,7 +424,7 @@ test('personal account management renders provider metadata and requires passwor
   assert.equal(byLabel(tree, account.oauth.startBind), undefined)
   byLabel(tree, account.oauth.unlink).props.onClick({ currentTarget: { closest: () => null } })
   tree = render(OAuthBindings, props)
-  assert.equal(byLabel(tree, account.oauth.unlink), undefined)
+  assert.equal(byLabel(tree, account.oauth.unlink).props['aria-hidden'], true)
   assert.ok(find(tree, (node) => node.props.id === 'oauth-unlink-password').props.required)
   values.set('password', 'current-password')
   await submit(tree)
