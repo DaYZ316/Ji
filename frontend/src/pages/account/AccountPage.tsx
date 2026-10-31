@@ -12,7 +12,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useAccountData } from './useAccountData'
-import { ConnectionsLoading, SecurityLoading } from './SettingsLoading'
+import { ConnectionsLoading, SecurityLoading, SettingsEntryLoading } from './SettingsLoading'
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
 import { setTheme, usePreferences } from '@/shared/lib/preferences'
@@ -34,6 +34,28 @@ export function AccountPage() {
   const busy = operation !== null
   const sections = ['appearance-title', 'security-title', 'connections'] as const
   const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
+  const [entryLoading, setEntryLoading] = useState(() => typeof document !== 'undefined')
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement
+    const routeOverlay = document.querySelector<HTMLElement>('[data-route-transition]')
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const observer = new MutationObserver(() => start())
+    function start() {
+      if (timer || root.hasAttribute('data-startup') || (routeOverlay && !routeOverlay.hidden))
+        return
+      observer.disconnect()
+      timer = setTimeout(() => setEntryLoading(false), 500)
+    }
+    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+    if (routeOverlay)
+      observer.observe(routeOverlay, { attributes: true, attributeFilter: ['hidden'] })
+    start()
+    return () => {
+      observer.disconnect()
+      if (timer) clearTimeout(timer)
+    }
+  }, [])
   const tabList = useRef<HTMLDivElement>(null)
   const tabThumb = useRef<HTMLSpanElement>(null)
   const thumbAnimation = useRef<Animation | null>(null)
@@ -229,7 +251,8 @@ export function AccountPage() {
             </button>
           ))}
         </div>
-        <div className={styles.content}>
+        {entryLoading && <SettingsEntryLoading section={current} />}
+        <div className={styles.content} hidden={entryLoading}>
           <div
             role="tabpanel"
             id="panel-appearance-title"

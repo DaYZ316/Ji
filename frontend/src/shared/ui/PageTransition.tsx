@@ -80,6 +80,7 @@ export function PageTransition() {
     <div
       ref={overlayRef}
       hidden
+      data-route-transition=""
       className={styles.overlay}
       role="status"
       aria-live="polite"
