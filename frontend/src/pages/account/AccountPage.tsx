@@ -34,6 +34,85 @@ export function AccountPage() {
   const busy = operation !== null
   const sections = ['appearance-title', 'security-title', 'connections'] as const
   const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
+  const tabList = useRef<HTMLDivElement>(null)
+  const tabThumb = useRef<HTMLSpanElement>(null)
+  const thumbAnimation = useRef<Animation | null>(null)
+  const thumbTarget = useRef('')
+  useEffect(() => {
+    const list = tabList.current
+    const thumb = tabThumb.current
+    const selected = list?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
+    if (!list || !thumb || !selected) return
+    function place(animate: boolean) {
+      if (!list || !thumb || !selected) return
+      const listRect = list.getBoundingClientRect()
+      const next = selected.getBoundingClientRect()
+      const target = {
+        left: next.left - listRect.left + list.scrollLeft,
+        top: next.top - listRect.top + list.scrollTop,
+        width: next.width,
+        height: next.height,
+      }
+      const key = Object.values(target).join(',')
+      if (thumbTarget.current === key) return
+      const old = thumb.getBoundingClientRect()
+      const start = {
+        left: old.left - listRect.left + list.scrollLeft,
+        top: old.top - listRect.top + list.scrollTop,
+        width: old.width,
+        height: old.height,
+      }
+      const ready = thumb.dataset.ready !== undefined
+      const startClip = ready ? getComputedStyle(thumb).clipPath : 'inset(0 round 999px)'
+      thumbAnimation.current?.cancel()
+      thumbAnimation.current = null
+      for (const [property, value] of Object.entries(target))
+        thumb.style.setProperty(property, `${value}px`)
+      thumbTarget.current = key
+      thumb.dataset.ready = ''
+      if (
+        !animate ||
+        !ready ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof thumb.animate !== 'function'
+      )
+        return
+      const line = 'inset(0 calc(100% - 4px) 0 0 round 4px)'
+      const full = 'inset(0 round 999px)'
+      const frame = (position: typeof target, clipPath: string, offset: number) => ({
+        left: `${position.left}px`,
+        top: `${position.top}px`,
+        width: `${position.width}px`,
+        height: `${position.height}px`,
+        clipPath,
+        offset,
+      })
+      thumbAnimation.current = thumb.animate(
+        [
+          frame(start, startClip === 'none' ? full : startClip, 0),
+          frame(start, line, 0.33),
+          frame(target, line, 0.67),
+          frame(target, full, 1),
+        ],
+        {
+          duration: 600,
+          easing: getComputedStyle(list).getPropertyValue('--ease-out').trim() || 'ease-out',
+        },
+      )
+    }
+    place(true)
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place(false))
+    observer?.observe(list)
+    for (const button of list.querySelectorAll('button')) observer?.observe(button)
+    return () => observer?.disconnect()
+  }, [current])
+  useEffect(
+    () => () => {
+      thumbAnimation.current?.cancel()
+    },
+    [],
+  )
   function selectSection(section: (typeof sections)[number]) {
     if (!busy && section !== current) void navigate({ hash: `#${section}` }, { replace: true })
   }
@@ -109,9 +188,11 @@ export function AccountPage() {
       <div className={workspace.settingsLayout}>
         <div
           className={styles.tabs}
+          ref={tabList}
           role="tablist"
           aria-label={accountText(($) => $.settings.title)}
         >
+          <span className={styles.tabThumb} ref={tabThumb} aria-hidden="true" />
           {sections.map((section, index) => (
             <button
               key={section}
