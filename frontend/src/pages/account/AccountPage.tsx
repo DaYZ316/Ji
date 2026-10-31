@@ -451,7 +451,7 @@ export function AccountPage() {
               )}
               <div className={styles.exit}>
                 <LoadingButton
-                  className={styles.compact}
+                  className={`${styles.compact} ${styles.logoutButton}`}
                   busy={operation === 'logout'}
                   disabled={busy}
                   busyLabel={t(($) => $.loading.signingOut)}

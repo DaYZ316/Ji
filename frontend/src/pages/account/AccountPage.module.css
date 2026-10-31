@@ -325,8 +325,12 @@
   min-width: 7rem;
 }
 
-.unlinkButton {
+.unlinkButton,
+.logoutButton {
   color: var(--negative);
+}
+
+.unlinkButton {
   transition:
     opacity var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out),
@@ -338,13 +342,25 @@
   pointer-events: none;
 }
 
-.unlinkButton:not(:disabled):is(:hover, :focus-visible) {
+.unlinkButton:not(:disabled):is(:hover, :focus-visible),
+.logoutButton:not(:disabled):is(:hover, :focus-visible) {
   background: var(--negative);
   color: var(--surface);
 }
 
-.unlinkButton:focus-visible {
+.unlinkButton:focus-visible,
+.logoutButton:focus-visible {
   outline-color: var(--negative);
+}
+
+.compact.logoutButton[aria-busy='true']:disabled {
+  background: var(--raised);
+  color: var(--negative);
+  border-color: transparent;
+}
+
+.logoutButton :global([data-page-transition-dot]) {
+  color: var(--negative);
 }
 
 .bindingActions {
