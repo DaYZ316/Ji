@@ -17,11 +17,11 @@ import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
+import { ProfileBoardLoading } from './ProfileLoading'
 import styles from './AccountPage.module.css'
 import authStyles from './Account.module.css'
 import welcomeStyles from './OAuth.module.css'
@@ -230,7 +230,7 @@ export function ProfileEditor({
       </div>
       <div>
         {!draft ? (
-          !error && <ContentSkeleton label={t(($) => $.profile.loading)} />
+          !error && <ProfileBoardLoading />
         ) : (
           <>
             {!editing && profile && (

@@ -14,7 +14,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { patchProfile } from './api'
 import { useAccountData } from './useAccountData'
-import { LoadState } from './LoadState'
+import { ProfileHeroLoading } from './ProfileLoading'
 import { ProfileEditor } from './ProfileEditor'
 import { AccountNavigation } from './AccountNavigation'
 import authStyles from './Account.module.css'
@@ -234,11 +234,7 @@ export function ProfilePage() {
               </dl>
             </>
           ) : (
-            !error && (
-              <div className={styles.pending}>
-                <LoadState />
-              </div>
-            )
+            !error && <ProfileHeroLoading />
           )}
         </section>
         {data && (
