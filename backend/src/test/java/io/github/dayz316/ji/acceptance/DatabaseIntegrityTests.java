@@ -29,7 +29,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
     void freshDatabaseIncludesV11ConstraintsAndCleanupIndexes() throws Exception {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
-                assertTrue(rows.next()); assertEquals("13", rows.getString(1));
+                assertTrue(rows.next()); assertEquals("14", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
                 assertTrue(rows.next()); assertEquals(9, rows.getInt(1));

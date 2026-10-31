@@ -158,3 +158,7 @@ Tooltip 在语言切换后无悬停仍出现时，先检查遮罩是否通过 `p
 ## 页面滚动条
 
 滚动条外观、显隐与桌面平滑滚动行为统一见[全局滚动条](visual-design.md#全局滚动条)。`pnpm test:scrollbar` 检查显隐、拖动、键盘和滚动边界；实际流畅度由用户体验验收。
+
+## AI 接入回归（2026-10-31）
+
+新增 CredentialCipherTests、PublicEndpointTests、AiInfrastructureTests，覆盖加密防篡改、地址拒绝、用户隔离、删除恢复、测试失效、并发限额与失败计数。回归交由 CI，未在本地执行；构建不替代真实服务商、迁移和网络验收，详见 [AI 接入](ai.md)。

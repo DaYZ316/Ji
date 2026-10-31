@@ -327,3 +327,35 @@ test('a refresh failure before changing the password does not claim the password
   )
   assert.deepEqual(calls, ['/api/v1/auth/csrf', '/api/v1/auth/refresh'])
 })
+
+test('AI upstream authentication errors do not refresh the Ji session or replay requests', async () => {
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options })
+    if (url.endsWith('/csrf')) return csrf()
+    return Response.json(
+      { status: 502, code: 'AI_UPSTREAM_AUTH_FAILED', detail: 'Provider rejected key' },
+      {
+        status: 502,
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    )
+  }
+  await assert.rejects(
+    client.requestJson('/api/v1/ai/checks', {
+      method: 'POST',
+      body: JSON.stringify({ source: 'BUILTIN' }),
+      timeoutMs: 25000,
+    }),
+    (error) => error.code === 'AI_UPSTREAM_AUTH_FAILED',
+  )
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ['/api/v1/auth/csrf', '/api/v1/ai/checks'],
+  )
+  assert.equal(client.getAuthState().status, 'ready')
+  assert.equal(calls[1].options.timeoutMs, undefined)
+})

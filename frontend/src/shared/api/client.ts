@@ -44,8 +44,10 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
     void restoreSession()
   }
 })
-async function raw<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const timeout = AbortSignal.timeout(8000)
+type RequestOptions = RequestInit & { timeoutMs?: number }
+async function raw<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { timeoutMs = 8000, ...fetchOptions } = options
+  const timeout = AbortSignal.timeout(timeoutMs)
   const headers = new Headers(options.headers)
   const locale = getLocale()
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
@@ -59,7 +61,7 @@ async function raw<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(apiBaseUrl + path, {
-      ...options,
+      ...fetchOptions,
       headers,
       credentials: 'same-origin',
       cache: 'no-store',
@@ -259,7 +261,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
     channel?.postMessage('logout')
   })
 }
-async function authorized<T>(path: string, options: RequestInit, retry: boolean): Promise<T> {
+async function authorized<T>(path: string, options: RequestOptions, retry: boolean): Promise<T> {
   const usedToken = accessToken
   const headers = new Headers(options.headers)
   if (usedToken) headers.set('Authorization', 'Bearer ' + usedToken)
@@ -284,6 +286,6 @@ async function authorized<T>(path: string, options: RequestInit, retry: boolean)
     return authorized<T>(path, options, false)
   }
 }
-export async function requestJson<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return path.startsWith('/api/v1/') ? authorized<T>(path, options, true) : raw<T>(path, options)
 }

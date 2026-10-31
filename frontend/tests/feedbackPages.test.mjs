@@ -607,3 +607,21 @@ test('password changes show one localized success notification on the login page
   assert.equal(shown[0].tone, 'success')
   assert.equal(shown[0].title.props.ns, 'auth')
 })
+
+test('AI settings category restores from hash and participates in keyboard navigation', (t) => {
+  setup(t)
+  auth = { status: 'ready' }
+  location.hash = '#ai'
+  const tree = render(AccountPage)
+  const tab = find(tree, (node) => node.props.id === 'tab-ai')
+  assert.equal(tab.props['aria-selected'], true)
+  assert.equal(find(tree, (node) => node.props.id === 'panel-ai').props.inert, false)
+  const previousDocument = globalThis.document
+  globalThis.document = { getElementById: () => ({ focus() {} }) }
+  t.after(() => {
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  })
+  tab.props.onKeyDown({ key: 'Home', preventDefault() {} })
+  assert.ok(navigations.length > 0)
+})

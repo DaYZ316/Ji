@@ -101,3 +101,7 @@ V11 前在已达到 V10 的库上运行[只读巡检 SQL](../scripts/database/ch
 2026-10-29 已核对：[PostgreSQL 约束](https://www.postgresql.org/docs/18/ddl-constraints.html)、[字符类型](https://www.postgresql.org/docs/18/datatype-character.html)、[分批删除](https://www.postgresql.org/docs/18/sql-delete.html)、[权限](https://www.postgresql.org/docs/18/ddl-priv.html)、[逻辑备份](https://www.postgresql.org/docs/18/backup-dump.html)、[Flyway 版本迁移](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations)、[Spring 调度](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)。
 
 本轮实现及验证范围由[数据库优化记录](verification/2026-10-29-database-integrity.md)维护，构建成功不等同于迁移、清理或真实业务已验收。
+
+## AI 接入数据
+
+V14 新增连接、选择、个人日用量、平台日计数。来源编码 BUILTIN=0、BYOK=1；加密、复合归属外键、短事务占额与 90 天清理规则见 [AI 接入](ai.md)。真实迁移未验证。

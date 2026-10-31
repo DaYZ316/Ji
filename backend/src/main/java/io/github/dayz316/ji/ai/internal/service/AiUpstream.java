@@ -1,0 +1,102 @@
+package io.github.dayz316.ji.ai.internal.service;
+
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.http.MediaType;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.DnsResolver;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.core5.util.Timeout;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
+
+@Component
+public class AiUpstream {
+    private static final JsonMapper JSON=JsonMapper.builder().build();
+    private static final ExecutorService WORKERS=Executors.newVirtualThreadPerTaskExecutor();
+    public record Result(List<String> models,Long input,Long output) {}
+    static final DnsResolver PUBLIC_DNS=new DnsResolver() {
+        @Override public InetAddress[] resolve(String host) throws UnknownHostException {
+            var addresses=InetAddress.getAllByName(host);
+            if(addresses.length==0 || Arrays.stream(addresses).anyMatch(a -> !PublicEndpoint.isPublic(a)))
+                throw new UnknownHostException("AI endpoint is not public");
+            return addresses;
+        }
+        @Override public String resolveCanonicalHostname(String host) throws UnknownHostException {
+            resolve(host); return host;
+        }
+    };
+    public void validate(String baseUrl,long deadline) {
+        final URI uri;
+        try { uri=PublicEndpoint.parse(baseUrl); }
+        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+        var lookup=WORKERS.submit(() -> PUBLIC_DNS.resolve(uri.getHost().replace("[","").replace("]","")));
+        try { lookup.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
+        catch(TimeoutException e) { lookup.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
+        catch(InterruptedException e) { lookup.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        catch(ExecutionException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+    }
+    public Result call(String baseUrl,String key,String model,boolean check,long deadline) {
+        int seconds=check?20:6;
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,check,seconds));
+        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
+        catch(TimeoutException e) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
+        catch(InterruptedException e) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        catch(ExecutionException e) {
+            if(e.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
+            throw problem(502,"AI_UPSTREAM_FAILED");
+        }
+    }
+    private Result exchange(String baseUrl,String key,String model,boolean check,int seconds) {
+        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(PUBLIC_DNS)
+            .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
+        var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
+            .setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
+        try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
+            var factory=new HttpComponentsClientHttpRequestFactory(client);
+            var http=RestClient.builder().requestFactory(factory).build();
+            var uri=PublicEndpoint.parse(baseUrl+(check?"/chat/completions":"/models"));
+            var request=check ? http.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("model",model,"messages",List.of(Map.of("role","user","content","Reply with OK.")),
+                    "stream",false,"max_tokens",32)) : http.get().uri(uri);
+            return request.header("Authorization","Bearer "+key).accept(MediaType.APPLICATION_JSON)
+                .exchange((req,response) -> decode(response.getStatusCode().value(), response.getBody().readNBytes(1_048_577), check));
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }
+        catch(Exception e) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+    }
+    static Result decode(int status,byte[] bytes,boolean check) {
+        if(status==401 || status==403) throw problem(502,"AI_UPSTREAM_AUTH_FAILED");
+        if(status==404 || status==405) throw problem(502,"AI_PROTOCOL_UNSUPPORTED");
+        if(status==429) throw problem(502,"AI_UPSTREAM_RATE_LIMITED");
+        if(status<200 || status>=300) throw problem(502,"AI_UPSTREAM_FAILED");
+        if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+        JsonNode node;
+        try { node=JSON.readTree(bytes); } catch(RuntimeException e) { throw problem(502,"AI_RESPONSE_INVALID"); }
+        if(node==null) throw problem(502,"AI_RESPONSE_INVALID");
+        if(!check) {
+            if(!node.path("data").isArray()) throw problem(502,"AI_PROTOCOL_UNSUPPORTED");
+            var models=new ArrayList<String>();
+            for(var item:node.path("data")) {
+                var id=item.path("id");
+                if(id.isString() && !id.asString().isBlank() && id.asString().length()<=255) models.add(id.asString());
+            }
+            return new Result(models.stream().distinct().sorted().toList(),null,null);
+        }
+        if(!node.path("choices").isArray() || node.path("choices").isEmpty()
+            || !node.path("choices").get(0).path("message").isObject()) throw problem(502,"AI_RESPONSE_INVALID");
+        var message=node.path("choices").get(0).path("message");
+        if(!message.path("content").isString() || message.path("content").asString().isBlank())
+            throw problem(502,"AI_MODEL_UNAVAILABLE");
+        return new Result(List.of(),tokens(node.path("usage").path("prompt_tokens")),tokens(node.path("usage").path("completion_tokens")));
+    }
+    private static Long tokens(JsonNode node) { return node.isIntegralNumber() && node.canConvertToLong() && node.asLong()>=0 ? node.asLong() : null; }
+}

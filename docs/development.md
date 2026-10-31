@@ -335,3 +335,7 @@ java -jar target/ji-backend-0.1.0.jar --spring.profiles.active=dev,identity-cli 
 生产命令需改为 prod,identity-cli，并提供完整生产数据库及签名密钥配置；本次未执行云端命令。不要通过启动 Web 服务的配置自动提升账号。
 
 管理员与普通用户使用统一 /login 登录；/users 为管理员只读用户列表。后端需包含 V2 迁移才支持该功能，本地前端连接旧云端后端时不会出现管理员能力。
+
+## AI 模型配置
+
+后端环境配置、加密密钥备份和内置服务启用见 [AI 接入](ai.md)。本轮没有配置真实密钥或执行云端迁移。

@@ -75,6 +75,7 @@ public class SecurityConfiguration {
                 a.requestMatchers("/api/v1/users/me", "/api/v1/membership/me", "/api/v1/auth/change-password").authenticated();
                 if (environment.acceptsProfiles(Profiles.of("dev")))
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
+                a.requestMatchers("/api/v1/ai/**").authenticated();
                 a.anyRequest().denyAll();
             }).exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> problems.write(req, res, 401, "UNAUTHENTICATED", "problem.loginRequired"))

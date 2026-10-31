@@ -5,7 +5,7 @@ import styles from './AccountPage.module.css'
 export function SettingsEntryLoading({
   section,
 }: {
-  section: 'appearance-title' | 'security-title' | 'connections'
+  section: 'appearance-title' | 'security-title' | 'connections' | 'ai'
 }) {
   const { t } = useTranslation('common')
   return (

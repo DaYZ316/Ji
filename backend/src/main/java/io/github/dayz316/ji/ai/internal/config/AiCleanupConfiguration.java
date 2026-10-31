@@ -1,0 +1,15 @@
+package io.github.dayz316.ji.ai.internal.config;
+import io.github.dayz316.ji.ai.internal.service.AiService;
+import org.springframework.context.annotation.*;
+import org.springframework.scheduling.annotation.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+@Configuration(proxyBeanMethods=false)
+@EnableScheduling
+@Profile("!identity-cli & !membership-cli")
+@ConditionalOnProperty(name="app.ai.cleanup.enabled",havingValue="true",matchIfMissing=true)
+public class AiCleanupConfiguration {
+    private final AiService ai;
+    public AiCleanupConfiguration(AiService ai) { this.ai=ai; }
+    @Scheduled(initialDelay=60000,fixedDelay=3600000)
+    public void cleanup() { ai.cleanup(); }
+}

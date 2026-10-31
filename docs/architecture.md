@@ -42,7 +42,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，目前共十五张应用表，翻译表尚未接入应用读写；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，V14 增加四张 AI 接入表，目前共十九张应用表，翻译表尚未接入应用读写；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -55,10 +55,10 @@ Flyway V1 创建 app_user、login_session、membership_subscription 三张业务
 | training | 已实现动作库、收藏及个人动作；后续手动训练规划、按组记录、历史回看 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
 | nutrition | 饮食规划、摄入记录与营养目标 |
-| ai | 通过 Spring AI 接入模型，读取授权数据；AI 建议经用户确认后再写入 |
+| ai | 已实现连接管理、模型发现、固定测试与限额；业务 AI 再评估 Spring AI，AI 建议经确认后再写入 |
 | integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
 
-identity、membership、administration、training 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)。
+identity、membership、administration、training、ai 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)。
 用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
 对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
 
@@ -91,6 +91,7 @@ Java 25 与模块目录优化的本地结果见[后端模块化验收](verificat
 | membership | identity::api、shared::api |
 | administration | identity::api、membership::api、training::api |
 | training | identity::api、shared::api |
+| ai | identity::api、membership::api、shared::api |
 | shared | 无业务模块依赖 |
 
 UserDirectory 提供包含昵称和状态、支持状态筛选的分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。
@@ -137,3 +138,7 @@ MP 更新不会跟踪实体字段变更；业务必须显式调用 insert/update
 iOS 原生构建阶段需要 macOS/Xcode 环境；封装成功与真机适配验收分别记录。
 
 产品范围见[产品说明](product.md)，协作入口见[核心目录](../AGENTS.md)。
+
+## AI 接入（2026-10-31）
+
+独立 ai 模块依赖 identity::api、membership::api、shared::api。本期通过 RestClient 与 Apache HttpClient 5 实现发现和固定生成测试，暂不引入 Spring AI。V14 新增四张 AI 表，规则见 [AI 接入](ai.md)。真实迁移和调用尚未验证。

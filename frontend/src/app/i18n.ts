@@ -1,3 +1,5 @@
+import aiZh from '@/pages/account/locales/ai.zh-CN'
+import aiEn from '@/pages/account/locales/ai.en'
 import accountFeedbackZh from '@/pages/account/locales/feedback.zh-CN'
 import accountFeedbackEn from '@/pages/account/locales/feedback.en'
 import usersFeedbackZh from '@/pages/users/locales/feedback.zh-CN'
@@ -21,6 +23,7 @@ import exercisesEn from '@/pages/exercises/locales/en'
 
 export const resources = {
   'zh-CN': {
+    ai: aiZh,
     common: commonZh,
     notFound: notFoundZh,
     home: homeZh,
@@ -35,6 +38,7 @@ export const resources = {
     exercisesFeedback: exercisesFeedbackZh,
   },
   en: {
+    ai: aiEn,
     common: commonEn,
     notFound: notFoundEn,
     home: homeEn,

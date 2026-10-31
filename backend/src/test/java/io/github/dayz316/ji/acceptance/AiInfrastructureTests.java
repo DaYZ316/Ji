@@ -1,0 +1,143 @@
+package io.github.dayz316.ji.acceptance;
+
+import io.github.dayz316.ji.ai.internal.service.*;
+import io.github.dayz316.ji.ai.internal.entity.AiConnection;
+import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import java.util.*;
+import java.util.concurrent.*;
+import static io.github.dayz316.ji.ai.internal.service.AiModels.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+@ActiveProfiles("dev")
+@TestPropertySource(properties={
+    "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "AI_LIMIT_FREE_BYOK=2", "app.ai.cleanup.enabled=false",
+    "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
+    "AI_BUILTIN_API_KEY=platform-secret", "AI_BUILTIN_MODEL=test-model", "AI_LIMIT_BUILTIN_GLOBAL=2"
+})
+class AiInfrastructureTests extends InfrastructureTestSupport {
+    @Autowired AiService ai;
+    @Autowired IdentityService identity;
+    @Autowired AiConnectionMapper connections;
+    @MockitoBean AiUpstream upstream;
+
+    private UUID user() {
+        return identity.createAccount("ai_"+UUID.randomUUID().toString().replace("-","").substring(0,12),"test-password-123").id;
+    }
+    private Connection connection(UUID user) {
+        return ai.save(user,null,new Input("Personal","https://example.com/v1","model","sk-user-secret"));
+    }
+
+    @Test
+    void httpRequiresAuthenticationAndCsrfAndNeverReturnsCredentials() throws Exception {
+        assertEquals(401,get("/api/v1/ai/settings").statusCode());
+        UUID user=user(); var c=connection(user);
+        String token=identity.issueSession(user,false).accessToken();
+        var cookies=new java.net.CookieManager(null,java.net.CookiePolicy.ACCEPT_ALL);
+        var http=java.net.http.HttpClient.newBuilder().cookieHandler(cookies).build();
+        String origin="http://127.0.0.1:"+port+"/api/v1";
+        var settings=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/settings"))
+            .header("Authorization","Bearer "+token).GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,settings.statusCode());
+        assertFalse(settings.body().contains("sk-user-secret"));
+        assertFalse(settings.body().contains("platform-secret"));
+        assertFalse(settings.body().contains("keyCiphertext"));
+        String body=jsonMapper.writeValueAsString(new Target(Source.BYOK,c.id()));
+        var rejected=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/checks"))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json")
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(403,rejected.statusCode());
+        var csrf=json(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/auth/csrf"))
+            .GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString()));
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+            .thenThrow(new ApiProblem(502,"AI_UPSTREAM_AUTH_FAILED","problem.ai.AI_UPSTREAM_AUTH_FAILED"));
+        var failed=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/checks"))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json")
+            .header(csrf.get("headerName").asString(),csrf.get("token").asString())
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(502,failed.statusCode());
+        assertEquals("AI_UPSTREAM_AUTH_FAILED",json(failed).get("code").asString());
+    }
+
+    @Test
+    void encryptsCredentialsAndIsolatesUsersAndSelection() {
+        UUID a=user(), b=user(); var c=connection(a);
+        var row=connections.selectOne(new QueryWrapper<AiConnection>().eq("id",c.id()));
+        assertFalse(new String(row.keyCiphertext,java.nio.charset.StandardCharsets.UTF_8).contains("sk-user-secret"));
+        assertEquals(12,row.keyNonce.length);
+        assertEquals(0,ai.settings(b).connections().size());
+        assertThrows(ApiProblem.class,()->ai.select(b,new Selection(Source.BYOK,c.id())));
+        assertThrows(ApiProblem.class,()->ai.delete(b,c.id()));
+        assertThrows(ApiProblem.class,()->ai.save(a,c.id(),new Input("Changed","https://other.example/v1","model","")));
+        ai.select(a,new Selection(Source.BYOK,c.id()));
+        ai.save(a,c.id(),new Input("Renamed",c.baseUrl(),"model",""));
+        assertArrayEquals(row.keyNonce,connections.selectOne(new QueryWrapper<AiConnection>().eq("id",c.id())).keyNonce);
+        ai.delete(a,c.id());
+        assertEquals(Source.BUILTIN,ai.settings(a).selection().source());
+        assertNull(ai.settings(a).selection().connectionId());
+    }
+
+    @Test
+    void concurrentConnectionsShareDailyQuotaAndFailedRequestsConsumeAttempts() throws Exception {
+        UUID user=user(); var first=connection(user); var second=connection(user);
+        when(upstream.call(anyString(),anyString(),anyString(),eq(false),anyLong()))
+            .thenThrow(new ApiProblem(502,"TEST_FAILURE","problem.unexpected"));
+        var gate=new CountDownLatch(1);
+        try(var pool=Executors.newFixedThreadPool(8)) {
+            var tasks=new ArrayList<Future<String>>();
+            for(int i=0;i<8;i++) {
+                UUID id=i%2==0?first.id():second.id();
+                tasks.add(pool.submit(()->{
+                    gate.await();
+                    try { ai.models(user,new Target(Source.BYOK,id)); return "unexpected"; }
+                    catch(ApiProblem p) { return p.code; }
+                }));
+            }
+            gate.countDown();
+            var results=new ArrayList<String>();
+            for(var task:tasks) results.add(task.get(20,TimeUnit.SECONDS));
+            assertEquals(2,results.stream().filter("TEST_FAILURE"::equals).count());
+            assertEquals(6,results.stream().filter("AI_QUOTA_EXCEEDED"::equals).count());
+        }
+        var counts=ai.usage(user).stream().filter(u->u.source()==Source.BYOK).findFirst().orElseThrow();
+        assertEquals(2,counts.attempts()); assertEquals(2,counts.failures());
+        verify(upstream,times(2)).call(anyString(),anyString(),anyString(),eq(false),anyLong());
+    }
+
+    @Test
+    void remembersChecksAndInvalidatesThemAfterModelChange() {
+        UUID user=user(); var c=connection(user);
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of(),3L,1L));
+        ai.check(user,new Target(Source.BYOK,c.id()));
+        assertNotNull(ai.settings(user).connections().getFirst().checkedAt());
+        ai.save(user,c.id(),new Input("Changed",c.baseUrl(),"other-model",""));
+        assertNull(ai.settings(user).connections().getFirst().checkedAt());
+        var counts=ai.usage(user).stream().filter(u->u.source()==Source.BYOK).findFirst().orElseThrow();
+        assertEquals(3L,counts.inputTokens()); assertEquals(1L,counts.outputTokens());
+    }
+
+    @Test
+    void builtinBudgetIsSharedAcrossUsers() throws Exception {
+        when(upstream.call(anyString(),eq("platform-secret"),anyString(),eq(false),anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of("test-model"),null,null));
+        var users=List.of(user(),user(),user());
+        int succeeded=0,denied=0;
+        for(var user:users) {
+            try { ai.models(user,new Target(Source.BUILTIN,null)); succeeded++; }
+            catch(ApiProblem p) { assertEquals("AI_QUOTA_EXCEEDED",p.code); denied++; }
+        }
+        assertEquals(2,succeeded); assertEquals(1,denied);
+    }
+}

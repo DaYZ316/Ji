@@ -1,3 +1,4 @@
+import { AiSettings } from './AiSettings'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -30,9 +31,9 @@ export function AccountPage() {
   const { theme } = usePreferences()
   const locale = getLocale()
   const toast = useToast()
-  const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | null>(null)
+  const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | 'ai' | null>(null)
   const busy = operation !== null
-  const sections = ['appearance-title', 'security-title', 'connections'] as const
+  const sections = ['appearance-title', 'security-title', 'connections', 'ai'] as const
   const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
   const [entryLoading, setEntryLoading] = useState(() => typeof document !== 'undefined')
   const [connectionsVisited, setConnectionsVisited] = useState(
@@ -244,11 +245,11 @@ export function AccountPage() {
                   event.key === 'Home'
                     ? 0
                     : event.key === 'End'
-                      ? 2
+                      ? sections.length - 1
                       : event.key === 'ArrowRight' || event.key === 'ArrowDown'
-                        ? (index + 1) % 3
+                        ? (index + 1) % sections.length
                         : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-                          ? (index + 2) % 3
+                          ? (index + sections.length - 1) % sections.length
                           : -1
                 if (next < 0) return
                 event.preventDefault()
@@ -260,7 +261,9 @@ export function AccountPage() {
                 ? accountText(($) => $.settings.appearance)
                 : index === 1
                   ? accountText(($) => $.center.security)
-                  : accountText(($) => $.oauth.managementTitle)}
+                  : index === 2
+                    ? accountText(($) => $.oauth.managementTitle)
+                    : 'AI'}
             </button>
           ))}
         </div>
@@ -524,6 +527,19 @@ export function AccountPage() {
                 />
               )}
             </div>
+          </div>
+          <div
+            role="tabpanel"
+            id="panel-ai"
+            aria-labelledby="tab-ai"
+            className={styles.tabPanel}
+            data-position={current === 'ai' ? 'current' : 'after'}
+            aria-hidden={current !== 'ai'}
+            inert={current !== 'ai'}
+          >
+            {current === 'ai' && (
+              <AiSettings onBusyChange={(saving) => setOperation(saving ? 'ai' : null)} />
+            )}
           </div>
         </div>
       </div>

@@ -1,0 +1,20 @@
+package io.github.dayz316.ji.ai.internal.entity;
+import com.baomidou.mybatisplus.annotation.*;
+import java.util.UUID;
+import java.time.*;
+@TableName("ai_connection")
+public class AiConnection {
+    public UUID id;
+    public UUID userId;
+    public String name;
+    public String baseUrl;
+    public String model;
+    public Integer keyVersion;
+    public byte[] keyNonce;
+    public byte[] keyCiphertext;
+    public Instant checkedAt;
+    public String checkedModel;
+    public Long checkDurationMs;
+    public Instant createdAt;
+    public Instant updatedAt;
+}
