@@ -152,24 +152,19 @@ export function AccountPage() {
       void navigate({ hash: `#${section}` }, { replace: true })
     }
   }
-  const [passwordOpen, setPasswordOpen] = useState(false)
   const passwordInput = useRef<HTMLInputElement>(null)
-  const passwordToggle = useRef<HTMLButtonElement>(null)
+  const passwordForm = useRef<HTMLFormElement>(null)
   const [formError, setFormError] = useState<ErrorDescription>()
   const passwordFields = useFieldErrors(['currentPassword', 'newPassword', 'confirmPassword'])
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
   useErrorNotification('password', formError)
   useErrorNotification('logout', logoutError)
-  useEffect(() => {
-    if (passwordOpen) passwordInput.current?.focus()
-  }, [passwordOpen])
-
-  function closePassword() {
-    setPasswordOpen(false)
+  function resetPassword() {
+    passwordForm.current?.reset()
     setFormError(undefined)
     passwordFields.clear()
     toast.dismiss('password')
-    passwordToggle.current?.focus()
+    passwordInput.current?.focus()
   }
 
   async function password(event: FormEvent<HTMLFormElement>) {
@@ -354,149 +349,137 @@ export function AccountPage() {
               className={styles.settingsSection}
               aria-labelledby="tab-security-title"
             >
-              <p className={styles.sectionIntro}>
-                {data?.user.passwordEnabled === false ? (
-                  <LocalizedText ns="accountFeedback">
-                    {(text) => text(($) => $.passwordUnavailable)}
-                  </LocalizedText>
-                ) : (
-                  accountText(($) => $.center.passwordNote)
-                )}
-              </p>
-              {data?.user.passwordEnabled === false && (
-                <button
-                  type="button"
-                  className={styles.compact}
-                  onClick={() => selectSection('connections')}
-                >
-                  {accountText(($) => $.oauth.managementTitle)} ↗
-                </button>
-              )}
               {!data && !error && <SecurityLoading />}
-              {(data || error) && data?.user.passwordEnabled !== false && (
+              {(data || error) && (
                 <>
-                  <button
-                    ref={passwordToggle}
-                    id="password-toggle"
-                    type="button"
-                    className={styles.compact}
-                    disabled={busy || !data}
-                    aria-expanded={passwordOpen}
-                    aria-controls="password-panel"
-                    onClick={() => {
-                      if (passwordOpen) closePassword()
-                      else setPasswordOpen(true)
-                    }}
-                  >
-                    {t(($) => $.actions.changePassword)}
-                  </button>
-                  <div id="password-panel" className={styles.passwordPanel} hidden={!passwordOpen}>
-                    {passwordOpen && (
-                      <form
-                        className={styles.form}
-                        onInvalidCapture={passwordFields.onInvalid}
-                        onInputCapture={passwordFields.onInput}
-                        onSubmit={(event) => void password(event)}
-                      >
-                        <fieldset className={styles.passwordFields} disabled={busy}>
-                          <div className={styles.field}>
-                            <FloatingField label={accountText(($) => $.center.currentPassword)}>
-                              <input
-                                ref={passwordInput}
-                                id="current-password"
-                                type="password"
-                                {...passwordFields.props('currentPassword')}
-                                autoComplete="current-password"
-                                required
-                                maxLength={128}
-                              />
-                            </FloatingField>
-                            <FieldFeedback
-                              name="currentPassword"
-                              error={passwordFields.fields.currentPassword}
-                            />
-                          </div>
-                          <div className={styles.field}>
-                            <FloatingField label={accountText(($) => $.center.newPassword)}>
-                              <input
-                                id="new-password"
-                                type="password"
-                                {...passwordFields.props('newPassword')}
-                                autoComplete="new-password"
-                                required
-                                minLength={8}
-                                maxLength={64}
-                                aria-describedby={
-                                  passwordFields.fields.newPassword
-                                    ? 'field-error-newPassword new-password-help'
-                                    : 'new-password-help'
-                                }
-                              />
-                            </FloatingField>
-                            <FieldFeedback
-                              name="newPassword"
-                              error={passwordFields.fields.newPassword}
-                            />
-                            <small id="new-password-help" className={styles.help}>
-                              <LocalizedText ns="auth">
-                                {(text) => text(($) => $.validation.registerPasswordFormat)}
-                              </LocalizedText>
-                            </small>
-                          </div>
-                          <div className={styles.field}>
-                            <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
-                              <input
-                                id="confirm-new-password"
-                                type="password"
-                                {...passwordFields.props('confirmPassword')}
-                                autoComplete="new-password"
-                                required
-                                minLength={8}
-                                maxLength={64}
-                              />
-                            </FloatingField>
-                            <FieldFeedback
-                              name="confirmPassword"
-                              error={passwordFields.fields.confirmPassword}
-                            />
-                          </div>
-                        </fieldset>
-
-                        <div className={styles.actions}>
-                          <LoadingButton
-                            type="submit"
-                            busy={operation === 'password'}
-                            disabled={busy}
-                            busyLabel={t(($) => $.loading.changingPassword)}
-                          >
-                            {t(($) => $.actions.changePassword)}
-                          </LoadingButton>
-                          <button
-                            id="password-cancel"
-                            type="button"
-                            className={styles.compact}
-                            disabled={busy}
-                            onClick={closePassword}
-                          >
-                            {accountText(($) => $.profile.cancel)}
-                          </button>
-                        </div>
-                      </form>
+                  <p className={styles.sectionIntro}>
+                    {data?.user.passwordEnabled === false ? (
+                      <LocalizedText ns="accountFeedback">
+                        {(text) => text(($) => $.passwordUnavailable)}
+                      </LocalizedText>
+                    ) : (
+                      accountText(($) => $.center.passwordNote)
                     )}
+                  </p>
+                  {data?.user.passwordEnabled === false && (
+                    <button
+                      type="button"
+                      className={styles.compact}
+                      onClick={() => selectSection('connections')}
+                    >
+                      {accountText(($) => $.oauth.managementTitle)} ↗
+                    </button>
+                  )}
+                  {data?.user.passwordEnabled !== false && (
+                    <>
+                      <div className={styles.passwordPanel}>
+                        <form
+                          ref={passwordForm}
+                          className={styles.form}
+                          onInvalidCapture={passwordFields.onInvalid}
+                          onInputCapture={passwordFields.onInput}
+                          onSubmit={(event) => void password(event)}
+                        >
+                          <fieldset className={styles.passwordFields} disabled={busy || !data}>
+                            <div className={styles.field}>
+                              <FloatingField label={accountText(($) => $.center.currentPassword)}>
+                                <input
+                                  ref={passwordInput}
+                                  id="current-password"
+                                  type="password"
+                                  {...passwordFields.props('currentPassword')}
+                                  autoComplete="current-password"
+                                  required
+                                  maxLength={128}
+                                />
+                              </FloatingField>
+                              <FieldFeedback
+                                name="currentPassword"
+                                error={passwordFields.fields.currentPassword}
+                              />
+                            </div>
+                            <div className={styles.field}>
+                              <FloatingField label={accountText(($) => $.center.newPassword)}>
+                                <input
+                                  id="new-password"
+                                  type="password"
+                                  {...passwordFields.props('newPassword')}
+                                  autoComplete="new-password"
+                                  required
+                                  minLength={8}
+                                  maxLength={64}
+                                  aria-describedby={
+                                    passwordFields.fields.newPassword
+                                      ? 'field-error-newPassword new-password-help'
+                                      : 'new-password-help'
+                                  }
+                                />
+                              </FloatingField>
+                              <FieldFeedback
+                                name="newPassword"
+                                error={passwordFields.fields.newPassword}
+                              />
+                              <small id="new-password-help" className={styles.help}>
+                                <LocalizedText ns="auth">
+                                  {(text) => text(($) => $.validation.registerPasswordFormat)}
+                                </LocalizedText>
+                              </small>
+                            </div>
+                            <div className={styles.field}>
+                              <FloatingField label={accountText(($) => $.oauth.confirmPassword)}>
+                                <input
+                                  id="confirm-new-password"
+                                  type="password"
+                                  {...passwordFields.props('confirmPassword')}
+                                  autoComplete="new-password"
+                                  required
+                                  minLength={8}
+                                  maxLength={64}
+                                />
+                              </FloatingField>
+                              <FieldFeedback
+                                name="confirmPassword"
+                                error={passwordFields.fields.confirmPassword}
+                              />
+                            </div>
+                          </fieldset>
+
+                          <div className={styles.actions}>
+                            <LoadingButton
+                              type="submit"
+                              busy={operation === 'password'}
+                              disabled={busy || !data}
+                              busyLabel={t(($) => $.loading.changingPassword)}
+                            >
+                              {t(($) => $.actions.changePassword)}
+                            </LoadingButton>
+                            <button
+                              id="password-cancel"
+                              type="button"
+                              className={styles.compact}
+                              disabled={busy}
+                              onClick={resetPassword}
+                            >
+                              {accountText(($) => $.profile.cancel)}
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    </>
+                  )}
+                  <div className={styles.exit}>
+                    <LoadingButton
+                      className={`${styles.compact} ${styles.logoutButton}`}
+                      busy={operation === 'logout'}
+                      disabled={busy}
+                      busyLabel={t(($) => $.loading.signingOut)}
+                      onClick={() => void exit()}
+                    >
+                      {t(($) => $.actions.logout)}
+                    </LoadingButton>
                   </div>
                 </>
               )}
-              <div className={styles.exit}>
-                <LoadingButton
-                  className={`${styles.compact} ${styles.logoutButton}`}
-                  busy={operation === 'logout'}
-                  disabled={busy}
-                  busyLabel={t(($) => $.loading.signingOut)}
-                  onClick={() => void exit()}
-                >
-                  {t(($) => $.actions.logout)}
-                </LoadingButton>
-              </div>
             </section>
           </div>
           <div

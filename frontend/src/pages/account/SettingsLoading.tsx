@@ -14,9 +14,11 @@ export function SettingsEntryLoading({
       label={t(($) => $.loading.account)}
       fallback={
         <div className={styles.entryLoading} aria-hidden="true">
-          <div className={styles.entryIntro}>
-            <Skeleton />
-          </div>
+          {section !== 'security-title' && (
+            <div className={styles.entryIntro}>
+              <Skeleton />
+            </div>
+          )}
           {section === 'appearance-title' ? (
             <div>
               {[0, 1].map((index) => (
@@ -32,14 +34,7 @@ export function SettingsEntryLoading({
               ))}
             </div>
           ) : section === 'security-title' ? (
-            <>
-              <div className={styles.securityLoading}>
-                <Skeleton shape="rectangle" />
-              </div>
-              <div className={`${styles.exit} ${styles.securityLoading}`}>
-                <Skeleton shape="rectangle" />
-              </div>
-            </>
+            <SecurityLoading />
           ) : (
             <div className={styles.bindings}>
               <div className={`${styles.binding} ${styles.bindingSummary}`}>
@@ -69,8 +64,27 @@ export function SecurityLoading() {
       pending
       label={t(($) => $.loading.account)}
       fallback={
-        <div className={styles.securityLoading} aria-hidden="true">
-          <Skeleton shape="rectangle" />
+        <div aria-hidden="true">
+          <div className={styles.entryIntro}>
+            <Skeleton />
+          </div>
+          <div className={styles.passwordPanel}>
+            <div className={styles.form}>
+              <div className={styles.passwordFields}>
+                {[0, 1, 2].map((index) => (
+                  <div className={styles.passwordLoadingField} key={index}>
+                    <Skeleton shape="rectangle" />
+                  </div>
+                ))}
+              </div>
+              <div className={styles.securityLoading}>
+                <Skeleton shape="rectangle" />
+              </div>
+            </div>
+          </div>
+          <div className={styles.exit + ' ' + styles.securityLoading}>
+            <Skeleton shape="rectangle" />
+          </div>
         </div>
       }
     />

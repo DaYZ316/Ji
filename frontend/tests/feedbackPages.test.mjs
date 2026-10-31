@@ -357,7 +357,6 @@ test('settings category follows the hash and preserves an open password form', (
     find(tree, (node) => node.props.id === 'tab-security-title').props['aria-selected'],
     true,
   )
-  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
   location.hash = '#connections'
   tree = render(AccountPage)
   assert.equal(find(tree, (node) => node.props.id === 'panel-security-title').props.inert, true)
@@ -371,7 +370,6 @@ test('password change keeps validation inline, then routes request errors to not
   auth = { status: 'ready' }
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'other-password')
-  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   await submit(render(AccountPage))
   let tree = render(AccountPage)
   const input = find(tree, (node) => node.props.id === 'confirm-new-password')
@@ -396,22 +394,18 @@ test('password change keeps validation inline, then routes request errors to not
   assert.deepEqual(requests, ['password'])
 })
 
-test('password form starts collapsed and cancel removes controls and clears field feedback', async (t) => {
+test('password form starts expanded and cancel clears feedback without hiding controls', async (t) => {
   setup(t)
   auth = { status: 'ready' }
   let tree = render(AccountPage)
+  assert.ok(find(tree, (node) => node.props.id === 'current-password'))
   assert.equal(
-    find(tree, (node) => node.type === 'form'),
+    find(tree, (node) => node.props.id === 'password-toggle'),
     undefined,
   )
-  assert.equal(
-    find(tree, (node) => node.props.id === 'password-toggle').props['aria-expanded'],
-    false,
-  )
-  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'other-password')
-  await submit(render(AccountPage))
+  await submit(tree)
   tree = render(AccountPage)
   assert.equal(
     find(tree, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
@@ -419,17 +413,7 @@ test('password form starts collapsed and cancel removes controls and clears fiel
   )
   find(tree, (node) => node.props.id === 'password-cancel').props.onClick()
   tree = render(AccountPage)
-  assert.equal(find(tree, (node) => node.props.id === 'password-panel').props.hidden, true)
-  assert.equal(
-    find(tree, (node) => node.props.id === 'current-password'),
-    undefined,
-  )
-  assert.equal(
-    find(tree, (node) => node.type === 'form'),
-    undefined,
-  )
-  find(tree, (node) => node.props.id === 'password-toggle').props.onClick()
-  tree = render(AccountPage)
+  assert.ok(find(tree, (node) => node.props.id === 'current-password'))
   assert.equal(
     find(tree, (node) => node.props.id === 'confirm-new-password').props['aria-invalid'],
     false,
@@ -440,7 +424,6 @@ test('password form starts collapsed and cancel removes controls and clears fiel
 test('successful password change keeps the existing sign-in redirect', async (t) => {
   setup(t)
   auth = { status: 'ready' }
-  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   values.set('currentPassword', 'old-password')
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'new-password')
@@ -453,7 +436,6 @@ test('logout failure uses a notification and never marks the password field inva
   setup(t)
   auth = { status: 'ready' }
   failure = new RequestFailure('network')
-  find(render(AccountPage), (node) => node.props.id === 'password-toggle').props.onClick()
   const tree = render(AccountPage)
   find(
     tree,
