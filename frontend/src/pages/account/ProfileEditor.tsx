@@ -195,15 +195,30 @@ export function ProfileEditor({
   const [editing, setEditing] = useState(false)
   const nicknameInput = useRef<HTMLInputElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const wasEditing = useRef(false)
   const pending = useRef(false)
   const request = useRef<AbortController | null>(null)
   useStartupTask('profile-data', !!profile || !!error)
   useErrorNotification('profile', error, 'save')
   useEffect(() => {
-    if (editing) nicknameInput.current?.focus()
-    else if (wasEditing.current) editButton.current?.focus()
-    wasEditing.current = editing
+    const node = dialog.current
+    if (!node) return
+    if (!editing) {
+      node.close()
+      if (wasEditing.current) editButton.current?.focus()
+      wasEditing.current = false
+      return
+    }
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    nicknameInput.current?.focus()
+    wasEditing.current = true
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+    }
   }, [editing])
   useEffect(() => {
     const controller = new AbortController()
@@ -261,6 +276,14 @@ export function ProfileEditor({
       }
     }
   }
+  function cancelEditing() {
+    if (pending.current) return
+    setDraft(profile)
+    fieldErrors.clear()
+    setError(undefined)
+    toast.dismiss('profile')
+    setEditing(false)
+  }
   const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
 
   return (
@@ -270,6 +293,32 @@ export function ProfileEditor({
           <div>
             <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
           </div>
+          {draft && (
+            <button
+              ref={editButton}
+              id="profile-edit"
+              type="button"
+              className={board.editButton}
+              disabled={disabled || editing}
+              aria-expanded={editing}
+              aria-controls="profile-editor"
+              aria-haspopup="dialog"
+              aria-label={t(($) => $.profile.edit)}
+              onClick={() => setEditing(true)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 5 4 4M4 20l4-1 12-12a2.83 2.83 0 0 0-4-4L4 15z" />
+              </svg>
+            </button>
+          )}
         </div>
         {profile ? (
           <dl className={board.personalDetails}>
@@ -309,7 +358,7 @@ export function ProfileEditor({
             !error && <ProfileBoardLoading />
           ) : (
             <>
-              {!editing && profile && (
+              {profile && (
                 <dl className={board.metrics}>
                   <div className={board.metric} data-empty={profile.heightCm === null || undefined}>
                     <dt>{t(($) => $.profile.heightLabel)}</dt>
@@ -333,176 +382,188 @@ export function ProfileEditor({
                   </div>
                 </dl>
               )}
-              <div id="profile-editor" hidden={!editing}>
+              <dialog
+                ref={dialog}
+                id="profile-editor"
+                className={board.editDialog}
+                aria-labelledby="profile-dialog-title"
+                aria-describedby="profile-dialog-description"
+                onCancel={(event) => {
+                  event.preventDefault()
+                  cancelEditing()
+                }}
+              >
                 {editing && (
-                  <form
-                    className={styles.form}
-                    onInputCapture={fieldErrors.onInput}
-                    onInvalidCapture={fieldErrors.onInvalid}
-                    onSubmit={(event) => void save(event)}
-                  >
-                    <fieldset
-                      className={`${styles.profileFields} ${board.profileFields}`}
-                      disabled={disabled || saving}
-                    >
-                      <div className={styles.field + ' ' + styles.nicknameField}>
-                        <FloatingField label={t(($) => $.profile.nickname)}>
-                          <input
-                            ref={nicknameInput}
-                            id="profile-nickname"
-                            autoComplete="nickname"
-                            maxLength={32}
-                            value={draft.nickname ?? ''}
-                            onChange={(event) =>
-                              setDraft({ ...draft, nickname: event.target.value || null })
-                            }
-                            {...fieldErrors.props('nickname')}
-                          />
-                        </FloatingField>
-                        {feedback('nickname')}
+                  <>
+                    <div className={board.dialogHeading}>
+                      <div>
+                        <h2 id="profile-dialog-title">{t(($) => $.profile.edit)}</h2>
+                        <p id="profile-dialog-description">{t(($) => $.profile.description)}</p>
                       </div>
-                      <div className={styles.field}>
-                        <FloatingField label={t(($) => $.profile.email)}>
-                          <input
-                            id="profile-email"
-                            type="email"
-                            autoComplete="email"
-                            maxLength={254}
-                            value={draft.email ?? ''}
-                            onChange={(event) =>
-                              setDraft({ ...draft, email: event.target.value || null })
-                            }
-                            {...fieldErrors.props('email')}
-                          />
-                        </FloatingField>
-                        {feedback('email')}
-                      </div>
-                      <div className={styles.field}>
-                        <FloatingField label={t(($) => $.profile.gender)}>
-                          <select
-                            id="profile-gender"
-                            value={draft.gender ?? ''}
-                            onChange={(event) =>
-                              setDraft({
-                                ...draft,
-                                gender: (event.target.value || null) as Profile['gender'],
-                              })
-                            }
-                            {...fieldErrors.props('gender')}
-                          >
-                            <option value="">{t(($) => $.profile.unset)}</option>
-                            <option value="MALE">{t(($) => $.profile.male)}</option>
-                            <option value="FEMALE">{t(($) => $.profile.female)}</option>
-                            <option value="OTHER">{t(($) => $.profile.other)}</option>
-                          </select>
-                        </FloatingField>
-                        {feedback('gender')}
-                      </div>
-                      <div className={styles.field}>
-                        <DatePicker
-                          label={t(($) => $.profile.birthDate)}
-                          id="profile-birthDate"
-                          value={draft.birthDate ?? ''}
-                          max={new Date().toLocaleDateString('en-CA')}
-                          onValueChange={(value) => {
-                            setDraft({ ...draft, birthDate: value || null })
-                            fieldErrors.clear('birthDate')
-                          }}
-                          {...fieldErrors.props('birthDate')}
-                        />
-                        {feedback('birthDate')}
-                      </div>
-                      <div className={styles.field}>
-                        <NumberField
-                          label={t(($) => $.profile.height)}
-                          unit="cm"
-                          id="profile-heightCm"
-                          min="1"
-                          max="300"
-                          step="1"
-                          pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
-                          value={draft.heightCm ?? ''}
-                          onValueChange={(value) => {
-                            setDraft({ ...draft, heightCm: value === '' ? null : Number(value) })
-                            fieldErrors.clear('heightCm')
-                          }}
-                          {...fieldErrors.props('heightCm')}
-                        />
-                        {feedback('heightCm')}
-                      </div>
-                      <div className={styles.field}>
-                        <NumberField
-                          label={t(($) => $.profile.weight)}
-                          unit="kg"
-                          id="profile-weightKg"
-                          pickerDefaultValue={draft.gender === 'FEMALE' ? 59 : 70}
-                          min="1"
-                          max="1000"
-                          step="1"
-                          value={draft.weightKg ?? ''}
-                          onValueChange={(value) => {
-                            setDraft({ ...draft, weightKg: value === '' ? null : Number(value) })
-                            fieldErrors.clear('weightKg')
-                          }}
-                          {...fieldErrors.props('weightKg')}
-                        />
-                        {feedback('weightKg')}
-                      </div>
-                    </fieldset>
-                    <div className={styles.actions}>
-                      <LoadingButton
-                        className={welcomeStyles.submitButton}
-                        busy={saving}
-                        disabled={disabled || saving}
-                        busyLabel={t(($) => $.profile.saving)}
-                        onPointerEnter={setSubmitOrigin}
-                        onFocus={centerSubmitOrigin}
-                      >
-                        <SubmitContent label={t(($) => $.profile.save)} />
-                      </LoadingButton>
                       <button
-                        id="profile-cancel"
                         type="button"
-                        className={authStyles.back + ' ' + board.inlineBack}
-                        disabled={disabled || saving}
-                        onClick={() => {
-                          setDraft(profile)
-                          fieldErrors.clear()
-                          setError(undefined)
-                          toast.dismiss('profile')
-                          setEditing(false)
-                        }}
+                        className={board.editButton}
+                        disabled={saving}
+                        aria-label={t(($) => $.profile.cancel)}
+                        onClick={cancelEditing}
                       >
-                        <BackArrow className={authStyles.backArrow} />
-                        <span className={authStyles.backText}>{t(($) => $.profile.cancel)}</span>
-                        <BackArrow className={authStyles.backArrowNext} />
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 6 12 12M18 6 6 18" />
+                        </svg>
                       </button>
                     </div>
-                  </form>
+                    <form
+                      className={board.dialogForm}
+                      onInputCapture={fieldErrors.onInput}
+                      onInvalidCapture={fieldErrors.onInvalid}
+                      onSubmit={(event) => void save(event)}
+                    >
+                      <fieldset
+                        className={`${styles.profileFields} ${board.dialogFields}`}
+                        disabled={disabled || saving}
+                      >
+                        <div className={styles.field + ' ' + styles.nicknameField}>
+                          <FloatingField label={t(($) => $.profile.nickname)}>
+                            <input
+                              ref={nicknameInput}
+                              id="profile-nickname"
+                              autoComplete="nickname"
+                              maxLength={32}
+                              value={draft.nickname ?? ''}
+                              onChange={(event) =>
+                                setDraft({ ...draft, nickname: event.target.value || null })
+                              }
+                              {...fieldErrors.props('nickname')}
+                            />
+                          </FloatingField>
+                          {feedback('nickname')}
+                        </div>
+                        <div className={styles.field}>
+                          <FloatingField label={t(($) => $.profile.email)}>
+                            <input
+                              id="profile-email"
+                              type="email"
+                              autoComplete="email"
+                              maxLength={254}
+                              value={draft.email ?? ''}
+                              onChange={(event) =>
+                                setDraft({ ...draft, email: event.target.value || null })
+                              }
+                              {...fieldErrors.props('email')}
+                            />
+                          </FloatingField>
+                          {feedback('email')}
+                        </div>
+                        <div className={styles.field}>
+                          <FloatingField label={t(($) => $.profile.gender)}>
+                            <select
+                              id="profile-gender"
+                              value={draft.gender ?? ''}
+                              onChange={(event) =>
+                                setDraft({
+                                  ...draft,
+                                  gender: (event.target.value || null) as Profile['gender'],
+                                })
+                              }
+                              {...fieldErrors.props('gender')}
+                            >
+                              <option value="">{t(($) => $.profile.unset)}</option>
+                              <option value="MALE">{t(($) => $.profile.male)}</option>
+                              <option value="FEMALE">{t(($) => $.profile.female)}</option>
+                              <option value="OTHER">{t(($) => $.profile.other)}</option>
+                            </select>
+                          </FloatingField>
+                          {feedback('gender')}
+                        </div>
+                        <div className={styles.field}>
+                          <DatePicker
+                            label={t(($) => $.profile.birthDate)}
+                            id="profile-birthDate"
+                            value={draft.birthDate ?? ''}
+                            max={new Date().toLocaleDateString('en-CA')}
+                            onValueChange={(value) => {
+                              setDraft({ ...draft, birthDate: value || null })
+                              fieldErrors.clear('birthDate')
+                            }}
+                            {...fieldErrors.props('birthDate')}
+                          />
+                          {feedback('birthDate')}
+                        </div>
+                        <div className={styles.field}>
+                          <NumberField
+                            label={t(($) => $.profile.height)}
+                            unit="cm"
+                            id="profile-heightCm"
+                            min="1"
+                            max="300"
+                            step="1"
+                            pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
+                            value={draft.heightCm ?? ''}
+                            onValueChange={(value) => {
+                              setDraft({ ...draft, heightCm: value === '' ? null : Number(value) })
+                              fieldErrors.clear('heightCm')
+                            }}
+                            {...fieldErrors.props('heightCm')}
+                          />
+                          {feedback('heightCm')}
+                        </div>
+                        <div className={styles.field}>
+                          <NumberField
+                            label={t(($) => $.profile.weight)}
+                            unit="kg"
+                            id="profile-weightKg"
+                            pickerDefaultValue={draft.gender === 'FEMALE' ? 59 : 70}
+                            min="1"
+                            max="1000"
+                            step="1"
+                            value={draft.weightKg ?? ''}
+                            onValueChange={(value) => {
+                              setDraft({ ...draft, weightKg: value === '' ? null : Number(value) })
+                              fieldErrors.clear('weightKg')
+                            }}
+                            {...fieldErrors.props('weightKg')}
+                          />
+                          {feedback('weightKg')}
+                        </div>
+                      </fieldset>
+                      <div className={board.dialogActions}>
+                        <button
+                          id="profile-cancel"
+                          type="button"
+                          className={authStyles.back + ' ' + board.inlineBack}
+                          disabled={disabled || saving}
+                          onClick={cancelEditing}
+                        >
+                          <BackArrow className={authStyles.backArrow} />
+                          <span className={authStyles.backText}>{t(($) => $.profile.cancel)}</span>
+                          <BackArrow className={authStyles.backArrowNext} />
+                        </button>
+                        <LoadingButton
+                          className={welcomeStyles.submitButton}
+                          busy={saving}
+                          disabled={disabled || saving}
+                          busyLabel={t(($) => $.profile.saving)}
+                          onPointerEnter={setSubmitOrigin}
+                          onFocus={centerSubmitOrigin}
+                        >
+                          <SubmitContent label={t(($) => $.profile.save)} />
+                        </LoadingButton>
+                      </div>
+                    </form>
+                  </>
                 )}
-              </div>
+              </dialog>
             </>
           )}
         </div>
       </section>
-      <div className={board.utilities} data-ready={!!profile || undefined}>
-        {draft && (
-          <button
-            ref={editButton}
-            id="profile-edit"
-            type="button"
-            className={welcomeStyles.submitButton}
-            disabled={disabled || editing}
-            aria-expanded={editing}
-            aria-controls="profile-editor"
-            onPointerEnter={setSubmitOrigin}
-            onFocus={centerSubmitOrigin}
-            onClick={() => setEditing(true)}
-          >
-            <SubmitContent label={t(($) => $.profile.edit)} />
-          </button>
-        )}
-      </div>
     </>
   )
 }

@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import type { Tier } from '@/shared/api/account'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { tierName } from '@/shared/account/labels'
-import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { useAccountData } from './useAccountData'
@@ -59,27 +57,6 @@ function useCountUp(target: number) {
     }
   }, [target])
   return value
-}
-
-// Outbound arrow that hands off upward like Welcome's GitHub profile link.
-function OutArrow() {
-  return (
-    <span className={styles.outArrow} aria-hidden="true">
-      {[0, 1].map((index) => (
-        <svg
-          key={index}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M7 17 17 7M7 7h10v10" />
-        </svg>
-      ))}
-    </span>
-  )
 }
 
 function JoinedDays({ createdAt }: { createdAt: string }) {
@@ -153,11 +130,6 @@ export function ProfilePage() {
                       <dt>{accountText(($) => $.center.joined)}</dt>
                       <dd>
                         <JoinedDays createdAt={data.user.createdAt} />
-                        <span className={styles.note}>
-                          {accountText(($) => $.center.joinedAt, {
-                            date: date(data.user.createdAt),
-                          })}
-                        </span>
                       </dd>
                     </div>
                     <div className={styles.tally}>
@@ -173,10 +145,6 @@ export function ProfilePage() {
                           <span />
                           <span />
                         </span>
-                        <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
-                          {accountText(($) => $.center.membership)}
-                          <OutArrow />
-                        </Link>
                       </dd>
                     </div>
                     <div className={styles.tally}>

@@ -35,7 +35,6 @@ export function ProfileHeroLoading() {
                   <dt>{label}</dt>
                   <dd>
                     <Skeleton />
-                    {index === 0 && <Skeleton />}
                     {index === 1 && (
                       <>
                         <span className={styles.meter}>
@@ -43,7 +42,6 @@ export function ProfileHeroLoading() {
                           <span />
                           <span />
                         </span>
-                        <Skeleton />
                       </>
                     )}
                   </dd>

@@ -10,6 +10,15 @@ import { createToastStore } from './toastStore'
 import styles from './Toast.module.css'
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [viewportHost, setViewportHost] = useState<HTMLElement>(document.body)
+  useEffect(() => {
+    function syncViewportHost() {
+      setViewportHost(document.querySelector<HTMLDialogElement>('dialog[open]') ?? document.body)
+    }
+    syncViewportHost()
+    document.addEventListener('toggle', syncViewportHost, true)
+    return () => document.removeEventListener('toggle', syncViewportHost, true)
+  }, [])
   const [store] = useState(createToastStore)
   const [loadingScreen, setLoadingScreen] = useState(() =>
     document.documentElement.hasAttribute('data-startup'),
@@ -142,7 +151,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               if (!event.currentTarget.contains(event.relatedTarget)) store.resume('focus')
             }}
           />,
-          document.body,
+          viewportHost,
         )}
       </Toast.Provider>
     </ToastContext.Provider>
