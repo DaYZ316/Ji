@@ -317,9 +317,9 @@ Welcome 生日输入框点击后打开日历并保留输入焦点，允许继续
 
 2026-10-28 扩展为成功、信息、提醒、错误和字段反馈的双语体系，优先一条完整提示，重要操作成功通知、普通状态更新保持安静；具体触发规则见[通知组件](ui-components.md#toast--message)，文案及语言行为见[国际化约定](internationalization.md#全站通知与字段反馈2026-10-28)。本轮保留现有外观、主题颜色、布局和动效。
 
-外观参考 [Sonner](https://sonner.emilkowal.ski/)，交互使用 [Radix Toast](https://www.radix-ui.com/primitives/docs/components/toast)。采用 surface / ink 中性卡片，状态仅通过小图标区分，不使用红色正文或整块功能色背景。桌面右下角 360px、距边缘 24px；手机底部居中、左右 16px 并适配安全区。16px 圆角与内边距，正文 16px、描述 14px，关闭目标至少 44px。通知为独立浮层，层级 400，不影响页头和页面布局。
+交互使用 [Radix Toast](https://www.radix-ui.com/primitives/docs/components/toast)。2026-11-01 按用户提供的“弹性冲入式 Toast”参考调整外观与动效，沿用 Ji 的纯色 surface / ink 中性卡片、radius-panel 圆角和紧凑排版；功能色只用于线性状态图标，关闭按钮聚焦使用品牌橙填充。桌面右下角、手机底部居中，通知为独立浮层，层级 400，不影响页头和页面布局；尺寸、排版与安全区参数统一维护于[通知组件](ui-components.md#toast--message)。
 
-成功 4 秒、信息 5 秒、警告和错误 8 秒；最多展示 3 条，排队期间不计时。悬停、聚焦、窗口失焦暂停，恢复后继续剩余时长。进入 160ms、退出 120ms、位移不超过 4px，减少动态时取消动画；其专用出入场节奏不采用普通控件颜色过渡时长。接口、错误语言与恢复规则主要维护于[全局基础组件](ui-components.md#toast--message)，工程检查及未验证项见[通知验收](verification/2026-10-26-notifications.md)。
+入场从屏幕边缘快速冲入，经短暂拉伸、压缩和衰减回弹后停稳；桌面由右侧进入，手机由底部进入。通知容器延伸至屏幕边缘并保留内部缓冲，减少动画提前裁切；不添加阴影、渐变或循环装饰。该出入场属于用户指定的专用节奏，减少动态时直接呈现；具体时长、滑动、停留计时与无障碍行为见[全局基础组件](ui-components.md#toast--message)。2026-11-01 本轮未执行构建、测试或浏览器验收，历史工程检查见[通知验收](verification/2026-10-26-notifications.md)。
 
 ## 全局滚动条
 

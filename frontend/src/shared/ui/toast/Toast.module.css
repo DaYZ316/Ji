@@ -1,17 +1,20 @@
 .viewport {
+  --toast-edge: var(--space-6);
+
   position: fixed;
   z-index: 400;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: 360px;
-  max-width: calc(100vw - 48px);
-  max-height: calc(100dvh - 48px);
+  width: calc(360px + var(--toast-edge) + max(var(--toast-edge), env(safe-area-inset-right)));
+  max-width: 100%;
+  max-height: 100dvh;
   margin: 0;
-  padding: var(--space-1);
-  overflow: auto;
+  padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right))
+    calc(var(--toast-edge) + env(safe-area-inset-bottom)) var(--toast-edge);
+  overflow: hidden auto;
   list-style: none;
   pointer-events: none;
 }
@@ -20,15 +23,16 @@
   display: flex;
   flex-shrink: 0;
   gap: var(--space-3);
-  align-items: flex-start;
+  align-items: center;
   min-width: 0;
   padding: var(--space-4);
   border: var(--stroke-width) solid var(--border-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-family);
   line-height: var(--leading-body);
+  transform-origin: right center;
   pointer-events: auto;
 }
 
@@ -38,18 +42,19 @@
   overflow-wrap: anywhere;
 }
 .title {
-  font-size: var(--font-body);
+  font-size: var(--font-control);
   font-weight: var(--weight-semibold);
 }
 .description {
   margin-top: var(--space-1);
+  color: var(--muted);
   font-size: var(--font-small);
 }
 .icon {
   flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: var(--space-1);
+  align-self: flex-start;
+  width: var(--space-6);
+  height: var(--space-6);
 }
 .icon[data-tone='success'] {
   color: var(--positive);
@@ -58,16 +63,16 @@
   color: var(--warning);
 }
 .icon[data-tone='error'] {
-  color: var(--brand-ink);
+  color: var(--negative);
 }
 .icon[data-tone='info'] {
-  color: var(--muted);
+  color: var(--info);
 }
 .close {
   flex: none;
   width: 44px;
   min-height: 44px;
-  margin: -10px -10px 0 0;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
   padding: var(--space-3);
   border: 0;
   background: transparent;
@@ -78,52 +83,119 @@
   height: 20px;
 }
 .close:is(:hover, :focus-visible) {
-  background: var(--hover);
+  background: var(--raised);
   color: var(--ink);
+}
+.close:focus-visible {
+  background: var(--button-hover-background);
+  color: var(--button-hover-foreground);
 }
 .toast[data-state='closed'] {
   pointer-events: none;
 }
 .toast:focus-visible {
-  border-color: var(--brand-ink);
+  border-color: var(--primary);
 }
 .toast[data-swipe='move'] {
+  animation: none;
   transform: translateX(var(--radix-toast-swipe-move-x));
 }
 .toast[data-swipe='cancel'] {
+  animation: none;
   transform: translateX(0);
 }
 
 @media (max-width: 639px) {
   .viewport {
-    right: max(16px, env(safe-area-inset-right));
-    left: max(16px, env(safe-area-inset-left));
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    width: auto;
-    max-width: 360px;
-    max-height: calc(100dvh - 32px);
+    --toast-edge: var(--space-4);
+
+    left: 0;
+    width: 100%;
+    max-width: calc(360px + var(--toast-edge) * 2);
     margin-inline: auto;
+    padding-left: max(var(--toast-edge), env(safe-area-inset-left));
+  }
+  .toast {
+    transform-origin: center bottom;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toast[data-state='open'] {
-    animation: toastIn 160ms var(--ease-out);
+  /* A fast arrival leaves most of this beat for compression and a small settling rebound. */
+  .toast[data-state='open']:not([data-swipe]) {
+    animation: toastIn 560ms linear;
   }
   .toast[data-state='closed'] {
     animation: toastOut 120ms var(--ease-out);
   }
   .toast[data-swipe='cancel'] {
-    transition: transform 120ms var(--ease-out);
+    transition: transform var(--motion-move) var(--ease-out);
+  }
+  .toast[data-swipe='end'] {
+    animation: toastSwipeOut 120ms var(--ease-out);
+  }
+  @media (max-width: 639px) {
+    .toast[data-state='open']:not([data-swipe]) {
+      animation-name: toastInUp;
+    }
+    .toast[data-state='closed']:not([data-swipe='end']) {
+      animation-name: toastOutDown;
+    }
   }
 }
 @keyframes toastIn {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateX(calc(100% + var(--toast-edge))) scale(1.12, 0.88);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
-  to {
+  24% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(var(--space-6)) scale(1.1, 0.92);
+    animation-timing-function: ease-out;
+  }
+  40% {
+    opacity: 1;
+    transform: translateX(calc(-1 * var(--space-2))) scale(0.94, 1.05);
+    animation-timing-function: ease-in-out;
+  }
+  62% {
+    transform: translateX(var(--space-1)) scale(1.025, 0.98);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: translateX(-1px) scale(0.995, 1.005);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+@keyframes toastInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--toast-edge))) scale(0.94, 1.12);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(var(--space-4)) scale(0.94, 1.08);
+    animation-timing-function: ease-out;
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(calc(-1 * var(--space-2))) scale(1.04, 0.94);
+    animation-timing-function: ease-in-out;
+  }
+  62% {
+    transform: translateY(var(--space-1)) scale(0.985, 1.025);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: translateY(-1px) scale(1.005, 0.995);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0) scale(1);
   }
 }
 @keyframes toastOut {
@@ -132,6 +204,21 @@
   }
   to {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateX(calc(100% + var(--toast-edge))) scale(1.04, 0.96);
+  }
+}
+@keyframes toastOutDown {
+  to {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--toast-edge))) scale(0.98, 1.04);
+  }
+}
+@keyframes toastSwipeOut {
+  from {
+    transform: translateX(var(--radix-toast-swipe-end-x));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + var(--toast-edge)));
   }
 }
