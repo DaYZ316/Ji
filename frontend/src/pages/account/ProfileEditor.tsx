@@ -6,6 +6,7 @@ import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -78,13 +79,71 @@ function BackArrow({ className }: { className: string }) {
   )
 }
 
-// A tape measure centered on the reading: one tick per unit, longer every 5, labeled every 10.
-// Half-unit slots keep decimal readings on the needle; marks at or below zero stay blank.
+// Numbers and tape use the same reading, rising for height and falling for weight.
+function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' }) {
+  const from = unit === 'cm' ? Math.max(1, value - 10) : Math.min(1000, value + 10)
+  const [reading, setReading] = useState(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : from,
+  )
+  useEffect(() => {
+    const root = document.documentElement
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    let start: number | undefined
+    function tick(now: number) {
+      start ??= now + (unit === 'cm' ? 7 : 8) * 70
+      const progress = Math.max(0, Math.min(1, (now - start) / 1000))
+      setReading(progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    function begin() {
+      if (reduced.matches) {
+        observer.disconnect()
+        cancelAnimationFrame(frame)
+        setReading(value)
+        return
+      }
+      if (root.hasAttribute('data-startup')) {
+        observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+        return
+      }
+      observer.disconnect()
+      frame = requestAnimationFrame(tick)
+    }
+    const observer = new MutationObserver(begin)
+    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+    reduced.addEventListener('change', begin)
+    begin()
+    return () => {
+      observer.disconnect()
+      reduced.removeEventListener('change', begin)
+      cancelAnimationFrame(frame)
+    }
+  }, [from, unit, value])
+  const precision = 10 ** (String(value).split('.')[1]?.length ?? 0)
+  return (
+    <>
+      <span className={board.readingLine}>
+        <span className={board.figure}>
+          {reading === value ? value : Math.round(reading * precision) / precision}
+        </span>
+        <span className={board.unit}>{unit}</span>
+      </span>
+      <MeasureTape value={reading} />
+    </>
+  )
+}
+
+// Half-unit slots plus a fractional offset keep the fixed needle on the exact reading.
 function MeasureTape({ value }: { value: number }) {
   const center = Math.round(value * 2) / 2
+  const track = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    track.current?.style.setProperty('--tape-offset', String((center - value) * 2))
+  }, [center, value])
   return (
     <span className={board.tape} aria-hidden="true">
-      <span className={board.tapeTrack}>
+      <span ref={track} className={board.tapeTrack}>
         {Array.from({ length: 61 }, (_, index) => {
           const mark = center + (index - 30) / 2
           const tick =
@@ -242,13 +301,7 @@ export function ProfileEditor({
                     {profile.heightCm === null ? (
                       t(($) => $.profile.unset)
                     ) : (
-                      <>
-                        <span className={board.readingLine}>
-                          <span className={board.figure}>{profile.heightCm}</span>
-                          <span className={board.unit}>cm</span>
-                        </span>
-                        <MeasureTape value={profile.heightCm} />
-                      </>
+                      <MeasurementReading value={profile.heightCm} unit="cm" />
                     )}
                   </dd>
                 </div>
@@ -258,13 +311,7 @@ export function ProfileEditor({
                     {profile.weightKg === null ? (
                       t(($) => $.profile.unset)
                     ) : (
-                      <>
-                        <span className={board.readingLine}>
-                          <span className={board.figure}>{profile.weightKg}</span>
-                          <span className={board.unit}>kg</span>
-                        </span>
-                        <MeasureTape value={profile.weightKg} />
-                      </>
+                      <MeasurementReading value={profile.weightKg} unit="kg" />
                     )}
                   </dd>
                 </div>

@@ -379,8 +379,10 @@ button.inlineBack:disabled > :last-child {
   text-transform: uppercase;
 }
 
-/* The tape slides in under a fixed needle and settles on the stored reading. */
+/* The tape follows the live reading beneath a fixed needle. */
 .tape {
+  --tape-slots: 61;
+
   position: relative;
   display: block;
   height: var(--space-10);
@@ -392,8 +394,7 @@ button.inlineBack:disabled > :last-child {
   inset: var(--space-1) 0 0;
   display: flex;
   border-top: var(--stroke-width) solid var(--border-strong);
-  animation: tapeSettle 1000ms var(--profile-spring) backwards;
-  animation-delay: calc(var(--beat, 0) * var(--beat-step));
+  translate: calc(var(--tape-offset, 0) * 100% / var(--tape-slots)) 0;
 }
 .tapeSlot {
   position: relative;
@@ -438,9 +439,6 @@ button.inlineBack:disabled > :last-child {
   border-radius: var(--radius-label);
   background: var(--primary);
   translate: -50% 0;
-  transform-origin: top;
-  animation: needleDrop 500ms var(--profile-spring) backwards;
-  animation-delay: calc(var(--beat, 0) * var(--beat-step) + 600ms);
 }
 .utilities {
   display: grid;
@@ -559,7 +557,6 @@ button.inlineBack:disabled > :last-child {
 
 /* Readings roll up into their slots like a counter, one beat apart; reduced motion shows them settled. */
 .tally dd > *,
-.metric .readingLine,
 .metric[data-empty] dd,
 .detail dd {
   animation: scoreRoll 600ms var(--profile-spring) backwards;
@@ -636,18 +633,6 @@ button.inlineBack:disabled > :last-child {
     scale: 0 1;
   }
 }
-@keyframes tapeSettle {
-  from {
-    opacity: 0;
-    translate: 24% 0;
-  }
-}
-@keyframes needleDrop {
-  from {
-    scale: 1 0;
-  }
-}
-
 /* The side inset keeps slanted figures whole while the clip follows the slide. */
 @keyframes scoreRoll {
   from {
@@ -721,6 +706,9 @@ button.inlineBack:disabled > :last-child {
   }
 
   /* Narrow cells keep ten units either side of the needle so ticks stay readable. */
+  .tape {
+    --tape-slots: 41;
+  }
   .tapeSlot:nth-child(-n + 10),
   .tapeSlot:nth-last-child(-n + 10) {
     display: none;
