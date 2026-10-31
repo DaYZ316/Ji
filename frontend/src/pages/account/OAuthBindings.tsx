@@ -141,111 +141,119 @@ export function OAuthBindings({
         ) : (
           <>
             {rows.length === 0 && <p>{t(($) => $.oauth.noProviders)}</p>}
-            <div className={accountStyles.bindings}>
-              {rows.map((row) => (
-                <div className={accountStyles.binding} key={row.provider}>
-                  <h3>{row.name}</h3>
-                  <p>{row.binding?.displayName || t(($) => $.oauth.unbound)}</p>
-                  {!row.available && <p className={styles.note}>{t(($) => $.oauth.unavailable)}</p>}
-                  <div className={accountStyles.actions}>
-                    {(passwordEnabled || row.binding) && row.available && (
-                      <LoadingButton
-                        busy={operation === row.provider}
-                        busyLabel={t(($) => $.oauth.authorizing)}
-                        disabled={disabled || !!operation || !!unlinking}
-                        onClick={() => void authorize(row.provider)}
+            {rows.length > 0 && (
+              <div className={accountStyles.bindings}>
+                {rows.map((row) => (
+                  <div className={accountStyles.binding} key={row.provider}>
+                    <div className={accountStyles.bindingSummary}>
+                      <div className={accountStyles.bindingIdentity}>
+                        <h3>{row.name}</h3>
+                        <p>{row.binding?.displayName || t(($) => $.oauth.unbound)}</p>
+                        {!row.available && <p>{t(($) => $.oauth.unavailable)}</p>}
+                      </div>
+                      <div className={accountStyles.bindingActions}>
+                        {(passwordEnabled || row.binding) && row.available && (
+                          <LoadingButton
+                            busy={operation === row.provider}
+                            busyLabel={t(($) => $.oauth.authorizing)}
+                            disabled={disabled || !!operation || !!unlinking}
+                            onClick={() => void authorize(row.provider)}
+                          >
+                            {!passwordEnabled
+                              ? t(($) => $.oauth.initializePassword)
+                              : row.binding
+                                ? t(($) => $.oauth.startReplace)
+                                : t(($) => $.oauth.startBind)}
+                          </LoadingButton>
+                        )}
+                        {passwordEnabled && row.binding && (
+                          <button
+                            className={accountStyles.compact}
+                            disabled={disabled || !!operation || !!unlinking}
+                            onClick={() => {
+                              setError(undefined)
+                              setUnlinking(row.binding)
+                            }}
+                          >
+                            {t(($) => $.oauth.unlink)}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {unlinking && unlinking.id === row.binding?.id && (
+                      <form
+                        ref={form}
+                        onInputCapture={fieldErrors.onInput}
+                        onInvalidCapture={fieldErrors.onInvalid}
+                        className={accountStyles.form + ' ' + accountStyles.unlinkForm}
+                        onSubmit={(event) => void unlink(event)}
                       >
-                        {!passwordEnabled
-                          ? t(($) => $.oauth.initializePassword)
-                          : row.binding
-                            ? t(($) => $.oauth.startReplace)
-                            : t(($) => $.oauth.startBind)}
-                      </LoadingButton>
-                    )}
-                    {passwordEnabled && row.binding && (
-                      <button
-                        className={accountStyles.compact}
-                        disabled={disabled || !!operation || !!unlinking}
-                        onClick={() => {
-                          setError(undefined)
-                          setUnlinking(row.binding)
-                        }}
-                      >
-                        {t(($) => $.oauth.unlink)}
-                      </button>
+                        <div
+                          className={styles.confirmation}
+                          role="group"
+                          aria-labelledby="oauth-unlink-title"
+                        >
+                          <h3 id="oauth-unlink-title">{t(($) => $.oauth.unlinkTitle)}</h3>
+                          <p>
+                            {t(($) => $.oauth.unlinkNote, {
+                              provider: unlinking.providerName,
+                              name: unlinking.displayName,
+                            })}
+                          </p>
+                        </div>
+                        <div className={accountStyles.field}>
+                          <FloatingField label={t(($) => $.oauth.username)}>
+                            <input
+                              id="oauth-unlink-username"
+                              autoComplete="username"
+                              value={username}
+                              readOnly
+                            />
+                          </FloatingField>
+                        </div>
+                        <div className={accountStyles.field}>
+                          <FloatingField label={t(($) => $.oauth.password)}>
+                            <input
+                              id="oauth-unlink-password"
+                              {...fieldErrors.props('password')}
+                              type="password"
+                              autoComplete="current-password"
+                              required
+                              minLength={1}
+                              maxLength={128}
+                              disabled={!!operation || disabled}
+                            />
+                          </FloatingField>
+                          <FieldFeedback name="password" error={fieldErrors.fields.password} />
+                        </div>
+                        <div className={accountStyles.actions}>
+                          <LoadingButton
+                            busy={operation === 'unlink'}
+                            busyLabel={t(($) => $.oauth.verifying)}
+                            disabled={!!operation || disabled}
+                            type="submit"
+                          >
+                            {t(($) => $.oauth.confirmUnlink)}
+                          </LoadingButton>
+                          <button
+                            type="button"
+                            className={accountStyles.compact}
+                            disabled={!!operation}
+                            onClick={() => {
+                              form.current?.reset()
+                              fieldErrors.clear()
+                              setUnlinking(undefined)
+                            }}
+                          >
+                            {t(($) => $.oauth.cancelUnlink)}
+                          </button>
+                        </div>
+                      </form>
                     )}
                   </div>
-                  {unlinking && unlinking.id === row.binding?.id && (
-                    <form
-                      ref={form}
-                      onInputCapture={fieldErrors.onInput}
-                      onInvalidCapture={fieldErrors.onInvalid}
-                      className={accountStyles.form + ' ' + accountStyles.unlinkForm}
-                      onSubmit={(event) => void unlink(event)}
-                    >
-                      <div
-                        className={styles.confirmation}
-                        role="group"
-                        aria-labelledby="oauth-unlink-title"
-                      >
-                        <h3 id="oauth-unlink-title">{t(($) => $.oauth.unlinkTitle)}</h3>
-                        <p>
-                          {t(($) => $.oauth.unlinkNote, {
-                            provider: unlinking.providerName,
-                            name: unlinking.displayName,
-                          })}
-                        </p>
-                      </div>
-                      <div className={accountStyles.field}>
-                        <FloatingField label={t(($) => $.oauth.username)}>
-                          <input
-                            id="oauth-unlink-username"
-                            autoComplete="username"
-                            value={username}
-                            readOnly
-                          />
-                        </FloatingField>
-                      </div>
-                      <div className={accountStyles.field}>
-                        <FloatingField label={t(($) => $.oauth.password)}>
-                          <input
-                            id="oauth-unlink-password"
-                            {...fieldErrors.props('password')}
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            minLength={1}
-                            maxLength={128}
-                            disabled={!!operation || disabled}
-                          />
-                        </FloatingField>
-                        <FieldFeedback name="password" error={fieldErrors.fields.password} />
-                      </div>
-                      <LoadingButton
-                        busy={operation === 'unlink'}
-                        busyLabel={t(($) => $.oauth.verifying)}
-                        disabled={!!operation || disabled}
-                        type="submit"
-                      >
-                        {t(($) => $.oauth.confirmUnlink)}
-                      </LoadingButton>
-                      <button
-                        type="button"
-                        className={accountStyles.compact}
-                        disabled={!!operation}
-                        onClick={() => {
-                          form.current?.reset()
-                          fieldErrors.clear()
-                          setUnlinking(undefined)
-                        }}
-                      >
-                        {t(($) => $.oauth.cancelUnlink)}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
