@@ -168,21 +168,19 @@ export function OAuthBindings({
       ]
     : []
   return (
-    <section className={accountStyles.settingsSection} aria-labelledby="oauth-bindings-title">
-      <div className={accountStyles.sectionTitle}>
-        <div>
-          <h2 id="oauth-bindings-title">{t(($) => $.oauth.managementTitle)}</h2>
-          <p>
-            {passwordEnabled ? (
-              t(($) => $.oauth.managementDescription)
-            ) : (
-              <LocalizedText ns="accountFeedback">
-                {(text) => text(($) => $.passwordUnavailable)}
-              </LocalizedText>
-            )}
-          </p>
-        </div>
-      </div>
+    <section
+      className={accountStyles.settingsSection}
+      aria-label={t(($) => $.oauth.managementTitle)}
+    >
+      <p className={accountStyles.sectionIntro}>
+        {passwordEnabled ? (
+          t(($) => $.oauth.managementDescription)
+        ) : (
+          <LocalizedText ns="accountFeedback">
+            {(text) => text(($) => $.passwordUnavailable)}
+          </LocalizedText>
+        )}
+      </p>
       <div>
         {!data ? (
           !error && <ConnectionsLoading />

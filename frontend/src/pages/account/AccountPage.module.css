@@ -28,6 +28,24 @@
   min-width: 0;
 }
 
+.sectionIntro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-8);
+  color: var(--muted);
+  font-size: var(--font-body);
+  line-height: 1.6;
+}
+
+.sectionIntro::before {
+  content: '';
+  flex: 0 0 var(--space-6);
+  height: var(--stroke-accent);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+
 .content {
   position: relative;
   display: grid;

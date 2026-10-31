@@ -239,13 +239,12 @@ export function AccountPage() {
             aria-hidden={current !== 'appearance-title'}
             inert={current !== 'appearance-title'}
           >
-            <section className={styles.settingsSection} aria-labelledby="appearance-title">
-              <div className={styles.sectionTitle}>
-                <div>
-                  <h2 id="appearance-title">{accountText(($) => $.settings.appearance)}</h2>
-                  <p>{accountText(($) => $.settings.appearanceNote)}</p>
-                </div>
-              </div>
+            <section
+              id="appearance-title"
+              className={styles.settingsSection}
+              aria-labelledby="tab-appearance-title"
+            >
+              <p className={styles.sectionIntro}>{accountText(($) => $.settings.appearanceNote)}</p>
               <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
                 <div>
                   <strong>{accountText(($) => $.settings.theme)}</strong>
@@ -311,21 +310,20 @@ export function AccountPage() {
             aria-hidden={current !== 'security-title'}
             inert={current !== 'security-title'}
           >
-            <section className={styles.settingsSection} aria-labelledby="security-title">
-              <div className={styles.sectionTitle}>
-                <div>
-                  <h2 id="security-title">{accountText(($) => $.center.security)}</h2>
-                  <p>
-                    {data?.user.passwordEnabled === false ? (
-                      <LocalizedText ns="accountFeedback">
-                        {(text) => text(($) => $.passwordUnavailable)}
-                      </LocalizedText>
-                    ) : (
-                      accountText(($) => $.center.passwordNote)
-                    )}
-                  </p>
-                </div>
-              </div>
+            <section
+              id="security-title"
+              className={styles.settingsSection}
+              aria-labelledby="tab-security-title"
+            >
+              <p className={styles.sectionIntro}>
+                {data?.user.passwordEnabled === false ? (
+                  <LocalizedText ns="accountFeedback">
+                    {(text) => text(($) => $.passwordUnavailable)}
+                  </LocalizedText>
+                ) : (
+                  accountText(($) => $.center.passwordNote)
+                )}
+              </p>
               {data?.user.passwordEnabled === false && (
                 <button
                   type="button"
@@ -472,10 +470,10 @@ export function AccountPage() {
             inert={current !== 'connections'}
           >
             {!data && !error && (
-              <section className={styles.settingsSection} aria-labelledby="oauth-loading-title">
-                <div className={styles.sectionTitle}>
-                  <h2 id="oauth-loading-title">{accountText(($) => $.oauth.managementTitle)}</h2>
-                </div>
+              <section className={styles.settingsSection} aria-labelledby="tab-connections">
+                <p className={styles.sectionIntro}>
+                  {accountText(($) => $.oauth.managementDescription)}
+                </p>
                 <ConnectionsLoading />
               </section>
             )}
