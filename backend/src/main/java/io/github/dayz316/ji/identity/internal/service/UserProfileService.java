@@ -68,22 +68,17 @@ public class UserProfileService {
     public Profile patch(UUID userId, java.util.Map<String, Object> changes, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        if (!java.util.Set.of("nickname", "avatarUrl", "gender", "birthDate", "heightCm", "weightKg", "email").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        if (!java.util.Set.of("nickname", "gender", "birthDate", "heightCm", "weightKg", "email").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
         var current = view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId));
         var merged = new java.util.HashMap<String, Object>();
         merged.put("nickname", current.nickname()); merged.put("gender", current.gender()); merged.put("birthDate", current.birthDate());
         merged.put("email", current.email()); merged.put("heightCm", current.heightCm()); merged.put("weightKg", current.weightKg());
-        changes.forEach((key, value) -> { if (!key.equals("avatarUrl")) merged.put(key, value); });
+        merged.putAll(changes);
         io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest request;
         try { request = mapper.convertValue(merged, io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest.class); }
         catch (RuntimeException ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST); }
         var violations = validator.validate(request);
         if (!violations.isEmpty()) throw new jakarta.validation.ConstraintViolationException(violations);
-        if (changes.containsKey("avatarUrl")) {
-            Object value = changes.get("avatarUrl");
-            if (value != null && !value.equals(user.avatarUrl)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
-            users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getAvatarUrl, value));
-        }
         save(userId, request.nickname(), request.gender(), request.birthDate(), request.heightCm(), request.weightKg(), request.email());
         return view(userId);
     }

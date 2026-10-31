@@ -91,7 +91,6 @@ export default {
     description: '这些信息可以随时在个人中心修改',
     loading: '正在读取资料',
     upload: '上传头像（暂未开放）',
-    reset: '恢复默认头像',
     nickname: '昵称（必填）',
     email: '邮箱（可选）',
     gender: '性别（可选）',

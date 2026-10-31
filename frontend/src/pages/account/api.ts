@@ -26,9 +26,6 @@ export const saveProfile = (body: ProfileInput, signal?: AbortSignal) => {
   })
 }
 
-export const patchProfile = (body: Partial<ProfileInput> & { avatarUrl?: string | null }) =>
-  requestJson<Profile>('/api/v1/users/me/profile', { method: 'PATCH', body: JSON.stringify(body) })
-
 export const saveOnboardingIdentity = (body: Pick<ProfileInput, 'nickname' | 'email'>) =>
   requestJson<Profile>('/api/v1/users/me/onboarding/identity', {
     method: 'PUT',

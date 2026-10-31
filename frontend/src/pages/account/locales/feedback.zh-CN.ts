@@ -1,6 +1,5 @@
 export default {
   profileSaved: '资料已保存',
-  avatarReset: '头像已重置',
   passwordSet: '密码已设置，现在可以使用密码登录',
   connected: '已绑定 {{provider}} 账号',
   disconnected: '已解除 {{provider}} 账号绑定',

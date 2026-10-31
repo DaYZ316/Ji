@@ -74,7 +74,6 @@ export default {
     description: 'You can update these details in your account at any time',
     loading: 'Loading your profile…',
     upload: 'Upload avatar (coming soon)',
-    reset: 'Reset avatar',
     nickname: 'Display name (required)',
     email: 'Email (optional)',
     gender: 'Gender (optional)',

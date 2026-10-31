@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Trans, useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
 import type { Tier } from '@/shared/api/account'
-import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { patchProfile } from './api'
 import { useAccountData } from './useAccountData'
 import { ProfileHeroLoading } from './ProfileLoading'
 import { ProfileEditor } from './ProfileEditor'
@@ -107,14 +101,11 @@ export function ProfilePage() {
   const { t } = useTranslation('common')
   const { t: accountText } = useTranslation('account')
   const { data, error } = useAccountData()
-  const { user, updateAvatar } = useCurrentUser()
-  const toast = useToast()
+  const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
-  const [avatarError, setAvatarError] = useState<ErrorDescription>()
   const busy = operation !== null
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
-  useErrorNotification('avatar', avatarError, 'save')
   return (
     <Shell wide>
       <div className={workspace.heading}>
@@ -159,34 +150,6 @@ export function ProfilePage() {
                     >
                       {accountText(($) => $.welcome.upload)}
                     </button>
-                    {identity?.avatarUrl && (
-                      <button
-                        type="button"
-                        className={`${authStyles.back} ${styles.inlineBack} ${styles.compactBack}`}
-                        disabled={busy}
-                        onClick={() => {
-                          setAvatarError(undefined)
-                          setOperation('profile')
-                          void patchProfile({ avatarUrl: null })
-                            .then(() => {
-                              updateAvatar(null)
-                              toast.show({
-                                id: 'avatar-saved',
-                                tone: 'success',
-                                title: (
-                                  <LocalizedText ns="accountFeedback">
-                                    {(text) => text(($) => $.avatarReset)}
-                                  </LocalizedText>
-                                ),
-                              })
-                            })
-                            .catch((failure: unknown) => setAvatarError(describeError(failure)))
-                            .finally(() => setOperation(null))
-                        }}
-                      >
-                        {accountText(($) => $.welcome.reset)}
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>

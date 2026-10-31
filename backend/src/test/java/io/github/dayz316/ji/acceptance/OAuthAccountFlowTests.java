@@ -89,8 +89,8 @@ class OAuthAccountFlowTests extends InfrastructureTestSupport {
         assertEquals("175.5", profile.get("heightCm").asString());
         assertEquals(400, browser.request("PATCH", "/users/me/profile", Map.of("avatarUrl", "https://evil.example/a"), true).statusCode());
         var clear = new HashMap<String,Object>(); clear.put("avatarUrl", null);
-        assertEquals(200, browser.request("PATCH", "/users/me/profile", clear, true).statusCode());
-        assertTrue(json(browser.get("/users/me")).get("avatarUrl").isNull());
+        assertEquals(400, browser.request("PATCH", "/users/me/profile", clear, true).statusCode());
+        assertEquals("https://avatars.githubusercontent.com/u/123", json(browser.get("/users/me")).get("avatarUrl").asString());
         var clearEmail = new HashMap<String,Object>(); clearEmail.put("email", null);
         assertEquals(200, browser.request("PATCH", "/users/me/profile", clearEmail, true).statusCode());
         assertTrue(json(browser.get("/users/me/profile")).get("email").isNull());
