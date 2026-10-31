@@ -219,19 +219,6 @@ export function OAuthBindings({
                         className={accountStyles.form + ' ' + accountStyles.unlinkForm}
                         onSubmit={(event) => void unlink(event)}
                       >
-                        <div
-                          className={styles.confirmation}
-                          role="group"
-                          aria-labelledby="oauth-unlink-title"
-                        >
-                          <h3 id="oauth-unlink-title">{t(($) => $.oauth.unlinkTitle)}</h3>
-                          <p>
-                            {t(($) => $.oauth.unlinkNote, {
-                              provider: unlinking.providerName,
-                              name: unlinking.displayName,
-                            })}
-                          </p>
-                        </div>
                         <div className={accountStyles.unlinkFields}>
                           <div className={accountStyles.field}>
                             <FloatingField label={t(($) => $.oauth.username)}>
@@ -259,6 +246,19 @@ export function OAuthBindings({
                             </FloatingField>
                             <FieldFeedback name="password" error={fieldErrors.fields.password} />
                           </div>
+                        </div>
+                        <div
+                          className={styles.confirmation}
+                          role="group"
+                          aria-labelledby="oauth-unlink-title"
+                        >
+                          <h3 id="oauth-unlink-title">{t(($) => $.oauth.unlinkTitle)}</h3>
+                          <p>
+                            {t(($) => $.oauth.unlinkNote, {
+                              provider: unlinking.providerName,
+                              name: unlinking.displayName,
+                            })}
+                          </p>
                         </div>
                         <div className={`${accountStyles.actions} ${accountStyles.unlinkActions}`}>
                           <LoadingButton
