@@ -203,7 +203,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           ),
         )
       } else {
-        await navigate(destination(location.search), { replace: true })
+        await transitionNavigation(() =>
+          navigate(destination(location.search), { replace: true }),
+        )
       }
     } catch (error) {
       setError(fieldErrors.accept(error))
