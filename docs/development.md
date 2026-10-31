@@ -69,7 +69,13 @@ pnpm dev
 
 打开 http://127.0.0.1:5173。首页保留真实后端连接状态，可点击“重新检查”；账号入口进入注册、登录、个人中心和会员页面。
 
-开发代理默认转发 /api 和 /actuator 到 8080。需要修改时复制 frontend/.env.example 为 frontend/.env，再调整 API_PROXY_TARGET。
+前端目录下可用启动指令选择后端，前端地址均为 `http://127.0.0.1:5173`：
+
+- `pnpm dev:local`：将 `/api` 和 `/actuator` 转发到本机 `http://127.0.0.1:8080`。
+- `pnpm dev:cloud`：转发到现有 Render 后端 `https://ji-backend-1wzy.onrender.com`。
+- `pnpm dev`：使用 `API_PROXY_TARGET`，未设置时默认转发到本机 8080；自定义地址可在 `frontend/.env` 中设置。
+
+两个指定后端的指令优先于 `API_PROXY_TARGET`；`VITE_API_BASE_URL` 应留空，以便浏览器请求经过同源代理。切换后端需停止当前 Vite 进程并重新运行对应指令。Render 地址变更时，同时更新 `frontend/vite.config.ts` 和 `frontend/vercel.json`。
 
 ## 检查与验收
 
