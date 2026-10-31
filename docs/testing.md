@@ -161,4 +161,4 @@ Tooltip 在语言切换后无悬停仍出现时，先检查遮罩是否通过 `p
 
 ## AI 接入回归（2026-10-31）
 
-新增 CredentialCipherTests、PublicEndpointTests、AiInfrastructureTests，覆盖加密防篡改、地址拒绝、用户隔离、删除恢复、测试失效、并发限额与失败计数。回归交由 CI，未在本地执行；构建不替代真实服务商、迁移和网络验收，详见 [AI 接入](ai.md)。
+新增 CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests，覆盖加密防篡改、地址拒绝、用户隔离、删除恢复、测试失效、并发限额与失败计数。回归未在本地执行，提交 024c1db 的 [CI](https://github.com/DaYZ316/Ji/actions/runs/41175217408) 前后端检查与测试全部通过。构建及模拟上游不替代真实服务商、云端迁移和网络验收，详见 [AI 接入](ai.md)。
