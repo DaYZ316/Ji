@@ -39,8 +39,8 @@ function useCountUp(target: number) {
     let frame = 0
     let start: number | undefined
     function tick(now: number) {
-      // Match the account strip's entrance at beat 14 (70ms per beat).
-      start ??= now + 14 * 70
+      // Match the account strip's entrance at beat 7 (70ms per beat).
+      start ??= now + 7 * 70
       const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const progress = instant ? 1 : Math.max(0, Math.min(1, (now - start) / 900))
       setValue(Math.round(target * (1 - (1 - progress) ** 3)))
@@ -154,6 +154,48 @@ export function ProfilePage() {
                   </div>
                 </div>
               </div>
+              <dl className={styles.tallies}>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.joined)}</dt>
+                  <dd>
+                    <JoinedDays createdAt={data.user.createdAt} />
+                    <span className={styles.note}>
+                      {accountText(($) => $.center.joinedAt, {
+                        date: date(data.user.createdAt),
+                      })}
+                    </span>
+                  </dd>
+                </div>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.tier)}</dt>
+                  <dd>
+                    <span className={styles.reading}>{tierName[data.membership.tier]}</span>
+                    <span
+                      className={styles.meter}
+                      data-level={tierLevel[data.membership.tier]}
+                      aria-hidden="true"
+                    >
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
+                      {accountText(($) => $.center.membership)}
+                      <OutArrow />
+                    </Link>
+                  </dd>
+                </div>
+                <div className={styles.tally}>
+                  <dt>{accountText(($) => $.center.role)}</dt>
+                  <dd>
+                    <span className={styles.reading}>
+                      {data.user.role === 'ADMIN'
+                        ? t(($) => $.header.admin)
+                        : t(($) => $.header.user)}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
             </>
           ) : (
             !error && <ProfileHeroLoading />
@@ -164,50 +206,6 @@ export function ProfilePage() {
             disabled={busy}
             onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
           />
-        )}
-        {data && (
-          <dl className={styles.tallies}>
-            <div className={styles.tally}>
-              <dt>{accountText(($) => $.center.joined)}</dt>
-              <dd>
-                <JoinedDays createdAt={data.user.createdAt} />
-                <span className={styles.note}>
-                  {accountText(($) => $.center.joinedAt, {
-                    date: date(data.user.createdAt),
-                  })}
-                </span>
-              </dd>
-            </div>
-            <div className={styles.tally}>
-              <dt>{accountText(($) => $.center.tier)}</dt>
-              <dd>
-                <span className={styles.reading}>{tierName[data.membership.tier]}</span>
-                <span
-                  className={styles.meter}
-                  data-level={tierLevel[data.membership.tier]}
-                  aria-hidden="true"
-                >
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                <Link className={`${styles.tallyLink} ${styles.outLink}`} to="/membership">
-                  {accountText(($) => $.center.membership)}
-                  <OutArrow />
-                </Link>
-              </dd>
-            </div>
-            <div className={styles.tally}>
-              <dt>{accountText(($) => $.center.role)}</dt>
-              <dd>
-                <span className={styles.reading}>
-                  {data.user.role === 'ADMIN'
-                    ? t(($) => $.header.admin)
-                    : t(($) => $.header.user)}
-                </span>
-              </dd>
-            </div>
-          </dl>
         )}
         <div className={styles.utilities} data-ready={!!data || undefined}>
           <Link className={`${styles.securityLink} ${styles.outLink}`} to="/account">

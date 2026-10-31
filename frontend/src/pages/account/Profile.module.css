@@ -9,14 +9,15 @@
 }
 
 /* Identity sits on the page ground without a card frame; a stopwatch bezel rings the avatar. */
-.hero {
-  display: grid;
-  gap: var(--space-8);
-  min-width: 0;
-}
+.hero,
 .profileLoading {
   display: grid;
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--layout-gap);
+  min-width: 0;
+}
+.hero > :only-child {
+  grid-column: 1 / -1;
 }
 .loadingAvatar {
   display: grid;
@@ -189,11 +190,29 @@ button.inlineBack:disabled > :last-child {
 }
 .tallies {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  min-width: 0;
   animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(14 * var(--beat-step));
+  animation-delay: calc(7 * var(--beat-step));
+}
+.tallies.loadingTallies,
+.tallies.loadingTallies dd > * {
+  animation: none;
+}
+.loadingTallies dd > :first-child {
+  width: min(7rem, 100%);
+  height: clamp(20px, 2vw, 24px);
+}
+.loadingTallies dd > :nth-child(2):not(.meter) {
+  width: min(10rem, 100%);
+  height: var(--font-small);
+}
+.loadingTallies dd > :nth-child(3) {
+  width: min(5rem, 100%);
+  height: 44px;
 }
 .metrics {
-  --beat: 7;
+  --beat: 13;
 
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
@@ -207,7 +226,7 @@ button.inlineBack:disabled > :last-child {
 }
 .tally {
   gap: var(--space-2);
-  padding: var(--space-5) var(--space-6) 0 0;
+  padding-top: var(--space-5);
 }
 .metric,
 .detail {
@@ -225,7 +244,6 @@ button.inlineBack:disabled > :last-child {
   grid-column: span 2;
   border-top: var(--stroke-width) solid var(--border);
 }
-.tally + .tally,
 .metric + .metric,
 .detail + .detail {
   padding-left: var(--space-6);
@@ -270,6 +288,7 @@ button.inlineBack:disabled > :last-child {
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .tallyLink {
   display: inline-flex;
@@ -478,7 +497,7 @@ button.inlineBack:disabled > :last-child {
 }
 .profileSection[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(6 * var(--beat-step));
+  animation-delay: calc(12 * var(--beat-step));
 }
 .utilities[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
@@ -563,25 +582,25 @@ button.inlineBack:disabled > :last-child {
   animation-delay: calc(var(--beat, 0) * var(--beat-step));
 }
 .tally:nth-child(1) {
-  --beat: 14;
+  --beat: 7;
 }
 .tally:nth-child(2) {
-  --beat: 15;
-}
-.tally:nth-child(3) {
-  --beat: 16;
-}
-.metrics > :nth-child(2) {
   --beat: 8;
 }
-.metrics > :nth-child(3) {
+.tally:nth-child(3) {
   --beat: 9;
 }
+.metrics > :nth-child(2) {
+  --beat: 14;
+}
+.metrics > :nth-child(3) {
+  --beat: 15;
+}
 .metrics > :nth-child(4) {
-  --beat: 10;
+  --beat: 16;
 }
 .metrics > :nth-child(5) {
-  --beat: 11;
+  --beat: 17;
 }
 
 /* Hold the entrance while the startup curtain covers the page so the build-up plays in view. */
@@ -644,6 +663,21 @@ button.inlineBack:disabled > :last-child {
     translate: 0 0;
   }
 }
+@media (min-width: 1200px) {
+  .hero,
+  .profileLoading {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+  }
+  .tallies {
+    padding-left: var(--layout-gap);
+    border-top: 0;
+    border-left: var(--stroke-width) solid var(--border);
+  }
+  .tally {
+    padding-top: 0;
+  }
+}
 @media (max-width: 767px) {
   .utilities {
     grid-template-columns: minmax(0, 1fr);
@@ -671,6 +705,7 @@ button.inlineBack:disabled > :last-child {
   }
   .tallies {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .tally {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

@@ -91,7 +91,7 @@ function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' 
     let frame = 0
     let start: number | undefined
     function tick(now: number) {
-      start ??= now + (unit === 'cm' ? 7 : 8) * 70
+      start ??= now + (unit === 'cm' ? 13 : 14) * 70
       const progress = Math.max(0, Math.min(1, (now - start) / 1000))
       setReading(progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3))
       if (progress < 1) frame = requestAnimationFrame(tick)

@@ -4,6 +4,7 @@ import styles from './Profile.module.css'
 
 export function ProfileHeroLoading() {
   const { t } = useTranslation('common')
+  const { t: accountText } = useTranslation('account')
   return (
     <LoadingRegion
       pending
@@ -20,6 +21,31 @@ export function ProfileHeroLoading() {
               <Skeleton shape="rectangle" />
             </div>
           </div>
+          <dl className={`${styles.tallies} ${styles.loadingTallies}`}>
+            {[
+              accountText(($) => $.center.joined),
+              accountText(($) => $.center.tier),
+              accountText(($) => $.center.role),
+            ].map((label, index) => (
+              <div className={styles.tally} key={index}>
+                <dt>{label}</dt>
+                <dd>
+                  <Skeleton />
+                  {index === 0 && <Skeleton />}
+                  {index === 1 && (
+                    <>
+                      <span className={styles.meter}>
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <Skeleton />
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       }
     />
