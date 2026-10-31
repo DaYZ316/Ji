@@ -35,6 +35,16 @@ export function AccountPage() {
   const sections = ['appearance-title', 'security-title', 'connections'] as const
   const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
   const [entryLoading, setEntryLoading] = useState(() => typeof document !== 'undefined')
+  const [connectionsVisited, setConnectionsVisited] = useState(
+    () => typeof document === 'undefined' || location.hash === '#connections',
+  )
+  const connectionsIntro = !entryLoading && !connectionsVisited
+  useEffect(() => {
+    if (!connectionsIntro || current !== 'connections') return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setConnectionsVisited(true), reduced ? 500 : 900)
+    return () => clearTimeout(timer)
+  }, [connectionsIntro, current])
   useEffect(() => {
     if (typeof document === 'undefined') return
     const root = document.documentElement
@@ -136,7 +146,10 @@ export function AccountPage() {
     [],
   )
   function selectSection(section: (typeof sections)[number]) {
-    if (!busy && section !== current) void navigate({ hash: `#${section}` }, { replace: true })
+    if (!busy && section !== current) {
+      if (entryLoading && section === 'connections') setConnectionsVisited(true)
+      void navigate({ hash: `#${section}` }, { replace: true })
+    }
   }
   const [passwordOpen, setPasswordOpen] = useState(false)
   const passwordInput = useRef<HTMLInputElement>(null)
@@ -492,22 +505,25 @@ export function AccountPage() {
             aria-hidden={current !== 'connections'}
             inert={current !== 'connections'}
           >
-            {!data && !error && (
-              <section className={styles.settingsSection} aria-labelledby="tab-connections">
-                <p className={styles.sectionIntro}>
-                  {accountText(($) => $.oauth.managementDescription)}
-                </p>
-                <ConnectionsLoading />
-              </section>
-            )}
-            {data && (
-              <OAuthBindings
-                username={data.user.username}
-                passwordEnabled={data.user.passwordEnabled}
-                disabled={busy}
-                onBusyChange={(saving) => setOperation(saving ? 'oauth' : null)}
-              />
-            )}
+            {connectionsIntro && <SettingsEntryLoading section="connections" />}
+            <div hidden={connectionsIntro}>
+              {!data && !error && (
+                <section className={styles.settingsSection} aria-labelledby="tab-connections">
+                  <p className={styles.sectionIntro}>
+                    {accountText(($) => $.oauth.managementDescription)}
+                  </p>
+                  <ConnectionsLoading />
+                </section>
+              )}
+              {data && (
+                <OAuthBindings
+                  username={data.user.username}
+                  passwordEnabled={data.user.passwordEnabled}
+                  disabled={busy}
+                  onBusyChange={(saving) => setOperation(saving ? 'oauth' : null)}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
