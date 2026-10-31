@@ -21,7 +21,7 @@ export default {
   model: 'Default model',
   keyNote: 'Leave the key blank to retain it. Changing the address requires a new key.',
   urlNote:
-    'Enter the public HTTPS API prefix including the provider path. /v1 is never added automatically.',
+    'Enter the API prefix including the provider path. /v1 is not added automatically. Local addresses require server configuration.',
   save: 'Save',
   saving: 'Saving',
   test: 'Test selected source',

@@ -10,9 +10,13 @@ public final class PublicEndpoint {
     private PublicEndpoint() {}
 
     public static URI parse(String value) {
+        return parse(value, false);
+    }
+
+    public static URI parse(String value, boolean allowLocal) {
         try {
             URI uri = URI.create(value);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || (allowLocal && "http".equalsIgnoreCase(uri.getScheme()))) || uri.getHost() == null || uri.getUserInfo() != null
                     || uri.getQuery() != null || uri.getFragment() != null || uri.getHost().contains("%") || uri.getPort() == 0
                     || uri.getPort() > 65535 || value.length() > 2048)
                 throw new IllegalArgumentException("Invalid AI endpoint");
@@ -20,6 +24,13 @@ public final class PublicEndpoint {
         } catch (NullPointerException ex) {
             throw new IllegalArgumentException("Invalid AI endpoint", ex);
         }
+    }
+
+    public static boolean isLocal(InetAddress address) {
+        if (address.isAnyLocalAddress() || address.isLinkLocalAddress() || address.isMulticastAddress()) return false;
+        byte[] bytes = address.getAddress();
+        return address.isLoopbackAddress() || address.isSiteLocalAddress()
+            || (address instanceof Inet6Address && (bytes[0] & 0xfe) == 0xfc);
     }
 
     public static boolean isPublic(InetAddress address) {

@@ -11,6 +11,7 @@
 | 变量 | 默认值 / 含义 |
 | --- | --- |
 | AI_ENCRYPTION_KEY | 未设置；独立随机 32 字节的 Base64，用于 AES-256-GCM |
+| AI_ALLOW_LOCAL_API | false；设为 true 后允许访问后端所在机器的回环及私有局域网 AI 地址 |
 | AI_BUILTIN_ENABLED | false |
 | AI_BUILTIN_NAME | 迹内置 AI |
 | AI_BUILTIN_BASE_URL | 公网 HTTPS 接口前缀 |
@@ -50,9 +51,11 @@ V14 新增 ai_connection、ai_selection、ai_daily_usage、ai_daily_budget。用
 
 ## 网络与错误
 
-仅允许公网 HTTPS，拒绝 URL 凭据、查询参数、片段及特殊地址。预检查与实际 HTTP DNS 解析均校验公网地址，禁止自动重定向、重试及系统代理，保留 TLS 验证。返回体限制 1 MiB。
+默认仅允许公网 HTTPS。`AI_ALLOW_LOCAL_API=true` 时额外允许回环和私有局域网地址，HTTP 仅允许这些本地地址；公网 HTTP、链路本地和其他特殊地址仍被拒绝。此开关适用于所有登录用户的 AI 配置，开启后他们可请求后端所在网络的服务，仅在可信环境开启。预检查与实际 HTTP DNS 解析均执行地址校验，拒绝 URL 凭据、查询参数、片段，禁止自动重定向、重试及系统代理，保留 TLS 验证。返回体限制 1 MiB。
 
-错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。普通前端请求仍为 8 秒超时，模型获取和测试局部延长到 10 秒和 25 秒。
+本机 Ollama 的自带密钥配置：先在后端环境启用开关并重启后端，然后在账号 AI 页面添加配置，Base URL 填 `http://127.0.0.1:11434/v1`，API Key 填 `ollama`，模型填 `qwen3.5:4b`。`/v1` 必须手动填写；地址相对于后端进程，远程或容器后端的 `127.0.0.1` 不是用户电脑。保存自带密钥还需要配置 `AI_ENCRYPTION_KEY`。
+
+错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。普通前端请求仍为 8 秒超时，模型获取为 10 秒，连接测试为 125 秒；本地 HTTP 模型的后端生成测试为 120 秒，其他来源仍为 20 秒。
 
 ## 验证状态
 

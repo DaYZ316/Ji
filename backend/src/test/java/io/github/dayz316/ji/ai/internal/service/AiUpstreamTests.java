@@ -3,6 +3,7 @@ package io.github.dayz316.ji.ai.internal.service;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
+import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AiUpstreamTests {
@@ -31,8 +32,36 @@ class AiUpstreamTests {
     void rejectsPrivateDnsAndExpiredRequestWithoutDispatch() {
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("127.0.0.1"));
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("::1"));
-        var upstream=new AiUpstream();
+        var upstream=new AiUpstream(new MockEnvironment());
         assertEquals("AI_ENDPOINT_INVALID",assertThrows(ApiProblem.class,()->upstream.validate("https://127.0.0.1",System.nanoTime()+1_000_000_000L)).code);
         assertEquals("AI_UPSTREAM_TIMEOUT",assertThrows(ApiProblem.class,()->upstream.call("https://example.com","secret","model",true,0)).code);
+    }
+
+    @Test
+    void localAccessRequiresOptInAndExcludesPublicHttpAndMetadata() throws Exception {
+        var env=new MockEnvironment();
+        var upstream=new AiUpstream(env);
+        long deadline=System.nanoTime()+5_000_000_000L;
+        assertThrows(ApiProblem.class,()->upstream.validate("http://127.0.0.1:11434/v1",deadline));
+        assertThrows(ApiProblem.class,()->upstream.validate("https://127.0.0.1/v1",deadline));
+        env.setProperty("AI_ALLOW_LOCAL_API","true");
+        assertDoesNotThrow(()->upstream.validate("http://127.0.0.1:11434/v1",deadline));
+        assertDoesNotThrow(()->upstream.validate("http://192.168.1.1/v1",deadline));
+        assertThrows(ApiProblem.class,()->upstream.validate("http://8.8.8.8/v1",deadline));
+        assertThrows(ApiProblem.class,()->upstream.validate("http://169.254.169.254/v1",deadline));
+
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/v1/models",exchange -> {
+            byte[] body="{\"data\":[{\"id\":\"local-model\"}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200,body.length);
+            try(var out=exchange.getResponseBody()) { out.write(body); }
+        });
+        server.start();
+        try {
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            assertEquals(java.util.List.of("local-model"),upstream.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L).models());
+            env.setProperty("AI_ALLOW_LOCAL_API","false");
+            assertThrows(ApiProblem.class,()->upstream.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L));
+        } finally { server.stop(0); }
     }
 }

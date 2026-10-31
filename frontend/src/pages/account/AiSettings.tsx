@@ -363,7 +363,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                   method: 'POST',
                   body: JSON.stringify(active),
                   signal,
-                  timeoutMs: 25000,
+                  timeoutMs: 125000,
                 })
                 setCheck(result)
                 await reload(signal)

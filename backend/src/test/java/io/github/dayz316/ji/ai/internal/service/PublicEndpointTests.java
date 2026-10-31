@@ -10,6 +10,9 @@ class PublicEndpointTests {
         for (String url : new String[] {"http://example.com", "https://user:password@example.com", "https://example.com/?key=x", "https://example.com/#part"})
             assertThrows(IllegalArgumentException.class, () -> PublicEndpoint.parse(url));
         assertEquals("api.deepseek.com", PublicEndpoint.parse("https://api.deepseek.com").getHost());
+        assertEquals("localhost", PublicEndpoint.parse("http://localhost:11434/v1",true).getHost());
+        assertThrows(IllegalArgumentException.class, () -> PublicEndpoint.parse("http://localhost:11434/v1"));
+        assertThrows(IllegalArgumentException.class, () -> PublicEndpoint.parse("http://user:pass@localhost/v1",true));
     }
 
     @Test

@@ -69,7 +69,7 @@ public class AiService {
             users.lockExisting(user);
             var c=id==null ? new AiConnection() : owned(user,id);
             String url;
-            try { url=PublicEndpoint.parse(input.baseUrl().strip()).normalize().toString().replaceAll("/+$",""); }
+            try { url=PublicEndpoint.parse(input.baseUrl().strip(), env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)).normalize().toString().replaceAll("/+$",""); }
             catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
             String key=input.apiKey()==null ? "" : input.apiKey().strip();
             if(key.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400,"AI_INVALID");
@@ -187,8 +187,9 @@ public class AiService {
         return result.models();
     }
     public Check check(UUID user,Target target) {
-        long deadline=System.nanoTime()+20_000_000_000L;
-        var resolved=resolve(user,target); upstream.validate(resolved.url,deadline);
+        var resolved=resolve(user,target);
+        long deadline=System.nanoTime()+(resolved.url.regionMatches(true,0,"http://",0,7)?120_000_000_000L:20_000_000_000L);
+        upstream.validate(resolved.url,deadline);
         var date=reserve(user,target.source()); long start=System.nanoTime();
         AiUpstream.Result result;
         try { result=upstream.call(resolved.url,resolved.key,resolved.model,true,deadline); }

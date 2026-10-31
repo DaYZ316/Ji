@@ -20,7 +20,7 @@ export default {
   apiKey: 'API key',
   model: '默认模型',
   keyNote: '已有密钥留空可保留；更换地址时需要重新输入密钥',
-  urlNote: '填写公网 HTTPS 接口前缀，包含服务商要求的路径；系统不会自动补充 /v1',
+  urlNote: '填写接口前缀，包含服务商要求的路径；系统不会自动补充 /v1。本地地址需由服务端开启',
   save: '保存',
   saving: '正在保存',
   test: '测试当前来源',
