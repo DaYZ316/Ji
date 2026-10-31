@@ -56,6 +56,8 @@ Set-Location backend
 
 Docker 本地后端单独使用 `backend/.env.docker.local`，不读取普通本地后端的 `backend/.env`。首次使用时将远端数据库、OAuth 和 AI 等配置填入该文件，不提交密钥。构建镜像后从仓库根目录启动：
 
+两份文件的变量清单以 `backend/.env.example` 为准，各自保留环境值。普通本地 `SERVER_ADDRESS=127.0.0.1`，Docker 本地为 `0.0.0.0`；两者均使用远端数据库、dev profile 和本地 HTTP Cookie。`AI_ALLOW_LOCAL_API=true` 仅用于可信本地开发。Render 使用 prod profile、Secure Cookie 和平台 PORT，不设置 SERVER_PORT，且关闭本地 AI 网络访问。共用数据库的实例须使用同一有效 `AI_ENCRYPTION_KEY` 才能读取已有 AI 凭据；不得生成新主密钥覆盖旧值。
+
 ~~~powershell
 docker build -t ji-backend:local backend
 docker compose -f infra/compose.backend.yaml up -d
