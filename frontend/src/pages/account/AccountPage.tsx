@@ -12,7 +12,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useAccountData } from './useAccountData'
-import { LoadState } from './LoadState'
+import { ConnectionsLoading, SecurityLoading } from './SettingsLoading'
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
 import { setTheme, usePreferences } from '@/shared/lib/preferences'
@@ -218,7 +218,6 @@ export function AccountPage() {
             aria-labelledby="tab-security-title"
             hidden={current !== 'security-title'}
           >
-            {!data && <LoadState error={error} />}
             <section className={styles.section} aria-labelledby="security-title">
               <div className={styles.sectionTitle}>
                 <div>
@@ -243,7 +242,8 @@ export function AccountPage() {
                   {accountText(($) => $.oauth.managementTitle)} ↗
                 </button>
               )}
-              {data?.user.passwordEnabled !== false && (
+              {!data && !error && <SecurityLoading />}
+              {(data || error) && data?.user.passwordEnabled !== false && (
                 <>
                   <button
                     ref={passwordToggle}
@@ -375,6 +375,14 @@ export function AccountPage() {
             aria-labelledby="tab-connections"
             hidden={current !== 'connections'}
           >
+            {!data && !error && (
+              <section className={styles.section} aria-labelledby="oauth-loading-title">
+                <div className={styles.sectionTitle}>
+                  <h2 id="oauth-loading-title">{accountText(($) => $.oauth.managementTitle)}</h2>
+                </div>
+                <ConnectionsLoading />
+              </section>
+            )}
             {data && (
               <OAuthBindings
                 username={data.user.username}

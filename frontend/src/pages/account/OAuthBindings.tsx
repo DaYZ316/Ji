@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { ConnectionsLoading } from './SettingsLoading'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import {
@@ -185,7 +185,7 @@ export function OAuthBindings({
       </div>
       <div>
         {!data ? (
-          !error && <ContentSkeleton label={t(($) => $.oauth.verifying)} />
+          !error && <ConnectionsLoading />
         ) : (
           <>
             {rows.length === 0 && <p>{t(($) => $.oauth.noProviders)}</p>}
