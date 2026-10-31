@@ -54,7 +54,14 @@ Set-Location backend
 
 后端地址为 http://127.0.0.1:8080。Spring Boot 从 backend/.env 读取本地配置，系统环境变量优先；默认使用 dev 配置。首次 Maven Wrapper 运行需要联网下载 Maven 和依赖。
 
-Docker 后端创建时可使用 `--env-file backend/.env` 并设置 `SERVER_ADDRESS=0.0.0.0`；修改文件后需重新创建容器，单纯重启不会更新容器环境变量。宿主机与容器不要同时占用 8080。
+Docker 本地后端单独使用 `backend/.env.docker.local`，不读取普通本地后端的 `backend/.env`。首次使用时将远端数据库、OAuth 和 AI 等配置填入该文件，不提交密钥。构建镜像后从仓库根目录启动：
+
+~~~powershell
+docker build -t ji-backend:local backend
+docker compose -f infra/compose.backend.yaml up -d
+~~~
+
+Compose 使用 dev 配置并绑定本机 8080；宿主机与容器不要同时占用该端口。修改 `.env.docker.local` 后再次执行 `docker compose -f infra/compose.backend.yaml up -d` 使 Compose 重新创建容器；单纯重启不会更新环境变量。后端启动会检查并执行 Flyway 迁移，连接前确认远端数据库及迁移状态。
 
 ### 3. 前端
 
@@ -310,7 +317,7 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
 ## 常见问题
 
 - Docker engine 未启动：先启动 Docker Desktop，并确认使用 Linux engine。
-- 远端数据库连接失败：检查 backend/.env、网络、数据库状态及连接凭据；不要切换到本地数据库排查。
+- 远端数据库连接失败：检查当前运行方式对应的 `backend/.env` 或 `backend/.env.docker.local`、网络、数据库状态及连接凭据；不要切换到本地数据库排查。
 - 8080 端口被占用：修改后端 SERVER_PORT，并同步前端 API_PROXY_TARGET。
 - 仅修改 Compose 密码后连接失败：已有数据卷不会自动修改数据库角色密码，不要通过删除数据卷处理已有数据。
 - 前端显示连接异常：先检查后端健康入口和日志；环境变量、端口与数据库连通性均需核对。
