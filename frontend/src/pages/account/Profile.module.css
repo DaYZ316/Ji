@@ -66,7 +66,15 @@
   gap: var(--space-2);
 }
 .tally .reveal {
+  width: 100%;
   min-height: calc(clamp(20px, 2vw, 24px) * var(--leading-body));
+}
+.tally .revealPlaceholder {
+  align-items: start;
+}
+.tally .revealPlaceholder > span {
+  width: min(7rem, 100%);
+  height: clamp(20px, 2vw, 24px);
 }
 .nameplate .reveal {
   min-height: calc(
@@ -601,6 +609,9 @@ button.inlineBack:disabled > :last-child {
     text-align: end;
   }
   .tally .revealContent {
+    justify-items: end;
+  }
+  .tally .revealPlaceholder {
     justify-items: end;
   }
   .metrics {
