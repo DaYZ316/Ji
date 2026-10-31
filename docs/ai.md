@@ -55,6 +55,8 @@ V14 新增 ai_connection、ai_selection、ai_daily_usage、ai_daily_budget。用
 
 本机 Ollama 的自带密钥配置：先在后端环境启用开关并重启后端，然后在账号 AI 页面添加配置，Base URL 填 `http://127.0.0.1:11434/v1`，API Key 填 `ollama`，模型填 `qwen3.5:4b`。`/v1` 必须手动填写；地址相对于后端进程，远程或容器后端的 `127.0.0.1` 不是用户电脑。保存自带密钥还需要配置 `AI_ENCRYPTION_KEY`。
 
+本机排查经验：先确认前端代理的 8080 端口由 Windows 进程还是 Docker 容器监听，再确认运行中的进程已载入新代码及开关。Windows 上的 `backend/.env` 不会自动传入已有容器；修改后必须重建对应运行环境。Docker Desktop 容器如需访问宿主机 Ollama，可检查 `host.docker.internal:11434` 是否可达，并使用 `http://host.docker.internal:11434/v1`；访问能力取决于实际网络配置。
+
 错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。普通前端请求仍为 8 秒超时，模型获取为 10 秒，连接测试为 125 秒；本地 HTTP 模型的后端生成测试为 120 秒，其他来源仍为 20 秒。
 
 ## 验证状态
