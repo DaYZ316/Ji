@@ -239,7 +239,7 @@ export function AccountPage() {
             aria-hidden={current !== 'appearance-title'}
             inert={current !== 'appearance-title'}
           >
-            <section className={styles.section} aria-labelledby="appearance-title">
+            <section className={styles.settingsSection} aria-labelledby="appearance-title">
               <div className={styles.sectionTitle}>
                 <div>
                   <h2 id="appearance-title">{accountText(($) => $.settings.appearance)}</h2>
@@ -311,7 +311,7 @@ export function AccountPage() {
             aria-hidden={current !== 'security-title'}
             inert={current !== 'security-title'}
           >
-            <section className={styles.section} aria-labelledby="security-title">
+            <section className={styles.settingsSection} aria-labelledby="security-title">
               <div className={styles.sectionTitle}>
                 <div>
                   <h2 id="security-title">{accountText(($) => $.center.security)}</h2>
@@ -472,7 +472,7 @@ export function AccountPage() {
             inert={current !== 'connections'}
           >
             {!data && !error && (
-              <section className={styles.section} aria-labelledby="oauth-loading-title">
+              <section className={styles.settingsSection} aria-labelledby="oauth-loading-title">
                 <div className={styles.sectionTitle}>
                   <h2 id="oauth-loading-title">{accountText(($) => $.oauth.managementTitle)}</h2>
                 </div>

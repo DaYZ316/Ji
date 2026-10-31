@@ -24,6 +24,10 @@
   scroll-margin-top: var(--space-6);
 }
 
+.settingsSection {
+  min-width: 0;
+}
+
 .content {
   position: relative;
   display: grid;

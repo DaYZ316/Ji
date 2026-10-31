@@ -168,7 +168,7 @@ export function OAuthBindings({
       ]
     : []
   return (
-    <section className={accountStyles.section} aria-labelledby="oauth-bindings-title">
+    <section className={accountStyles.settingsSection} aria-labelledby="oauth-bindings-title">
       <div className={accountStyles.sectionTitle}>
         <div>
           <h2 id="oauth-bindings-title">{t(($) => $.oauth.managementTitle)}</h2>
