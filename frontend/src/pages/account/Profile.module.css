@@ -1,5 +1,6 @@
 .page {
   --beat-step: 70ms;
+  --profile-name-size: clamp(32px, 3.5vw, 48px);
   --profile-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
   --profile-sprint: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -28,34 +29,37 @@
 .loadingName {
   display: grid;
   justify-items: start;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 .loadingName > :first-child {
   width: min(16rem, 100%);
-  height: var(--font-display);
+  height: calc(var(--profile-name-size) * var(--leading-display));
 }
 .loadingName > :nth-child(2),
 .loadingReading > :first-child {
   width: min(6rem, 100%);
 }
 .loadingName > :last-child {
-  width: 8rem;
+  width: min(8rem, 100%);
   height: 44px;
   border-radius: var(--radius-button);
 }
 .loadingReading > :last-child {
   width: min(9rem, 100%);
-  height: var(--font-section);
+  height: var(--font-body);
+}
+.metric.loadingReading > :last-child {
+  width: 100%;
+  height: calc(var(--font-display) * 1.05 + var(--space-4) + var(--space-10));
 }
 .identity {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6) var(--space-8);
+  gap: var(--space-6);
   min-width: 0;
 }
 .dial {
-  --dial-size: clamp(136px, 12vw, 176px);
+  --dial-size: clamp(112px, 10vw, 136px);
 
   position: relative;
   flex: none;
@@ -116,11 +120,11 @@
   translate: -50% 0;
 }
 .nameplate {
-  flex: 1 1 18rem;
+  flex: 1;
   min-width: 0;
 }
 .nameplate h2 {
-  font-size: var(--font-display);
+  font-size: var(--profile-name-size);
   font-weight: var(--weight-bold);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -129,7 +133,7 @@
   animation-delay: calc(3 * var(--beat-step));
 }
 .username {
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   color: var(--muted);
   overflow-wrap: anywhere;
   animation: lineIn var(--motion-move) var(--ease-out) backwards;
@@ -140,7 +144,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin-top: var(--space-2);
   animation: lineIn var(--motion-move) var(--ease-out) backwards;
   animation-delay: calc(6 * var(--beat-step));
 }
@@ -185,8 +189,12 @@ button.inlineBack:disabled > :last-child {
 }
 .tallies {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  animation: lineIn 600ms var(--ease-out) backwards;
+  animation-delay: calc(14 * var(--beat-step));
 }
 .metrics {
+  --beat: 7;
+
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .tally,
@@ -198,11 +206,17 @@ button.inlineBack:disabled > :last-child {
   min-width: 0;
 }
 .tally {
-  padding: var(--space-6) var(--space-6) 0 0;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6) 0 0;
 }
 .metric,
 .detail {
-  padding: var(--space-6) var(--space-6) var(--space-6) 0;
+  padding: var(--space-5) var(--space-6) var(--space-5) 0;
+}
+.metric:nth-child(2),
+.detail:last-child,
+.tally:last-child {
+  padding-right: 0;
 }
 .metric {
   grid-column: span 3;
@@ -243,7 +257,7 @@ button.inlineBack:disabled > :last-child {
 .reading,
 .count .figure {
   color: var(--ink);
-  font-size: clamp(24px, 2.6vw, 40px);
+  font-size: clamp(20px, 2vw, 24px);
 }
 .count .figure {
   color: var(--brand-ink);
@@ -338,7 +352,7 @@ button.inlineBack:disabled > :last-child {
   line-height: 1.05;
 }
 .detail dd {
-  font-size: var(--font-section);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
   overflow-wrap: anywhere;
@@ -433,22 +447,73 @@ button.inlineBack:disabled > :last-child {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--layout-gap);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
-/* The profile board and account links follow the identity and its readouts once on entry. */
+/* The profile board leads; account readouts and links follow it on entry. */
 .profileSection {
+  min-width: 0;
+}
+.profileTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.profileTitle > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.profileTitle h2 {
+  font-size: var(--font-section);
+}
+.profileTitle p {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.profileTitle > button {
+  flex-shrink: 0;
+}
+.profileSection[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
   animation-delay: calc(6 * var(--beat-step));
 }
 .utilities[data-ready] {
   animation: lineIn 600ms var(--ease-out) backwards;
-  animation-delay: calc(9 * var(--beat-step));
+  animation-delay: calc(20 * var(--beat-step));
+}
+.securityLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.securityLink > span:first-child {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.securityLink strong {
+  font-weight: var(--weight-semibold);
+}
+.securityLink > span:first-child > span {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.securityLink:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 .accountDetails {
   min-width: 0;
-  padding: var(--space-6);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
 }
 .accountDetails summary {
   display: flex;
@@ -501,25 +566,25 @@ button.inlineBack:disabled > :last-child {
   animation-delay: calc(var(--beat, 0) * var(--beat-step));
 }
 .tally:nth-child(1) {
-  --beat: 5;
+  --beat: 14;
 }
 .tally:nth-child(2) {
-  --beat: 6;
+  --beat: 15;
 }
 .tally:nth-child(3) {
-  --beat: 7;
+  --beat: 16;
 }
 .metrics > :nth-child(2) {
-  --beat: 1;
+  --beat: 8;
 }
 .metrics > :nth-child(3) {
-  --beat: 2;
+  --beat: 9;
 }
 .metrics > :nth-child(4) {
-  --beat: 3;
+  --beat: 10;
 }
 .metrics > :nth-child(5) {
-  --beat: 4;
+  --beat: 11;
 }
 
 /* Hold the entrance while the startup curtain covers the page so the build-up plays in view. */
@@ -600,28 +665,31 @@ button.inlineBack:disabled > :last-child {
   }
 }
 @media (max-width: 639px) {
-  .loadingName {
-    justify-items: center;
+  .page {
+    --profile-name-size: var(--font-title);
   }
   .identity {
-    flex-direction: column;
-    text-align: center;
+    gap: var(--space-4);
   }
   .dial {
-    --dial-size: 120px;
+    --dial-size: 88px;
   }
-  .nameplate {
-    flex-basis: auto;
-    width: 100%;
+  button.compactBack {
+    max-width: 100%;
+    height: auto;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    white-space: normal;
   }
-  .avatarActions {
-    justify-content: center;
+  .profileSection .profileFields {
+    grid-template-columns: minmax(0, 1fr);
   }
   .tallies {
     grid-template-columns: minmax(0, 1fr);
   }
   .tally {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-4);
     align-items: baseline;
     padding: var(--space-4) 0;
   }

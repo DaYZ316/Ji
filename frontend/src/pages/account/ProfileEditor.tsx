@@ -203,10 +203,11 @@ export function ProfileEditor({
 
   return (
     <section
-      className={`${styles.settingsSection}${profile ? ` ${board.profileSection}` : ''}`}
+      className={board.profileSection}
+      data-ready={!!profile || undefined}
       aria-labelledby="edit-profile-title"
     >
-      <div className={styles.sectionTitle}>
+      <div className={board.profileTitle}>
         <div>
           <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
           <p>{t(($) => $.profile.description)}</p>
@@ -297,7 +298,10 @@ export function ProfileEditor({
                   onInvalidCapture={fieldErrors.onInvalid}
                   onSubmit={(event) => void save(event)}
                 >
-                  <fieldset className={styles.profileFields} disabled={disabled || saving}>
+                  <fieldset
+                    className={`${styles.profileFields} ${board.profileFields}`}
+                    disabled={disabled || saving}
+                  >
                     <div className={styles.field + ' ' + styles.nicknameField}>
                       <FloatingField label={t(($) => $.profile.nickname)}>
                         <input

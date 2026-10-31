@@ -39,9 +39,10 @@ function useCountUp(target: number) {
     let frame = 0
     let start: number | undefined
     function tick(now: number) {
-      start ??= now
+      // Match the account strip's entrance at beat 14 (70ms per beat).
+      start ??= now + 14 * 70
       const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const progress = instant ? 1 : Math.min(1, (now - start) / 900)
+      const progress = instant ? 1 : Math.max(0, Math.min(1, (now - start) / 900))
       setValue(Math.round(target * (1 - (1 - progress) ** 3)))
       if (progress < 1) frame = requestAnimationFrame(tick)
     }
@@ -209,7 +210,7 @@ export function ProfilePage() {
           </dl>
         )}
         <div className={styles.utilities} data-ready={!!data || undefined}>
-          <Link className={`${workspace.linkRow} ${styles.outLink}`} to="/account">
+          <Link className={`${styles.securityLink} ${styles.outLink}`} to="/account">
             <span>
               <strong>{accountText(($) => $.settings.securityLink)}</strong>
               <span>{accountText(($) => $.settings.securityLinkNote)}</span>
