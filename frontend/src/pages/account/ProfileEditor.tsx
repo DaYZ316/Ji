@@ -151,7 +151,7 @@ function MeasureTape({ value }: { value: number }) {
         {Array.from({ length: 61 }, (_, index) => {
           const mark = center + (index - 30) / 2
           const tick =
-            mark <= 0 || !Number.isInteger(mark)
+            mark < 0 || !Number.isInteger(mark)
               ? undefined
               : mark % 10 === 0
                 ? 'major'
@@ -368,10 +368,13 @@ export function ProfileEditor({
                   {!ready || !profile ? (
                     t(($) => $.profile.unset)
                   ) : profile?.heightCm == null ? (
-                    <span className={board.readingLine}>
-                      <span className={board.figure}>0</span>
-                      <span className={board.unit}>cm</span>
-                    </span>
+                    <>
+                      <span className={board.readingLine}>
+                        <span className={board.figure}>0</span>
+                        <span className={board.unit}>cm</span>
+                      </span>
+                      <MeasureTape value={0} />
+                    </>
                   ) : (
                     <MeasurementReading value={profile.heightCm} unit="cm" />
                   )}
@@ -385,10 +388,13 @@ export function ProfileEditor({
                   {!ready || !profile ? (
                     t(($) => $.profile.unset)
                   ) : profile?.weightKg == null ? (
-                    <span className={board.readingLine}>
-                      <span className={board.figure}>0</span>
-                      <span className={board.unit}>kg</span>
-                    </span>
+                    <>
+                      <span className={board.readingLine}>
+                        <span className={board.figure}>0</span>
+                        <span className={board.unit}>kg</span>
+                      </span>
+                      <MeasureTape value={0} />
+                    </>
                   ) : (
                     <MeasurementReading value={profile.weightKg} unit="kg" />
                   )}
