@@ -703,9 +703,6 @@ button.inlineBack:disabled > :last-child {
   opacity: var(--circle-ratio, 0);
   filter: brightness(0) invert(1);
 }
-:global(:root[data-theme='dark']) .profileEditHoverIcon {
-  filter: brightness(0);
-}
 .profileEditButton .profileEditStroke {
   position: absolute;
   inset: 0;
@@ -714,9 +711,6 @@ button.inlineBack:disabled > :last-child {
   fill: var(--header-hover-light-ink);
   clip-path: inset(0 100% 0 0);
   transition: clip-path var(--motion-feedback) var(--ease-out);
-}
-:global(:root[data-theme='dark']) .profileEditStroke {
-  fill: var(--on-primary);
 }
 .profileEditButton:not(:disabled):is(:hover, :focus-visible) .profileEditStroke {
   clip-path: inset(0);
