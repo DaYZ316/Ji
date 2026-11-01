@@ -701,14 +701,14 @@ button.inlineBack:disabled > :last-child {
   position: absolute;
   inset: 0;
   opacity: var(--circle-ratio, 0);
-  filter: brightness(0) invert(1);
+  filter: brightness(0);
 }
 .profileEditButton .profileEditStroke {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: var(--header-hover-light-ink);
+  fill: var(--on-primary);
   clip-path: inset(0 100% 0 0);
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
