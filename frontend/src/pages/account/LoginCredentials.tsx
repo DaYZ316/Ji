@@ -216,6 +216,18 @@ export function LoginCredentials({
               onBlur={() => setHint(undefined)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setHint(undefined)
+                if (
+                  event.key === 'Tab' &&
+                  !event.shiftKey &&
+                  !event.ctrlKey &&
+                  !event.altKey &&
+                  !event.metaKey &&
+                  !event.nativeEvent.isComposing &&
+                  event.currentTarget.value.trim()
+                ) {
+                  event.preventDefault()
+                  event.currentTarget.form?.requestSubmit()
+                }
               }}
               disabled={busy}
             />
