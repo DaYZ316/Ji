@@ -30,7 +30,7 @@ function AdminLibrary() {
   const [draft, setDraft] = useState({ query, value: query })
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
-  const request = new URLSearchParams({ query, page: String(page), size: '30' })
+  const request = new URLSearchParams({ query, page: String(page), size: '10' })
   if (status) request.set('status', status)
   const { data, error } = useExerciseResource<ExercisePage>(
     '/api/v1/admin/exercises?' + request.toString(),
@@ -108,69 +108,76 @@ function AdminLibrary() {
               {t(($) => $.total, { count: data.totalElements })}
             </p>
             {data.items.length ? (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    {[
-                      t(($) => $.name),
-                      t(($) => $.muscle),
-                      t(($) => $.equipment),
-                      t(($) => $.media),
-                      t(($) => $.status),
-                      t(($) => $.edit),
-                    ].map((label) => (
-                      <th key={label} scope="col">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.items.map((item) => (
-                    <tr key={item.id}>
-                      <td data-label={t(($) => $.name)}>
-                        <Link
-                          to={
-                            '/admin/exercises/' +
-                            item.id +
-                            '?returnTo=' +
-                            encodeURIComponent(returnTo)
-                          }
-                        >
-                          <strong>{item.name}</strong>
-                          <small>{item.englishName}</small>
-                        </Link>
-                      </td>
-                      <td data-label={t(($) => $.muscle)}>
-                        {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
-                      </td>
-                      <td data-label={t(($) => $.equipment)}>
-                        {item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}
-                      </td>
-                      <td data-label={t(($) => $.media)} className={styles.media}>
-                        {item.thumbnail ? t(($) => $.mediaPresent) : t(($) => $.noMedia)}
-                      </td>
-                      <td data-label={t(($) => $.status)}>
-                        <span className={styles.status} data-state={item.status}>
-                          {t(($) => $.states[item.status])}
-                        </span>
-                      </td>
-                      <td className={styles.rowAction}>
-                        <Link
-                          to={
-                            '/admin/exercises/' +
-                            item.id +
-                            '/edit?returnTo=' +
-                            encodeURIComponent(returnTo)
-                          }
-                        >
-                          {t(($) => $.edit)} ↗
-                        </Link>
-                      </td>
+              <div
+                className={styles.tableScroll}
+                tabIndex={0}
+                role="region"
+                aria-label={t(($) => $.results)}
+              >
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      {[
+                        t(($) => $.name),
+                        t(($) => $.muscle),
+                        t(($) => $.equipment),
+                        t(($) => $.media),
+                        t(($) => $.status),
+                        t(($) => $.edit),
+                      ].map((label) => (
+                        <th key={label} scope="col">
+                          {label}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.items.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          <Link
+                            to={
+                              '/admin/exercises/' +
+                              item.id +
+                              '?returnTo=' +
+                              encodeURIComponent(returnTo)
+                            }
+                          >
+                            <strong>{item.name}</strong>
+                            <small>{item.englishName}</small>
+                          </Link>
+                        </td>
+                        <td>
+                          {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+                        </td>
+                        <td>
+                          {item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}
+                        </td>
+                        <td className={styles.media}>
+                          {item.thumbnail ? t(($) => $.mediaPresent) : t(($) => $.noMedia)}
+                        </td>
+                        <td>
+                          <span className={styles.status} data-state={item.status}>
+                            {t(($) => $.states[item.status])}
+                          </span>
+                        </td>
+                        <td>
+                          <Link
+                            to={
+                              '/admin/exercises/' +
+                              item.id +
+                              '/edit?returnTo=' +
+                              encodeURIComponent(returnTo)
+                            }
+                          >
+                            {t(($) => $.edit)} ↗
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className={styles.empty}>{page ? t(($) => $.outOfRange) : t(($) => $.empty)}</p>
             )}

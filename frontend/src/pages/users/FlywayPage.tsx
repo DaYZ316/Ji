@@ -53,6 +53,7 @@ function Browser() {
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [state, setState] = useState('')
+  const [requestedPage, setPage] = useState(0)
   const [selected, setSelected] = useState<string>()
   const [tab, setTab] = useState('info')
   useErrorNotification('flyway-read', error)
@@ -79,6 +80,9 @@ function Browser() {
           .includes(query.trim().toLowerCase()),
     ) || []
   const detail = snapshot?.migrations.find((row) => row.id === selected)
+  const totalPages = Math.ceil(rows.length / 10)
+  const page = Math.min(requestedPage, Math.max(0, totalPages - 1))
+  const pageRows = rows.slice(page * 10, (page + 1) * 10)
   return (
     <>
       <AdminNavigation />
@@ -90,6 +94,7 @@ function Browser() {
           aria-busy={loading}
           onClick={() => {
             setLoading(true)
+            setPage(0)
             setError(undefined)
             setRefresh((value) => value + 1)
           }}
@@ -133,13 +138,22 @@ function Browser() {
               </div>
               <div className={styles.filters}>
                 <FloatingField label={t(($) => $.search)}>
-                  <input value={query} onChange={(event) => setQuery(event.target.value)} />
+                  <input
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value)
+                      setPage(0)
+                    }}
+                  />
                 </FloatingField>
                 <FloatingField label={t(($) => $.status)}>
                   <SearchSelect
                     aria-label={t(($) => $.status)}
                     value={state}
-                    onChange={(event) => setState(event.target.value)}
+                    onChange={(event) => {
+                      setState(event.target.value)
+                      setPage(0)
+                    }}
                   >
                     <option value="">{t(($) => $.any)}</option>
                     {Array.from(new Set(snapshot.migrations.map((row) => row.state))).map(
@@ -150,7 +164,12 @@ function Browser() {
                   </SearchSelect>
                 </FloatingField>
               </div>
-              <div className={styles.tableScroll}>
+              <div
+                className={styles.tableScroll}
+                tabIndex={0}
+                role="region"
+                aria-label={t(($) => $.migrationHistory)}
+              >
                 <table>
                   <thead>
                     <tr>
@@ -168,7 +187,7 @@ function Browser() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((row) => (
+                    {pageRows.map((row) => (
                       <tr key={row.id} aria-selected={selected === row.id}>
                         <td>
                           <button
@@ -204,6 +223,17 @@ function Browser() {
                 </table>
               </div>
               {!rows.length && <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>}
+              <nav className={styles.pagination} aria-label={t(($) => $.migrationHistory)}>
+                <button disabled={!page} onClick={() => setPage(page - 1)}>
+                  {t(($) => $.previous)}
+                </button>
+                <span>
+                  {totalPages > 0 && t(($) => $.page, { page: page + 1, total: totalPages })}
+                </span>
+                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>
+                  {t(($) => $.next)}
+                </button>
+              </nav>
             </section>
             {detail && (
               <MigrationPanel

@@ -106,40 +106,28 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
+.tableScroll:focus-visible {
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: var(--focus-offset);
+}
 .list table {
-  width: 100%;
-  min-width: 620px;
-  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: var(--font-small);
 }
 .list th,
 .list td {
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: middle;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .list th {
   padding-block: var(--space-3);
   color: var(--muted);
   font-weight: var(--weight-medium);
-}
-.list th:first-child {
-  width: 10%;
-}
-.list th:nth-child(2) {
-  width: 36%;
-}
-.list th:nth-child(3) {
-  width: 18%;
-}
-.list th:nth-child(4) {
-  width: 23%;
-}
-.list th:last-child {
-  width: 13%;
 }
 .list th:first-child,
 .list td:first-child {
@@ -155,17 +143,13 @@
 .list td:last-child {
   font-variant-numeric: tabular-nums;
 }
-.list td:last-child {
-  white-space: nowrap;
-}
 .list small {
-  display: block;
+  margin-left: var(--space-3);
   color: var(--muted);
   font-size: var(--font-id);
-  overflow-wrap: anywhere;
 }
-.list button {
-  display: block;
+.list td button {
+  display: inline-flex;
   min-width: 44px;
   min-height: 44px;
   padding: var(--space-2) 0;
@@ -175,9 +159,8 @@
   color: var(--ink);
   font-size: var(--font-small);
   text-align: left;
-  overflow-wrap: anywhere;
 }
-.list button:is(:hover, :focus-visible) {
+.list td button:is(:hover, :focus-visible) {
   background: transparent;
   color: var(--brand-ink);
   text-decoration: underline;
@@ -218,6 +201,31 @@
   padding: var(--space-12) var(--space-4);
   color: var(--muted);
   text-align: center;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+.pagination button {
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  background: var(--raised);
+  color: var(--ink);
+}
+.pagination button:enabled:is(:hover, :focus-visible) {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.pagination button:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
 }
 .panel {
   position: sticky;
@@ -338,6 +346,11 @@
   .filters {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+  }
+  .pagination > span {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
