@@ -136,6 +136,24 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void migrationBrowserRequiresAdminAndReturnsReadOnlyHistory() throws Exception {
+        assertEquals(401, get("/api/v1/admin/flyway").statusCode());
+        var user = new Browser(); user.register();
+        assertEquals(403, user.send("GET", "/admin/flyway", null, false).statusCode());
+        var admin = new Browser(); admin.register(); administration.promote(admin.id);
+        var response = admin.send("GET", "/admin/flyway", null, false);
+        assertEquals(200, response.statusCode(), response.body());
+        assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
+        var snapshot = json(response);
+        assertEquals("public", snapshot.get("schema").asString());
+        assertEquals("VALID", snapshot.get("validation").asString());
+        assertEquals(0, snapshot.get("pendingCount").asInt());
+        assertTrue(snapshot.get("migrations").size() >= 14);
+        assertTrue(snapshot.get("migrations").toString().contains("V1__初始化账号与会员.sql"));
+        assertEquals(403, admin.send("POST", "/admin/flyway", null, true).statusCode());
+    }
+
+    @Test
     void adminDraftPublishWithdrawAndRepublishPreserveFavorites() throws Exception {
         var admin = new Browser(); admin.register(); administration.promote(admin.id);
         var user = new Browser(); user.register();

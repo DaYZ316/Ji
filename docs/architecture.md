@@ -2,9 +2,9 @@
 
 ## Flyway 前端浏览契约（2026-11-01）
 
-管理员入口为 /admin/flyway，仅实现前端浏览布局。后端尚无读取接口，本次没有新增后端接口、执行迁移或暴露 SQL 文件。页面尝试 GET /api/v1/admin/flyway，失败走全局通知并显示未接入状态，不生成模拟数据库记录。接入前概览使用破折号，不能视为数据库为空或校验通过。
+管理员入口为 /admin/flyway，GET /api/v1/admin/flyway 仅向管理员提供当前后端连接数据库的 Flyway 信息、校验结果及当前部署包中的 SQL；响应禁用缓存。匿名和普通用户分别返回 401、403。页面只读，不提供迁移执行、repair 或 clean。实际数据库及页面仍需部署后验收。
 
-待后端实现的响应为 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID / UNKNOWN）、checkedAt（ISO 时间）、migrations 数组。每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum、sql；执行相关字段及 sql 可空。SQL 必须来自当前部署包，历史缺失脚本保留执行记录。前端支持筛选、选中详情、执行信息与带行号 SQL、复制和刷新；不提供迁移执行、repair 或 clean。大脚本的按需读取及分页需在后端接入时确定，本契约暂不作为已实现公共 API。
+响应包含 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID）、checkedAt（ISO 时间）、migrations 数组。每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum、sql；执行相关字段及 sql 可空。SQL 只从包内固定迁移目录按 Flyway 记录的文件名读取，脚本不存在时保留历史信息。前端支持筛选、选中详情、执行信息与带行号 SQL、复制和刷新。
 
 ## 当前边界
 

@@ -8,7 +8,7 @@ export default {
   checkedAt: 'Last checked',
   validationStates: { VALID: 'Valid', INVALID: 'Differences found', UNKNOWN: 'Not validated' },
   migrationLoading: 'Loading migration status…',
-  migrationUnavailable: 'The migration browser is not connected yet',
+  migrationUnavailable: 'Could not load migration status',
   migrationHistory: 'Migration history',
   version: 'Version',
   migrationDescription: 'Description',

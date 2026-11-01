@@ -8,7 +8,7 @@ export default {
   checkedAt: '最近读取时间',
   validationStates: { VALID: '通过', INVALID: '存在差异', UNKNOWN: '未校验' },
   migrationLoading: '正在读取迁移状态…',
-  migrationUnavailable: '迁移浏览接口尚未接入，当前无法读取数据库状态和脚本',
+  migrationUnavailable: '无法读取迁移状态',
   migrationHistory: '迁移历史',
   version: '版本',
   migrationDescription: '迁移描述',
