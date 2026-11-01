@@ -22,7 +22,7 @@ export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration'> & {
   revision: number
   open: boolean
 }
-const durations = { success: 4000, info: 5000, warning: 8000, error: 8000 }
+const durations = { success: 4000, info: 5000, warning: 5000, error: 5000 }
 
 export function createToastStore() {
   let entries: ToastEntry[] = []

@@ -29,14 +29,14 @@ test('countdown resumes its remaining time and can be paused repeatedly', (t) =>
   assert.equal(expired, 1)
 })
 
-test('tones use 4/5/8 second lifetimes and release space after exit', (t) => {
+test('tones use 4/5 second lifetimes and release space after exit', (t) => {
   const store = setup(t)
   store.show({ id: 'success', title: 'Saved', tone: 'success' })
   store.show({ id: 'info', title: 'Info' })
   store.show({ id: 'error', title: 'Failed', tone: 'error' })
   assert.deepEqual(
     store.getSnapshot().map((item) => item.duration),
-    [4000, 5000, 8000],
+    [4000, 5000, 5000],
   )
   t.mock.timers.tick(4000)
   assert.equal(store.getSnapshot()[0].open, false)
@@ -46,10 +46,7 @@ test('tones use 4/5/8 second lifetimes and release space after exit', (t) => {
     ['info', 'error'],
   )
   t.mock.timers.tick(880)
-  assert.equal(store.getSnapshot()[0].open, false)
-  t.mock.timers.tick(120)
-  t.mock.timers.tick(2880)
-  assert.equal(store.getSnapshot()[0].open, false)
+  assert.ok(store.getSnapshot().every((item) => !item.open))
   t.mock.timers.tick(120)
   assert.deepEqual(store.getSnapshot(), [])
 })
@@ -89,7 +86,7 @@ test('hover/focus and window pauses compose, including notifications added while
   t.mock.timers.tick(20000)
   assert.ok(store.getSnapshot().every((item) => item.open))
   store.resume('focus')
-  t.mock.timers.tick(4999)
+  t.mock.timers.tick(1999)
   assert.ok(store.getSnapshot().every((item) => item.open))
   t.mock.timers.tick(1)
   assert.equal(store.getSnapshot()[0].open, false)
@@ -100,7 +97,7 @@ test('same IDs update in place and reset timing; old exit callbacks cannot remov
   const store = setup(t)
   store.show({ id: 'a', title: 'Old', tone: 'error' })
   store.show({ id: 'b', title: 'Second' })
-  t.mock.timers.tick(7000)
+  t.mock.timers.tick(3000)
   store.update('a', { title: 'Updated' })
   assert.equal(store.getSnapshot()[0].title, 'Updated')
   store.dismiss('a')
@@ -109,7 +106,7 @@ test('same IDs update in place and reset timing; old exit callbacks cannot remov
   store.finish('a', revision)
   t.mock.timers.tick(120)
   assert.equal(store.getSnapshot()[0].title, 'Replacement')
-  t.mock.timers.tick(7879)
+  t.mock.timers.tick(4879)
   assert.equal(store.getSnapshot()[0].open, true)
   t.mock.timers.tick(1)
   assert.equal(store.getSnapshot()[0].open, false)
