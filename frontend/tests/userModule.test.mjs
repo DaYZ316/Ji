@@ -6,6 +6,7 @@ import * as React from 'react'
 import { ApiError, RequestFailure, describeError } from '../src/shared/api/errors.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
 import users from '../src/pages/users/locales/zh-CN.ts'
+import exercises from '../src/pages/exercises/locales/zh-CN.ts'
 
 let slots = []
 let cursor = 0
@@ -90,13 +91,17 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (select, values = {}) =>
-        select({ account, users }[namespace]).replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]),
+        select({ account, users, exercises }[namespace]).replace(
+          /\{\{(\w+)\}\}/g,
+          (_, key) => values[key],
+        ),
     }),
   },
 })
 mock.module('react-router', {
   namedExports: {
     Link: 'a',
+    NavLink: 'a',
     useParams: () => ({ id: 'user-id' }),
     useLocation: () => ({ pathname: '/account' }),
   },

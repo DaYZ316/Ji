@@ -21,7 +21,11 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
     )
       return []
     if (child.type === 'option') {
-      const label = Children.toArray(child.props.children).join('')
+      const label = Children.toArray(child.props.children)
+        .filter(
+          (part): part is string | number => typeof part === 'string' || typeof part === 'number',
+        )
+        .join('')
       return [
         {
           value: String(child.props.value ?? label),
@@ -45,6 +49,7 @@ export function SearchSelect({ children, id, className = '', ...props }: Compone
   const popup = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(-1)
   const [uncontrolled, setUncontrolled] = useState(String(props.defaultValue ?? ''))
@@ -65,6 +70,7 @@ export function SearchSelect({ children, id, className = '', ...props }: Compone
   }
   function show() {
     if (native.current?.matches(':disabled')) return
+    setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
     setActive(-1)
     setOpen(true)
@@ -200,6 +206,7 @@ export function SearchSelect({ children, id, className = '', ...props }: Compone
       />
       <span className={styles.arrow} data-open={open} aria-hidden="true" />
       {open &&
+        portalHost &&
         createPortal(
           <div
             ref={popup}
@@ -237,7 +244,7 @@ export function SearchSelect({ children, id, className = '', ...props }: Compone
               )}
             </div>
           </div>,
-          root.current?.closest('dialog') ?? document.body,
+          portalHost,
         )}
     </div>
   )

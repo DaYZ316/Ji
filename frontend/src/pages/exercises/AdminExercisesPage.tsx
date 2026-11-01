@@ -32,9 +32,11 @@ function AdminLibrary() {
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const request = new URLSearchParams({ query, page: String(page), size: '30' })
   if (status) request.set('status', status)
-  const { data, error } = useExerciseResource<ExercisePage>('/api/v1/admin/exercises?' + request)
+  const { data, error } = useExerciseResource<ExercisePage>(
+    '/api/v1/admin/exercises?' + request.toString(),
+  )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
-  const returnTo = '/admin/exercises' + (params.size ? '?' + params : '')
+  const returnTo = '/admin/exercises' + (params.size ? '?' + params.toString() : '')
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
