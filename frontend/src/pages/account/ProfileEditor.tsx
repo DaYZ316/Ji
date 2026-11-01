@@ -321,11 +321,7 @@ export function ProfileEditor({
           >
             <span className={board.profileEditIcon}>
               <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
-              <svg
-                className={board.profileEditHoverIcon}
-                viewBox="0 0 80 80"
-                aria-hidden="true"
-              >
+              <svg className={board.profileEditHoverIcon} viewBox="0 0 80 80" aria-hidden="true">
                 <path d="M55.4 12.7C58.2 9.6 61.7 9.1 64.6 11.8L70.5 17.5C73 19.9 73.2 23.4 70.7 26.1L64.6 32.7C65.1 28.6 63.3 26.5 61.1 24.3L54.6 18.2C52.6 16.4 53.1 15.1 55.4 12.7Z" />
               </svg>
               <svg className={board.profileEditStroke} viewBox="0 0 80 80" aria-hidden="true">

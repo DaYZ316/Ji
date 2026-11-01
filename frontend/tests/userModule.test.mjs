@@ -41,6 +41,7 @@ const user = {
   latestStatusChange: null,
 }
 let detail
+const editHoverRef = { current: null }
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
@@ -107,6 +108,12 @@ mock.module('react-router', {
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
+mock.module('../src/shared/lib/preferences.ts', {
+  namedExports: { usePreferences: () => ({ theme: 'light' }) },
+})
+mock.module('../src/shared/layout/useCircleHover.ts', {
+  namedExports: { useCircleHover: () => ({ ref: editHoverRef }) },
+})
 mock.module('../src/shared/auth/currentUser.ts', {
   namedExports: {
     CurrentUser: React.createContext({}),
@@ -149,6 +156,7 @@ const { saveProfile } = await import('../src/pages/account/api.ts')
 const { getUsers } = await import('../src/pages/users/api.ts')
 
 function reset() {
+  editHoverRef.current = null
   for (const slot of slots) slot?.cleanup?.()
   slots = []
   cursor = 0
@@ -284,7 +292,7 @@ test('profile failure retains entered values, maps field feedback and cancel res
   assert.equal(requests.filter((request) => request.method).length, 2)
 })
 
-test('profile starts with honest empty values and focuses the editor then returns focus on cancel', async () => {
+test('profile displays unfilled measurements as zero with tapes and restores focus after editing', async () => {
   reset()
   let tree = await profile(false)
   assert.equal(
@@ -293,12 +301,18 @@ test('profile starts with honest empty values and focuses the editor then return
   )
   assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
   let unsetReadings = 0
+  let zeroReadings = 0
+  let zeroTapes = 0
   find(tree, (node) => {
     if (node.type === 'dd' && find(node, (child) => child.props.children === account.profile.unset))
       unsetReadings++
+    if (node.props.className === 'figure' && node.props.children === '0') zeroReadings++
+    if (node.type.name === 'MeasureTape' && node.props.value === 0) zeroTapes++
     return false
   })
-  assert.equal(unsetReadings, 5)
+  assert.equal(unsetReadings, 3)
+  assert.equal(zeroReadings, 2)
+  assert.equal(zeroTapes, 2)
   let editorFocus = 0
   let buttonFocus = 0
   byId(tree, 'profile-edit').props.ref.current = { focus: () => buttonFocus++ }
