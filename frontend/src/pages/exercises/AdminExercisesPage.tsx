@@ -11,7 +11,7 @@ import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseResource } from './useExerciseResource'
 import type { ExercisePage, Metadata } from './api'
-import styles from './ExerciseLibrary.module.css'
+import styles from './AdminExercisesPage.module.css'
 
 export function AdminExercisesPage() {
   return (
@@ -63,45 +63,52 @@ function AdminLibrary() {
           {t(($) => $.createSystem)} <AddIcon />
         </Link>
       </div>
-      <SegmentedControl
-        label={t(($) => $.status)}
-        value={status}
-        options={(['', 'DRAFT', 'ACTIVE', 'ARCHIVED'] as const).map((value) => ({
-          value,
-          label: value ? t(($) => $.states[value]) : t(($) => $.any),
-        }))}
-        onChange={(value) => change('status', value)}
-      />
-      <form className={styles.search} onSubmit={search}>
-        <div className={styles.searchLabel}>
-          <FloatingField label={t(($) => $.query)}>
-            <input
-              maxLength={128}
-              value={draft.query === query ? draft.value : query}
-              onChange={(event) => setDraft({ query, value: event.target.value })}
-              placeholder={t(($) => $.searchPlaceholder)}
-            />
-          </FloatingField>
-        </div>
-        <button>{t(($) => $.search)}</button>
-        <button
-          type="button"
-          onClick={() => {
-            setParams({})
-            setDraft({ query: '', value: '' })
-          }}
-        >
-          {t(($) => $.clear)}
-        </button>
-      </form>
-      <section aria-label={t(($) => $.results)} aria-busy={!data && !error}>
+      <div className={styles.toolbar}>
+        <SegmentedControl
+          label={t(($) => $.status)}
+          value={status}
+          options={(['', 'DRAFT', 'ACTIVE', 'ARCHIVED'] as const).map((value) => ({
+            value,
+            label: value ? t(($) => $.states[value]) : t(($) => $.any),
+          }))}
+          onChange={(value) => change('status', value)}
+        />
+        <form className={styles.search} onSubmit={search}>
+          <div className={styles.searchLabel}>
+            <FloatingField label={t(($) => $.query)}>
+              <input
+                maxLength={128}
+                value={draft.query === query ? draft.value : query}
+                onChange={(event) => setDraft({ query, value: event.target.value })}
+                placeholder={t(($) => $.searchPlaceholder)}
+              />
+            </FloatingField>
+          </div>
+          <button>{t(($) => $.search)}</button>
+          <button
+            type="button"
+            className={styles.quietButton}
+            onClick={() => {
+              setParams({})
+              setDraft({ query: '', value: '' })
+            }}
+          >
+            {t(($) => $.clear)}
+          </button>
+        </form>
+      </div>
+      <section
+        className={styles.results}
+        aria-label={t(($) => $.results)}
+        aria-busy={!data && !error}
+      >
         {data ? (
           <>
             <p className={styles.resultCount} role="status">
               {t(($) => $.total, { count: data.totalElements })}
             </p>
             {data.items.length ? (
-              <table className={styles.adminTable}>
+              <table className={styles.table}>
                 <thead>
                   <tr>
                     {[
@@ -112,14 +119,16 @@ function AdminLibrary() {
                       t(($) => $.status),
                       t(($) => $.edit),
                     ].map((label) => (
-                      <th key={label}>{label}</th>
+                      <th key={label} scope="col">
+                        {label}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {data.items.map((item) => (
                     <tr key={item.id}>
-                      <td>
+                      <td data-label={t(($) => $.name)}>
                         <Link
                           to={
                             '/admin/exercises/' +
@@ -132,11 +141,21 @@ function AdminLibrary() {
                           <small>{item.englishName}</small>
                         </Link>
                       </td>
-                      <td>{item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')}</td>
-                      <td>{item.equipment.map((v) => meta?.equipment[v] || v).join(' / ')}</td>
-                      <td>{item.thumbnail ? t(($) => $.mediaPresent) : t(($) => $.noMedia)}</td>
-                      <td>{t(($) => $.states[item.status])}</td>
-                      <td>
+                      <td data-label={t(($) => $.muscle)}>
+                        {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+                      </td>
+                      <td data-label={t(($) => $.equipment)}>
+                        {item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}
+                      </td>
+                      <td data-label={t(($) => $.media)} className={styles.media}>
+                        {item.thumbnail ? t(($) => $.mediaPresent) : t(($) => $.noMedia)}
+                      </td>
+                      <td data-label={t(($) => $.status)}>
+                        <span className={styles.status} data-state={item.status}>
+                          {t(($) => $.states[item.status])}
+                        </span>
+                      </td>
+                      <td className={styles.rowAction}>
                         <Link
                           to={
                             '/admin/exercises/' +

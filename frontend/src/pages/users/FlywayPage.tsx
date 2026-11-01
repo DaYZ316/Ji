@@ -1,4 +1,6 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { requestJson, describeError } from '@/shared/api/client'
@@ -6,6 +8,8 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { AdminOnly } from './AdminOnly'
 import styles from './FlywayPage.module.css'
@@ -79,9 +83,11 @@ function Browser() {
     <>
       <AdminNavigation />
       <div className={styles.heading}>
-        <h1>{t(($) => $.migrations)}</h1>
+        <h1>Flyway · {t(($) => $.migrations)}</h1>
         <button
+          className={styles.quietButton}
           disabled={loading}
+          aria-busy={loading}
           onClick={() => {
             setLoading(true)
             setError(undefined)
@@ -91,7 +97,7 @@ function Browser() {
           {t(($) => $.refresh)}
         </button>
       </div>
-      <dl className={styles.overview}>
+      <dl className={styles.overview} data-validation={snapshot?.validation}>
         {[
           [t(($) => $.schema), snapshot?.schema],
           [t(($) => $.currentVersion), snapshot ? snapshot.currentVersion || '—' : undefined],
@@ -100,7 +106,10 @@ function Browser() {
             t(($) => $.validation),
             snapshot ? t(($) => $.validationStates[snapshot.validation]) : undefined,
           ],
-          [t(($) => $.checkedAt), snapshot?.checkedAt],
+          [
+            t(($) => $.checkedAt),
+            snapshot ? formatDate(snapshot.checkedAt, getLocale()) : undefined,
+          ],
         ].map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -114,73 +123,87 @@ function Browser() {
         <p className={styles.empty}>{t(($) => $.migrationUnavailable)}</p>
       ) : (
         <>
-          <div className={styles.filters}>
-            <label>
-              {t(($) => $.search)}
-              <input value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <label>
-              {t(($) => $.status)}
-              <SearchSelect
-                aria-label={t(($) => $.status)}
-                value={state}
-                onChange={(event) => setState(event.target.value)}
-              >
-                <option value="">{t(($) => $.any)}</option>
-                {Array.from(new Set(snapshot.migrations.map((row) => row.state))).map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </SearchSelect>
-            </label>
-          </div>
           <div className={styles.workspace} data-detail={Boolean(detail)}>
             <section className={styles.list} aria-label={t(($) => $.migrationHistory)}>
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      t(($) => $.version),
-                      t(($) => $.migrationDescription),
-                      t(($) => $.status),
-                      t(($) => $.installedOn),
-                      t(($) => $.duration),
-                    ].map((label) => (
-                      <th key={label}>{label}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id} aria-selected={selected === row.id}>
-                      <td>
-                        <button
-                          onClick={() => {
-                            setSelected(row.id)
-                            setTab('info')
-                          }}
-                        >
-                          {row.version || '—'}
-                        </button>
-                      </td>
-                      <td>
-                        <button
-                          onClick={() => {
-                            setSelected(row.id)
-                            setTab('info')
-                          }}
-                        >
-                          {row.description}
-                        </button>
-                        <small>{row.script}</small>
-                      </td>
-                      <td>{row.state}</td>
-                      <td>{row.installedOn || '—'}</td>
-                      <td>{row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}</td>
+              <div className={styles.listHeading}>
+                <h2>{t(($) => $.migrationHistory)}</h2>
+                <span className={styles.count} aria-live="polite">
+                  {rows.length} / {snapshot.migrations.length}
+                </span>
+              </div>
+              <div className={styles.filters}>
+                <FloatingField label={t(($) => $.search)}>
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} />
+                </FloatingField>
+                <FloatingField label={t(($) => $.status)}>
+                  <SearchSelect
+                    aria-label={t(($) => $.status)}
+                    value={state}
+                    onChange={(event) => setState(event.target.value)}
+                  >
+                    <option value="">{t(($) => $.any)}</option>
+                    {Array.from(new Set(snapshot.migrations.map((row) => row.state))).map(
+                      (value) => (
+                        <option key={value}>{value}</option>
+                      ),
+                    )}
+                  </SearchSelect>
+                </FloatingField>
+              </div>
+              <div className={styles.tableScroll}>
+                <table>
+                  <thead>
+                    <tr>
+                      {[
+                        t(($) => $.version),
+                        t(($) => $.migrationDescription),
+                        t(($) => $.status),
+                        t(($) => $.installedOn),
+                        t(($) => $.duration),
+                      ].map((label) => (
+                        <th key={label} scope="col">
+                          {label}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && <p>{t(($) => $.noMigrations)}</p>}
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id} aria-selected={selected === row.id}>
+                        <td>
+                          <button
+                            onClick={() => {
+                              setSelected(row.id)
+                              setTab('info')
+                            }}
+                          >
+                            {row.version || '—'}
+                          </button>
+                        </td>
+                        <td>
+                          <button
+                            onClick={() => {
+                              setSelected(row.id)
+                              setTab('info')
+                            }}
+                          >
+                            {row.description}
+                          </button>
+                          <small>{row.script}</small>
+                        </td>
+                        <td>
+                          <span className={styles.status} data-state={row.state}>
+                            {row.state}
+                          </span>
+                        </td>
+                        <td>{row.installedOn ? formatDate(row.installedOn, getLocale()) : '—'}</td>
+                        <td>{row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!rows.length && <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>}
             </section>
             {detail && (
               <MigrationPanel
@@ -214,23 +237,29 @@ function MigrationPanel({
   useErrorNotification('flyway-copy', error)
   return (
     <aside className={styles.panel}>
-      <button onClick={close}>{t(($) => $.closeDetail)}</button>
+      <button className={styles.quietButton} onClick={close}>
+        {t(($) => $.closeDetail)}
+      </button>
       <h2>{detail.description}</h2>
-      <nav className={styles.filters}>
-        <button aria-pressed={tab === 'info'} onClick={() => setTab('info')}>
-          {t(($) => $.executionInfo)}
-        </button>
-        <button aria-pressed={tab === 'sql'} onClick={() => setTab('sql')}>
-          SQL
-        </button>
-      </nav>
+      <SegmentedControl
+        label={t(($) => $.migrationDescription)}
+        value={tab}
+        options={[
+          { value: 'info', label: t(($) => $.executionInfo) },
+          { value: 'sql', label: 'SQL' },
+        ]}
+        onChange={setTab}
+      />
       {tab === 'info' ? (
         <dl>
           {[
             [t(($) => $.version), detail.version],
             [t(($) => $.status), detail.state],
             [t(($) => $.script), detail.script],
-            [t(($) => $.installedOn), detail.installedOn],
+            [
+              t(($) => $.installedOn),
+              detail.installedOn ? formatDate(detail.installedOn, getLocale()) : null,
+            ],
             [t(($) => $.installedBy), detail.installedBy],
             [t(($) => $.checksum), detail.checksum],
             [
@@ -252,6 +281,7 @@ function MigrationPanel({
           ) : (
             <>
               <button
+                className={styles.quietButton}
                 onClick={() => {
                   void navigator.clipboard
                     .writeText(detail.sql || '')
