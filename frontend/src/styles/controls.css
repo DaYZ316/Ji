@@ -69,6 +69,55 @@ button:disabled {
   cursor: not-allowed;
   transform: none;
 }
+
+/* New-content actions share the OAuth button's left-to-right orange reveal. */
+:is(button, .button):has([data-add-icon]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is(button, .button).secondary:has([data-add-icon]) {
+  --add-action-background: transparent;
+}
+:is(button, .button):has([data-add-icon])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--primary);
+  clip-path: inset(0 100% 0 0 round var(--radius-button));
+  pointer-events: none;
+  transition: clip-path var(--motion-feedback) var(--ease-out);
+}
+:is(button, .button):has([data-add-icon]):not(
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true']
+  ):is(:hover, :focus-visible, :active) {
+  background: var(--add-action-background, var(--button-background));
+  border-color: transparent;
+  color: var(--button-hover-foreground);
+}
+:is(button, .button):has([data-add-icon]):not(
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true']
+  ):is(:hover, :focus-visible, :active)::before {
+  clip-path: inset(0 round var(--radius-button));
+}
+:is(button, .button):has([data-add-icon]):not(
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true']
+  ):active::before {
+  background: var(--primary-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .button):has([data-add-icon])::before {
+    transition: none;
+  }
+}
 .button svg {
   width: var(--button-icon-size);
   height: var(--button-icon-size);
