@@ -361,24 +361,34 @@ export function ProfileEditor({
       <section className={board.profileSection} aria-labelledby="edit-profile-title">
         <div>
           <dl className={board.metrics}>
-            <div className={board.metric} data-empty={profile?.heightCm == null || undefined}>
+            <div className={board.metric}>
               <dt>{t(($) => $.profile.heightLabel)}</dt>
               <dd>
                 <ProfileReveal shape="rectangle">
-                  {!ready || profile?.heightCm == null ? (
+                  {!ready || !profile ? (
                     t(($) => $.profile.unset)
+                  ) : profile?.heightCm == null ? (
+                    <span className={board.readingLine}>
+                      <span className={board.figure}>0</span>
+                      <span className={board.unit}>cm</span>
+                    </span>
                   ) : (
                     <MeasurementReading value={profile.heightCm} unit="cm" />
                   )}
                 </ProfileReveal>
               </dd>
             </div>
-            <div className={board.metric} data-empty={profile?.weightKg == null || undefined}>
+            <div className={board.metric}>
               <dt>{t(($) => $.profile.weightLabel)}</dt>
               <dd>
                 <ProfileReveal shape="rectangle">
-                  {!ready || profile?.weightKg == null ? (
+                  {!ready || !profile ? (
                     t(($) => $.profile.unset)
+                  ) : profile?.weightKg == null ? (
+                    <span className={board.readingLine}>
+                      <span className={board.figure}>0</span>
+                      <span className={board.unit}>kg</span>
+                    </span>
                   ) : (
                     <MeasurementReading value={profile.weightKg} unit="kg" />
                   )}
