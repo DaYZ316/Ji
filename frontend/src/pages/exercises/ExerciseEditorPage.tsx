@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -242,35 +243,33 @@ function Editor({
           onInvalid(event)
         }}
       >
-        <nav className={styles.tabs} aria-label={t(($) => $.editTitle)}>
-          {['basic', 'teaching', ...(admin ? ['media'] : [])].map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={section === key}
-              onClick={() => {
-                setSection(key)
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLElement>(
-                      '[data-editor-section="' +
-                        key +
-                        '"] input, [data-editor-section="' +
-                        key +
-                        '"] textarea',
-                    )
-                    ?.focus(),
-                )
-              }}
-            >
-              {key === 'basic'
+        <SegmentedControl
+          label={t(($) => $.editTitle)}
+          value={section}
+          options={['basic', 'teaching', ...(admin ? ['media'] : [])].map((value) => ({
+            value,
+            label:
+              value === 'basic'
                 ? t(($) => $.basicSection)
-                : key === 'teaching'
+                : value === 'teaching'
                   ? t(($) => $.teachingSection)
-                  : t(($) => $.attribution)}
-            </button>
-          ))}
-        </nav>
+                  : t(($) => $.attribution),
+          }))}
+          onChange={(key) => {
+            setSection(key)
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(
+                  '[data-editor-section="' +
+                    key +
+                    '"] input, [data-editor-section="' +
+                    key +
+                    '"] textarea',
+                )
+                ?.focus(),
+            )
+          }}
+        />
         <fieldset disabled={busy}>
           <section data-editor-section="basic" hidden={section !== 'basic'}>
             <h2>{t(($) => $.basicSection)}</h2>

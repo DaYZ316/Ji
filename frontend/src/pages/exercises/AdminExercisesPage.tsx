@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -59,17 +60,15 @@ function AdminLibrary() {
           {t(($) => $.createSystem)} →
         </Link>
       </div>
-      <nav className={styles.tabs} aria-label={t(($) => $.status)}>
-        {(['', 'DRAFT', 'ACTIVE', 'ARCHIVED'] as const).map((value) => (
-          <button
-            key={value}
-            aria-pressed={value === status}
-            onClick={() => change('status', value)}
-          >
-            {value ? t(($) => $.states[value]) : t(($) => $.any)}
-          </button>
-        ))}
-      </nav>
+      <SegmentedControl
+        label={t(($) => $.status)}
+        value={status}
+        options={(['', 'DRAFT', 'ACTIVE', 'ARCHIVED'] as const).map((value) => ({
+          value,
+          label: value ? t(($) => $.states[value]) : t(($) => $.any),
+        }))}
+        onChange={(value) => change('status', value)}
+      />
       <form className={styles.search} onSubmit={search}>
         <div className={styles.searchLabel}>
           <FloatingField label={t(($) => $.query)}>

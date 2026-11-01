@@ -32,20 +32,6 @@
   align-items: center;
   min-height: 44px;
 }
-.tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 16px;
-}
-.tabs button {
-  white-space: nowrap;
-  flex: 0 0 auto;
-}
-.tabs button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--surface);
-}
 .search {
   display: flex;
   gap: 12px;

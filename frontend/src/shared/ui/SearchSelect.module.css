@@ -45,14 +45,18 @@
   top: var(--select-top);
   width: var(--select-width);
   max-height: var(--select-height);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--font-control);
+}
+.options {
+  max-height: calc(var(--select-height) - var(--space-2) * 2 - 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
@@ -87,22 +91,22 @@
   color: var(--muted);
 }
 @supports selector(::-webkit-scrollbar) {
-  .popup {
+  .options {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
-  .popup::-webkit-scrollbar {
+  .options::-webkit-scrollbar {
     width: 3px;
     background: transparent;
   }
-  .popup::-webkit-scrollbar-thumb {
+  .options::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 0;
   }
-  .popup::-webkit-scrollbar-thumb:hover {
+  .options::-webkit-scrollbar-thumb:hover {
     border-radius: 2px;
   }
-  .popup::-webkit-scrollbar-thumb:active {
+  .options::-webkit-scrollbar-thumb:active {
     background: var(--muted);
   }
 }

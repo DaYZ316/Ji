@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -93,17 +94,16 @@ export function ExercisesPage() {
           </Link>
         </div>
       </div>
-      <nav className={styles.tabs} aria-label={t(($) => $.title)}>
-        {(['ALL', 'FAVORITES', 'MINE'] as const).map((value) => (
-          <button key={value} aria-pressed={view === value} onClick={() => change('view', value)}>
-            {value === 'ALL'
-              ? t(($) => $.all)
-              : value === 'MINE'
-                ? t(($) => $.mine)
-                : t(($) => $.favorites)}
-          </button>
-        ))}
-      </nav>
+      <SegmentedControl
+        label={t(($) => $.title)}
+        value={view}
+        options={[
+          { value: 'ALL', label: t(($) => $.all) },
+          { value: 'FAVORITES', label: t(($) => $.favorites) },
+          { value: 'MINE', label: t(($) => $.mine) },
+        ]}
+        onChange={(value) => change('view', value)}
+      />
       <div className={styles.workspace}>
         <section className={styles.browser} aria-label={t(($) => $.results)}>
           <form className={styles.search} onSubmit={search}>

@@ -215,47 +215,6 @@
   min-height: 44px;
   font-size: var(--font-small);
 }
-.tabs {
-  display: flex;
-  gap: var(--space-1);
-  margin-bottom: var(--space-6);
-  overflow-x: auto;
-  width: fit-content;
-  max-width: 100%;
-  padding: var(--space-1);
-  border-radius: var(--radius-button);
-  background: var(--raised);
-}
-.tabs button {
-  position: relative;
-  flex-shrink: 0;
-  padding: var(--space-3) var(--space-5);
-  border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--font-control);
-}
-.tabs button::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 0;
-  border-radius: var(--radius-label);
-  background: transparent;
-  content: '';
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-.tabs button[aria-pressed='true'] {
-  background: var(--button-background);
-  color: var(--button-foreground);
-}
-.tabs button[aria-pressed='true']::after {
-  background: var(--primary);
-}
-.tabs button:is(:hover, :focus-visible) {
-  background: var(--button-hover-background);
-  color: var(--button-hover-foreground);
-}
 .libraryLayout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -488,9 +447,6 @@
   .filterGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .tabs {
-    gap: var(--space-1);
-  }
   .row {
     padding: var(--space-4);
   }
@@ -498,9 +454,6 @@
 @media (max-width: 399px) {
   .browser {
     padding: var(--space-3);
-  }
-  .tabs button {
-    padding-inline: var(--space-3);
   }
   .primaryFilters {
     grid-template-columns: minmax(0, 1fr);

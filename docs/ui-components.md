@@ -2,9 +2,15 @@
 
 ## 可搜索下拉选择（2026-11-01）
 
+下拉面板的外层负责圆角与裁切，内层选项列表负责滚动；滚动条留在面板内边距以内，不延伸到圆角或选择框之外。
+
 全站单选下拉使用共享 SearchSelect；输入按选项显示文字做不区分大小写的包含匹配，仅选择已有选项，不创建自由文本值。关闭或失焦放弃搜索草稿，保留已选值；方向键导航、Enter 确认、Escape 关闭，支持中文输入法。禁用项不可选择，空结果明确提示。
 
 保留原生 select 负责表单值、change/input 事件和必填校验，FloatingField 的标签仍关联可见输入。浮层在对话框内保持可操作，并使用全局滚动条的主题色、3px 细线、透明轨道及悬停圆角。旧浏览器保留普通固定浮层；本轮未运行构建、测试或浏览器验收，实际体验由用户验证。
+
+## 横向分段选择（2026-11-01）
+
+共享 SegmentedControl 用于动作库视图、管理状态和编辑分区，参照个人主页 / 设置切换：等宽选项、无内边距的 raised 胶囊轨、primary 橙色滑块与白色选中文字。切换时滑块收为底部短线，移动后展开；首次加载及减少动态直接呈现终态。未选项悬停使用指针来源扩散反馈，键盘聚焦可见；窄屏只在控件区域横向滚动。
 
 本文件维护「迹」共享反馈、滚动与浮层组件的使用规范及后续草案。配色、字体和公共刻度引用[全站视觉](visual-design.md)，工程边界遵循[前端规范](frontend-standards.md)。
 
@@ -15,7 +21,7 @@
 - 日期选择器 `DatePicker` 已接入新用户资料及个人中心的生日字段；支持输入日期、年月选择、键盘操作与原生 Popover 浮层，日期以 `YYYY-MM-DD` 传递。视觉与验收边界见[日期选择](visual-design.md#日期选择2026-10-29)。
 
 - 已实现：Toast、Tooltip、GlobalScrollbar、LoadingState / LoadingButton。Toast 历史工程检查见[通知验收记录](verification/2026-10-26-notifications.md)，页面效果由用户验收。
-- 原生单选下拉的全局样式维护于 `frontend/src/styles/controls.css`，性别、动作分类及用户状态筛选等现有 select 自动复用；无需新增组件或改写表单事件。面板、选项和箭头规格及兼容边界见[全局下拉选择](visual-design.md#全局下拉选择2026-10-29)。
+- 单选下拉于 2026-11-01 统一接入 SearchSelect，当前行为以上文为准；原生单选的基础样式仍维护于 `frontend/src/styles/controls.css`。历史面板、选项和箭头规格见[全局下拉选择](visual-design.md#全局下拉选择2026-10-29)。
 - 尚未实现：ScrollArea、Alert、Popover、Dialog、ConfirmDialog、UiProvider、`/components` 演示页及 `pnpm test:ui`。下文对应章节保留为设计草案，不是当前接口或验收事实；首页「探索功能」仍进入原有训练区。
 - 通知与错误迁移已经实现；2026-10-26 按用户后续要求移除 ErrorNotice 及页面错误操作，不实施其余草案。全局滚动条和 Tooltip 的当前行为分别以[视觉规范](visual-design.md#全局滚动条)和[Tooltip 规范](visual-design.md#全局悬停提示)为准。
 

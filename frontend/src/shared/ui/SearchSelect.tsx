@@ -204,34 +204,38 @@ export function SearchSelect({ children, id, className = '', ...props }: Compone
           <div
             ref={popup}
             popover="manual"
-            id={listId}
-            role="listbox"
-            aria-label={props['aria-label'] || t(($) => $.picker.searchOptions)}
             className={styles.popup}
             onPointerDown={(event) => event.preventDefault()}
           >
-            {matches.map((option, index) => (
-              <div
-                role="option"
-                id={listId + '-' + index}
-                key={option.value}
-                aria-selected={value === option.value}
-                aria-disabled={option.disabled}
-                data-active={active === index}
-                onPointerMove={() => {
-                  if (!option.disabled) setActive(index)
-                }}
-                onClick={() => choose(option)}
-              >
-                {option.label}
-                <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
-              </div>
-            ))}
-            {!matches.length && (
-              <p className={styles.empty} role="status">
-                {t(($) => $.picker.noOptions)}
-              </p>
-            )}
+            <div
+              className={styles.options}
+              id={listId}
+              role="listbox"
+              aria-label={props['aria-label'] || t(($) => $.picker.searchOptions)}
+            >
+              {matches.map((option, index) => (
+                <div
+                  role="option"
+                  id={listId + '-' + index}
+                  key={option.value}
+                  aria-selected={value === option.value}
+                  aria-disabled={option.disabled}
+                  data-active={active === index}
+                  onPointerMove={() => {
+                    if (!option.disabled) setActive(index)
+                  }}
+                  onClick={() => choose(option)}
+                >
+                  {option.label}
+                  <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
+                </div>
+              ))}
+              {!matches.length && (
+                <p className={styles.empty} role="status">
+                  {t(($) => $.picker.noOptions)}
+                </p>
+              )}
+            </div>
           </div>,
           root.current?.closest('dialog') ?? document.body,
         )}
