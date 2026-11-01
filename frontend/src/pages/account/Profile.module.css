@@ -697,11 +697,13 @@ button.inlineBack:disabled > :last-child {
 .profileEditIcon img {
   display: block;
 }
-.profileEditIcon .profileEditHoverIcon {
+.profileEditButton .profileEditHoverIcon {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--on-primary);
   opacity: var(--circle-ratio, 0);
-  filter: brightness(0);
 }
 .profileEditButton .profileEditStroke {
   position: absolute;

@@ -321,13 +321,13 @@ export function ProfileEditor({
           >
             <span className={board.profileEditIcon}>
               <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
-              <img
+              <svg
                 className={board.profileEditHoverIcon}
-                src={`/brand/ji-edit-${theme}.svg`}
-                alt=""
-                width="28"
-                height="28"
-              />
+                viewBox="0 0 80 80"
+                aria-hidden="true"
+              >
+                <path d="M55.4 12.7C58.2 9.6 61.7 9.1 64.6 11.8L70.5 17.5C73 19.9 73.2 23.4 70.7 26.1L64.6 32.7C65.1 28.6 63.3 26.5 61.1 24.3L54.6 18.2C52.6 16.4 53.1 15.1 55.4 12.7Z" />
+              </svg>
               <svg className={board.profileEditStroke} viewBox="0 0 80 80" aria-hidden="true">
                 <path d="M10.4 70C9.8 73.2 14.5 75.1 22.3 73.5 36.2 70.8 50.7 63.4 61.5 62.5 67.5 62 71.7 64.4 72.2 68.7 70.1 65.3 65.6 65 60.8 66.4 48.6 70 36.7 76.1 23.3 77.3 14 78.2 8.7 75.7 10.4 70Z" />
               </svg>
