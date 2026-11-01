@@ -98,8 +98,20 @@ export function saveExercise(
     },
   )
 }
-export const setFavorite = (id: string, favorite: boolean, signal: AbortSignal) =>
-  requestJson<void>(exercisePath(id) + '/favorite', { method: favorite ? 'PUT' : 'DELETE', signal })
+export async function setFavorite(id: string, favorite: boolean, signal: AbortSignal) {
+  await requestJson<void>(exercisePath(id) + '/favorite', {
+    method: favorite ? 'PUT' : 'DELETE',
+    signal,
+  })
+  for (const listener of favoriteListeners) listener()
+}
+const favoriteListeners = new Set<() => void>()
+export function subscribeFavorites(listener: () => void) {
+  favoriteListeners.add(listener)
+  return () => {
+    favoriteListeners.delete(listener)
+  }
+}
 export const setExerciseStatus = (
   id: string,
   status: string,

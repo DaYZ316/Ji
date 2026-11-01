@@ -191,7 +191,7 @@
 }
 .detailGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }
@@ -281,7 +281,7 @@
 }
 .instructions {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   margin-top: 40px;
 }
@@ -319,6 +319,54 @@
 }
 .editor {
   max-width: 1120px;
+}
+.editor section[hidden] {
+  display: none;
+}
+.editor section:not([hidden]) {
+  display: grid;
+  gap: var(--space-6);
+}
+.editorActions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.choices legend {
+  margin-bottom: var(--space-3);
+}
+.choices label {
+  display: inline-flex;
+  margin: var(--space-1);
+}
+.choices input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+.choices span {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+}
+.choices input:checked + span {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.choices input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .editor > fieldset {
   border: 0;

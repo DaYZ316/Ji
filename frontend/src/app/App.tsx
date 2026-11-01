@@ -10,6 +10,7 @@ import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
 import { UserDetailPage } from '@/pages/users/UserDetailPage'
+import { FlywayPage } from '@/pages/users/FlywayPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
@@ -25,6 +26,11 @@ import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
 
 const ExercisesPage = lazy(() =>
   import('@/pages/exercises/ExercisesPage').then((module) => ({ default: module.ExercisesPage })),
+)
+const AdminExercisesPage = lazy(() =>
+  import('@/pages/exercises/AdminExercisesPage').then((module) => ({
+    default: module.AdminExercisesPage,
+  })),
 )
 const ExerciseDetailPage = lazy(() =>
   import('@/pages/exercises/ExerciseDetailPage').then((module) => ({
@@ -126,6 +132,14 @@ export function App() {
             }
           />
           <Route
+            path="/admin/flyway"
+            element={
+              <Protected>
+                <FlywayPage />
+              </Protected>
+            }
+          />
+          <Route
             path="/users/:id"
             element={
               <Protected>
@@ -188,7 +202,7 @@ export function App() {
               <Protected>
                 <RouteErrorBoundary>
                   <Suspense fallback={<RouteLoading variant="list" />}>
-                    <ExercisesPage admin />
+                    <AdminExercisesPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>

@@ -1,11 +1,12 @@
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
@@ -45,6 +46,19 @@ const blank: ExerciseInput = {
 }
 
 export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
+  return (
+    <Shell wide>
+      {admin ? (
+        <ExerciseAdminGuard>
+          <EditorResource admin />
+        </ExerciseAdminGuard>
+      ) : (
+        <EditorResource admin={false} />
+      )}
+    </Shell>
+  )
+}
+function EditorResource({ admin }: { admin: boolean }) {
   const { t } = useTranslation('exercises')
   const { id } = useParams()
   const [params] = useSearchParams()
@@ -71,7 +85,12 @@ export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
         copy={copy || undefined}
       />
     )
-  return <Shell wide>{admin ? <ExerciseAdminGuard>{content}</ExerciseAdminGuard> : content}</Shell>
+  return (
+    <>
+      {admin && <AdminNavigation />}
+      {content}
+    </>
+  )
 }
 
 function Editor({
@@ -91,6 +110,28 @@ function Editor({
 }) {
   const { t } = useTranslation('exercises')
   const navigate = useNavigate()
+  const [editorParams] = useSearchParams()
+  const requestedField = editorParams.get('field') || ''
+  const [section, setSection] = useState(() =>
+    admin && requestedField.startsWith('credit.')
+      ? 'media'
+      : ['instructions', 'tips', 'mistakes'].includes(requestedField)
+        ? 'teaching'
+        : 'basic',
+  )
+  useEffect(() => {
+    if (!requestedField) return
+    const controls = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[name]')
+    Array.from(controls)
+      .find(
+        (node) =>
+          node.name ===
+          (admin && !requestedField.startsWith('credit.')
+            ? 'exercise.' + requestedField
+            : requestedField),
+      )
+      ?.focus()
+  }, [requestedField, admin])
   const [input, setInput] = useState<ExerciseInput>(() =>
     source
       ? {
@@ -190,143 +231,194 @@ function Editor({
         className={styles.editor}
         onSubmit={submit}
         onInputCapture={onInput}
-        onInvalidCapture={onInvalid}
+        onInvalidCapture={(event) => {
+          const target = event.target
+          if (target instanceof HTMLElement) {
+            const panel = target.closest<HTMLElement>('[data-editor-section]')
+            if (panel?.dataset.editorSection) setSection(panel.dataset.editorSection)
+            requestAnimationFrame(() => target.focus())
+          }
+          onInvalid(event)
+        }}
       >
+        <nav className={styles.tabs} aria-label={t(($) => $.editTitle)}>
+          {['basic', 'teaching', ...(admin ? ['media'] : [])].map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={section === key}
+              onClick={() => {
+                setSection(key)
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>(
+                      '[data-editor-section="' +
+                        key +
+                        '"] input, [data-editor-section="' +
+                        key +
+                        '"] textarea',
+                    )
+                    ?.focus(),
+                )
+              }}
+            >
+              {key === 'basic'
+                ? t(($) => $.basicSection)
+                : key === 'teaching'
+                  ? t(($) => $.teachingSection)
+                  : t(($) => $.attribution)}
+            </button>
+          ))}
+        </nav>
         <fieldset disabled={busy}>
-          <div className={styles.formGrid}>
-            <div data-field>
-              <FloatingField label={t(($) => $.name)}>
-                <input
-                  {...props(fieldName('name'))}
-                  autoFocus
-                  required
-                  maxLength={100}
-                  value={input.name}
-                  onChange={(event) => update('name', event.target.value)}
-                />
-              </FloatingField>
-              {feedback(fieldName('name'))}
-            </div>
-            <div data-field>
-              <FloatingField label={t(($) => $.englishName)}>
-                <input
-                  {...props(fieldName('englishName'))}
-                  maxLength={160}
-                  value={input.englishName}
-                  onChange={(event) => update('englishName', event.target.value)}
-                />
-              </FloatingField>
-              {feedback(fieldName('englishName'))}
-            </div>
-            {(
-              [
-                ['primaryMuscles', t(($) => $.primaryMuscles), metadata.muscles],
-                ['secondaryMuscles', t(($) => $.secondaryMuscles), metadata.muscles],
-                ['equipment', t(($) => $.equipment), metadata.equipment],
-              ] as const
-            ).map(([key, label, options]) => (
-              <div data-field key={key}>
-                <FloatingField label={label}>
-                  <select
-                    {...props(fieldName(key))}
-                    multiple
-                    size={5}
-                    required={key !== 'secondaryMuscles'}
-                    value={input[key]}
-                    aria-describedby={
-                      fields[fieldName(key)]
-                        ? 'field-error-' + fieldName(key) + ' exercise-multi-help'
-                        : 'exercise-multi-help'
-                    }
-                    onChange={(event) =>
-                      update(
-                        key,
-                        Array.from(event.target.selectedOptions, (option) => option.value),
-                      )
-                    }
-                  >
-                    {Object.entries(options).map(([code, text]) => (
-                      <option key={code} value={code}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
+          <section data-editor-section="basic" hidden={section !== 'basic'}>
+            <h2>{t(($) => $.basicSection)}</h2>
+            <div className={styles.formGrid}>
+              <div data-field>
+                <FloatingField label={t(($) => $.name)}>
+                  <input
+                    {...props(fieldName('name'))}
+                    autoFocus
+                    required
+                    maxLength={100}
+                    value={input.name}
+                    onChange={(event) => update('name', event.target.value)}
+                  />
                 </FloatingField>
-                {feedback(fieldName(key))}
+                {feedback(fieldName('name'))}
               </div>
-            ))}
-            <div className={styles.selectStack}>
+              <div data-field>
+                <FloatingField label={t(($) => $.englishName)}>
+                  <input
+                    {...props(fieldName('englishName'))}
+                    maxLength={160}
+                    value={input.englishName}
+                    onChange={(event) => update('englishName', event.target.value)}
+                  />
+                </FloatingField>
+                {feedback(fieldName('englishName'))}
+              </div>
+            </div>
+            <h2>{t(($) => $.classificationSection)}</h2>
+            <div className={styles.formGrid}>
               {(
                 [
-                  ['category', t(($) => $.category), metadata.categories],
-                  ['recordType', t(($) => $.recordType), metadata.recordTypes],
+                  ['primaryMuscles', t(($) => $.primaryMuscles), metadata.muscles],
+                  ['secondaryMuscles', t(($) => $.secondaryMuscles), metadata.muscles],
+                  ['equipment', t(($) => $.equipment), metadata.equipment],
                 ] as const
               ).map(([key, label, options]) => (
                 <div data-field key={key}>
+                  <fieldset
+                    className={styles.choices}
+                    aria-invalid={!!fields[fieldName(key)]}
+                    aria-describedby={
+                      fields[fieldName(key)] ? 'field-error-' + fieldName(key) : undefined
+                    }
+                  >
+                    <legend>{label}</legend>
+                    {Object.entries(options).map(([code, text], index) => (
+                      <label key={code}>
+                        <input
+                          type="checkbox"
+                          name={fieldName(key)}
+                          checked={input[key].includes(code)}
+                          required={
+                            key !== 'secondaryMuscles' && input[key].length === 0 && index === 0
+                          }
+                          onChange={(event) => {
+                            clear(fieldName(key))
+                            update(
+                              key,
+                              event.target.checked
+                                ? [...input[key], code]
+                                : input[key].filter((value) => value !== code),
+                            )
+                          }}
+                        />
+                        <span>{text}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  {feedback(fieldName(key))}
+                </div>
+              ))}
+              <div className={styles.selectStack}>
+                {(
+                  [
+                    ['category', t(($) => $.category), metadata.categories],
+                    ['recordType', t(($) => $.recordType), metadata.recordTypes],
+                  ] as const
+                ).map(([key, label, options]) => (
+                  <div data-field key={key}>
+                    <FloatingField label={label}>
+                      <select
+                        {...props(fieldName(key))}
+                        value={input[key]}
+                        onChange={(event) => update(key, event.target.value)}
+                      >
+                        {Object.entries(options).map(([code, text]) => (
+                          <option key={code} value={code}>
+                            {text}
+                          </option>
+                        ))}
+                      </select>
+                    </FloatingField>
+                    {feedback(fieldName(key))}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p id="exercise-multi-help" className={styles.help}>
+              {t(($) => $.multiHelp)}
+            </p>
+            <p className={styles.help}>{t(($) => $.recordHelp)}</p>
+            <div data-field>
+              <FloatingField label={t(($) => $.aliases)}>
+                <textarea
+                  {...props(fieldName('aliases'))}
+                  rows={3}
+                  value={aliases}
+                  onChange={(event) => setAliases(event.target.value)}
+                  aria-describedby={
+                    fields[fieldName('aliases')]
+                      ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
+                      : 'exercise-alias-help'
+                  }
+                />
+              </FloatingField>
+              {feedback(fieldName('aliases'))}
+              <small id="exercise-alias-help">{t(($) => $.aliasesHelp)}</small>
+            </div>
+          </section>
+          <section data-editor-section="teaching" hidden={section !== 'teaching'}>
+            <h2>{t(($) => $.teachingSection)}</h2>
+            <div className={styles.formGrid}>
+              {(
+                [
+                  ['instructions', t(($) => $.instructions), 5000],
+                  ['tips', t(($) => $.tips), 3000],
+                  ['mistakes', t(($) => $.mistakes), 3000],
+                ] as const
+              ).map(([key, label, maxLength]) => (
+                <div data-field key={key}>
                   <FloatingField label={label}>
-                    <select
+                    <textarea
                       {...props(fieldName(key))}
+                      rows={6}
+                      maxLength={maxLength}
                       value={input[key]}
                       onChange={(event) => update(key, event.target.value)}
-                    >
-                      {Object.entries(options).map(([code, text]) => (
-                        <option key={code} value={code}>
-                          {text}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </FloatingField>
                   {feedback(fieldName(key))}
                 </div>
               ))}
             </div>
-          </div>
-          <p id="exercise-multi-help" className={styles.help}>
-            {t(($) => $.multiHelp)}
-          </p>
-          <p className={styles.help}>{t(($) => $.recordHelp)}</p>
-          <div data-field>
-            <FloatingField label={t(($) => $.aliases)}>
-              <textarea
-                {...props(fieldName('aliases'))}
-                rows={3}
-                value={aliases}
-                onChange={(event) => setAliases(event.target.value)}
-                aria-describedby={
-                  fields[fieldName('aliases')]
-                    ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
-                    : 'exercise-alias-help'
-                }
-              />
-            </FloatingField>
-            {feedback(fieldName('aliases'))}
-            <small id="exercise-alias-help">{t(($) => $.aliasesHelp)}</small>
-          </div>
-          <div className={styles.formGrid}>
-            {(
-              [
-                ['instructions', t(($) => $.instructions), 5000],
-                ['tips', t(($) => $.tips), 3000],
-                ['mistakes', t(($) => $.mistakes), 3000],
-              ] as const
-            ).map(([key, label, maxLength]) => (
-              <div data-field key={key}>
-                <FloatingField label={label}>
-                  <textarea
-                    {...props(fieldName(key))}
-                    rows={6}
-                    maxLength={maxLength}
-                    value={input[key]}
-                    onChange={(event) => update(key, event.target.value)}
-                  />
-                </FloatingField>
-                {feedback(fieldName(key))}
-              </div>
-            ))}
-          </div>
-          <p className={styles.help}>{t(($) => $.linesHelp)}</p>
+            <p className={styles.help}>{t(($) => $.linesHelp)}</p>
+          </section>
           {admin && (
-            <>
+            <section data-editor-section="media" hidden={section !== 'media'}>
               <h2>{t(($) => $.attribution)}</h2>
               <div className={styles.formGrid}>
                 {creditFields.map(([key, label]) => (
@@ -456,10 +548,10 @@ function Editor({
               >
                 {t(($) => $.addMedia)}
               </button>
-            </>
+            </section>
           )}
         </fieldset>
-        <div className={styles.actions}>
+        <div className={styles.editorActions}>
           <LoadingButton type="submit" busy={busy} busyLabel={t(($) => $.saving)}>
             {t(($) => $.save)}
           </LoadingButton>

@@ -5,6 +5,136 @@
   gap: var(--space-6);
   margin-bottom: var(--space-8);
 }
+.workspace {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+.browser,
+.preview {
+  min-width: 0;
+}
+.preview {
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.preview > a {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+.primaryFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.primaryFilters select {
+  width: 100%;
+  min-width: 0;
+}
+.scrollList {
+  max-height: 70vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.compactRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+.compactRow[data-selected='true'],
+.compactRow:hover {
+  background: var(--raised);
+}
+.compactRow > button {
+  min-width: 44px;
+  padding-inline: var(--space-2);
+}
+.compactLink {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.compactLink > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.compactLink small {
+  color: var(--muted);
+}
+.compactLink img,
+.initial {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  background: var(--ground);
+}
+.initial {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.adminTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.adminTable th,
+.adminTable td {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.adminTable th,
+.adminTable small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.adminTable small {
+  display: block;
+}
+@media (max-width: 1023px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .adminTable thead {
+    display: none;
+  }
+  .adminTable,
+  .adminTable tbody {
+    display: block;
+  }
+  .adminTable tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+  .adminTable td {
+    border: 0;
+    padding: var(--space-2);
+  }
+  .adminTable td:first-child {
+    grid-column: 1 / -1;
+  }
+}
 .heading h1 {
   font-size: var(--font-title);
   letter-spacing: var(--tracking-heading);

@@ -5,8 +5,14 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { subscribeFavorites } from './api'
 
 export function useExerciseResource<T>(path: string | undefined, locale?: string) {
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    const refresh = () => setRevision((value) => value + 1)
+    return subscribeFavorites(refresh)
+  }, [])
   const [value, setValue] = useState<{
     path: string
     locale?: string
@@ -38,7 +44,7 @@ export function useExerciseResource<T>(path: string | undefined, locale?: string
           }))
       })
     return () => controller.abort()
-  }, [path, locale])
+  }, [path, locale, revision])
   return {
     data: value?.path === path ? value?.data : undefined,
     error: value && value.path === path && value.locale === locale ? value.error : undefined,

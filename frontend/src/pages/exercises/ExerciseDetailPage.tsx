@@ -1,9 +1,10 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
@@ -13,6 +14,7 @@ import {
   exerciseReturn,
   setExerciseStatus,
   setFavorite,
+  subscribeFavorites,
   sourceLink,
   type Credit,
   type ExerciseDetail,
@@ -25,14 +27,28 @@ export function ExerciseDetailPage({ admin = false }: { admin?: boolean }) {
   const content = <Detail key={id + String(admin)} id={id} admin={admin} />
   return <Shell wide>{admin ? <ExerciseAdminGuard>{content}</ExerciseAdminGuard> : content}</Shell>
 }
-function Detail({ id, admin }: { id: string; admin: boolean }) {
+export function Detail({
+  id,
+  admin,
+  embedded = false,
+}: {
+  id: string
+  admin: boolean
+  embedded?: boolean
+}) {
   const { t } = useTranslation('exercises')
   const { t: feedbackText } = useTranslation('exercisesFeedback')
   const [params] = useSearchParams()
-  const returnTo = exerciseReturn(params.get('returnTo'), admin)
+  const returnTo = embedded
+    ? '/exercises' + (params.size ? '?' + params.toString() : '')
+    : exerciseReturn(params.get('returnTo'), admin)
   const { data: original, error } = useExerciseResource<ExerciseDetail>(exercisePath(id, admin))
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const [updated, setUpdated] = useState<ExerciseDetail>()
+  useEffect(() => {
+    const refresh = () => setUpdated(undefined)
+    return subscribeFavorites(refresh)
+  }, [])
   const { busy, run } = useExerciseMutation()
   const data = updated || original
   if (!data)
@@ -69,6 +85,19 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
     )
   }
   const base = admin ? '/admin/exercises' : '/exercises'
+  const missing = admin
+    ? [
+        ['englishName', data.englishName, t(($) => $.englishName)],
+        ['instructions', data.instructions, t(($) => $.instructions)],
+        ['tips', data.tips, t(($) => $.tips)],
+        ['mistakes', data.mistakes, t(($) => $.mistakes)],
+        ['credit.sourceName', data.credit.sourceName, t(($) => $.sourceName)],
+        ['credit.author', data.credit.author, t(($) => $.author)],
+        ['credit.license', data.credit.license, t(($) => $.license)],
+        ['credit.sourceUrl', sourceLink(data.credit.sourceUrl), t(($) => $.sourceUrl)],
+        ['credit.licenseUrl', sourceLink(data.credit.licenseUrl), t(($) => $.licenseUrl)],
+      ].filter(([, value]) => !value?.trim())
+    : []
   const rows = [
     [t(($) => $.primaryMuscles), data.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')],
     [
@@ -81,16 +110,19 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
   ]
   return (
     <>
-      <Link className={styles.back} to={returnTo}>
-        {t(($) => $.back)}
-      </Link>
+      {admin && <AdminNavigation />}
+      {!embedded && (
+        <Link className={styles.back} to={returnTo}>
+          {t(($) => $.back)}
+        </Link>
+      )}
       <div className={styles.heading}>
         <div>
           <span className={styles.eyebrow}>
             {t(($) => $.origins[data.origin])}
             {admin ? ' · ' + t(($) => $.states[data.status]) : ''}
           </span>
-          <h1>{data.name}</h1>
+          {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
           <p>{data.englishName}</p>
         </div>
         <div className={styles.actions}>
@@ -131,6 +163,67 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
           )}
         </div>
       </div>
+      {(admin || data.origin === 'CUSTOM') && (
+        <div className={styles.statusActions}>
+          {admin ? (
+            <>
+              {data.status !== 'ACTIVE' && (
+                <button
+                  disabled={busy || missing.length > 0}
+                  onClick={() => changeStatus('ACTIVE')}
+                >
+                  {t(($) => $.publish)}
+                </button>
+              )}
+              {data.status !== 'DRAFT' && (
+                <button className="secondary" disabled={busy} onClick={() => changeStatus('DRAFT')}>
+                  {t(($) => $.draft)}
+                </button>
+              )}
+              {data.status !== 'ARCHIVED' && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => changeStatus('ARCHIVED')}
+                >
+                  {t(($) => $.unpublish)}
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
+            >
+              {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
+            </button>
+          )}
+        </div>
+      )}
+      {missing.length > 0 && (
+        <section className={styles.attribution}>
+          <h2>{t(($) => $.publishMissing)}</h2>
+          <div className={styles.actions}>
+            {missing.map(([field, , label]) => (
+              <Link
+                key={field}
+                to={
+                  base +
+                  '/' +
+                  id +
+                  '/edit?returnTo=' +
+                  encodeURIComponent(returnTo) +
+                  '&field=' +
+                  encodeURIComponent(field || '')
+                }
+              >
+                {label} →
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <div className={styles.detailGrid}>
         <section className={styles.demonstration} aria-label={t(($) => $.media)}>
           {data.media.length ? (
@@ -201,41 +294,6 @@ function Detail({ id, admin }: { id: string; admin: boolean }) {
           <h2>{t(($) => $.attribution)}</h2>
           <Attribution credit={data.credit} />
         </section>
-      )}
-      {(admin || data.origin === 'CUSTOM') && (
-        <div className={styles.statusActions}>
-          {admin ? (
-            <>
-              {data.status !== 'ACTIVE' && (
-                <button disabled={busy} onClick={() => changeStatus('ACTIVE')}>
-                  {t(($) => $.publish)}
-                </button>
-              )}
-              {data.status !== 'DRAFT' && (
-                <button className="secondary" disabled={busy} onClick={() => changeStatus('DRAFT')}>
-                  {t(($) => $.draft)}
-                </button>
-              )}
-              {data.status !== 'ARCHIVED' && (
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => changeStatus('ARCHIVED')}
-                >
-                  {t(($) => $.unpublish)}
-                </button>
-              )}
-            </>
-          ) : (
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
-            >
-              {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
-            </button>
-          )}
-        </div>
       )}
     </>
   )

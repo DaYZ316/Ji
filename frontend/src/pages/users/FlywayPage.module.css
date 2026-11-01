@@ -1,0 +1,112 @@
+.heading,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.heading h1 {
+  font-size: var(--font-title);
+}
+.overview {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  margin-bottom: var(--space-6);
+}
+.overview dt,
+.panel dt,
+.list small {
+  color: var(--muted);
+}
+.overview dd,
+.panel dd {
+  margin: var(--space-2) 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+.workspace {
+  display: grid;
+  gap: var(--space-6);
+}
+.workspace[data-detail='true'] {
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+}
+.list,
+.panel {
+  min-width: 0;
+}
+.list {
+  overflow-x: auto;
+}
+.list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.list th,
+.list td {
+  padding: var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.list th {
+  color: var(--muted);
+}
+.list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.list button {
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: var(--space-2);
+}
+.list tr[aria-selected='true'] {
+  background: var(--raised);
+}
+.panel,
+.empty {
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.panel h2 {
+  margin-block: var(--space-5);
+  font-size: var(--font-section);
+}
+.sql {
+  max-height: 65vh;
+  overflow: auto;
+  background: var(--ground);
+  padding: var(--space-4);
+}
+.sql code > span {
+  display: block;
+  white-space: pre;
+}
+.sql i {
+  display: inline-block;
+  width: 4ch;
+  user-select: none;
+  color: var(--muted);
+  font-style: normal;
+}
+@media (max-width: 1023px) {
+  .overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .workspace[data-detail='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace[data-detail='true'] .list {
+    display: none;
+  }
+}

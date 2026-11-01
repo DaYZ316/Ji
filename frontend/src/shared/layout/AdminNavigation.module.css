@@ -1,0 +1,16 @@
+.navigation {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+.navigation a {
+  padding-block: var(--space-3);
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.navigation a[aria-current],
+.navigation a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}

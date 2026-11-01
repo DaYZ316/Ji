@@ -10,6 +10,7 @@ import { getUsers, type UserPage } from './api'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import styles from './UsersPage.module.css'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,7 @@ export function UsersPage() {
   return (
     <Shell wide>
       <AdminOnly>
+        <AdminNavigation />
         <Users />
       </AdminOnly>
     </Shell>
