@@ -76,6 +76,12 @@ export function AccountMenu() {
               {t(($) => $.navigation.personalHome)}
             </NavLink>
             <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
+            {user?.role === 'ADMIN' && (
+              <>
+                <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
+                <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
+              </>
+            )}
           </nav>
         </div>
       )}

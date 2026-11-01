@@ -27,6 +27,8 @@ export default {
     account: 'Account',
     personalHome: 'Personal home',
     settings: 'Settings',
+    exerciseManagement: 'Manage exercises',
+    flyway: 'Flyway migrations',
     membership: 'Membership',
     users: 'Users',
     skip: 'Skip to main content',

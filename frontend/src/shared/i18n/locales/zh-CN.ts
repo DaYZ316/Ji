@@ -27,6 +27,8 @@ export default {
     account: '个人中心',
     personalHome: '个人主页',
     settings: '设置',
+    exerciseManagement: '动作库管理',
+    flyway: 'Flyway 迁移',
     membership: '会员',
     users: '用户列表',
     skip: '跳到主要内容',
