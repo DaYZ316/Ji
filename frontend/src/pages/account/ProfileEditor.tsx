@@ -21,6 +21,7 @@ import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { usePreferences } from '@/shared/lib/preferences'
+import { useCircleHover } from '@/shared/layout/useCircleHover'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -202,7 +203,8 @@ export function ProfileEditor({
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const nicknameInput = useRef<HTMLInputElement>(null)
-  const editButton = useRef<HTMLButtonElement>(null)
+  const editHover = useCircleHover()
+  const editButton = editHover.ref
   const dialog = useRef<HTMLDialogElement>(null)
   const wasEditing = useRef(false)
   const pending = useRef(false)
@@ -227,7 +229,7 @@ export function ProfileEditor({
       node.close()
       document.documentElement.style.overflow = previousOverflow
     }
-  }, [editing])
+  }, [editing, editButton])
   useEffect(() => {
     const controller = new AbortController()
     getProfile(controller.signal)
@@ -306,7 +308,7 @@ export function ProfileEditor({
             <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
           </div>
           <button
-            ref={editButton}
+            {...editHover}
             id="profile-edit"
             type="button"
             className={`${board.editButton} ${board.profileEditButton}`}
@@ -317,7 +319,19 @@ export function ProfileEditor({
             aria-label={t(($) => $.profile.edit)}
             onClick={() => setEditing(true)}
           >
-            <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
+            <span className={board.profileEditIcon}>
+              <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
+              <img
+                className={board.profileEditHoverIcon}
+                src={`/brand/ji-edit-${theme}.svg`}
+                alt=""
+                width="28"
+                height="28"
+              />
+              <svg className={board.profileEditStroke} viewBox="0 0 80 80" aria-hidden="true">
+                <path d="M10.4 70C9.8 73.2 14.5 75.1 22.3 73.5 36.2 70.8 50.7 63.4 61.5 62.5 67.5 62 71.7 64.4 72.2 68.7 70.1 65.3 65.6 65 60.8 66.4 48.6 70 36.7 76.1 23.3 77.3 14 78.2 8.7 75.7 10.4 70Z" />
+              </svg>
+            </span>
           </button>
         </div>
         <dl className={board.personalDetails}>
