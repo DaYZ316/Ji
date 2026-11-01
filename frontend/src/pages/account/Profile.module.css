@@ -669,12 +669,17 @@ button.inlineBack:disabled > :last-child {
   color: var(--button-hover-foreground);
 }
 .profileEditButton {
+  --edit-hover-accent: var(--header-hover-light-ink);
+
   position: relative;
   isolation: isolate;
   min-height: 44px;
   padding: var(--space-2);
   overflow: hidden;
   transition: none;
+}
+:global(:root[data-theme='dark']) .profileEditButton {
+  --edit-hover-accent: var(--on-primary);
 }
 .profileEditButton::before {
   position: absolute;
@@ -702,7 +707,7 @@ button.inlineBack:disabled > :last-child {
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: var(--on-primary);
+  fill: var(--edit-hover-accent);
   opacity: var(--circle-ratio, 0);
 }
 .profileEditButton .profileEditStroke {
@@ -710,7 +715,7 @@ button.inlineBack:disabled > :last-child {
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: var(--on-primary);
+  fill: var(--edit-hover-accent);
   clip-path: inset(0 100% 0 0);
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
