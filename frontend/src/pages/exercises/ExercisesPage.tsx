@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { AddIcon } from '@/shared/ui/AddIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -90,7 +91,7 @@ export function ExercisesPage() {
         <div className={styles.actions}>
           {user?.role === 'ADMIN' && <Link to="/admin/exercises">{t(($) => $.manage)} ↗</Link>}
           <Link className="button" to={'/exercises/new?returnTo=' + encodeURIComponent(returnTo)}>
-            {t(($) => $.create)} →
+            {t(($) => $.create)} <AddIcon />
           </Link>
         </div>
       </div>

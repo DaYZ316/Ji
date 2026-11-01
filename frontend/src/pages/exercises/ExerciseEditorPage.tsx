@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { AddIcon } from '@/shared/ui/AddIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -546,7 +547,7 @@ function Editor({
                   ])
                 }
               >
-                {t(($) => $.addMedia)}
+                {t(($) => $.addMedia)} <AddIcon />
               </button>
             </section>
           )}

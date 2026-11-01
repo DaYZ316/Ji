@@ -1,4 +1,5 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { AddIcon } from '@/shared/ui/AddIcon'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { requestJson, describeError } from '@/shared/api/client'
@@ -254,7 +255,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         ))}
         {!settings.connections.length && <p>{t(($) => $.empty)}</p>}
         <button type="button" onClick={() => edit()}>
-          {t(($) => $.add)}
+          {t(($) => $.add)} <AddIcon />
         </button>
       </fieldset>
       {editing !== undefined && (

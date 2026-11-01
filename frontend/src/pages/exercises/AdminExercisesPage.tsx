@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { AddIcon } from '@/shared/ui/AddIcon'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -57,7 +58,7 @@ function AdminLibrary() {
           className="button"
           to={'/admin/exercises/new?returnTo=' + encodeURIComponent(returnTo)}
         >
-          {t(($) => $.createSystem)} →
+          {t(($) => $.createSystem)} <AddIcon />
         </Link>
       </div>
       <SegmentedControl
