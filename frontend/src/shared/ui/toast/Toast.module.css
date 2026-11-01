@@ -8,8 +8,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: calc(360px + var(--toast-edge) + max(var(--toast-edge), env(safe-area-inset-right)));
-  max-width: 100%;
+  width: max-content;
+  max-width: min(
+    100%,
+    calc(560px + var(--toast-edge) + max(var(--toast-edge), env(safe-area-inset-right)))
+  );
   max-height: 100dvh;
   margin: 0;
   padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right))
@@ -22,10 +25,13 @@
 .toast {
   display: flex;
   flex-shrink: 0;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
+  align-self: flex-end;
+  width: fit-content;
   min-width: 0;
-  padding: var(--space-4);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
   border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -42,19 +48,22 @@
   overflow-wrap: anywhere;
 }
 .title {
+  display: inline;
   font-size: var(--font-control);
   font-weight: var(--weight-semibold);
 }
 .description {
-  margin-top: var(--space-1);
+  display: inline;
+  margin-left: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
 }
 .icon {
   flex: none;
   align-self: flex-start;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--space-5);
+  height: var(--space-5);
+  margin-top: var(--space-0-5);
 }
 .icon[data-tone='success'] {
   color: var(--positive);
@@ -67,28 +76,6 @@
 }
 .icon[data-tone='info'] {
   color: var(--info);
-}
-.close {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
-  padding: var(--space-3);
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-.close svg {
-  width: 20px;
-  height: 20px;
-}
-.close:is(:hover, :focus-visible) {
-  background: var(--raised);
-  color: var(--ink);
-}
-.close:focus-visible {
-  background: var(--button-hover-background);
-  color: var(--button-hover-foreground);
 }
 .toast[data-state='closed'] {
   pointer-events: none;
@@ -116,6 +103,7 @@
     padding-left: max(var(--toast-edge), env(safe-area-inset-left));
   }
   .toast {
+    align-self: center;
     transform-origin: center bottom;
   }
 }

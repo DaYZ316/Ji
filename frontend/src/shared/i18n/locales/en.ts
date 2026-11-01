@@ -16,7 +16,6 @@ export default {
   notifications: {
     label: 'Notification',
     region: 'Notifications ({hotkey})',
-    close: 'Close notification',
   },
   brand: { name: 'Ji' },
   navigation: {

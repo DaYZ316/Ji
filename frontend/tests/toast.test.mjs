@@ -119,7 +119,7 @@ test('manual dismissal, pending dismissal, clear and provider cleanup cancel tim
   const store = setup(t)
   let changes = 0
   const unsubscribe = store.subscribe(() => changes++)
-  for (let i = 0; i < 4; i++) store.show({ id: `${i}`, title: 'Persistent', duration: 0 })
+  for (let i = 0; i < 4; i++) store.show({ id: `${i}`, title: 'Long-lived', duration: 60000 })
   store.dismiss('3')
   assert.equal(store.getSnapshot().length, 3)
   store.pause('interaction')

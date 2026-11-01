@@ -79,7 +79,10 @@ export function createToastStore() {
       ...options,
       id,
       tone,
-      duration: options.duration ?? durations[tone],
+      duration:
+        options.duration && Number.isFinite(options.duration) && options.duration > 0
+          ? options.duration
+          : durations[tone],
       revision: ++sequence,
       open: true,
     }

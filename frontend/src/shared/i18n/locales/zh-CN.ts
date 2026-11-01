@@ -16,7 +16,6 @@ export default {
   notifications: {
     label: '通知',
     region: '通知（{hotkey}）',
-    close: '关闭通知',
   },
   brand: { name: '迹' },
   navigation: {
