@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
+import { usePreferences } from '@/shared/lib/preferences'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -182,6 +183,7 @@ export function ProfileEditor({
   onReadyChange: (ready: boolean) => void
 }) {
   const { t } = useTranslation('account')
+  const { theme } = usePreferences()
   const { updateNickname } = useCurrentUser()
   const ready = useContext(ProfileEntrance)
   const toast = useToast()
@@ -307,7 +309,7 @@ export function ProfileEditor({
             ref={editButton}
             id="profile-edit"
             type="button"
-            className={board.editButton}
+            className={`${board.editButton} ${board.profileEditButton}`}
             disabled={disabled || editing || !draft || !ready}
             aria-expanded={editing}
             aria-controls="profile-editor"
@@ -315,17 +317,7 @@ export function ProfileEditor({
             aria-label={t(($) => $.profile.edit)}
             onClick={() => setEditing(true)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m15 5 4 4M4 20l4-1 12-12a2.83 2.83 0 0 0-4-4L4 15z" />
-            </svg>
+            <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
           </button>
         </div>
         <dl className={board.personalDetails}>

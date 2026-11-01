@@ -668,6 +668,12 @@ button.inlineBack:disabled > :last-child {
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
+.profileEditButton {
+  padding: var(--space-2);
+}
+.profileEditButton:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--surface);
+}
 .editDialog {
   width: min(680px, calc(100% - var(--space-8)));
   max-width: none;

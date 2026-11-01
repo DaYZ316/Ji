@@ -18,6 +18,7 @@
 | --- | --- |
 | brand/ji-logo-light.svg | 浅色主题黑色 Logo、轮廓标准、动态 favicon |
 | brand/ji-logo-dark.svg | 深色主题白色 Logo、动态 favicon |
+| brand/ji-edit-light.svg、brand/ji-edit-dark.svg | 个人主页编辑图标，分别适配浅色与深色主题 |
 | brand/share.png | HTML og:image 社交分享图 |
 | favicon.svg | 脚本加载前的双主题 favicon |
 | favicon.ico | 浏览器默认探测及旧客户端兼容入口 |
