@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { requestJson, describeError } from '@/shared/api/client'
@@ -262,7 +263,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             <legend>{editing ? t(($) => $.edit) : t(($) => $.add)}</legend>
             <label>
               {t(($) => $.preset)}
-              <select
+              <SearchSelect
+                aria-label={t(($) => $.preset)}
                 defaultValue="custom"
                 onChange={(event) => {
                   const preset = settings.presets.find((item) => item.id === event.target.value)
@@ -274,7 +276,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     {item.id === 'custom' ? t(($) => $.custom) : item.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </label>
             {(['name', 'baseUrl', 'apiKey', 'model'] as const).map((field) => (
               <div key={field}>

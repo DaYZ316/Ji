@@ -29,6 +29,27 @@
   pointer-events: none;
   transition: border-color var(--motion-feedback) var(--ease-out);
 }
+.group:has(> [data-search-select]) > .label {
+  top: 0;
+  margin-left: 1.3em;
+  transform: translateY(-50%) scale(0.9);
+}
+.group:has(> [data-search-select]) > .outline > .notch {
+  max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
+}
+.group > [data-search-select] > input {
+  border: 0;
+  padding-left: calc(0.8em + var(--input-border-width));
+}
+.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled)) {
+  --field-border: var(--primary);
+}
+.group:has([data-search-select] > input[aria-invalid='true']) {
+  --field-border: var(--negative);
+}
+.group:has([data-search-select] > input:disabled) > .label {
+  color: var(--disabled-text);
+}
 .outline > .notch {
   display: block;
   float: none;

@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { NumberField } from '@/shared/ui/NumberField'
@@ -466,7 +467,7 @@ export function ProfileEditor({
                     </div>
                     <div className={styles.field}>
                       <FloatingField label={t(($) => $.profile.gender)}>
-                        <select
+                        <SearchSelect
                           id="profile-gender"
                           value={draft.gender ?? ''}
                           onChange={(event) =>
@@ -481,7 +482,7 @@ export function ProfileEditor({
                           <option value="MALE">{t(($) => $.profile.male)}</option>
                           <option value="FEMALE">{t(($) => $.profile.female)}</option>
                           <option value="OTHER">{t(($) => $.profile.other)}</option>
-                        </select>
+                        </SearchSelect>
                       </FloatingField>
                       {feedback('gender')}
                     </div>

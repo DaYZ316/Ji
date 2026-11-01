@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -352,7 +353,7 @@ function Editor({
                 ).map(([key, label, options]) => (
                   <div data-field key={key}>
                     <FloatingField label={label}>
-                      <select
+                      <SearchSelect
                         {...props(fieldName(key))}
                         value={input[key]}
                         onChange={(event) => update(key, event.target.value)}
@@ -362,7 +363,7 @@ function Editor({
                             {text}
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                     </FloatingField>
                     {feedback(fieldName(key))}
                   </div>

@@ -8,21 +8,39 @@
 .workspace {
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-6);
   align-items: start;
 }
 .browser,
 .preview {
   min-width: 0;
 }
+.browser {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
 .preview {
-  padding: var(--space-6);
+  padding: var(--space-8);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 .preview > a {
   display: block;
   margin-bottom: var(--space-5);
+  width: fit-content;
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-decoration: none;
+}
+.preview > a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+.preview > p {
+  min-height: 380px;
+  background: transparent;
+  line-height: var(--leading-body);
 }
 .primaryFilters {
   display: grid;
@@ -44,14 +62,36 @@
   align-items: center;
   border-bottom: 1px solid var(--border);
   transition: background-color var(--motion-feedback) var(--ease-out);
+  border-radius: var(--radius-control);
+  margin-bottom: var(--space-1);
 }
-.compactRow[data-selected='true'],
 .compactRow:hover {
   background: var(--raised);
+}
+.compactRow[data-selected='true'] {
+  background: var(--selected);
+}
+.compactRow:has(a:focus-visible) {
+  outline: 1px solid var(--brand-ink);
+  outline-offset: -1px;
 }
 .compactRow > button {
   min-width: 44px;
   padding-inline: var(--space-2);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.compactRow > button:is(:hover, :focus-visible),
+.compactRow > button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--brand-ink);
+}
+.compactRow > button svg {
+  width: 20px;
+  height: 20px;
 }
 .compactLink {
   display: flex;
@@ -59,7 +99,7 @@
   flex: 1;
   min-width: 0;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-2);
+  padding: var(--space-4) var(--space-3);
   color: var(--ink);
   text-decoration: none;
 }
@@ -71,6 +111,12 @@
 }
 .compactLink small {
   color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1.5;
+}
+.compactLink strong {
+  font-size: var(--font-control);
+  line-height: 1.5;
 }
 .compactLink img,
 .initial {
@@ -104,6 +150,20 @@
 }
 .adminTable small {
   display: block;
+  margin-top: var(--space-1);
+}
+.adminTable tbody tr {
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+.adminTable tbody tr:hover {
+  background: var(--surface);
+}
+.adminTable a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.adminTable a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 @media (max-width: 1023px) {
   .workspace {
@@ -157,16 +217,21 @@
 }
 .tabs {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-1);
   margin-bottom: var(--space-6);
   overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-button);
+  background: var(--raised);
 }
 .tabs button {
   position: relative;
   flex-shrink: 0;
-  padding: var(--space-3) var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-5);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--muted);
   font-size: var(--font-control);
@@ -174,22 +239,22 @@
 .tabs button::after {
   position: absolute;
   inset: auto 0 0;
-  height: 3px;
+  height: 0;
   border-radius: var(--radius-label);
   background: transparent;
   content: '';
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 .tabs button[aria-pressed='true'] {
-  background: transparent;
-  color: var(--ink);
+  background: var(--button-background);
+  color: var(--button-foreground);
 }
 .tabs button[aria-pressed='true']::after {
   background: var(--primary);
 }
 .tabs button:is(:hover, :focus-visible) {
-  background: transparent;
-  color: var(--brand-ink);
+  background: var(--button-hover-background);
+  color: var(--button-hover-foreground);
 }
 .libraryLayout {
   display: grid;
@@ -238,12 +303,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: 0;
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 .searchLabel {
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   min-width: 0;
 }
 .search input {
@@ -262,10 +327,41 @@
   height: 18px;
 }
 .resultCount {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
   margin-block: var(--space-5) var(--space-4);
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
+}
+.resultCount > button,
+.pagination button,
+.browser .actions > button {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+}
+.resultCount > button {
+  background: transparent;
+  color: var(--muted);
+}
+.browser .actions > button {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.resultCount > button:is(:hover, :focus-visible),
+.pagination button:enabled:is(:hover, :focus-visible) {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.pagination button:disabled {
+  color: var(--disabled-text);
+  cursor: not-allowed;
 }
 .list {
   display: grid;
@@ -393,10 +489,21 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tabs {
-    gap: var(--space-5);
+    gap: var(--space-1);
   }
   .row {
     padding: var(--space-4);
+  }
+}
+@media (max-width: 399px) {
+  .browser {
+    padding: var(--space-3);
+  }
+  .tabs button {
+    padding-inline: var(--space-3);
+  }
+  .primaryFilters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 399px) {

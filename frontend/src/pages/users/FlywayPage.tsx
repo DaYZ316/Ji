@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { requestJson, describeError } from '@/shared/api/client'
@@ -120,12 +121,16 @@ function Browser() {
             </label>
             <label>
               {t(($) => $.status)}
-              <select value={state} onChange={(event) => setState(event.target.value)}>
+              <SearchSelect
+                aria-label={t(($) => $.status)}
+                value={state}
+                onChange={(event) => setState(event.target.value)}
+              >
                 <option value="">{t(($) => $.any)}</option>
                 {Array.from(new Set(snapshot.migrations.map((row) => row.state))).map((value) => (
                   <option key={value}>{value}</option>
                 ))}
-              </select>
+              </SearchSelect>
             </label>
           </div>
           <div className={styles.workspace} data-detail={Boolean(detail)}>

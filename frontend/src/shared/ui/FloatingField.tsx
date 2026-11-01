@@ -1,6 +1,7 @@
 import { cloneElement, useId } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import styles from './FloatingField.module.css'
+import { SearchSelect } from './SearchSelect'
 
 type Props = {
   label: ReactNode
@@ -16,7 +17,9 @@ export function FloatingField({ label, children, className = '' }: Props) {
     <div className={`${styles.group} ${className}`}>
       {cloneElement(children, {
         id,
-        ...(children.type === 'select' ? {} : { placeholder: children.props.placeholder ?? ' ' }),
+        ...(children.type === 'select' || children.type === SearchSelect
+          ? {}
+          : { placeholder: children.props.placeholder ?? ' ' }),
       })}
       <fieldset className={styles.outline} aria-hidden="true">
         <legend className={styles.notch}>

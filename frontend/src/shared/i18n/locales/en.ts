@@ -1,5 +1,7 @@
 export default {
   picker: {
+    searchOptions: 'Type to filter options',
+    noOptions: 'No matching options',
     selectDate: 'Choose a date',
     invalidDate: 'Enter a valid date',
     previousYears: 'Previous 12 years',

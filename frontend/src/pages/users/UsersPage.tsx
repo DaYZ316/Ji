@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -62,7 +63,7 @@ function Users() {
         </div>
         <div>
           <FloatingField label={t(($) => $.status)}>
-            <select
+            <SearchSelect
               id="user-status"
               value={status}
               onChange={(event) => {
@@ -74,7 +75,7 @@ function Users() {
               <option value="">{t(($) => $.all)}</option>
               <option value="ACTIVE">{t(($) => $.statuses.ACTIVE)}</option>
               <option value="DISABLED">{t(($) => $.statuses.DISABLED)}</option>
-            </select>
+            </SearchSelect>
           </FloatingField>
         </div>
         <button>{t(($) => $.search)}</button>

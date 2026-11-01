@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -64,7 +65,7 @@ export function ExercisesPage() {
   ] as const
   const filter = ([key, label, values]: (typeof filters)[number]) => (
     <FloatingField label={label} key={key}>
-      <select
+      <SearchSelect
         disabled={!meta}
         value={params.get(key) || ''}
         onChange={(event) => change(key, event.target.value)}
@@ -75,7 +76,7 @@ export function ExercisesPage() {
             {text}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </FloatingField>
   )
   return (
@@ -287,7 +288,16 @@ function ExerciseRow({
           )
         }}
       >
-        {starred ? '★' : '☆'}
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill={starred ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        >
+          <path d="m12 3 2.78 5.63L21 9.54l-4.5 4.38 1.06 6.19L12 17.19l-5.56 2.92 1.06-6.19L3 9.54l6.22-.91Z" />
+        </svg>
       </LoadingButton>
     </li>
   )

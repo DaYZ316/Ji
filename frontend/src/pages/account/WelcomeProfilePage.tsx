@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { getLocale } from '@/shared/i18n/i18n'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DatePicker } from '@/shared/ui/DatePicker'
@@ -412,7 +413,7 @@ export function WelcomeProfilePage() {
                   <>
                     <div data-field className={accountStyles.field}>
                       <FloatingField label={t(($) => $.welcome.gender)}>
-                        <select
+                        <SearchSelect
                           {...fieldErrors.props('gender')}
                           value={gender}
                           onChange={(event) => setGender(event.target.value)}
@@ -421,7 +422,7 @@ export function WelcomeProfilePage() {
                           <option value="MALE">{t(($) => $.welcome.male)}</option>
                           <option value="FEMALE">{t(($) => $.welcome.female)}</option>
                           <option value="OTHER">{t(($) => $.welcome.other)}</option>
-                        </select>
+                        </SearchSelect>
                       </FloatingField>
                       <FieldFeedback name="gender" error={fieldErrors.fields.gender} />
                     </div>

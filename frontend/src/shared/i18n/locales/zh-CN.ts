@@ -1,5 +1,7 @@
 export default {
   picker: {
+    searchOptions: '输入以匹配选项',
+    noOptions: '没有匹配的选项',
     selectDate: '选择日期',
     invalidDate: '请输入有效日期',
     previousYears: '前十二年',
