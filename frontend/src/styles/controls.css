@@ -372,6 +372,40 @@ textarea[aria-invalid='true']:focus {
   }
 }
 
+/* Shared entrance for every native dialog, including future confirmation dialogs. */
+dialog[open] {
+  animation: dialogEnter var(--motion-move) var(--ease-out) backwards;
+}
+dialog[open]::backdrop {
+  animation: dialogBackdropEnter var(--motion-move) var(--ease-out) backwards;
+}
+@keyframes dialogEnter {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes dialogBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none;
+  }
+}
+
 .state-description {
   margin-block: var(--space-6);
 }
