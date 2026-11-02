@@ -7,6 +7,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Avatar } from '@/shared/ui/Avatar'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import styles from './Shell.module.css'
 
@@ -113,6 +114,14 @@ export function AccountMenu() {
             </div>
           )}
         </nav>
+        <LoadingButton
+          className={styles.accountLogout}
+          busy={leaving}
+          busyLabel={t(($) => $.loading.signingOut)}
+          onClick={() => void exit()}
+        >
+          {t(($) => $.actions.logout)}
+        </LoadingButton>
       </div>
     </div>
   )

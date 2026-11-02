@@ -118,6 +118,7 @@
 .mainNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 /* Lane mark: a short orange track grows from the centre on hover and stays wider on the current page. */
 .mainNav a::after {
   content: '';
@@ -218,6 +219,7 @@
     transform var(--motion-move) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
+
 /* Track ring: draws clockwise from twelve o'clock, echoing the brand trajectory. */
 .accountRing {
   position: absolute;
@@ -346,6 +348,7 @@
 .accountLogout:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 /* Current page marker: a single track dot. */
 .accountLinks a::before {
   content: '';
@@ -365,6 +368,7 @@
   opacity: 1;
   transform: scale(1);
 }
+
 /* Hover chevron slides in from the left edge of its slot. */
 .accountLinks a::after {
   content: '';
@@ -399,6 +403,7 @@
   outline: var(--stroke-width) solid var(--primary);
   outline-offset: var(--stroke-width);
 }
+
 /* Logout: a menu item below a hairline, overriding the global button skin. */
 .accountLogout {
   justify-content: flex-start;
@@ -444,6 +449,7 @@
   padding-top: var(--space-1);
   border-top: var(--stroke-width) solid var(--border);
 }
+
 /* Entry beat: items arrive one after another when the panel opens. */
 .accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a, .accountLogout) {
   animation: accountItemIn var(--motion-move) var(--ease-out) backwards;

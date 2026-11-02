@@ -68,6 +68,9 @@ mock.module('../src/shared/ui/startup/useStartupTask.ts', {
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification() {} },
 })
+mock.module('../src/shared/ui/toast/toastContext.ts', {
+  namedExports: { useToast: () => ({ dismiss() {} }) },
+})
 const { HomePage } = await import('../src/pages/home/HomePage.tsx')
 const { AccountHomePage } = await import('../src/pages/account/AccountHomePage.tsx')
 
@@ -112,9 +115,13 @@ test('authenticated home keeps its loading and request-failure states', () => {
   auth = { status: 'ready' }
   data = null
   error = undefined
-  assert.match(render(AccountHomePage, '/home'), /role="status"/)
+  const loadingMain = render(AccountHomePage, '/home').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+  assert.ok(loadingMain)
+  assert.match(loadingMain, /role="status"/)
   error = { kind: 'local', key: 'network' }
   const failed = render(AccountHomePage, '/home')
   assert.match(failed, /我的主页/)
-  assert.doesNotMatch(failed, /role="status"|重试|暂无订阅/)
+  const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+  assert.ok(failedMain)
+  assert.doesNotMatch(failedMain, /role="status"|重试|暂无订阅/)
 })

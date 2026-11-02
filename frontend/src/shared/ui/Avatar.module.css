@@ -27,6 +27,7 @@
 .trackDot {
   fill: var(--primary);
 }
+
 /* Slanted bold initial, echoing the sports-number type; MiSans caps at 600 without synthesis. */
 .trackInitial {
   fill: var(--ink);
