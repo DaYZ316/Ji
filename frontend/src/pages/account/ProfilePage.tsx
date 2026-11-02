@@ -10,6 +10,7 @@ import { useAccountData } from './useAccountData'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileReveal } from './ProfileReveal'
 import { ProfileEntrance } from './profileEntrance'
+import { ProfileScoreboard } from './ProfileScoreboard'
 import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
@@ -59,18 +60,25 @@ function useCountUp(target: number) {
   return value
 }
 
-function JoinedDays({ createdAt }: { createdAt: string }) {
+// The caption and the particle board share one count so the digits and the text agree.
+function JoinedBoard({ createdAt }: { createdAt: string }) {
   const { t } = useTranslation('account')
   const days = useCountUp(joinedDays(createdAt))
   return (
-    <span className={styles.count}>
-      <Trans
-        t={t}
-        i18nKey={($) => $.center.joinedDays}
-        values={{ days }}
-        components={{ value: <span className={styles.figure} /> }}
-      />
-    </span>
+    <>
+      <p className={styles.boardCaption}>
+        <span className={styles.boardLabel}>{t(($) => $.center.joined)}</span>
+        <span className={styles.count}>
+          <Trans
+            t={t}
+            i18nKey={($) => $.center.joinedDays}
+            values={{ days }}
+            components={{ value: <span className={styles.figure} /> }}
+          />
+        </span>
+      </p>
+      <ProfileScoreboard value={days} />
+    </>
   )
 }
 
@@ -97,7 +105,6 @@ export function ProfilePage() {
       <div className={styles.page}>
         <ProfileEntrance value={ready}>
           <div className={styles.hero}>
-            <canvas className={styles.canvas} aria-hidden="true" />
             <div className={styles.identity}>
               <ProfileReveal beat={2} shape="circle">
                 <span className={styles.dial} aria-hidden="true">
@@ -121,20 +128,17 @@ export function ProfilePage() {
                 </ProfileReveal>
               </div>
             </div>
+            <div className={styles.board}>
+              <ProfileReveal shape="rectangle">
+                {ready && data && <JoinedBoard createdAt={data.user.createdAt} />}
+              </ProfileReveal>
+            </div>
             <ProfileEditor
               onReadyChange={setProfileReady}
               disabled={busy}
               onBusyChange={(saving) => setOperation(saving ? 'profile' : null)}
               accountSummary={
                 <dl className={styles.tallies}>
-                  <div className={styles.tally}>
-                    <dt>{accountText(($) => $.center.joined)}</dt>
-                    <dd>
-                      <ProfileReveal>
-                        {ready && data && <JoinedDays createdAt={data.user.createdAt} />}
-                      </ProfileReveal>
-                    </dd>
-                  </div>
                   <div className={styles.tally}>
                     <dt>{accountText(($) => $.center.tier)}</dt>
                     <dd>
