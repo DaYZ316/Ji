@@ -14,10 +14,10 @@
   fill: var(--raised);
 }
 
-/* Flowing running-script handwriting; the face already leans, so no extra skew. */
+/* Natural brush handwriting; preserve the face's original strokes and proportions. */
 .initialText {
   fill: var(--primary);
-  font-family: 'Zhi Mang Xing', var(--font-family);
+  font-family: 'Long Cang', var(--font-family);
   font-size: 28px;
   font-weight: 400;
   text-anchor: middle;

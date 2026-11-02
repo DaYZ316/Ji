@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styles from './Avatar.module.css'
 
-/** Local default avatar: the initial in brand orange, set in the Zhi Mang Xing running-script face. */
+/** Local default avatar: the initial in brand orange, set in the Long Cang handwritten face. */
 function InitialAvatar({ name }: { name: string }) {
   const initial = Array.from(name.trim())[0]?.toUpperCase() || '迹'
   return (
