@@ -1,11 +1,15 @@
-import { useState } from 'react'
-import BoringAvatar from 'boring-avatars'
+import { useMemo, useState } from 'react'
+import { minidenticon } from 'minidenticons'
 import styles from './Avatar.module.css'
-
-const avatarColors = ['var(--primary)', 'var(--ink)', 'var(--raised)', 'var(--selected)']
 
 export function Avatar({ seed, url }: { seed?: string; url?: string | null }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const defaultUrl = useMemo(
+    () =>
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(minidenticon(seed?.trim() || 'ji-default-avatar', 65, 50)),
+    [seed],
+  )
   return url && url !== failedUrl ? (
     <img
       className={styles.image}
@@ -15,14 +19,6 @@ export function Avatar({ seed, url }: { seed?: string; url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <BoringAvatar
-      className={styles.fallback}
-      name={seed?.trim() || 'ji-default-avatar'}
-      variant="bauhaus"
-      colors={avatarColors}
-      size="100%"
-      aria-hidden="true"
-      focusable="false"
-    />
+    <img className={styles.fallback} src={defaultUrl} alt="" />
   )
 }
