@@ -116,14 +116,15 @@
   font-weight: var(--button-font-weight-en);
 }
 
-/* One straight indicator shrinks, moves, then expands beneath the current label. */
+/* A tapered stroke gathers, stretches in flight, then settles beneath the current label. */
 .mainNavLine {
   position: absolute;
   bottom: var(--space-1);
   left: 0;
   width: var(--nav-line-width, 0);
-  height: 2px;
+  height: 3px;
   background: var(--primary);
+  clip-path: polygon(0 50%, 8% 15%, 88% 0, 100% 50%, 92% 85%, 12% 100%);
   opacity: 0;
   transform: translateX(var(--nav-line-x, 0));
   pointer-events: none;
@@ -132,20 +133,29 @@
   opacity: 1;
 }
 .mainNav[data-moving] .mainNavLine {
-  animation: mainNavLineMove var(--motion-resize) var(--ease-out) both;
+  animation: mainNavLineMove calc(var(--motion-resize) + var(--motion-move)) var(--ease-out) both;
 }
 @keyframes mainNavLineMove {
   0% {
     width: var(--nav-line-from-width);
     transform: translateX(var(--nav-line-from-x));
   }
-  25% {
+  28% {
     width: var(--nav-line-short-width);
     transform: translateX(var(--nav-line-short-from-x));
   }
-  75% {
+  50% {
+    width: var(--nav-line-short-width);
+    transform: translateX(calc((var(--nav-line-short-from-x) + var(--nav-line-short-to-x)) / 2))
+      scale(1.6, 0.72);
+  }
+  72% {
     width: var(--nav-line-short-width);
     transform: translateX(var(--nav-line-short-to-x));
+  }
+  92% {
+    width: var(--nav-line-width);
+    transform: translateX(var(--nav-line-x)) scale(1.04, 1.1);
   }
   100% {
     width: var(--nav-line-width);
