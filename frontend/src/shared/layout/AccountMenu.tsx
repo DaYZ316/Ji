@@ -111,9 +111,6 @@ export function AccountMenu() {
           {user ? (
             <div className={styles.accountIdentity}>
               <strong>{displayName}</strong>
-              {user.nickname && user.nickname !== user.username && (
-                <span className={styles.accountHandle}>{user.username}</span>
-              )}
               <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
                 {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
               </span>

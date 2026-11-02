@@ -371,11 +371,6 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
 }
-.accountHandle {
-  margin-top: calc(0px - var(--space-1));
-  color: var(--muted);
-  font-size: var(--font-id);
-}
 .accountRole {
   margin-top: var(--space-1);
   padding: var(--space-0-5) var(--space-2);
