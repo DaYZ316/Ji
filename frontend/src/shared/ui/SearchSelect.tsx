@@ -38,8 +38,19 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
   })
 }
 
+type SearchSelectProps = ComponentProps<'select'> & { searchable?: boolean }
+
+/** Short lists use the native picker; callers can override search for their context. */
+export function SearchSelect({ children, searchable, ...props }: SearchSelectProps) {
+  const optionCount = readOptions(children).filter(
+    (option) => !option.disabled && option.value !== '',
+  ).length
+  if (!(searchable ?? optionCount > 8)) return <select {...props}>{children}</select>
+  return <SearchableSelect {...props}>{children}</SearchableSelect>
+}
+
 /** Search only chooses existing options; the native select owns form data and validation. */
-export function SearchSelect({ children, id, className = '', ...props }: ComponentProps<'select'>) {
+function SearchableSelect({ children, id, className = '', ...props }: ComponentProps<'select'>) {
   const { t } = useTranslation('common')
   const generatedId = useId()
   const inputId = id || generatedId
