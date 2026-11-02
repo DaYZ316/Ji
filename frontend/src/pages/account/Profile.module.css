@@ -331,7 +331,7 @@ button.inlineBack:disabled > :last-child {
   gap: var(--space-1);
 }
 .meter > span {
-  width: var(--space-6);
+  width: var(--space-3);
   height: var(--stroke-accent);
   border-radius: var(--radius-label);
   background: var(--border-strong);
@@ -346,6 +346,7 @@ button.inlineBack:disabled > :last-child {
 .meter[data-level='1'] > :first-child,
 .meter[data-level='2'] > :nth-child(-n + 2),
 .meter[data-level='3'] > * {
+  width: var(--space-6);
   background: var(--primary);
   animation: meterFill 420ms var(--profile-spring) backwards;
   animation-delay: calc((var(--beat, 0) + 3 + var(--segment, 0)) * var(--beat-step));
