@@ -122,7 +122,7 @@
   bottom: var(--space-1);
   left: 0;
   width: var(--nav-line-width, 0);
-  height: 3px;
+  height: 2px;
   opacity: 0;
   transform: translateX(var(--nav-line-x, 0));
   pointer-events: none;
@@ -131,8 +131,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-circle);
   background: var(--primary);
-  clip-path: polygon(0 50%, 8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%);
   transform-origin: center;
 }
 .mainNav[data-indicator] .mainNavLine {
