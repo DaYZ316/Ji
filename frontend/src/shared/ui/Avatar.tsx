@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import styles from './Avatar.module.css'
 
-const tones = [styles.tone1, styles.tone2, styles.tone3, styles.tone4, styles.tone5, styles.tone6]
+const center = 20
+const radius = 15
 
 function hash(text: string) {
   let value = 2166136261
@@ -9,14 +10,29 @@ function hash(text: string) {
   return value >>> 0
 }
 
-/** Local default avatar: bold initial on a soft tone picked deterministically from the name. */
-function InitialAvatar({ name }: { name: string }) {
+function point(degrees: number) {
+  const radians = ((degrees - 90) * Math.PI) / 180
+  return [center + radius * Math.cos(radians), center + radius * Math.sin(radians)] as const
+}
+
+/** Local default avatar: slanted initial on a track arc whose angle and length follow the name. */
+function TrackAvatar({ name }: { name: string }) {
   const initial = Array.from(name.trim())[0]?.toUpperCase() || '迹'
-  const tone = tones[hash(name || initial) % tones.length]
+  const seed = hash(name || initial)
+  const start = seed % 360
+  const sweep = 110 + ((seed >>> 9) % 130)
+  const [startX, startY] = point(start)
+  const [endX, endY] = point(start + sweep)
   return (
-    <svg className={`${styles.initial} ${tone}`} viewBox="0 0 40 40" aria-hidden="true">
-      <circle className={styles.initialGround} cx="20" cy="20" r="20" />
-      <text className={styles.initialText} x="20" y="20">
+    <svg className={styles.track} viewBox="0 0 40 40" aria-hidden="true">
+      <circle className={styles.trackGround} cx={center} cy={center} r={center} />
+      <circle className={styles.trackLane} cx={center} cy={center} r={radius} />
+      <path
+        className={styles.trackArc}
+        d={`M ${startX} ${startY} A ${radius} ${radius} 0 ${sweep > 180 ? 1 : 0} 1 ${endX} ${endY}`}
+      />
+      <circle className={styles.trackDot} cx={endX} cy={endY} r="2.25" />
+      <text className={styles.trackInitial} x={center} y={center}>
         {initial}
       </text>
     </svg>
@@ -34,6 +50,6 @@ export function Avatar({ name, url }: { name: string; url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <InitialAvatar name={name} />
+    <TrackAvatar name={name} />
   )
 }

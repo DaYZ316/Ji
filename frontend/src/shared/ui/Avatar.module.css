@@ -4,46 +4,39 @@
   object-fit: cover;
   border-radius: inherit;
 }
-.initial {
+.track {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
 }
-.tone1 {
-  --tone-bg: var(--avatar-tone-1-bg);
-  --tone-ink: var(--avatar-tone-1-ink);
+.trackGround {
+  fill: var(--raised);
 }
-.tone2 {
-  --tone-bg: var(--avatar-tone-2-bg);
-  --tone-ink: var(--avatar-tone-2-ink);
+.trackLane {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
 }
-.tone3 {
-  --tone-bg: var(--avatar-tone-3-bg);
-  --tone-ink: var(--avatar-tone-3-ink);
+.trackArc {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
-.tone4 {
-  --tone-bg: var(--avatar-tone-4-bg);
-  --tone-ink: var(--avatar-tone-4-ink);
-}
-.tone5 {
-  --tone-bg: var(--avatar-tone-5-bg);
-  --tone-ink: var(--avatar-tone-5-ink);
-}
-.tone6 {
-  --tone-bg: var(--avatar-tone-6-bg);
-  --tone-ink: var(--avatar-tone-6-ink);
-}
-.initialGround {
-  fill: var(--tone-bg);
+.trackDot {
+  fill: var(--primary);
 }
 
-/* MiSans caps at 600 without synthesis; Manrope renders Latin initials at 700. */
-.initialText {
-  fill: var(--tone-ink);
+/* Slanted bold initial, echoing the sports-number type; MiSans caps at 600 without synthesis. */
+.trackInitial {
+  fill: var(--ink);
   font-family: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: var(--weight-bold);
   text-anchor: middle;
   dominant-baseline: central;
+  transform: skewX(-8deg);
+  transform-box: fill-box;
+  transform-origin: center;
 }
