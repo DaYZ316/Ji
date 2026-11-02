@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { logout } from '@/shared/api/client'
@@ -39,6 +39,19 @@ export function AccountMenu() {
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
+
+  function stayOnCurrentPage(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.currentTarget.pathname === location.pathname &&
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      event.preventDefault()
+    }
+  }
 
   async function exit() {
     if (leaving) return
@@ -155,18 +168,18 @@ export function AccountMenu() {
             aria-label={t(($) => $.navigation.account)}
             onClick={() => setOpen(false)}
           >
-            <NavLink to="/profile" end state={closingState}>
+            <NavLink to="/profile" end state={closingState} onClick={stayOnCurrentPage}>
               {t(($) => $.navigation.personalHome)}
             </NavLink>
-            <NavLink to="/account" state={closingState}>
+            <NavLink to="/account" state={closingState} onClick={stayOnCurrentPage}>
               {t(($) => $.navigation.settings)}
             </NavLink>
             {user?.role === 'ADMIN' && (
               <div className={styles.accountAdmin}>
-                <NavLink to="/admin/exercises" state={closingState}>
+                <NavLink to="/admin/exercises" state={closingState} onClick={stayOnCurrentPage}>
                   {t(($) => $.navigation.exerciseManagement)}
                 </NavLink>
-                <NavLink to="/admin/flyway" state={closingState}>
+                <NavLink to="/admin/flyway" state={closingState} onClick={stayOnCurrentPage}>
                   {t(($) => $.navigation.flyway)}
                 </NavLink>
               </div>
