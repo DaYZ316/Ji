@@ -273,6 +273,7 @@
   --account-node: 0.5rem;
   --account-beat: 60ms;
   --account-exit-beat: 40ms;
+  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 5);
 
   position: relative;
 }
@@ -288,9 +289,7 @@
   transform-origin: top;
   transform: scaleY(0);
   pointer-events: none;
-  transition:
-    transform var(--motion-move) var(--ease-out)
-      calc(var(--motion-move) + var(--account-exit-beat) * 5);
+  transition: transform var(--motion-move) var(--ease-out) var(--account-exit-duration);
 }
 .accountMenu[data-open]::after {
   transform: scaleY(1);
@@ -322,7 +321,7 @@
   pointer-events: none;
   transition:
     opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 5),
-    display calc(var(--motion-move) + var(--account-exit-beat) * 5) allow-discrete;
+    display var(--account-exit-duration) allow-discrete;
 }
 @starting-style {
   .accountPanel:not([hidden], [data-instant]) {
@@ -594,7 +593,7 @@
  */
 .accountPanel[hidden] .accountTrack::before {
   transform: scaleY(0);
-  transition: transform var(--motion-move) var(--ease-out) var(--account-exit-beat);
+  transition: transform var(--account-exit-duration) var(--ease-out);
 }
 .accountPanel[hidden] :is(.accountIdentity, .accountLinks a, .accountLogout) {
   opacity: 0;
