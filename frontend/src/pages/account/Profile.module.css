@@ -172,7 +172,7 @@
   display: block;
   overflow: hidden;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--ink) 5%, var(--ground));
+  background: var(--border);
 }
 :global(:root[data-theme='dark']) .boardShimmer {
   --sheen: color-mix(in srgb, var(--ink) 14%, transparent);
