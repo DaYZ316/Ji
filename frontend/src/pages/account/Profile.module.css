@@ -1,9 +1,10 @@
 .page {
   --beat-step: 70ms;
-  --profile-name-size: clamp(32px, 3.5vw, 48px);
+  --profile-name-size: clamp(28px, 2.8vw, 40px);
+  --profile-metric-size: clamp(32px, 3vw, 44px);
   --profile-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
   --profile-sprint: cubic-bezier(0.16, 1, 0.3, 1);
-  --measurement-height: calc(var(--font-display) * 1.05 + var(--space-4) + var(--space-10));
+  --measurement-height: calc(var(--profile-metric-size) * 1.05 + var(--space-3) + var(--space-10));
 
   display: grid;
   gap: var(--layout-gap);
@@ -100,12 +101,22 @@
   }
 }
 
-/* Identity sits on the page ground without a card frame; a stopwatch bezel rings the avatar. */
+/* One plain surface card, read like a sports stat card: header, identity, account strip, readings.
+   No cover band or shadow; a stopwatch bezel rings the avatar. */
 .hero {
   display: grid;
+  grid-template-areas:
+    'title'
+    'identity'
+    'tallies'
+    'details'
+    'metrics';
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--layout-gap);
+  gap: var(--space-5) var(--layout-gap);
   min-width: 0;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 .hero > :only-child {
   grid-column: 1 / -1;
@@ -124,13 +135,14 @@
   height: calc(var(--font-body) * var(--leading-body));
 }
 .identity {
+  grid-area: identity;
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-width: 0;
 }
 .dial {
-  --dial-size: clamp(112px, 10vw, 136px);
+  --dial-size: clamp(96px, 8vw, 112px);
 
   position: relative;
   display: block;
@@ -242,16 +254,19 @@ button.inlineBack:disabled > :last-child {
   border-top: var(--stroke-width) solid var(--border);
 }
 .tallies {
+  grid-area: tallies;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
   min-width: 0;
+  padding-block: var(--space-4);
+  border-bottom: var(--stroke-width) solid var(--border);
 }
 .personalDetails {
+  grid-area: details;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
   margin: 0;
-  padding-bottom: var(--space-5);
 }
 .personalDetails dt {
   color: var(--muted);
@@ -276,10 +291,9 @@ button.inlineBack:disabled > :last-child {
 }
 .tally {
   gap: var(--space-2);
-  padding-top: var(--space-5);
 }
 .metric {
-  padding: var(--space-5) var(--space-6) var(--space-5) 0;
+  padding: var(--space-4) var(--space-6) 0 0;
 }
 .metric:nth-child(2),
 .tally:last-child {
@@ -365,7 +379,7 @@ button.inlineBack:disabled > :last-child {
   gap: var(--space-1) var(--space-2);
 }
 .metric .figure {
-  font-size: var(--font-display);
+  font-size: var(--profile-metric-size);
   line-height: 1.05;
 }
 .detail dd {
@@ -403,7 +417,7 @@ button.inlineBack:disabled > :last-child {
   position: relative;
   display: block;
   height: var(--space-10);
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
   overflow: hidden;
 }
 .tapeTrack {
@@ -458,28 +472,31 @@ button.inlineBack:disabled > :last-child {
   translate: -50% 0;
 }
 
-/* The complete name card leads, followed by the body readings. */
+/* The editor's wrapper dissolves so its title, details and strip take their own card areas. */
 .cardDetails {
-  min-width: 0;
+  display: contents;
 }
 .profileSection {
-  grid-column: 1 / -1;
+  grid-area: metrics;
   min-width: 0;
 }
 .profileTitle {
+  grid-area: title;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  min-width: 0;
 }
 .profileTitle > div {
-  flex: 1 1 14rem;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .profileTitle h2 {
-  font-size: var(--font-section);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
 }
 .tally:nth-child(1) {
   --beat: 10;
@@ -567,18 +584,53 @@ button.inlineBack:disabled > :last-child {
     translate: 0 0;
   }
 }
-@media (min-width: 1200px) {
+
+/* Wide cards: identity beside the header, the account strip across, details and readings side by side. */
+@media (min-width: 960px) {
   .hero {
+    grid-template-areas:
+      'identity title'
+      'tallies tallies'
+      'details metrics';
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: start;
   }
-  .identity {
-    padding-top: var(--space-10);
+  .profileTitle {
+    align-self: start;
+    justify-content: flex-end;
   }
-  .cardDetails {
+  .profileTitle > div {
+    flex: none;
+  }
+  .personalDetails {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+  }
+  .detail:first-child {
+    padding-top: var(--space-1);
+  }
+  .detail + .detail {
+    border-top: var(--stroke-width) solid var(--border);
+  }
+  .detail dd {
+    text-align: end;
+  }
+  .detail .revealPlaceholder {
+    justify-items: end;
+  }
+  .metrics {
     padding-left: var(--layout-gap);
     border-top: 0;
     border-left: var(--stroke-width) solid var(--border);
+  }
+  .metric {
+    padding-top: 0;
   }
 }
 @media (max-width: 639px) {
@@ -589,7 +641,7 @@ button.inlineBack:disabled > :last-child {
     gap: var(--space-4);
   }
   .dial {
-    --dial-size: 88px;
+    --dial-size: 80px;
   }
   .editDialog .dialogFields {
     grid-template-columns: minmax(0, 1fr);
@@ -597,6 +649,7 @@ button.inlineBack:disabled > :last-child {
   .tallies {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    padding-block: 0;
   }
   .tally {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
