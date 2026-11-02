@@ -1,9 +1,36 @@
 .skeleton {
+  --skeleton-sheen: color-mix(in srgb, var(--surface) 55%, transparent);
+
+  position: relative;
   display: block;
+  overflow: hidden;
   background: var(--border);
   border-radius: var(--radius-control);
   height: 1em;
   width: min(100%, 12rem);
+}
+:global(:root[data-theme='dark']) .skeleton {
+  --skeleton-sheen: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+  translate: -100% 0;
+  animation: skeletonShimmer 2.4s linear infinite;
+  pointer-events: none;
+}
+@keyframes skeletonShimmer {
+  to {
+    translate: 100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
 }
 .circle {
   width: 3rem;

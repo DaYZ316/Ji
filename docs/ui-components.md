@@ -213,4 +213,4 @@ toast.clear()
 - 草案 `pnpm test:ui --workers=1` 和 `JI_UI_BASE_URL` 尚未实现，不能作为当前验证入口。
 - 测试的账号和健康响应为受控模拟，只证明前端边界，不证明远程服务和真实账号链路。人工读屏、真实手机软键盘和其他浏览器需要独立记录。
 
-静态骨架使用 `Skeleton`（文字、圆形、矩形）和 `LoadingRegion`，具体规则见[加载反馈](loading-animation.md#静态内容骨架2026-10-29)。
+加载骨架使用 `Skeleton`（文字、圆形、矩形）和 `LoadingRegion`，统一带低对比度流光，减少动态时保持静态，具体规则见[加载反馈](loading-animation.md#局部等待与操作反馈)。
