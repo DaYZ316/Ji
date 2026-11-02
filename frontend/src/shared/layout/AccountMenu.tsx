@@ -81,6 +81,7 @@ export function AccountMenu() {
     <div
       className={styles.accountMenu}
       ref={container}
+      data-open={open || undefined}
       onBlur={(event) => {
         if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false)
@@ -106,35 +107,37 @@ export function AccountMenu() {
         </button>
       </Tooltip>
       <div className={styles.accountPanel} id={navigationId} hidden={!open}>
-        {user ? (
-          <div className={styles.accountIdentity}>
-            <span className={styles.accountIdentityFace} aria-hidden="true">
-              <Avatar seed={user.id} url={user.avatarUrl} />
-            </span>
-            <strong>{displayName}</strong>
-            <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
-              {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
-            </span>
-          </div>
-        ) : !error ? (
-          <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
-        ) : null}
-        <nav
-          className={styles.accountLinks}
-          aria-label={t(($) => $.navigation.account)}
-          onClick={() => setOpen(false)}
-        >
-          <NavLink to="/profile" end>
-            {t(($) => $.navigation.personalHome)}
-          </NavLink>
-          <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
-          {user?.role === 'ADMIN' && (
-            <div className={styles.accountAdmin}>
-              <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
-              <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
+        <div className={styles.accountTrack}>
+          {user ? (
+            <div className={styles.accountIdentity}>
+              <strong>{displayName}</strong>
+              {user.nickname && user.nickname !== user.username && (
+                <span className={styles.accountHandle}>{user.username}</span>
+              )}
+              <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
+                {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
+              </span>
             </div>
-          )}
-        </nav>
+          ) : !error ? (
+            <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
+          ) : null}
+          <nav
+            className={styles.accountLinks}
+            aria-label={t(($) => $.navigation.account)}
+            onClick={() => setOpen(false)}
+          >
+            <NavLink to="/profile" end>
+              {t(($) => $.navigation.personalHome)}
+            </NavLink>
+            <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
+            {user?.role === 'ADMIN' && (
+              <div className={styles.accountAdmin}>
+                <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
+                <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
+              </div>
+            )}
+          </nav>
+        </div>
         <LoadingButton
           ref={logoutButton}
           className={styles.accountLogout}
