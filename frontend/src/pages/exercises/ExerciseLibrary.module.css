@@ -75,6 +75,15 @@
 .viewBar > div {
   margin-bottom: 0;
 }
+
+.viewBar button[aria-pressed]::before {
+  content: none;
+}
+
+.viewBar button:not([aria-pressed='true']):is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--primary);
+}
 .check {
   display: flex;
   align-items: center;

@@ -65,6 +65,9 @@
 .accountNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+.accountNav a:not([aria-current='page']):is(:hover, :focus-visible) {
+  color: var(--primary);
+}
 .accountNav a[aria-current='page'] {
   color: var(--button-hover-foreground);
   cursor: default;
