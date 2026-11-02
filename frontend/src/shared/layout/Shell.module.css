@@ -329,13 +329,6 @@
 }
 .accountLinks a,
 .accountLogout {
-  --button-background: transparent;
-  --button-foreground: var(--negative);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
-
   position: relative;
   display: flex;
   align-items: center;
@@ -413,6 +406,13 @@
 
 /* Logout: a menu item below a hairline, overriding the global button skin. */
 .accountLogout {
+  --button-background: transparent;
+  --button-foreground: var(--negative);
+  --button-hover-background: var(--negative);
+  --button-hover-foreground: var(--surface);
+  --button-active-background: var(--negative);
+  --button-active-foreground: var(--surface);
+
   justify-content: flex-start;
   width: 100%;
   margin-top: var(--space-2);
