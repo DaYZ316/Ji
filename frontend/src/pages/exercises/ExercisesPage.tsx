@@ -173,7 +173,7 @@ export function ExercisesPage() {
                 key={key}
                 aria-label={t(($) => $.removeFilter, {
                   label,
-                  value: values?.[params.get(key) || ''] || params.get(key),
+                  value: values?.[params.get(key) || ''] || params.get(key) || '',
                 })}
                 onClick={() => change(key, '')}
               >

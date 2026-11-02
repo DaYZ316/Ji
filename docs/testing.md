@@ -1,5 +1,7 @@
 # 测试与验收
 
+2026-11-03 动作库构建修复：筛选条件的无障碍文案使用 `URLSearchParams.get`，其结果可能为 null；为翻译插值提供空字符串回退后，前端 `pnpm build` 通过。原 CI 在 TypeScript 构建阶段失败，之前的前端测试与后端任务已通过；实际页面仍由用户验收。
+
 2026-11-02 个人资料缓存：`UserProfileCacheTests` 使用受控时钟验证 60 秒绝对截止时间，必须覆盖旧读取在提交失效后回填、删除失败及慢查询，不能只检查 Redis 相对 TTL。`UserProfileCacheIntegrationTests` 在隔离 PostgreSQL / Redis 上复用用户模块回归并统计资料 Mapper 查询次数；暂停 Redis 验证故障降级与健康状态。普通测试设施显式关闭缓存，避免读取真实云端缓存。本轮结果见[缓存验收](verification/2026-11-02-user-profile-cache.md)。
 
 Spring Boot 4.1 的 Redis URL 自动配置会拒绝空字符串，即使业务缓存开关关闭也会在创建连接工厂时失败。默认使用合法但不主动连接的本地 URL，业务启用另外检查显式 `REDIS_URL`，避免空值导致无 Redis 环境无法启动；缓存集成测试动态设置同一 `REDIS_URL`，确保启用路径与环境变量映射一起验证。
