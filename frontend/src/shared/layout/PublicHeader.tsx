@@ -1,4 +1,5 @@
-import { Link, NavLink } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { Link, NavLink, useLocation, useNavigationType } from 'react-router'
 import { Brand } from '@/shared/ui/Brand'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,84 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { AccountMenu } from './AccountMenu'
 import { useCurrentUser } from '@/shared/auth/currentUser'
+
+function MainNavigation({ admin }: { admin: boolean }) {
+  const { t } = useTranslation('common')
+  const locale = getLocale()
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const navRef = useRef<HTMLElement>(null)
+  const previousPath = (location.state as { headerNavFrom?: string } | null)?.headerNavFrom
+  const links = [
+    { path: '/home', label: t(($) => $.navigation.home) },
+    { path: '/exercises', label: t(($) => $.navigation.exercises) },
+    { path: '/membership', label: t(($) => $.navigation.membership) },
+    ...(admin ? [{ path: '/users', label: t(($) => $.navigation.users) }] : []),
+  ]
+  const currentPath = links.find(
+    ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
+  )?.path
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const anchors = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a'))
+    const active = anchors.find((link) => link.getAttribute('aria-current') === 'page')
+    const previous = anchors.find((link) => link.getAttribute('href') === previousPath)
+    if (!active) return
+
+    function measure(link: HTMLAnchorElement) {
+      const style = getComputedStyle(link)
+      const left = Number.parseFloat(style.paddingLeft)
+      const right = Number.parseFloat(style.paddingRight)
+      return { x: link.offsetLeft + left, width: link.offsetWidth - left - right }
+    }
+    const sync = () => {
+      if (!active) return
+      const target = measure(active)
+      const source = measure(previous ?? active)
+      const shortWidth = Math.min(source.width, target.width) / 3
+      nav.style.setProperty('--nav-line-x', `${target.x}px`)
+      nav.style.setProperty('--nav-line-width', `${target.width}px`)
+      nav.style.setProperty('--nav-line-from-x', `${source.x}px`)
+      nav.style.setProperty('--nav-line-from-width', `${source.width}px`)
+      nav.style.setProperty('--nav-line-short-width', `${shortWidth}px`)
+      nav.style.setProperty(
+        '--nav-line-short-from-x',
+        `${source.x + (source.width - shortWidth) / 2}px`,
+      )
+      nav.style.setProperty(
+        '--nav-line-short-to-x',
+        `${target.x + (target.width - shortWidth) / 2}px`,
+      )
+    }
+    sync()
+    nav.dataset.indicator = 'true'
+    nav.toggleAttribute(
+      'data-moving',
+      navigationType !== 'POP' && !!previous && previous !== active,
+    )
+    const observer = new ResizeObserver(sync)
+    observer.observe(nav)
+    anchors.forEach((link) => observer.observe(link))
+    return () => {
+      observer.disconnect()
+      delete nav.dataset.indicator
+      delete nav.dataset.moving
+    }
+  }, [admin, locale, location.key, location.pathname, navigationType, previousPath])
+
+  return (
+    <nav ref={navRef} className={styles.mainNav} aria-label={t(($) => $.navigation.main)}>
+      {links.map(({ path, label }) => (
+        <NavLink key={path} to={path} end={path === '/home'} state={{ headerNavFrom: currentPath }}>
+          {label}
+        </NavLink>
+      ))}
+      <span key={location.key} className={styles.mainNavLine} aria-hidden="true" />
+    </nav>
+  )
+}
 
 export function PublicHeader({
   sessionLoadingInContent = false,
@@ -28,18 +107,7 @@ export function PublicHeader({
     <header className={account ? styles.appHeader : styles.publicHeader} lang={locale}>
       <div className={styles.bar + ' ' + styles.publicBar + (account ? ' ' + styles.appBar : '')}>
         <Brand showName={false} />
-        {account && (
-          <nav className={styles.mainNav} aria-label={t(($) => $.navigation.main)}>
-            <NavLink to="/home" end>
-              {t(($) => $.navigation.home)}
-            </NavLink>
-            <NavLink to="/exercises">{t(($) => $.navigation.exercises)}</NavLink>
-            <NavLink to="/membership">{t(($) => $.navigation.membership)}</NavLink>
-            {user?.role === 'ADMIN' && (
-              <NavLink to="/users">{t(($) => $.navigation.users)}</NavLink>
-            )}
-          </nav>
-        )}
+        {account && <MainNavigation admin={user?.role === 'ADMIN'} />}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           <LanguageButton />
           <ThemeButton />
