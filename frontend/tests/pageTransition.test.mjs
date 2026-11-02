@@ -40,7 +40,7 @@ mock.module('../src/shared/i18n/i18n.ts', {
 })
 const { PageTransition } = await import('../src/shared/ui/PageTransition.tsx')
 
-function setup(t, { reduced = false, startup = false } = {}) {
+function setup(t, { reduced = false, startup = false, enabled = true } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   refs = []
   location = { pathname: '/', hash: '' }
@@ -63,7 +63,7 @@ function setup(t, { reduced = false, startup = false } = {}) {
     cleanup?.()
     location = { pathname, hash }
     cursor = 0
-    const element = PageTransition()
+    const element = PageTransition({ enabled })
     element.props.ref.current = overlay
     cleanup = effect()
   }
@@ -71,6 +71,15 @@ function setup(t, { reduced = false, startup = false } = {}) {
   t.after(() => cleanup?.())
   return { overlay, render, stop: () => cleanup?.(), scrolls: () => scrolls }
 }
+
+test('disabled route animation keeps the overlay hidden and still resets scroll', (t) => {
+  const env = setup(t, { enabled: false })
+  env.render('/account')
+  assert.equal(env.scrolls(), 1)
+  assert.equal(env.overlay.hidden, true)
+  t.mock.timers.tick(2000)
+  assert.equal(env.overlay.dataset.state, undefined)
+})
 
 test('route starts the orange wave immediately, then reveals and removes the overlay', (t) => {
   const env = setup(t)

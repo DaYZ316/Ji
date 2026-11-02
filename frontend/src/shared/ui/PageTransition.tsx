@@ -27,7 +27,7 @@ export function PageTransitionDots({
   )
 }
 
-export function PageTransition() {
+export function PageTransition({ enabled = false }: { enabled?: boolean } = {}) {
   const location = useLocation()
   const { t } = useTranslation('startup')
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -50,7 +50,11 @@ export function PageTransition() {
       (previousPath === '/profile' && location.pathname === '/account' && from === 'profile') ||
       (previousPath === '/account' && location.pathname === '/profile' && from === 'settings')
 
-    if (accountSwitch || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      !enabled ||
+      accountSwitch ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       overlay.hidden = true
       delete overlay.dataset.state
       return
@@ -74,7 +78,7 @@ export function PageTransition() {
       overlay.hidden = true
       delete overlay.dataset.state
     }
-  }, [location.pathname, location.hash, location.state])
+  }, [enabled, location.pathname, location.hash, location.state])
 
   return (
     <div
