@@ -324,6 +324,7 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
 - 8080 端口被占用：修改后端 SERVER_PORT，并同步前端 API_PROXY_TARGET。
 - 仅修改 Compose 密码后连接失败：已有数据卷不会自动修改数据库角色密码，不要通过删除数据卷处理已有数据。
 - 前端显示连接异常：先检查后端健康入口和日志；环境变量、端口与数据库连通性均需核对。
+- 安装新前端依赖后 Vite 仍报 `Failed to resolve import`：先核对 `node_modules/<包名>` 的入口文件及新 Node 进程能否导入；若均正常而运行中的 Vite 模块请求仍返回 500，应刷新该服务的解析缓存，不必重复安装或改业务导入。2026-11-02 `boring-avatars` 已安装，但安装前启动的 5173 服务保留旧解析状态；从仓库根目录执行 `touch frontend/vite.config.ts` 触发原服务重新加载后，`Avatar.tsx`、预构建的 `boring-avatars.js` 和头像 CSS 请求均恢复 200。该操作不改配置内容、不新增实例；其他系统可按原模式重启服务。此检查仅证明模块解析与传输恢复，不代表页面视觉或业务验收。
 - Redis 外部卷不存在：先运行 docker volume create docker_redisdata；不要删除已有卷来修复连接问题。
 
 ## 管理员命令
