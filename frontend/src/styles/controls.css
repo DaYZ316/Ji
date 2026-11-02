@@ -384,6 +384,9 @@ dialog {
     display var(--motion-move) allow-discrete,
     overlay var(--motion-move) allow-discrete;
 }
+dialog h2 {
+  color: var(--primary);
+}
 dialog[open] {
   opacity: 1;
   translate: 0 0;
