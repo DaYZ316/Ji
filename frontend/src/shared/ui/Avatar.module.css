@@ -14,12 +14,19 @@
   fill: var(--raised);
 }
 
-/* Natural brush handwriting; preserve the face's original strokes and proportions. */
+/* Chinese brush calligraphy; preserve the face's original strokes and proportions. */
 .initialText {
   fill: var(--primary);
-  font-family: 'Long Cang', var(--font-family);
+  font-family: 'Ma Shan Zheng', var(--font-family);
   font-size: 28px;
   font-weight: 400;
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+/* Latin capitals have a lower cap height than Chinese glyphs at the same font size. */
+.initialLatin {
+  font-family: Caveat, var(--font-family);
+  font-size: 32px;
+  font-weight: 600;
 }
