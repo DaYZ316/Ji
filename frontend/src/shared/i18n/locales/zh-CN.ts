@@ -54,6 +54,8 @@ export default {
     admin: '管理员',
     user: '用户',
     userLoading: '正在读取账号…',
+    logoutTitle: '确认退出登录？',
+    logoutDescription: '退出后需要重新登录才能继续使用。',
   },
   session: {
     loading: '正在恢复登录…',

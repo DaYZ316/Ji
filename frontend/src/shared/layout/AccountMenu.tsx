@@ -15,6 +15,7 @@ export function AccountMenu() {
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const [open, setOpen] = useState(false)
+  const [confirmingLogout, setConfirmingLogout] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
   const navigate = useNavigate()
@@ -22,7 +23,11 @@ export function AccountMenu() {
   useErrorNotification('logout', logoutError)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const logoutButton = useRef<HTMLButtonElement>(null)
+  const logoutDialog = useRef<HTMLDialogElement>(null)
   const navigationId = useId()
+  const logoutTitleId = useId()
+  const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
 
@@ -41,7 +46,21 @@ export function AccountMenu() {
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!confirmingLogout) return
+    const node = logoutDialog.current
+    if (!node) return
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+      logoutButton.current?.focus({ preventScroll: true })
+    }
+  }, [confirmingLogout])
+
+  useEffect(() => {
+    if (!open || confirmingLogout || leaving) return
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false)
     }
@@ -56,14 +75,16 @@ export function AccountMenu() {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [open])
+  }, [open, confirmingLogout, leaving])
 
   return (
     <div
       className={styles.accountMenu}
       ref={container}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false)
+        }
       }}
     >
       <Tooltip content={label} side="bottom">
@@ -115,14 +136,47 @@ export function AccountMenu() {
           )}
         </nav>
         <LoadingButton
+          ref={logoutButton}
           className={styles.accountLogout}
           busy={leaving}
           busyLabel={t(($) => $.loading.signingOut)}
-          onClick={() => void exit()}
+          onClick={() => setConfirmingLogout(true)}
         >
           {t(($) => $.actions.logout)}
         </LoadingButton>
       </div>
+      <dialog
+        ref={logoutDialog}
+        className={styles.logoutDialog}
+        aria-labelledby={logoutTitleId}
+        aria-describedby={logoutDescriptionId}
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!leaving) setConfirmingLogout(false)
+        }}
+      >
+        <h2 id={logoutTitleId}>{t(($) => $.header.logoutTitle)}</h2>
+        <p id={logoutDescriptionId}>{t(($) => $.header.logoutDescription)}</p>
+        <div className={styles.logoutActions}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={leaving}
+            onClick={() => setConfirmingLogout(false)}
+          >
+            {t(($) => $.picker.cancel)}
+          </button>
+          <LoadingButton
+            type="button"
+            className={styles.logoutConfirm}
+            busy={leaving}
+            busyLabel={t(($) => $.loading.signingOut)}
+            onClick={() => void exit()}
+          >
+            {t(($) => $.actions.logout)}
+          </LoadingButton>
+        </div>
+      </dialog>
     </div>
   )
 }
