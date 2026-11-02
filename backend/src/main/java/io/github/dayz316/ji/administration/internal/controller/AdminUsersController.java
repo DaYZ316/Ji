@@ -22,7 +22,7 @@ public class AdminUsersController {
     @GetMapping
     public AdminUserSearch.Result list(@RequestParam(defaultValue = "") String query,
                                       @RequestParam(defaultValue = "0") int page,
-                                      @RequestParam(defaultValue = "20") int size,
+                                      @RequestParam(defaultValue = "10") int size,
                                       @RequestParam(required = false) UserStatus status) {
         return users.list(query, page, size, status);
     }

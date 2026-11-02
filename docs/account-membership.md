@@ -126,7 +126,7 @@ grant 同样用于更换等级。可选 --starts-at 与 --expires-at 均使用 I
 
 GET /api/v1/admin/users 仅 ADMIN 可读，匿名 401、普通用户 403，Cache-Control 为 no-store。前端 /users 同样检查角色，但服务端才是最终授权边界。普通用户导航不显示用户列表。
 
-参数 query 是不区分大小写、去除首尾空白的用户名包含搜索（最多 128 字符），% 与 _ 按普通字符匹配；page 从 0 开始，size 默认 20、范围 1～100。非法参数返回 400。固定按 createdAt、id 倒序；超出页码返回空 items。返回 items、page、size、totalElements、totalPages，增加可选 status=ACTIVE/DISABLED 筛选，不提供时查询全部。每行只含 id、username、nickname、status、role、tier、createdAt。tier 批量读取当前页订阅，使用服务端即时生效区间，无逐用户查询。
+参数 query 是不区分大小写、去除首尾空白的用户名包含搜索（最多 128 字符），% 与 _ 按普通字符匹配；page 从 0 开始，size 默认 10、范围 1～100，用户管理页面请求每页 10 条。非法参数返回 400。固定按 createdAt、id 倒序；超出页码返回空 items。返回 items、page、size、totalElements、totalPages，增加可选 status=ACTIVE/DISABLED 筛选，不提供时查询全部。每行只含 id、username、nickname、status、role、tier、createdAt。tier 批量读取当前页订阅，使用服务端即时生效区间，无逐用户查询。
 
 identity-cli 必须同时启用专用 profile 和 app.identity.command-enabled=true；它是不监听 HTTP 的独立命令进程。initialize 创建 admin，密码由 ADMIN_INITIAL_PASSWORD 环境变量传入；同名账号（大小写不敏感）存在则退出失败，不覆盖密码也不提升。promote 按用户 UUID 提升已有账号，不改密码。并发初始化由唯一用户名约束保护。使用方法见[开发环境](development.md)。
 

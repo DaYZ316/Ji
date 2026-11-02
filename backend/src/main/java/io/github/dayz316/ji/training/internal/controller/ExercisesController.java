@@ -26,7 +26,7 @@ public class ExercisesController {
                      @RequestParam(defaultValue = "ALL") View view, @RequestParam(defaultValue = "false") boolean archived,
                      @RequestParam(required = false) Muscle muscle, @RequestParam(required = false) Equipment equipment,
                      @RequestParam(required = false) Category category, @RequestParam(required = false) RecordType recordType,
-                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) {
+                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return exercises.list(user, query, view, archived, muscle, equipment, category, recordType, page, size);
     }
     @GetMapping("/metadata")

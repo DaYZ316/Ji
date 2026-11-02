@@ -74,7 +74,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         var all = browser.send("GET", "/exercises", null, false);
         assertEquals(200, all.statusCode(), all.body());
         assertTrue(json(all).get("totalElements").asInt() >= 500);
-        assertEquals(30, json(all).get("items").size());
+        assertEquals(10, json(all).get("items").size());
         var en = browser.send("GET", "/exercises?query=BENCH%20PRESS", null, false);
         assertEquals("杠铃卧推", json(en).get("items").get(0).get("name").asString());
         var alias = browser.send("GET", "/exercises?query=" + URLEncoder.encode("坐姿下拉", java.nio.charset.StandardCharsets.UTF_8), null, false);

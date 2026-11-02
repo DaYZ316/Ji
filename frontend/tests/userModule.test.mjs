@@ -143,7 +143,7 @@ mock.module('../src/shared/api/client.ts', {
       if (path === '/api/v1/users/me') return user
       if (path.includes('/admin/users/')) return detail
       if (path.includes('/admin/users?'))
-        return { items: [], totalElements: 0, totalPages: 0, page: 0, size: 20 }
+        return { items: [], totalElements: 0, totalPages: 0, page: 0, size: 10 }
       return initial
     },
   },

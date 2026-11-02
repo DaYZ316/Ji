@@ -29,7 +29,7 @@ export function ExercisesPage() {
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
-  const apiParams = new URLSearchParams({ query, view, page: String(page), size: '30' })
+  const apiParams = new URLSearchParams({ query, view, page: String(page), size: '10' })
   for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
     const value = params.get(key)
     if (value) apiParams.set(key, value)

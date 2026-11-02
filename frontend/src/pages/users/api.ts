@@ -19,7 +19,7 @@ export const getUsers = (
       new URLSearchParams({
         query,
         page: String(page),
-        size: '20',
+        size: '10',
         ...(status ? { status } : {}),
       }).toString(),
     { signal },

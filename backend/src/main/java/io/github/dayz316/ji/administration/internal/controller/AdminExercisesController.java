@@ -15,7 +15,7 @@ public class AdminExercisesController {
     public AdminExercisesController(ExerciseAdministration exercises) { this.exercises = exercises; }
     @GetMapping
     public Page list(@RequestParam(defaultValue = "") String query, @RequestParam(required = false) Status status,
-                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) {
+                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return exercises.listSystem(query, status, page, size);
     }
     @GetMapping("/{id}")
