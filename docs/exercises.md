@@ -109,3 +109,11 @@ node scripts/exercises/import-free-exercise-db.mjs --sql /tmp/ji-exercise-import
 详情新增 source/sourceId/difficulty/sourceCredit，可同时显示原有内容署名与导入来源；既有字段和接口路径保留。`Accept-Language` 经统一解析器决定读取语言，API 返回 Content-Language 并禁止缓存；语言切换触发动作数据重读，取消旧请求并隐藏旧语言结果。
 
 AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUID 读取和唯一精确名称 / 翻译 / 别名匹配；缺失或歧义返回空，不自动创建标准动作。当前没有训练计划和训练历史表，现有持久动作引用只有收藏；V17 对收藏保护并归档旧 ID，22 个采用来源的 ID 不变。将来新增引用表时须扩展迁移保护，不能直接复用仅检查收藏的删除规则。实际测试和剩余人工工作见[本次验收记录](verification/2026-11-02-exercise-source-i18n.md)。
+
+## 离线中文翻译交接（2026-11-02）
+
+用户选择自行用豆包翻译，由项目导出清单和提示词。本轮不自动翻译、不填充生产数据库。运行 `node scripts/exercises/export-translation-list.mjs work/exercise-translation`，按现有中文映射筛选待翻译字段，导出完整英文步骤及器械 / 肌群等辨义上下文、CSV 名称索引、最多 20 条且约 12000 字符一批的 JSON，以及[提示词](../scripts/exercises/translation-prompt.md)。输出目录必须不存在，以免覆盖用户已回传的译文；生成文件位于被 Git 忽略的 work 下。
+
+输入使用不变的 sourceId；输出直接采用 `{sourceId: {name, instructions}}`，步骤为换行分隔的字符串；疑点单独交 review JSON，不能混入展示译文。原始五条无步骤动作保持空串，不凭名称编教程。收齐结果后先检查 ID 集合、重复键、步骤对齐、数字、术语和长度，再新增迁移补空并保护人工内容。当前导入的 `ON CONFLICT DO NOTHING` 不补已有空行，不能把拿到翻译文件当作数据库已更新，也不得重放 V16 恢复旧译文。
+
+本轮 Node 24 实际导出并校验 876 个唯一 sourceId、3736 个原始步骤和 77 批完整对齐，验证已翻译条目筛除与重复 ID 拒绝；文档链接、版本一致性及差异检查通过。翻译包位于 `work/exercise-translation-2026-11-02`，另有 work 下的 ZIP 便于交付；没有生成中文译文、执行数据库迁移或推送。
