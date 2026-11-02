@@ -263,6 +263,7 @@
   transform: scale(0.78);
   transition-duration: var(--motion-press);
 }
+
 /*
  * Trace line: the avatar ring keeps drawing downward into the panel. Each
  * menu item is a station on the line; hover fills spread out from the station.
@@ -346,11 +347,14 @@
 }
 .accountIdentity {
   position: relative;
-  display: grid;
-  justify-items: start;
-  row-gap: var(--space-1);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-2) calc(var(--account-track-inset) + var(--space-4)) var(--space-4)
+
+  /* Name and role share one line so the header stays compact. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-1);
+  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3)
     var(--space-4);
   overflow-wrap: anywhere;
   font-size: var(--font-small);
@@ -372,7 +376,6 @@
   line-height: var(--leading-heading);
 }
 .accountRole {
-  margin-top: var(--space-1);
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
   background: var(--raised);
@@ -566,6 +569,7 @@
 .accountPanel:not([hidden]) .accountLogout {
   animation-delay: calc(var(--motion-move) + var(--account-beat) * 6);
 }
+
 /*
  * Closing beat, the opening in reverse: stations go out from the bottom up
  * while the line retracts toward the avatar, then the gap connector follows.
