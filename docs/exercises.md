@@ -104,7 +104,7 @@ node scripts/exercises/import-free-exercise-db.mjs --sql /tmp/ji-exercise-import
 
 运行生成 SQL 前备份目标 schema，设置正确 search_path，使用 `psql -v ON_ERROR_STOP=1 -f /tmp/ji-exercise-import.sql`；脚本自带事务、锁等待、超时及导入统计。`--input` 接收同结构静态 JSON，`--revision` 要求 40 位提交 SHA。`--translations` 接收以 sourceId 为键、含 name/instructions/tips/mistakes 的离线中文映射；可用[空映射入口](../scripts/exercises/free-exercise-translations.json)人工维护。当前生成器以完整映射集校验完整快照，不支持任意裁剪批次。`--write-snapshot` 已禁用；`--verify` 核对已发布 V16 的固定 SHA256，不要求新版导入器复制旧译文。重复导入不覆盖人工翻译；已有文本修订使用管理员编辑页 / API。
 
-系统动作教学集中读取当前语言译文，再回退英文，不再回退主表旧教学；名称保留非空规范名称兜底。英文缺教学时显示本地化缺省提示。删除继承旧译文后，固定来源快照的中文名称 / 步骤为 0 / 876，自动显示英文；若数据库已有独立人工译文，V17 按字段保留。上游 871 条有英文步骤，5 条缺失（见报告）。全站 i18next、中英文 UI、语言切换和账号偏好均保留，没有运行时 AI 翻译。系统后台详情返回原始兼容字段及 translations，编辑页维护中文 / 英文；个人动作保留用户原文。
+系统动作教学集中读取当前语言译文，再回退英文，不再回退主表旧教学；名称保留非空规范名称兜底。英文缺教学时显示本地化缺省提示。V17 删除继承旧译文后中文曾全部缺失；本地 V18 以独立离线译文补空，中文名称覆盖 876 / 876，中文步骤覆盖全部 871 条有英文步骤的动作。上游另外 5 条缺步骤，中文同样保持空白（见报告）。若数据库已有独立人工译文，V17 / V18 均按字段保留。全站 i18next、中英文 UI、语言切换和账号偏好均保留，没有运行时 AI 翻译。系统后台详情返回原始兼容字段及 translations，编辑页维护中文 / 英文；个人动作保留用户原文。
 
 详情新增 source/sourceId/difficulty/sourceCredit，可同时显示原有内容署名与导入来源；既有字段和接口路径保留。`Accept-Language` 经统一解析器决定读取语言，API 返回 Content-Language 并禁止缓存；语言切换触发动作数据重读，取消旧请求并隐藏旧语言结果。
 
@@ -112,8 +112,20 @@ AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUI
 
 ## 离线中文翻译交接（2026-11-02）
 
-用户选择自行用豆包翻译，由项目导出清单和提示词。本轮不自动翻译、不填充生产数据库。运行 `node scripts/exercises/export-translation-list.mjs work/exercise-translation`，按现有中文映射筛选待翻译字段，导出完整英文步骤及器械 / 肌群等辨义上下文、CSV 名称索引、最多 20 条且约 12000 字符一批的 JSON，以及[提示词](../scripts/exercises/translation-prompt.md)。输出目录必须不存在，以免覆盖用户已回传的译文；生成文件位于被 Git 忽略的 work 下。
+用户选择自行用豆包翻译，由项目导出清单和提示词。运行 `node scripts/exercises/export-translation-list.mjs work/exercise-translation`，按现有中文映射筛选待翻译字段，导出完整英文步骤及器械 / 肌群等辨义上下文、CSV 名称索引、最多 20 条且约 12000 字符一批的 JSON，以及[提示词](../scripts/exercises/translation-prompt.md)。输出目录必须不存在，以免覆盖用户已回传的译文；生成文件位于被 Git 忽略的 work 下。当前译文已收齐，重新导出待翻译集为空，这是预期行为。
 
 输入使用不变的 sourceId；输出直接采用 `{sourceId: {name, instructions}}`，步骤为换行分隔的字符串；疑点单独交 review JSON，不能混入展示译文。原始五条无步骤动作保持空串，不凭名称编教程。收齐结果后先检查 ID 集合、重复键、步骤对齐、数字、术语和长度，再新增迁移补空并保护人工内容。当前导入的 `ON CONFLICT DO NOTHING` 不补已有空行，不能把拿到翻译文件当作数据库已更新，也不得重放 V16 恢复旧译文。
 
-本轮 Node 24 实际导出并校验 876 个唯一 sourceId、3736 个原始步骤和 77 批完整对齐，验证已翻译条目筛除与重复 ID 拒绝；文档链接、版本一致性及差异检查通过。翻译包位于 `work/exercise-translation-2026-11-02`，另有 work 下的 ZIP 便于交付；没有生成中文译文、执行数据库迁移或推送。
+初次交接实际导出并校验 876 个唯一 sourceId、3736 个原始步骤和 77 批完整对齐。用户回传后用[独立验收脚本](../scripts/exercises/validate-translations.py)严格解析每个 JSON（拒绝重复键），校验唯一 ID、字段类型 / 长度、步骤对齐及 review；数值差异生成报告后逐项检查，不能把数字字符串不同自动认作错译。回传的自检脚本或摘要不能替代独立验收。
+
+~~~sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/exercises -p 'test_validate_translations.py'
+python3 scripts/exercises/validate-translations.py work/Ji动作库中文翻译结果-原始回传.zip --report work/translation-review.json
+node scripts/exercises/fill-translations.mjs --verify
+~~~
+
+[正式中文映射](../scripts/exercises/free-exercise-translations.json)只存名称与步骤；[审校记录](../scripts/exercises/free-exercise-translation-review.json)单独保存 18 个动作的修正前后值、30 处数值差异的复核结论和 3 个上游内容疑点。对原始回传包执行 `--output` 可合并正式映射，但始终保留已有非空内容；后续人工修改直接维护正式映射或后台编辑，不能重放 V18 覆盖人工内容。译文仍属于离线模型稿，本次技术和术语验收不等于专业教练逐条审校。
+
+V18 由[补空生成器](../scripts/exercises/fill-translations.mjs)生成，经现有 `exercise_source` 关联，只补系统动作缺失的中文名称 / 步骤。不会创建或修改动作、英文、分类、收藏、个人数据或其他翻译字段。重复执行不改变已填内容；普通来源导入器仍是 `DO NOTHING`，新库首次导入会携带中文，已有库必须正常应用 V18。V7–V17 历史 SQL 保持不变。
+
+验收后清理临时批次目录、重复导出包、重复提示词 / 名称索引 / 全量输入及回传的临时校验脚本，仅在被忽略的 work 保留一份原始回传 ZIP。可复用导出器、提示词、英文快照、正式译文、审校记录、历史迁移及被个人动作共享的媒体均保留。实际测试及生产边界见[验收记录](verification/2026-11-02-exercise-source-i18n.md#中文译文验收与接入同日v18)。

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { importSql, prepare } from './import-free-exercise-db.mjs'
 import { cleanupSql } from './cleanup-legacy.mjs'
+import { translationSql } from './fill-translations.mjs'
 
 const snapshot = JSON.parse(readFileSync(new URL('free-exercise-db.json', import.meta.url), 'utf8'))
 
@@ -14,8 +15,8 @@ test('pinned dataset has stable identities, explicit legacy matches and no image
   assert.equal(first.report.mappedLegacy, 22)
   assert.equal(first.report.newExercises, 854)
   assert.equal(first.report.translations.englishInstructions, 871)
-  assert.equal(first.report.translations.chineseNames, 0)
-  assert.equal(first.report.translations.chineseInstructions, 0)
+  assert.equal(first.report.translations.chineseNames, 876)
+  assert.equal(first.report.translations.chineseInstructions, 871)
   assert.ok(first.rows.every((row) => !row.tipsZh && !row.mistakesZh))
   const ids = new Map(again.rows.map((row) => [row.sourceId, row.targetId]))
   for (const row of first.rows) {
@@ -50,6 +51,19 @@ test('generated migration is pinned and import SQL does not delete exercises', (
   assert.doesNotMatch(sql, /delete from|truncate table|drop table/i)
   assert.match(sql, /Import would overwrite a custom exercise/)
   assert.doesNotMatch(readFileSync(new URL('import-free-exercise-db.mjs', import.meta.url), 'utf8'), /buildCatalog|old\?\.(instructions|tips|mistakes)/)
-  const sample = prepare(snapshot).rows.filter((row) => ['Barbell_Bench_Press_-_Medium_Grip', 'Barbell_Curl', '3_4_Sit-Up'].includes(row.sourceId))
+  const sample = prepare(snapshot, undefined, {}).rows.filter((row) => ['Barbell_Bench_Press_-_Medium_Grip', 'Barbell_Curl', '3_4_Sit-Up'].includes(row.sourceId))
   assert.equal(readFileSync(new URL('../../backend/src/test/resources/exercises/source-reimport.sql', import.meta.url), 'utf8'), importSql(sample))
+})
+
+test('reviewed Chinese steps align with source and V18 only fills translations', () => {
+  const rows = prepare(snapshot).rows
+  for (const row of rows) {
+    assert.ok(row.nameZh)
+    assert.equal(row.instructionsZh ? row.instructionsZh.split('\n').length : 0, row.payload.instructions.length)
+  }
+  const sql = translationSql(rows)
+  assert.equal(readFileSync(new URL('../../backend/src/main/resources/db/migration/V18__补齐开源动作中文翻译.sql', import.meta.url), 'utf8'), sql)
+  assert.doesNotMatch(sql, /delete from|update exercise set|insert into exercise \(|truncate|drop table/i)
+  assert.match(sql, /exercise.origin=0 and exercise.owner_id is null/)
+  assert.match(sql, /btrim\(exercise_translation.name\)=''/)
 })

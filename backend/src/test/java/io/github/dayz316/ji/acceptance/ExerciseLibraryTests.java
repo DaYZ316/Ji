@@ -70,7 +70,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
                 sql.executeUpdate("insert into exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,instructions,created_at,updated_at) select '" + custom + "',name,normalized_name,1,'" + owner + "',1,category,record_type,instructions,now(),now() from exercise where id='" + retired + "'");
                 sql.executeUpdate("insert into exercise_media(id,exercise_id,position,path,caption,source_name,source_url,author,license,license_url,changes) select gen_random_uuid(),'" + custom + "',position,path,caption,source_name,source_url,author,license,license_url,changes from exercise_media where exercise_id='" + retired + "'");
                 sql.executeUpdate("insert into exercise(id,name,normalized_name,origin,status,category,record_type,instructions,created_at,updated_at) values ('" + admin + "','后台自建','后台自建',0,1,0,0,'后台说明',now(),now())");
-                var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load();
+                var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("17").load();
                 upgraded.migrate();
                 try (var rows = sql.executeQuery("select count(*) from exercise")) { rows.next(); assertEquals(880, rows.getInt(1)); }
                 try (var rows = sql.executeQuery("select count(*) from exercise where status=2")) { rows.next(); assertEquals(2, rows.getInt(1)); }
@@ -95,6 +95,46 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void chineseTranslationUpgradeFillsEmptyFieldsAndPreservesEditsFavoritesAndCustomData() throws Exception {
+        String schema = "chinese_fill_" + UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("17").load().migrate();
+        UUID owner = UUID.randomUUID(), custom = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String originalSchema = connection.getSchema();
+            connection.setSchema(schema);
+            try {
+                String adopted;
+                try (var rows = sql.executeQuery("select exercise_id::text from exercise_source where source_id='Barbell_Bench_Press_-_Medium_Grip'")) { assertTrue(rows.next()); adopted = rows.getString(1); }
+                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + owner + "','chinese_fill_user','chinese_fill_user','hash',now())");
+                sql.executeUpdate("insert into exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,instructions,created_at,updated_at) values ('" + custom + "','我的自定义动作','我的自定义动作',1,'" + owner + "',1,0,0,'私人步骤',now(),now())");
+                sql.executeUpdate("insert into exercise_translation(exercise_id,locale,name,instructions,tips,mistakes,changes) values ('" + adopted + "','zh-CN','人工卧推名','','人工要点','人工错误','人工来源'),('" + custom + "','zh-CN','私人名称','私人译文','','','')");
+                sql.executeUpdate("insert into exercise_translation(exercise_id,locale,name,instructions) select exercise_id,'zh-CN','','人工步骤' from exercise_source where source_id='3_4_Sit-Up'");
+                sql.executeUpdate("insert into exercise_favorite(id,user_id,exercise_id,created_at) values (gen_random_uuid(),'" + owner + "','" + adopted + "',now()),(gen_random_uuid(),'" + owner + "','" + custom + "',now())");
+                sql.execute("create temporary table before_identity as select * from exercise");
+                sql.execute("create temporary table before_sources as select * from exercise_source");
+                sql.execute("create temporary table before_english as select * from exercise_translation where locale='en'");
+                var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("18").load();
+                upgraded.migrate();
+                try (var rows = sql.executeQuery("select count(*),count(*) filter(where t.name<>''),count(*) filter(where t.instructions<>'') from exercise_translation t join exercise_source s on s.exercise_id=t.exercise_id where t.locale='zh-CN'")) { assertTrue(rows.next()); assertEquals(876, rows.getInt(1)); assertEquals(876, rows.getInt(2)); assertEquals(871, rows.getInt(3)); }
+                try (var rows = sql.executeQuery("select name,instructions,tips,mistakes,changes from exercise_translation where exercise_id='" + adopted + "' and locale='zh-CN'")) { assertTrue(rows.next()); assertEquals("人工卧推名", rows.getString(1)); assertTrue(rows.getString(2).startsWith("仰卧在平板凳上")); assertEquals("人工要点", rows.getString(3)); assertEquals("人工错误", rows.getString(4)); assertEquals("人工来源", rows.getString(5)); }
+                try (var rows = sql.executeQuery("select name,instructions from exercise_translation where exercise_id='" + custom + "' and locale='zh-CN'")) { assertTrue(rows.next()); assertEquals("私人名称", rows.getString(1)); assertEquals("私人译文", rows.getString(2)); }
+                try (var rows = sql.executeQuery("select t.name,t.instructions from exercise_translation t join exercise_source s on s.exercise_id=t.exercise_id where s.source_id='3_4_Sit-Up' and t.locale='zh-CN'")) { assertTrue(rows.next()); assertEquals("四分之三仰卧起坐", rows.getString(1)); assertEquals("人工步骤", rows.getString(2)); }
+                try (var rows = sql.executeQuery("select count(*) from exercise_favorite where user_id='" + owner + "'")) { assertTrue(rows.next()); assertEquals(2, rows.getInt(1)); }
+                for (String comparison : List.of("select * from exercise except select * from before_identity", "select * from before_identity except select * from exercise", "select * from exercise_source except select * from before_sources", "select * from before_sources except select * from exercise_source", "select * from exercise_translation where locale='en' except select * from before_english", "select * from before_english except select * from exercise_translation where locale='en'")) {
+                    try (var rows = sql.executeQuery(comparison)) { assertFalse(rows.next(), comparison); }
+                }
+                sql.execute("create temporary table after_translation as select * from exercise_translation");
+                connection.setAutoCommit(false);
+                try (var stream = getClass().getResourceAsStream("/db/migration/V18__补齐开源动作中文翻译.sql")) { sql.execute(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)); }
+                connection.commit();
+                try (var rows = sql.executeQuery("select * from exercise_translation except select * from after_translation")) { assertFalse(rows.next()); }
+                try (var rows = sql.executeQuery("select count(*) from exercise")) { assertTrue(rows.next()); assertEquals(877, rows.getInt(1)); }
+                upgraded.migrate();
+            } finally { connection.rollback(); connection.setAutoCommit(true); connection.setSchema(originalSchema); }
+        }
+    }
+
+    @Test
     void bilingualContentSearchFallbackAndAiReferencesKeepStableIds() throws Exception {
         var browser = new Browser(); browser.register();
         var chinese = json(browser.send("GET", "/exercises?query=" + URLEncoder.encode("卧推", java.nio.charset.StandardCharsets.UTF_8), null, false));
@@ -113,9 +153,10 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertEquals("en-US", json(browser.send("GET", "/users/me", null, false)).get("locale").asString());
         assertEquals(400, browser.send("PUT", "/users/me/language", Map.of("locale", "fr"), true).statusCode());
         browser.locale = "zh-CN";
-        var fallback = json(browser.send("GET", "/exercises?query=3%2F4%20Sit-Up", null, false)).get("items").get(0);
-        assertEquals("3/4 Sit-Up", fallback.get("name").asString());
-        assertFalse(json(browser.send("GET", "/exercises/" + fallback.get("id").asString(), null, false)).get("instructions").asString().isBlank());
+        var translated = json(browser.send("GET", "/exercises?query=3%2F4%20Sit-Up", null, false)).get("items").get(0);
+        assertEquals("四分之三仰卧起坐", translated.get("name").asString());
+        assertTrue(json(browser.send("GET", "/exercises/" + translated.get("id").asString(), null, false)).get("instructions").asString().startsWith("躺在地板上"));
+        assertEquals(translated.get("id").asString(), json(browser.send("GET", "/exercises?query=" + URLEncoder.encode("四分之三仰卧起坐", java.nio.charset.StandardCharsets.UTF_8), null, false)).get("items").get(0).get("id").asString());
         UUID stableId = UUID.fromString(id);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.ENGLISH);
         try {
@@ -213,9 +254,9 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertTrue(json(all).get("totalElements").asInt() >= 500);
         assertEquals(10, json(all).get("items").size());
         var en = browser.send("GET", "/exercises?query=BENCH%20PRESS", null, false);
-        assertEquals("Barbell Bench Press - Medium Grip", json(en).get("items").get(0).get("name").asString());
+        assertEquals("杠铃平板卧推（中握距）", json(en).get("items").get(0).get("name").asString());
         var alias = browser.send("GET", "/exercises?query=" + URLEncoder.encode("坐姿下拉", java.nio.charset.StandardCharsets.UTF_8), null, false);
-        assertEquals("Wide-Grip Lat Pulldown", json(alias).get("items").get(0).get("name").asString());
+        assertEquals("宽握背阔肌下拉", json(alias).get("items").get(0).get("name").asString());
         var filtered = browser.send("GET", "/exercises?muscle=CHEST&equipment=DUMBBELL&category=STRENGTH&recordType=WEIGHT_REPS", null, false);
         assertEquals(200, filtered.statusCode());
         for (var item : json(filtered).get("items")) {

@@ -124,6 +124,8 @@ Google OAuth 受控回归入口为 `GoogleOAuthClientTests`，覆盖授权参数
 
 本次可复用排查经验：
 
+- 离线译文先独立检查压缩包 JSON 重复键、全量唯一来源 ID、字段边界和步骤行数，再复核数值差异及动作术语。原文英文数字词、中文数字与语序会造成数值字符串差异，不能直接按字符串相等判错；结构通过也不能证明术语正确。补空迁移须分别覆盖“人工名称 + 空步骤”与“空名称 + 人工步骤”，逐字段保护，并对比主表、英文和来源表全行未变、收藏和个人动作保留、重复执行无变化。原始回传包保留一份后才能删除散批文件。
+
 - MyBatis-Plus 在带参数 CASE 排序的自定义分页 SQL 中可能错误改写 count，导致查询 500。先用真实 HTTP + PostgreSQL 复现，再显式 `selectCount(filter)` 并关闭自动 count；同时断言总数、第一页、空页和排序，不能只验证 SQL 可编译。
 - 测试使用池化连接执行 `setSchema` 时，须在 finally 恢复原 schema，事务同时 rollback 并恢复 autoCommit；仅关闭连接可能把临时 schema 留给后续测试，引起顺序相关失败。单类测试通过后需运行完整后端套件确认隔离。
 - 本机 OAuth 环境变量可能启用 HTTP loopback 回调；生产配置测试会按设计拒绝。使用仅用于测试的 HTTPS 回调覆盖（GitHub 路径 `/api/v1/auth/github/callback`，Google 路径 `/api/v1/auth/oauth/google/callback`），不放宽生产校验、不修改实际密钥或环境文件。命令见验收记录。

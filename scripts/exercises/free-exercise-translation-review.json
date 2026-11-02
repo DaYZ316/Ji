@@ -1,0 +1,37 @@
+{
+  "sourceRevision": "f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5",
+  "snapshotSha256": "5df4fcd4888142bef60ecba5ba17ed853632fc71b5eb77bc1a8803b737ed14c8",
+  "originalArchiveSha256": "5953cf758a091a9bd0c12cff47fb393d4c1730069716d4a4a183317e78322da4",
+  "counts": {"batches": 77, "chineseNames": 876, "chineseInstructions": 871, "steps": 3736, "correctedExercises": 18},
+  "status": "结构、逐步对齐、数值差异及术语审查通过；仍为离线模型译文，未经过专业教练逐条审校",
+  "numericDifferences": "原始30处差异均已复核：英文数字词与阿拉伯数字等值转换、中文数字、语序调整、钟点表示及原文误入的步骤编号；未发现数值或单位换算错误",
+  "corrections": {
+    "Dumbbell_Raise": {"name": {"before": "哑铃直立划船", "after": "哑铃上举"}, "reason": "保留原始泛称，不将来源命名疑点认定为另一来源动作；ID和原步骤保持独立"},
+    "Decline_Close-Grip_Bench_To_Skull_Crusher": {"name": {"before": "下斜窄握卧推接颈后臂屈伸", "after": "下斜窄握卧推接仰卧臂屈伸"}, "reason": "步骤下放至额头，不能称为颈后"},
+    "Decline_Dumbbell_Triceps_Extension": {"name": {"before": "下斜哑铃颈后臂屈伸", "after": "下斜仰卧哑铃臂屈伸"}, "reason": "步骤为下斜凳仰卧、下放至耳旁"},
+    "Decline_EZ_Bar_Triceps_Extension": {"name": {"before": "下斜曲杆颈后臂屈伸", "after": "下斜仰卧曲杆臂屈伸"}, "reason": "步骤下放至额头，不能称为颈后"},
+    "Good_Morning_off_Pins": {
+      "name": {"before": "垫块早安式躬身", "after": "安全销起始早安式躬身"},
+      "instructions": {"before": "开始时杠铃放在约与腹部同高的架上。俯身到杠铃下方，像力量深蹲一样将杠铃架在肩后，而不是放在肩上。高度合适时，俯身时身体应接近与地面平行。保持背部绷紧、肩胛骨内收，膝盖微屈。保持背部反弓，颈椎保持正确对线。\n用臀肌和腘绳肌伸展髋部开始动作，持重量站起。缓慢将重量下放回垫块，回到起始姿势。", "after": "开始时杠铃放在约与腹部同高的架上。俯身到杠铃下方，像力量深蹲一样将杠铃架在肩后，而不是放在肩上。高度合适时，俯身时身体应接近与地面平行。保持背部绷紧、肩胛骨内收，膝盖微屈。保持背部反弓，颈椎保持正确对线。\n用臀肌和腘绳肌伸展髋部开始动作，持重量站起。缓慢将重量下放回安全销，回到起始姿势。"},
+      "reason": "pins为架上安全销，不是垫块"
+    },
+    "Incline_Bench_Pull": {"name": {"before": "上斜凳俯卧反向飞鸟", "after": "上斜凳俯卧划船"}, "reason": "步骤明确屈肘上拉，不能命名为飞鸟；器械的上游矛盾另记待审"},
+    "Kettlebell_Halo_With_Overhead_Extension": {"name": {"before": "壶铃绕头环绕加上头臂屈伸", "after": "壶铃绕头环绕加过头臂屈伸"}, "reason": "修正过头术语笔误"},
+    "Kipping_Muscle_Up": {"name": {"before": "借力双立臂", "after": "借力双力臂"}, "reason": "修正常见术语笔误"},
+    "Leverage_Chest_Press": {"name": {"before": "插片式胸部推举", "after": "杠杆式胸部推举"}, "reason": "leverage为杠杆器械，不是插片配重结构"},
+    "Leverage_Deadlift": {"name": {"before": "插片式硬拉", "after": "杠杆式硬拉"}, "reason": "统一leverage器械术语"},
+    "Leverage_Decline_Chest_Press": {"name": {"before": "插片式下斜胸部推举", "after": "杠杆式下斜胸部推举"}, "reason": "统一leverage器械术语"},
+    "Leverage_High_Row": {"name": {"before": "插片式高位划船", "after": "杠杆式高位划船"}, "reason": "统一leverage器械术语"},
+    "Leverage_Incline_Chest_Press": {"name": {"before": "插片式上斜胸部推举", "after": "杠杆式上斜胸部推举"}, "reason": "统一leverage器械术语"},
+    "Leverage_Iso_Row": {"name": {"before": "插片式等长划船", "after": "杠杆式划船（Iso）"}, "reason": "步骤明确屈肘拉回和复位，不能译成等长收缩；保留Iso原始型号以免猜测"},
+    "Leverage_Shoulder_Press": {"name": {"before": "插片式肩上推举", "after": "杠杆式肩上推举"}, "reason": "统一leverage器械术语"},
+    "Leverage_Shrug": {"name": {"before": "插片式耸肩", "after": "杠杆式耸肩"}, "reason": "统一leverage器械术语"},
+    "Rickshaw_Carry": {"name": {"before": "黄包车行走", "after": "框架负重行走（Rickshaw）"}, "reason": "根据原步骤frame及站在框架内辨义，保留器械原名"},
+    "Rickshaw_Deadlift": {"name": {"before": "黄包车硬拉", "after": "框架硬拉（Rickshaw）"}, "reason": "根据原步骤frame辨义，保留器械原名"}
+  },
+  "pendingSourceReview": {
+    "Dumbbell_Raise": "上游泛称与直立划船式步骤并存；保留哑铃上举泛称和独立ID，不合并Standing_Dumbbell_Upright_Row",
+    "Incline_Bench_Pull": "上游equipment为barbell，原步骤却持dumbbells；保留原数据及忠实步骤，需人工核对上游",
+    "Dumbbell_Lying_Pronation": "上游名称Pronation与步骤external rotation矛盾；译名忠实名称、步骤忠实原文，需人工核对"
+  }
+}
