@@ -31,7 +31,7 @@ public class UserProfileCache {
     public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock,
         @Value("${app.identity.profile-cache.enabled:false}") boolean enabled,
         @Value("${app.identity.profile-cache.namespace:ji:dev}") String namespace,
-        @Value("${spring.data.redis.url:}") String url) {
+        @Value("${REDIS_URL:}") String url) {
         if (enabled && (url.isBlank() || !namespace.matches("[a-zA-Z0-9:_-]+")))
             throw new IllegalArgumentException("启用资料缓存需要 Redis URL 和有效的环境命名空间");
         this.redis = redis;

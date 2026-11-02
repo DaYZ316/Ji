@@ -29,7 +29,7 @@ class UserProfileCacheIntegrationTests extends UserModuleTests {
     static void cacheProperties(DynamicPropertyRegistry properties) {
         properties.add("app.identity.profile-cache.enabled", () -> true);
         properties.add("app.identity.profile-cache.namespace", () -> "ji:cache-test");
-        properties.add("spring.data.redis.url", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));
+        properties.add("REDIS_URL", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));
     }
 
     @Autowired StringRedisTemplate redis;
