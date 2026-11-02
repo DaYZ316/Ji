@@ -9,6 +9,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { useAccountData } from './useAccountData'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileReveal } from './ProfileReveal'
+import { ProfileParticles } from './ProfileParticles'
 import { ProfileEntrance } from './profileEntrance'
 import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
@@ -16,8 +17,6 @@ import workspace from './AccountWorkspace.module.css'
 
 const dayLength = 86400000
 const tierLevel: Record<Tier, number> = { FREE: 1, MEMBER: 2, PREMIUM: 3 }
-// Stopwatch bezel: one tick per second, every fifth one a major tick.
-const bezelTicks = Array.from({ length: 60 }, (_, index) => index)
 
 // Calendar days in the viewer's time zone, counting the registration day as day one.
 function joinedDays(createdAt: string) {
@@ -99,26 +98,13 @@ export function ProfilePage() {
       <div className={styles.page}>
         <ProfileEntrance value={ready}>
           <div className={styles.hero}>
+            <ProfileParticles />
             <div className={styles.identity}>
               <ProfileReveal beat={2} shape="circle">
                 <span className={styles.dial} aria-hidden="true">
-                  <svg className={styles.bezel} viewBox="0 0 100 100">
-                    {bezelTicks.map((index) => (
-                      <line
-                        key={index}
-                        className={index % 5 === 0 ? styles.majorTick : undefined}
-                        x1="50"
-                        y1="1"
-                        x2="50"
-                        y2={index % 5 === 0 ? 8 : 5}
-                        transform={`rotate(${index * 6} 50 50)`}
-                      />
-                    ))}
-                  </svg>
                   <span className={styles.avatar}>
                     <Avatar seed={identity?.id} url={identity?.avatarUrl} />
                   </span>
-                  <span className={styles.hand} />
                 </span>
               </ProfileReveal>
               <div className={styles.nameplate}>

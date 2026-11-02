@@ -33,8 +33,8 @@
   place-items: center;
 }
 .reveal[data-shape='circle'] > .revealPlaceholder > span {
-  width: 72%;
-  height: 72%;
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1;
 }
 .revealPlaceholder > .loadingName {
@@ -102,8 +102,11 @@
 }
 
 /* One plain surface card, read like a sports stat card: header, identity, account strip, readings.
-   No cover band or shadow; a stopwatch bezel rings the avatar. */
+   No cover band or shadow; a particle track flows behind the content. */
 .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   grid-template-areas:
     'title'
@@ -120,6 +123,17 @@
 }
 .hero > :only-child {
   grid-column: 1 / -1;
+}
+
+/* Out of the grid flow, beneath the content; it eases in once the startup curtain lifts. */
+.particles {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: particlesIn 900ms var(--ease-out) backwards;
 }
 .loadingName {
   display: grid;
@@ -142,7 +156,7 @@
   min-width: 0;
 }
 .dial {
-  --dial-size: clamp(96px, 8vw, 112px);
+  --dial-size: clamp(72px, 6vw, 88px);
 
   position: relative;
   display: block;
@@ -150,26 +164,9 @@
   width: var(--dial-size);
   height: var(--dial-size);
 }
-.bezel {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  animation: bezelWind 900ms var(--profile-spring) backwards;
-}
-.bezel line {
-  stroke: var(--control);
-  stroke-width: 1;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.bezel .majorTick {
-  stroke: var(--ink);
-  stroke-width: 2;
-}
 .avatar {
   position: absolute;
-  inset: 14%;
+  inset: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -181,26 +178,6 @@
   line-height: 1;
 }
 
-/* One orange tick steps round the bezel each second: the page's resting heartbeat. */
-.hand {
-  position: absolute;
-  inset: 0;
-  animation:
-    handIn 300ms var(--ease-out) backwards,
-    dialTick 60s steps(60, end) infinite;
-  animation-delay: 900ms;
-}
-.hand::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 3px;
-  height: 10%;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  translate: -50% 0;
-}
 .nameplate {
   flex: 1;
   min-width: 0;
@@ -527,26 +504,15 @@ button.inlineBack:disabled > :last-child {
 :global(:root[data-startup]) .page .revealContent * {
   animation-play-state: paused;
 }
-@keyframes bezelWind {
+@keyframes particlesIn {
   from {
     opacity: 0;
-    rotate: -90deg;
   }
 }
 @keyframes avatarPop {
   from {
     opacity: 0;
     scale: 0.6;
-  }
-}
-@keyframes handIn {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes dialTick {
-  to {
-    rotate: 360deg;
   }
 }
 
@@ -641,7 +607,7 @@ button.inlineBack:disabled > :last-child {
     gap: var(--space-4);
   }
   .dial {
-    --dial-size: 80px;
+    --dial-size: 64px;
   }
   .editDialog .dialogFields {
     grid-template-columns: minmax(0, 1fr);
