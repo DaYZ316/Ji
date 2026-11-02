@@ -22,4 +22,13 @@
 
 ## 云端连接跟进
 
-`cbc4b9f` 的 CI [41452262840](https://github.com/DaYZ316/Ji/actions/runs/41452262840) 全部通过，Render `dep-dbk8sklg1s2s738p7740` 已 Live、Vercel Ready。已在控制台安全比对 Render 与本地 URL 完全一致，但 Render 首次 PING 在两秒时限下仍返回 RedisCommandTimeoutException。启动预热增加一次有限重试，以便检查冷连接之后的恢复；业务请求无重试、两秒命令时限不变，最终结果待新部署核验。
+`cbc4b9f` 的 CI [41452262840](https://github.com/DaYZ316/Ji/actions/runs/41452262840) 全部通过，Render `dep-dbk8sklg1s2s738p7740` 已 Live、Vercel Ready。已在控制台安全比对 Render 与本地 URL 完全一致，但 Render 首次 PING 在两秒时限下仍返回 RedisCommandTimeoutException。启动预热增加一次有限重试，以便检查冷连接之后的恢复；业务请求无重试、两秒命令时限不变。
+
+## 最终部署与验证
+
+- 应用提交 `0b7cdef77b0f20aba7afafcb81d66adc8fb67583`，版本 `0.2.9`。[CI 41453393116](https://github.com/DaYZ316/Ji/actions/runs/41453393116) 的提交／文档／版本、前端完整检查与构建、后端测试与打包全部通过；后端共 138 项测试零失败，其中缓存单元 9 项、启用缓存的用户模块集成 10 项。
+- [Render 部署](https://dashboard.render.com/web/srv-dbdcfunb9u1s7397c9eg/deploys/dep-dbk90bavcj2c73fqap30) 为 Live，确切提交与上述一致。2026-11-02 21:32:38（UTC+8）新实例日志记录 `User profile cache connected`，证明该后端进程已成功通过云端 Redis 的只读连接检查；随后约两分钟的 error 日志查询为空。平台健康路径仍为既有 `/actuator/health/liveness`。
+- [Vercel 正式部署](https://vercel.com/da-yz/frontend/DkAJ2rMmME64xBtMQms4H4q8TYAt) 为 Ready / Production，Source 为同一提交。通过已有登录控制台核对；当前 Vercel MCP 未获得此团队权限，未为本次核验扩展授权。
+- 本地后端与前端构建、文档链接、版本一致性和 diff 检查通过。未运行本地测试，临时连接诊断源码已清理；本地直接请求 Render 健康地址曾超时，不以此证明外网访问正常，云端启动与 Redis 连接以平台状态及新实例日志为据。
+- 使用账号中已准备好的 `ji-cache` 免费实例，未重复创建、升级套餐、触发正式 Release 或添加迁移。真实环境文件保持 Git 忽略，开发与部署键前缀分别为 `ji:dev` / `ji:prod`。
+- 未执行上线后的资料业务接口或页面验收。用户仍需验收资料保存、刷新、引导、头像及跨设备显示；故障或并发时允许最多 60 秒旧资料，关闭缓存开关可回退查库。
