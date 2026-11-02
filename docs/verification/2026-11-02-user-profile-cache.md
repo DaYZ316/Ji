@@ -19,3 +19,7 @@
 - 修复提交 `b496ac1` 的 CI [41450471579](https://github.com/DaYZ316/Ji/actions/runs/41450471579) 全部通过：后端 137 项测试（其中缓存单元 8 项、启用缓存的用户模块集成 10 项）零失败，前端完整检查与构建、提交／文档／版本检查通过。Vercel 同提交为 Ready。
 - Render 同提交部署 `dep-dbk8mqu417fc73bnj2fg` 已 Live，启动时确认现有 schema 为 V18、无待迁移；但缓存连接检查失败，尚不能宣称缓存连接已正常启用。用同一 Lettuce 客户端、同一 TLS 连接在本地进行只读 PING 排查：命令超时 500ms 连续两次失败（根因类型 RedisCommandTimeoutException），改为 2 秒连续两次成功，TCP 连接超时均为 500ms。用户于 2026-11-02 确认将命令超时调整为 2 秒，最终云端连接结果继续补充。
 - 构建、连接与部署状态不代表真实页面和业务验收；上线后功能由用户验收。
+
+## 云端连接跟进
+
+`cbc4b9f` 的 CI [41452262840](https://github.com/DaYZ316/Ji/actions/runs/41452262840) 全部通过，Render `dep-dbk8sklg1s2s738p7740` 已 Live、Vercel Ready。已在控制台安全比对 Render 与本地 URL 完全一致，但 Render 首次 PING 在两秒时限下仍返回 RedisCommandTimeoutException。启动预热增加一次有限重试，以便检查冷连接之后的恢复；业务请求无重试、两秒命令时限不变，最终结果待新部署核验。

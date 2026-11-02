@@ -44,12 +44,17 @@ public class UserProfileCache {
     @EventListener(ApplicationReadyEvent.class)
     public void checkConnection() {
         if (!enabled) return;
-        try {
-            String reply = redis.execute((RedisCallback<String>) connection -> connection.ping());
-            if ("PONG".equals(reply)) LOG.info("User profile cache connected");
-            else LOG.warn("User profile cache connection check returned an unexpected reply");
-        } catch (RuntimeException ex) {
-            failure("connection check", ex);
+        // A cold TLS initialization can exhaust the first deadline on the free instance.
+        // Only this startup probe retries; profile requests always fall back immediately.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                String reply = redis.execute((RedisCallback<String>) connection -> connection.ping());
+                if ("PONG".equals(reply)) LOG.info("User profile cache connected");
+                else LOG.warn("User profile cache connection check returned an unexpected reply");
+                return;
+            } catch (RuntimeException ex) {
+                if (attempt == 1) failure("connection check", ex);
+            }
         }
     }
 

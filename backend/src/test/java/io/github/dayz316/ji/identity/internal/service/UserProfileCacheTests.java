@@ -154,6 +154,16 @@ class UserProfileCacheTests {
         verifyNoInteractions(redis);
         doThrow(new RedisConnectionFailureException("secret")).when(redis).execute(any(RedisCallback.class));
         assertDoesNotThrow(cache::checkConnection);
+        verify(redis, times(2)).execute(any(RedisCallback.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyStartupProbeRetriesOnceAfterColdConnectionFailure() {
+        doThrow(new RedisConnectionFailureException("cold TLS")).doReturn("PONG")
+            .when(redis).execute(any(RedisCallback.class));
+        cache.checkConnection();
+        verify(redis, times(2)).execute(any(RedisCallback.class));
     }
 
     static class MutableClock extends Clock {
