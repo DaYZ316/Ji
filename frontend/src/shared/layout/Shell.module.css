@@ -448,12 +448,25 @@
 .accountLinks a:is(:hover, :focus-visible, [aria-current='page']) {
   border-color: transparent;
   background: transparent;
-  color: var(--button-hover-foreground);
 }
 .accountLinks a:is(:hover, :focus-visible, [aria-current='page'])::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
-.accountLinks a:is(:hover, :focus-visible, [aria-current='page'])::before {
+
+/* Hover is quieter than the current page (user request 2026-11-02): a soft fill, ink text, solid station. */
+.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+.accountLinks a:not([aria-current='page'])::after {
+  background: var(--hover);
+}
+.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before {
+  background: var(--primary);
+}
+.accountLinks a[aria-current='page'] {
+  color: var(--button-hover-foreground);
+}
+.accountLinks a[aria-current='page']::before {
   border-color: currentcolor;
   background: currentcolor;
 }
@@ -464,7 +477,10 @@
   background: transparent;
   transform: none;
 }
-.accountLinks a:active::after {
+.accountLinks a:not([aria-current='page']):active::after {
+  background: var(--selected);
+}
+.accountLinks a[aria-current='page']:active::after {
   background: var(--button-active-background);
 }
 .accountLinks a:focus-visible,
