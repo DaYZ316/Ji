@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { importSql, prepare } from './import-free-exercise-db.mjs'
+import { cleanupSql } from './cleanup-legacy.mjs'
 
 const snapshot = JSON.parse(readFileSync(new URL('free-exercise-db.json', import.meta.url), 'utf8'))
 
@@ -10,9 +12,11 @@ test('pinned dataset has stable identities, explicit legacy matches and no image
   const again = prepare([...snapshot].reverse())
   assert.equal(first.rows.length, 876)
   assert.equal(first.report.mappedLegacy, 22)
-  assert.equal(first.report.retainedLegacy, 683)
   assert.equal(first.report.newExercises, 854)
   assert.equal(first.report.translations.englishInstructions, 871)
+  assert.equal(first.report.translations.chineseNames, 0)
+  assert.equal(first.report.translations.chineseInstructions, 0)
+  assert.ok(first.rows.every((row) => !row.tipsZh && !row.mistakesZh))
   const ids = new Map(again.rows.map((row) => [row.sourceId, row.targetId]))
   for (const row of first.rows) {
     assert.equal(row.targetId, ids.get(row.sourceId))
@@ -41,7 +45,11 @@ test('offline translations keep IDs and unknown equipment never becomes bodyweig
 
 test('generated migration is pinned and import SQL does not delete exercises', () => {
   const sql = importSql(prepare(snapshot).rows)
-  assert.equal(readFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url), 'utf8'), sql)
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url))).digest('hex'), 'ebc0913ce15d1963d7e67671ad891f88487e80e0143a1e11a37706412e9d0527')
+  assert.equal(readFileSync(new URL('../../backend/src/main/resources/db/migration/V17__清理旧动作与旧译文.sql', import.meta.url), 'utf8'), cleanupSql())
   assert.doesNotMatch(sql, /delete from|truncate table|drop table/i)
   assert.match(sql, /Import would overwrite a custom exercise/)
+  assert.doesNotMatch(readFileSync(new URL('import-free-exercise-db.mjs', import.meta.url), 'utf8'), /buildCatalog|old\?\.(instructions|tips|mistakes)/)
+  const sample = prepare(snapshot).rows.filter((row) => ['Barbell_Bench_Press_-_Medium_Grip', 'Barbell_Curl', '3_4_Sit-Up'].includes(row.sourceId))
+  assert.equal(readFileSync(new URL('../../backend/src/test/resources/exercises/source-reimport.sql', import.meta.url), 'utf8'), importSql(sample))
 })

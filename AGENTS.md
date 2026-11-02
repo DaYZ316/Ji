@@ -36,7 +36,7 @@
 | 全局样式变量、页面引用与过渡标准 | [样式变量约定](docs/visual-design.md)、[系统过渡标准](docs/visual-design.md#系统过渡标准)、[2026-10-24 Lusion 变量验收](docs/verification/2026-10-24-lusion-tokens.md)、[变量收敛验收](docs/verification/2026-10-24-style-tokens.md) |
 | 理解产品、确认本次范围 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
 | 动作库、收藏、个人动作与管理员维护 | [动作模块](docs/exercises.md)、[2026-10-27 动作库记录](docs/verification/2026-10-27-exercises.md) |
-| 开源动作文本导入、旧 ID 兼容与中英文维护 | [动作模块](docs/exercises.md#标准开源文本库2026-11-02)、[2026-11-02 导入与国际化验收](docs/verification/2026-11-02-exercise-source-i18n.md) |
+| 开源动作文本导入、旧动作清理、旧 ID 兼容与中英文维护 | [动作模块](docs/exercises.md#标准开源文本库2026-11-02)、[2026-11-02 导入、国际化与清理验收](docs/verification/2026-11-02-exercise-source-i18n.md) |
 | 用户资料、身体档案与启停管理 | [账号与会员](docs/account-membership.md)、[2026-10-26 用户模块验收](docs/verification/2026-10-26-user-module.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |

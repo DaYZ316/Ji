@@ -120,6 +120,8 @@ Google OAuth 受控回归入口为 `GoogleOAuthClientTests`，覆盖授权参数
 
 `node --test scripts/exercises/import-free-exercise-db.test.mjs` 验证固定来源、稳定 UUID、明确映射、清洗去重、未知分类拒绝、离线翻译与生成 SQL 一致性；纳入前端 `test:exercises`。`ExerciseLibraryTests` 在真实隔离 PostgreSQL 中从 V14 升级，确认 705 个旧 ID、收藏、个人动作、管理员修订保留，重放 V16 后数量不变；HTTP 回归覆盖中英搜索、别名、本地化详情、英文回退、语言偏好保存、管理员译文、AI 引用及歧义拒绝。前端 `userModule` / `i18n` / `exercises` 覆盖账号语言优先、按序持久化、en-US 兼容、完整资源、复数、切换后旧内容隐藏和过期请求隔离。结果与边界见[验收记录](verification/2026-11-02-exercise-source-i18n.md)。
 
+上述旧 ID 全保留回归固定在 V16，避免把历史阶段行为误套于后续清理。V17 另从 V16 升级，验证干净基线只剩 876 条；构造旧收藏、人工译文、个人文本与媒体复制品、管理员自建动作，再验证删除范围、归档、引用和逐字段修订保护。以新版导入器生成的三条来源 SQL 固定样本重放后再重放清理，断言无旧中文复活、无重复来源且稳定 ID 不变；Node 测试校验样本与实际生成器一致。`ExerciseLocalizationTests` 验证翻译缺失时不再恢复主表旧教学。历史种子只用于不可变迁移复现，不能作为当前导入来源；旧图片文件可能被个人复制品共享，数据清理测试须同时检查复制品媒体记录仍在。
+
 本次可复用排查经验：
 
 - MyBatis-Plus 在带参数 CASE 排序的自定义分页 SQL 中可能错误改写 count，导致查询 500。先用真实 HTTP + PostgreSQL 复现，再显式 `selectCount(filter)` 并关闭自动 count；同时断言总数、第一页、空页和排序，不能只验证 SQL 可编译。

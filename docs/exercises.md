@@ -78,11 +78,10 @@ HTTP 页码从 0 起，size 为 1–100，默认 10；用户端与管理员动�
 ~~~powershell
 node scripts/exercises/prepare-sources.mjs <wger快照.json> <授权字典.json> <临时图片目录>
 python scripts/exercises/convert-media.py <临时图片目录>
-node scripts/exercises/catalog.mjs --write
 node scripts/exercises/catalog.mjs --verify
 ~~~
 
-`--verify` 检查必需内容、去重、署名、素材存在及迁移与初始清单一致，输出覆盖情况。素材哈希及尺寸见[媒体清单](../scripts/exercises/media.json)。新图片发布时同步前端静态资源、素材署名与后端白名单，不能只向数据库添加不存在的路径。
+旧目录只用于 V7 历史复现与 V17 精确清理清单，不再参与新动作导入；`--write` 已禁用。`--verify` 检查历史内容、去重、署名、素材存在及迁移与初始清单一致。素材哈希及尺寸见[媒体清单](../scripts/exercises/media.json)。已有个人复制品可能引用相同静态文件，因此不批量删除素材文件或白名单。
 
 针对性回归已纳入 CI：前端 `pnpm test:exercises` 覆盖内容、API 序列化、请求取消、重复提交与卸载；后端 `ExerciseLibraryTests` 覆盖真实 Cookie 路径的 CSRF、账号隔离、管理员发布、收藏与迁移保留。具体执行边界见[测试说明](testing.md)。
 
@@ -90,22 +89,23 @@ node scripts/exercises/catalog.mjs --verify
 
 主数据源为 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，固定提交 `f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5`。README 声明 Public Domain，仓库 LICENSE.md 为 Unlicense；本地保留[许可证](../scripts/exercises/free-exercise-db.LICENSE)及去除 images 字段的[文本快照](../scripts/exercises/free-exercise-db.json)。仅导入 JSON 文本，不下载图片、GIF 或视频，不在生产运行时请求 GitHub。既有 wger 素材继续遵循逐文件许可，不能用本次 Unlicense 替代原署名。
 
-基线 705 条旧动作全部保留。876 条来源记录中，22 条通过[显式映射](../scripts/exercises/free-exercise-mapping.json)复用旧 UUID，854 条生成来源命名空间下的确定 UUID，干净数据库合计 1559 条。683 条旧记录无已确认对应关系，继续保留；[迁移报告](../scripts/exercises/free-exercise-report.json)逐条列出 ID 和原因。不使用名称模糊相似度覆盖；旧名称被后台改动时放弃复用、保留旧记录并使用新 UUID，实际数据库统计以导入 NOTICE 为准。
+876 条来源记录中，22 条通过[显式映射](../scripts/exercises/free-exercise-mapping.json)复用旧 UUID，854 条生成来源命名空间下的确定 UUID。V16 曾保留 683 条未匹配旧动作，合计 1559 条；[原迁移报告](../scripts/exercises/free-exercise-report.json)保留该阶段的历史证据。用户随后明确要求“只清理旧动作及其旧翻译、旧内容回退，保留全站中英文”，现在由 V17 清理：未引用且未修订的旧种子实际删除；被收藏或修订的旧种子归档，保留 ID / 收藏及人工内容，不进入有效动作库。干净基线最终为 876 条。新导入工具只读取独立身份映射，不再读取旧目录教学或继承旧中文。旧名称被改动且尚无来源关联时放弃复用，不模糊匹配；已有来源关联始终优先，实际删除 / 归档数以迁移 NOTICE 为准。
 
 `exercise_source` 以 `(source, source_id)` 唯一标识来源，`exercise_id` 唯一且外键阻止误删，另存固定 revision、难度与原始文本 payload。原始英文名始终保留在 payload；展示翻译不改变动作 ID。原表的 SYSTEM/CUSTOM 表示所有权，不与外部来源混用。肌群和器械沿用语言无关枚举与关系表，来源更细分类保存在 payload：背部子类收敛 BACK，斜方肌收敛 SHOULDERS，新增 NECK、EZ_BAR、OTHER、UNKNOWN；77 条器械缺省使用 UNKNOWN，不猜成自重。powerlifting、strongman、olympic weightlifting、plyometrics 收敛 STRENGTH，来源分类仍可追溯。
 
-V15 建立来源、语言偏好与新增枚举约束；V16 首次导入。重复执行 SQL 不新增重复动作、别名或关系，不改个人动作；已存在的非空英文教学与中文翻译保留。旧动作分类与关联不因映射被替换，来源的原分类留在 payload。新增动作关系只在创建时写入。未来更新数据应生成并审核独立 SQL / 新迁移，不覆盖已应用 V7、V15、V16。
+V15 建立来源、语言偏好与新增枚举约束；V16 首次导入；V17 使用固定 705 个旧种子 UUID，排除个人动作和其他来源，不能按 SYSTEM 来源全表删除。删除前保护收藏及文本修订，字段指纹匹配才移除旧译文与旧教学；人工新译文保留。22 个采用来源的旧 ID 保持稳定，原中文名 / 英文名及已审核别名继续用于搜索，展示采用来源英文或独立新译文。精确移除旧种子媒体关系，不动个人复制品的独立媒体记录。重复导入不新增重复动作，不重新继承旧译文；新关系只在创建时写入。历史 SQL 不可重写。
 
 ~~~sh
 node scripts/exercises/import-free-exercise-db.mjs --verify
+node scripts/exercises/cleanup-legacy.mjs --verify
 node --test scripts/exercises/import-free-exercise-db.test.mjs
 node scripts/exercises/import-free-exercise-db.mjs --sql /tmp/ji-exercise-import.sql --report /tmp/ji-exercise-report.json
 ~~~
 
-运行生成 SQL 前备份目标 schema，设置正确 search_path，使用 `psql -v ON_ERROR_STOP=1 -f /tmp/ji-exercise-import.sql`；脚本自带事务、锁等待、超时及导入统计。`--input` 接收同结构静态 JSON，`--revision` 要求 40 位提交 SHA。`--translations` 接收以 sourceId 为键、含 name/instructions 的离线中文映射；可用[空映射入口](../scripts/exercises/free-exercise-translations.json)人工维护。当前生成器以完整映射集校验完整快照，不支持任意裁剪批次。`--write-snapshot` 仅供最初生成尚未应用的 V16，后续禁止覆盖历史迁移。重复导入只补空缺，不覆盖人工翻译；已有文本修订使用管理员编辑页 / API。
+运行生成 SQL 前备份目标 schema，设置正确 search_path，使用 `psql -v ON_ERROR_STOP=1 -f /tmp/ji-exercise-import.sql`；脚本自带事务、锁等待、超时及导入统计。`--input` 接收同结构静态 JSON，`--revision` 要求 40 位提交 SHA。`--translations` 接收以 sourceId 为键、含 name/instructions/tips/mistakes 的离线中文映射；可用[空映射入口](../scripts/exercises/free-exercise-translations.json)人工维护。当前生成器以完整映射集校验完整快照，不支持任意裁剪批次。`--write-snapshot` 已禁用；`--verify` 核对已发布 V16 的固定 SHA256，不要求新版导入器复制旧译文。重复导入不覆盖人工翻译；已有文本修订使用管理员编辑页 / API。
 
-中文读取依次选中文字段、英文、兼容主表；英文读取英文，缺教学时显示本地化缺省提示。22 条映射动作复用旧中文名称和说明；854 条新动作尚无确认中文翻译，自动显示英文。上游 871 条有英文步骤，5 条缺失（见报告）；683 条保留旧动作尚无英文教学。没有运行时 AI 翻译，不将 fallback 当作翻译完成。系统后台详情返回原始兼容字段及 translations，编辑页单独维护中文 / 英文，保存不随界面语言覆盖另一语言；个人动作保留用户原文。
+系统动作教学集中读取当前语言译文，再回退英文，不再回退主表旧教学；名称保留非空规范名称兜底。英文缺教学时显示本地化缺省提示。删除继承旧译文后，固定来源快照的中文名称 / 步骤为 0 / 876，自动显示英文；若数据库已有独立人工译文，V17 按字段保留。上游 871 条有英文步骤，5 条缺失（见报告）。全站 i18next、中英文 UI、语言切换和账号偏好均保留，没有运行时 AI 翻译。系统后台详情返回原始兼容字段及 translations，编辑页维护中文 / 英文；个人动作保留用户原文。
 
 详情新增 source/sourceId/difficulty/sourceCredit，可同时显示原有内容署名与导入来源；既有字段和接口路径保留。`Accept-Language` 经统一解析器决定读取语言，API 返回 Content-Language 并禁止缓存；语言切换触发动作数据重读，取消旧请求并隐藏旧语言结果。
 
-AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUID 读取和唯一精确名称 / 翻译 / 别名匹配；缺失或歧义返回空，不自动创建标准动作。当前没有训练计划和训练历史保存流程，因此验证边界是全部旧 UUID、收藏、个人动作及接口兼容；不能声称真实训练历史业务已经验收。实际测试和剩余人工工作见[本次验收记录](verification/2026-11-02-exercise-source-i18n.md)。
+AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUID 读取和唯一精确名称 / 翻译 / 别名匹配；缺失或歧义返回空，不自动创建标准动作。当前没有训练计划和训练历史表，现有持久动作引用只有收藏；V17 对收藏保护并归档旧 ID，22 个采用来源的 ID 不变。将来新增引用表时须扩展迁移保护，不能直接复用仅检查收藏的删除规则。实际测试和剩余人工工作见[本次验收记录](verification/2026-11-02-exercise-source-i18n.md)。

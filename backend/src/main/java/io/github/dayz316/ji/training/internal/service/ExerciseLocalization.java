@@ -27,9 +27,9 @@ public class ExerciseLocalization {
         boolean useEnglish = LocaleContextHolder.getLocale().getLanguage().equals("en");
         var selected = texts.get(useEnglish ? "en" : "zh-CN");
         return new Translation(first(selected == null ? null : selected.name(), english == null ? null : english.name(), exercise.englishName, exercise.name),
-            first(selected == null ? null : selected.instructions(), english == null ? null : english.instructions(), useEnglish ? "" : exercise.instructions),
-            first(selected == null ? null : selected.tips(), english == null ? null : english.tips(), useEnglish ? "" : exercise.tips),
-            first(selected == null ? null : selected.mistakes(), english == null ? null : english.mistakes(), useEnglish ? "" : exercise.mistakes));
+            first(selected == null ? null : selected.instructions(), english == null ? null : english.instructions()),
+            first(selected == null ? null : selected.tips(), english == null ? null : english.tips()),
+            first(selected == null ? null : selected.mistakes(), english == null ? null : english.mistakes()));
     }
 
     public String englishName(Exercise exercise, Map<String, Translation> texts) {

@@ -1,17 +1,14 @@
-import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { groups } from './definitions.mjs'
 import { technique } from './technique.mjs'
+import { uuid } from './identity.mjs'
+export { uuid } from './identity.mjs'
 
 const root = new URL('../../', import.meta.url)
 const sourcesFile = new URL('./sources.json', import.meta.url)
 const mediaFile = new URL('./media.json', import.meta.url)
 const repository = 'https://github.com/DaYZ316/Ji'
-export const uuid = (key) => {
-  const hex = createHash('sha256').update('ji.exercise.v1:' + key).digest('hex')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
-}
 const knownAliases = {
   杠铃卧推: ['平板杠铃卧推', '平板卧推'], 哑铃卧推: ['平板哑铃卧推'], 上斜杠铃卧推: ['上斜卧推'],
   坐姿器械推胸: ['坐姿推胸', '器械推胸'], 蝴蝶机夹胸: ['蝴蝶机飞鸟', '器械夹胸'],
@@ -161,10 +158,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (errors.length) throw new Error(errors.join('\n'))
   const target = new URL('backend/src/main/resources/db/migration/V7__导入初始动作目录.sql', root)
   if (process.argv.includes('--write')) {
-    writeFileSync(target, seedSql(catalog))
-    mkdirSync(new URL('backend/src/main/resources/exercises/', root), { recursive: true })
-    writeFileSync(new URL('backend/src/main/resources/exercises/media-paths.txt', root), [...new Set(catalog.flatMap((e) => e.media.map((m) => m.path)))].sort().join('\n') + '\n')
-    writeFileSync(new URL('scripts/exercises/coverage.json', root), JSON.stringify(coverage(catalog), null, 2) + '\n')
+    throw new Error('V7 is published and immutable; the legacy catalog is historical verification only')
   }
   if (process.argv.includes('--verify') && readFileSync(target, 'utf8') !== seedSql(catalog)) throw new Error('动作迁移与审核清单不一致')
   console.log(JSON.stringify(coverage(catalog), null, 2))

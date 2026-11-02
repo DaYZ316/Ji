@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildCatalog, uuid } from './catalog.mjs'
+import { uuid } from './identity.mjs'
 
 export const revision = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 const source = 'free-exercise-db'
@@ -17,7 +17,6 @@ const unique = (values) => [...new Set(values)]
 
 export function prepare(raw, mapping = readJson(local('free-exercise-mapping.json')), translations = readJson(local('free-exercise-translations.json'))) {
   if (!Array.isArray(raw) || raw.length === 0) throw new Error('Expected a nonempty exercise array')
-  const legacy = buildCatalog()
   const seen = new Map()
   let duplicates = 0
   const rows = []
@@ -38,8 +37,8 @@ export function prepare(raw, mapping = readJson(local('free-exercise-mapping.jso
       continue
     }
     seen.set(id, JSON.stringify(payload))
-    const old = mapping[id] ? legacy.find((exercise) => exercise.name === mapping[id]) : undefined
-    if (mapping[id] && !old) throw new Error('Unknown legacy mapping: ' + mapping[id])
+    const old = mapping[id]
+    if (old && (!old.id || !old.name || !old.englishName)) throw new Error('Invalid stable legacy mapping: ' + id)
     const zh = translations[id] ?? {}
     const primary = convertMuscles(item.primaryMuscles)
     const secondary = convertMuscles(item.secondaryMuscles).filter((code) => !primary.includes(code))
@@ -47,12 +46,12 @@ export function prepare(raw, mapping = readJson(local('free-exercise-mapping.jso
     if (instructions.length > 5000 || (zh.name?.length ?? 0) > 100 || (zh.instructions?.length ?? 0) > 5000) throw new Error('Invalid translation/content length: ' + id)
     const device = item.equipment == null ? 25 : equipmentCodes[item.equipment]
     const category = categoryCodes[item.category]
-    rows.push({ sourceId: id, targetId: old?.id ?? uuid(source + ':' + id), newId: uuid(source + ':' + id), legacyEnglishName: old?.englishName ?? null, legacyName: old?.name ?? null, nameEn: name, nameZh: clean(zh.name) || old?.name || '', instructionsEn: instructions, instructionsZh: clean(zh.instructions) || old?.instructions || '', tipsZh: old?.tips || '', mistakesZh: old?.mistakes || '', primary, secondary, equipment: device, category, recordType: category === 1 ? 5 : category === 4 || id === 'Plank' ? 3 : device === 5 || device === 25 ? 1 : 0, difficulty: difficultyCodes[item.level], payload })
+    rows.push({ sourceId: id, targetId: old?.id ?? uuid(source + ':' + id), newId: uuid(source + ':' + id), legacyEnglishName: old?.englishName ?? null, legacyName: old?.name ?? null, nameEn: name, nameZh: clean(zh.name), instructionsEn: instructions, instructionsZh: clean(zh.instructions), tipsZh: clean(zh.tips), mistakesZh: clean(zh.mistakes), primary, secondary, equipment: device, category, recordType: category === 1 ? 5 : category === 4 || id === 'Plank' ? 3 : device === 5 || device === 25 ? 1 : 0, difficulty: difficultyCodes[item.level], payload })
   }
   for (const id of [...Object.keys(mapping), ...Object.keys(translations)]) if (!seen.has(id)) throw new Error('Mapping/translation has no source: ' + id)
   if (new Set(rows.map((row) => row.targetId)).size !== rows.length) throw new Error('Multiple source records map to the same exercise')
   const mapped = rows.filter((row) => row.legacyName)
-  const report = { source, revision, sourceRecords: raw.length, imported: rows.length, duplicates, newExercises: rows.length - mapped.length, mappedLegacy: mapped.length, retainedLegacy: legacy.length - mapped.length, translations: { chineseNames: rows.filter((row) => row.nameZh).length, chineseInstructions: rows.filter((row) => row.instructionsZh).length, englishNames: rows.length, englishInstructions: rows.filter((row) => row.instructionsEn).length }, missingInstructions: rows.filter((row) => !row.instructionsEn).map((row) => row.sourceId), unknownEquipment: rows.filter((row) => row.equipment === 25).length, mappings: mapped.map((row) => ({ sourceId: row.sourceId, exerciseId: row.targetId, name: row.legacyName, reason: 'Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching' })), retained: legacy.filter((old) => !mapped.some((row) => row.targetId === old.id)).map((old) => ({ exerciseId: old.id, name: old.name, englishName: old.englishName, reason: 'No confirmed source correspondence; preserved for compatibility' })) }
+  const report = { source, revision, sourceRecords: raw.length, imported: rows.length, duplicates, newExercises: rows.length - mapped.length, mappedLegacy: mapped.length, translations: { chineseNames: rows.filter((row) => row.nameZh).length, chineseInstructions: rows.filter((row) => row.instructionsZh).length, englishNames: rows.length, englishInstructions: rows.filter((row) => row.instructionsEn).length }, missingInstructions: rows.filter((row) => !row.instructionsEn).map((row) => row.sourceId), unknownEquipment: rows.filter((row) => row.equipment === 25).length, mappings: mapped.map((row) => ({ sourceId: row.sourceId, exerciseId: row.targetId, reason: 'Reviewed stable legacy identity; no legacy display content inherited' })) }
   return { rows, report, snapshot: rows.map((row) => row.payload) }
 }
 
@@ -100,7 +99,7 @@ on conflict (exercise_id,locale) do update set
     instructions=case when exercise_translation.instructions='' then excluded.instructions else exercise_translation.instructions end;
 insert into exercise_translation (exercise_id,locale,name,instructions,tips,mistakes)
 select exercise_id,'zh-CN',data->>'nameZh',data->>'instructionsZh',data->>'tipsZh',data->>'mistakesZh'
-from ji_exercise_import where data->>'nameZh'<>'' or data->>'instructionsZh'<>''
+from ji_exercise_import where data->>'nameZh'<>'' or data->>'instructionsZh'<>'' or data->>'tipsZh'<>'' or data->>'mistakesZh'<>''
 on conflict (exercise_id,locale) do nothing;
 
 insert into exercise_muscle (id,exercise_id,muscle,is_primary)
@@ -134,10 +133,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (option('--sql')) writeFileSync(option('--sql'), 'begin;\n' + sql + 'commit;\n')
   if (option('--report')) writeFileSync(option('--report'), JSON.stringify(result.report, null, 2) + '\n')
   if (args.includes('--write-snapshot')) {
-    writeFileSync(local('free-exercise-db.json'), JSON.stringify(result.snapshot, null, 2) + '\n')
-    writeFileSync(local('free-exercise-report.json'), JSON.stringify(result.report, null, 2) + '\n')
-    writeFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url), sql)
+    throw new Error('V16 is published and immutable; use --sql and --report for a new import')
   }
-  if (args.includes('--verify') && readFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url), 'utf8') !== sql) throw new Error('Import migration differs from the pinned snapshot')
+  if (args.includes('--verify') && createHash('sha256').update(readFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url))).digest('hex') !== 'ebc0913ce15d1963d7e67671ad891f88487e80e0143a1e11a37706412e9d0527') throw new Error('Published V16 migration changed')
   console.log(JSON.stringify({ ...result.report, mappings: undefined, retained: undefined, sha256: createHash('sha256').update(JSON.stringify(result.snapshot)).digest('hex') }, null, 2))
 }

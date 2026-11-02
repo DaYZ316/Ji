@@ -1,24 +1,112 @@
 {
-  "Barbell_Bench_Press_-_Medium_Grip": "杠铃卧推",
-  "Barbell_Incline_Bench_Press_-_Medium_Grip": "上斜杠铃卧推",
-  "Decline_Barbell_Bench_Press": "下斜杠铃卧推",
-  "Close-Grip_Barbell_Bench_Press": "窄握杠铃卧推",
-  "Dumbbell_Bench_Press": "哑铃卧推",
-  "Dumbbell_Bench_Press_with_Neutral_Grip": "哑铃对握卧推",
-  "Smith_Machine_Bench_Press": "史密斯卧推",
-  "Smith_Machine_Incline_Bench_Press": "史密斯上斜卧推",
-  "Dumbbell_Flyes": "平板哑铃飞鸟",
-  "Butterfly": "蝴蝶机夹胸",
-  "Barbell_Curl": "杠铃弯举",
-  "Hammer_Curls": "哑铃锤式弯举",
-  "Concentration_Curls": "哑铃集中弯举",
-  "Wide-Grip_Lat_Pulldown": "宽握高位下拉",
-  "Lying_Leg_Curls": "俯卧腿弯举",
-  "Seated_Leg_Curl": "坐姿腿弯举",
-  "Leg_Extensions": "坐姿腿屈伸",
-  "Plank": "前臂平板支撑",
-  "Barbell_Deadlift": "传统杠铃硬拉",
-  "Romanian_Deadlift": "杠铃罗马尼亚硬拉",
-  "Sumo_Deadlift": "相扑硬拉",
-  "Trap_Bar_Deadlift": "六角杠硬拉"
+  "Barbell_Bench_Press_-_Medium_Grip": {
+    "id": "f71cbe4d-07ba-573f-a93a-afbcc7c85460",
+    "name": "杠铃卧推",
+    "englishName": "Bench Press"
+  },
+  "Barbell_Incline_Bench_Press_-_Medium_Grip": {
+    "id": "ac0cb9e6-6655-5403-a4e7-2a6bf6017fa4",
+    "name": "上斜杠铃卧推",
+    "englishName": "Incline Bench Press - Barbell"
+  },
+  "Decline_Barbell_Bench_Press": {
+    "id": "c54fa539-b87d-54a7-a2c6-ddc0705f4e99",
+    "name": "下斜杠铃卧推",
+    "englishName": "Decline Bench Press Barbell"
+  },
+  "Close-Grip_Barbell_Bench_Press": {
+    "id": "bff1ebaf-b8ea-524c-a7ff-62ecc349dced",
+    "name": "窄握杠铃卧推",
+    "englishName": "Bench Press Narrow Grip"
+  },
+  "Dumbbell_Bench_Press": {
+    "id": "14cbe4f9-871e-55f7-a770-d60993e4a1b9",
+    "name": "哑铃卧推",
+    "englishName": "Benchpress Dumbbells"
+  },
+  "Dumbbell_Bench_Press_with_Neutral_Grip": {
+    "id": "862172ff-4e02-51e9-abf4-55aa928f3c69",
+    "name": "哑铃对握卧推",
+    "englishName": "Neutral Grip Dumbbell Bench Press"
+  },
+  "Smith_Machine_Bench_Press": {
+    "id": "1eb80f82-5e7c-5a41-abfe-f8e24bbd9b43",
+    "name": "史密斯卧推",
+    "englishName": "Smith Press"
+  },
+  "Smith_Machine_Incline_Bench_Press": {
+    "id": "c0861182-c035-5658-aacc-afedfafca585",
+    "name": "史密斯上斜卧推",
+    "englishName": "Incline Bench Press - MP"
+  },
+  "Dumbbell_Flyes": {
+    "id": "8c2a867f-7dbf-5812-a147-ef52539c655d",
+    "name": "平板哑铃飞鸟",
+    "englishName": "Fly With Dumbbells"
+  },
+  "Butterfly": {
+    "id": "43fdf654-bca7-5dbf-ac79-5f95375c8b3c",
+    "name": "蝴蝶机夹胸",
+    "englishName": "Butterfly"
+  },
+  "Barbell_Curl": {
+    "id": "af21b056-e13a-5e08-a477-7af552d5a02f",
+    "name": "杠铃弯举",
+    "englishName": "Biceps Curls With Barbell"
+  },
+  "Hammer_Curls": {
+    "id": "be1509b2-00c8-54af-a010-fcf69c17aec9",
+    "name": "哑铃锤式弯举",
+    "englishName": "Hammer Curls"
+  },
+  "Concentration_Curls": {
+    "id": "ab244a7b-f87e-5d84-a7c7-fd040f291213",
+    "name": "哑铃集中弯举",
+    "englishName": "Dumbbell Concentration Curl"
+  },
+  "Wide-Grip_Lat_Pulldown": {
+    "id": "7e9d60d3-2a47-5eb2-a8d7-9b55d3290c61",
+    "name": "宽握高位下拉",
+    "englishName": "Wide-grip Pulldown"
+  },
+  "Lying_Leg_Curls": {
+    "id": "c7826950-9e12-5018-a7e6-97fa69511469",
+    "name": "俯卧腿弯举",
+    "englishName": "Leg Curls laying"
+  },
+  "Seated_Leg_Curl": {
+    "id": "853996cc-5dae-5f41-aa7e-4c5b71aae3e7",
+    "name": "坐姿腿弯举",
+    "englishName": "Leg Curls sitting"
+  },
+  "Leg_Extensions": {
+    "id": "56b10ace-e629-5951-ac95-0c43a7ec9984",
+    "name": "坐姿腿屈伸",
+    "englishName": "Leg Extension"
+  },
+  "Plank": {
+    "id": "07d34d00-5ddb-545f-a394-18fdad62f18e",
+    "name": "前臂平板支撑",
+    "englishName": "Plank"
+  },
+  "Barbell_Deadlift": {
+    "id": "9e7cc5d1-7ec8-5f0a-a4a0-a01a3aff32c2",
+    "name": "传统杠铃硬拉",
+    "englishName": "Deadlifts"
+  },
+  "Romanian_Deadlift": {
+    "id": "57d072cb-95da-5bae-a576-0ecb0a99fc8a",
+    "name": "杠铃罗马尼亚硬拉",
+    "englishName": "Romanian Deadlift"
+  },
+  "Sumo_Deadlift": {
+    "id": "4db3f535-effb-5c1d-a69c-0019cb9656d2",
+    "name": "相扑硬拉",
+    "englishName": "Sumo Deadlift"
+  },
+  "Trap_Bar_Deadlift": {
+    "id": "787260da-2acc-5e54-a092-c739406dc72d",
+    "name": "六角杠硬拉",
+    "englishName": "Trap Bar Deadlift"
+  }
 }
