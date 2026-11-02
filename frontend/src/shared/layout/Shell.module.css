@@ -523,14 +523,15 @@
 .accountLogout:focus-visible {
   outline-color: var(--negative);
 }
-.accountLogout :global([data-page-transition-dot]) {
-  color: var(--negative);
-}
 .accountLogout:disabled {
   border: 0;
   background: transparent;
   color: var(--muted);
   cursor: progress;
+}
+.accountLogout[data-active] {
+  background: var(--button-hover-background);
+  color: var(--button-hover-foreground);
 }
 
 /* Opening beat: ring draws, the line drops, then stations light up in turn. */

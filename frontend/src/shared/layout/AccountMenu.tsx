@@ -135,15 +135,17 @@ export function AccountMenu() {
             )}
           </nav>
         </div>
-        <LoadingButton
+        <button
+          type="button"
           ref={logoutButton}
           className={styles.accountLogout}
-          busy={leaving}
-          busyLabel={t(($) => $.loading.signingOut)}
+          disabled={leaving}
+          data-active={confirmingLogout || undefined}
+          aria-haspopup="dialog"
           onClick={() => setConfirmingLogout(true)}
         >
           {t(($) => $.actions.logout)}
-        </LoadingButton>
+        </button>
       </div>
       <dialog
         ref={logoutDialog}
