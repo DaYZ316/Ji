@@ -288,7 +288,9 @@
   transform-origin: top;
   transform: scaleY(0);
   pointer-events: none;
-  transition: transform var(--motion-move) var(--ease-out) var(--motion-move);
+  transition:
+    transform var(--motion-move) var(--ease-out)
+      calc(var(--motion-move) + var(--account-exit-beat) * 5);
 }
 .accountMenu[data-open]::after {
   transform: scaleY(1);
