@@ -7,7 +7,7 @@ export function Avatar({ seed, url }: { seed?: string; url?: string | null }) {
   const defaultUrl = useMemo(
     () =>
       'data:image/svg+xml;utf8,' +
-      encodeURIComponent(minidenticon(seed?.trim() || 'ji-default-avatar', 65, 50)),
+      encodeURIComponent(minidenticon(seed?.trim() || 'ji-default-avatar')),
     [seed],
   )
   return url && url !== failedUrl ? (
@@ -19,6 +19,12 @@ export function Avatar({ seed, url }: { seed?: string; url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <img className={styles.fallback} src={defaultUrl} alt="" />
+    <span
+      className={styles.fallback}
+      aria-hidden="true"
+      ref={(element) => {
+        element?.style.setProperty('--avatar-pattern', `url("${defaultUrl}")`)
+      }}
+    />
   )
 }

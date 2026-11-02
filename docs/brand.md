@@ -37,6 +37,6 @@
 
 运行时加载使用用户于 2026-10-25 确认的独立“律动轨迹”符号：主题前景弧线与橙色圆点，按钮内整体继承文字色。造型、运动参数和接入规则唯一维护于[加载动画](loading-animation.md)；既有 Logo、favicon 及其资源地址保持原有规范。
 
-全站采用用户确认的 Air Active（明亮）与 Night Pulse（深色），通过 Google Stitch MCP 形成首页构图并延展组件。登录前页头参考 Lusion，左侧仅显示 Logo，右侧为语言、主题与开始使用，Logo 及三项控件等高；登录后沿用同一通栏样式，左侧 Logo、中间功能导航、右侧语言 / 主题 / 头像；保持正常文档流、不吸顶，头像下拉仅提供个人主页和设置，具体规则见[视觉设计](visual-design.md)。中文使用 MiSans，英文和数字使用 Manrope；2026-11-02 用户取消首字默认头像，无图或图片加载失败时使用 Minidenticons 的单色对称像素头像，按账号 ID 在本地生成，图案颜色由种子确定，底色引用主题语义变量，详见[视觉设计](visual-design.md#字体形状与布局)。字体本地托管，完整来源与许可见[字体说明](../frontend/public/fonts/README.md)。
+全站采用用户确认的 Air Active（明亮）与 Night Pulse（深色），通过 Google Stitch MCP 形成首页构图并延展组件。登录前页头参考 Lusion，左侧仅显示 Logo，右侧为语言、主题与开始使用，Logo 及三项控件等高；登录后沿用同一通栏样式，左侧 Logo、中间功能导航、右侧语言 / 主题 / 头像；保持正常文档流、不吸顶，头像下拉仅提供个人主页和设置，具体规则见[视觉设计](visual-design.md)。中文使用 MiSans，英文和数字使用 Manrope；2026-11-02 用户取消首字默认头像，无图或图片加载失败时使用 Minidenticons 的单色对称像素头像，按账号 ID 在本地生成图案，配色固定由品牌活力橙衍生并引用主题语义变量，详见[视觉设计](visual-design.md#字体形状与布局)。字体本地托管，完整来源与许可见[字体说明](../frontend/public/fonts/README.md)。
 
 浅色与深色主题的完整色板、字号、留白、控件状态和各页面规则统一维护在[全站视觉设计](visual-design.md)，避免在此重复参数。UI 橙色用于主按钮、导航选中和少量强调，成功、错误等使用独立语义色；Logo 与 favicon 使用上述标准资源。实施及实际覆盖范围见[Stitch 视觉验收](verification/2026-10-24-stitch-design.md)。

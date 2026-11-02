@@ -8,7 +8,17 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: var(--raised);
+  background: color-mix(in srgb, var(--primary) 10%, var(--raised));
   border-radius: inherit;
+}
+.fallback::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary);
+  mask-image: var(--avatar-pattern);
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
 }
