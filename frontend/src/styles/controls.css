@@ -372,37 +372,47 @@ textarea[aria-invalid='true']:focus {
   }
 }
 
-/* Shared entrance for every native dialog, including future confirmation dialogs. */
+/* Keep dialogs in the top layer until their closing transition finishes. */
+dialog {
+  opacity: 0;
+  translate: 0 var(--space-3);
+  scale: 0.97;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
 dialog[open] {
-  animation: dialogEnter var(--motion-move) var(--ease-out) backwards;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
 }
 dialog[open]::backdrop {
-  animation: dialogBackdropEnter var(--motion-move) var(--ease-out) backwards;
+  opacity: 1;
 }
-@keyframes dialogEnter {
-  from {
+@starting-style {
+  dialog[open] {
     opacity: 0;
     translate: 0 var(--space-3);
     scale: 0.97;
   }
-  to {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-  }
-}
-@keyframes dialogBackdropEnter {
-  from {
+  dialog[open]::backdrop {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog[open],
-  dialog[open]::backdrop {
-    animation: none;
+  dialog,
+  dialog::backdrop {
+    transition: none;
   }
 }
 

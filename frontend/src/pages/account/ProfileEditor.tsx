@@ -415,7 +415,7 @@ export function ProfileEditor({
               cancelEditing()
             }}
           >
-            {editing && draft && (
+            {draft && (
               <>
                 <div className={board.dialogHeading}>
                   <div>
