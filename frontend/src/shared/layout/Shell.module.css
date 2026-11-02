@@ -323,7 +323,7 @@
     display calc(var(--motion-move) + var(--account-exit-beat) * 5) allow-discrete;
 }
 @starting-style {
-  .accountPanel:not([hidden]) {
+  .accountPanel:not([hidden], [data-instant]) {
     opacity: 0;
   }
 }
@@ -1046,4 +1046,14 @@
   .enterApp:is(:hover, :focus-visible) .enterArrow {
     transform: translate3d(-2.5em, 0, 0);
   }
+}
+
+/* Arriving from a menu link: appear already open, with no entrance, so only the close plays.
+   The repeated attribute outranks the entrance rules above. */
+.accountPanel[data-instant][data-instant],
+.accountPanel[data-instant][data-instant]:not([hidden]) *,
+.accountPanel[data-instant][data-instant]:not([hidden]) *::before,
+.accountPanel[data-instant][data-instant]:not([hidden]) *::after {
+  transition: none;
+  animation: none;
 }

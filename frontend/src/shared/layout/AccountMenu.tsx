@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { logout } from '@/shared/api/client'
 import { describeError, type ErrorDescription } from '@/shared/api/errors'
@@ -11,10 +11,19 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import styles from './Shell.module.css'
 
+// Each page mounts its own header, so a menu link would unmount the panel mid-close.
+// The link marks the navigation; the new page's menu mounts open and plays the close there.
+const closingState = { accountMenuClosing: true }
+
 export function AccountMenu() {
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
-  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  const [arrivedClosing] = useState(
+    () => (location.state as { accountMenuClosing?: boolean } | null)?.accountMenuClosing === true,
+  )
+  const [open, setOpen] = useState(arrivedClosing)
+  const [instant, setInstant] = useState(arrivedClosing)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
@@ -44,6 +53,23 @@ export function AccountMenu() {
       setLeaving(false)
     }
   }
+
+  const { pathname, search, hash } = location
+  const closePending = useRef(arrivedClosing)
+  useEffect(() => {
+    if (!closePending.current) return
+    // Two frames: the open panel is painted first, so the close transitions from it.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        closePending.current = false
+        setInstant(false)
+        setOpen(false)
+        // Drop the mark so a reload or Back does not replay the close.
+        void navigate({ pathname, search, hash }, { replace: true, state: null })
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [navigate, pathname, search, hash])
 
   useEffect(() => {
     if (!confirmingLogout) return
@@ -106,7 +132,12 @@ export function AccountMenu() {
           </span>
         </button>
       </Tooltip>
-      <div className={styles.accountPanel} id={navigationId} hidden={!open}>
+      <div
+        className={styles.accountPanel}
+        id={navigationId}
+        hidden={!open}
+        data-instant={instant || undefined}
+      >
         <div className={styles.accountTrack}>
           {user ? (
             <div className={styles.accountIdentity}>
@@ -123,14 +154,20 @@ export function AccountMenu() {
             aria-label={t(($) => $.navigation.account)}
             onClick={() => setOpen(false)}
           >
-            <NavLink to="/profile" end>
+            <NavLink to="/profile" end state={closingState}>
               {t(($) => $.navigation.personalHome)}
             </NavLink>
-            <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
+            <NavLink to="/account" state={closingState}>
+              {t(($) => $.navigation.settings)}
+            </NavLink>
             {user?.role === 'ADMIN' && (
               <div className={styles.accountAdmin}>
-                <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
-                <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
+                <NavLink to="/admin/exercises" state={closingState}>
+                  {t(($) => $.navigation.exerciseManagement)}
+                </NavLink>
+                <NavLink to="/admin/flyway" state={closingState}>
+                  {t(($) => $.navigation.flyway)}
+                </NavLink>
               </div>
             )}
           </nav>
