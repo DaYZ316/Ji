@@ -1,25 +1,18 @@
 import { useState } from 'react'
 import styles from './Avatar.module.css'
 
-/** Local default avatar: handwritten initials with separate Latin and Chinese faces. */
-function InitialAvatar({ name }: { name: string }) {
-  const initial = Array.from(name.trim())[0]?.toUpperCase() || '迹'
-  const isLatin = /\p{Script=Latin}/u.test(initial)
+/** Neutral fallback while the replacement default-avatar style is being selected. */
+function DefaultAvatar() {
   return (
-    <svg className={styles.initial} viewBox="0 0 40 40" aria-hidden="true">
-      <circle className={styles.initialGround} cx="20" cy="20" r="20" />
-      <text
-        className={isLatin ? `${styles.initialText} ${styles.initialLatin}` : styles.initialText}
-        x="20"
-        y="20"
-      >
-        {initial}
-      </text>
+    <svg className={styles.fallback} viewBox="0 0 40 40" aria-hidden="true">
+      <circle className={styles.ground} cx="20" cy="20" r="20" />
+      <circle className={styles.person} cx="20" cy="15" r="5" />
+      <path className={styles.person} d="M10 32a10 10 0 0 1 20 0Z" />
     </svg>
   )
 }
 
-export function Avatar({ name, url }: { name: string; url?: string | null }) {
+export function Avatar({ url }: { url?: string | null }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   return url && url !== failedUrl ? (
     <img
@@ -30,6 +23,6 @@ export function Avatar({ name, url }: { name: string; url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <InitialAvatar name={name} />
+    <DefaultAvatar />
   )
 }

@@ -4,29 +4,16 @@
   object-fit: cover;
   border-radius: inherit;
 }
-.initial {
+.fallback {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
 }
-.initialGround {
+.ground {
   fill: var(--raised);
 }
 
-/* Chinese brush calligraphy; preserve the face's original strokes and proportions. */
-.initialText {
-  fill: var(--primary);
-  font-family: 'Ma Shan Zheng', var(--font-family);
-  font-size: 28px;
-  font-weight: 400;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-
-/* Latin capitals have a lower cap height than Chinese glyphs at the same font size. */
-.initialLatin {
-  font-family: Caveat, var(--font-family);
-  font-size: 32px;
-  font-weight: 600;
+.person {
+  fill: var(--muted);
 }

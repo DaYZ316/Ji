@@ -25,7 +25,7 @@ export function AccountHomePage() {
         {data && (
           <Link className={styles.identityLink} to="/profile">
             <span className={styles.smallAvatar} aria-hidden="true">
-              <Avatar name={displayName} url={identity?.avatarUrl} />
+              <Avatar url={identity?.avatarUrl} />
             </span>
             <span>{displayName}</span>
             <span aria-hidden="true">↗</span>

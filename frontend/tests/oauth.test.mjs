@@ -267,7 +267,6 @@ test('GitHub identity uses the system avatar when the server omits avatarUrl', a
     (node) => typeof node.type === 'function' && node.type.name === 'Avatar',
   )
   assert.equal(avatar.props.url, undefined)
-  assert.equal(avatar.props.name, 'octocat')
 })
 
 test('GitHub identity displays the platform avatar when available', async (t) => {
@@ -285,7 +284,6 @@ test('GitHub identity displays the platform avatar when available', async (t) =>
     (node) => typeof node.type === 'function' && node.type.name === 'Avatar',
   )
   assert.equal(avatar.props.url, 'https://avatars.githubusercontent.com/u/123')
-  assert.equal(avatar.props.name, 'The Octocat')
 })
 
 test('Google identity shows its profile without a GitHub username or profile link', async (t) => {

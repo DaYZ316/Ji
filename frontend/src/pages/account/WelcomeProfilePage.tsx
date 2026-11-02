@@ -87,7 +87,6 @@ export function WelcomeProfilePage() {
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
   const [error, setError] = useState<ErrorDescription>()
   useStartupTask('welcomeProfile', !!profile || !!error)
-  const displayName = (profile ? nickname.trim() : user?.nickname) || user?.username || ''
   const accountFacts = [
     {
       label: t(($) => $.welcome.providerNickname),
@@ -281,7 +280,7 @@ export function WelcomeProfilePage() {
           >
             <h2 className={styles.githubProvider}>{t(($) => $.welcome.accountInfo)}</h2>
             <div ref={avatar} className={styles.githubAvatar}>
-              <Avatar name={displayName} url={profile?.avatarUrl ?? user?.avatarUrl} />
+              <Avatar url={profile?.avatarUrl ?? user?.avatarUrl} />
             </div>
             <div className={styles.githubDetails}>
               <dl ref={facts} className={styles.githubFacts}>
@@ -375,7 +374,7 @@ export function WelcomeProfilePage() {
                   <>
                     <div className={styles.avatarRow}>
                       <div className={styles.avatar}>
-                        <Avatar name={displayName} url={profile.avatarUrl} />
+                        <Avatar url={profile.avatarUrl} />
                       </div>
                       <div className={styles.avatarActions}>
                         <button type="button" className="secondary" disabled>

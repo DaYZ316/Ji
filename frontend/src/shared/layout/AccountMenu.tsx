@@ -80,7 +80,7 @@ export function AccountMenu() {
             <circle cx="20" cy="20" r="19" pathLength="1" />
           </svg>
           <span className={styles.accountFace}>
-            <Avatar name={displayName} url={user?.avatarUrl} />
+            <Avatar url={user?.avatarUrl} />
           </span>
         </button>
       </Tooltip>
@@ -88,7 +88,7 @@ export function AccountMenu() {
         {user ? (
           <div className={styles.accountIdentity}>
             <span className={styles.accountIdentityFace} aria-hidden="true">
-              <Avatar name={displayName} url={user.avatarUrl} />
+              <Avatar url={user.avatarUrl} />
             </span>
             <strong>{displayName}</strong>
             <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>

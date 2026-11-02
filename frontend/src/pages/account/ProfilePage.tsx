@@ -116,7 +116,7 @@ export function ProfilePage() {
                     ))}
                   </svg>
                   <span className={styles.avatar}>
-                    <Avatar name={displayName} url={identity?.avatarUrl} />
+                    <Avatar url={identity?.avatarUrl} />
                   </span>
                   <span className={styles.hand} />
                 </span>
