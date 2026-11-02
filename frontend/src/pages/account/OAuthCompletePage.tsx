@@ -358,7 +358,10 @@ export function OAuthCompletePage() {
                 />
               </h2>
               <div className={styles.githubAvatar}>
-                <Avatar url={pending.avatarUrl} />
+                <Avatar
+                  seed={`${pending.provider}:${pending.displayName}`}
+                  url={pending.avatarUrl}
+                />
               </div>
               <div className={styles.githubDetails}>
                 <dl className={styles.githubFacts}>
@@ -386,7 +389,10 @@ export function OAuthCompletePage() {
                 />
               </h2>
               <div className={styles.githubAvatar}>
-                <Avatar url={pending.avatarUrl} />
+                <Avatar
+                  seed={`${pending.provider}:${pending.displayName}`}
+                  url={pending.avatarUrl}
+                />
               </div>
               <div className={styles.githubDetails}>
                 <dl className={styles.githubFacts}>

@@ -280,7 +280,7 @@ export function WelcomeProfilePage() {
           >
             <h2 className={styles.githubProvider}>{t(($) => $.welcome.accountInfo)}</h2>
             <div ref={avatar} className={styles.githubAvatar}>
-              <Avatar url={profile?.avatarUrl ?? user?.avatarUrl} />
+              <Avatar seed={user?.id} url={profile?.avatarUrl ?? user?.avatarUrl} />
             </div>
             <div className={styles.githubDetails}>
               <dl ref={facts} className={styles.githubFacts}>
@@ -374,7 +374,7 @@ export function WelcomeProfilePage() {
                   <>
                     <div className={styles.avatarRow}>
                       <div className={styles.avatar}>
-                        <Avatar url={profile.avatarUrl} />
+                        <Avatar seed={user?.id} url={profile.avatarUrl} />
                       </div>
                       <div className={styles.avatarActions}>
                         <button type="button" className="secondary" disabled>

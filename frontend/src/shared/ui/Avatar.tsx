@@ -1,18 +1,10 @@
 import { useState } from 'react'
+import BoringAvatar from 'boring-avatars'
 import styles from './Avatar.module.css'
 
-/** Neutral fallback while the replacement default-avatar style is being selected. */
-function DefaultAvatar() {
-  return (
-    <svg className={styles.fallback} viewBox="0 0 40 40" aria-hidden="true">
-      <circle className={styles.ground} cx="20" cy="20" r="20" />
-      <circle className={styles.person} cx="20" cy="15" r="5" />
-      <path className={styles.person} d="M10 32a10 10 0 0 1 20 0Z" />
-    </svg>
-  )
-}
+const avatarColors = ['var(--primary)', 'var(--ink)', 'var(--raised)', 'var(--selected)']
 
-export function Avatar({ url }: { url?: string | null }) {
+export function Avatar({ seed, url }: { seed?: string; url?: string | null }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   return url && url !== failedUrl ? (
     <img
@@ -23,6 +15,14 @@ export function Avatar({ url }: { url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <DefaultAvatar />
+    <BoringAvatar
+      className={styles.fallback}
+      name={seed?.trim() || 'ji-default-avatar'}
+      variant="bauhaus"
+      colors={avatarColors}
+      size="100%"
+      aria-hidden="true"
+      focusable="false"
+    />
   )
 }
