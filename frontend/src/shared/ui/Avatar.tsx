@@ -1,38 +1,20 @@
 import { useState } from 'react'
 import styles from './Avatar.module.css'
 
-const center = 20
-const radius = 15
-
-function hash(text: string) {
-  let value = 2166136261
-  for (const char of text) value = Math.imul(value ^ (char.codePointAt(0) ?? 0), 16777619)
-  return value >>> 0
-}
-
-function point(degrees: number) {
-  const radians = ((degrees - 90) * Math.PI) / 180
-  return [center + radius * Math.cos(radians), center + radius * Math.sin(radians)] as const
-}
-
-/** Local default avatar: slanted initial on a track arc whose angle and length follow the name. */
-function TrackAvatar({ name }: { name: string }) {
+/**
+ * Local default avatar: a "sprint" initial in brand orange — forward-leaning heavy glyph,
+ * an outlined after-image trailing behind it and three speed streaks of decreasing length.
+ */
+function SprintAvatar({ name }: { name: string }) {
   const initial = Array.from(name.trim())[0]?.toUpperCase() || '迹'
-  const seed = hash(name || initial)
-  const start = seed % 360
-  const sweep = 110 + ((seed >>> 9) % 130)
-  const [startX, startY] = point(start)
-  const [endX, endY] = point(start + sweep)
   return (
-    <svg className={styles.track} viewBox="0 0 40 40" aria-hidden="true">
-      <circle className={styles.trackGround} cx={center} cy={center} r={center} />
-      <circle className={styles.trackLane} cx={center} cy={center} r={radius} />
-      <path
-        className={styles.trackArc}
-        d={`M ${startX} ${startY} A ${radius} ${radius} 0 ${sweep > 180 ? 1 : 0} 1 ${endX} ${endY}`}
-      />
-      <circle className={styles.trackDot} cx={endX} cy={endY} r="2.25" />
-      <text className={styles.trackInitial} x={center} y={center}>
+    <svg className={styles.sprint} viewBox="0 0 40 40" aria-hidden="true">
+      <circle className={styles.sprintGround} cx="20" cy="20" r="20" />
+      <path className={styles.sprintStreak} d="M5 15.5h6M3.5 20h5.5M6 24.5h3.5" />
+      <text className={styles.sprintEcho} x="19" y="20.5">
+        {initial}
+      </text>
+      <text className={styles.sprintInitial} x="22" y="20">
         {initial}
       </text>
     </svg>
@@ -50,6 +32,6 @@ export function Avatar({ name, url }: { name: string; url?: string | null }) {
       referrerPolicy="no-referrer"
     />
   ) : (
-    <TrackAvatar name={name} />
+    <SprintAvatar name={name} />
   )
 }
