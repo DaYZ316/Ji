@@ -587,6 +587,12 @@ button.inlineBack:disabled > :last-child {
     padding-bottom: 0;
     border-bottom: 0;
   }
+
+  /* The housing spans the left column's full height; the dot field sits centred in it. */
+  .board {
+    align-self: stretch;
+    align-content: center;
+  }
   .personalDetails {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;

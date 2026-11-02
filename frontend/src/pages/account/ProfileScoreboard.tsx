@@ -18,6 +18,8 @@ const glyphRows = 7
 const padRows = 2
 const padCols = 2
 const maxPitch = 22
+// The board's reveal plays on the page's tenth 70ms beat; particles fly in with it, not before.
+const entranceDelay = 10 * 70
 
 type Particle = {
   x: number
@@ -73,10 +75,11 @@ export function ProfileScoreboard({ value }: { value: number }) {
     let width = 0
     let height = 0
     let layout: Layout = { pitch: 0, cols: 0, rows: 0, ox: 0, oy: 0, slant: 0 }
-    let lit = new Set<string>()
     let particles: Particle[] = []
     let current = initial.current
     let started = false
+    let entered = false
+    let entrance = 0
     let frame = 0
     let visible = true
     let lastTime = 0
@@ -120,9 +123,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     function assign(target: number, scatter: boolean) {
       current = target
-      const cells = litCells(target, layout)
-      lit = new Set(cells.map(([c, r]) => `${c}:${r}`))
-      const points = cells
+      const points = litCells(target, layout)
         .map(([c, r]) => cellPoint(c, r, layout))
         .sort((p, q) => p.x - q.x || p.y - q.y)
       const alive = particles
@@ -186,11 +187,11 @@ export function ProfileScoreboard({ value }: { value: number }) {
       context!.clearRect(0, 0, width, height)
       const { pitch } = layout
       const reach = pitch * 5
+      // Every cell keeps its unlit socket, so pushed-aside particles uncover the grid beneath.
       context!.fillStyle = colors.unlit
       context!.beginPath()
       for (let row = 0; row < layout.rows; row += 1) {
         for (let col = 0; col < layout.cols; col += 1) {
-          if (started && lit.has(`${col}:${row}`)) continue
           const { x, y } = cellPoint(col, row, layout)
           let radius = pitch * 0.13
           if (pointer) {
@@ -230,7 +231,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     function run() {
       stop()
-      if (!started) return
+      if (!entered) return
       if (reduced.matches) {
         settle()
         draw(0)
@@ -239,20 +240,26 @@ export function ProfileScoreboard({ value }: { value: number }) {
       if (visible && !document.hidden) frame = requestAnimationFrame(loop)
     }
 
+    function enter() {
+      entered = true
+      assign(current, true)
+      run()
+    }
+
     function start() {
       if (started || root.hasAttribute('data-startup')) return
       started = true
       startup.disconnect()
-      assign(current, true)
-      run()
+      if (reduced.matches) enter()
+      else entrance = window.setTimeout(enter, entranceDelay)
     }
 
     function resize() {
       measure()
       plan(current)
-      if (started) assign(current, false)
+      if (entered) assign(current, false)
       if (reduced.matches || !frame) {
-        if (started) settle()
+        if (entered) settle()
         draw(0)
       }
     }
@@ -260,8 +267,9 @@ export function ProfileScoreboard({ value }: { value: number }) {
     retarget.current = (next) => {
       if (next === current) return
       if (String(next).length !== String(current).length) plan(next)
-      if (!started) {
+      if (!entered) {
         current = next
+        draw(0)
         return
       }
       assign(next, false)
@@ -310,6 +318,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     return () => {
       stop()
+      window.clearTimeout(entrance)
       retarget.current = undefined
       startup.disconnect()
       theme.disconnect()
