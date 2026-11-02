@@ -33,8 +33,14 @@ type Particle = {
 }
 type Layout = { pitch: number; cols: number; rows: number; ox: number; oy: number; slant: number }
 
+// Fixed scoreboard slots: empty leading places show 0, like a stadium board.
+const slots = 4
+function digitsOf(value: number) {
+  return String(value).padStart(slots, '0')
+}
+
 function litCells(value: number, layout: Layout) {
-  const digits = String(value)
+  const digits = digitsOf(value)
   const width = digits.length * 6 - 1
   const startCol = layout.cols - padCols - width
   const cells: [number, number][] = []
@@ -108,7 +114,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     function plan(target: number) {
       const rows = glyphRows + padRows * 2
-      const span = String(target).length * 6 - 1 + padCols * 2
+      const span = digitsOf(target).length * 6 - 1 + padCols * 2
       const pitch = Math.max(4, Math.min(maxPitch, height / rows, width / span))
       const cols = Math.floor(width / pitch)
       layout = {
@@ -266,7 +272,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     retarget.current = (next) => {
       if (next === current) return
-      if (String(next).length !== String(current).length) plan(next)
+      if (digitsOf(next).length !== digitsOf(current).length) plan(next)
       if (!entered) {
         current = next
         draw(0)
