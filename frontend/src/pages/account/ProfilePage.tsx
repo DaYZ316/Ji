@@ -129,7 +129,10 @@ export function ProfilePage() {
               </div>
             </div>
             <div className={styles.board}>
-              <ProfileReveal shape="rectangle">
+              <ProfileReveal
+                shape="rectangle"
+                placeholder={<span className={styles.boardShimmer} aria-hidden="true" />}
+              >
                 {ready && data && <JoinedBoard createdAt={data.user.createdAt} />}
               </ProfileReveal>
             </div>

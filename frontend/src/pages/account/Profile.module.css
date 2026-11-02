@@ -157,6 +157,61 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
+/* Board placeholder (user request 2026-11-02): a glass pane with a mirror sheen sweeping across.
+   The gradient is the requested exception to the plain-surface rule, limited to this loading state. */
+.boardShimmer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: var(--stroke-width) solid color-mix(in srgb, var(--surface) 70%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface) 45%, var(--ground));
+}
+.boardShimmer::before,
+.boardShimmer::after {
+  content: '';
+  position: absolute;
+  inset: -50% -20%;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in srgb, var(--surface) 85%, transparent) 47%,
+    color-mix(in srgb, var(--surface) 95%, transparent) 50%,
+    color-mix(in srgb, var(--surface) 85%, transparent) 53%,
+    transparent 62%
+  );
+  translate: -100% 0;
+  animation: boardSheen 2.4s var(--ease-out) infinite;
+}
+
+/* A thinner trailing glint follows the main sheen, as on polished glass. */
+.boardShimmer::after {
+  background: linear-gradient(
+    105deg,
+    transparent 46%,
+    color-mix(in srgb, var(--surface) 70%, transparent) 50%,
+    transparent 54%
+  );
+  animation-delay: 240ms;
+}
+@keyframes boardSheen {
+  0% {
+    translate: -100% 0;
+  }
+  70%,
+  100% {
+    translate: 100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardShimmer::before,
+  .boardShimmer::after {
+    animation: none;
+    translate: 0 0;
+    opacity: 0.5;
+  }
+}
 .scoreboard {
   display: block;
   width: 100%;
