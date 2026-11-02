@@ -5,6 +5,7 @@ export type Metadata = {
   equipment: Record<string, string>
   categories: Record<string, string>
   recordTypes: Record<string, string>
+  difficulties?: Record<string, string>
 }
 export type Credit = {
   sourceName: string
@@ -15,6 +16,12 @@ export type Credit = {
   changes: string
 }
 export type Media = { path: string; caption: string; credit: Credit }
+export type ExerciseTranslation = {
+  name: string
+  instructions: string
+  tips: string
+  mistakes: string
+}
 export type ExerciseInput = {
   name: string
   englishName: string
@@ -43,7 +50,16 @@ export type ExerciseSummary = {
   thumbnail: string | null
 }
 export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail'> &
-  ExerciseInput & { credit: Credit; media: Media[]; updatedAt: string }
+  ExerciseInput & {
+    credit: Credit
+    media: Media[]
+    updatedAt: string
+    source?: string
+    sourceId?: string | null
+    difficulty?: string | null
+    sourceCredit?: Credit | null
+    translations?: Record<string, ExerciseTranslation>
+  }
 export type ExercisePage = {
   items: ExerciseSummary[]
   page: number
@@ -60,6 +76,7 @@ export function saveExercise(
   credit: Credit,
   media: Media[],
   signal: AbortSignal,
+  translations?: Record<string, ExerciseTranslation>,
 ) {
   const {
     name,
@@ -93,7 +110,7 @@ export function saveExercise(
     id ? exercisePath(id, admin) : `/api/v1/${admin ? 'admin/' : ''}exercises`,
     {
       method: id ? 'PUT' : 'POST',
-      body: JSON.stringify(admin ? { exercise, credit, media } : exercise),
+      body: JSON.stringify(admin ? { exercise, credit, media, translations } : exercise),
       signal,
     },
   )

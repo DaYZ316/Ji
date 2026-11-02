@@ -149,14 +149,14 @@ test('changing search aborts the old request and its late response cannot replac
   unmount()
   assert.equal(pending[1].options.signal.aborted, true)
 })
-test('localized metadata reloads on language change without dropping existing data', async () => {
+test('localized resources hide stale translations and ignore superseded responses', async () => {
   reset()
   const pending = []
   responder = (path, options) => new Promise((resolve) => pending.push({ path, options, resolve }))
   render(() => useExerciseResource('/metadata', 'zh-CN'))
   pending[0].resolve({ muscle: '胸部' })
   await flush()
-  assert.deepEqual(render(() => useExerciseResource('/metadata', 'en')).data, { muscle: '胸部' })
+  assert.equal(render(() => useExerciseResource('/metadata', 'en')).data, undefined)
   assert.equal(pending[0].options.signal.aborted, true)
   render(() => useExerciseResource('/metadata', 'zh-CN'))
   assert.equal(pending[1].options.signal.aborted, true)

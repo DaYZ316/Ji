@@ -1,8 +1,8 @@
 import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 
-// Unmigrated account pages keep their Chinese date presentation.
 export function date(value: string) {
-  return formatDate(value, 'zh-CN', {
+  return formatDate(value, getLocale(), {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',

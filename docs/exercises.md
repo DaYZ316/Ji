@@ -10,7 +10,7 @@
 
 管理员列表使用独立页面组件与响应式表格，通过管理导航进入用户管理、动作管理和数据库迁移。详情顶部提供状态操作，发布缺项可跳转至编辑字段。编辑分区保留草稿与原生字段校验，肌群和器械使用复选项；保存与发布仍为独立操作。页面实现尚待用户体验验收，本轮未执行构建、测试或浏览器验收。
 
-2026-10-29 国际化阶段进度：页面界面文案及固定标签支持中英文；V13 增加系统动作及素材翻译表，从数据库现有值迁入中文与已有英文名称，英文教学内容仍为空。应用尚未读写翻译表，完整双语内容与维护流程尚待实现。当前发布校验仍是原规则。
+2026-11-02：应用已接入动作翻译表的批量读取和管理员双语编辑；动作文本翻译缺口与开源数据导入规则见下文。保留现有布局与控件。
 
 本模块为后续训练计划、按组记录与历史统计提供稳定动作 ID。本期实现动作查询与个人管理，不保存实际训练数据。实现与验收状态见[本轮记录](verification/2026-10-27-exercises.md)。
 
@@ -49,25 +49,25 @@
 
 ## 存储与接口
 
-`training` 模块拥有八张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`、`exercise_translation` 和 `exercise_media_translation`。翻译表目前仅由 V13 初始化，尚未接入应用读写。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
+`training` 模块拥有九张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`、`exercise_translation`、`exercise_media_translation` 和 `exercise_source`。动作翻译由应用读取和后台维护；素材翻译表暂未接入，既有素材署名保留原文。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
 
 V6 新建表结构；V7 仅首次导入初始数据。Flyway 已执行的迁移不得重新生成或修改。应用启动不会重建动作库或覆盖后台修订。新增内容批次须建立后续迁移，后台日常修改不回写初始清单。
 
 | 接口 | 说明 |
 | --- | --- |
 | `GET /api/v1/exercises` | query、view（ALL / FAVORITES / MINE）、archived（仅 MINE）、muscle、equipment、category、recordType、page、size |
-| `GET /api/v1/exercises/metadata` | 固定肌群、器械、类别、记录类型的代码与请求语言标签 |
+| `GET /api/v1/exercises/metadata` | 固定肌群、器械、类别、记录类型、难度的代码与请求语言标签 |
 | `GET /api/v1/exercises/{id}` | 当前用户可访问的详情、署名及收藏状态 |
 | `POST /api/v1/exercises`、`PUT /api/v1/exercises/{id}` | 创建 / 编辑本人动作；创建时可指定 copiedFromId，来源及演示署名由服务端继承 |
 | `PUT /api/v1/exercises/{id}/status` | 本人动作 ACTIVE / ARCHIVED |
 | `PUT` / `DELETE /api/v1/exercises/{id}/favorite` | 幂等收藏 / 取消收藏 |
 | `GET` / `POST /api/v1/admin/exercises` | 系统动作列表 / 创建草稿 |
 | `GET` / `PUT /api/v1/admin/exercises/{id}` | 系统详情 / 内容及素材修订 |
-| `PUT /api/v1/admin/exercises/{id}/status` | DRAFT / ACTIVE / ARCHIVED；发布检查英文名、说明、要点、常见错误及来源署名 |
+| `PUT /api/v1/admin/exercises/{id}/status` | DRAFT / ACTIVE / ARCHIVED；自建系统草稿发布检查保持不变；已导入动作允许上游缺失教学字段 |
 
 HTTP 页码从 0 起，size 为 1–100，默认 10；用户端与管理员动作列表均请求每页 10 条。搜索先规范大小写、转义 LIKE 特殊字符，再参数绑定；中文和英文名称精确匹配优先，其次名称包含匹配，最后别名。相同优先级按规范名称及 ID 稳定排序。肌群筛选针对主要肌群。
 
-现有 705 条目录采用数据库过滤、服务端内存相关度排序和分页，仅批量加载当前页关系与素材，不逐条查询。该选择用于当前小型目录，不为后续大规模数据预建搜索引擎。管理员列表只查询系统动作。
+列表在数据库过滤、按相关度排序和分页，显式执行 count 查询；只批量加载当前页关系、翻译、来源及素材，不逐条查询。名称、翻译名称和别名均参与后端查询，结果按当前语言显示；管理员列表只查询系统动作。包含搜索仍使用 LIKE，后续扩大规模应通过 EXPLAIN 决定是否增加 pg_trgm，未引入搜索引擎。
 
 错误沿用 ProblemDetail；写入沿用 CSRF 与现有会话机制。复制后的个人文本继续保留来源署名，用户不能借客户端 ownerId / origin 改变所有权。记录类型只描述未来输入：重量次数、自重次数、辅助重量次数、时长、重量时长、距离时长。
 
@@ -85,3 +85,27 @@ node scripts/exercises/catalog.mjs --verify
 `--verify` 检查必需内容、去重、署名、素材存在及迁移与初始清单一致，输出覆盖情况。素材哈希及尺寸见[媒体清单](../scripts/exercises/media.json)。新图片发布时同步前端静态资源、素材署名与后端白名单，不能只向数据库添加不存在的路径。
 
 针对性回归已纳入 CI：前端 `pnpm test:exercises` 覆盖内容、API 序列化、请求取消、重复提交与卸载；后端 `ExerciseLibraryTests` 覆盖真实 Cookie 路径的 CSRF、账号隔离、管理员发布、收藏与迁移保留。具体执行边界见[测试说明](testing.md)。
+
+## 标准开源文本库（2026-11-02）
+
+主数据源为 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，固定提交 `f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5`。README 声明 Public Domain，仓库 LICENSE.md 为 Unlicense；本地保留[许可证](../scripts/exercises/free-exercise-db.LICENSE)及去除 images 字段的[文本快照](../scripts/exercises/free-exercise-db.json)。仅导入 JSON 文本，不下载图片、GIF 或视频，不在生产运行时请求 GitHub。既有 wger 素材继续遵循逐文件许可，不能用本次 Unlicense 替代原署名。
+
+基线 705 条旧动作全部保留。876 条来源记录中，22 条通过[显式映射](../scripts/exercises/free-exercise-mapping.json)复用旧 UUID，854 条生成来源命名空间下的确定 UUID，干净数据库合计 1559 条。683 条旧记录无已确认对应关系，继续保留；[迁移报告](../scripts/exercises/free-exercise-report.json)逐条列出 ID 和原因。不使用名称模糊相似度覆盖；旧名称被后台改动时放弃复用、保留旧记录并使用新 UUID，实际数据库统计以导入 NOTICE 为准。
+
+`exercise_source` 以 `(source, source_id)` 唯一标识来源，`exercise_id` 唯一且外键阻止误删，另存固定 revision、难度与原始文本 payload。原始英文名始终保留在 payload；展示翻译不改变动作 ID。原表的 SYSTEM/CUSTOM 表示所有权，不与外部来源混用。肌群和器械沿用语言无关枚举与关系表，来源更细分类保存在 payload：背部子类收敛 BACK，斜方肌收敛 SHOULDERS，新增 NECK、EZ_BAR、OTHER、UNKNOWN；77 条器械缺省使用 UNKNOWN，不猜成自重。powerlifting、strongman、olympic weightlifting、plyometrics 收敛 STRENGTH，来源分类仍可追溯。
+
+V15 建立来源、语言偏好与新增枚举约束；V16 首次导入。重复执行 SQL 不新增重复动作、别名或关系，不改个人动作；已存在的非空英文教学与中文翻译保留。旧动作分类与关联不因映射被替换，来源的原分类留在 payload。新增动作关系只在创建时写入。未来更新数据应生成并审核独立 SQL / 新迁移，不覆盖已应用 V7、V15、V16。
+
+~~~sh
+node scripts/exercises/import-free-exercise-db.mjs --verify
+node --test scripts/exercises/import-free-exercise-db.test.mjs
+node scripts/exercises/import-free-exercise-db.mjs --sql /tmp/ji-exercise-import.sql --report /tmp/ji-exercise-report.json
+~~~
+
+运行生成 SQL 前备份目标 schema，设置正确 search_path，使用 `psql -v ON_ERROR_STOP=1 -f /tmp/ji-exercise-import.sql`；脚本自带事务、锁等待、超时及导入统计。`--input` 接收同结构静态 JSON，`--revision` 要求 40 位提交 SHA。`--translations` 接收以 sourceId 为键、含 name/instructions 的离线中文映射；可用[空映射入口](../scripts/exercises/free-exercise-translations.json)人工维护。当前生成器以完整映射集校验完整快照，不支持任意裁剪批次。`--write-snapshot` 仅供最初生成尚未应用的 V16，后续禁止覆盖历史迁移。重复导入只补空缺，不覆盖人工翻译；已有文本修订使用管理员编辑页 / API。
+
+中文读取依次选中文字段、英文、兼容主表；英文读取英文，缺教学时显示本地化缺省提示。22 条映射动作复用旧中文名称和说明；854 条新动作尚无确认中文翻译，自动显示英文。上游 871 条有英文步骤，5 条缺失（见报告）；683 条保留旧动作尚无英文教学。没有运行时 AI 翻译，不将 fallback 当作翻译完成。系统后台详情返回原始兼容字段及 translations，编辑页单独维护中文 / 英文，保存不随界面语言覆盖另一语言；个人动作保留用户原文。
+
+详情新增 source/sourceId/difficulty/sourceCredit，可同时显示原有内容署名与导入来源；既有字段和接口路径保留。`Accept-Language` 经统一解析器决定读取语言，API 返回 Content-Language 并禁止缓存；语言切换触发动作数据重读，取消旧请求并隐藏旧语言结果。
+
+AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUID 读取和唯一精确名称 / 翻译 / 别名匹配；缺失或歧义返回空，不自动创建标准动作。当前没有训练计划和训练历史保存流程，因此验证边界是全部旧 UUID、收藏、个人动作及接口兼容；不能声称真实训练历史业务已经验收。实际测试和剩余人工工作见[本次验收记录](verification/2026-11-02-exercise-source-i18n.md)。

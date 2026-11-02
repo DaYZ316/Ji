@@ -20,7 +20,7 @@ import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @Service
 @Transactional
-public class ExerciseService implements ExerciseAdministration {
+public class ExerciseService implements ExerciseAdministration, io.github.dayz316.ji.training.api.ExerciseCatalog {
     private static final Set<String> MEDIA_PATHS = mediaPaths();
     private final ExerciseMapper exercises;
     private final ExerciseAliasMapper aliases;
@@ -30,12 +30,14 @@ public class ExerciseService implements ExerciseAdministration {
     private final ExerciseFavoriteMapper favorites;
     private final UserDirectory users;
     private final Clock clock;
+    private final ExerciseLocalization localization;
 
     public ExerciseService(ExerciseMapper exercises, ExerciseAliasMapper aliases, ExerciseMuscleMapper muscles,
                            ExerciseEquipmentMapper equipment, ExerciseMediaMapper media,
-                           ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock) {
+                           ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock, ExerciseLocalization localization) {
         this.exercises = exercises; this.aliases = aliases; this.muscles = muscles; this.equipment = equipment;
         this.media = media; this.favorites = favorites; this.users = users; this.clock = clock;
+        this.localization = localization;
     }
 
     @Transactional(readOnly = true)
@@ -77,33 +79,59 @@ public class ExerciseService implements ExerciseAdministration {
         }
         String normalized = normalize(query), escaped = escapeLike(normalized);
         if (!normalized.isEmpty()) {
-            var ids = aliases.selectList(Wrappers.lambdaQuery(ExerciseAlias.class).like(ExerciseAlias::getNormalizedName, escaped))
-                .stream().map(a -> a.exerciseId).toList();
             filter.and(w -> {
                 w.like(Exercise::getNormalizedName, escaped).or().like(Exercise::getNormalizedEnglishName, escaped);
-                if (!ids.isEmpty()) w.or().in(Exercise::getId, ids);
+                w.or().apply("exists (select 1 from exercise_alias alias where alias.exercise_id=exercise.id and alias.normalized_name like {0})", "%" + escaped + "%")
+                    .or().apply("exists (select 1 from exercise_translation text where text.exercise_id=exercise.id and lower(text.name) like {0})", "%" + escaped + "%");
             });
         }
         filter.eq(category != null, Exercise::getCategory, category).eq(type != null, Exercise::getRecordType, type);
-        // The initial catalogue is small: rank filtered rows in Java without dialect-specific CASE SQL.
-        // Relations and media are hydrated only for the requested page, in bounded batch queries.
-        var found = exercises.selectList(filter);
-        found.sort(Comparator.comparingInt((Exercise e) -> rank(e, normalized))
-            .thenComparing(e -> e.normalizedName).thenComparing(e -> e.id));
-        int start = (int) Math.min((long) page * size, found.size());
-        var selected = found.subList(start, Math.min(start + size, found.size()));
-        var details = details(selected, user);
+        var pagination = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<Exercise>((long) page + 1, size, false);
+        pagination.setTotal(exercises.selectCount(filter));
+        var found = exercises.search(pagination, filter, normalized);
+        var details = details(found.getRecords(), user);
         var items = details.stream().map(d -> new Summary(d.id(), d.name(), d.englishName(), d.origin(), d.status(),
             d.primaryMuscles(), d.equipment(), d.category(), d.recordType(), d.favorite(),
-            d.media().isEmpty() ? null : d.media().getFirst().path())).toList();
-        return new Page(items, page, size, found.size(), (found.size() + size - 1) / size);
+            d.media().isEmpty() ? null : d.media().getFirst().path(), d.source(), d.sourceId(), d.difficulty())).toList();
+        return new Page(items, page, size, found.getTotal(), (int) found.getPages());
     }
 
     @Transactional(readOnly = true)
     public Detail detail(UUID user, UUID id) { return details(List.of(accessible(user, id, false)), user).getFirst(); }
 
     @Override @Transactional(readOnly = true)
-    public Detail systemDetail(UUID id) { return details(List.of(system(id, false)), null).getFirst(); }
+    public List<Reference> candidates(UUID user, String query, int page, int size) {
+        var result = list(user, query, View.ALL, false, null, null, null, null, page, size);
+        var ids = result.items().stream().map(Summary::id).toList();
+        if (ids.isEmpty()) return List.of();
+        var selected = exercises.selectBatchIds(ids);
+        var byId = details(selected, user).stream().collect(Collectors.toMap(Detail::id, ExerciseService::reference));
+        return ids.stream().map(byId::get).toList();
+    }
+
+    @Override @Transactional(readOnly = true)
+    public Reference reference(UUID user, UUID id) { return reference(detail(user, id)); }
+
+    @Override @Transactional(readOnly = true)
+    public Optional<Reference> match(UUID user, String exactName) {
+        validatePage(exactName, 0, 2);
+        String term = normalize(exactName);
+        if (term.isEmpty()) return Optional.empty();
+        var selected = exercises.selectList(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getStatus, Status.ACTIVE)
+            .and(w -> w.eq(Exercise::getOrigin, Origin.SYSTEM).or().eq(Exercise::getOwnerId, user))
+            .and(w -> w.eq(Exercise::getNormalizedName, term).or().eq(Exercise::getNormalizedEnglishName, term)
+                .or().apply("exists(select 1 from exercise_translation text where text.exercise_id=exercise.id and lower(text.name)={0})", term)
+                .or().apply("exists(select 1 from exercise_alias alias where alias.exercise_id=exercise.id and alias.normalized_name={0})", term))
+            .last("LIMIT 2"));
+        return selected.size() == 1 ? Optional.of(reference(details(selected, user).getFirst())) : Optional.empty();
+    }
+
+    private static Reference reference(Detail detail) {
+        return new Reference(detail.id(), detail.name(), detail.englishName(), detail.instructions());
+    }
+
+    @Override @Transactional(readOnly = true)
+    public Detail systemDetail(UUID id) { return details(List.of(system(id, false)), null, false).getFirst(); }
 
     public Detail save(UUID user, UUID id, Input input) {
         users.lockExisting(user);
@@ -149,6 +177,12 @@ public class ExerciseService implements ExerciseAdministration {
         validateMedia(input.media());
         if (e.status == Status.ACTIVE) validatePublished(e, input.media());
         persist(e, input.exercise(), id == null);
+        if (input.translations() == null || !input.translations().containsKey("zh-CN"))
+            localization.save(e.id, "zh-CN", new Translation(e.name, e.instructions, e.tips, e.mistakes));
+        if (input.translations() != null) {
+            if (!Set.of("zh-CN", "en").containsAll(input.translations().keySet())) throw invalid();
+            input.translations().forEach((locale, text) -> localization.save(e.id, locale, text));
+        }
         media.delete(Wrappers.lambdaQuery(ExerciseMedia.class).eq(ExerciseMedia::getExerciseId, e.id));
         int position = 0;
         for (var item : input.media()) {
@@ -235,8 +269,14 @@ public class ExerciseService implements ExerciseAdministration {
     }
 
     private List<Detail> details(List<Exercise> items, UUID user) {
+        return details(items, user, true);
+    }
+
+    private List<Detail> details(List<Exercise> items, UUID user, boolean localized) {
         if (items.isEmpty()) return List.of();
         var ids = items.stream().map(e -> e.id).toList();
+        var translations = localization.translations(ids);
+        var sources = localization.sources(ids);
         var a = aliases.selectList(Wrappers.lambdaQuery(ExerciseAlias.class).in(ExerciseAlias::getExerciseId, ids).orderByAsc(ExerciseAlias::getNormalizedName))
             .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
         var m = muscles.selectList(Wrappers.lambdaQuery(ExerciseMuscle.class).in(ExerciseMuscle::getExerciseId, ids).orderByAsc(ExerciseMuscle::getMuscle))
@@ -247,14 +287,23 @@ public class ExerciseService implements ExerciseAdministration {
             .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
         Set<UUID> starred = user == null ? Set.of() : favorites.selectList(Wrappers.lambdaQuery(ExerciseFavorite.class)
             .eq(ExerciseFavorite::getUserId, user).in(ExerciseFavorite::getExerciseId, ids)).stream().map(f -> f.exerciseId).collect(Collectors.toSet());
-        return items.stream().map(e -> new Detail(e.id, e.name, e.englishName, e.origin, e.status,
+        return items.stream().map(e -> {
+            var texts = e.origin == Origin.SYSTEM ? translations.getOrDefault(e.id, Map.of()) : Map.<String, Translation>of();
+            var text = localized && e.origin == Origin.SYSTEM ? localization.display(e, texts) : new Translation(e.name, e.instructions, e.tips, e.mistakes);
+            var source = sources.get(e.id);
+            return new Detail(e.id, text.name(), localized ? localization.englishName(e, texts) : e.englishName, e.origin, e.status,
             a.getOrDefault(e.id, List.of()).stream().map(x -> x.name).toList(),
             m.getOrDefault(e.id, List.of()).stream().filter(x -> x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
             m.getOrDefault(e.id, List.of()).stream().filter(x -> !x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
             d.getOrDefault(e.id, List.of()).stream().map(x -> x.equipment).sorted(Comparator.comparing(Enum::name)).toList(), e.category, e.recordType,
-            e.instructions, e.tips, e.mistakes, starred.contains(e.id), credit(e),
+            text.instructions(), text.tips(), text.mistakes(), starred.contains(e.id), credit(e),
             images.getOrDefault(e.id, List.of()).stream().map(x -> new Media(x.path, x.caption,
-                new Credit(x.sourceName, x.sourceUrl, x.author, x.license, x.licenseUrl, x.changes))).toList(), e.updatedAt)).toList();
+                new Credit(x.sourceName, x.sourceUrl, x.author, x.license, x.licenseUrl, x.changes))).toList(), e.updatedAt,
+            source == null ? "ji" : source.source(), source == null ? null : source.sourceId(),
+            source == null || source.difficulty() == null ? null : List.of("BEGINNER", "INTERMEDIATE", "EXPERT").get(source.difficulty()),
+            texts, source == null ? null : new Credit(source.source(), "https://github.com/yuhonas/free-exercise-db/tree/" + source.revision(),
+                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; no media imported"));
+        }).toList();
     }
 
     private static Credit credit(Exercise e) { return new Credit(e.sourceName, e.sourceUrl, e.author, e.license, e.licenseUrl, e.changes); }
@@ -263,8 +312,9 @@ public class ExerciseService implements ExerciseAdministration {
         e.author = c == null ? "" : clean(c.author()); e.license = c == null ? "" : clean(c.license());
         e.licenseUrl = c == null ? "" : clean(c.licenseUrl()); e.changes = c == null ? "" : clean(c.changes());
     }
-    private static void validatePublished(Exercise e, List<MediaInput> images) {
-        if (e.englishName.isBlank() || e.instructions.isBlank() || e.tips.isBlank() || e.mistakes.isBlank()
+    private void validatePublished(Exercise e, List<MediaInput> images) {
+        boolean imported = localization.sources(List.of(e.id)).containsKey(e.id);
+        if (e.englishName.isBlank() || (!imported && (e.instructions.isBlank() || e.tips.isBlank() || e.mistakes.isBlank()))
             || e.sourceName.isBlank() || e.author.isBlank() || e.license.isBlank() || !https(e.sourceUrl) || !https(e.licenseUrl))
             throw new ApiProblem(400, "EXERCISE_INCOMPLETE", "problem.exerciseIncomplete");
         validateMedia(images);
@@ -286,10 +336,6 @@ public class ExerciseService implements ExerciseAdministration {
     private static boolean https(String value) {
         try { var uri = java.net.URI.create(clean(value)); return "https".equals(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null; }
         catch (IllegalArgumentException ex) { return false; }
-    }
-    private static int rank(Exercise e, String query) {
-        if (query.isEmpty() || e.normalizedName.equals(query) || e.normalizedEnglishName.equals(query)) return 0;
-        return e.normalizedName.contains(query) || e.normalizedEnglishName.contains(query) ? 1 : 2;
     }
     private static void validatePage(String query, int page, int size) {
         if (query == null || query.length() > 128 || page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE)

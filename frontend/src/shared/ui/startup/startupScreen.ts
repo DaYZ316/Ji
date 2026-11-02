@@ -1,4 +1,6 @@
-import text from './locales/zh-CN'
+import chinese from './locales/zh-CN'
+import english from './locales/en'
+import { readLocale } from '@/shared/i18n/locale'
 import logo from './StartupLogo.svg?raw'
 import styles from './StartupScreen.module.css'
 import { startupProgress } from './startupProgress'
@@ -19,6 +21,8 @@ function themeRevealProgress(progress: number) {
 }
 
 export function createStartupScreen(progress = startupProgress) {
+  const locale = readLocale()
+  const text = locale === 'en' ? english : chinese
   let finish: () => void = () => {}
   const finished = new Promise<void>((resolve) => {
     finish = resolve
@@ -39,7 +43,7 @@ export function createStartupScreen(progress = startupProgress) {
   root.inert = true
   const screen = document.createElement('div')
   screen.className = styles.screen
-  screen.lang = 'zh-CN'
+  screen.lang = locale
   screen.setAttribute('role', 'progressbar')
   screen.setAttribute('aria-label', text.loading)
   screen.setAttribute('aria-valuemin', '0')

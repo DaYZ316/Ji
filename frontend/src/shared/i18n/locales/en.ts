@@ -1,4 +1,14 @@
 export default {
+  membership: {
+    tiers: { FREE: 'Free', MEMBER: 'Member', PREMIUM: 'Premium' },
+    statuses: {
+      NONE: 'No subscription',
+      SCHEDULED: 'Scheduled',
+      ACTIVE: 'Active',
+      EXPIRED: 'Expired',
+      REVOKED: 'Revoked',
+    },
+  },
   picker: {
     searchOptions: 'Type to filter options',
     noOptions: 'No matching options',

@@ -13,6 +13,9 @@ import commonEn from '@/shared/i18n/locales/en'
 import notFoundZh from '@/pages/not-found/locales/zh-CN'
 import notFoundEn from '@/pages/not-found/locales/en'
 import accountZh from '@/pages/account/locales/zh-CN'
+import accountEn from '@/pages/account/locales/en'
+import usersEn from '@/pages/users/locales/en'
+import startupEn from '@/shared/ui/startup/locales/en'
 import welcomeEn from '@/pages/account/locales/welcome.en'
 import authZh from '@/pages/account/locales/auth.zh-CN'
 import authEn from '@/pages/account/locales/auth.en'
@@ -38,6 +41,9 @@ export const resources = {
     exercisesFeedback: exercisesFeedbackZh,
   },
   en: {
+    account: accountEn,
+    users: usersEn,
+    startup: startupEn,
     ai: aiEn,
     common: commonEn,
     notFound: notFoundEn,

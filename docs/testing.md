@@ -103,7 +103,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
 - 账号回归还检查 MP 显式更新后的登录计数及锁定时间清空、会话版本递增和搜索参数绑定；不依赖 ORM 脏检查。
 - ModuleBoundaryTests 验证用户锁必须加入调用方事务、方法返回后锁仍保持至事务结束、缺失用户错误，以及非空会员批次只执行一条查询、空页零查询。
-- 当前应用 schema 应包含 Flyway 历史表及十五张账号/会员/资料/启停、OAuth 与动作库应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- 当前应用 schema 应包含 Flyway 历史表及二十张账号/会员/资料/启停、OAuth、AI 与动作库应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
 - `pnpm test:exercises` 纳入前端 check，覆盖 500–800 条初始内容的完整性、主要器械肌群分布、记录类型、素材哈希与署名、初始迁移一致性，以及 API 字段白名单、安全返回地址、搜索请求取消、写入去重和卸载隔离。`ExerciseLibraryTests` 使用隔离 PostgreSQL 和真实 CookieManager 覆盖搜索排序、筛选分页、CSRF 路径、两个账号的个人数据与收藏隔离、管理员发布下架、复制署名，以及 V5 存量账号升级后保留和重复启动不覆盖后台修订。本轮没有执行这些回归，交由 CI；构建成功不能替代这些验证。
 - 动作素材入库先按源动作 ID 匹配并保留逐文件许可，再检查画面与转换结果；透明黑线稿在深色主题可能不可见，转换阶段合成白底后检查，不能只用文件存在或 URL 可访问来判定图片可用。
 - 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。
@@ -115,6 +115,17 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 GitHub 头像排查先核对前端实际 `API_PROXY_TARGET` 与后端是否包含头像字段；旧云端后端可能缺少 `avatarUrl`，不能仅凭本地源码判断响应。`GithubOAuthClientTests` 覆盖 GitHub `avatar_url` / `html_url` 的解析，`oauth.test.mjs` 覆盖有无平台头像的授权页展示；这些受控测试不等于真实授权或浏览器图片加载验收。
 
 Google OAuth 受控回归入口为 `GoogleOAuthClientTests`，覆盖授权参数、PKCE、nonce、身份映射、未验证邮箱、错误 nonce、签名与令牌声明。以本机 Java 21 临时覆盖编译版本时 5 项通过，另有 GitHub 和通用流程 9 项通过；这不替代 Java 25 CI、真实 Google 授权或页面验收。前端 OAuth 定向回归 14 项与 TypeScript 检查通过；真实 Google 回调、密钥轮换和部署仍待验证。
+
+## 开源动作导入与国际化回归（2026-11-02）
+
+`node --test scripts/exercises/import-free-exercise-db.test.mjs` 验证固定来源、稳定 UUID、明确映射、清洗去重、未知分类拒绝、离线翻译与生成 SQL 一致性；纳入前端 `test:exercises`。`ExerciseLibraryTests` 在真实隔离 PostgreSQL 中从 V14 升级，确认 705 个旧 ID、收藏、个人动作、管理员修订保留，重放 V16 后数量不变；HTTP 回归覆盖中英搜索、别名、本地化详情、英文回退、语言偏好保存、管理员译文、AI 引用及歧义拒绝。前端 `userModule` / `i18n` / `exercises` 覆盖账号语言优先、按序持久化、en-US 兼容、完整资源、复数、切换后旧内容隐藏和过期请求隔离。结果与边界见[验收记录](verification/2026-11-02-exercise-source-i18n.md)。
+
+本次可复用排查经验：
+
+- MyBatis-Plus 在带参数 CASE 排序的自定义分页 SQL 中可能错误改写 count，导致查询 500。先用真实 HTTP + PostgreSQL 复现，再显式 `selectCount(filter)` 并关闭自动 count；同时断言总数、第一页、空页和排序，不能只验证 SQL 可编译。
+- 测试使用池化连接执行 `setSchema` 时，须在 finally 恢复原 schema，事务同时 rollback 并恢复 autoCommit；仅关闭连接可能把临时 schema 留给后续测试，引起顺序相关失败。单类测试通过后需运行完整后端套件确认隔离。
+- 本机 OAuth 环境变量可能启用 HTTP loopback 回调；生产配置测试会按设计拒绝。使用仅用于测试的 HTTPS 回调覆盖（GitHub 路径 `/api/v1/auth/github/callback`，Google 路径 `/api/v1/auth/oauth/google/callback`），不放宽生产校验、不修改实际密钥或环境文件。命令见验收记录。
+- 本机默认 Node 14 不支持当前脚本与测试；明确使用 Node 24。构建 / 受控回归不替代页面体验、生产迁移或未实现的训练历史业务验收。
 
 ## 浏览器及真实运行
 

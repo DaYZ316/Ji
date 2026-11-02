@@ -7,7 +7,7 @@ export function normalizeLocale(value: string | null | undefined): Locale {
 export function readLocale(): Locale {
   try {
     const saved = localStorage.getItem('ji.locale')
-    return saved === 'en' ? 'en' : 'zh-CN'
+    return normalizeLocale(saved)
   } catch {
     return 'zh-CN'
   }

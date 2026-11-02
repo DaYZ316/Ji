@@ -20,6 +20,7 @@ import {
   type Credit,
   type ExerciseDetail,
   type ExerciseInput,
+  type ExerciseTranslation,
   type Media,
   type Metadata,
 } from './api'
@@ -156,6 +157,20 @@ function Editor({
   const [aliases, setAliases] = useState(input.aliases.join('\n'))
   const [credit, setCredit] = useState(source?.credit || emptyCredit)
   const [media, setMedia] = useState<Media[]>(source?.media || [])
+  const [translations, setTranslations] = useState<Record<string, ExerciseTranslation>>(() => ({
+    'zh-CN': source?.translations?.['zh-CN'] || {
+      name: '',
+      instructions: '',
+      tips: '',
+      mistakes: '',
+    },
+    en: source?.translations?.en || {
+      name: source?.englishName || '',
+      instructions: '',
+      tips: '',
+      mistakes: '',
+    },
+  }))
   const creditKeys = ['sourceName', 'sourceUrl', 'author', 'license', 'licenseUrl', 'changes']
   const fieldName = (key: string) => (admin ? 'exercise.' + key : key)
   const { busy, fields, run, props, clear, onInvalid, onInput } = useExerciseMutation([
@@ -195,15 +210,26 @@ function Editor({
         .filter(Boolean),
     }
     void run(
-      (signal) => saveExercise(exercise, id, admin, credit, media, signal),
+      (signal) =>
+        saveExercise(exercise, id, admin, credit, media, signal, admin ? translations : undefined),
       (result) => {
         void navigate(base + '/' + result.id + '?returnTo=' + encodeURIComponent(returnTo))
       },
       <LocalizedText ns="exercisesFeedback">{(text) => text(($) => $.saved)}</LocalizedText>,
     )
   }
-  const update = <K extends keyof ExerciseInput>(key: K, value: ExerciseInput[K]) =>
+  const update = <K extends keyof ExerciseInput>(key: K, value: ExerciseInput[K]) => {
     setInput((current) => ({ ...current, [key]: value }))
+    if (admin && typeof value === 'string') {
+      const language = key === 'englishName' ? 'en' : 'zh-CN'
+      const field = key === 'englishName' ? 'name' : key
+      if (['name', 'instructions', 'tips', 'mistakes'].includes(field))
+        setTranslations((current) => ({
+          ...current,
+          [language]: { ...current[language], [field]: value },
+        }))
+    }
+  }
   const feedback = (key: string) => <FieldFeedback name={key} error={fields[key]} />
   const creditFields = [
     ['sourceName', t(($) => $.sourceName)],
@@ -247,15 +273,19 @@ function Editor({
         <SegmentedControl
           label={t(($) => $.editTitle)}
           value={section}
-          options={['basic', 'teaching', ...(admin ? ['media'] : [])].map((value) => ({
-            value,
-            label:
-              value === 'basic'
-                ? t(($) => $.basicSection)
-                : value === 'teaching'
-                  ? t(($) => $.teachingSection)
-                  : t(($) => $.attribution),
-          }))}
+          options={['basic', 'teaching', ...(admin ? ['translations', 'media'] : [])].map(
+            (value) => ({
+              value,
+              label:
+                value === 'basic'
+                  ? t(($) => $.basicSection)
+                  : value === 'teaching'
+                    ? t(($) => $.teachingSection)
+                    : value === 'translations'
+                      ? t(($) => $.translations)
+                      : t(($) => $.attribution),
+            }),
+          )}
           onChange={(key) => {
             setSection(key)
             requestAnimationFrame(() =>
@@ -418,6 +448,43 @@ function Editor({
             </div>
             <p className={styles.help}>{t(($) => $.linesHelp)}</p>
           </section>
+          {admin && (
+            <section data-editor-section="translations" hidden={section !== 'translations'}>
+              <h2>{t(($) => $.translations)}</h2>
+              <p className={styles.help}>{t(($) => $.translationHelp)}</p>
+              {(['zh-CN', 'en'] as const).map((language) => (
+                <fieldset key={language}>
+                  <legend>{t(($) => $.languages[language])}</legend>
+                  <div className={styles.formGrid}>
+                    {(
+                      [
+                        ['name', t(($) => $.localizedName), 160],
+                        ['instructions', t(($) => $.instructions), 5000],
+                        ['tips', t(($) => $.tips), 3000],
+                        ['mistakes', t(($) => $.mistakes), 3000],
+                      ] as const
+                    ).map(([field, label, maxLength]) => (
+                      <FloatingField key={field} label={label}>
+                        <textarea
+                          name={`translations.${language}.${field}`}
+                          lang={language}
+                          rows={field === 'name' ? 1 : 5}
+                          maxLength={maxLength}
+                          value={translations[language][field]}
+                          onChange={(event) =>
+                            setTranslations((current) => ({
+                              ...current,
+                              [language]: { ...current[language], [field]: event.target.value },
+                            }))
+                          }
+                        />
+                      </FloatingField>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </section>
+          )}
           {admin && (
             <section data-editor-section="media" hidden={section !== 'media'}>
               <h2>{t(($) => $.attribution)}</h2>

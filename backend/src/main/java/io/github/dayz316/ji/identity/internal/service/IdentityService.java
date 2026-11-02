@@ -199,7 +199,7 @@ public class IdentityService {
     public UserView me(UUID id) {
         var user = users.selectById(id);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null, user.avatarUrl, user.onboardingStep);
+        return new UserView(user.id, user.username, user.createdAt, user.role, user.nickname, user.status, user.passwordHash != null, user.avatarUrl, user.onboardingStep, user.locale);
     }
 
     public void changePassword(UUID id, String current, String next) {
@@ -220,5 +220,11 @@ public class IdentityService {
 
     public record BrowserSession(UUID userId, UUID sessionId) {}
 
-    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl, io.github.dayz316.ji.identity.api.OnboardingStep onboardingStep) {}
+    public void language(UUID id, String locale) {
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getLocale, locale));
+    }
+
+    public record UserView(UUID id, String username, Instant createdAt, UserRole role, String nickname, UserStatus status, boolean passwordEnabled, String avatarUrl, io.github.dayz316.ji.identity.api.OnboardingStep onboardingStep, String locale) {}
 }

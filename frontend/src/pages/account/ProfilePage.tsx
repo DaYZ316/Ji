@@ -156,7 +156,7 @@ export function ProfilePage() {
                       <ProfileReveal>
                         <span className={styles.reading}>
                           {data
-                            ? tierName[data.membership.tier]
+                            ? tierName(data.membership.tier)
                             : accountText(($) => $.profile.unset)}
                         </span>
                         <span

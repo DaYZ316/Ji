@@ -7,6 +7,7 @@ import { ApiError, RequestFailure, describeError } from '../src/shared/api/error
 import account from '../src/pages/account/locales/zh-CN.ts'
 import users from '../src/pages/users/locales/zh-CN.ts'
 import exercises from '../src/pages/exercises/locales/zh-CN.ts'
+import common from '../src/shared/i18n/locales/zh-CN.ts'
 
 let slots = []
 let cursor = 0
@@ -18,6 +19,8 @@ let busy = []
 let nicknames = []
 let failure
 let deferred
+let languagePersistence
+let appliedLanguages = []
 let auth = { status: 'ready' }
 const initial = {
   nickname: null,
@@ -29,7 +32,17 @@ const initial = {
   updatedAt: null,
 }
 mock.module('../src/shared/i18n/i18n.ts', {
-  namedExports: { getLocale: () => 'zh-CN' },
+  namedExports: {
+    getLocale: () => 'zh-CN',
+    setLocale: async (locale, persist) => appliedLanguages.push({ locale, persist }),
+    bindLocalePersistence: (save) => {
+      languagePersistence = save
+      return () => {
+        languagePersistence = undefined
+      }
+    },
+    i18n: { t: (select) => select(common) },
+  },
 })
 const user = {
   id: 'user-id',
@@ -168,6 +181,8 @@ function reset() {
   nicknames = []
   failure = undefined
   deferred = undefined
+  user.locale = null
+  appliedLanguages = []
   auth = { status: 'ready' }
   detail = { user: { ...user }, membership: { tier: 'FREE', status: 'NONE', expiresAt: null } }
   globalThis.document = { documentElement: { style: { overflow: '' } } }
@@ -431,4 +446,23 @@ test('current-user nickname updates are immediate and stale callbacks cannot ove
   oldUpdate('过期结果')
   tree = render(CurrentUserProvider, { children: null })
   assert.equal(tree.props.value.user.nickname, null)
+})
+
+test('account language wins on hydration and rapid changes save in order', async () => {
+  reset()
+  user.locale = 'en-US'
+  render(CurrentUserProvider, { children: null })
+  await flush()
+  render(CurrentUserProvider, { children: null })
+  await flush()
+  assert.deepEqual(appliedLanguages, [{ locale: 'en', persist: false }])
+  languagePersistence('en')
+  languagePersistence('zh-CN')
+  await flush()
+  assert.deepEqual(
+    requests
+      .filter((request) => request.path.endsWith('/language'))
+      .map((request) => JSON.parse(request.body).locale),
+    ['en-US', 'zh-CN'],
+  )
 })

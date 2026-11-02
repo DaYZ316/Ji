@@ -1,4 +1,8 @@
 export default {
+  translations: '多语言内容',
+  localizedName: '动作名称',
+  languages: { 'zh-CN': '简体中文', en: '英语' },
+  translationHelp: '名称与教学内容按语言独立维护；中文缺项回退英文。基础字段保留兼容内容',
   publishMissing: '发布前需补齐以下内容',
   refresh: '刷新',
   schema: '当前 Schema',
@@ -65,6 +69,8 @@ export default {
   emptyFavorites: '还没有收藏动作。在动作详情中收藏后，会出现在这里',
   outOfRange: '此页没有动作，请返回上一页',
   total: '共 {{count}} 个动作',
+  total_other: '共 {{count}} 个动作',
+  difficulty: '动作难度',
   page: '第 {{page}} / {{total}} 页',
   previous: '上一页',
   next: '下一页',

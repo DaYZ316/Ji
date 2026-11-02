@@ -1,4 +1,14 @@
 export default {
+  membership: {
+    tiers: { FREE: '普通用户', MEMBER: '会员', PREMIUM: '高级会员' },
+    statuses: {
+      NONE: '暂无订阅',
+      SCHEDULED: '尚未生效',
+      ACTIVE: '有效',
+      EXPIRED: '已到期',
+      REVOKED: '已撤销',
+    },
+  },
   picker: {
     searchOptions: '输入以匹配选项',
     noOptions: '没有匹配的选项',

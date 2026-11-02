@@ -61,7 +61,7 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
                  "select tablename from pg_tables where schemaname = 'public'")) {
             while (rows.next()) tables.add(rows.getString(1));
         }
-        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription", "user_profile", "user_status_change", "oauth_identity", "oauth_flow", "exercise", "exercise_alias", "exercise_muscle", "exercise_equipment", "exercise_media", "exercise_favorite", "exercise_translation", "exercise_media_translation", "ai_connection", "ai_selection", "ai_daily_usage", "ai_daily_budget"), tables);
+        assertEquals(java.util.Set.of("flyway_schema_history", "app_user", "login_session", "membership_subscription", "user_profile", "user_status_change", "oauth_identity", "oauth_flow", "exercise", "exercise_alias", "exercise_muscle", "exercise_equipment", "exercise_media", "exercise_favorite", "exercise_translation", "exercise_media_translation", "exercise_source", "ai_connection", "ai_selection", "ai_daily_usage", "ai_daily_budget"), tables);
     }
 
     @Test

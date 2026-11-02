@@ -1,0 +1,4258 @@
+{
+  "source": "free-exercise-db",
+  "revision": "f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5",
+  "sourceRecords": 876,
+  "imported": 876,
+  "duplicates": 0,
+  "newExercises": 854,
+  "mappedLegacy": 22,
+  "retainedLegacy": 683,
+  "translations": {
+    "chineseNames": 22,
+    "chineseInstructions": 22,
+    "englishNames": 876,
+    "englishInstructions": 871
+  },
+  "missingInstructions": [
+    "Iron_Cross",
+    "One-Arm_Kettlebell_Swings",
+    "Push_Press",
+    "Side_Bridge",
+    "Side_Jackknife"
+  ],
+  "unknownEquipment": 77,
+  "mappings": [
+    {
+      "sourceId": "Barbell_Bench_Press_-_Medium_Grip",
+      "exerciseId": "f71cbe4d-07ba-573f-a93a-afbcc7c85460",
+      "name": "杠铃卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Barbell_Curl",
+      "exerciseId": "af21b056-e13a-5e08-a477-7af552d5a02f",
+      "name": "杠铃弯举",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Barbell_Deadlift",
+      "exerciseId": "9e7cc5d1-7ec8-5f0a-a4a0-a01a3aff32c2",
+      "name": "传统杠铃硬拉",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+      "exerciseId": "ac0cb9e6-6655-5403-a4e7-2a6bf6017fa4",
+      "name": "上斜杠铃卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Butterfly",
+      "exerciseId": "43fdf654-bca7-5dbf-ac79-5f95375c8b3c",
+      "name": "蝴蝶机夹胸",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Close-Grip_Barbell_Bench_Press",
+      "exerciseId": "bff1ebaf-b8ea-524c-a7ff-62ecc349dced",
+      "name": "窄握杠铃卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Concentration_Curls",
+      "exerciseId": "ab244a7b-f87e-5d84-a7c7-fd040f291213",
+      "name": "哑铃集中弯举",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Decline_Barbell_Bench_Press",
+      "exerciseId": "c54fa539-b87d-54a7-a2c6-ddc0705f4e99",
+      "name": "下斜杠铃卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Dumbbell_Bench_Press",
+      "exerciseId": "14cbe4f9-871e-55f7-a770-d60993e4a1b9",
+      "name": "哑铃卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Dumbbell_Bench_Press_with_Neutral_Grip",
+      "exerciseId": "862172ff-4e02-51e9-abf4-55aa928f3c69",
+      "name": "哑铃对握卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Dumbbell_Flyes",
+      "exerciseId": "8c2a867f-7dbf-5812-a147-ef52539c655d",
+      "name": "平板哑铃飞鸟",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Hammer_Curls",
+      "exerciseId": "be1509b2-00c8-54af-a010-fcf69c17aec9",
+      "name": "哑铃锤式弯举",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Leg_Extensions",
+      "exerciseId": "56b10ace-e629-5951-ac95-0c43a7ec9984",
+      "name": "坐姿腿屈伸",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Lying_Leg_Curls",
+      "exerciseId": "c7826950-9e12-5018-a7e6-97fa69511469",
+      "name": "俯卧腿弯举",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Plank",
+      "exerciseId": "07d34d00-5ddb-545f-a394-18fdad62f18e",
+      "name": "前臂平板支撑",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Romanian_Deadlift",
+      "exerciseId": "57d072cb-95da-5bae-a576-0ecb0a99fc8a",
+      "name": "杠铃罗马尼亚硬拉",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Seated_Leg_Curl",
+      "exerciseId": "853996cc-5dae-5f41-aa7e-4c5b71aae3e7",
+      "name": "坐姿腿弯举",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Smith_Machine_Bench_Press",
+      "exerciseId": "1eb80f82-5e7c-5a41-abfe-f8e24bbd9b43",
+      "name": "史密斯卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Smith_Machine_Incline_Bench_Press",
+      "exerciseId": "c0861182-c035-5658-aacc-afedfafca585",
+      "name": "史密斯上斜卧推",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Sumo_Deadlift",
+      "exerciseId": "4db3f535-effb-5c1d-a69c-0019cb9656d2",
+      "name": "相扑硬拉",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Trap_Bar_Deadlift",
+      "exerciseId": "787260da-2acc-5e54-a092-c739406dc72d",
+      "name": "六角杠硬拉",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    },
+    {
+      "sourceId": "Wide-Grip_Lat_Pulldown",
+      "exerciseId": "7e9d60d3-2a47-5eb2-a8d7-9b55d3290c61",
+      "name": "宽握高位下拉",
+      "reason": "Explicit correspondence reviewed against equipment, position and source instructions; no fuzzy matching"
+    }
+  ],
+  "retained": [
+    {
+      "exerciseId": "f4e45219-7171-5356-a708-c6900aa91b55",
+      "name": "反握杠铃卧推",
+      "englishName": "Reverse Grip Bench Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "047b8054-dbd7-59e8-a0d6-9969a74fa67e",
+      "name": "暂停卧推",
+      "englishName": "Pause Bench",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7dcf2c65-57ec-5e2a-a795-ecc3f6aaf816",
+      "name": "地板杠铃卧推",
+      "englishName": "Barbell Floor Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "19966c16-fce8-5a32-af17-51d933fc55db",
+      "name": "架上卧推",
+      "englishName": "Pin Bench Press BB",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "92c257de-2878-5f5f-a5d1-9de5366eec7e",
+      "name": "上斜哑铃卧推",
+      "englishName": "Incline Bench Press - Dumbbell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "750299ed-7b4f-581e-a84f-22a346008241",
+      "name": "下斜哑铃卧推",
+      "englishName": "Decline Bench Press Dumbbell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0c2d9749-506d-52a3-a72b-5c0bb735775b",
+      "name": "哑铃地板卧推",
+      "englishName": "Dumbbell Floor Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "294760b7-c7fe-59e5-a23d-27a2c24a0c2b",
+      "name": "单臂哑铃卧推",
+      "englishName": "Single Arm Dumbbell Bench Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cd3b547c-5f2d-5b2f-ad85-d16ff26319b0",
+      "name": "交替哑铃卧推",
+      "englishName": "Alternating Dumbbell Bench Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a3abcb4a-fd0d-5bda-a95c-4787481877d8",
+      "name": "哑铃挤压卧推",
+      "englishName": "Dumbbell Hex Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c83ca844-682f-56d8-ad30-4e5a9a878530",
+      "name": "史密斯下斜卧推",
+      "englishName": "Smith Machine Decline Bench Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6b2781a2-d94e-56cd-ab4e-fa8073019311",
+      "name": "史密斯窄握卧推",
+      "englishName": "Smith Machine Close-grip Bench Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e6e4a642-d861-56a4-ae2e-e2404003ef47",
+      "name": "坐姿器械推胸",
+      "englishName": "Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9cf49296-c528-52e4-a993-f5b296d68009",
+      "name": "上斜器械推胸",
+      "englishName": "Incline Machine Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "efb1d8a1-4268-5e38-ae4c-3904f100497b",
+      "name": "下斜器械推胸",
+      "englishName": "Decline Machine Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f4f39eac-fd24-5b34-a714-92708cb43ae6",
+      "name": "单臂器械推胸",
+      "englishName": "Single Arm Machine Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "982fdc11-7ea5-5d26-a4b0-69a6c3598bd6",
+      "name": "站姿绳索推胸",
+      "englishName": "Standing Cable Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "483c87f3-6278-507e-a2ba-2bc2667fcf26",
+      "name": "单臂绳索推胸",
+      "englishName": "Single Arm Cable Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "15f99f3a-c294-5302-a4ac-fd2abcebefa8",
+      "name": "仰卧绳索推胸",
+      "englishName": "Lying Cable Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "81d74ab6-9c1c-5c27-aed4-bec2803193ef",
+      "name": "弹力带推胸",
+      "englishName": "Resistance Band Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ecef3745-2185-57ce-a303-ff1a899ca84b",
+      "name": "健身球哑铃卧推",
+      "englishName": "Stability Ball Dumbbell Chest Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a867971c-259d-5814-a3b6-f1589d3e48bc",
+      "name": "上斜哑铃飞鸟",
+      "englishName": "Incline Dumbbell Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "969b2e8b-dd27-5ab1-abe7-81bfc1707599",
+      "name": "下斜哑铃飞鸟",
+      "englishName": "Fly With Dumbbells, Decline Bench",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3508bbfb-b9dc-5e61-a75d-dc699077d289",
+      "name": "高位绳索夹胸",
+      "englishName": "Cable Cross-over",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0c21ff78-2ab0-5821-acfe-c162d77d7767",
+      "name": "低位绳索夹胸",
+      "englishName": "Low Pulley Cable Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0ac44d63-2312-528d-a9d8-ae9b6948eb65",
+      "name": "中位绳索夹胸",
+      "englishName": "Fly With Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "767773d5-57ce-541a-aea7-07046fe4673f",
+      "name": "单臂绳索夹胸",
+      "englishName": "Single Arm Cable Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "885909b5-571a-59fb-a1aa-1960cb939d77",
+      "name": "仰卧绳索飞鸟",
+      "englishName": "Lying Cable Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bf739e7f-93f1-52ff-a095-776cf6d0ed7b",
+      "name": "上斜绳索飞鸟",
+      "englishName": "Incline Cable Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "41c7a3f0-da47-5119-a67e-80102ef293be",
+      "name": "直臂器械夹胸",
+      "englishName": "Machine Chest Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1cfee3db-1053-53dc-a92e-58b5d1ba51c4",
+      "name": "弹力带夹胸",
+      "englishName": "Resistance Band Chest Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a98eba79-34e0-5202-aa5c-60595541c485",
+      "name": "悬吊飞鸟",
+      "englishName": "Suspension Chest Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b903958f-543c-561b-a74c-0fcf9a15d634",
+      "name": "标准俯卧撑",
+      "englishName": "Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "814de74c-30e6-5d9c-a6cc-3256ad91a3f4",
+      "name": "跪姿俯卧撑",
+      "englishName": "Knee Push-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d1b47fc4-4c81-50bc-a233-4797f1f5b1e4",
+      "name": "上斜俯卧撑",
+      "englishName": "Push-Ups Incline",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bd03dae5-4de2-5f7b-ac18-6b3ccbad2b41",
+      "name": "下斜俯卧撑",
+      "englishName": "Push-Ups Decline",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5ecf522b-298d-5413-a3c5-b8083ed9de24",
+      "name": "窄距俯卧撑",
+      "englishName": "Close-grip Press-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "09731c50-a8ef-591b-a7ac-2a7025f685d9",
+      "name": "钻石俯卧撑",
+      "englishName": "Diamond Push Ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "abc8bfa9-69ea-5ea7-a66a-6db839d6da43",
+      "name": "宽距俯卧撑",
+      "englishName": "Wide Grip Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "35ff187a-414f-524a-ada5-2a136c4abd6f",
+      "name": "支架俯卧撑",
+      "englishName": "Push-Ups Parallettes",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "34595550-05f1-545b-a3f4-e83b85055a48",
+      "name": "吊环俯卧撑",
+      "englishName": "Ring Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a7b5709f-5f0c-554b-a648-841ebc8f7910",
+      "name": "悬吊俯卧撑",
+      "englishName": "Suspension Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0d6d0dba-f7b5-5bf9-a377-016993351e86",
+      "name": "弹力带俯卧撑",
+      "englishName": "Banded Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5b9a659b-d5b7-57aa-a451-57f31bccb37e",
+      "name": "负重俯卧撑",
+      "englishName": "Weighted Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8259b704-9c4b-5a01-a6bc-eb68dd96b601",
+      "name": "单臂俯卧撑",
+      "englishName": "One Armed Push-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a514b400-5523-56f5-ae54-f2d27e502097",
+      "name": "弓箭手俯卧撑",
+      "englishName": "Archer Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "16abb731-5fa2-5341-a2c1-bcd4b6f12d01",
+      "name": "交替侧移俯卧撑",
+      "englishName": "Side to Side Push Ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a5d5d654-e8ca-581f-a9b6-9f6ece074a4c",
+      "name": "释放双手俯卧撑",
+      "englishName": "Hand Release Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ab990b3c-930b-5a68-ace7-c0d20b25a59e",
+      "name": "击掌俯卧撑",
+      "englishName": "Clapping Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4ee96f98-6707-5dce-aaec-dabf266f8924",
+      "name": "爆发俯卧撑",
+      "englishName": "Plyometric Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4bce10e9-e24c-5860-a6e5-dff1e84c7293",
+      "name": "蜘蛛俯卧撑",
+      "englishName": "Spiderman Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bf7fc3b9-0402-526d-aa5e-8258e9fa8152",
+      "name": "旋转俯卧撑",
+      "englishName": "Push-up Rotations",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3bf1b4e2-c6ab-5889-a7ef-ed8eda82a497",
+      "name": "印式俯卧撑",
+      "englishName": "Hindu Pushups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9de7bfe9-6f7c-553b-a1e4-8779fb019dbe",
+      "name": "伪俄挺俯卧撑",
+      "englishName": "Pseudo Planche Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "496a8eca-7b6d-5997-adc4-490fcf66ab97",
+      "name": "墙面俯卧撑",
+      "englishName": "Wall Pushup",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9647009a-cc86-5908-a6c3-c6d312bf60ac",
+      "name": "暂停俯卧撑",
+      "englishName": "Paused Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "05d49008-f90b-5825-ae98-997d0dc4a0d4",
+      "name": "站姿杠铃推举",
+      "englishName": "Overhead Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "95f9a210-748a-5b14-ab0b-41284c3ac4fc",
+      "name": "坐姿杠铃推举",
+      "englishName": "Seated Barbell Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6e533e1c-208c-5e9f-a4d5-9fd1a376dd7f",
+      "name": "站姿哑铃推举",
+      "englishName": "Standing Dumbbell Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a31dd135-6dd7-54d0-a03e-02036a2748d5",
+      "name": "坐姿哑铃推举",
+      "englishName": "Shoulder Press Dumbbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "aad4f406-d177-59f8-ab00-ff39b3e23da8",
+      "name": "阿诺德推举",
+      "englishName": "Arnold Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d9cc47fc-9ece-5c22-a0bb-aa99cb1ad118",
+      "name": "单臂哑铃推举",
+      "englishName": "Single Arm Dumbbell Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3feaa80e-ad34-5c51-a2af-f73ca0c15708",
+      "name": "交替哑铃推举",
+      "englishName": "Alternating Dumbbell Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3cc438f5-92da-5fdc-a5c2-88af881aba2d",
+      "name": "对握哑铃推举",
+      "englishName": "Neutral Grip Dumbbell Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9012dd4e-7fc6-5df6-a5c5-61d4d72d4d0f",
+      "name": "Z字坐姿推举",
+      "englishName": "Z Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6265d29c-9c1e-5c53-a707-1060c47a3391",
+      "name": "哑铃Z字推举",
+      "englishName": "Dumbbell Z Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e52faae0-6337-5a1c-a785-cd0c3bb01dfa",
+      "name": "史密斯坐姿推举",
+      "englishName": "Shoulder Press on Multi Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a1324894-bdaf-56b2-a8ea-20e0c61930a4",
+      "name": "器械推肩",
+      "englishName": "Shoulder Press on Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7c753d17-8e0e-594d-ac2a-11ff76c46544",
+      "name": "单臂器械推肩",
+      "englishName": "Single Arm Machine Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f13d525c-4080-5e29-adf6-101010e6a579",
+      "name": "站姿绳索推肩",
+      "englishName": "Standing Cable Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1b00a21c-0743-55ab-a4b4-4162730595e4",
+      "name": "半跪姿绳索推肩",
+      "englishName": "Half Kneeling Cable Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8f7d375a-8b9b-508f-a712-b44727da681c",
+      "name": "弹力带推肩",
+      "englishName": "Resistance Band Shoulder Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "21b218e0-4a99-5689-a5bd-6081065b6528",
+      "name": "单臂壶铃推举",
+      "englishName": "Single Kettlebell Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5ecddf19-f01f-5e3e-ab06-c6a68857e976",
+      "name": "双壶铃推举",
+      "englishName": "Double Kettlebell Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cae91026-2c91-5244-ace0-e71884b658a9",
+      "name": "壶铃底朝上推举",
+      "englishName": "Bottoms Up Kettlebell Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e0d4e123-974c-566a-ac6e-0a37f9aa2d84",
+      "name": "半跪姿地雷架推举",
+      "englishName": "Half Kneeling Landmine Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "38b9a613-a6c2-527f-a8ba-5e221f0eed57",
+      "name": "站姿地雷架推举",
+      "englishName": "Landmine Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d850e165-86d4-5e17-a7df-2ac3916c2759",
+      "name": "双手地雷架推举",
+      "englishName": "Two Hand Landmine Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "90dca05f-7c1b-5385-addd-f7c25379ab92",
+      "name": "半跪姿哑铃推举",
+      "englishName": "Half Kneeling Dumbbell Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d7aa6fca-c384-5a40-a268-73778c8e2814",
+      "name": "站姿哑铃侧平举",
+      "englishName": "Lateral Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9e2aaa85-d464-5f54-aed1-5410d1312fdc",
+      "name": "坐姿哑铃侧平举",
+      "englishName": "Seated Dumbbell Side Lateral",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2dd5d3e9-c535-5aad-aa33-e2d3f26a281c",
+      "name": "单臂哑铃侧平举",
+      "englishName": "Single Arm Dumbbell Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b58574f7-3aab-5388-aeaa-4322ac1a0426",
+      "name": "侧卧哑铃侧平举",
+      "englishName": "Side Lying Dumbbell Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "311239a1-2de6-5a2a-a511-adb90b742e69",
+      "name": "倾身哑铃侧平举",
+      "englishName": "Lean Away Dumbbell Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1a1a3206-4210-5ca2-a7a4-08fac4ce6b57",
+      "name": "单臂绳索侧平举",
+      "englishName": "Cable Lateral Raises Single Arm",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1f5e2e40-4497-55b5-a45b-0136e5f518cb",
+      "name": "背后绳索侧平举",
+      "englishName": "Behind Back Cable Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8fd2688a-9fc2-5c68-a008-4f57616715cc",
+      "name": "仰卧绳索侧平举",
+      "englishName": "Lying Cable Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "941d77dc-f3b3-55df-ae49-bd84e4623184",
+      "name": "器械侧平举",
+      "englishName": "Machine Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d21783ea-33a8-541a-a318-05afdd57fa4e",
+      "name": "弹力带侧平举",
+      "englishName": "Band Lateral Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1452ec8d-7ee7-594f-a600-7581d8aa57a6",
+      "name": "哑铃前平举",
+      "englishName": "Front Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "13d2cd52-3bab-5718-a681-1db065271f0f",
+      "name": "交替哑铃前平举",
+      "englishName": "Alternating Dumbbell Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "db710d4e-b542-5d4b-a9ec-8f49b9310091",
+      "name": "杠铃前平举",
+      "englishName": "Barbell Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "474b1ce4-8f76-522f-a713-4ede0752e85b",
+      "name": "杠铃片前平举",
+      "englishName": "Front Raises with Plates",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a832d8f5-ce3e-5c6c-a77e-464b12ba2b91",
+      "name": "绳索前平举",
+      "englishName": "Straight Bar Cable Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6d8c8dd3-6657-533b-aa46-e7a814db6f11",
+      "name": "绳索绳把前平举",
+      "englishName": "Rope Cable Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c55f2a51-214f-5d79-ab35-da6e8244476b",
+      "name": "单臂绳索前平举",
+      "englishName": "Single Arm Cable Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a3fecc4d-d5de-5dfd-a7b5-347769fd7803",
+      "name": "弹力带前平举",
+      "englishName": "Band Front Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "db280e65-a071-5b39-a89e-30f6f4181b73",
+      "name": "哑铃斜向平举",
+      "englishName": "Dumbbell Scaption",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4a6acb78-d043-5996-a01c-cf2bd3098dc8",
+      "name": "上斜俯卧Y字平举",
+      "englishName": "Incline Prone Y Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2d947f13-a088-5461-a5a4-c30a51066e35",
+      "name": "绳索Y字平举",
+      "englishName": "Cable Y Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6f6dee5b-eaef-5e2e-aa65-da4e94f6da69",
+      "name": "俯身哑铃反向飞鸟",
+      "englishName": "Bent-over Lateral Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4794fe6a-777c-5d5f-ac18-b1bfc1ec4eb7",
+      "name": "坐姿俯身哑铃飞鸟",
+      "englishName": "Seated Rear Delt Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "33ad50b9-9bfb-5235-aa8d-86cbb73641fd",
+      "name": "上斜凳反向飞鸟",
+      "englishName": "Incline Bench Reverse Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a177e7f6-da28-5c46-a99c-40e254c5c043",
+      "name": "单臂哑铃反向飞鸟",
+      "englishName": "Single Arm Dumbbell Reverse Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0a60c8d1-1227-5751-a307-8af68aef61f7",
+      "name": "蝴蝶机反向飞鸟",
+      "englishName": "Butterfly Reverse",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bcb70bfc-4d11-5ff6-adbe-988513735df4",
+      "name": "绳索反向飞鸟",
+      "englishName": "Cable Rear Delt Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a5884291-0634-5564-a755-bf578f1a4681",
+      "name": "单臂绳索反向飞鸟",
+      "englishName": "Single Arm Cable Reverse Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b1df2ae3-02a1-52e5-a522-cafee7045be0",
+      "name": "弹力带拉开",
+      "englishName": "Band Pull-aparts",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ab4bb45d-2435-5182-a341-23a0dcf13247",
+      "name": "悬吊反向飞鸟",
+      "englishName": "TRX Reverse Fly",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8d6ba5da-90a9-5709-a7b7-03157130a806",
+      "name": "俯卧T字抬臂",
+      "englishName": "Prone T Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d1777725-9021-55f7-a235-7d1b5d072a91",
+      "name": "杠铃直立划船",
+      "englishName": "Barbell Upright Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "535e19d3-24b5-575d-a365-6f706bd0c1f8",
+      "name": "曲杆直立划船",
+      "englishName": "Upright Row SZ-bar",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d653eb6d-ea10-5b69-a832-c4d2f46aae88",
+      "name": "哑铃直立划船",
+      "englishName": "Upright Row w Dumbbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "35942ab8-e40c-589f-ad51-6402e0539e53",
+      "name": "史密斯直立划船",
+      "englishName": "Upright Row on Multi Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "77af7225-eaba-5738-ac94-478ccd6b6053",
+      "name": "绳索直立划船",
+      "englishName": "Cable Upright Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "87bcd7f6-805b-5b57-ae5d-8fb6b7f10f24",
+      "name": "壶铃直立划船",
+      "englishName": "Kettlebell Upright Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "02897161-f198-5351-aac7-724fd448bd15",
+      "name": "杠铃俯身划船",
+      "englishName": "Bent Over Rowing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "958500fb-83fa-5d44-ada4-75f9a2277f68",
+      "name": "反握杠铃划船",
+      "englishName": "Bent Over Rowing Reverse",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b112ac02-a8ac-52bd-a6d9-15c2206ab3bf",
+      "name": "潘德雷划船",
+      "englishName": "Pendelay Rows",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a724a341-97ab-5e0c-a563-e64305665875",
+      "name": "杠铃胸托划船",
+      "englishName": "Barbell Seal Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6980baab-fbe3-5513-a9c1-32da92ad73ad",
+      "name": "哑铃俯身划船",
+      "englishName": "Bent Over Dumbbell Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "240165a9-1965-5b78-a48a-e9f0817ee4a9",
+      "name": "单臂哑铃划船",
+      "englishName": "Bent Over Dumbbell Rows Single Arm",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "45023628-297f-58a2-a64c-17d240f0c3f1",
+      "name": "上斜凳胸托哑铃划船",
+      "englishName": "Incline Chest-Supported Dumbbell Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5f33ab1b-cbe8-5db8-a177-64d8ee19b35d",
+      "name": "平凳俯卧哑铃划船",
+      "englishName": "Dumbbell Seal Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a9172a2d-79c4-5284-acc5-01b29956280e",
+      "name": "哑铃对握划船",
+      "englishName": "Neutral Grip Dumbbell Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a8378fc4-00f0-5e7c-a56f-f1365b40135f",
+      "name": "哑铃后束划船",
+      "englishName": "Dumbbell Rear Delt Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "39a61edb-2df8-5d7a-a11c-e69085e9f46c",
+      "name": "海姆斯划船",
+      "englishName": "Helms Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4a6ccc33-a12c-52a3-aa12-2c362bfe850b",
+      "name": "T杠划船",
+      "englishName": "Rowing T-bar",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2af50ee0-0b5f-5784-a52f-0742a5f5a4c9",
+      "name": "胸托T杠划船",
+      "englishName": "Chest Supported T Bar Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b524f4a8-bf8f-5cc3-a719-74a3eb722dfd",
+      "name": "单臂地雷架划船",
+      "englishName": "Single Arm Landmine Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "baa363c7-072b-5b5e-ad80-c79029e8425d",
+      "name": "梅多斯划船",
+      "englishName": "Meadows Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "206bf972-c9b8-5d98-a74c-09c859cc72e8",
+      "name": "坐姿绳索划船",
+      "englishName": "Seated Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5afc641d-e215-521f-ab92-c987bafdd50c",
+      "name": "窄握坐姿绳索划船",
+      "englishName": "Long-Pulley Narrow",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "142936fe-857e-5714-ac34-422fa363ff61",
+      "name": "宽握坐姿绳索划船",
+      "englishName": "Wide Grip Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c9efb7e8-f2be-5fab-ade7-001d8aad72c7",
+      "name": "反握坐姿绳索划船",
+      "englishName": "Underhand Seated Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5e4086aa-ef74-585e-aabf-0a2b22b467ee",
+      "name": "单臂坐姿绳索划船",
+      "englishName": "Single Arm Seated Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7a080d99-aaad-585d-a7b6-324fc4556cca",
+      "name": "站姿单臂绳索划船",
+      "englishName": "Standing Single Arm Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "da5bc7dc-6d6a-5ecd-a020-a15f7a7a2b2a",
+      "name": "半跪姿绳索划船",
+      "englishName": "Half Kneeling Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9eb112fa-3eb9-5971-a800-ad3dbd4b8f4e",
+      "name": "高位绳索划船",
+      "englishName": "High Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9dc92722-5176-5bee-aad0-98a88838af63",
+      "name": "上斜胸托绳索划船",
+      "englishName": "Incline Chest Supported Cable Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "557f27b2-52e7-5524-a469-6e5f7c2ecc97",
+      "name": "坐姿器械划船",
+      "englishName": "Seated Machine Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e870a03b-ba95-5f8f-af14-bb4f90157d9f",
+      "name": "单臂器械划船",
+      "englishName": "Single Arm Machine Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5edcf6c8-0c9e-5593-af14-4f454379f5bd",
+      "name": "高位器械划船",
+      "englishName": "Machine High Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "26eaafe1-d582-580c-a033-db554443df22",
+      "name": "低位器械划船",
+      "englishName": "Machine Low Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cfe1d8c5-1ccd-5b81-ad2a-25e5e21b455b",
+      "name": "史密斯俯身划船",
+      "englishName": "Smith Machine Bent Over Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3f9d913c-9ca2-5aa5-a4bf-f5108b28e59b",
+      "name": "反握史密斯划船",
+      "englishName": "Reverse Grip Smith Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "babc6c1d-0536-51d8-a02a-25b5d8ab19c6",
+      "name": "弹力带坐姿划船",
+      "englishName": "Seated Band Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3c9a38d8-65c9-57ab-a192-a77a2a7ed4b1",
+      "name": "站姿弹力带划船",
+      "englishName": "Standing Band Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4101be54-c8d5-5d8a-a99b-b9586dddfd6b",
+      "name": "单臂壶铃划船",
+      "englishName": "Single Arm Kettlebell Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4a344195-9c57-5c81-a15e-4392cfe35f2a",
+      "name": "双壶铃俯身划船",
+      "englishName": "Double Kettlebell Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "389b4fbf-528b-57cc-a6ba-4e2cdc3e83ae",
+      "name": "对握高位下拉",
+      "englishName": "Neutral-grip Chest Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1c1c47d1-4640-5f91-a4d6-dad39783dba4",
+      "name": "窄握高位下拉",
+      "englishName": "Close-grip Lat Pull Down",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d5561ab6-ad58-5880-acdc-ac26d9638a88",
+      "name": "反握高位下拉",
+      "englishName": "Underhand Lat Pull Down",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "78a9d0ad-03a2-5137-aae2-b1821cb557b7",
+      "name": "单臂高位下拉",
+      "englishName": "Single Arm Lat Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0abd463f-71a6-5187-ab26-dbe8ac36fb7c",
+      "name": "半跪姿单臂下拉",
+      "englishName": "Half Kneeling Single Arm Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "29ed0f7d-a1d8-5ff9-a3bf-f118ff2aaacd",
+      "name": "V把高位下拉",
+      "englishName": "V-Bar Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0101581e-4e5a-515d-a6a3-e885704b36e1",
+      "name": "绳把高位下拉",
+      "englishName": "Rope Lat Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a97f5b17-be34-5449-a9df-9a3f15f450b3",
+      "name": "器械高位下拉",
+      "englishName": "Machine Lat Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c660b6ad-6dde-55d5-adb6-b855591dbcb3",
+      "name": "单臂器械高位下拉",
+      "englishName": "Single Arm Machine Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "324b112e-1403-5aef-a031-d6919a5380be",
+      "name": "反向坐姿器械下拉",
+      "englishName": "Reverse Seated Machine Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "885f3454-0c2f-5d08-a392-e4a7a712e701",
+      "name": "弹力带高位下拉",
+      "englishName": "Band Lat Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bf87005d-1e44-5690-a310-0bbee292b36e",
+      "name": "跪姿弹力带下拉",
+      "englishName": "Kneeling Band Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "37b4cceb-8d7f-5354-a4af-b46a598ccc2c",
+      "name": "上斜胸托高位下拉",
+      "englishName": "Incline Bench Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5c9be836-6d0e-5035-a2b2-4fdd1e0f7572",
+      "name": "正握引体向上",
+      "englishName": "Pull-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1b3252fe-472e-5983-a278-80540145c76c",
+      "name": "反握引体向上",
+      "englishName": "Chin Up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "218f973b-f25b-5c2e-a016-4d571a8f5176",
+      "name": "对握引体向上",
+      "englishName": "Neutral Grip Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2b5f3f48-783f-5b0e-a646-364f6ba8e480",
+      "name": "宽握引体向上",
+      "englishName": "Wide Grip Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e19f9c83-dbab-521a-ac47-698c4dc517bc",
+      "name": "吊环引体向上",
+      "englishName": "Ring Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "48cc21b8-2b3f-59b5-a3bd-9ac88d0acc8c",
+      "name": "弹力带辅助引体向上",
+      "englishName": "Band Assisted Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b1e628c9-9d1d-5dbd-af92-cfab05a758a9",
+      "name": "器械辅助引体向上",
+      "englishName": "Pull Ups on Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "dd6183fd-2f11-5d3c-a283-1902c41f3a62",
+      "name": "负重引体向上",
+      "englishName": "Weighted Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3f7e2760-2190-56b6-a8ce-76af46809c67",
+      "name": "负重反握引体向上",
+      "englishName": "Weighted Chin-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "20e0f104-7392-5942-a15d-0447751cbdaa",
+      "name": "离心引体向上",
+      "englishName": "Negative Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3c102078-1652-50f9-af58-df4d07ed86d3",
+      "name": "暂停引体向上",
+      "englishName": "Paused Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "21844a3c-5d28-5368-ac36-389f42f00d42",
+      "name": "胸触杠引体向上",
+      "englishName": "Chest To Bar Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8ede0f62-2593-5ee4-a6b5-5391f93b370b",
+      "name": "弓箭手引体向上",
+      "englishName": "Archer Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0ef1c4b5-0957-5396-a42c-cefe3cfa52b2",
+      "name": "侧身交替引体向上",
+      "englishName": "Commando Pull-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "393ace11-630f-5d9c-aa90-9b9ac060ef10",
+      "name": "毛巾引体向上",
+      "englishName": "Towel Pull-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b0535341-9b3b-5488-ab95-19db599f93c7",
+      "name": "反向划船",
+      "englishName": "Inverted Rows",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "53311f84-0791-573f-a17a-225a280fdd53",
+      "name": "反握反向划船",
+      "englishName": "Underhand Inverted Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e17af334-8117-531d-a14f-c2f965930e59",
+      "name": "脚抬高反向划船",
+      "englishName": "Feet Elevated Inverted Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "eca22aaa-3ede-5c09-a893-a59e14c00066",
+      "name": "吊环划船",
+      "englishName": "Ring Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6da732f7-562b-5df0-a16a-afbef60b24e1",
+      "name": "悬吊划船",
+      "englishName": "TRX Rows",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "be50a123-e636-5621-a5da-9bab691a5b94",
+      "name": "单臂悬吊划船",
+      "englishName": "Single Arm Suspension Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "216c3a61-6f5f-5bb0-afc1-27467334eff0",
+      "name": "毛巾反向划船",
+      "englishName": "Towel Inverted Row",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f01039ff-10aa-5bde-a583-1b2ee511777b",
+      "name": "哑铃直臂上拉",
+      "englishName": "Pullover",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9be34fdc-dc2d-5fb6-a68c-890a15e59b1d",
+      "name": "横凳哑铃上拉",
+      "englishName": "Cross-Bench Dumbbell Pullovers",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "84d74d19-6e17-583e-abe2-53e1f0d1a83d",
+      "name": "杠铃直臂上拉",
+      "englishName": "Barbell Pullover",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3b12f6d0-a91b-5bf7-abdc-0daee73c2fd8",
+      "name": "绳索直杆直臂下压",
+      "englishName": "Straight-arm Pull Down bar Attachment",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c6a3c2a9-ed2b-5528-a631-23d2fb8a7475",
+      "name": "绳索绳把直臂下压",
+      "englishName": "Straight-arm Pull Down rope Attachment",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "31aeb7dc-6c75-5112-a02a-095f2044e0a7",
+      "name": "单臂绳索直臂下压",
+      "englishName": "Single Arm Straight Arm Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a1ad2372-f0f2-528b-ad41-c67bb36314a1",
+      "name": "器械直臂上拉",
+      "englishName": "Pullover Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d2fea5e1-3596-5def-a072-5036eccd8ea4",
+      "name": "弹力带直臂下压",
+      "englishName": "Band Straight Arm Pulldown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b8ae50f6-9aef-5f5b-a452-a51528299fcf",
+      "name": "站姿绳索面拉",
+      "englishName": "Facepull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a0ec8df3-bdcc-59f1-a489-ddd39f5a9f55",
+      "name": "坐姿绳索面拉",
+      "englishName": "Seated Cable Face Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a792c425-9ff0-516e-ad53-bf1fb7093227",
+      "name": "跪姿绳索面拉",
+      "englishName": "Kneeling Cable Face Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9f7fe597-acff-574a-aa16-88f3b92b7127",
+      "name": "弹力带面拉",
+      "englishName": "Band Face Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "30ac8bb7-f498-5e6a-affe-c4b951712b56",
+      "name": "悬吊面拉",
+      "englishName": "TRX Face Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5cd66774-420d-5632-a877-8cb80d608a17",
+      "name": "哑铃耸肩",
+      "englishName": "Shrugs Dumbbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "26863384-7f4d-57e2-a836-baa14897c1b8",
+      "name": "杠铃耸肩",
+      "englishName": "Shrugs Barbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bbde027f-baf6-5dc1-ad49-727c48c04ebd",
+      "name": "史密斯耸肩",
+      "englishName": "Shrugs on Multipress",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "19179123-b498-5e29-a4c5-92ff18b29366",
+      "name": "六角杠耸肩",
+      "englishName": "Trap Bar Shrug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "35dd3fe4-ba0c-5aca-a696-cf8dc3bf905e",
+      "name": "器械耸肩",
+      "englishName": "Machine Shrug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6992ffa1-0afc-5e51-a145-8e88693c9580",
+      "name": "绳索耸肩",
+      "englishName": "Cable Shrug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e402ee17-9c59-544a-a92a-38508c81a864",
+      "name": "上斜凳俯卧耸肩",
+      "englishName": "Incline Prone Dumbbell Shrug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "87cc4a3f-4f6c-542c-ad7a-2deddc4376bf",
+      "name": "坐姿绳索肩胛后缩",
+      "englishName": "Seated Cable Mid Trap Shrug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cd09f1e4-4b48-515b-a9b8-01b61763cf6f",
+      "name": "曲杆弯举",
+      "englishName": "Biceps Curls With SZ-bar",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0c247bb7-0b62-5f0a-a2f6-ad69d113688b",
+      "name": "站姿哑铃弯举",
+      "englishName": "Biceps Curls With Dumbbell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "39e8ab3a-2e26-5ea6-a8fe-4012f1e8a5a0",
+      "name": "坐姿哑铃弯举",
+      "englishName": "Seated Dumbbell Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8da21e82-a754-5873-a955-c57360bf9af8",
+      "name": "交替哑铃弯举",
+      "englishName": "Alternating Biceps Curls With Dumbbell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5a00d476-a574-599d-a680-4b1b27756802",
+      "name": "上斜哑铃弯举",
+      "englishName": "Dumbbell Incline Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f727898e-24d3-5785-a152-52a083442854",
+      "name": "哑铃拖拉弯举",
+      "englishName": "Dumbbell Drag Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c247b437-be3e-5d4a-a5a1-4c193439044c",
+      "name": "杠铃拖拉弯举",
+      "englishName": "Barbell Drag Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1e2031e1-7961-5197-a2ed-12497ff7cb11",
+      "name": "蜘蛛弯举",
+      "englishName": "Dumbbell Spider Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ad06e7be-591e-5f8e-aaea-72d475b10c8e",
+      "name": "杠铃蜘蛛弯举",
+      "englishName": "Barbell Spider Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f374c9ae-6973-5f87-a257-dd5111a5e71b",
+      "name": "曲杆牧师凳弯举",
+      "englishName": "Preacher Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e6c23e4e-418a-5d66-ac7d-4c69f83e0491",
+      "name": "单臂牧师凳弯举",
+      "englishName": "Single-arm Preacher Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b6c0e832-d521-55d8-ad67-39fef226946f",
+      "name": "哑铃牧师凳弯举",
+      "englishName": "Dumbbells on Scott Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e48dfe37-983b-50e2-a37a-3d6e4555356a",
+      "name": "器械弯举",
+      "englishName": "Biceps Curl Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ee497ed5-56d8-52f0-a478-85f84fe9f142",
+      "name": "绳索直杆弯举",
+      "englishName": "Straight Bar Cable Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d3083889-981e-5fa3-acd9-9b9afdfb8ede",
+      "name": "绳索曲杆弯举",
+      "englishName": "Cable EZ Bar Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fe1a3cb6-b5c6-53ba-a3aa-ec97e98122f9",
+      "name": "单臂绳索弯举",
+      "englishName": "Single Arm Cable Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d5e19d9e-dfed-5e82-ab55-e11455dd4fd0",
+      "name": "高位绳索弯举",
+      "englishName": "High Cable Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a92b81a0-437b-5545-a2de-3dc8a47ba759",
+      "name": "绳索集中弯举",
+      "englishName": "Cable Concentration Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "44801993-6a89-59aa-a957-5d163e4f8114",
+      "name": "背后绳索弯举",
+      "englishName": "Behind Back Cable Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2cab5f1c-70ca-555e-a5c9-d604aa16750b",
+      "name": "仰卧绳索弯举",
+      "englishName": "Lying Cable Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "38041d61-62e9-5549-ac89-79bb02ae6632",
+      "name": "绳索牧师凳弯举",
+      "englishName": "Cable Preacher Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cab4e275-6c3f-50c6-abe0-39a66c75437d",
+      "name": "弹力带弯举",
+      "englishName": "Resistance Band Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2e71c96d-6931-5daf-a214-076ba6370be1",
+      "name": "单臂壶铃弯举",
+      "englishName": "One-handed Kettlebell Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ad4b1c05-a5b0-5641-a848-9a48532086ad",
+      "name": "双手壶铃弯举",
+      "englishName": "Curl With Kettlebell Two Hands",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a271e9d7-168e-5497-aaa0-f9611a04d809",
+      "name": "佐特曼弯举",
+      "englishName": "Zottman Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e5a53e6b-ac73-5aac-abea-d2e4d4ae9141",
+      "name": "交替锤式弯举",
+      "englishName": "Alternating Hammer Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c5649d9e-32b4-567a-a8b5-0b117dfb125c",
+      "name": "交叉锤式弯举",
+      "englishName": "Cross Body Hammer Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b95a46a2-cc2e-587b-acc8-c873f17108bd",
+      "name": "上斜锤式弯举",
+      "englishName": "Incline Hammer Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2e0d0ba7-1125-5627-a938-e6ee9136d4d4",
+      "name": "牧师凳锤式弯举",
+      "englishName": "Preacher Hammer Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7d578cad-d610-56a3-ab3a-7af2985c03a2",
+      "name": "绳索锤式弯举",
+      "englishName": "Hammercurls on Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6d4811ee-836e-559b-a8c1-d710c9342d29",
+      "name": "弹力带锤式弯举",
+      "englishName": "Band Hammer Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d6b511fd-80aa-5317-a9f8-12fd2bf20b43",
+      "name": "杠铃反握弯举",
+      "englishName": "Reverse Grip Barbell Curls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "02deb710-9712-5627-aa03-ee328611d239",
+      "name": "曲杆反握弯举",
+      "englishName": "Reverse EZ Bar Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "164ddc38-5418-591d-aaed-aad408b707f3",
+      "name": "哑铃反握弯举",
+      "englishName": "Reverse Dumbbell Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c5be6736-5902-537d-a6ee-16d6c1266a19",
+      "name": "绳索反握弯举",
+      "englishName": "Overhand Cable Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6ab0f9ed-bb75-546a-a32d-52c13ad5433b",
+      "name": "牧师凳反握弯举",
+      "englishName": "Reverse Preacher Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7d79e325-f301-5a8b-ad60-3b15d63916ab",
+      "name": "坐姿双手哑铃颈后臂屈伸",
+      "englishName": "Seated Dumbbell Overhead Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a33f4dec-3158-5e30-aafc-6301836bfcd3",
+      "name": "站姿双手哑铃臂屈伸",
+      "englishName": "Standing Dumbbell Overhead Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "56f4817d-9728-5e23-a117-cf70d28e2256",
+      "name": "单臂哑铃颈后臂屈伸",
+      "englishName": "Single Arm Dumbbell Overhead Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a38b1811-6188-572f-aabd-c378709573f0",
+      "name": "仰卧哑铃臂屈伸",
+      "englishName": "Skullcrusher Dumbbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cb634316-9357-5f50-a177-0052c2c3cbbf",
+      "name": "仰卧曲杆臂屈伸",
+      "englishName": "Skullcrusher SZ-bar",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "21d0bad4-2cb7-5855-a951-4d60f31814bc",
+      "name": "上斜凳臂屈伸",
+      "englishName": "Incline Skull Crush",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ac140ab2-35e8-5a78-aa39-fc88a5072f37",
+      "name": "下斜凳臂屈伸",
+      "englishName": "Decline Skullcrusher",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a6777965-ebc9-5dcc-a4ab-995a1d78907e",
+      "name": "仰卧绳索臂屈伸",
+      "englishName": "Lying Cable Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fc35370b-457b-5886-a94a-778bd03615b7",
+      "name": "绳索绳把过顶臂屈伸",
+      "englishName": "Rope Overhead Cable Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fbdaa090-f52b-57d0-a49d-9681d6edc404",
+      "name": "绳索直杆过顶臂屈伸",
+      "englishName": "Straight Bar Overhead Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e7e3d643-5efb-5468-ac36-78b0bf2f3e57",
+      "name": "单臂绳索过顶臂屈伸",
+      "englishName": "Single Arm Cable Overhead Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "962ff0bc-79dd-5965-aeed-99b3edfc82aa",
+      "name": "坐姿器械臂屈伸",
+      "englishName": "Triceps on Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6b442b59-6753-53dc-ad45-5a2a9f389425",
+      "name": "弹力带过顶臂屈伸",
+      "englishName": "Band Overhead Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1d5741a1-f0b3-5e40-acc3-d6797e4854f1",
+      "name": "地板哑铃臂屈伸",
+      "englishName": "Dumbbell Floor Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "da6a78a5-2978-503a-af49-adbe62e1d48d",
+      "name": "滚动哑铃臂屈伸",
+      "englishName": "Rolling Dumbbell Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "13450695-6918-52c1-a83a-30295cc0fe9f",
+      "name": "直杆绳索下压",
+      "englishName": "Triceps Extensions on Cable With Bar",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "88e2288c-2503-5dee-ae51-178f3fc559bc",
+      "name": "绳把绳索下压",
+      "englishName": "Tricep Pushdown on Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1bb48598-0901-5e22-a255-3d1b55f0c082",
+      "name": "V把绳索下压",
+      "englishName": "V Bar Triceps Pushdown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "41a86959-6268-57b4-ac3a-b01ed9074c51",
+      "name": "单臂绳索下压",
+      "englishName": "One Arm Triceps Extensions on Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f33804fd-dad1-53ff-a3c5-01cbf2786e25",
+      "name": "反握绳索下压",
+      "englishName": "Reverse Grip Triceps Pushdown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3a5c800e-732c-5307-a1e7-cb14c376706e",
+      "name": "单臂交叉绳索下压",
+      "englishName": "Cross Body Cable Triceps Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e4a89ae1-d61f-5a31-a948-bd0b984daf5b",
+      "name": "弹力带下压",
+      "englishName": "Band Triceps Pushdown",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "07a814f9-8d50-5718-a80b-cab604f023c4",
+      "name": "单臂哑铃俯身臂屈伸",
+      "englishName": "Tricep Dumbbell Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "82705d6d-ab07-55ea-abc4-f5e81599379c",
+      "name": "双臂哑铃俯身臂屈伸",
+      "englishName": "Double Dumbbell Triceps Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6d33c06b-9ffe-5566-a728-8170c663540d",
+      "name": "胸托哑铃臂屈伸",
+      "englishName": "Chest Supported Triceps Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "29a80417-fff3-5e8c-ac35-bf3fb2b85fc2",
+      "name": "绳索俯身臂屈伸",
+      "englishName": "Cable Triceps Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "665931c3-7884-52d1-a2e6-c0c6e0d3a451",
+      "name": "弹力带俯身臂屈伸",
+      "englishName": "Band Triceps Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c22be196-25af-562a-a47c-3d7d1e72c078",
+      "name": "双杠臂屈伸",
+      "englishName": "Dips",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "629c39f7-5d57-5c86-a929-03f85ebe2196",
+      "name": "负重双杠臂屈伸",
+      "englishName": "Weighted Dips",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b4a43c8d-06c6-5b4f-a288-70094b9f5671",
+      "name": "器械辅助双杠臂屈伸",
+      "englishName": "Triceps Dips Assisted",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6d6b7084-efa0-50a1-a6a4-f7cf2c4786a2",
+      "name": "吊环臂屈伸",
+      "englishName": "Ring Dips",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "48c80d86-d528-5622-a790-857ad59c72e7",
+      "name": "凳上臂屈伸",
+      "englishName": "Bench Dips",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0adba91b-53ac-5f94-a2fe-7e18a567731a",
+      "name": "器械坐姿下压",
+      "englishName": "Seated Dip Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c3fa88bc-498b-5898-a341-58f5cc8fc10b",
+      "name": "弹力带辅助双杠臂屈伸",
+      "englishName": "Band Assisted Dips",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "988c939d-7007-5f6f-a2b0-d9e8629cce6b",
+      "name": "杠铃高杠深蹲",
+      "englishName": "High Bar Back Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "501264cc-4a31-5da0-a359-ba80e56ecc37",
+      "name": "杠铃低杠深蹲",
+      "englishName": "Low Bar Back Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "09b849b3-4264-54f4-a6cc-aa2c756e1afd",
+      "name": "杠铃前蹲",
+      "englishName": "Front Squats",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6229f2a2-d040-5487-a7cf-0a685009ddc3",
+      "name": "高脚杯深蹲",
+      "englishName": "Dumbbell Goblet Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "62beec26-b746-5930-ae7d-e6166d95131f",
+      "name": "壶铃高脚杯深蹲",
+      "englishName": "Kettlebell Goblet Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "809758b7-c812-516e-a1d8-233bac1015a9",
+      "name": "双哑铃前蹲",
+      "englishName": "Double Dumbbell Front Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "13ef2a11-79f8-5c74-afb0-c1b7306018fd",
+      "name": "双壶铃前蹲",
+      "englishName": "Double Kettlebell Front Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "feb638d4-a814-5232-ac22-6ca8c317103b",
+      "name": "徒手深蹲",
+      "englishName": "Bodyweight Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d9231bd3-0180-5dff-ae71-0492cf81e265",
+      "name": "相扑深蹲",
+      "englishName": "Sumo Squats",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a1ee4170-f088-53f3-ad4f-1f4313dfdb89",
+      "name": "箱式深蹲",
+      "englishName": "Box Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "babaf030-75a9-58cd-a455-4beccf8cf078",
+      "name": "暂停深蹲",
+      "englishName": "Paused Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4f5c81d4-af39-5945-a62e-0709b3861b2f",
+      "name": "架上深蹲",
+      "englishName": "Pin Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "11b93bd1-8517-5a98-ac1e-5d65a503ff7d",
+      "name": "史密斯深蹲",
+      "englishName": "Squats on Multipress",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "49c24637-b793-5f83-a0f8-532d1486bbc9",
+      "name": "史密斯前蹲",
+      "englishName": "Smith Machine Front Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5ce80d41-5dd9-5e50-a671-32ddeabf9934",
+      "name": "哈克深蹲",
+      "englishName": "Hack Squats",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0ca4fec0-9d8e-5759-a907-0c50fc005b94",
+      "name": "反向哈克深蹲",
+      "englishName": "Reverse Hack Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f0e557f9-f9d5-5454-acef-36f8754af430",
+      "name": "腰带深蹲",
+      "englishName": "Belt Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "10ead2f8-0efb-5b58-a8d8-8f2a0fe56e24",
+      "name": "摆式深蹲",
+      "englishName": "Pendulum Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b3ad8d80-bf65-52d3-aee0-a81951497472",
+      "name": "杠铃哈克深蹲",
+      "englishName": "Barbell Hack Squats",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d57892e0-2a41-5985-a8c0-e76612ccaf16",
+      "name": "泽奇深蹲",
+      "englishName": "Zercher Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8cc9e312-9b54-5ea1-a301-a33405ece01a",
+      "name": "地雷架深蹲",
+      "englishName": "Landmine Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a9e71269-1b5c-584e-ad9d-66e7a4173b8c",
+      "name": "地雷架哈克深蹲",
+      "englishName": "Landmine Hack Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "046583d3-184e-5f4d-a70a-c75136d7e9dc",
+      "name": "抱片深蹲",
+      "englishName": "Plate Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fe6095eb-66a0-5cc8-acc6-3c435d2f2e51",
+      "name": "弹力带深蹲",
+      "englishName": "Resistance Band Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "81907975-6b6f-5105-a0b0-371bea40d3b2",
+      "name": "西班牙深蹲",
+      "englishName": "Spanish Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7f5752b0-cabd-59ab-aaa7-579fb4153b4d",
+      "name": "弹力带辅助深蹲",
+      "englishName": "Band Assisted Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5663030b-7553-5601-aa74-71666c7f6bb0",
+      "name": "悬吊辅助深蹲",
+      "englishName": "TRX Assisted Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2cadc3a2-1230-5303-ae38-f1c43ed611e2",
+      "name": "脚跟垫高深蹲",
+      "englishName": "Heel Elevated Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5e48090c-8f76-5bec-a71b-2cd6ff795a60",
+      "name": "颈后安全杠深蹲",
+      "englishName": "Safety Bar Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ecfca1bf-1bc1-58ef-a959-40a73ca0670f",
+      "name": "西西深蹲",
+      "englishName": "Sissy Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ca731ebb-85c7-500f-ab66-94f6ee36af0e",
+      "name": "过顶深蹲",
+      "englishName": "Overhead Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "85cabd5c-12f2-5e40-a60c-bb8ef8eecf38",
+      "name": "徒手分腿蹲",
+      "englishName": "Bodyweight Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c759dd79-cf30-547d-a4d9-6ae537383ff5",
+      "name": "哑铃分腿蹲",
+      "englishName": "Dumbbell Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6c490ac4-0944-50e3-af8d-b7b4da450ae1",
+      "name": "杠铃分腿蹲",
+      "englishName": "Barbell Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c3454647-a15b-5051-aea7-f5e221d8ce6e",
+      "name": "壶铃前架分腿蹲",
+      "englishName": "Kettlebell Front Rack Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "747927ba-a3c1-503f-a48c-09f73d307f30",
+      "name": "保加利亚分腿蹲",
+      "englishName": "Bulgarian Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "96994061-8298-5d2a-a225-ca7106ee94e5",
+      "name": "徒手保加利亚分腿蹲",
+      "englishName": "Bodyweight Bulgarian Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1d3763d5-8ef0-5679-a7eb-23f08485c524",
+      "name": "杠铃保加利亚分腿蹲",
+      "englishName": "Barbell Bulgarian Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "adf1eaa4-9cd2-5b67-a547-857447a18490",
+      "name": "史密斯保加利亚分腿蹲",
+      "englishName": "Smith Machine Bulgarian Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c960e9fe-c9c1-5615-a6de-7a78471a508c",
+      "name": "史密斯分腿蹲",
+      "englishName": "Smith Machine Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4fc3165d-8f05-5d7e-a736-75824398d2a4",
+      "name": "前脚抬高分腿蹲",
+      "englishName": "Front Foot Elevated Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1973a48b-0c33-5e43-ae08-f0759cb6781e",
+      "name": "悬吊分腿蹲",
+      "englishName": "TRX Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "57437f1c-324b-52fc-a3f8-56b677211adf",
+      "name": "地雷架分腿蹲",
+      "englishName": "Landmine Split Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "65d949a7-3571-5e98-ae13-cb597d8b743f",
+      "name": "徒手前弓步",
+      "englishName": "Forward Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "74f402e3-60c7-5291-aa7a-802330846d22",
+      "name": "哑铃前弓步",
+      "englishName": "Dumbbell Lunges Standing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d6f8f539-782a-5103-aa05-2fb03ce7f07f",
+      "name": "杠铃前弓步",
+      "englishName": "Barbell Lunges Standing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5952c7ad-b028-5fe5-a4ed-098f4f6bd236",
+      "name": "徒手后撤弓步",
+      "englishName": "Reverse Lunges",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "57be3067-0ed3-5e81-a83e-3f245a123822",
+      "name": "哑铃后撤弓步",
+      "englishName": "Dumbbell Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5227e56f-cebd-5d80-ae8f-a07a36fd4ab3",
+      "name": "杠铃后撤弓步",
+      "englishName": "Barbell Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ef36b485-92a5-5981-a823-04c7bf737af9",
+      "name": "哑铃行走弓步",
+      "englishName": "Dumbbell Lunges Walking",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "08c6de8b-9b26-59b8-a69f-365d2549a003",
+      "name": "杠铃行走弓步",
+      "englishName": "Barbell Lunges Walking",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d9db18b9-c195-5d59-a041-661920cbb2e0",
+      "name": "壶铃前架行走弓步",
+      "englishName": "Kettlebell Front Rack Walking Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7f1fc5a6-1531-5251-abd6-66280fdbec3c",
+      "name": "徒手侧弓步",
+      "englishName": "Lateral Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5487f3e7-b9aa-5bbf-a711-ab0da98272ad",
+      "name": "哑铃侧弓步",
+      "englishName": "Dumbbell Lateral Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e96cb17b-5c0a-54d9-ad8f-f97e7e779197",
+      "name": "高脚杯侧弓步",
+      "englishName": "Goblet Lateral Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3ae10bf4-38c7-5519-a35d-6be1e6bd10d0",
+      "name": "交叉后撤弓步",
+      "englishName": "Curtsy Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "605e1412-8743-5ee7-aa61-b7ba3f37a9c7",
+      "name": "哑铃交叉后撤弓步",
+      "englishName": "Dumbbell Curtsy Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "60f78e2a-b692-56e7-a5bd-2423c52dfb59",
+      "name": "滑盘后撤弓步",
+      "englishName": "Slider Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f859b715-2c6e-5e62-add3-d6f908713474",
+      "name": "滑盘侧弓步",
+      "englishName": "Slider Lateral Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fa5ca16d-f03b-5c6c-a85d-572e907fcc04",
+      "name": "地雷架后撤弓步",
+      "englishName": "Landmine Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "02390c49-c9c9-5b0b-ae53-229185df14a4",
+      "name": "史密斯后撤弓步",
+      "englishName": "Smith Machine Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cf695bb4-4781-596f-af7e-c5308690f12b",
+      "name": "弹力带后撤弓步",
+      "englishName": "Band Reverse Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "536bfbb0-0884-59ad-a9f7-de49393ad4f4",
+      "name": "过顶行走弓步",
+      "englishName": "Overhead Walking Lunge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c85bade4-140d-56bc-afaa-8811c5bb2ddc",
+      "name": "徒手登阶",
+      "englishName": "Step-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ac1db81c-ed14-5165-abb5-49a44daee3f5",
+      "name": "哑铃登阶",
+      "englishName": "Weighted Step-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "11a82ed6-ae70-5e47-a35f-8199126f1777",
+      "name": "杠铃登阶",
+      "englishName": "Barbell Step-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "45a89f74-3490-5541-aa4f-410f0d424ceb",
+      "name": "壶铃登阶",
+      "englishName": "Kettlebell Step-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2bcafaa6-4770-5dcf-abd3-2cc6d8756148",
+      "name": "侧向登阶",
+      "englishName": "Lateral Step-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "38b8bb9e-180d-5fce-aa6e-e82e76a6fc58",
+      "name": "哑铃侧向登阶",
+      "englishName": "Dumbbell Lateral Step-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4376c21f-c0ba-56b8-a806-835e0b09c8e1",
+      "name": "史密斯登阶",
+      "englishName": "Smith Machine Step-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "67b36ccb-467e-5b7a-aa3d-2a63578e5cb5",
+      "name": "控制下台阶",
+      "englishName": "Step Down",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "aa519802-ad63-57ed-a1d7-2c82e1e7ffa4",
+      "name": "四十五度腿举",
+      "englishName": "Leg Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6909f2c2-302c-5a4e-a291-282b351b2b77",
+      "name": "水平腿举",
+      "englishName": "Horizontal Leg Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0a81b59b-a35d-541e-a7f3-4c4f8e3e3c82",
+      "name": "单腿腿举",
+      "englishName": "Single Leg Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6fcf1529-bdc3-521b-ad91-4f91c06894b8",
+      "name": "垂直腿举",
+      "englishName": "Vertical Leg Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d7bb5a1e-212a-596b-ab79-1366d677b7ea",
+      "name": "弹力带腿举",
+      "englishName": "Resistance Band Leg Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6768a5ee-359a-50ed-ab17-ddf5d870da2f",
+      "name": "单腿腿屈伸",
+      "englishName": "Single Leg Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a14e6dd3-a64c-5c5d-ab9c-2cdc2f86063e",
+      "name": "绳索腿屈伸",
+      "englishName": "Cable Leg Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b72e3a4f-a4a5-5315-a3ce-a968f477fa31",
+      "name": "弹力带腿屈伸",
+      "englishName": "Band Leg Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "29eac661-c575-580a-a2b1-19bd78dc55bc",
+      "name": "反向北欧屈伸",
+      "englishName": "Reverse Nordic Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6b437ae3-c5d4-5e93-ad43-af5071a58f8b",
+      "name": "哑铃罗马尼亚硬拉",
+      "englishName": "Dumbbell Romanian Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a34a2187-b433-585b-ab7d-ce02054cdc14",
+      "name": "壶铃罗马尼亚硬拉",
+      "englishName": "Kettlebell Romanian Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2823b0ad-d1dc-5368-a547-0d495defd332",
+      "name": "史密斯罗马尼亚硬拉",
+      "englishName": "Smith Machine Romanian Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1f6878fd-5524-5a48-a35d-398a6525047b",
+      "name": "单腿罗马尼亚硬拉",
+      "englishName": "Single Leg RDL",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d866ccfe-5310-576b-aef8-d572eb645589",
+      "name": "B字站姿罗马尼亚硬拉",
+      "englishName": "B Stance Romanian Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0df396bb-c024-5c6e-ad90-ac392df37e38",
+      "name": "杠铃早安式",
+      "englishName": "Good Morning",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9669dd03-be76-5ae3-a570-d7495a8b4a44",
+      "name": "坐姿早安式",
+      "englishName": "Seated Good Morning",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "64796d1e-1257-5642-af53-09d9a03b13b4",
+      "name": "弹力带早安式",
+      "englishName": "Band Good Morning",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1a047fd4-cffb-5300-a93a-c25c01600e23",
+      "name": "安全杠早安式",
+      "englishName": "Safety Bar Good Morning",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3b6b41ab-8d7c-517e-a198-17c32fc72217",
+      "name": "绳索拉穿",
+      "englishName": "Cable Pull Through",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ddf44606-49c6-5e70-aee9-8a937d10a957",
+      "name": "弹力带拉穿",
+      "englishName": "Band Pull Through",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bc1d4e5c-cf25-52d0-a395-44318b43092e",
+      "name": "哑铃硬拉",
+      "englishName": "Dumbbell Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1a1aea14-53c7-581b-a15d-1a759f402bce",
+      "name": "壶铃硬拉",
+      "englishName": "Kettlebell Deadlifts",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "44dcef7f-2e39-5012-a641-2c1a82f8d357",
+      "name": "哑铃相扑硬拉",
+      "englishName": "Dumbbell Sumo Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b0783656-990f-552c-a286-9bd0e85a4367",
+      "name": "壶铃相扑硬拉",
+      "englishName": "Kettlebell Sumo Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "64899b6d-3152-5370-afcc-cc7427e56899",
+      "name": "架上硬拉",
+      "englishName": "Rack Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "073925a7-edcd-5a9a-ac3d-21fe7a1124c4",
+      "name": "垫高硬拉",
+      "englishName": "Block Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b6ceea3a-7a81-564c-adc7-19b45c16d7a3",
+      "name": "站台硬拉",
+      "englishName": "Deficit Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "17183e2d-3320-5aee-a9fe-fa9d84d79dc1",
+      "name": "暂停硬拉",
+      "englishName": "Paused Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b03c9acb-9448-5bdb-ab4e-033e3a3263b2",
+      "name": "史密斯硬拉",
+      "englishName": "Smith Machine Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8651421a-16d5-54e2-ae98-cc5c3d5b2bc4",
+      "name": "杰斐逊硬拉",
+      "englishName": "Jefferson Deadlift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "93172f54-0eda-5f86-ae18-86aa6ae9b00e",
+      "name": "站姿腿弯举",
+      "englishName": "Leg Curls standing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "41bfebd1-052a-54c4-a0bf-6cbe91a06275",
+      "name": "单腿器械腿弯举",
+      "englishName": "Single-leg Hamstring Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "82f1d92c-f96f-5c38-afd7-94aac815ea38",
+      "name": "绳索站姿腿弯举",
+      "englishName": "Standing Cable Leg Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9c281b65-f7fc-5a3e-aa27-bc94f5c5e892",
+      "name": "弹力带俯卧腿弯举",
+      "englishName": "Lying Band Leg Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "09950741-649e-5391-ae2b-952af5759c21",
+      "name": "健身球腿弯举",
+      "englishName": "Stability Ball Leg Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0a45f161-cd42-5aed-a161-00f5f995b715",
+      "name": "滑盘腿弯举",
+      "englishName": "Sliding Leg Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "367d11ad-a926-589b-a851-c1d308299de8",
+      "name": "悬吊腿弯举",
+      "englishName": "TRX Hamstring Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b0c665ae-b2a1-51ce-a4c2-7c1387a9bc7e",
+      "name": "北欧腿弯举",
+      "englishName": "Nordic Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "63d466dc-d9a0-5012-ab30-135eca2e33af",
+      "name": "弹力带辅助北欧弯举",
+      "englishName": "Band Assisted Nordic Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4e6935c8-5cc2-5f3a-a9cd-fecaa79d224b",
+      "name": "臀腿抬升",
+      "englishName": "Glute Ham Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6639c98e-c348-5b6d-a6f5-abc01e111e25",
+      "name": "杠铃臀推",
+      "englishName": "Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f9d576af-e1d9-5ede-aa61-eee839d1ca1c",
+      "name": "哑铃臀推",
+      "englishName": "Dumbbell Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0b73946b-2ff9-53e2-ac36-1c6e619e5bf4",
+      "name": "史密斯臀推",
+      "englishName": "Smith Machine Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c366597b-f8c5-5a4d-ad52-50e6644f59f4",
+      "name": "器械臀推",
+      "englishName": "Hip Thrust Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d066d13b-7bba-53ca-afa3-32da7ab177b6",
+      "name": "单腿臀推",
+      "englishName": "Single Leg Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fbd9a8de-09b8-505a-a601-53eb14523824",
+      "name": "哑铃单腿臀推",
+      "englishName": "Dumbbell Single-leg Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "db42ae18-4cb8-548f-a528-2cfded2df92c",
+      "name": "弹力带臀推",
+      "englishName": "Band Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a9c68d7f-f01f-5b69-a218-4ed0bd00a5f8",
+      "name": "B字站姿臀推",
+      "englishName": "B Stance Hip Thrust",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5c7589f3-cd11-543a-a445-1fad44d74ba3",
+      "name": "地板杠铃臀桥",
+      "englishName": "Barbell Glute Bridge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3426605d-ab98-549d-ae96-c8b9dfec90e5",
+      "name": "徒手臀桥",
+      "englishName": "Glute Bridge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "82c6922d-66b1-5f35-af50-199648f031da",
+      "name": "单腿臀桥",
+      "englishName": "Single Leg Glute Bridge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f1288e40-5a0c-5968-a2a8-d1ab346fd0a1",
+      "name": "弹力带臀桥",
+      "englishName": "Band Glute Bridge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6f71495e-35b6-5691-a7ed-5efbb9e1d45c",
+      "name": "蛙式臀桥",
+      "englishName": "Frog Pump",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8f3943db-256a-5275-adbe-16355e9f745e",
+      "name": "脚抬高臀桥",
+      "englishName": "Feet Elevated Glute Bridge",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "58aff3ab-a41a-50a2-a83a-15927cb4b576",
+      "name": "绳索后踢腿",
+      "englishName": "Cable Glute Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3a5da8da-1e84-5561-abd0-f14621b09bd1",
+      "name": "器械后踢腿",
+      "englishName": "Machine Glute Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bd5336b7-55d8-5437-ae78-58c9c175c73f",
+      "name": "弹力带站姿后踢腿",
+      "englishName": "Standing Band Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2b101de0-fccd-5f51-a680-c6f1b481b14c",
+      "name": "四点跪姿后踢腿",
+      "englishName": "Kneeling Kickbacks",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8ef00075-576a-5ebe-a70a-843e486ff262",
+      "name": "屈膝后踢腿",
+      "englishName": "Donkey Kick",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0e53333e-49d6-5715-ade4-2fda7d15047c",
+      "name": "弹力带跪姿后踢腿",
+      "englishName": "Quadruped Band Kickback",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0ee622c4-846b-59db-a09a-c44b58166179",
+      "name": "反向挺身",
+      "englishName": "Reverse Hyperextension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7c7e868b-455e-5c89-a82d-144ae8334c20",
+      "name": "俯卧凳上抬腿",
+      "englishName": "Prone Bench Hip Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2dce9796-afd7-5ff3-a134-46b2c903022e",
+      "name": "坐姿器械髋外展",
+      "englishName": "Seated Hip Abduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8cc55086-fee4-5795-aaa1-aeb4bf542239",
+      "name": "站姿绳索髋外展",
+      "englishName": "Standing Cable Hip Abduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "01d25114-046f-5e3f-ac94-9e79b8b32356",
+      "name": "站姿弹力带髋外展",
+      "englishName": "Standing Band Hip Abduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4b25c457-e31b-50c0-a5df-d133342367d7",
+      "name": "侧卧髋外展",
+      "englishName": "Side Lying Hip Abduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e724068d-65fc-56ee-a2f4-29ecab6c86c0",
+      "name": "蚌式开合",
+      "englishName": "Clamshell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4fcbaf1f-1b1e-59af-a042-faaf802975d1",
+      "name": "弹力带蚌式开合",
+      "englishName": "Banded Clamshell",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8d919a78-9825-520f-a58a-edf355c89088",
+      "name": "四点跪姿消防栓",
+      "englishName": "Fire Hydrant",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6e3e126e-aca4-53bb-a5de-6d179e62b99a",
+      "name": "弹力带侧向行走",
+      "englishName": "Lateral Band Walk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b4a6b1e1-972c-5167-a831-88c62b667cd3",
+      "name": "弹力带怪兽行走",
+      "englishName": "Monster Walk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a1f790b4-0177-53b9-a67e-be1864275430",
+      "name": "坐姿器械髋内收",
+      "englishName": "Seated Hip Adduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9d0084f0-a884-5f50-a520-015df0a1b72b",
+      "name": "站姿绳索髋内收",
+      "englishName": "Standing Cable Hip Adduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "304b53fc-9e47-5221-aaab-564815e0248d",
+      "name": "侧卧髋内收",
+      "englishName": "Side Lying Hip Adduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "bdc6e502-b4b6-58ee-af46-bf7fea646f9a",
+      "name": "哥本哈根支撑",
+      "englishName": "Copenhagen Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9bd75d99-0519-5b4a-a3f6-69949358e33c",
+      "name": "弹力带站姿髋内收",
+      "englishName": "Standing Band Hip Adduction",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "90c10c40-0d93-57d3-a93a-bfd9613f4e7d",
+      "name": "罗马椅挺身",
+      "englishName": "Hyperextensions",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cb30e9a4-9ff0-5c87-a158-966bb52abd19",
+      "name": "负重罗马椅挺身",
+      "englishName": "Weighted Back Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ccd05a2b-8162-5ba0-a755-bb97ec6483bf",
+      "name": "水平凳背伸",
+      "englishName": "Horizontal Back Extension",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "90bd4a2e-e90a-5426-a6cf-e409266759d6",
+      "name": "坐姿器械背伸",
+      "englishName": "Seated Back Extension Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "512bc0c5-ad93-5a47-a1cc-458e50fa0fd2",
+      "name": "超人式",
+      "englishName": "Superman",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "838817d3-3b2f-5d24-a96f-4623e26ae9f2",
+      "name": "交替超人式",
+      "englishName": "Alternating Superman",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1dbbea85-9d3f-5390-a637-36a168b0cddf",
+      "name": "站姿器械提踵",
+      "englishName": "Standing Calf Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "36373b03-d114-5e6f-a001-c1dd38328a3c",
+      "name": "坐姿提踵",
+      "englishName": "Sitting Calf Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a4dee4a8-24c5-5869-a5bb-4a2cabdd0592",
+      "name": "腿举机提踵",
+      "englishName": "Calf Press Using Leg Press Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d30579c8-97ae-5a8b-ac9c-ec9be12d09f9",
+      "name": "哈克机提踵",
+      "englishName": "Calf Raises on Hackenschmitt Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "62e4a9f4-856d-575b-a6cf-8582d1c17e00",
+      "name": "史密斯站姿提踵",
+      "englishName": "Smith Machine Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "16e4f09c-33ed-5fdc-a8d5-fe35fac4a587",
+      "name": "哑铃站姿提踵",
+      "englishName": "Dumbbell Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8bfd1e85-50b5-5ab0-a0d8-a9ea53ac028a",
+      "name": "单腿提踵",
+      "englishName": "Single Leg Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1d8a1d26-e0c4-59ad-a43c-330d4cca6c87",
+      "name": "单腿哑铃提踵",
+      "englishName": "Single Leg Dumbbell Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "aeaedfaa-6aa3-52be-a542-7fe90f9cb8d0",
+      "name": "驴式提踵",
+      "englishName": "Donkey Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3851d0e3-fa5a-5736-afb8-bc0444e0719e",
+      "name": "坐姿哑铃提踵",
+      "englishName": "Seated Dumbbell Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "85175ebf-e00c-5b1c-a9e6-7ff9832cdebc",
+      "name": "徒手双腿提踵",
+      "englishName": "Double Leg Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7aad3dcb-c0f8-5c4e-a85a-fcf33877e9c5",
+      "name": "弹力带跖屈",
+      "englishName": "Exercise Band Plantarflexion",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "eef15c28-2c0f-5fe1-a069-08af50ba7748",
+      "name": "哑铃腕弯举",
+      "englishName": "Wrist Curl Dumbbells",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6ef1e23c-bca3-5d91-a293-1738d593de3d",
+      "name": "杠铃腕弯举",
+      "englishName": "Barbell Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6903cbb9-422f-5f07-a150-9301f81b9311",
+      "name": "杠铃反向腕弯举",
+      "englishName": "Barbell Reverse Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2bea67db-4114-51e3-a35c-c8c1965a81ff",
+      "name": "哑铃反向腕弯举",
+      "englishName": "Dumbbell Reverse Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d4d00ac8-e908-5e0e-a487-9d854631951f",
+      "name": "背后杠铃腕弯举",
+      "englishName": "Behind Back Barbell Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "382ea50e-3b20-5c4c-a7d4-edb2f0f463c0",
+      "name": "绳索腕弯举",
+      "englishName": "Cable Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2d7d8ec7-d356-525e-a4c7-413bedc36f34",
+      "name": "绳索反向腕弯举",
+      "englishName": "Cable Reverse Wrist Curl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ba1dbec2-6f75-59be-a73c-62712ceb5dce",
+      "name": "哑铃前臂旋前旋后",
+      "englishName": "Dumbbell Pronation Supination",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "64a2a097-eb5e-5887-a689-070ae9dd19ab",
+      "name": "哑铃腕部桡偏",
+      "englishName": "Dumbbell Radial Deviation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1e5c6d60-c6d3-5175-a7fe-ea9d6c5454c5",
+      "name": "仰卧卷腹",
+      "englishName": "Crunches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d5539a97-f2a6-5e8f-a142-727cb6122fe4",
+      "name": "屈膝抬腿卷腹",
+      "englishName": "Crunches With Legs Up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "96a1fb80-f22e-5f2c-ada8-1fe1e4ba0c27",
+      "name": "健身球卷腹",
+      "englishName": "Ball Crunches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "716ef16e-7851-5b93-a470-8f5de61cde79",
+      "name": "绳索跪姿卷腹",
+      "englishName": "Crunches With Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "caadb788-132b-5f2a-a1c3-1c888757cb0b",
+      "name": "器械卷腹",
+      "englishName": "Crunches on Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8127f341-49f1-559e-a9e0-8b58c9ed8975",
+      "name": "上斜卷腹",
+      "englishName": "Incline Crunches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e26d3956-1be0-5194-a4aa-98040c3a9459",
+      "name": "负重卷腹",
+      "englishName": "Dumbbell Crunches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5178ac7b-5da7-5197-a452-f00317e5165e",
+      "name": "反向卷腹",
+      "englishName": "Reverse Crunch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7c993c78-dc8e-5d5c-a589-5b09b8d01602",
+      "name": "仰卧起坐",
+      "englishName": "Sit-ups",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1edecb54-eeca-573f-a98e-3e362cdbbfd7",
+      "name": "下斜仰卧起坐",
+      "englishName": "Decline Sit-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "dfc09214-8fc4-5d97-a1c3-b6e33f4619a9",
+      "name": "V字两头起",
+      "englishName": "V Up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "51afbd4f-e2b8-5c40-ac6b-0d4224a0b07e",
+      "name": "屈膝两头起",
+      "englishName": "Tuck Up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "61ee177d-35b8-5206-ac40-c4c8d9446b4d",
+      "name": "坐姿收膝",
+      "englishName": "Seated Knee Tuck",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a90cacf2-ee77-5a03-ae46-8794de8c543d",
+      "name": "侧向卷腹",
+      "englishName": "Side Crunch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "dd970ff5-1d40-5da6-abaa-6448ba87e412",
+      "name": "自行车卷腹",
+      "englishName": "Bicycle Crunches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c14da2cf-bb29-5433-a994-68f1df1c0bfc",
+      "name": "触踝卷腹",
+      "englishName": "Heel Touches",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2029f136-dc57-5454-a108-932706fbe1dd",
+      "name": "药球卷腹",
+      "englishName": "Medicine Ball Crunch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4e33fd37-4d61-56d4-a77f-be8cdcad4631",
+      "name": "长臂卷腹",
+      "englishName": "Long Arm Crunch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "492cc91d-cdec-54a4-aab3-485c2caf8a5f",
+      "name": "仰卧举腿",
+      "englishName": "Leg Raises Lying",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e3956558-46fa-539a-ab7b-662695891d41",
+      "name": "悬垂举腿",
+      "englishName": "Hanging Leg Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c308c252-a82d-5f3f-a6ac-e6ff133486ca",
+      "name": "悬垂提膝",
+      "englishName": "Hanging Knee Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "42925a29-5d2a-561a-a7d1-ad2d3469718c",
+      "name": "罗马椅举腿",
+      "englishName": "Captain Chair Leg Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9488bec3-9c15-5fbc-acf3-cbe556fecbc8",
+      "name": "罗马椅提膝",
+      "englishName": "Captain Chair Knee Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d15d535d-69d1-5c4b-a2de-6ed731df5917",
+      "name": "双杠举腿",
+      "englishName": "Parallel Bar Leg Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e850ed81-d11e-5bfc-a8cc-1ce5f9ba2e53",
+      "name": "悬吊收膝",
+      "englishName": "TRX Knee Tuck",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e6f5d1c6-a97e-5397-a807-0294afd10cd3",
+      "name": "交替打腿",
+      "englishName": "Flutter Kicks",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "08f22cc5-3e66-5aa8-a9f5-7407302d1a71",
+      "name": "剪刀腿",
+      "englishName": "Scissors",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f34a1d84-d49f-5bde-a68d-5189c427ae7c",
+      "name": "仰卧雨刷",
+      "englishName": "Windshield Wiper",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7275fe72-5735-5242-a5d4-9f8988fda825",
+      "name": "悬垂雨刷",
+      "englishName": "Hanging Windshield Wiper",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a74ca70f-7993-5b67-aab6-6a7f95b3e52b",
+      "name": "龙旗",
+      "englishName": "Dragon Flag",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "98c30d6a-ecfc-5392-a254-f46e07356489",
+      "name": "高位平板支撑",
+      "englishName": "High Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ac423ad9-311c-5f4b-a8b5-32b595888fab",
+      "name": "侧平板支撑",
+      "englishName": "Side Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5348e3e1-1469-5bc7-a6bd-7f35e6f98550",
+      "name": "屈膝侧平板支撑",
+      "englishName": "Knee Side Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "98b2d355-416d-50ba-afd8-b6af8205574a",
+      "name": "反向平板支撑",
+      "englishName": "Reverse Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b5b1b4c3-94ca-5f40-a38e-21a6fe9c7cd3",
+      "name": "长杠杆平板支撑",
+      "englishName": "Long Lever Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "13647798-9fe2-53aa-a630-fe82edec982f",
+      "name": "单腿平板支撑",
+      "englishName": "Single Leg Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3876c8aa-53e7-5118-a1da-e97e3049329a",
+      "name": "单臂平板支撑",
+      "englishName": "Single Arm Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "69c2f7f8-775d-5e23-ac37-44cf22bde9d1",
+      "name": "负重平板支撑",
+      "englishName": "Weighted Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fa1691e7-dd1c-5af7-ae5a-82e2f799b6de",
+      "name": "健身球平板支撑",
+      "englishName": "Stability Ball Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ce950d53-bb2a-51d3-a6db-fad59740e002",
+      "name": "悬吊平板支撑",
+      "englishName": "TRX Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "70900491-912d-50fb-a8ca-01f533d1d75e",
+      "name": "熊式静态支撑",
+      "englishName": "Bear Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "24265e06-aeae-58ec-a1a4-d570f32d1b0c",
+      "name": "死虫式静态保持",
+      "englishName": "Dead Bug Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9e03355a-0b7e-522f-a530-289cc9a06645",
+      "name": "空心支撑",
+      "englishName": "Hollow Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ad552b6c-d127-5ae5-ae83-744f5b15f6c0",
+      "name": "L字支撑",
+      "englishName": "L Sit",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3a89be32-0995-52f1-a97e-1d82eb3ebd9a",
+      "name": "悬垂静态提膝",
+      "englishName": "Hanging Knee Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "718880ff-190e-5bf1-a5c9-d84ea1fb1672",
+      "name": "反握引体静态保持",
+      "englishName": "Chin-up Isometric Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "94b76c92-162a-5df5-a53f-fe4aef565a11",
+      "name": "单杠悬垂",
+      "englishName": "Deadhang",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "dd0bdb5a-9629-577a-ac6c-324e9649d79c",
+      "name": "死虫式",
+      "englishName": "Deadbug",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ee69ccbd-3efa-5f46-a29a-67f5d7118065",
+      "name": "鸟狗式",
+      "englishName": "Quadriped Arm and Leg Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "16bfdf38-a80a-5104-a799-e2119f8e2744",
+      "name": "平板支撑触肩",
+      "englishName": "Plank Shoulder Taps",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2ffc8c05-68aa-5ebb-a194-34b42427e9be",
+      "name": "平板支撑抬腿",
+      "englishName": "Plank with Alternating Leg Lift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9aa92d0a-292a-5b33-a439-bf127ded8abd",
+      "name": "平板支撑交替伸手",
+      "englishName": "Plank Reach",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "071186a0-0e7e-589d-a128-d6922f7757c1",
+      "name": "平板上下撑",
+      "englishName": "Up Down Plank",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5a5ddbc7-f78d-5bd1-ac3c-a6c2fce3224b",
+      "name": "侧平板髋部抬落",
+      "englishName": "Side Plank Hip Lift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "26ca73e3-83a0-5ad9-ab28-199e1ac76c8d",
+      "name": "侧平板穿针",
+      "englishName": "Side Plank Reach Through",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8ed8d3b1-606e-5947-a752-fe4e9fff205f",
+      "name": "平板开合跳",
+      "englishName": "Plank Jack",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c7e406ca-ed0c-5a94-a945-4774974f4640",
+      "name": "熊式爬行",
+      "englishName": "Bear Crawl",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8a993112-381a-5506-ac16-f788c09c278b",
+      "name": "螃蟹爬行",
+      "englishName": "Crab Walk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "10960fa9-a9e3-55a6-a34b-54ee475797d8",
+      "name": "健身球搅拌",
+      "englishName": "Stir The Pot",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "544dd2a5-0c21-5c50-ac7d-78a230d7cfa5",
+      "name": "健腹轮跪姿前推",
+      "englishName": "Kneeling Ab Wheel Rollout",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1a302372-8b8c-5b66-a399-d00c8e9f946b",
+      "name": "杠铃跪姿前推",
+      "englishName": "Barbell Ab Rollout",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c29e7c0f-3187-5564-ab7f-abdf22712c32",
+      "name": "悬吊前推",
+      "englishName": "TRX Roll Out",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "81530505-9918-51f8-a319-8e8c79b9238f",
+      "name": "健身球前推",
+      "englishName": "Stability Ball Rollout",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f7f44be5-18a6-5a61-a204-bc04c2b41250",
+      "name": "站姿健腹轮前推",
+      "englishName": "Standing Ab Wheel Rollout",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6d5d11e6-14a8-59fd-a4c8-6beb20715830",
+      "name": "高位绳索伐木",
+      "englishName": "Cable Woodchoppers",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cd692590-b67f-5f04-a568-fb8430c866b5",
+      "name": "低位绳索伐木",
+      "englishName": "Reverse Wood Chops",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "55495a51-916d-5d19-a180-d885d9a807fd",
+      "name": "水平绳索转体",
+      "englishName": "Trunk Rotation With Cable",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "60793ab1-e7bd-59a1-a707-a7368ead7a38",
+      "name": "半跪姿绳索伐木",
+      "englishName": "Half Kneeling Cable Chop",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8415f6ff-c37b-58fe-a918-7733fcb4581e",
+      "name": "跪姿绳索上举转体",
+      "englishName": "Kneeling Cable Lift",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "835baaf5-fc9b-512e-aeca-f29d753a8aee",
+      "name": "俄罗斯转体",
+      "englishName": "Russian Twist",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "242f8324-cbbe-5fff-ac72-54345091ac58",
+      "name": "药球俄罗斯转体",
+      "englishName": "Medicine Ball Twist",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "28ca86a2-768c-5c9c-aa2d-68e83303d6ab",
+      "name": "器械转体",
+      "englishName": "Rotary Torso Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2dce6520-9893-5f9e-a683-32bd766e02a1",
+      "name": "地雷架转体",
+      "englishName": "Landmine Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "54709df9-2710-5cb4-a12e-beddef623998",
+      "name": "哑铃侧屈",
+      "englishName": "Side Dumbbell Trunk Flexion",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c9b1319a-7431-5def-afd4-3f0ff324cf3f",
+      "name": "器械侧屈",
+      "englishName": "Side Bends on Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f26310de-c7ad-5ccf-aa8c-64f73f56f26f",
+      "name": "绳索侧屈",
+      "englishName": "Cable Side Bend",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c8f5fa5f-1338-5e05-adfe-4cff7bef24df",
+      "name": "站姿帕洛夫推",
+      "englishName": "Pallof Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cd826f09-ffea-56a7-ad51-dca9eeaaebec",
+      "name": "半跪姿帕洛夫推",
+      "englishName": "Half Kneeling Pallof Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0e5c19a4-f8bc-54bc-aa44-00d679e290df",
+      "name": "高跪姿帕洛夫推",
+      "englishName": "Tall Kneeling Pallof Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f2181b21-f069-5f13-a036-18c3f233b57c",
+      "name": "弹力带帕洛夫推",
+      "englishName": "Band Pallof Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9d59563c-7f9f-5cd0-a95d-bc05e1b59293",
+      "name": "帕洛夫过顶推举",
+      "englishName": "Pallof Overhead Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c8360f16-4ce1-5b10-af85-7a715ac8ee72",
+      "name": "哑铃农夫行走",
+      "englishName": "Dumbbell Farmer's Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "60aae0ac-53f1-509e-ab97-61abb8187aa3",
+      "name": "壶铃农夫行走",
+      "englishName": "Kettlebell Farmers Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fc033587-224d-5035-ae93-894e50ee93ce",
+      "name": "六角杠农夫行走",
+      "englishName": "Trap Bar Farmers Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "14bcd783-5c61-5103-a4a3-a72a513909c0",
+      "name": "单侧手提行走",
+      "englishName": "Suitcase Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6934eefc-a635-51cf-ace9-0764e9f76497",
+      "name": "壶铃前架行走",
+      "englishName": "Kettlebell Front Rack Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6ab84cdb-6dc8-515b-abb6-57d0413acd10",
+      "name": "双壶铃前架行走",
+      "englishName": "Double Kettlebell Front Rack Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8e783eb5-bbc3-55d8-aeae-6e97c1b02452",
+      "name": "单臂过顶行走",
+      "englishName": "Single Arm Overhead Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f7079e8a-6fc4-5602-ae2e-01cb3d447edc",
+      "name": "双臂过顶行走",
+      "englishName": "Double Overhead Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "25e7702b-94fa-58d0-ab7d-ee2aa4f45525",
+      "name": "壶铃底朝上行走",
+      "englishName": "Bottoms Up Kettlebell Carry",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2a0965f3-3f6f-573d-a170-0032ba7f8f4c",
+      "name": "原地农夫保持",
+      "englishName": "Farmers Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "74e6cbaf-5c67-5676-abbe-6505d8a6e15b",
+      "name": "杠铃片捏握保持",
+      "englishName": "Plate Pinch Hold",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3905acc3-667c-579f-a796-d7e3ad1f5a32",
+      "name": "毛巾悬垂保持",
+      "englishName": "Towel Hang",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c6729e97-3c4a-54a5-a310-532fe2723524",
+      "name": "双手壶铃摆荡",
+      "englishName": "2 Handed Kettlebell Swing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1fc5bd9c-6875-5f1c-a964-f025b1f89449",
+      "name": "单手壶铃摆荡",
+      "englishName": "Single Arm Kettlebell Swing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "777caaf9-aee0-5216-a65f-4893ed852041",
+      "name": "交替换手壶铃摆荡",
+      "englishName": "Alternating Kettlebell Swing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2f613711-e85e-5ad9-a032-b27df9c3f8b5",
+      "name": "壶铃高翻",
+      "englishName": "Kettlebell Clean",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "eae8b942-65fc-5e6f-a9d6-4c529be83978",
+      "name": "双壶铃高翻",
+      "englishName": "Double Kettlebell Clean",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d7c83bdd-3ebb-5c55-a728-48198da9b22a",
+      "name": "壶铃抓举",
+      "englishName": "Kettlebell Snatch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d21e252c-b19f-5835-a165-74613877b62e",
+      "name": "壶铃高翻推举",
+      "englishName": "Kettlebell Clean And Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "50737362-d65a-59c9-a34f-accbd4119608",
+      "name": "双壶铃高翻推举",
+      "englishName": "Double Kettlebell Clean and Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "21919aae-67b5-58ba-a118-92621c48191c",
+      "name": "杠铃高翻",
+      "englishName": "Power Clean",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ea04ec21-45d2-5735-a34b-c6bc5e60fe11",
+      "name": "悬垂高翻",
+      "englishName": "Hang Power Clean",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2b2e84fb-99ae-5869-a130-9402f4b11dad",
+      "name": "哑铃高翻",
+      "englishName": "Dumbbell Clean",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e959902c-6f7b-5e46-a4a6-11400c99f349",
+      "name": "哑铃悬垂高翻",
+      "englishName": "Dumbbell Hang Power Cleans",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5afe7556-d1b0-5d1d-a098-9e058c707f40",
+      "name": "杠铃抓举",
+      "englishName": "Snatch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d9ba2832-ea3c-5bea-a6aa-9c872e9149a0",
+      "name": "悬垂抓举",
+      "englishName": "Hang Snatch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "14e74a38-ed79-5966-a4fb-c91b3290f2bc",
+      "name": "单臂哑铃抓举",
+      "englishName": "Single Arm Dumbbell Snatch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "452d3e6a-3ebf-502b-a2b2-c53b284d1471",
+      "name": "杠铃借力推举",
+      "englishName": "Push Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d04b05ef-41da-5431-a3c1-2145ae61c69e",
+      "name": "哑铃借力推举",
+      "englishName": "Dumbbell Push Press",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fc655fac-e4a3-5d8f-a5d5-83e7ceb7892f",
+      "name": "杠铃挺举",
+      "englishName": "Clean And Jerk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "359f8f7d-c750-5a4f-a162-82e6ed207b5a",
+      "name": "杠铃箭步挺",
+      "englishName": "Split Jerk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "42489e64-b76e-548b-a386-a86228309a70",
+      "name": "杠铃深蹲推举",
+      "englishName": "Thruster",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "76af2a4d-c412-5133-a4f3-b82039d13e44",
+      "name": "哑铃深蹲推举",
+      "englishName": "Dumbbell Thruster",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cf3f79fc-c6a9-5721-a3c6-915486d22b9c",
+      "name": "杠铃高拉",
+      "englishName": "High Pull",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "aaa21b20-7783-59c5-abcc-c40407685765",
+      "name": "药球砸地",
+      "englishName": "Medicine Ball Slam",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "afda4d97-4a41-54d6-a0c6-70f6800dd174",
+      "name": "药球侧向抛墙",
+      "englishName": "Rotational Medicine Ball Wall Throw",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e0c9b0bb-7301-5d8c-a922-d589cbc74c94",
+      "name": "药球蹲起抛墙",
+      "englishName": "Wall Balls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7d823c3d-81ed-5e6d-ad18-7e1ba7cb16ca",
+      "name": "药球胸前抛掷",
+      "englishName": "Medicine Ball Chest Pass",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "db5b9eb1-0761-5952-ac39-670ec026f498",
+      "name": "战绳交替波浪",
+      "englishName": "Battle Rope Alternating Waves",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "40323360-50e3-5de7-abcb-9cc7e36320ba",
+      "name": "战绳双臂波浪",
+      "englishName": "Battle Rope Double Waves",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "38cce7fb-5738-5fd2-a008-98551a7e53b6",
+      "name": "战绳双臂砸绳",
+      "englishName": "Battle Rope Slams",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2a5ae9c5-4a04-5452-a257-4fe56adf6033",
+      "name": "雪橇推",
+      "englishName": "Sled Push",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "572e6d58-cc99-59de-a0de-ee21d19071e4",
+      "name": "雪橇后退拉",
+      "englishName": "Backward Sled Drag",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a723598f-3b99-5314-a36b-3d1f51ef4afe",
+      "name": "土耳其起立",
+      "englishName": "Turkish Get-Up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "cef711f8-21b5-5352-ae76-d02a99829da4",
+      "name": "跑步机步行",
+      "englishName": "Treadmill Walking",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "57925ad0-27af-5c52-a89c-d222ce0703ff",
+      "name": "跑步机坡度走",
+      "englishName": "Incline Treadmill Walk",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "63a10601-5852-58b7-abe8-3b922d165749",
+      "name": "跑步机慢跑",
+      "englishName": "Run Treadmill",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3dfc68d4-9fb0-5f34-a9f3-a4d539be5ca7",
+      "name": "户外慢跑",
+      "englishName": "Jogging",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a717f800-99a6-5fc9-aab8-8a03a25a957d",
+      "name": "户外快走",
+      "englishName": "Walking",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8eebe204-1ead-5d11-a133-76c768f0db45",
+      "name": "动感单车",
+      "englishName": "Stationary Bike",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "086845cd-4c60-53f8-aa40-490cdcb1261f",
+      "name": "卧式健身车",
+      "englishName": "Recumbent Bike",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "0a6b98e4-01af-5554-a1fb-db9253329fec",
+      "name": "风阻单车",
+      "englishName": "Air Bike",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "751d6e1a-f67a-5291-a922-12c882308891",
+      "name": "椭圆机",
+      "englishName": "Elliptical",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "22e0668a-fa1b-573a-ad1a-828a1af0212d",
+      "name": "划船机",
+      "englishName": "Rowing Machine",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "32169ed3-77f0-5bcb-a2a9-f07f23adba41",
+      "name": "楼梯机",
+      "englishName": "Stair Climber",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "118b0e00-6fd4-5b68-a089-717020396881",
+      "name": "登山机",
+      "englishName": "Vertical Climber",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "47bdb896-be8d-5136-a88c-09c49edcaefe",
+      "name": "滑雪机",
+      "englishName": "Ski Erg",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "32f3efe1-6fc6-545e-a9c0-8361ed239f8e",
+      "name": "手摇功率车",
+      "englishName": "Arm Ergometer",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "5bd4b5c5-4c64-575f-aa70-e279309b9a83",
+      "name": "开合跳",
+      "englishName": "Jumping Jacks",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b074d961-aa91-575b-a06b-defd6a857377",
+      "name": "无跳跃开合步",
+      "englishName": "Step Jack",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "de888d05-d796-5c98-a4fd-6c33c1cda44b",
+      "name": "原地高抬腿",
+      "englishName": "High Knees",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a2b65351-405b-5830-adc8-37d23d09e1ab",
+      "name": "后踢腿跑",
+      "englishName": "Butt Kicks",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3da2a735-8a8f-51c9-a278-eb16e80994b4",
+      "name": "登山跑",
+      "englishName": "Mountain Climbers",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "575a906c-3a58-55c9-a2b3-cc30b0ee3572",
+      "name": "波比跳",
+      "englishName": "Burpees",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "396a36b8-8098-549b-a751-b2fd31be1056",
+      "name": "无俯卧撑波比",
+      "englishName": "No Push-up Burpees",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "668b7d06-f67f-5723-ac4c-5ee34f62f796",
+      "name": "深蹲跳",
+      "englishName": "Squat Jumps",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "355a74ef-9ca4-5798-a711-1e028a3be646",
+      "name": "跳箱",
+      "englishName": "Box Jumps",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b3e4ee45-0763-55d6-a737-61985a97a219",
+      "name": "侧向滑冰跳",
+      "englishName": "Skater Jump",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "590cf7d8-a242-5652-ae5b-4a2ca5b9bc8a",
+      "name": "原地小跳",
+      "englishName": "Pogo Jump",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9b15c1f5-3993-5e3b-a282-c784e8b00709",
+      "name": "跳绳基础跳",
+      "englishName": "Skipping Standard",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a2eec156-7cb4-5bf2-a616-10b1305d6038",
+      "name": "跳绳交替跳",
+      "englishName": "Alternating Foot Jump Rope",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "c5c11c3a-0f32-54ee-a362-2bce1e6b564b",
+      "name": "跳绳双摇",
+      "englishName": "Double Under",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "26830aba-b2b5-5c27-a2b9-ce8c5ba0dd93",
+      "name": "侧向并步",
+      "englishName": "Lateral Shuffle",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fd1cfb5a-afb4-5285-aa4c-9395620f195b",
+      "name": "手走式爬行",
+      "englishName": "Inchworm",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8e85e5b8-fbd1-5c43-ae4e-5335b627f85b",
+      "name": "蹲起提踵",
+      "englishName": "Squat To Calf Raise",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9c39f2f4-c2c0-5737-afe5-0edff92f376f",
+      "name": "肩部绕环",
+      "englishName": "Arm Circles",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "06fad555-5f97-5fa2-afcd-351635bc9346",
+      "name": "手臂交叉摆动",
+      "englishName": "Arm Swings",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "024ae016-5bfb-5996-a300-09e62d2debc0",
+      "name": "髋部绕环",
+      "englishName": "Hip Circles",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "78ac662d-3152-5647-a37d-6a282a86baa2",
+      "name": "前后摆腿",
+      "englishName": "Forward Leg Swing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "46f29566-46f5-59e7-aa73-3ac95a61775b",
+      "name": "侧向摆腿",
+      "englishName": "Lateral Leg Swing",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "774c732b-b034-56a5-a4ed-e4f5b7ed15b6",
+      "name": "踝关节绕环",
+      "englishName": "Ankle Circles",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "12219380-355d-59de-ac85-57b4a44153dd",
+      "name": "徒手早安式",
+      "englishName": "Bodyweight Good Morning",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e987b464-ff0d-5959-a6ff-212099d44d98",
+      "name": "四点跪姿肩胛俯卧撑",
+      "englishName": "Quadruped Scapular Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e61ce116-4f00-510b-afc5-b28f2f180e8a",
+      "name": "猫牛式",
+      "englishName": "Cat Cow",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b042ea15-ce62-54c0-a6e0-257f87091024",
+      "name": "四点跪姿胸椎旋转",
+      "englishName": "Quadruped Thoracic Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "b2f4a824-8b26-5453-a465-b263ff667953",
+      "name": "侧卧开书式",
+      "englishName": "Open Book",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ccf1865d-66b0-5c54-a8fc-4ba0eec376c0",
+      "name": "泡沫轴胸椎伸展",
+      "englishName": "Thoracic Extension On Foam Roller",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3895eb30-3b04-5f85-adfa-1ef3c8922f3d",
+      "name": "墙面肩部滑动",
+      "englishName": "Wall Slides",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "600c53aa-57ad-5aaf-afbf-e200c337e2b4",
+      "name": "肩关节控制绕环",
+      "englishName": "Shoulder CARs",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4ac25068-abca-5891-a6a9-60308ad7f864",
+      "name": "弹力带肩部绕杆",
+      "englishName": "Band Shoulder Pass Through",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3732efd3-93f9-5f3d-acf1-79ec1f01653b",
+      "name": "髋关节九十度转换",
+      "englishName": "90 90 Hip Switch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2b25bc4d-2815-5a1b-a65b-4d2ca04d8f67",
+      "name": "坐姿九十度髋内旋",
+      "englishName": "Seated 90 90 Hip Internal Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "517c9045-6863-5b54-a773-8dafe4126568",
+      "name": "坐姿九十度髋外旋",
+      "englishName": "Seated 90 90 Hip External Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1252412f-aea6-565a-a451-245396ebc295",
+      "name": "髋飞机",
+      "englishName": "Hip Airplane",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d9921d71-c919-5bae-abd1-705acd6f0171",
+      "name": "世界最伟大拉伸动态版",
+      "englishName": "Worlds Greatest Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1c36a9d1-0366-564d-a4dd-5facf18aeee6",
+      "name": "半跪姿踝背屈",
+      "englishName": "Half Kneeling Ankle Dorsiflexion",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "16900c53-0b85-5380-a2cf-21a8b8babb42",
+      "name": "深蹲撬髋",
+      "englishName": "Prying Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4db6339e-a5af-520b-a43f-7117d04097ca",
+      "name": "哥萨克深蹲",
+      "englishName": "Cossack Squat",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "69257475-818c-5ca0-a42f-0d979cd81f09",
+      "name": "肩胛引体",
+      "englishName": "Scapula Pulls",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4cdfcf1a-1b38-511c-a7cf-aa5c77e86ad0",
+      "name": "肩胛俯卧撑",
+      "englishName": "Scapular Push-up",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6cadafdd-f961-5766-a4bd-a571d13eed33",
+      "name": "腕部前后移重心",
+      "englishName": "Wrist Rock",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2aec976b-7663-5c8c-a514-9a3fc1d9314a",
+      "name": "弹力带肩外旋",
+      "englishName": "Band External Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2f2958d1-5227-56a3-a0d1-d2bb0983ea75",
+      "name": "绳索肩外旋",
+      "englishName": "Cable External Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ba98e055-696a-557b-aa4c-26039a5a3d84",
+      "name": "侧卧哑铃肩外旋",
+      "englishName": "Side-lying External Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "97c51bc7-d6cf-5344-aa8d-4b68c02bd4f0",
+      "name": "弹力带肩内旋",
+      "englishName": "Band Internal Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "88bc82b1-ef22-5fbf-a4e4-6aceaae47a79",
+      "name": "绳索肩内旋",
+      "englishName": "Cable Internal Rotation",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d135fc3b-352e-5fe4-a1f7-0f114bc7c4c2",
+      "name": "靠墙胫骨前肌抬脚",
+      "englishName": "Tibialis Raises",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7e33b485-7544-5e60-a74d-ae1384115142",
+      "name": "弹力带踝背屈",
+      "englishName": "Exercise Band Dorsiflexion",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "de166d4d-8a45-5ce2-ae10-84f9263fb6d7",
+      "name": "俯卧反向雪天使",
+      "englishName": "Reverse Snow Angel",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "fcc11da2-6603-5651-a467-d42641ed9689",
+      "name": "俯卧YWT组合",
+      "englishName": "YWTs",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9c08f73a-5d53-5692-af34-a5b2ce404c40",
+      "name": "婴儿式前后移重心",
+      "englishName": "Child Pose Rock Back",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "499dcd4e-16da-5858-aa4e-197d677f1821",
+      "name": "四点跪姿内收肌后坐",
+      "englishName": "Adductor Rock Back",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9933292a-11fd-5c3f-ac32-53962710177f",
+      "name": "门框胸肌拉伸",
+      "englishName": "Doorway Chest Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2459a0a2-9abe-55ec-adae-b81e279e04c5",
+      "name": "墙面单臂胸肌拉伸",
+      "englishName": "Single Arm Wall Chest Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "3b332411-19c6-582b-a05c-9426040741a1",
+      "name": "跪姿胸肩拉伸",
+      "englishName": "Elevated Prayer Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "1f311991-caf5-5dfc-a49e-3cfc6ae8aa81",
+      "name": "儿童式背部拉伸",
+      "englishName": "Childs Pose",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "4d19b55b-26e0-5efa-ac1b-d46a84a1ccd6",
+      "name": "侧向儿童式拉伸",
+      "englishName": "Side Childs Pose",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7e9da064-17ff-54a8-a024-d92b27a0012c",
+      "name": "单杠背阔肌拉伸",
+      "englishName": "Lat Hang Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a76529e6-4932-5d6b-aec3-9d822c91dde5",
+      "name": "凳上背阔肌拉伸",
+      "englishName": "Bench Lat Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "f114f9ed-3110-515e-a6b8-6f885d8390b7",
+      "name": "横臂肩后侧拉伸",
+      "englishName": "Cross Body Shoulder Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6ca67c1f-c1f0-5752-a641-e582d66e010e",
+      "name": "肱三头肌过顶拉伸",
+      "englishName": "Overhead Triceps Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e80ef44f-a833-5fc6-a971-838e3ac0f9ad",
+      "name": "站姿肱二头肌拉伸",
+      "englishName": "Standing Biceps Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "50a18536-17f2-5fe7-aa2d-969c8586e2bf",
+      "name": "前臂屈肌拉伸",
+      "englishName": "Wrist Flexor Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "df380bf9-28ba-5d49-a59c-fae9de62642f",
+      "name": "前臂伸肌拉伸",
+      "englishName": "Wrist Extensor Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8dc5c23f-a6da-5317-a213-5f9cff053b25",
+      "name": "站姿体侧拉伸",
+      "englishName": "Standing Side Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "ea15f8ef-ad4c-5ce3-a2bf-f21661401f37",
+      "name": "半跪姿髋屈肌拉伸",
+      "englishName": "Half Kneeling Hip Flexor Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "38e673c7-ef59-5bee-a5cd-249e707d9839",
+      "name": "沙发式股四头肌拉伸",
+      "englishName": "Couch Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a0cc90cd-f9c3-540b-ad18-10657a189975",
+      "name": "站姿股四头肌拉伸",
+      "englishName": "Standing Quadriceps Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a2025098-423d-574d-a81f-de22c32c8087",
+      "name": "侧卧股四头肌拉伸",
+      "englishName": "Side Lying Quad Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a6d03fa2-8d09-532f-a46f-f01fb86d7fd6",
+      "name": "跪姿股四头肌拉伸",
+      "englishName": "Kneeling Quadriceps Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "109cf26d-70b3-572c-ac3a-591d74435bd7",
+      "name": "坐姿腘绳肌拉伸",
+      "englishName": "Seated Hamstring Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "15624880-057b-5113-af43-fb280f6080d3",
+      "name": "仰卧腘绳肌拉伸",
+      "englishName": "Supine Hamstring Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2af0cf09-c304-5af8-adb9-32b50f2d63a6",
+      "name": "弹力带腘绳肌拉伸",
+      "englishName": "Band Hamstring Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "43035765-d2df-565e-a703-10ceb6727147",
+      "name": "站姿单腿腘绳肌拉伸",
+      "englishName": "Standing Single Leg Hamstring Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "2063d218-1e6f-5906-a07e-39a929d0bac0",
+      "name": "坐姿前屈拉伸",
+      "englishName": "Sit And Reach",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "187ffe63-456a-5bd7-aa17-572668e1e520",
+      "name": "仰卧四字臀肌拉伸",
+      "englishName": "Supine Figure Four Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6b5d9e69-444f-5bc8-aaaf-4f568925e84c",
+      "name": "坐姿四字臀肌拉伸",
+      "englishName": "Seated Figure Four Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "9930a0fb-d8e8-5dab-a349-3b3894f064d9",
+      "name": "鸽式臀肌拉伸",
+      "englishName": "Pigeon Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "7c66d608-e485-5d7e-a023-5f237494990f",
+      "name": "九十度臀肌拉伸",
+      "englishName": "90 90 Glute Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d36e00d6-0b81-556a-ac3d-ed9b4d10e93f",
+      "name": "仰卧抱膝拉伸",
+      "englishName": "Knee To Chest Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "51a3c71a-6785-5e25-a569-e88831b5126f",
+      "name": "仰卧双膝抱胸",
+      "englishName": "Double Knee To Chest Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "6734ad5e-1c30-577f-a1e4-e5c0849b8589",
+      "name": "蝴蝶式内收肌拉伸",
+      "englishName": "Butterfly Groin Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "462b01c0-ff24-5864-ac54-cbb5631be09e",
+      "name": "蛙式内收肌拉伸",
+      "englishName": "Frog Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "a1ce5f23-0a9f-5e5b-a938-5a0edf8a8868",
+      "name": "侧弓步内收肌拉伸",
+      "englishName": "Side Lunge Adductor Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "36172533-7dfe-56f3-a433-6147520de723",
+      "name": "站姿小腿拉伸",
+      "englishName": "Standing Calf Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "844cfb41-2bfb-5bce-a346-34d85605c13c",
+      "name": "屈膝比目鱼肌拉伸",
+      "englishName": "Standing Soleus Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "295601d1-aa4c-51ae-a21b-3a247b3b87fa",
+      "name": "坐姿小腿拉伸",
+      "englishName": "Sitting Calf Stretch Dorsiflexion",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8ef6fe78-5b7a-5d60-af0d-43b4b9eef3ed",
+      "name": "脚背跖屈拉伸",
+      "englishName": "Plantarflexion Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "8c3bb79e-1010-5fe0-a5f7-66a3e7c52695",
+      "name": "侧卧躯干旋转拉伸",
+      "englishName": "Supine Spinal Twist",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "22c874d9-9b96-5243-a8fe-0a77434e60e0",
+      "name": "上斜方肌拉伸",
+      "englishName": "Upper Trapezius Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "d87681e5-8aee-54a8-a3e4-ff418d52e790",
+      "name": "提肩胛肌拉伸",
+      "englishName": "Levator Scapulae Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    },
+    {
+      "exerciseId": "e580a28b-59fd-5f2a-a467-5e829682794d",
+      "name": "颈后侧轻柔拉伸",
+      "englishName": "Back Neck Stretch",
+      "reason": "No confirmed source correspondence; preserved for compatibility"
+    }
+  ]
+}

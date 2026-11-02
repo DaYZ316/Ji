@@ -13,7 +13,7 @@ export function Shell({
   wide = false,
   fullWidth = false,
   footer,
-  contentLang = 'zh-CN',
+  contentLang,
   sessionLoadingInContent = false,
   hideHeader = false,
 }: {
@@ -43,7 +43,7 @@ export function Shell({
       {!hideHeader && !publicLayout && <PublicHeader account />}
       <main
         id="main-content"
-        lang={contentLang}
+        lang={contentLang ?? locale}
         className={
           styles.main +
           (publicLayout ? ' ' + styles.publicMain : '') +
@@ -56,7 +56,7 @@ export function Shell({
       </main>
       {footer && (
         <footer
-          lang={contentLang}
+          lang={contentLang ?? locale}
           className={
             styles.footer +
             (publicLayout ? ' ' + styles.publicFooter : '') +

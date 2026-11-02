@@ -11,6 +11,7 @@ export type User = {
   role: 'USER' | 'ADMIN'
   passwordEnabled: boolean
   onboardingStep: OnboardingStep
+  locale?: 'zh-CN' | 'en-US' | null
 }
 export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM'
 export type Membership = {

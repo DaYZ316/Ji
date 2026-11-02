@@ -5,20 +5,16 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useTranslation } from 'react-i18next'
 
-export function AdminOnly({
-  children,
-  title = '用户列表',
-}: {
-  children: ReactNode
-  title?: string
-}) {
+export function AdminOnly({ children, title }: { children: ReactNode; title?: string }) {
   const { t } = useTranslation('common')
+  const { t: usersText } = useTranslation('users')
+  const heading = title ?? usersText(($) => $.title)
   const { user, error } = useCurrentUser()
-  if (error) return <h1>{title}</h1>
+  if (error) return <h1>{heading}</h1>
   if (!user)
     return (
       <>
-        <h1>{title}</h1>
+        <h1>{heading}</h1>
         <div className="state-loading">
           <LoadingState label={t(($) => $.loading.permissions)} />
         </div>

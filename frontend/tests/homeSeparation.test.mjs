@@ -59,7 +59,9 @@ mock.module('../src/pages/account/useAccountData.ts', {
 mock.module('../src/shared/lib/preferences.ts', {
   namedExports: { usePreferences: () => ({ theme: 'light' }) },
 })
-mock.module('../src/shared/i18n/i18n.ts', { namedExports: { getLocale: () => 'zh-CN' } })
+mock.module('../src/shared/i18n/i18n.ts', {
+  namedExports: { getLocale: () => 'zh-CN', i18n: { t: (select) => select(common) } },
+})
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: { useStartupTask() {} },
 })

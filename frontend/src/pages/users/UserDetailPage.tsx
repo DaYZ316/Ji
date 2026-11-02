@@ -124,9 +124,9 @@ function Detail({ id }: { id: string }) {
               <dt>{t(($) => $.createdAt)}</dt>
               <dd>{date(user.createdAt)}</dd>
               <dt>{t(($) => $.tier)}</dt>
-              <dd>{tierName[data.membership.tier]}</dd>
+              <dd>{tierName(data.membership.tier)}</dd>
               <dt>{t(($) => $.subscription)}</dt>
-              <dd>{statusName[data.membership.status]}</dd>
+              <dd>{statusName(data.membership.status)}</dd>
               <dt>{t(($) => $.expiresAt)}</dt>
               <dd>
                 {data.membership.expiresAt

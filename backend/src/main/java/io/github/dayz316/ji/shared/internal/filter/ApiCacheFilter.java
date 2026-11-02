@@ -11,10 +11,16 @@ import java.io.IOException;
 
 @Component
 public class ApiCacheFilter extends OncePerRequestFilter {
+    private final org.springframework.web.servlet.LocaleResolver locales;
+    public ApiCacheFilter(org.springframework.web.servlet.LocaleResolver locales) { this.locales = locales; }
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
         throws ServletException, IOException {
-        if (req.getRequestURI().startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
+        if (req.getRequestURI().startsWith("/api/")) {
+            res.setHeader("Cache-Control", "no-store");
+            res.addHeader("Vary", "Accept-Language");
+            res.setHeader("Content-Language", locales.resolveLocale(req).getLanguage().equals("en") ? "en" : "zh-CN");
+        }
         chain.doFilter(req, res);
     }
 }

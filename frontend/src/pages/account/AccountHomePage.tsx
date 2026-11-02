@@ -62,11 +62,11 @@ export function AccountHomePage() {
               </div>
               <div>
                 <dt>{t(($) => $.home.tier)}</dt>
-                <dd>{tierName[data.membership.tier]}</dd>
+                <dd>{tierName(data.membership.tier)}</dd>
               </div>
               <div>
                 <dt>{t(($) => $.home.status)}</dt>
-                <dd>{statusName[data.membership.status]}</dd>
+                <dd>{statusName(data.membership.status)}</dd>
               </div>
               <div>
                 <dt>{t(($) => $.home.joined)}</dt>

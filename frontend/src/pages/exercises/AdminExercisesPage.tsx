@@ -34,6 +34,7 @@ function AdminLibrary() {
   if (status) request.set('status', status)
   const { data, error } = useExerciseResource<ExercisePage>(
     '/api/v1/admin/exercises?' + request.toString(),
+    getLocale(),
   )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const returnTo = '/admin/exercises' + (params.size ? '?' + params.toString() : '')

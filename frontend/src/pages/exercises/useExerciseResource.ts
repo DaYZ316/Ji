@@ -39,14 +39,14 @@ export function useExerciseResource<T>(path: string | undefined, locale?: string
           setValue((previous) => ({
             path,
             locale,
-            data: previous?.path === path ? previous.data : undefined,
+            data: previous?.path === path && previous.locale === locale ? previous.data : undefined,
             error: describeError(error),
           }))
       })
     return () => controller.abort()
   }, [path, locale, revision])
   return {
-    data: value?.path === path ? value?.data : undefined,
+    data: value && value.path === path && value.locale === locale ? value.data : undefined,
     error: value && value.path === path && value.locale === locale ? value.error : undefined,
   }
 }

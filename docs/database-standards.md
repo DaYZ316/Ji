@@ -29,8 +29,8 @@ V12 将固定业务枚举保存为 smallint，接口仍使用英文枚举名称�
 | 动作状态 | DRAFT、ACTIVE、ARCHIVED |
 | 动作分类 | STRENGTH、CARDIO、WARMUP、MOBILITY、STRETCHING |
 | 记录类型 | WEIGHT_REPS、BODYWEIGHT_REPS、ASSISTED_REPS、DURATION、WEIGHT_DURATION、DISTANCE_DURATION |
-| 肌群 | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY |
-| 器械 | BARBELL、DUMBBELL、CABLE、SMITH、MACHINE、BODYWEIGHT、KETTLEBELL、BAND、BENCH、PULL_UP_BAR、PARALLETTES、RINGS、SUSPENSION、MEDICINE_BALL、STABILITY_BALL、AB_WHEEL、FOAM_ROLLER、BOX、CARDIO_MACHINE、ROPE、LANDMINE、TRAP_BAR、PLATE |
+| 肌群 | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY、NECK |
+| 器械 | BARBELL、DUMBBELL、CABLE、SMITH、MACHINE、BODYWEIGHT、KETTLEBELL、BAND、BENCH、PULL_UP_BAR、PARALLETTES、RINGS、SUSPENSION、MEDICINE_BALL、STABILITY_BALL、AB_WHEEL、FOAM_ROLLER、BOX、CARDIO_MACHINE、ROPE、LANDMINE、TRAP_BAR、PLATE、EZ_BAR、OTHER、UNKNOWN |
 
 性别缺失仍为 NULL；会员订阅只存 MEMBER=1、PREMIUM=2，FREE=0 表示无有效订阅。布尔字段仍使用 boolean，OAuth provider 保持可扩展字符串。迁移和切换要求见[迁移说明](../backend/src/main/resources/db/migration/README.md#固定业务枚举数字编码v12)。
 
@@ -58,7 +58,7 @@ V11 不增加业务表，不改变现有字段类型；对已有接口规则补�
 
 - 外键不会自动获得引用侧索引；检查现有联合索引是否以引用列开头，再决定是否新增。主键和唯一约束已经提供的索引不得重复创建。暂不因没有查询需求的操作人外键单独增加索引。
 - 索引对应实际 WHERE、连接和排序；部分索引使用稳定条件，例如 revoked_at IS NOT NULL，不在谓词中写 now()。V11 的两个会话索引专用于按到期/撤销时间及 ID 选择清理批次。
-- 动作目录目前使用数据库过滤、Java 排序分页；保持当前小目录实现。规模或耗时出现问题后，收集实际查询和 EXPLAIN，再决定数据库分页及 pg_trgm 等包含搜索优化；普通 B-tree 不能直接解决任意 `%关键词%` 搜索。
+- 动作目录使用数据库过滤、相关度排序及分页，单独 count 并批量读取当前页关系。规模或耗时出现问题后，收集实际查询和 EXPLAIN，再决定 pg_trgm 等包含搜索优化；普通 B-tree 不能直接解决任意 `%关键词%` 搜索。
 - 保持短事务、固定锁顺序，不在持锁事务中执行外部 HTTP 调用。后台批量任务限制批次、事务时长和每轮工作量，失败只回滚当前批次。
 - 业务数据访问继续使用 MyBatis-Plus，禁止拼接请求输入。清理选择允许固定 `LIMIT 500 FOR UPDATE SKIP LOCKED` 片段；先取主键、再按主键删除，不使用 DELETE LIMIT，不新增 XML 或注解业务 SQL。
 
@@ -105,3 +105,9 @@ V11 前在已达到 V10 的库上运行[只读巡检 SQL](../scripts/database/ch
 ## AI 接入数据
 
 V14 新增连接、选择、个人日用量、平台日计数。来源编码 BUILTIN=0、BYOK=1；加密、复合归属外键、短事务占额与 90 天清理规则见 [AI 接入](ai.md)。真实迁移未验证。
+
+## 动作来源和账号语言（V15）
+
+新增肌群 NECK=14，器械 EZ_BAR=23、OTHER=24、UNKNOWN=25，既有编码不重排；difficulty 为 BEGINNER=0、INTERMEDIATE=1、EXPERT=2，可缺省。`exercise_source` 对 `(source, source_id)` 主键去重，exercise_id 唯一并引用稳定动作，外键默认限制删除；JSONB 保留来源原始文本和细分类，不用其代替现有查询关系表。复用旧动作只添加来源与翻译，保留其用户引用、主表修订及分类。
+
+`app_user.locale` 缺省 NULL，允许 zh-CN / en-US；空值表示沿用已有本地偏好或默认中文，不批量改写旧账号。动作翻译 locale 允许未来扩展，当前英文继续使用 en 保持 V13 兼容。V16 为非破坏性文本导入，禁止删除或猜测覆盖旧记录；来源、授权及导入流程见[动作库](exercises.md#标准开源文本库2026-11-02)。

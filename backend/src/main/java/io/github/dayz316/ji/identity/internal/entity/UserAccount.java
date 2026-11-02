@@ -18,6 +18,7 @@ public class UserAccount {
     public UserStatus status = UserStatus.ACTIVE;
     public String nickname;
     public String avatarUrl;
+    public String locale;
     public OnboardingStep onboardingStep;
     public String username;
     public String normalizedUsername;
@@ -34,6 +35,7 @@ public class UserAccount {
 
     public String getNickname() { return nickname; }
     public String getAvatarUrl() { return avatarUrl; }
+    public String getLocale() { return locale; }
     public OnboardingStep getOnboardingStep() { return onboardingStep; }
 
     public UserRole getRole() {

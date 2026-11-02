@@ -38,8 +38,8 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Status.class, "DRAFT ACTIVE ARCHIVED");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Category.class, "STRENGTH CARDIO WARMUP MOBILITY STRETCHING");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.RecordType.class, "WEIGHT_REPS BODYWEIGHT_REPS ASSISTED_REPS DURATION WEIGHT_DURATION DISTANCE_DURATION");
-        assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Muscle.class, "CHEST BACK SHOULDERS BICEPS TRICEPS FOREARMS GLUTES QUADRICEPS HAMSTRINGS CALVES CORE ADDUCTORS ABDUCTORS FULL_BODY");
-        assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Equipment.class, "BARBELL DUMBBELL CABLE SMITH MACHINE BODYWEIGHT KETTLEBELL BAND BENCH PULL_UP_BAR PARALLETTES RINGS SUSPENSION MEDICINE_BALL STABILITY_BALL AB_WHEEL FOAM_ROLLER BOX CARDIO_MACHINE ROPE LANDMINE TRAP_BAR PLATE");
+        assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Muscle.class, "CHEST BACK SHOULDERS BICEPS TRICEPS FOREARMS GLUTES QUADRICEPS HAMSTRINGS CALVES CORE ADDUCTORS ABDUCTORS FULL_BODY NECK");
+        assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Equipment.class, "BARBELL DUMBBELL CABLE SMITH MACHINE BODYWEIGHT KETTLEBELL BAND BENCH PULL_UP_BAR PARALLETTES RINGS SUSPENSION MEDICINE_BALL STABILITY_BALL AB_WHEEL FOAM_ROLLER BOX CARDIO_MACHINE ROPE LANDMINE TRAP_BAR PLATE EZ_BAR OTHER UNKNOWN");
     }
 
     private <T extends Enum<T>> void assertCodes(Class<T> type, String names) throws Exception {
@@ -81,7 +81,9 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         String schema = "enum_" + UUID.randomUUID().toString().replace("-", "");
         migration(schema, "11").migrate();
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String originalSchema = connection.getSchema();
             connection.setSchema(schema);
+            try {
             sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at,role,status,onboarding_step) VALUES (gen_random_uuid(),'enum_user','enum_user','hash',now(),'ADMIN','DISABLED','BODY')");
             sql.executeUpdate("INSERT INTO user_profile(user_id,gender,updated_at) SELECT id,'OTHER',now() FROM app_user WHERE username='enum_user'");
             sql.executeUpdate("INSERT INTO membership_subscription(id,user_id,tier,starts_at,created_at,reason) SELECT gen_random_uuid(),id,'PREMIUM',now(),now(),'test' FROM app_user WHERE username='enum_user'");
@@ -106,6 +108,7 @@ class EnumMigrationTests extends InfrastructureTestSupport {
             try (var rows = sql.executeQuery("SELECT count(*) FROM exercise")) {
                 assertTrue(rows.next()); assertEquals(705, rows.getInt(1));
             }
+            } finally { connection.setSchema(originalSchema); }
         }
     }
 
@@ -114,7 +117,9 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         String schema = "enum_" + UUID.randomUUID().toString().replace("-", "");
         migration(schema, "11").migrate();
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String originalSchema = connection.getSchema();
             connection.setSchema(schema);
+            try {
             sql.executeUpdate("ALTER TABLE app_user DROP CONSTRAINT app_user_role_check");
             sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at,role) VALUES (gen_random_uuid(),'bad_enum','bad_enum','hash',now(),'UNKNOWN')");
             assertThrows(org.flywaydb.core.api.FlywayException.class, () -> migration(schema, "12").migrate());
@@ -122,6 +127,7 @@ class EnumMigrationTests extends InfrastructureTestSupport {
                 assertTrue(rows.next()); assertEquals("UNKNOWN", rows.getString(1));
             }
             assertEquals("11", migration(schema, "11").info().current().getVersion().getVersion());
+            } finally { connection.setSchema(originalSchema); }
         }
     }
 }

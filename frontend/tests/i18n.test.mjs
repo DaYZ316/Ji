@@ -8,6 +8,13 @@ import exercisesFeedbackEn from '../src/pages/exercises/locales/feedback.en.ts'
 import exercisesZh from '../src/pages/exercises/locales/zh-CN.ts'
 import exercisesEn from '../src/pages/exercises/locales/en.ts'
 import accountZh from '../src/pages/account/locales/zh-CN.ts'
+import accountEn from '../src/pages/account/locales/en.ts'
+import usersZh from '../src/pages/users/locales/zh-CN.ts'
+import usersEn from '../src/pages/users/locales/en.ts'
+import startupZh from '../src/shared/ui/startup/locales/zh-CN.ts'
+import startupEn from '../src/shared/ui/startup/locales/en.ts'
+import aiZh from '../src/pages/account/locales/ai.zh-CN.ts'
+import aiEn from '../src/pages/account/locales/ai.en.ts'
 import welcomeEn from '../src/pages/account/locales/welcome.en.ts'
 import authZh from '../src/pages/account/locales/auth.zh-CN.ts'
 import authEn from '../src/pages/account/locales/auth.en.ts'
@@ -24,7 +31,12 @@ import commonZh from '../src/shared/i18n/locales/zh-CN.ts'
 import commonEn from '../src/shared/i18n/locales/en.ts'
 import notFoundZh from '../src/pages/not-found/locales/zh-CN.ts'
 import notFoundEn from '../src/pages/not-found/locales/en.ts'
-import { initializeI18n, getLocale, setLocale } from '../src/shared/i18n/i18n.ts'
+import {
+  initializeI18n,
+  getLocale,
+  setLocale,
+  bindLocalePersistence,
+} from '../src/shared/i18n/i18n.ts'
 import { readLocale, normalizeLocale } from '../src/shared/i18n/locale.ts'
 import { formatDate, formatNumber } from '../src/shared/i18n/format.ts'
 import {
@@ -40,6 +52,10 @@ import { validateResources, validateInterpolationCalls } from './resourceValidat
 
 const resources = {
   'zh-CN': {
+    account: accountZh,
+    users: usersZh,
+    startup: startupZh,
+    ai: aiZh,
     common: commonZh,
     notFound: notFoundZh,
     home: homeZh,
@@ -51,6 +67,10 @@ const resources = {
     exercises: exercisesZh,
   },
   en: {
+    account: accountEn,
+    users: usersEn,
+    startup: startupEn,
+    ai: aiEn,
     common: commonEn,
     notFound: notFoundEn,
     home: homeEn,
@@ -123,6 +143,8 @@ test('preference, document language and stored server errors survive language ch
   assert.equal(getLocale(), 'en')
   assert.equal(saved.get('ji.locale'), 'en')
   assert.equal(readLocale(), 'en')
+  saved.set('ji.locale', 'en-US')
+  assert.equal(readLocale(), 'en')
   assert.equal(globalThis.document.documentElement.lang, 'en')
   assert.match(
     renderToStaticMarkup(createElement(ErrorText, { error: server })),
@@ -147,6 +169,18 @@ test('preference, document language and stored server errors survive language ch
   )
   assert.equal(normalizeLocale('en-US'), 'en')
   assert.equal(normalizeLocale('zh-Hans-CN'), 'zh-CN')
+})
+
+test('account preference hydration does not write back and user switches persist once', async () => {
+  const writes = []
+  const unbind = bindLocalePersistence((locale) => writes.push(locale))
+  await setLocale('en', false)
+  assert.deepEqual(writes, [])
+  await setLocale('zh-CN')
+  assert.deepEqual(writes, ['zh-CN'])
+  unbind()
+  await setLocale('en')
+  assert.deepEqual(writes, ['zh-CN'])
 })
 
 test('Intl formatters use the selected locale and preserve the browser time zone', () => {

@@ -185,13 +185,13 @@ function Results({
                       {user.username} · {user.id}
                     </small>
                   </td>
-                  <td className={styles.role} data-label="身份">
+                  <td className={styles.role} data-label={t(($) => $.role)}>
                     <span className="tag">{t(($) => $.roles[user.role])}</span>
                   </td>
-                  <td data-label="会员">
-                    <span className="tag">{tierName[user.tier]}</span>
+                  <td data-label={t(($) => $.tier)}>
+                    <span className="tag">{tierName(user.tier)}</span>
                   </td>
-                  <td className="numeric" data-label="注册时间">
+                  <td className="numeric" data-label={t(($) => $.createdAt)}>
                     {date(user.createdAt)}
                   </td>
                   <td className={styles.status} data-label={t(($) => $.status)}>

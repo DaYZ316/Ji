@@ -2,6 +2,7 @@ export default {
   title: '用户列表',
   description: '查看账号信息，管理普通用户的启用状态',
   total: '共 {{count}} 位用户',
+  total_other: '共 {{count}} 位用户',
   username: '用户名',
   searchPlaceholder: '搜索用户名',
   search: '搜索',

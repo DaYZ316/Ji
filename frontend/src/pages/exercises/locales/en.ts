@@ -1,4 +1,9 @@
 export default {
+  translations: 'Translations',
+  localizedName: 'Exercise name',
+  languages: { 'zh-CN': 'Simplified Chinese', en: 'English' },
+  translationHelp:
+    'Maintain names and teaching content for each language. Missing Chinese content falls back to English. Base fields preserve compatibility content',
   publishMissing: 'Complete these fields before publishing',
   refresh: 'Refresh',
   schema: 'Current schema',
@@ -66,6 +71,9 @@ export default {
   emptyFavorites: 'No favorites yet. Save an exercise from its detail page to see it here',
   outOfRange: 'No exercises on this page. Go back to the previous page',
   total: '{{count}} exercises',
+  total_one: '{{count}} exercise',
+  total_other: '{{count}} exercises',
+  difficulty: 'Difficulty',
   page: 'Page {{page}} of {{total}}',
   previous: 'Previous',
   next: 'Next',

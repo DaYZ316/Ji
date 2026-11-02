@@ -42,15 +42,20 @@ export function Detail({
   const returnTo = embedded
     ? '/exercises' + (params.size ? '?' + params.toString() : '')
     : exerciseReturn(params.get('returnTo'), admin)
-  const { data: original, error } = useExerciseResource<ExerciseDetail>(exercisePath(id, admin))
+  const locale = getLocale()
+  const { data: original, error } = useExerciseResource<ExerciseDetail>(
+    exercisePath(id, admin),
+    locale,
+  )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
-  const [updated, setUpdated] = useState<ExerciseDetail>()
+  const [updated, setUpdated] = useState<{ locale: string; data: ExerciseDetail }>()
   useEffect(() => {
     const refresh = () => setUpdated(undefined)
     return subscribeFavorites(refresh)
   }, [])
   const { busy, run } = useExerciseMutation()
-  const data = updated || original
+  const data = updated?.locale === locale ? updated.data : original
+  const acceptUpdate = (result: ExerciseDetail) => setUpdated({ locale, data: result })
   if (!data)
     return (
       <>
@@ -68,7 +73,7 @@ export function Detail({
       return
     void run(
       (signal) => setExerciseStatus(id, status, admin, signal),
-      setUpdated,
+      acceptUpdate,
       <LocalizedText ns="exercisesFeedback">
         {(text) =>
           admin
@@ -99,6 +104,9 @@ export function Detail({
       ].filter(([, value]) => !value?.trim())
     : []
   const rows = [
+    ...(data.difficulty
+      ? [[t(($) => $.difficulty), meta?.difficulties?.[data.difficulty] || data.difficulty]]
+      : []),
     [t(($) => $.primaryMuscles), data.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')],
     [
       t(($) => $.secondaryMuscles),
@@ -134,7 +142,7 @@ export function Detail({
               onClick={() => {
                 void run(
                   (signal) => setFavorite(id, !data.favorite, signal),
-                  () => setUpdated({ ...data, favorite: !data.favorite }),
+                  () => acceptUpdate({ ...data, favorite: !data.favorite }),
                 )
               }}
             >
@@ -289,10 +297,13 @@ export function Detail({
           </section>
         ))}
       </div>
-      {data.credit.sourceName && (
+      {(data.credit.sourceName || data.sourceCredit) && (
         <section className={styles.attribution}>
           <h2>{t(($) => $.attribution)}</h2>
           <Attribution credit={data.credit} />
+          {data.sourceCredit && data.sourceCredit.sourceUrl !== data.credit.sourceUrl && (
+            <Attribution credit={data.sourceCredit} />
+          )}
         </section>
       )}
     </>

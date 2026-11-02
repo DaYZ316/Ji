@@ -35,7 +35,7 @@ public class ExercisesController {
         response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
         return new Metadata(labels(Muscle.values(), "muscles", locale),
             labels(Equipment.values(), "equipment", locale), labels(Category.values(), "categories", locale),
-            labels(RecordType.values(), "recordTypes", locale));
+            labels(RecordType.values(), "recordTypes", locale), labels(Difficulty.values(), "difficulties", locale));
     }
     @GetMapping("/{id}")
     public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.detail(user, id); }

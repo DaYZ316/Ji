@@ -15,6 +15,100 @@ import static org.junit.jupiter.api.Assertions.*;
 class ExerciseLibraryTests extends InfrastructureTestSupport {
     @Autowired IdentityAdministration administration;
     @Autowired javax.sql.DataSource dataSource;
+    @Autowired io.github.dayz316.ji.training.api.ExerciseCatalog catalog;
+
+    @Test
+    void sourceImportAndRepeatPreserveOldIdsFavoritesCustomDataAndAdministratorEdits() throws Exception {
+        String schema = "source_import_" + UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("14").load().migrate();
+        UUID owner = UUID.randomUUID(), custom = UUID.randomUUID();
+        Set<String> originalIds = new HashSet<>();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String originalSchema = connection.getSchema();
+            connection.setSchema(schema);
+            try {
+            try (var rows = sql.executeQuery("select id::text from exercise")) { while (rows.next()) originalIds.add(rows.getString(1)); }
+            sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + owner + "','import_user','import_user','hash',now())");
+            sql.executeUpdate("insert into exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,created_at,updated_at) values ('" + custom + "','私人卧推','私人卧推',1,'" + owner + "',1,0,0,now(),now())");
+            sql.executeUpdate("update exercise set tips='管理员修订须保留' where english_name='Bench Press'");
+            sql.executeUpdate("update exercise_translation set instructions='Reviewed English instructions' where locale='en' and exercise_id=(select id from exercise where english_name='Bench Press')");
+            sql.executeUpdate("insert into exercise_favorite(id,user_id,exercise_id,created_at) select gen_random_uuid(),'" + owner + "',id,now() from exercise where english_name='Bench Press'");
+            var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load();
+            upgraded.migrate();
+            try (var rows = sql.executeQuery("select count(*) from exercise_source")) { rows.next(); assertEquals(876, rows.getInt(1)); }
+            try (var rows = sql.executeQuery("select id::text from exercise")) { Set<String> after = new HashSet<>(); while(rows.next()) after.add(rows.getString(1)); assertTrue(after.containsAll(originalIds)); assertEquals(1560, after.size()); }
+            try (var rows = sql.executeQuery("select name,origin,owner_id from exercise where id='" + custom + "'")) { rows.next(); assertEquals("私人卧推",rows.getString(1)); assertEquals(1,rows.getInt(2)); assertEquals(owner,rows.getObject(3)); }
+            try (var rows = sql.executeQuery("select count(*) from exercise_favorite favorite join exercise_source source on source.exercise_id=favorite.exercise_id where favorite.user_id='" + owner + "'")) { rows.next(); assertEquals(1,rows.getInt(1)); }
+            try (var rows = sql.executeQuery("select tips from exercise_translation where locale='zh-CN' and exercise_id=(select id from exercise where english_name='Bench Press')")) { rows.next(); assertEquals("管理员修订须保留", rows.getString(1)); }
+            String repeat;
+            try (var stream = getClass().getResourceAsStream("/db/migration/V16__导入开源动作文本.sql")) { repeat = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+            connection.setAutoCommit(false);
+            sql.execute(repeat);
+            connection.commit();
+            try (var rows = sql.executeQuery("select count(*) from exercise")) { rows.next(); assertEquals(1560, rows.getInt(1)); }
+            try (var rows = sql.executeQuery("select instructions from exercise_translation where locale='en' and exercise_id=(select id from exercise where english_name='Bench Press')")) { rows.next(); assertEquals("Reviewed English instructions", rows.getString(1)); }
+            } finally { connection.rollback(); connection.setAutoCommit(true); connection.setSchema(originalSchema); }
+        }
+    }
+
+    @Test
+    void bilingualContentSearchFallbackAndAiReferencesKeepStableIds() throws Exception {
+        var browser = new Browser(); browser.register();
+        var chinese = json(browser.send("GET", "/exercises?query=" + URLEncoder.encode("卧推", java.nio.charset.StandardCharsets.UTF_8), null, false));
+        assertTrue(chinese.get("totalElements").asInt() > 1);
+        var original = json(browser.send("GET", "/exercises?query=Bench%20Press", null, false)).get("items").get(0);
+        String id = original.get("id").asString();
+        browser.locale = "en-US";
+        var response = browser.send("GET", "/exercises/" + id, null, false);
+        assertEquals("en", response.headers().firstValue("Content-Language").orElseThrow());
+        var english = json(response);
+        assertEquals("Barbell Bench Press - Medium Grip", english.get("name").asString());
+        assertTrue(english.get("instructions").asString().startsWith("Lie back on a flat bench"));
+        assertEquals("free-exercise-db", english.get("source").asString());
+        assertEquals(id, json(browser.send("GET", "/exercises?query=Barbell%20Bench%20Press%20-%20Medium%20Grip", null, false)).get("items").get(0).get("id").asString());
+        assertEquals(204, browser.send("PUT", "/users/me/language", Map.of("locale", "en-US"), true).statusCode());
+        assertEquals("en-US", json(browser.send("GET", "/users/me", null, false)).get("locale").asString());
+        assertEquals(400, browser.send("PUT", "/users/me/language", Map.of("locale", "fr"), true).statusCode());
+        browser.locale = "zh-CN";
+        var fallback = json(browser.send("GET", "/exercises?query=3%2F4%20Sit-Up", null, false)).get("items").get(0);
+        assertEquals("3/4 Sit-Up", fallback.get("name").asString());
+        assertFalse(json(browser.send("GET", "/exercises/" + fallback.get("id").asString(), null, false)).get("instructions").asString().isBlank());
+        UUID stableId = UUID.fromString(id);
+        org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.ENGLISH);
+        try {
+            assertEquals(stableId, catalog.match(browser.id, "杠铃卧推").orElseThrow().id());
+            assertEquals(stableId, catalog.match(browser.id, "平板卧推").orElseThrow().id());
+            assertEquals(stableId, catalog.match(browser.id, "Barbell Bench Press - Medium Grip").orElseThrow().id());
+            assertEquals(stableId, catalog.reference(browser.id, stableId).id());
+            assertTrue(catalog.match(browser.id, "Unverified invented exercise").isEmpty());
+            assertFalse(catalog.candidates(browser.id, "bench press", 0, 10).isEmpty());
+            assertEquals(201, browser.send("POST", "/exercises", input("歧义动作测试"), true).statusCode());
+            assertEquals(201, browser.send("POST", "/exercises", input("歧义动作测试"), true).statusCode());
+            assertTrue(catalog.match(browser.id, "歧义动作测试").isEmpty());
+        } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }
+    }
+
+    @Test
+    void administratorTranslationsAreSearchableWithoutChangingCanonicalIdentity() throws Exception {
+        var admin = new Browser(); admin.register(); administration.promote(admin.id);
+        var canonical = input("本地化审核动作");
+        canonical.put("englishName", "Localized review exercise");
+        canonical.put("instructions", "中文步骤"); canonical.put("tips", "中文要点"); canonical.put("mistakes", "中文错误");
+        var english = Map.of("name", "Reviewed translation", "instructions", "Reviewed English steps", "tips", "Keep control", "mistakes", "Avoid swinging");
+        var credit = Map.of("sourceName", "测试作者", "sourceUrl", "https://example.com/exercise", "author", "作者", "license", "CC BY 4.0", "licenseUrl", "https://creativecommons.org/licenses/by/4.0/", "changes", "测试说明");
+        var created = admin.send("POST", "/admin/exercises", Map.of("exercise", canonical, "credit", credit, "media", List.of(), "translations", Map.of("en", english)), true);
+        assertEquals(201, created.statusCode(), created.body());
+        String id = json(created).get("id").asString();
+        assertEquals(200, admin.send("PUT", "/admin/exercises/" + id + "/status", Map.of("status", "ACTIVE"), true).statusCode());
+        admin.locale = "en-US";
+        var localized = json(admin.send("GET", "/exercises/" + id, null, false));
+        assertEquals("Reviewed translation", localized.get("name").asString());
+        assertEquals("Reviewed English steps", localized.get("instructions").asString());
+        assertEquals(id, json(admin.send("GET", "/exercises?query=Reviewed%20translation", null, false)).get("items").get(0).get("id").asString());
+        assertEquals("本地化审核动作", json(admin.send("GET", "/admin/exercises/" + id, null, false)).get("name").asString());
+        admin.locale = "zh-CN";
+        assertEquals("中文步骤", json(admin.send("GET", "/exercises/" + id, null, false)).get("instructions").asString());
+    }
 
     @Test
     void translationMigrationPreservesCurrentSystemEditsAndPersonalData() throws Exception {
@@ -27,7 +121,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
             statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,nickname,created_at) values ('" + user + "','i18n_legacy','i18n_legacy','unchanged-hash','保留资料',now())");
             statement.executeUpdate("insert into " + schema + ".exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,created_at,updated_at) values ('" + personal + "','个人动作','个人动作',1,'" + user + "',1,0,0,now(),now())");
             statement.executeUpdate("update " + schema + ".exercise set tips='后台已修订' where english_name='Bench Press'");
-            var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load();
+            var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("13").load();
             upgraded.migrate();
             try (var rows = statement.executeQuery("select t.tips, e.tips from " + schema + ".exercise_translation t join " + schema + ".exercise e on e.id=t.exercise_id where e.english_name='Bench Press' and t.locale='zh-CN'")) {
                 assertTrue(rows.next()); assertEquals("后台已修订", rows.getString(1)); assertEquals("后台已修订", rows.getString(2));
@@ -63,7 +157,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
             try (var rows = statement.executeQuery("select tips from " + schema + ".exercise where english_name='Bench Press'")) {
                 assertTrue(rows.next()); assertEquals("后台已修订", rows.getString(1));
             }
-            try (var rows = statement.executeQuery("select count(*) from " + schema + ".exercise")) { assertTrue(rows.next()); assertEquals(705, rows.getInt(1)); }
+            try (var rows = statement.executeQuery("select count(*) from " + schema + ".exercise")) { assertTrue(rows.next()); assertEquals(1559, rows.getInt(1)); }
         }
     }
 
@@ -190,7 +284,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     class Browser {
         final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).connectTimeout(Duration.ofSeconds(5)).build();
-        String access; UUID id;
+        String access; UUID id; String locale = "zh-CN";
         void register() throws Exception {
             String name = "ex_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
             var response = send("POST", "/auth/register", Map.of("username", name, "password", "exercise-password-123"), true);
@@ -199,7 +293,7 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
             id = UUID.fromString(json(send("GET", "/users/me", null, false)).get("id").asString());
         }
         HttpResponse<String> send(String method, String path, Object body, boolean csrf) throws Exception {
-            var builder = HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(15)).header("Accept-Language", "zh-CN");
+            var builder = HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(15)).header("Accept-Language", locale);
             if (access != null) builder.header("Authorization", "Bearer " + access);
             if (csrf) { var token = json(send("GET", "/auth/csrf", null, false)); builder.header(token.get("headerName").asString(), token.get("token").asString()); }
             if (body != null) builder.header("Content-Type", "application/json");

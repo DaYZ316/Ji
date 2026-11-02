@@ -74,6 +74,14 @@ public class AuthController {
         return identity.me(user);
     }
 
+    @PutMapping("/users/me/language")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void language(@AuthenticationPrincipal UUID user, @Valid @RequestBody LanguageInput body) {
+        identity.language(user, body.locale());
+    }
+
+    public record LanguageInput(@NotNull(message = "{validation.required}") @Pattern(regexp = "zh-CN|en-US", message = "{validation.selection}") String locale) {}
+
     private AccessResponse respond(IdentityService.LoginResult result, HttpServletResponse response) {
         cookie(response, result.refreshToken(), Duration.between(clock.instant(), result.refreshExpiresAt()));
         return new AccessResponse(result.accessToken(), result.expiresAt());

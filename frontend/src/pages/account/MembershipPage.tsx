@@ -33,7 +33,7 @@ export function MembershipPage() {
           {!data ? (
             <LoadState error={error} />
           ) : (
-            <p className={styles.tierName}>{tierName[data.membership.tier]}</p>
+            <p className={styles.tierName}>{tierName(data.membership.tier)}</p>
           )}
           <p>{t(($) => $.membership.currentNote)}</p>
         </div>
@@ -49,12 +49,12 @@ export function MembershipPage() {
             </div>
             <div>
               <dt>{t(($) => $.membership.status)}</dt>
-              <dd>{statusName[data.membership.status]}</dd>
+              <dd>{statusName(data.membership.status)}</dd>
             </div>
             {data.membership.subscriptionTier && (
               <div>
                 <dt>{t(($) => $.membership.subscription)}</dt>
-                <dd>{tierName[data.membership.subscriptionTier]}</dd>
+                <dd>{tierName(data.membership.subscriptionTier)}</dd>
               </div>
             )}
             {data.membership.startsAt && (
@@ -85,7 +85,7 @@ export function MembershipPage() {
           {levels.map(([tier, description]) => (
             <li key={tier} data-current={data?.membership.tier === tier || undefined}>
               <div>
-                <h3>{tierName[tier]}</h3>
+                <h3>{tierName(tier)}</h3>
                 <p>{description}</p>
               </div>
               {data?.membership.tier === tier && (

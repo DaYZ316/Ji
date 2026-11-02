@@ -41,7 +41,10 @@ export function ExercisesPage() {
     },
     [listKey],
   )
-  const { data, error } = useExerciseResource<ExercisePage>('/api/v1/exercises?' + listKey)
+  const { data, error } = useExerciseResource<ExercisePage>(
+    '/api/v1/exercises?' + listKey,
+    getLocale(),
+  )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const returnTo = '/exercises' + (params.size ? '?' + params.toString() : '')
   function change(key: string, value: string) {
