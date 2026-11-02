@@ -271,6 +271,7 @@
   --account-trace-width: 1.5px;
   --account-node: 0.5rem;
   --account-beat: 60ms;
+  --account-exit-beat: 40ms;
 
   position: relative;
 }
@@ -286,6 +287,7 @@
   transform-origin: top;
   transform: scaleY(0);
   pointer-events: none;
+  transition: transform var(--motion-move) var(--ease-out) var(--motion-move);
 }
 .accountMenu[data-open]::after {
   transform: scaleY(1);
@@ -314,6 +316,10 @@
 .accountPanel[hidden] {
   display: none;
   opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 5),
+    display calc(var(--motion-move) + var(--account-exit-beat) * 5) allow-discrete;
 }
 @starting-style {
   .accountPanel:not([hidden]) {
@@ -563,6 +569,37 @@
 }
 .accountPanel:not([hidden]) .accountLogout {
   animation-delay: calc(var(--motion-move) + var(--account-beat) * 6);
+}
+/*
+ * Closing beat, the opening in reverse: stations go out from the bottom up
+ * while the line retracts toward the avatar, then the gap connector follows.
+ */
+.accountPanel[hidden] .accountTrack::before {
+  transform: scaleY(0);
+  transition: transform var(--motion-move) var(--ease-out) var(--account-exit-beat);
+}
+.accountPanel[hidden] :is(.accountIdentity, .accountLinks a, .accountLogout) {
+  opacity: 0;
+  transition: opacity var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
+}
+.accountPanel[hidden] .accountLinks a::before {
+  transform: translateY(-50%) scale(0);
+  transition: transform var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
+}
+.accountPanel[hidden] .accountAdmin a:nth-child(2) {
+  --account-exit-delay: var(--account-exit-beat);
+}
+.accountPanel[hidden] .accountAdmin a:nth-child(1) {
+  --account-exit-delay: calc(var(--account-exit-beat) * 2);
+}
+.accountPanel[hidden] .accountLinks > a:nth-child(2) {
+  --account-exit-delay: calc(var(--account-exit-beat) * 3);
+}
+.accountPanel[hidden] .accountLinks > a:nth-child(1) {
+  --account-exit-delay: calc(var(--account-exit-beat) * 4);
+}
+.accountPanel[hidden] .accountIdentity {
+  --account-exit-delay: calc(var(--account-exit-beat) * 5);
 }
 @keyframes accountTraceIn {
   from {
@@ -980,7 +1017,7 @@
   .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
     animation: none;
   }
-  .accountMenu[data-open]::after,
+  .accountMenu::after,
   .accountLinks a::after {
     transition: none;
   }
