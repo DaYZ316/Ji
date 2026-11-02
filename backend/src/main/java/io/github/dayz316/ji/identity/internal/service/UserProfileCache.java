@@ -108,7 +108,10 @@ public class UserProfileCache {
     }
 
     private void failure(String operation, RuntimeException ex) {
-        LOG.warn("User profile cache {} failed: {}", operation, ex.getClass().getSimpleName());
+        Throwable cause = ex;
+        while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+        LOG.warn("User profile cache {} failed: {} (cause: {})", operation,
+            ex.getClass().getSimpleName(), cause.getClass().getSimpleName());
     }
 
     public record Entry(UUID userId, Instant expiresAt, UserProfileService.Profile profile) {}
