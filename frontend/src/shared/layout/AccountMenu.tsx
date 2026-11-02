@@ -75,13 +75,14 @@ export function AccountMenu() {
     if (!confirmingLogout) return
     const node = logoutDialog.current
     if (!node) return
+    const button = logoutButton.current
     const previousOverflow = document.documentElement.style.overflow
     document.documentElement.style.overflow = 'hidden'
     node.showModal()
     return () => {
       node.close()
       document.documentElement.style.overflow = previousOverflow
-      logoutButton.current?.focus({ preventScroll: true })
+      button?.focus({ preventScroll: true })
     }
   }, [confirmingLogout])
 

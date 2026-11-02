@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Link, NavLink, useLocation, useNavigationType } from 'react-router'
+import { Link, NavLink, NavigationType, useLocation, useNavigationType } from 'react-router'
 import { Brand } from '@/shared/ui/Brand'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTranslation } from 'react-i18next'
@@ -61,7 +61,7 @@ function MainNavigation({ admin }: { admin: boolean }) {
     nav.dataset.indicator = 'true'
     nav.toggleAttribute(
       'data-moving',
-      navigationType !== 'POP' && !!previous && previous !== active,
+      navigationType !== NavigationType.Pop && !!previous && previous !== active,
     )
     const observer = new ResizeObserver(sync)
     observer.observe(nav)

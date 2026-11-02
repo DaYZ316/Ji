@@ -266,10 +266,8 @@ test('profile submits only editable fields, preserves optional nulls and updates
   assert.deepEqual(busy, [true, false])
   assert.equal(shown[0].tone, 'success')
   tree = render(ProfileEditor, profileProps)
-  assert.equal(
-    find(tree, (node) => node.type === 'form'),
-    undefined,
-  )
+  await flush()
+  assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
   assert.equal(byId(tree, 'profile-edit').props['aria-expanded'], false)
   const height = find(
     tree,
@@ -298,10 +296,8 @@ test('profile failure retains entered values, maps field feedback and cancel res
   assert.equal(byId(tree, 'profile-nickname').props.value, '保留输入')
   byId(tree, 'profile-cancel').props.onClick()
   tree = render(ProfileEditor, profileProps)
-  assert.equal(
-    find(tree, (node) => node.type === 'form'),
-    undefined,
-  )
+  await flush()
+  assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
   byId(tree, 'profile-edit').props.onClick()
   assert.equal(byId(render(ProfileEditor, profileProps), 'profile-nickname').props.value, '')
   assert.equal(requests.filter((request) => request.method).length, 2)
@@ -310,10 +306,6 @@ test('profile failure retains entered values, maps field feedback and cancel res
 test('profile displays unfilled measurements as zero with tapes and restores focus after editing', async () => {
   reset()
   let tree = await profile(false)
-  assert.equal(
-    find(tree, (node) => node.type === 'form'),
-    undefined,
-  )
   assert.equal(byId(tree, 'profile-editor').props.ref.current.open, false)
   let unsetReadings = 0
   let zeroReadings = 0

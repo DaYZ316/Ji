@@ -54,6 +54,8 @@ export default {
     admin: 'Administrator',
     user: 'User',
     userLoading: 'Loading account…',
+    logoutTitle: 'Sign out?',
+    logoutDescription: 'You will need to sign in again to continue',
   },
   session: {
     loading: 'Restoring session…',
