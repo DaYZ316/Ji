@@ -50,17 +50,12 @@ function MainNavigation({ admin }: { admin: boolean }) {
       const shortWidth = Math.min(source.width, target.width) / 3
       nav.style.setProperty('--nav-line-x', `${target.x}px`)
       nav.style.setProperty('--nav-line-width', `${target.width}px`)
-      nav.style.setProperty('--nav-line-from-x', `${source.x}px`)
-      nav.style.setProperty('--nav-line-from-width', `${source.width}px`)
-      nav.style.setProperty('--nav-line-short-width', `${shortWidth}px`)
       nav.style.setProperty(
-        '--nav-line-short-from-x',
-        `${source.x + (source.width - shortWidth) / 2}px`,
+        '--nav-line-from-x',
+        `${source.x + (source.width - target.width) / 2}px`,
       )
-      nav.style.setProperty(
-        '--nav-line-short-to-x',
-        `${target.x + (target.width - shortWidth) / 2}px`,
-      )
+      nav.style.setProperty('--nav-line-from-scale', String(source.width / target.width))
+      nav.style.setProperty('--nav-line-short-scale', String(shortWidth / target.width))
     }
     sync()
     nav.dataset.indicator = 'true'
