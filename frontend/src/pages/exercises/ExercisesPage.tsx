@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +30,10 @@ export function ExercisesPage() {
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
   const apiParams = new URLSearchParams({ query, view, page: String(page), size: '30' })
+  for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
+    const value = params.get(key)
+    if (value) apiParams.set(key, value)
+  }
   const listKey = apiParams.toString()
   const restoreList = useCallback(
     (node: HTMLDivElement | null) => {
@@ -47,12 +52,35 @@ export function ExercisesPage() {
       next.delete('selected')
       if (key !== 'page') next.delete('page')
     }
+    if (key === 'view') next.delete('archived')
     setParams(next, { preventScrollReset: true })
   }
   function search(event: FormEvent) {
     event.preventDefault()
     change('query', (draft.query === query ? draft.value : query).trim())
   }
+  const filters = [
+    ['muscle', t(($) => $.muscle), meta?.muscles],
+    ['equipment', t(($) => $.equipment), meta?.equipment],
+    ['category', t(($) => $.category), meta?.categories],
+    ['recordType', t(($) => $.recordType), meta?.recordTypes],
+  ] as const
+  const filter = ([key, label, values]: (typeof filters)[number]) => (
+    <FloatingField label={label} key={key}>
+      <SearchSelect
+        disabled={!meta}
+        value={params.get(key) || ''}
+        onChange={(event) => change(key, event.target.value)}
+      >
+        <option value="">{t(($) => $.any)}</option>
+        {Object.entries(values || {}).map(([code, text]) => (
+          <option key={code} value={code}>
+            {text}
+          </option>
+        ))}
+      </SearchSelect>
+    </FloatingField>
+  )
   return (
     <Shell wide>
       <div className={styles.heading}>
@@ -92,8 +120,40 @@ export function ExercisesPage() {
             </div>
             <button>{t(($) => $.search)}</button>
           </form>
+          <div className={styles.primaryFilters}>{filters.slice(0, 2).map(filter)}</div>
+          <details className={styles.filters}>
+            <summary>{t(($) => $.moreFilters)}</summary>
+            <div className={styles.primaryFilters}>{filters.slice(2).map(filter)}</div>
+          </details>
+          <div className={styles.actions}>
+            {filters
+              .filter(([key]) => params.has(key))
+              .map(([key, label, values]) => (
+                <button key={key} onClick={() => change(key, '')}>
+                  {label}: {values?.[params.get(key) || ''] || params.get(key)} ×
+                </button>
+              ))}
+          </div>
+          {view === 'MINE' && (
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={params.get('archived') === 'true'}
+                onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+              />
+              {t(($) => $.archived)}
+            </label>
+          )}
           <div className={styles.resultCount}>
-            {data && t(($) => $.total, { count: data.totalElements })}
+            {data && t(($) => $.total, { count: data.totalElements })}{' '}
+            <button
+              onClick={() => {
+                setDraft({ query: '', value: '' })
+                setParams({})
+              }}
+            >
+              {t(($) => $.clear)}
+            </button>
           </div>
           <div
             key={listKey + Boolean(data)}

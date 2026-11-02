@@ -42,6 +42,16 @@
   background: transparent;
   line-height: var(--leading-body);
 }
+.primaryFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.primaryFilters select {
+  width: 100%;
+  min-width: 0;
+}
 .scrollList {
   max-height: 70vh;
   overflow-y: auto;
@@ -164,6 +174,13 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+.filters summary {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+}
 .filterCount {
   margin-left: var(--space-2);
   padding: var(--space-1) var(--space-2);
@@ -187,7 +204,7 @@
 }
 .search {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: 0;
@@ -202,6 +219,21 @@
   min-width: 0;
   width: 100%;
 }
+.search > button {
+  min-height: var(--control-height);
+  flex-shrink: 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--font-small);
+}
+.check input {
+  width: 18px;
+  height: 18px;
+}
 .resultCount {
   display: flex;
   justify-content: space-between;
@@ -212,7 +244,9 @@
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
 }
-.pagination button {
+.resultCount > button,
+.pagination button,
+.browser .actions > button {
   min-height: 36px;
   padding: var(--space-2) var(--space-3);
   border: 0;
@@ -220,6 +254,15 @@
   color: var(--ink);
   font-size: var(--font-id);
 }
+.resultCount > button {
+  background: transparent;
+  color: var(--muted);
+}
+.browser .actions > button {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.resultCount > button:is(:hover, :focus-visible),
 .pagination button:enabled:is(:hover, :focus-visible) {
   background: var(--selected);
   color: var(--brand-ink);
@@ -360,6 +403,9 @@
 @media (max-width: 399px) {
   .browser {
     padding: var(--space-3);
+  }
+  .primaryFilters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 399px) {
