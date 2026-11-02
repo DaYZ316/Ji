@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
 
-export function useCircleHover() {
+export function useCircleHover(held = false) {
   const ref = useRef<HTMLButtonElement>(null)
   const frame = useRef(0)
   const ratio = useRef(0)
@@ -16,7 +16,7 @@ export function useCircleHover() {
     function update(now: number) {
       const button = ref.current
       if (!button) return
-      const target = hovered.current || focused.current ? 1 : 0
+      const target = held || hovered.current || focused.current ? 1 : 0
       ratio.current = reducedMotion
         ? target
         : Math.max(0, Math.min(1, ratio.current + ((target ? 1 : -1) * (now - previous)) / 300))
@@ -34,14 +34,14 @@ export function useCircleHover() {
       if (t !== target) frame.current = requestAnimationFrame(update)
     }
     update(previous)
-  }, [])
+  }, [held])
 
   useEffect(() => {
     const root = document.documentElement
     const trackPointer = (event: globalThis.MouseEvent) => {
       pointer.current = { x: event.clientX, y: event.clientY }
     }
-    const observer = new MutationObserver(() => {
+    const syncHover = () => {
       if (root.hasAttribute('data-theme-transition')) return
       const rect = ref.current?.getBoundingClientRect()
       const position = pointer.current
@@ -55,9 +55,11 @@ export function useCircleHover() {
         window.matchMedia('(hover: hover)').matches,
       )
       animate()
-    })
+    }
+    const observer = new MutationObserver(syncHover)
     observer.observe(root, { attributes: true, attributeFilter: ['data-theme-transition'] })
     window.addEventListener('mousemove', trackPointer, { passive: true })
+    syncHover()
     return () => {
       observer.disconnect()
       window.removeEventListener('mousemove', trackPointer)

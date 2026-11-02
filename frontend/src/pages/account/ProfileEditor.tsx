@@ -203,7 +203,7 @@ export function ProfileEditor({
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const nicknameInput = useRef<HTMLInputElement>(null)
-  const editHover = useCircleHover()
+  const editHover = useCircleHover(editing)
   const editButton = editHover.ref
   const dialog = useRef<HTMLDialogElement>(null)
   const wasEditing = useRef(false)

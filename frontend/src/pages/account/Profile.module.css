@@ -696,9 +696,6 @@ button.inlineBack:disabled > :last-child {
   background: var(--raised);
   transform: none;
 }
-.profileEditButton[aria-expanded='true']::before {
-  transform: translate(0, 0) scale(1);
-}
 .profileEditIcon {
   position: relative;
   width: 28px;
@@ -714,9 +711,6 @@ button.inlineBack:disabled > :last-child {
   height: 100%;
   fill: var(--edit-hover-accent);
   opacity: var(--circle-ratio, 0);
-}
-.profileEditButton[aria-expanded='true'] .profileEditHoverIcon {
-  opacity: 1;
 }
 .profileEditButton .profileEditStroke {
   position: absolute;
