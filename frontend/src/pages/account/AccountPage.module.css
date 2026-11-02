@@ -56,6 +56,96 @@
   display: none;
 }
 
+/* Reveal logical blocks in reading order; keep the panel's existing exit transition. */
+.pageHeading > * {
+  animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
+  animation-delay: var(--settings-enter-delay, 0ms);
+}
+.pageHeading > :last-child {
+  --settings-enter-delay: 70ms;
+}
+.content:not([hidden])
+  .tabPanel[data-position='current']
+  :is(
+    .sectionIntro,
+    .preferenceRow > *,
+    .securityHeading,
+    .securitySection > .compact,
+    .passwordFields > .field,
+    .passwordHelp,
+    .passwordActions > button,
+    .exit > *,
+    .bindingSummary > *
+  ),
+.content:not([hidden]) .tabPanel[data-position='current'][id='panel-ai'] > section > * {
+  animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
+  animation-delay: var(--settings-enter-delay, 210ms);
+}
+.preferenceRow:nth-child(2) > :first-child,
+.securitySection > .compact,
+.passwordFields > .field:first-child,
+.bindingSummary > :first-child {
+  --settings-enter-delay: 280ms;
+}
+.preferenceRow:nth-child(2) > :last-child,
+.passwordFields > .field:nth-child(2),
+.bindingSummary > :last-child {
+  --settings-enter-delay: 350ms;
+}
+.preferenceRow:nth-child(3) > :first-child,
+.passwordFields > .field:nth-child(3),
+.binding:nth-child(n + 2) .bindingSummary > :first-child {
+  --settings-enter-delay: 420ms;
+}
+.preferenceRow:nth-child(3) > :last-child,
+.binding:nth-child(n + 2) .bindingSummary > :last-child {
+  --settings-enter-delay: 490ms;
+}
+.passwordActions > :first-child {
+  --settings-enter-delay: 560ms;
+}
+.passwordActions > :last-child {
+  --settings-enter-delay: 630ms;
+}
+.exit > :first-child {
+  --settings-enter-delay: 700ms;
+}
+.exit > :last-child {
+  --settings-enter-delay: 770ms;
+}
+.tabPanel[id='panel-ai'] > section > :nth-child(2) {
+  --settings-enter-delay: 280ms;
+}
+.tabPanel[id='panel-ai'] > section > :nth-child(3) {
+  --settings-enter-delay: 350ms;
+}
+.tabPanel[id='panel-ai'] > section > :nth-child(4) {
+  --settings-enter-delay: 420ms;
+}
+.tabPanel[id='panel-ai'] > section > :nth-child(n + 5) {
+  --settings-enter-delay: 490ms;
+}
+.content:not([hidden]) .tabPanel[data-position='current'] [hidden] .sectionIntro,
+.content:not([hidden]) .tabPanel[data-position='current'] [hidden] .bindingSummary > * {
+  animation: none;
+}
+:global(:root[data-startup]) :is(.pageHeading > *, .tabs, .tabPanel *) {
+  animation-play-state: paused;
+}
+@keyframes settingsEnter {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pageHeading > *,
+  .tabs,
+  .content:not([hidden]) .tabPanel[data-position='current'] * {
+    animation: none;
+  }
+}
+
 .entryLoading {
   min-width: 0;
 }
@@ -110,11 +200,15 @@
 }
 
 .tabs {
+  --settings-enter-delay: 140ms;
+
   position: relative;
   isolation: isolate;
   display: grid;
   align-content: start;
   gap: var(--space-2);
+  animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
+  animation-delay: var(--settings-enter-delay);
 }
 .tabThumb {
   position: absolute;
@@ -303,6 +397,8 @@
   line-height: var(--leading-body);
 }
 .passwordHelp {
+  --settings-enter-delay: 490ms;
+
   margin-top: calc(-1 * var(--space-3));
   color: var(--muted);
   font-size: var(--font-small);

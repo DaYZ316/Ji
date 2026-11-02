@@ -210,7 +210,7 @@ export function AccountPage() {
 
   return (
     <Shell wide>
-      <div className={workspace.heading}>
+      <div className={`${workspace.heading} ${styles.pageHeading}`}>
         <div>
           <h1>{accountText(($) => $.settings.title)}</h1>
           <p>{accountText(($) => $.settings.description)}</p>
