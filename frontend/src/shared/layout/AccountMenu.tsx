@@ -52,39 +52,45 @@ export function AccountMenu() {
           aria-controls={navigationId}
           onClick={() => setOpen((current) => !current)}
         >
-          <Avatar name={displayName} url={user?.avatarUrl} />
+          <svg className={styles.accountRing} viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="19" pathLength="1" />
+          </svg>
+          <span className={styles.accountFace}>
+            <Avatar name={displayName} url={user?.avatarUrl} />
+          </span>
         </button>
       </Tooltip>
-      {open && (
-        <div className={styles.accountPanel} id={navigationId}>
-          {user ? (
-            <div className={styles.accountIdentity}>
-              <strong>{displayName}</strong>
-              <span>
-                {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
-              </span>
+      <div className={styles.accountPanel} id={navigationId} hidden={!open}>
+        {user ? (
+          <div className={styles.accountIdentity}>
+            <span className={styles.accountIdentityFace} aria-hidden="true">
+              <Avatar name={displayName} url={user.avatarUrl} />
+            </span>
+            <strong>{displayName}</strong>
+            <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
+              {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
+            </span>
+          </div>
+        ) : !error ? (
+          <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
+        ) : null}
+        <nav
+          className={styles.accountLinks}
+          aria-label={t(($) => $.navigation.account)}
+          onClick={() => setOpen(false)}
+        >
+          <NavLink to="/profile" end>
+            {t(($) => $.navigation.personalHome)}
+          </NavLink>
+          <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
+          {user?.role === 'ADMIN' && (
+            <div className={styles.accountAdmin}>
+              <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
+              <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
             </div>
-          ) : !error ? (
-            <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
-          ) : null}
-          <nav
-            className={styles.accountLinks}
-            aria-label={t(($) => $.navigation.account)}
-            onClick={() => setOpen(false)}
-          >
-            <NavLink to="/profile" end>
-              {t(($) => $.navigation.personalHome)}
-            </NavLink>
-            <NavLink to="/account">{t(($) => $.navigation.settings)}</NavLink>
-            {user?.role === 'ADMIN' && (
-              <>
-                <NavLink to="/admin/exercises">{t(($) => $.navigation.exerciseManagement)}</NavLink>
-                <NavLink to="/admin/flyway">{t(($) => $.navigation.flyway)}</NavLink>
-              </>
-            )}
-          </nav>
-        </div>
-      )}
+          )}
+        </nav>
+      </div>
     </div>
   )
 }

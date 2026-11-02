@@ -144,6 +144,7 @@
   position: relative;
 }
 .accountAvatar {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--header-control-size);
@@ -153,55 +154,143 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-circle);
-  background: var(--raised);
+  background: transparent;
   color: var(--brand-ink);
   font-size: calc(var(--header-control-size) * 0.4);
   font-weight: var(--weight-semibold);
   line-height: 1;
 }
-.accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) {
-  background: var(--selected);
-  color: var(--brand-ink);
+.accountAvatar:focus-visible {
+  outline: none;
 }
-.accountAvatar svg {
-  display: block;
-  width: calc(var(--header-control-size) * 0.5);
-  height: calc(var(--header-control-size) * 0.5);
+.accountFace {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--raised);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+/* Track ring: draws clockwise from twelve o'clock, echoing the brand trajectory. */
+.accountRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  rotate: -90deg;
+  pointer-events: none;
+}
+.accountRing circle {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+.accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace {
+  transform: scale(0.84);
+  background: var(--selected);
+}
+.accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountRing circle {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.accountAvatar:active .accountFace {
+  transform: scale(0.78);
+  transition-duration: var(--motion-press);
 }
 .accountPanel {
   position: absolute;
   top: calc(100% + var(--space-3));
   right: 0;
+  display: grid;
   width: min(240px, calc(100vw - 32px));
   max-height: calc(100dvh - var(--header-height) - var(--space-6));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-2);
   border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
+  transform-origin: top right;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete;
+}
+.accountPanel[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(calc(0px - var(--space-1))) scale(0.96);
+}
+@starting-style {
+  .accountPanel:not([hidden]) {
+    opacity: 0;
+    transform: translateY(calc(0px - var(--space-1))) scale(0.96);
+  }
 }
 .accountIdentity {
   display: grid;
-  gap: var(--space-1);
-  margin: 0 var(--space-2) var(--space-2);
-  padding: var(--space-3) var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-0-5);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
   border-bottom: var(--stroke-width) solid var(--border);
   overflow-wrap: anywhere;
   font-size: var(--font-small);
 }
-.accountIdentity span {
+.accountIdentityFace {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  overflow: hidden;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+.accountIdentity strong {
+  align-self: end;
+  font-weight: var(--weight-semibold);
+}
+.accountRole {
+  align-self: start;
+  justify-self: start;
   color: var(--muted);
+  font-size: var(--font-id);
+}
+.accountRole[data-admin] {
+  color: var(--brand-ink);
 }
 .accountLinks {
   display: grid;
+  gap: var(--space-0-5);
 }
 .accountLinks a {
+  position: relative;
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--input-radius);
   color: var(--ink);
   font-size: var(--font-small);
   text-decoration: none;
@@ -209,8 +298,81 @@
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
-.accountLinks a:is(:hover, :focus-visible, [aria-current='page']) {
-  background: var(--raised);
+/* Current page marker: a single track dot. */
+.accountLinks a::before {
+  content: '';
+  flex-shrink: 0;
+  width: 0.375em;
+  height: 0.375em;
+  margin-inline-start: -0.875em;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+.accountLinks a[aria-current='page'] {
+  font-weight: var(--weight-semibold);
+}
+.accountLinks a[aria-current='page']::before {
+  opacity: 1;
+  transform: scale(1);
+}
+/* Hover chevron slides in from the left edge of its slot. */
+.accountLinks a::after {
+  content: '';
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: auto;
+  border: solid var(--primary);
+  border-width: var(--stroke-width) var(--stroke-width) 0 0;
+  opacity: 0;
+  transform: translateX(calc(0px - var(--space-2))) rotate(45deg);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+.accountLinks a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.accountLinks a:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: translateX(0) rotate(45deg);
+}
+.accountLinks a:focus-visible {
+  outline: var(--stroke-width) solid var(--primary);
+  outline-offset: calc(0px - var(--stroke-width));
+}
+.accountAdmin {
+  display: grid;
+  gap: var(--space-0-5);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--stroke-width) solid var(--border);
+}
+/* Entry beat: items arrive one after another when the panel opens. */
+.accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a) {
+  animation: accountItemIn var(--motion-move) var(--ease-out) backwards;
+}
+.accountPanel:not([hidden]) .accountLinks > a:nth-child(1) {
+  animation-delay: 40ms;
+}
+.accountPanel:not([hidden]) .accountLinks > a:nth-child(2) {
+  animation-delay: 80ms;
+}
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(1) {
+  animation-delay: 120ms;
+}
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(2) {
+  animation-delay: 160ms;
+}
+@keyframes accountItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(0px - var(--space-1)));
+  }
 }
 .quietButton {
   --circle-hover-ink: var(--header-hover-light-ink);
@@ -563,6 +725,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace,
+  .accountAvatar:active .accountFace,
+  .accountPanel[hidden] {
+    transform: none;
+  }
+  .accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a) {
+    animation: none;
+  }
   .enterApp:is(:hover, :focus-visible) .enterText {
     transform: none;
   }
