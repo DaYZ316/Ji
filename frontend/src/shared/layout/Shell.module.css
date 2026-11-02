@@ -262,7 +262,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-2);
-  border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
