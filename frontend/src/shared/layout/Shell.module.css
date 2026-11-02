@@ -111,6 +111,10 @@
   font-weight: var(--button-font-weight);
   text-decoration: none;
   white-space: nowrap;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.mainNav a:is(:hover, :focus-visible) {
+  color: var(--primary);
 }
 .mainNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
