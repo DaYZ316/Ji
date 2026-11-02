@@ -176,6 +176,9 @@ export function AccountMenu() {
             </NavLink>
             {user?.role === 'ADMIN' && (
               <div className={styles.accountAdmin}>
+                <NavLink to="/users" state={closingState} onClick={stayOnCurrentPage}>
+                  {t(($) => $.navigation.users)}
+                </NavLink>
                 <NavLink to="/admin/exercises" state={closingState} onClick={stayOnCurrentPage}>
                   {t(($) => $.navigation.exerciseManagement)}
                 </NavLink>

@@ -274,7 +274,7 @@
   --account-beat: 60ms;
   --account-exit-beat: 40ms;
   --account-connector-duration: var(--motion-resize);
-  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 5);
+  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 6);
 
   position: relative;
 }
@@ -322,7 +322,7 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 5),
+    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 6),
     display var(--account-exit-duration) allow-discrete;
 }
 @starting-style {
@@ -587,6 +587,10 @@
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 5);
 }
 .accountPanel:not([hidden]) .accountLogout {
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 7);
+}
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(3),
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(3)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
 }
 
@@ -606,20 +610,23 @@
   transform: translateY(-50%) scale(0);
   transition: transform var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
-.accountPanel[hidden] .accountAdmin a:nth-child(2) {
+.accountPanel[hidden] .accountAdmin a:nth-child(3) {
   --account-exit-delay: var(--account-exit-beat);
 }
-.accountPanel[hidden] .accountAdmin a:nth-child(1) {
+.accountPanel[hidden] .accountAdmin a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 2);
 }
-.accountPanel[hidden] .accountLinks > a:nth-child(2) {
+.accountPanel[hidden] .accountAdmin a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 3);
 }
-.accountPanel[hidden] .accountLinks > a:nth-child(1) {
+.accountPanel[hidden] .accountLinks > a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 4);
 }
-.accountPanel[hidden] .accountIdentity {
+.accountPanel[hidden] .accountLinks > a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 5);
+}
+.accountPanel[hidden] .accountIdentity {
+  --account-exit-delay: calc(var(--account-exit-beat) * 6);
 }
 @keyframes accountTraceIn {
   from {

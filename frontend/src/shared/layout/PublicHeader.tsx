@@ -10,9 +10,8 @@ import styles from './Shell.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { AccountMenu } from './AccountMenu'
-import { useCurrentUser } from '@/shared/auth/currentUser'
 
-function MainNavigation({ admin }: { admin: boolean }) {
+function MainNavigation() {
   const { t } = useTranslation('common')
   const locale = getLocale()
   const location = useLocation()
@@ -22,8 +21,6 @@ function MainNavigation({ admin }: { admin: boolean }) {
   const links = [
     { path: '/home', label: t(($) => $.navigation.home) },
     { path: '/exercises', label: t(($) => $.navigation.exercises) },
-    { path: '/membership', label: t(($) => $.navigation.membership) },
-    ...(admin ? [{ path: '/users', label: t(($) => $.navigation.users) }] : []),
   ]
   const currentPath = links.find(
     ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
@@ -71,7 +68,7 @@ function MainNavigation({ admin }: { admin: boolean }) {
       delete nav.dataset.indicator
       delete nav.dataset.moving
     }
-  }, [admin, locale, location.key, location.pathname, navigationType, previousPath])
+  }, [locale, location.key, location.pathname, navigationType, previousPath])
 
   return (
     <nav ref={navRef} className={styles.mainNav} aria-label={t(($) => $.navigation.main)}>
@@ -96,13 +93,12 @@ export function PublicHeader({
   const sessionLoading = useSessionLoading()
   const { t } = useTranslation('common')
   const locale = getLocale()
-  const { user } = useCurrentUser()
 
   return (
     <header className={account ? styles.appHeader : styles.publicHeader} lang={locale}>
       <div className={styles.bar + ' ' + styles.publicBar + (account ? ' ' + styles.appBar : '')}>
         <Brand showName={false} />
-        {account && <MainNavigation admin={user?.role === 'ADMIN'} />}
+        {account && <MainNavigation />}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           <LanguageButton />
           <ThemeButton />
