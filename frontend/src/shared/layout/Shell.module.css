@@ -458,7 +458,7 @@
   color: var(--ink);
 }
 .accountLinks a:not([aria-current='page'])::after {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--hover) 50%, transparent);
 }
 .accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before {
   background: var(--primary);
