@@ -690,9 +690,13 @@ button.inlineBack:disabled > :last-child {
   content: '';
   transform: var(--circle-transform, translate(0, 75%) scale(0));
 }
+.profileEditButton[aria-expanded='true'],
 .profileEditButton:not(:disabled):is(:hover, :focus-visible, :active) {
   background: var(--raised);
   transform: none;
+}
+.profileEditButton[aria-expanded='true']::before {
+  transform: translate(0, 0) scale(1);
 }
 .profileEditIcon {
   position: relative;
@@ -710,6 +714,9 @@ button.inlineBack:disabled > :last-child {
   fill: var(--edit-hover-accent);
   opacity: var(--circle-ratio, 0);
 }
+.profileEditButton[aria-expanded='true'] .profileEditHoverIcon {
+  opacity: 1;
+}
 .profileEditButton .profileEditStroke {
   position: absolute;
   inset: 0;
@@ -719,6 +726,7 @@ button.inlineBack:disabled > :last-child {
   clip-path: inset(0 100% 0 0);
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+.profileEditButton[aria-expanded='true'] .profileEditStroke,
 .profileEditButton:not(:disabled):is(:hover, :focus-visible) .profileEditStroke {
   clip-path: inset(0);
 }
