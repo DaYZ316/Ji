@@ -3,8 +3,7 @@
 
   position: fixed;
   z-index: 400;
-  right: 0;
-  bottom: 0;
+  inset: auto 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -17,6 +16,9 @@
   margin: 0;
   padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right))
     calc(var(--toast-edge) + env(safe-area-inset-bottom)) var(--toast-edge);
+  border: 0;
+  background: transparent;
+  color: inherit;
   overflow: hidden auto;
   list-style: none;
   pointer-events: none;

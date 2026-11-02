@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import * as Toast from '@radix-ui/react-toast'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +18,17 @@ import { createToastStore } from './toastStore'
 import styles from './Toast.module.css'
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const viewport = useRef<HTMLOListElement>(null)
   const [viewportHost, setViewportHost] = useState<HTMLElement>(document.body)
+  useLayoutEffect(() => {
+    const element = viewport.current
+    if (!element?.showPopover) return
+    // Stay in the modal's accessible subtree, but position in the viewport's top layer.
+    element.showPopover()
+    return () => {
+      if (element.matches(':popover-open')) element.hidePopover()
+    }
+  }, [viewportHost])
   useEffect(() => {
     function syncViewportHost() {
       setViewportHost(document.querySelector<HTMLDialogElement>('dialog[open]') ?? document.body)
@@ -128,6 +146,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
         {createPortal(
           <Toast.Viewport
+            ref={viewport}
+            popover="manual"
             inert={loadingScreen}
             aria-hidden={loadingScreen || undefined}
             className={styles.viewport}
