@@ -102,7 +102,7 @@
 }
 
 /* One plain surface card, read like a sports stat card: header, identity, account strip, readings.
-   No cover band or shadow; a particle track flows behind the content. */
+   No cover band or shadow; an empty canvas sits behind the content. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -125,15 +125,14 @@
   grid-column: 1 / -1;
 }
 
-/* Out of the grid flow, beneath the content; it eases in once the startup curtain lifts. */
-.particles {
+/* Empty canvas reserved beneath the card content, out of the grid flow. */
+.canvas {
   position: absolute;
   z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  animation: particlesIn 900ms var(--ease-out) backwards;
 }
 .loadingName {
   display: grid;
@@ -503,11 +502,6 @@ button.inlineBack:disabled > :last-child {
 }
 :global(:root[data-startup]) .page .revealContent * {
   animation-play-state: paused;
-}
-@keyframes particlesIn {
-  from {
-    opacity: 0;
-  }
 }
 @keyframes avatarPop {
   from {

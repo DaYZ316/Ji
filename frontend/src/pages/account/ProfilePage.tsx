@@ -9,7 +9,6 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { useAccountData } from './useAccountData'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileReveal } from './ProfileReveal'
-import { ProfileParticles } from './ProfileParticles'
 import { ProfileEntrance } from './profileEntrance'
 import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
@@ -98,7 +97,7 @@ export function ProfilePage() {
       <div className={styles.page}>
         <ProfileEntrance value={ready}>
           <div className={styles.hero}>
-            <ProfileParticles />
+            <canvas className={styles.canvas} aria-hidden="true" />
             <div className={styles.identity}>
               <ProfileReveal beat={2} shape="circle">
                 <span className={styles.dial} aria-hidden="true">
