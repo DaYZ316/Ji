@@ -731,6 +731,8 @@ button.inlineBack:disabled > :last-child {
   }
 }
 .editDialog {
+  /* Keep the column layout after [open] is removed, throughout the exit transition. */
+  flex-direction: column;
   width: min(680px, calc(100% - var(--space-8)));
   max-width: none;
   max-height: calc(100dvh - var(--space-8));
@@ -744,7 +746,6 @@ button.inlineBack:disabled > :last-child {
 }
 .editDialog[open] {
   display: flex;
-  flex-direction: column;
 }
 .editDialog::backdrop {
   background: color-mix(in srgb, var(--ink) 40%, transparent);
