@@ -14,15 +14,12 @@
   fill: var(--raised);
 }
 
-/* Heavy condensed poster face with a slight forward lean for a sprinting rhythm. */
+/* Flowing running-script handwriting; the face already leans, so no extra skew. */
 .initialText {
   fill: var(--primary);
-  font-family: 'ZCOOL QingKe HuangYou', var(--font-family);
-  font-size: 24px;
+  font-family: 'Zhi Mang Xing', var(--font-family);
+  font-size: 28px;
   font-weight: 400;
   text-anchor: middle;
   dominant-baseline: central;
-  transform: skewX(-8deg);
-  transform-box: fill-box;
-  transform-origin: center;
 }
