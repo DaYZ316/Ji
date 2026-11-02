@@ -22,18 +22,22 @@ public class UserProfileService {
     private final UserMapper users;
     private final UserProfileMapper profiles;
     private final Clock clock;
+    private final UserProfileCache cache;
 
-    public UserProfileService(UserMapper users, UserProfileMapper profiles, Clock clock) {
+    public UserProfileService(UserMapper users, UserProfileMapper profiles, Clock clock, UserProfileCache cache) {
         this.users = users;
         this.profiles = profiles;
         this.clock = clock;
+        this.cache = cache;
     }
 
     @Transactional(readOnly = true)
     public Profile view(UUID userId) {
+        var startedAt = clock.instant();
         var user = users.selectById(userId);
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        return view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId));
+        return cache.getOrLoad(userId, startedAt,
+            () -> view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId)));
     }
 
     @Transactional
@@ -61,6 +65,7 @@ public class UserProfileService {
             .set(UserProfile::getEmail, profile.email).set(UserProfile::getGender, gender).set(UserProfile::getBirthDate, birthDate)
             .set(UserProfile::getHeightCm, heightCm).set(UserProfile::getWeightKg, weightKg)
             .set(UserProfile::getUpdatedAt, profile.updatedAt));
+        cache.evictAfterCommit(userId);
         return view(normalized, user.avatarUrl, user.onboardingStep, profile);
     }
 
@@ -93,6 +98,7 @@ public class UserProfileService {
         if (!"skip".equals(action)) patch(userId, changes, validator, mapper);
         OnboardingStep next = "identity".equals(action) ? OnboardingStep.BODY : OnboardingStep.COMPLETED;
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getOnboardingStep, next));
+        cache.evictAfterCommit(userId);
         return view(userId);
     }
 

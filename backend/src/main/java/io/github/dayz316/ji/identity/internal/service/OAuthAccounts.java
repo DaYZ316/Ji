@@ -26,8 +26,10 @@ public class OAuthAccounts {
     private final OAuthProviders providers;
     private final Clock clock;
     private final UserProfileMapper profiles;
-    public OAuthAccounts(OAuthIdentityMapper identities, OAuthFlows flows, IdentityService identity, OAuthProviders providers, Clock clock, UserProfileMapper profiles) {
+    private final UserProfileCache profileCache;
+    public OAuthAccounts(OAuthIdentityMapper identities, OAuthFlows flows, IdentityService identity, OAuthProviders providers, Clock clock, UserProfileMapper profiles, UserProfileCache profileCache) {
         this.identities = identities; this.flows = flows; this.identity = identity; this.providers = providers; this.clock = clock; this.profiles = profiles;
+        this.profileCache = profileCache;
     }
 
     public Completion complete(String cookie, String refresh, OAuthProvider.ExternalIdentity external) {
@@ -95,6 +97,7 @@ public class OAuthAccounts {
             var profile = new UserProfile();
             profile.userId = user.id; profile.email = flow.email; profile.updatedAt = clock.instant();
             profiles.insert(profile);
+            profileCache.evictAfterCommit(user.id);
         }
         var login = identity.issueSession(user.id, false);
         flows.delete(flow);

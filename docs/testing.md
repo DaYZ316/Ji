@@ -1,5 +1,7 @@
 # 测试与验收
 
+2026-11-02 个人资料缓存：`UserProfileCacheTests` 使用受控时钟验证 60 秒绝对截止时间，必须覆盖旧读取在提交失效后回填、删除失败及慢查询，不能只检查 Redis 相对 TTL。`UserProfileCacheIntegrationTests` 在隔离 PostgreSQL / Redis 上复用用户模块回归并统计资料 Mapper 查询次数；暂停 Redis 验证故障降级与健康状态。普通测试设施显式关闭缓存，避免读取真实云端缓存。本轮结果见[缓存验收](verification/2026-11-02-user-profile-cache.md)。
+
 2026-11-02 远程 CI 排查：路由导航类型使用 `NavigationType.Pop`，退出对话框清理捕获原按钮引用，补齐退出确认英文资源，并将资料弹窗测试改为检查关闭状态。Windows 本地动作导入的迁移固定内容检查可能因 SQL 检出为 CRLF 而失败；检查换行及 Git 中的内容，Linux CI 结果另行核验，不据此修改已发布迁移。
 
 2026-11-02 头像菜单推送修复：补齐已存在退出逻辑对应的 `LoadingButton`，修正页头与头像 CSS 注释空行；主页静态渲染测试补充通知 Hook 替身，并将加载状态断言限定在 main，避免误匹配页头按钮的读屏状态区。Node 24 下前端 `pnpm check` 全部通过，包含生产构建；实际退出登录与明暗主题效果仍由用户验收，版本保持 0.2.7。

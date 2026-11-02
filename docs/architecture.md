@@ -12,7 +12,7 @@
 已实现工程基础、账号登录闭环、两档会员等级与订阅框架，以及动作库一期；训练计划、按组记录与饮食业务尚未实现。
 
 不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
-应用暂不引入 Redis 客户端、消息队列、向量库或 AI SDK。
+个人资料使用可选 Redis 缓存；暂不引入消息队列、向量库或 AI SDK。
 
 ## 技术依据
 
@@ -23,7 +23,7 @@ Spring Modulith 2.1.1 的 API 用于声明模块，架构分析依赖仅在测�
 准确的依赖解析结果分别见[前端锁文件](../frontend/pnpm-lock.yaml)和[后端 POM](../backend/pom.xml)。
 
 数据库容器名为 J-postgres，由[本项目 Compose](../infra/compose.yaml)管理。
-J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisdata，尚未接入应用。
+J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisdata；当前资料缓存使用云端 Upstash，连接及降级见[个人资料缓存](account-membership.md#个人资料缓存2026-11-02)。
 
 ## 接口与数据
 

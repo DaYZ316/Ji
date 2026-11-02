@@ -41,7 +41,7 @@ Copy-Item backend/.env.example backend/.env
 
 在 `backend/.env` 填写远端数据库的 `DB_URL`、`DB_USERNAME` 和 `DB_PASSWORD`；文件不提交。后端启动会执行 Flyway，连接前确认目标数据库及迁移状态。`infra/compose.yaml` 保留本地 PostgreSQL 配置，当前无需启动或删除数据卷。
 
-Redis 容器名为 J-redis，由同一 ji Compose 项目管理，保留 6379 端口、AOF 持久化和原有外部数据卷 docker_redisdata。应用当前尚未接入 Redis，无需启动。
+Redis 容器名为 J-redis，由同一 ji Compose 项目管理，保留 6379 端口、AOF 持久化和原有外部数据卷 docker_redisdata。当前个人资料缓存使用云端 Upstash，无需启动本地 Redis；关闭缓存时也无需 Redis。
 
 ### 2. 后端
 
@@ -351,6 +351,24 @@ java -jar target/ji-backend-0.1.0.jar --spring.profiles.active=dev,identity-cli 
 生产命令需改为 prod,identity-cli，并提供完整生产数据库及签名密钥配置；本次未执行云端命令。不要通过启动 Web 服务的配置自动提升账号。
 
 管理员与普通用户使用统一 /login 登录；/users 为管理员只读用户列表。后端需包含 V2 迁移才支持该功能，本地前端连接旧云端后端时不会出现管理员能力。
+
+## 云端个人资料缓存
+
+使用用户账号内长期保留的 Upstash Free 实例，主区域优先与 Render 后端匹配（当前后端为 Singapore）；不创建匿名临时实例，不启用付费升级或额外读区域。免费额度以[Upstash 官方价格](https://upstash.com/pricing/redis)为准；2026-11-02 核对为 250 MB、每月 500K 命令。达到服务限制时缓存按故障降级查库，不自动购买资源。
+
+后端环境配置：
+
+~~~properties
+USER_PROFILE_CACHE_ENABLED=true
+USER_PROFILE_CACHE_NAMESPACE=ji:prod
+REDIS_URL=rediss://default:<密码>@<实例地址>:<端口>
+~~~
+
+未配置时缓存默认关闭。URL 使用控制台 TCP 连接串并启用 TLS，密码按 URI 规则编码，不使用 REST endpoint 替代 Redis 协议。启用时要求显式 URL 和非空有效命名空间，避免误连默认本地服务。Redis Repository 自动扫描与 Redis 健康贡献项关闭；应用本身继续依赖 PostgreSQL。
+
+本地开发可在忽略的 `backend/.env` 和 `backend/.env.docker.local` 中填写同一云端 URL，但 namespace 使用 `ji:dev`，不能复用 `ji:prod`。不在前端 VITE 变量、仓库、日志、截图或聊天中保存连接密钥。测试连接独立 PostgreSQL / Redis 容器，既有非缓存测试显式关闭资料缓存，不读取本地 .env。
+
+Render 以现有 `ji-backend` 服务环境变量为配置来源，仅合并上述三项，保留其他配置。变量保存不等于运行进程已使用；必须核对包含配置的新部署为 Live、确切提交及启动日志。回退设置 `USER_PROFILE_CACHE_ENABLED=false` 并部署，无需数据库迁移或删除缓存实例。部署后的资料保存、引导与页面体验由用户验收。
 
 ## AI 模型配置
 

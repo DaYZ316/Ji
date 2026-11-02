@@ -7,7 +7,7 @@
 ## 项目摘要
 
 迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.1.6；新提交的云端状态须按实际部署核验。
-动作库一期已在本地实现；训练计划、按组记录、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose，尚未接入应用。
+动作库一期已在本地实现；训练计划、按组记录、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose；个人资料已实现可选云端 Redis 缓存，部署状态见独立验收记录。
 
 ## 四项原则
 
@@ -39,6 +39,7 @@
 | 开源动作文本导入、旧动作清理、旧 ID 兼容与中英文维护 | [动作模块](docs/exercises.md#标准开源文本库2026-11-02)、[2026-11-02 导入、国际化与清理验收](docs/verification/2026-11-02-exercise-source-i18n.md) |
 | 导出待翻译动作、豆包提示词、回传验收与中文补空 | [动作模块](docs/exercises.md#离线中文翻译交接2026-11-02)、[豆包翻译提示词](scripts/exercises/translation-prompt.md)、[译文审校记录](scripts/exercises/free-exercise-translation-review.json) |
 | 用户资料、身体档案与启停管理 | [账号与会员](docs/account-membership.md)、[2026-10-26 用户模块验收](docs/verification/2026-10-26-user-module.md) |
+| 个人资料云端缓存、失效与故障降级 | [资料缓存](docs/account-membership.md#个人资料缓存2026-11-02)、[云端连接](docs/development.md#云端个人资料缓存)、[2026-11-02 缓存验收](docs/verification/2026-11-02-user-profile-cache.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |
 | GitHub OAuth 登录与配置 | [账号与会员](docs/account-membership.md#github-oauth-登录2026-10-27)、[开发环境](docs/development.md#github-oauth-配置)、[2026-10-27 GitHub OAuth 接入记录](docs/verification/2026-10-27-github-oauth.md) |

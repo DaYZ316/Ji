@@ -1,0 +1,18 @@
+# 2026-11-02 用户个人资料缓存
+
+## 范围
+
+个人资料增加可选云端 Redis 缓存，固定 60 秒截止时间、事务提交后按用户删除、写事务绕过及故障查库；认证和会话仍实时查库。行为契约见[账号模块](../account-membership.md#个人资料缓存2026-11-02)，配置与回退见[开发环境](../development.md#云端个人资料缓存)。无数据库迁移，HTTP 契约不变。
+
+## 回归入口
+
+- `UserProfileCacheTests`：类型化 JSON（日期、小数、空值）、命中不续期、用户及环境隔离、过期与慢查询剩余 TTL、并发旧回填、删除失败上限、损坏值、连接／写入失败、写事务绕过、提交／回滚回调及开关。
+- `UserProfileCacheIntegrationTests`：独立 PostgreSQL 与 Redis，复用完整 `UserModuleTests`，额外验证命中减少资料查询、PUT／PATCH／引导／头像更新失效、事务回滚、TTL、停用与会话撤销、Redis 暂停时资料读写及健康状态。
+- 默认测试设施显式关闭缓存、关闭调度并禁止导入本地环境文件，新增缓存测试通过动态配置仅连接隔离 Redis。
+
+## 检查状态
+
+- Java 25 后端 `-DskipTests package`、前端 `pnpm build`、文档链接、版本一致性及 `git diff --check` 通过；新增测试源码已编译，按用户约定不执行本地测试。
+- Upstash 控制台已有账号内 `ji-cache`（AWS AP-SOUTHEAST-1 / Free Tier），复用现有实例，没有重复创建或升级套餐。本地以 TLS 验证 AUTH / PING 成功，只检查连接，不读取或写入资料。
+- 本地两个忽略的后端环境文件配置云端 URL 和 `ji:dev` 命名空间；Render 经用户确认在 `My Workspace` 的现有 `ji-backend` 仅新增三项缓存变量、以 Save only 保存，使用 `ji:prod`，等待本轮代码自动部署生效。密钥未进入仓库或检查输出。
+- CI 与部署结果待推送后补充。构建、连接与部署状态不代表真实页面和业务验收；上线后功能由用户验收。

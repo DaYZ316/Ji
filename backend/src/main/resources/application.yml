@@ -9,6 +9,13 @@ spring:
     fallback-to-system-locale: false
   config:
     import: optional:file:./.env[.properties]
+  data:
+    redis:
+      url: ${REDIS_URL:}
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -38,6 +45,9 @@ server:
     include-stacktrace: never
 
 management:
+  health:
+    redis:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -64,6 +74,10 @@ logging:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} - %msg%n"
 
 app:
+  identity:
+    profile-cache:
+      enabled: ${USER_PROFILE_CACHE_ENABLED:false}
+      namespace: ${USER_PROFILE_CACHE_NAMESPACE:ji:dev}
   auth:
     cleanup:
       enabled: ${AUTH_CLEANUP_ENABLED:true}

@@ -29,13 +29,15 @@ public class IdentityService {
     private final PasswordEncoder passwords;
     private final Clock clock;
     private final String dummyHash;
+    private final UserProfileCache profileCache;
 
-    public IdentityService(UserMapper users, SessionMapper sessions, TokenService tokens, PasswordEncoder passwords, Clock clock) {
+    public IdentityService(UserMapper users, SessionMapper sessions, TokenService tokens, PasswordEncoder passwords, Clock clock, UserProfileCache profileCache) {
         this.users = users;
         this.sessions = sessions;
         this.tokens = tokens;
         this.passwords = passwords;
         this.clock = clock;
+        this.profileCache = profileCache;
         dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
@@ -60,7 +62,10 @@ public class IdentityService {
     }
 
     public void setOAuthAvatar(UUID id, String avatarUrl) {
-        if (avatarUrl != null) users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getAvatarUrl, avatarUrl));
+        if (avatarUrl != null) {
+            users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getAvatarUrl, avatarUrl));
+            profileCache.evictAfterCommit(id);
+        }
     }
 
     public LoginResult login(String username, String password) {
