@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { logout } from '@/shared/api/client'
+import { describeError, type ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -10,11 +14,30 @@ export function AccountMenu() {
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const [open, setOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [logoutError, setLogoutError] = useState<ErrorDescription>()
+  const navigate = useNavigate()
+  const toast = useToast()
+  useErrorNotification('logout', logoutError)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const navigationId = useId()
   const displayName = user?.nickname || user?.username || ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
+
+  async function exit() {
+    if (leaving) return
+    toast.dismiss('logout')
+    setLogoutError(undefined)
+    setLeaving(true)
+    try {
+      await logout()
+      await navigate('/login', { replace: true })
+    } catch (error) {
+      setLogoutError(describeError(error))
+      setLeaving(false)
+    }
+  }
 
   useEffect(() => {
     if (!open) return
