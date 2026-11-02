@@ -317,6 +317,113 @@
   margin-top: 32px;
   flex-wrap: wrap;
 }
+
+.embeddedDetail {
+  overflow-wrap: anywhere;
+}
+
+.embeddedDetail .heading {
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+.embeddedDetail .heading h2 {
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+}
+
+.embeddedDetail .heading p {
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.embeddedDetail .heading p:empty {
+  display: none;
+}
+
+.embeddedDetail .actions {
+  gap: var(--space-3);
+}
+
+.embeddedDetail .actions > a {
+  font-size: var(--font-small);
+}
+
+.embeddedDetail .detailGrid {
+  gap: var(--space-6);
+}
+
+.embeddedDetail .facts dl {
+  display: block;
+}
+
+.embeddedDetail .facts {
+  padding-top: 0;
+}
+
+.embeddedDetail .facts summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.embeddedDetail .facts summary:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+
+.embeddedDetail .facts summary:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.embeddedDetail .facts dl > div {
+  grid-template-columns: minmax(80px, 0.7fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.embeddedDetail .facts dl > div:last-child {
+  border-bottom: 0;
+}
+
+.embeddedDetail .facts h2,
+.embeddedDetail .instructions h2,
+.embeddedDetail .attribution h2 {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.embeddedDetail .instructions {
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+  font-size: var(--font-small);
+}
+
+.embeddedDetail .instructions section {
+  padding-top: var(--space-5);
+}
+
+.embeddedDetail .instructions li::marker {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.embeddedDetail .instructions p {
+  color: var(--muted);
+}
+
+.embeddedDetail .statusActions {
+  margin-block: 0 var(--space-6);
+}
+
+.embeddedDetail .attribution {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+}
 .editor {
   max-width: 1120px;
 }

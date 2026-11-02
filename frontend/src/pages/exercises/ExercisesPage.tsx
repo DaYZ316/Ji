@@ -1,7 +1,7 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -29,6 +29,7 @@ export function ExercisesPage() {
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
+  const resultsList = useRef<HTMLUListElement | null>(null)
   const apiParams = new URLSearchParams({ query, view, page: String(page), size: '10' })
   for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
     const value = params.get(key)
@@ -68,6 +69,12 @@ export function ExercisesPage() {
     ['category', t(($) => $.category), meta?.categories],
     ['recordType', t(($) => $.recordType), meta?.recordTypes],
   ] as const
+  const activeFilters = filters.filter(([key]) => !!params.get(key))
+  const hasConditions = !!query || activeFilters.length > 0 || params.get('archived') === 'true'
+  function clearFilters() {
+    setDraft({ query: '', value: '' })
+    setParams(view === 'ALL' ? {} : { view }, { preventScrollReset: true })
+  }
   const filter = ([key, label, values]: (typeof filters)[number]) => (
     <FloatingField label={label} key={key}>
       <SearchSelect
@@ -98,45 +105,44 @@ export function ExercisesPage() {
           </Link>
         </div>
       </div>
-      <SegmentedControl
-        label={t(($) => $.title)}
-        value={view}
-        options={[
-          { value: 'ALL', label: t(($) => $.all) },
-          { value: 'FAVORITES', label: t(($) => $.favorites) },
-          { value: 'MINE', label: t(($) => $.mine) },
-        ]}
-        onChange={(value) => change('view', value)}
-      />
-      <div className={styles.workspace}>
-        <section className={styles.browser} aria-label={t(($) => $.results)}>
-          <form className={styles.search} onSubmit={search}>
-            <div className={styles.searchLabel}>
-              <FloatingField label={t(($) => $.query)}>
-                <input
-                  maxLength={128}
-                  value={draft.query === query ? draft.value : query}
-                  placeholder={t(($) => $.searchPlaceholder)}
-                  onChange={(event) => setDraft({ query, value: event.target.value })}
-                />
-              </FloatingField>
-            </div>
-            <button>{t(($) => $.search)}</button>
-          </form>
-          <div className={styles.primaryFilters}>{filters.slice(0, 2).map(filter)}</div>
-          <details className={styles.filters}>
-            <summary>{t(($) => $.moreFilters)}</summary>
-            <div className={styles.primaryFilters}>{filters.slice(2).map(filter)}</div>
-          </details>
-          <div className={styles.actions}>
-            {filters
-              .filter(([key]) => params.has(key))
-              .map(([key, label, values]) => (
-                <button key={key} onClick={() => change(key, '')}>
-                  {label}: {values?.[params.get(key) || ''] || params.get(key)} ×
-                </button>
-              ))}
+      <section className={styles.controls} aria-label={t(($) => $.filters)}>
+        <form className={styles.search} onSubmit={search} role="search">
+          <div className={styles.searchLabel}>
+            <FloatingField label={t(($) => $.query)}>
+              <input
+                type="search"
+                maxLength={128}
+                value={draft.query === query ? draft.value : query}
+                placeholder={t(($) => $.searchPlaceholder)}
+                onChange={(event) => setDraft({ query, value: event.target.value })}
+              />
+            </FloatingField>
           </div>
+          <button className={styles.searchButton}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            {t(($) => $.search)}
+          </button>
+        </form>
+        <div className={styles.viewBar}>
+          <SegmentedControl
+            label={t(($) => $.title)}
+            value={view}
+            options={[
+              { value: 'ALL', label: t(($) => $.all) },
+              { value: 'FAVORITES', label: t(($) => $.favorites) },
+              { value: 'MINE', label: t(($) => $.mine) },
+            ]}
+            onChange={(value) => change('view', value)}
+          />
           {view === 'MINE' && (
             <label className={styles.check}>
               <input
@@ -147,17 +153,48 @@ export function ExercisesPage() {
               {t(($) => $.archived)}
             </label>
           )}
-          <div className={styles.resultCount}>
-            {data && t(($) => $.total, { count: data.totalElements })}{' '}
-            <button
-              onClick={() => {
-                setDraft({ query: '', value: '' })
-                setParams({})
-              }}
-            >
+        </div>
+        <div className={styles.filterGrid}>{filters.map(filter)}</div>
+        {hasConditions && (
+          <div className={styles.activeFilters}>
+            {query && (
+              <button
+                aria-label={t(($) => $.removeFilter, { label: t(($) => $.query), value: query })}
+                onClick={() => {
+                  setDraft({ query: '', value: '' })
+                  change('query', '')
+                }}
+              >
+                {t(($) => $.query)}: {query} <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {activeFilters.map(([key, label, values]) => (
+              <button
+                key={key}
+                aria-label={t(($) => $.removeFilter, {
+                  label,
+                  value: values?.[params.get(key) || ''] || params.get(key),
+                })}
+                onClick={() => change(key, '')}
+              >
+                {label}: {values?.[params.get(key) || ''] || params.get(key)}{' '}
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button className={styles.clearButton} onClick={clearFilters}>
               {t(($) => $.clear)}
             </button>
           </div>
+        )}
+      </section>
+      <div className={styles.resultCount}>
+        <h2 aria-live="polite" aria-atomic="true">
+          {data ? t(($) => $.total, { count: data.totalElements }) : t(($) => $.results)}
+        </h2>
+        <p className={styles.previewHint}>{t(($) => $.previewHint)}</p>
+      </div>
+      <div className={styles.workspace} data-preview={!!selected}>
+        <section className={styles.browser} aria-label={t(($) => $.results)}>
           <div
             key={listKey + Boolean(data)}
             className={styles.scrollList}
@@ -165,8 +202,14 @@ export function ExercisesPage() {
             onScroll={(event) => scrollPositions.set(listKey, event.currentTarget.scrollTop)}
             aria-busy={!data && !error}
           >
+            <div className={styles.listHeading} aria-hidden="true">
+              <span>{t(($) => $.query)}</span>
+              <span>{t(($) => $.primaryMuscles)}</span>
+              <span>{t(($) => $.equipment)}</span>
+              <span />
+            </div>
             {data ? (
-              <ul className={styles.list}>
+              <ul className={styles.list} ref={resultsList}>
                 {data.items.map((item) => (
                   <ExerciseRow
                     key={item.id + String(item.favorite)}
@@ -182,13 +225,40 @@ export function ExercisesPage() {
               !error && <ContentSkeleton variant="list" label={t(($) => $.loading)} />
             )}
             {data?.items.length === 0 && (
-              <p className={styles.empty}>
-                {page > 0
-                  ? t(($) => $.outOfRange)
-                  : view === 'FAVORITES'
-                    ? t(($) => $.emptyFavorites)
-                    : t(($) => $.empty)}
-              </p>
+              <div className={styles.empty}>
+                <h3>
+                  {view === 'FAVORITES'
+                    ? t(($) => $.favorites)
+                    : view === 'MINE'
+                      ? t(($) => $.mine)
+                      : t(($) => $.results)}
+                </h3>
+                <p>
+                  {page > 0
+                    ? t(($) => $.outOfRange)
+                    : hasConditions
+                      ? t(($) => $.empty)
+                      : view === 'FAVORITES'
+                        ? t(($) => $.emptyFavorites)
+                        : view === 'MINE'
+                          ? t(($) => $.emptyMine)
+                          : t(($) => $.empty)}
+                </p>
+                {page > 0 ? (
+                  <button onClick={() => change('page', '0')}>{t(($) => $.back)}</button>
+                ) : hasConditions ? (
+                  <button onClick={clearFilters}>{t(($) => $.clear)}</button>
+                ) : view === 'FAVORITES' ? (
+                  <button onClick={() => change('view', 'ALL')}>{t(($) => $.browseAll)}</button>
+                ) : (
+                  <Link
+                    className="button"
+                    to={'/exercises/new?returnTo=' + encodeURIComponent(returnTo)}
+                  >
+                    {t(($) => $.create)} <AddIcon />
+                  </Link>
+                )}
+              </div>
             )}
           </div>
           {data && (
@@ -209,9 +279,9 @@ export function ExercisesPage() {
             </nav>
           )}
         </section>
-        <section className={styles.preview} aria-label={t(($) => $.detailTitle)}>
-          {selected ? (
-            <>
+        {selected && (
+          <section className={styles.preview} aria-label={t(($) => $.detailTitle)}>
+            <div className={styles.previewToolbar}>
               <Link
                 to={
                   '/exercises/' +
@@ -222,12 +292,29 @@ export function ExercisesPage() {
               >
                 {t(($) => $.openDetail)} ↗
               </Link>
-              <Detail key={selected} id={selected} admin={false} embedded />
-            </>
-          ) : (
-            <p className={styles.empty}>{t(($) => $.chooseExercise)}</p>
-          )}
-        </section>
+              <button
+                aria-label={t(($) => $.closePreview)}
+                onClick={() => {
+                  resultsList.current
+                    ?.querySelector<HTMLAnchorElement>('[aria-current="true"]')
+                    ?.focus()
+                  change('selected', '')
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <Detail key={selected} id={selected} admin={false} embedded />
+          </section>
+        )}
       </div>
     </Shell>
   )
@@ -253,6 +340,7 @@ function ExerciseRow({
     <li className={styles.compactRow} data-selected={selected}>
       <Link
         className={styles.compactLink}
+        aria-current={selected ? 'true' : undefined}
         to={'/exercises/' + item.id + '?returnTo=' + encodeURIComponent(returnTo)}
         onClick={(event) => {
           if (
@@ -267,22 +355,37 @@ function ExerciseRow({
           }
         }}
       >
-        {item.thumbnail ? (
-          <img src={item.thumbnail} alt="" width={52} height={52} loading="lazy" />
-        ) : (
-          <span className={styles.initial} aria-hidden="true">
-            {Array.from(item.name)[0]}
+        <span className={styles.rowIdentity}>
+          {item.thumbnail ? (
+            <img src={item.thumbnail} alt="" width={52} height={52} loading="lazy" />
+          ) : null}
+          <span className={styles.rowName}>
+            <strong>{item.name}</strong>
+            {item.englishName && item.englishName !== item.name && (
+              <small>{item.englishName}</small>
+            )}
+            {(item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
+              <small className={styles.rowBadge}>
+                {item.status === 'ARCHIVED'
+                  ? t(($) => $.archivedState)
+                  : t(($) => $.origins.CUSTOM)}
+              </small>
+            )}
           </span>
-        )}
-        <span>
-          <strong>{item.name}</strong>
-          <small>{item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')}</small>
-          <small>{item.equipment.map((v) => meta?.equipment[v] || v).join(' / ')}</small>
+        </span>
+        <span className={styles.rowMeta}>
+          <span className={styles.rowLabel}>{t(($) => $.primaryMuscles)}</span>
+          {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+        </span>
+        <span className={styles.rowMeta}>
+          <span className={styles.rowLabel}>{t(($) => $.equipment)}</span>
+          {item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}
         </span>
       </Link>
       <LoadingButton
         busy={busy}
         busyLabel={t(($) => $.saving)}
+        disabled={item.status !== 'ACTIVE'}
         aria-label={starred ? t(($) => $.unfavorite) : t(($) => $.favorite)}
         aria-pressed={starred}
         onClick={() => {

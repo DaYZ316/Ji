@@ -59,7 +59,7 @@ export function Detail({
   if (!data)
     return (
       <>
-        <Link to={returnTo}>{t(($) => $.back)}</Link>
+        {!embedded && <Link to={returnTo}>{t(($) => $.back)}</Link>}
         {!error && <ContentSkeleton label={t(($) => $.loading)} />}
       </>
     )
@@ -116,8 +116,9 @@ export function Detail({
     [t(($) => $.category), meta?.categories[data.category] || data.category],
     [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
   ]
+  const FactsContainer = embedded ? 'details' : 'aside'
   return (
-    <>
+    <article className={embedded ? styles.embeddedDetail : undefined}>
       {admin && <AdminNavigation />}
       {!embedded && (
         <Link className={styles.back} to={returnTo}>
@@ -139,6 +140,7 @@ export function Detail({
               busy={busy}
               busyLabel={t(($) => $.saving)}
               disabled={data.status !== 'ACTIVE'}
+              aria-pressed={data.favorite}
               onClick={() => {
                 void run(
                   (signal) => setFavorite(id, !data.favorite, signal),
@@ -233,28 +235,34 @@ export function Detail({
         </section>
       )}
       <div className={styles.detailGrid}>
-        <section className={styles.demonstration} aria-label={t(($) => $.media)}>
-          {data.media.length ? (
-            <div className={styles.mediaGrid}>
-              {data.media.map((m) => (
-                <figure key={m.path}>
-                  <img src={m.path} alt={m.caption} width={640} height={480} loading="lazy" />
-                  <figcaption>
-                    {m.caption}
-                    <Attribution credit={m.credit} />
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+        {(!embedded || data.media.length > 0) && (
+          <section className={styles.demonstration} aria-label={t(($) => $.media)}>
+            {data.media.length ? (
+              <div className={styles.mediaGrid}>
+                {data.media.map((m) => (
+                  <figure key={m.path}>
+                    <img src={m.path} alt={m.caption} width={640} height={480} loading="lazy" />
+                    <figcaption>
+                      {m.caption}
+                      <Attribution credit={m.credit} />
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.noMedia}>
+                <span>{t(($) => $.noMedia)}</span>
+                <p>{data.name}</p>
+              </div>
+            )}
+          </section>
+        )}
+        <FactsContainer className={styles.facts}>
+          {embedded ? (
+            <summary>{t(($) => $.basicSection)}</summary>
           ) : (
-            <div className={styles.noMedia}>
-              <span>{t(($) => $.noMedia)}</span>
-              <p>{data.name}</p>
-            </div>
+            <h2>{t(($) => $.detailTitle)}</h2>
           )}
-        </section>
-        <aside className={styles.facts}>
-          <h2>{t(($) => $.detailTitle)}</h2>
           <dl>
             {rows.map(([label, value]) => (
               <div key={label}>
@@ -270,7 +278,7 @@ export function Detail({
               <p>{data.aliases.join(' / ')}</p>
             </>
           )}
-        </aside>
+        </FactsContainer>
       </div>
       <div className={styles.instructions}>
         {(
@@ -306,7 +314,7 @@ export function Detail({
           )}
         </section>
       )}
-    </>
+    </article>
   )
 }
 function Attribution({ credit }: { credit: Credit }) {
