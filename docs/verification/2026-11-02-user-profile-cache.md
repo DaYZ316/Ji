@@ -17,5 +17,5 @@
 - 本地两个忽略的后端环境文件配置云端 URL 和 `ji:dev` 命名空间；Render 经用户确认在 `My Workspace` 的现有 `ji-backend` 仅新增三项缓存变量、以 Save only 保存，使用 `ji:prod`，等待本轮代码自动部署生效。密钥未进入仓库或检查输出。
 - 首轮 CI `41449804366`：缓存 8 项单元测试通过；后端其余应用上下文因默认空 Redis URL 被 Boot 4.1 拒绝而失败。已改为合法但不主动连接的默认 URL，启用时仍要求显式 `REDIS_URL`；集成测试动态设置同一环境键。同时修正此前前端提交中 `Shell.module.css` 的两处格式换行。
 - 修复提交 `b496ac1` 的 CI [41450471579](https://github.com/DaYZ316/Ji/actions/runs/41450471579) 全部通过：后端 137 项测试（其中缓存单元 8 项、启用缓存的用户模块集成 10 项）零失败，前端完整检查与构建、提交／文档／版本检查通过。Vercel 同提交为 Ready。
-- Render 同提交部署 `dep-dbk8mqu417fc73bnj2fg` 已 Live，启动时确认现有 schema 为 V18、无待迁移；但缓存连接检查失败，尚不能宣称缓存连接已正常启用。用同一 Lettuce 客户端、同一 TLS 连接在本地进行只读 PING 排查：命令超时 500ms 连续两次失败（根因类型 RedisCommandTimeoutException），改为 2 秒连续两次成功，TCP 连接超时均为 500ms。超时调整等待用户确认，最终云端连接结果继续补充。
+- Render 同提交部署 `dep-dbk8mqu417fc73bnj2fg` 已 Live，启动时确认现有 schema 为 V18、无待迁移；但缓存连接检查失败，尚不能宣称缓存连接已正常启用。用同一 Lettuce 客户端、同一 TLS 连接在本地进行只读 PING 排查：命令超时 500ms 连续两次失败（根因类型 RedisCommandTimeoutException），改为 2 秒连续两次成功，TCP 连接超时均为 500ms。用户于 2026-11-02 确认将命令超时调整为 2 秒，最终云端连接结果继续补充。
 - 构建、连接与部署状态不代表真实页面和业务验收；上线后功能由用户验收。
