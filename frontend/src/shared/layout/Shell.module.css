@@ -504,17 +504,24 @@
 }
 @media (max-width: 767px) {
   .appBar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
     row-gap: var(--space-1);
   }
-  .appBar > .publicActions {
-    grid-column: 2;
+  .publicActions .languageButton,
+  .publicActions .themeButton {
+    display: none;
   }
   .mainNav {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-column: 2;
+    grid-row: 1;
     justify-content: flex-start;
     overflow-x: auto;
+  }
+  .mainNav a {
+    flex-shrink: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--font-small);
   }
   .mainNav a:first-child {
     margin-left: auto;
