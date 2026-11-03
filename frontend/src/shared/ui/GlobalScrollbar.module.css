@@ -6,6 +6,26 @@
   display: none;
 }
 
+.nestedTrack {
+  position: fixed;
+  z-index: 250;
+  inset: auto;
+  top: var(--scrollbar-track-y);
+  left: var(--scrollbar-track-x);
+  width: var(--scrollbar-track-width);
+  height: var(--scrollbar-track-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+  clip-path: inset(
+    var(--scrollbar-track-clip-top) var(--scrollbar-track-clip-right)
+      var(--scrollbar-track-clip-bottom) var(--scrollbar-track-clip-left)
+  );
+}
+
 .thumb {
   position: fixed;
   z-index: 250;
@@ -67,4 +87,38 @@
   width: 4px;
   border-radius: 2px;
   background: var(--muted);
+}
+
+.thumb.nestedThumb {
+  position: absolute;
+}
+
+.thumb[data-orientation='horizontal'] {
+  width: var(--scrollbar-height, 0);
+  height: 16px;
+  transform: translateX(var(--scrollbar-offset, 0));
+  right: auto;
+  left: 0;
+}
+
+.thumb[data-orientation='horizontal']::before {
+  inset: auto 0 3px;
+  width: 100%;
+  height: 3px;
+  transition:
+    height var(--motion-resize) var(--ease-out),
+    border-radius var(--motion-resize) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.thumb[data-orientation='horizontal']:is(:focus-visible, [data-dragging='true'])::before {
+  width: 100%;
+  height: 4px;
+}
+
+@media (hover: hover) {
+  .thumb[data-orientation='horizontal']:hover::before {
+    width: 100%;
+    height: 4px;
+  }
 }

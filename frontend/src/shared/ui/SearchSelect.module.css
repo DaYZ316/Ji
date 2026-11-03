@@ -102,15 +102,6 @@
   max-height: calc(var(--select-height, 320px) - 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.options::-webkit-scrollbar {
-  display: none;
-}
-.scrollFrame .selectScrollbar {
-  position: absolute;
-  z-index: 1;
-  background: transparent;
 }
 .popup [role='option'] {
   display: flex;

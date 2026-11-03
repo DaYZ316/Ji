@@ -81,10 +81,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-}
-.wheel::-webkit-scrollbar {
-  display: none;
 }
 .wheel:focus-visible {
   outline: var(--stroke-width) solid var(--primary);

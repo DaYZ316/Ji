@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './GlobalScrollbar.module.css'
 import { smoothPageScroll } from './smoothPageScroll'
+import { scrollbarVisibility } from './scrollbarVisibility'
+import { nestedScrollbars } from './nestedScrollbars'
 
 export function GlobalScrollbar() {
   const thumbRef = useRef<HTMLDivElement>(null)
@@ -13,30 +15,15 @@ export function GlobalScrollbar() {
 
     const root = document.documentElement
     let frame = 0
-    let hideTimer = 0
-    let fadeTimer = 0
     let hovered = false
     let drag: { pointerId: number; y: number; scrollTop: number } | null = null
     const controller = new AbortController()
     const { signal } = controller
 
-    const show = () => {
-      window.clearTimeout(hideTimer)
-      window.clearTimeout(fadeTimer)
-      thumb.dataset.visible = 'true'
-      thumb.dataset.active = 'true'
-    }
-
-    const hideLater = () => {
-      window.clearTimeout(hideTimer)
-      if (hovered || drag || document.activeElement === thumb) return
-      hideTimer = window.setTimeout(() => {
-        thumb.dataset.visible = 'false'
-        fadeTimer = window.setTimeout(() => {
-          thumb.dataset.active = 'false'
-        }, 1200)
-      }, 3000)
-    }
+    const { show, hideLater, reset, dispose } = scrollbarVisibility(
+      thumb,
+      () => hovered || drag !== null || document.activeElement === thumb,
+    )
 
     const update = () => {
       frame = 0
@@ -52,6 +39,7 @@ export function GlobalScrollbar() {
       thumb.hidden = range <= 0
       thumb.tabIndex = range > 0 ? 0 : -1
       thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
+      if (range <= 0) reset()
     }
 
     const scheduleUpdate = () => {
@@ -189,15 +177,17 @@ export function GlobalScrollbar() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', scheduleUpdate)
       window.cancelAnimationFrame(frame)
-      window.clearTimeout(hideTimer)
-      window.clearTimeout(fadeTimer)
+      dispose()
     }
   }, [])
+
+  useEffect(() => nestedScrollbars(t(($) => $.navigation.scrollbar)), [t])
 
   return (
     <div
       ref={thumbRef}
       className={styles.thumb}
+      data-scrollbar-overlay=""
       role="scrollbar"
       aria-label={t(($) => $.navigation.scrollbar)}
       aria-controls="root"

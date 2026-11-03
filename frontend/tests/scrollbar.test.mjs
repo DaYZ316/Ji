@@ -4,7 +4,7 @@ import { mock, test } from 'node:test'
 import * as React from 'react'
 
 let currentThumb
-let mount
+let effects = []
 globalThis.window = undefined
 globalThis.document = undefined
 globalThis.ResizeObserver = undefined
@@ -25,12 +25,15 @@ mock.module('react', {
     ...React,
     useRef: () => ({ current: currentThumb }),
     useEffect: (effect) => {
-      mount = effect
+      effects.push(effect)
     },
   },
 })
 mock.module('react-i18next', {
   namedExports: { useTranslation: () => ({ t: () => 'Page scrollbar' }) },
+})
+mock.module('../src/shared/ui/nestedScrollbars.ts', {
+  namedExports: { nestedScrollbars: () => () => {} },
 })
 const { GlobalScrollbar } = await import('../src/shared/ui/GlobalScrollbar.tsx')
 
@@ -63,7 +66,9 @@ function setup(t) {
   }
   thumb.getBoundingClientRect = () => ({ left: 984, right: 1000, top: 0, bottom: 250, height: 250 })
   const win = new EventTarget()
-  win.matchMedia = () => Object.assign(new EventTarget(), { matches: false })
+  const reduced = Object.assign(new EventTarget(), { matches: false })
+  win.matchMedia = (query) =>
+    query.includes('reduce') ? reduced : Object.assign(new EventTarget(), { matches: false })
   win.setTimeout = (...args) => setTimeout(...args)
   win.clearTimeout = (...args) => clearTimeout(...args)
   win.requestAnimationFrame = (callback) => setTimeout(callback, 16)
@@ -92,8 +97,10 @@ function setup(t) {
     },
   )
   currentThumb = thumb
+  effects = []
   GlobalScrollbar()
-  const cleanup = mount()
+  const cleanups = effects.map((effect) => effect())
+  const cleanup = () => cleanups.toReversed().forEach((stop) => stop?.())
   t.after(cleanup)
   const pointer = (type, extra = {}) => {
     const event = new Event(type, { cancelable: true })
@@ -116,6 +123,7 @@ function setup(t) {
     },
     cleanup,
     classes,
+    reduced,
   }
 }
 
@@ -138,6 +146,21 @@ test('scroll feedback stays for 3 seconds, fades for 1.2 seconds and can be resc
   t.mock.timers.tick(1199)
   assert.equal(thumb.dataset.active, 'true')
   t.mock.timers.tick(1)
+  assert.equal(thumb.dataset.active, 'false')
+})
+
+test('the shared visibility lifecycle drops the hit area immediately when reduced motion skips fading', (t) => {
+  const { thumb, win, reduced } = setup(t)
+  win.dispatchEvent(new Event('scroll'))
+  t.mock.timers.tick(3000)
+  assert.equal(thumb.dataset.active, 'true')
+  reduced.matches = true
+  reduced.dispatchEvent(new Event('change'))
+  assert.equal(thumb.dataset.active, 'false')
+  win.dispatchEvent(new Event('scroll'))
+  assert.equal(thumb.dataset.active, 'true')
+  t.mock.timers.tick(3000)
+  assert.equal(thumb.dataset.visible, 'false')
   assert.equal(thumb.dataset.active, 'false')
 })
 

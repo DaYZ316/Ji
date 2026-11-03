@@ -11,7 +11,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { SelectScrollbar } from './SelectScrollbar'
 import styles from './SearchSelect.module.css'
 
 type Option = { value: string; label: string; disabled: boolean }
@@ -58,7 +57,6 @@ export function SearchSelect({
   const native = useRef<HTMLSelectElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
-  const optionsViewport = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
@@ -308,7 +306,6 @@ export function SearchSelect({
           >
             <div className={styles.scrollFrame}>
               <div
-                ref={optionsViewport}
                 className={styles.options}
                 id={listId}
                 role="listbox"
@@ -344,12 +341,6 @@ export function SearchSelect({
                   )}
                 </div>
               </div>
-              <SelectScrollbar
-                viewport={optionsViewport}
-                open={open}
-                controls={listId}
-                labelledBy={inputId}
-              />
             </div>
           </div>,
           portalHost,
