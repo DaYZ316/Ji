@@ -112,6 +112,9 @@ export function ExercisesPage() {
   const filterCount = activeFilters.length + (params.get('archived') === 'true' ? 1 : 0)
   // Filters stay folded by default; applied ones remain visible as removable chips below the bar.
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // The badge keeps its last number while it shrinks away, so clearing filters never flashes a 0.
+  const [countShown, setCountShown] = useState(filterCount)
+  if (filterCount > 0 && countShown !== filterCount) setCountShown(filterCount)
   function clearFilters() {
     setDraft({ query: '', value: '' })
     setParams(view === 'ALL' ? {} : { view }, { preventScrollReset: true })
@@ -221,12 +224,14 @@ export function ExercisesPage() {
             strokeLinecap="round"
             aria-hidden="true"
           >
-            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="10" cy="17" r="2" />
+            <path d="M4 7h16M4 17h16" />
+            <circle className={styles.knobTop} cx="16" cy="7" r="2.25" />
+            <circle className={styles.knobBottom} cx="9" cy="17" r="2.25" />
           </svg>
           {t(($) => $.filterToggle)}
-          {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
+          <span className={styles.filterCount} data-empty={filterCount === 0} aria-hidden="true">
+            <span key={countShown}>{countShown}</span>
+          </span>
           <svg
             className={styles.filterChevron}
             viewBox="0 0 16 16"
