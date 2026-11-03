@@ -206,6 +206,7 @@
 }
 .scrollList {
   max-height: 78vh;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
