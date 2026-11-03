@@ -128,20 +128,22 @@
   outline-offset: -3px;
 }
 .viewer {
-  width: auto;
+  width: max-content;
   max-width: min(92vw, 1100px);
   max-height: 90dvh;
   padding: 0;
   overflow: visible;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: transparent;
 }
 .viewer::backdrop {
   background: color-mix(in srgb, var(--ground) 82%, transparent);
 }
 .viewer img {
   display: block;
+  width: auto;
+  height: auto;
   max-width: min(92vw, 1100px);
   max-height: 90dvh;
   border-radius: inherit;
@@ -161,7 +163,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-circle);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   color: var(--ink);
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -886,6 +888,7 @@
   }
   .attribution::details-content,
   .stageOpen svg,
+  .viewerClose,
   .viewerClose svg,
   .quickButton,
   .quickButton svg,

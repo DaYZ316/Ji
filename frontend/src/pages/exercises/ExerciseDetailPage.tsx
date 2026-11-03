@@ -603,9 +603,11 @@ function MediaStage({ media }: { media: Media[] }) {
         ref={viewer}
         className={styles.viewer}
         aria-label={captionOf(media[shown])}
+        autoFocus
         onClose={() => setViewing(false)}
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close()
+          if (event.target === event.currentTarget || event.target instanceof HTMLImageElement)
+            event.currentTarget.close()
         }}
       >
         <img src={media[shown].path} alt={captionOf(media[shown])} />
