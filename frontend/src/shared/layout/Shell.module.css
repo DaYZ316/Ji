@@ -406,7 +406,7 @@
   align-items: center;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--input-radius);
+  border-radius: var(--radius-compact);
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--button-font-weight);

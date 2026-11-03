@@ -20,7 +20,7 @@
   --input-background: var(--surface);
   --input-border: var(--border-strong);
   --input-border-width: 1px;
-  --input-radius: 20px;
+  --input-radius: calc(var(--control-height) / 2);
   --primary: #ff6b3d;
   --primary-hover: #ff845f;
   --primary-pressed: #e5542a;
