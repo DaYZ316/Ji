@@ -35,7 +35,11 @@ export function ExercisesPage() {
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
-  const preview = useExercisePreviewMotion(selected)
+  const {
+    card: previewCard,
+    scroll: previewScroll,
+    id: previewId,
+  } = useExercisePreviewMotion(selected)
   const resultsList = useRef<HTMLUListElement | null>(null)
   const scrollList = useRef<HTMLDivElement | null>(null)
   const apiParams = new URLSearchParams({ query, view, size: String(pageSize) })
@@ -330,19 +334,19 @@ export function ExercisesPage() {
           )}
         </section>
         <section
-          ref={preview.card}
+          ref={previewCard}
           className={styles.preview}
           aria-label={t(($) => $.detailTitle)}
           aria-hidden={!selected}
           inert={!selected}
         >
-          {preview.id && (
+          {previewId && (
             <div className={styles.previewToolbar}>
               <Link
                 className={styles.previewLink}
                 to={
                   '/exercises/' +
-                  encodeURIComponent(preview.id) +
+                  encodeURIComponent(previewId) +
                   '?returnTo=' +
                   encodeURIComponent(returnTo)
                 }
@@ -389,9 +393,9 @@ export function ExercisesPage() {
               </Tooltip>
             </div>
           )}
-          <div ref={preview.scroll} className={styles.previewScroll}>
+          <div ref={previewScroll} className={styles.previewScroll}>
             <div className={styles.previewContent}>
-              {preview.id && <Detail key={preview.id} id={preview.id} admin={false} embedded />}
+              {previewId && <Detail key={previewId} id={previewId} admin={false} embedded />}
             </div>
           </div>
         </section>
