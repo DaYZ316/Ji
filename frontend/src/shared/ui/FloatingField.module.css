@@ -41,11 +41,18 @@
   border: 0;
   padding-left: calc(0.8em + var(--input-border-width));
 }
-.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled)) {
+.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) {
   --field-border: var(--primary);
+}
+.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled, [aria-invalid='true']))
+  > .label {
+  color: var(--primary);
 }
 .group:has([data-search-select] > input[aria-invalid='true']) {
   --field-border: var(--negative);
+}
+.group:has([data-search-select] > input[aria-invalid='true']) > .label {
+  color: var(--negative);
 }
 .group:has([data-search-select] > input:disabled) > .label {
   color: var(--disabled-text);

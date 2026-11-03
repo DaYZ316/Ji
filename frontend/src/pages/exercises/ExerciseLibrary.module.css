@@ -508,7 +508,7 @@
   color: var(--brand-ink);
   text-decoration: none;
 }
-.controls :is(button, input):focus-visible,
+.controls :is(button, input[type='checkbox']):focus-visible,
 .workspace :is(button, a):focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
