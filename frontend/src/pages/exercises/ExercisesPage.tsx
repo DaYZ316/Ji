@@ -283,30 +283,21 @@ export function ExercisesPage() {
         {selected && (
           <section className={styles.preview} aria-label={t(($) => $.detailTitle)}>
             <div className={styles.previewToolbar}>
-              <Tooltip content={t(($) => $.openDetail)}>
-                <Link
-                  className={styles.previewControl}
-                  aria-label={t(($) => $.openDetail)}
-                  to={
-                    '/exercises/' +
-                    encodeURIComponent(selected) +
-                    '?returnTo=' +
-                    encodeURIComponent(returnTo)
-                  }
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M8 3H3v5m0-5 6 6m7 12h5v-5m0 5-6-6" />
-                  </svg>
-                </Link>
-              </Tooltip>
+              <Link
+                className={styles.previewLink}
+                to={
+                  '/exercises/' +
+                  encodeURIComponent(selected) +
+                  '?returnTo=' +
+                  encodeURIComponent(returnTo)
+                }
+              >
+                {t(($) => $.openDetail)}
+                <span className={styles.previewArrow} aria-hidden="true">
+                  <span>↗</span>
+                  <span>↗</span>
+                </span>
+              </Link>
               <Tooltip content={t(($) => $.closePreview)}>
                 <button
                   className={styles.previewControl}

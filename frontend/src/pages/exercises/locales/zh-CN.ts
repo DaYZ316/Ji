@@ -39,7 +39,7 @@ export default {
   emptyMine: '还没有自建动作，可以新建，也可以从现有动作复制后调整',
   archivedState: '已归档',
   removeFilter: '移除筛选：{{label}}，{{value}}',
-  openDetail: '放大查看详情',
+  openDetail: '打开独立详情',
   basicSection: '基本信息',
   classificationSection: '训练分类',
   teachingSection: '教学说明',

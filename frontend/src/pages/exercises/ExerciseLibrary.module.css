@@ -408,12 +408,51 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--space-3);
   min-height: 68px;
   margin-inline: var(--space-6);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+.previewToolbar .previewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.previewToolbar .previewLink:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.previewArrow {
+  position: relative;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  overflow: hidden;
+  font-size: var(--font-body);
+  line-height: 1;
+}
+.previewArrow > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.previewArrow > span:last-child {
+  transform: translateY(100%);
+}
+.previewLink:is(:hover, :focus-visible) .previewArrow > span:first-child {
+  transform: translateY(-100%);
+}
+.previewLink:is(:hover, :focus-visible) .previewArrow > span:last-child {
+  transform: translateY(0);
 }
 .previewToolbar .previewControl {
   display: inline-flex;
@@ -543,5 +582,10 @@
   }
   .pagination button:last-child {
     margin-left: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .previewArrow > span {
+    transition: none;
   }
 }
