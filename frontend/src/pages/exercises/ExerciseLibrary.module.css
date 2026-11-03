@@ -330,6 +330,7 @@
   background: var(--button-background);
   color: var(--button-foreground);
   font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
 }
 .rowLabel {
   position: absolute;
