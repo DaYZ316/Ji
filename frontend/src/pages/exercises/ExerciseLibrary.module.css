@@ -390,48 +390,54 @@
 .preview {
   position: sticky;
   top: var(--space-6);
+  display: flex;
+  flex-direction: column;
   max-height: calc(100dvh - var(--space-12));
-  padding: 0 var(--space-6) var(--space-6);
+  overflow: hidden;
+}
+.previewScroll {
+  flex: 1;
+  min-height: 0;
+  margin: var(--space-2);
+  padding: var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 .previewToolbar {
-  position: sticky;
-  z-index: 1;
-  top: 0;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   min-height: 68px;
-  margin-bottom: var(--space-5);
+  margin-inline: var(--space-6);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
-.previewToolbar a {
+.previewToolbar .previewControl {
   display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  font-size: var(--font-small);
-  text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-.previewToolbar a:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-}
-.previewToolbar button {
   flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   width: 44px;
   height: 44px;
   padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
-.previewToolbar button:is(:hover, :focus-visible) {
+.previewToolbar .previewControl:is(:hover, :focus-visible) {
   background: var(--selected);
   color: var(--brand-ink);
+  text-decoration: none;
 }
 .controls :is(button, input):focus-visible,
 .workspace :is(button, a):focus-visible {

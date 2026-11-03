@@ -8,6 +8,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Detail } from './ExerciseDetailPage'
 import { useExerciseResource } from './useExerciseResource'
@@ -282,37 +283,56 @@ export function ExercisesPage() {
         {selected && (
           <section className={styles.preview} aria-label={t(($) => $.detailTitle)}>
             <div className={styles.previewToolbar}>
-              <Link
-                to={
-                  '/exercises/' +
-                  encodeURIComponent(selected) +
-                  '?returnTo=' +
-                  encodeURIComponent(returnTo)
-                }
-              >
-                {t(($) => $.openDetail)} ↗
-              </Link>
-              <button
-                aria-label={t(($) => $.closePreview)}
-                onClick={() => {
-                  resultsList.current
-                    ?.querySelector<HTMLAnchorElement>('[aria-current="true"]')
-                    ?.focus()
-                  change('selected', '')
-                }}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  aria-hidden="true"
+              <Tooltip content={t(($) => $.openDetail)}>
+                <Link
+                  className={styles.previewControl}
+                  aria-label={t(($) => $.openDetail)}
+                  to={
+                    '/exercises/' +
+                    encodeURIComponent(selected) +
+                    '?returnTo=' +
+                    encodeURIComponent(returnTo)
+                  }
                 >
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-              </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 3H3v5m0-5 6 6m7 12h5v-5m0 5-6-6" />
+                  </svg>
+                </Link>
+              </Tooltip>
+              <Tooltip content={t(($) => $.closePreview)}>
+                <button
+                  className={styles.previewControl}
+                  aria-label={t(($) => $.closePreview)}
+                  onClick={() => {
+                    resultsList.current
+                      ?.querySelector<HTMLAnchorElement>('[aria-current="true"]')
+                      ?.focus()
+                    change('selected', '')
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </Tooltip>
             </div>
-            <Detail key={selected} id={selected} admin={false} embedded />
+            <div className={styles.previewScroll}>
+              <Detail key={selected} id={selected} admin={false} embedded />
+            </div>
           </section>
         )}
       </div>

@@ -41,7 +41,7 @@ export default {
   emptyMine: 'Create your first exercise, or copy an existing one and make it your own',
   archivedState: 'Archived',
   removeFilter: 'Remove filter: {{label}}, {{value}}',
-  openDetail: 'Open exercise details',
+  openDetail: 'Expand exercise details',
   basicSection: 'Basic information',
   classificationSection: 'Training classification',
   teachingSection: 'Instructions',
