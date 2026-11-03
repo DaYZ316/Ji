@@ -341,9 +341,7 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
           <div className={styles.stageControls}>
             <div className={styles.frameTrack}>
               {[0, 1].map((index) => (
-                <span className={styles.frameTab} key={index}>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                </span>
+                <span className={styles.frameTab} data-current={index === 0} key={index} />
               ))}
             </div>
           </div>
@@ -472,15 +470,19 @@ function Credits({ data }: { data: ExerciseDetail }) {
 function MediaStage({ media }: { media: Media[] }) {
   const { t } = useTranslation('exercises')
   const [current, setCurrent] = useState(0)
-  const [playing, setPlaying] = useState(false)
+  // Bumped on every manual pick so the autoplay timer restarts from the chosen frame.
+  const [pick, setPick] = useState(0)
   const [states, setStates] = useState<Partial<Record<string, 'loaded' | 'failed'>>>({})
   const count = media.length
   const shown = Math.min(current, count - 1)
   useEffect(() => {
-    if (!playing || count < 2) return
-    const timer = window.setInterval(() => setCurrent((value) => (value + 1) % count), 1400)
+    if (count < 2) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const timer = window.setInterval(() => {
+      if (!reduced.matches && !document.hidden) setCurrent((value) => (value + 1) % count)
+    }, 1400)
     return () => window.clearInterval(timer)
-  }, [playing, count])
+  }, [count, pick])
   return (
     <section className={styles.stage} aria-label={t(($) => $.media)}>
       <div className={styles.stageFrames}>
@@ -523,28 +525,16 @@ function MediaStage({ media }: { media: Media[] }) {
                 type="button"
                 key={item.path}
                 className={styles.frameTab}
+                data-current={index === shown}
                 aria-pressed={index === shown}
                 aria-label={t(($) => $.mediaFrame, { index: index + 1 })}
                 onClick={() => {
-                  setPlaying(false)
                   setCurrent(index)
+                  setPick((value) => value + 1)
                 }}
-              >
-                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              </button>
+              />
             ))}
           </div>
-          <button
-            type="button"
-            className={styles.playButton}
-            aria-pressed={playing}
-            onClick={() => setPlaying((value) => !value)}
-          >
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 3v10l8-5z" />}
-            </svg>
-            {playing ? t(($) => $.pauseDemo) : t(($) => $.playDemo)}
-          </button>
         </div>
       )}
     </section>

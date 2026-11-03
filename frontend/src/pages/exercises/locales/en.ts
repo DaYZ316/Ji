@@ -93,8 +93,6 @@ export default {
   mediaSource: 'Open original image {{index}}',
   mediaFrames: 'Demonstration frames',
   mediaFrame: 'Frame {{index}}',
-  playDemo: 'Play movement',
-  pauseDemo: 'Pause',
   creditSource: 'Source',
   creditContent: 'Exercise text',
   creditMedia: 'Demonstration images',

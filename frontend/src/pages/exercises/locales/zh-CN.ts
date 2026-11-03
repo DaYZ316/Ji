@@ -90,8 +90,6 @@ export default {
   mediaSource: '查看第 {{index}} 张原图',
   mediaFrames: '演示画面',
   mediaFrame: '第 {{index}} 帧',
-  playDemo: '播放动作',
-  pauseDemo: '暂停',
   creditSource: '来源',
   creditContent: '动作文本',
   creditMedia: '演示图片',
