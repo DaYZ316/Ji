@@ -210,6 +210,9 @@
   overscroll-behavior: contain;
 }
 .list {
+  --lane-from: calc(var(--space-3) * -1);
+  --lane-to: 0;
+
   list-style: none;
   margin: 0;
   padding: 0;
@@ -225,35 +228,51 @@
   border-bottom: 1px solid var(--border);
   transition: background-color var(--motion-feedback) var(--ease-out);
   animation: laneStart var(--motion-resize) var(--ease-out) backwards;
+  animation-delay: calc(var(--row-beat, 0) * 35ms);
 }
 
-/* Each result set starts like staggered lanes; rows past the page size share the last beat. */
-.compactRow:nth-child(2) {
-  animation-delay: 35ms;
+/* Rows share one beat index: arrivals, page-turn departures and skeleton sheens all follow it. */
+.list > :nth-child(2) {
+  --row-beat: 1;
 }
-.compactRow:nth-child(3) {
-  animation-delay: 70ms;
+.list > :nth-child(3) {
+  --row-beat: 2;
 }
-.compactRow:nth-child(4) {
-  animation-delay: 105ms;
+.list > :nth-child(4) {
+  --row-beat: 3;
 }
-.compactRow:nth-child(5) {
-  animation-delay: 140ms;
+.list > :nth-child(5) {
+  --row-beat: 4;
 }
-.compactRow:nth-child(6) {
-  animation-delay: 175ms;
+.list > :nth-child(6) {
+  --row-beat: 5;
 }
-.compactRow:nth-child(7) {
-  animation-delay: 210ms;
+.list > :nth-child(7) {
+  --row-beat: 6;
 }
-.compactRow:nth-child(8) {
-  animation-delay: 245ms;
+.list > :nth-child(8) {
+  --row-beat: 7;
 }
-.compactRow:nth-child(9) {
-  animation-delay: 280ms;
+.list > :nth-child(9) {
+  --row-beat: 8;
 }
-.compactRow:nth-child(n + 10) {
-  animation-delay: 315ms;
+.list > :nth-child(n + 10) {
+  --row-beat: 9;
+}
+
+/* Lanes start from the left by default; a page turn slides the set along the reading direction. */
+.list[data-turn='next'] {
+  --lane-from: var(--space-4);
+  --lane-to: calc(var(--space-4) * -1);
+}
+.list[data-turn='previous'] {
+  --lane-from: calc(var(--space-4) * -1);
+  --lane-to: var(--space-4);
+}
+.list[data-leaving] .compactRow {
+  animation: laneLeave var(--motion-move) var(--ease-out) forwards;
+  animation-delay: calc(var(--row-beat, 0) * 18ms);
+  pointer-events: none;
 }
 .compactRow:last-child {
   border-bottom: 0;
@@ -559,7 +578,78 @@
 @keyframes laneStart {
   from {
     opacity: 0;
-    transform: translateX(calc(var(--space-3) * -1));
+    transform: translateX(var(--lane-from));
+  }
+}
+@keyframes laneLeave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--lane-to));
+  }
+}
+
+/* Skeleton rows mirror the result grid so the column rhythm holds while a page loads. */
+.skeletonRow {
+  --skeleton-delay: calc(var(--row-beat, 0) * 80ms);
+
+  display: grid;
+  grid-template-columns: var(--exercise-columns);
+  align-items: center;
+  gap: var(--exercise-column-gap);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  animation: skeletonArrive var(--motion-move) var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--row-beat, 0) * 24ms);
+}
+.skeletonRow:last-child {
+  border-bottom: 0;
+}
+.skeletonTerms {
+  display: contents;
+}
+.skeletonThumb > span {
+  width: 40px;
+  height: 40px;
+}
+.skeletonName {
+  flex: 1;
+  min-width: 0;
+}
+.skeletonName > span {
+  width: 72%;
+  height: var(--font-body);
+}
+.skeletonRow:nth-child(3n + 2) .skeletonName > span {
+  width: 54%;
+}
+.skeletonRow:nth-child(3n) .skeletonName > span {
+  width: 86%;
+}
+.skeletonTerm > span {
+  width: 78%;
+  height: var(--font-id);
+}
+.skeletonTerm:last-child > span {
+  width: 64%;
+}
+.skeletonRow:nth-child(odd) .skeletonTerm:first-child > span {
+  width: 58%;
+}
+.skeletonRow:nth-child(3n) .skeletonTerm:nth-child(2) > span {
+  width: 46%;
+}
+.skeletonPill > span {
+  width: 3.5rem;
+  max-width: 100%;
+  height: calc(var(--font-id) * var(--leading-control) + var(--space-1));
+  border-radius: var(--radius-label);
+}
+@keyframes skeletonArrive {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lane-from) * 0.5));
   }
 }
 
@@ -568,10 +658,12 @@
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
 }
+
 /* Keep desktop rows on one line even while the detail preview is open. */
 @container (max-width: 760px) {
   .listHeading,
-  .compactRow {
+  .compactRow,
+  .skeletonRow {
     gap: var(--space-3);
     padding-inline: var(--space-3);
   }
@@ -651,6 +743,32 @@
   .rowCategory {
     padding-inline: var(--space-1);
   }
+  .skeletonRow {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    min-height: 76px;
+    padding-inline: var(--space-2);
+  }
+  .skeletonRow .rowIdentity {
+    display: contents;
+  }
+  .skeletonThumb {
+    grid-row: 1 / span 2;
+  }
+  .skeletonTerms {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .skeletonTerm,
+  .skeletonPill {
+    flex: 0 1 4rem;
+    min-width: 0;
+  }
+  .skeletonPill > span {
+    width: 2.75rem;
+  }
   .scrollList {
     max-height: none;
     overflow-y: visible;
@@ -681,7 +799,9 @@
   .previewToolbar .previewControl svg {
     transition: none;
   }
-  .compactRow {
+  .compactRow,
+  .list[data-leaving] .compactRow,
+  .skeletonRow {
     animation: none;
   }
   .activeFilters button:is(:hover, :focus-visible) > span,

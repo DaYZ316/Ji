@@ -19,6 +19,7 @@
   background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
   translate: -100% 0;
   animation: skeletonShimmer 2.4s linear infinite;
+  animation-delay: var(--skeleton-delay, 0s);
   pointer-events: none;
 }
 @keyframes skeletonShimmer {

@@ -1,13 +1,13 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { useCallback, useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Detail } from './ExerciseDetailPage'
@@ -17,6 +17,10 @@ import type { ExercisePage, ExerciseSummary, Metadata } from './api'
 import styles from './ExerciseLibrary.module.css'
 
 const scrollPositions = new Map<string, number>()
+const pageSize = 10
+
+type Turn = 'next' | 'previous' | undefined
+type ShownPage = { key: string; base: string; page: number; data: ExercisePage; turn: Turn }
 
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')
@@ -32,22 +36,49 @@ export function ExercisesPage() {
   const selected = params.get('selected') || ''
   const preview = useExercisePreviewMotion(selected)
   const resultsList = useRef<HTMLUListElement | null>(null)
-  const apiParams = new URLSearchParams({ query, view, page: String(page), size: '10' })
+  const scrollList = useRef<HTMLDivElement | null>(null)
+  const apiParams = new URLSearchParams({ query, view, size: String(pageSize) })
   for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
     const value = params.get(key)
     if (value) apiParams.set(key, value)
   }
+  const locale = getLocale()
+  const base = locale + '|' + apiParams.toString()
+  apiParams.set('page', String(page))
   const listKey = apiParams.toString()
-  const restoreList = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (node) node.scrollTop = scrollPositions.get(listKey) || 0
-    },
-    [listKey],
-  )
-  const { data, error } = useExerciseResource<ExercisePage>(
-    '/api/v1/exercises?' + listKey,
-    getLocale(),
-  )
+  const resultKey = locale + '|' + listKey
+  const { data, error } = useExerciseResource<ExercisePage>('/api/v1/exercises?' + listKey, locale)
+  // The last loaded page stays on screen long enough to leave in the direction of the page turn.
+  const [shown, setShown] = useState<ShownPage>()
+  const [departed, setDeparted] = useState('')
+  const turnFrom = (from?: ShownPage): Turn =>
+    from && from.base === base && from.page !== page
+      ? page > from.page
+        ? 'next'
+        : 'previous'
+      : undefined
+  if (data && (shown?.key !== resultKey || shown.data !== data)) {
+    setShown({
+      key: resultKey,
+      base,
+      page,
+      data,
+      turn: shown?.key === resultKey ? shown.turn : turnFrom(shown),
+    })
+  }
+  const leaving =
+    !data &&
+    !!shown?.data.items.length &&
+    departed !== shown.key &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Page turns keep the count and pagination in place; other condition changes wait for fresh totals.
+  const pager = data ?? (shown?.base === base ? shown.data : undefined)
+  const hasData = !!data
+  // Leaving rows hold their scroll position; the skeleton and the next result set start where that set was left.
+  useLayoutEffect(() => {
+    if (!leaving && scrollList.current)
+      scrollList.current.scrollTop = scrollPositions.get(listKey) || 0
+  }, [listKey, hasData, leaving])
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const returnTo = '/exercises' + (params.size ? '?' + params.toString() : '')
   function change(key: string, value: string) {
@@ -192,17 +223,18 @@ export function ExercisesPage() {
       </section>
       <div className={styles.resultCount}>
         <h2 aria-live="polite" aria-atomic="true">
-          {data ? t(($) => $.total, { count: data.totalElements }) : t(($) => $.results)}
+          {pager ? t(($) => $.total, { count: pager.totalElements }) : t(($) => $.results)}
         </h2>
         <p className={styles.previewHint}>{t(($) => $.previewHint)}</p>
       </div>
       <div className={styles.workspace} data-preview={!!selected}>
         <section className={styles.browser} aria-label={t(($) => $.results)}>
           <div
-            key={listKey + Boolean(data)}
             className={styles.scrollList}
-            ref={restoreList}
-            onScroll={(event) => scrollPositions.set(listKey, event.currentTarget.scrollTop)}
+            ref={scrollList}
+            onScroll={(event) => {
+              if (data) scrollPositions.set(listKey, event.currentTarget.scrollTop)
+            }}
             aria-busy={!data && !error}
           >
             <div className={styles.listHeading} aria-hidden="true">
@@ -212,9 +244,20 @@ export function ExercisesPage() {
               <span>{t(($) => $.category)}</span>
               <span>{t(($) => $.recordType)}</span>
             </div>
-            {data ? (
-              <ul className={styles.list} ref={resultsList}>
-                {data.items.map((item) => (
+            {data || (leaving && shown) ? (
+              <ul
+                key={data ? resultKey : shown?.key}
+                className={styles.list}
+                ref={resultsList}
+                data-turn={(data ? shown?.turn : turnFrom(shown)) || undefined}
+                data-leaving={!data || undefined}
+                inert={!data}
+                onAnimationEnd={(event) => {
+                  if (!data && shown && event.target === event.currentTarget.lastElementChild)
+                    setDeparted(shown.key)
+                }}
+              >
+                {(data ?? shown?.data)?.items.map((item) => (
                   <ExerciseRow
                     key={item.id}
                     item={item}
@@ -226,7 +269,17 @@ export function ExercisesPage() {
                 ))}
               </ul>
             ) : (
-              !error && <ContentSkeleton variant="list" label={t(($) => $.loading)} />
+              !error && (
+                <ExerciseListSkeleton
+                  turn={turnFrom(shown)}
+                  rows={
+                    pager
+                      ? Math.min(pageSize, Math.max(1, pager.totalElements - page * pageSize))
+                      : pageSize
+                  }
+                  label={t(($) => $.loading)}
+                />
+              )
             )}
             {data?.items.length === 0 && (
               <div className={styles.empty}>
@@ -265,17 +318,17 @@ export function ExercisesPage() {
               </div>
             )}
           </div>
-          {data && (
+          {pager && (
             <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
               <button disabled={!page} onClick={() => change('page', String(page - 1))}>
                 {t(($) => $.previous)}
               </button>
               <span>
-                {data.totalPages > 0 &&
-                  t(($) => $.page, { page: page + 1, total: data.totalPages })}
+                {pager.totalPages > 0 &&
+                  t(($) => $.page, { page: page + 1, total: pager.totalPages })}
               </span>
               <button
-                disabled={page + 1 >= data.totalPages}
+                disabled={page + 1 >= pager.totalPages}
                 onClick={() => change('page', String(page + 1))}
               >
                 {t(($) => $.next)}
@@ -351,6 +404,45 @@ export function ExercisesPage() {
         </section>
       </div>
     </Shell>
+  )
+}
+
+function ExerciseListSkeleton({ turn, rows, label }: { turn: Turn; rows: number; label: string }) {
+  return (
+    <LoadingRegion
+      pending
+      label={label}
+      fallback={
+        <ul className={`${styles.list} ${styles.skeletonList}`} data-turn={turn} aria-hidden="true">
+          {Array.from({ length: rows }, (_, index) => (
+            <li className={styles.skeletonRow} key={index}>
+              <span className={styles.rowIdentity}>
+                <span className={styles.skeletonThumb}>
+                  <Skeleton shape="rectangle" />
+                </span>
+                <span className={styles.skeletonName}>
+                  <Skeleton />
+                </span>
+              </span>
+              <span className={styles.skeletonTerms}>
+                <span className={styles.skeletonTerm}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonTerm}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonPill}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonTerm}>
+                  <Skeleton />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      }
+    />
   )
 }
 

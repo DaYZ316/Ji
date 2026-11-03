@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
@@ -58,14 +58,21 @@ export function Detail({
   const acceptUpdate = (result: ExerciseDetail) => setUpdated({ locale, data: result })
   if (!data)
     return (
-      <>
+      <div className={styles.detail} data-embedded={embedded} data-loading>
+        {admin && <AdminNavigation />}
         {!embedded && (
           <Link className={styles.back} to={returnTo}>
             <span aria-hidden="true">←</span> {t(($) => $.back)}
           </Link>
         )}
-        {!error && <ContentSkeleton label={t(($) => $.loading)} />}
-      </>
+        {!error && (
+          <LoadingRegion
+            pending
+            label={t(($) => $.loading)}
+            fallback={<DetailSkeleton embedded={embedded} />}
+          />
+        )}
+      </div>
     )
   const changeStatus = (status: string) => {
     if (
@@ -323,6 +330,82 @@ export function Detail({
         </section>
       )}
     </article>
+  )
+}
+// Reuses the detail layout classes so the placeholder follows the standalone, preview and narrow layouts.
+function DetailSkeleton({ embedded }: { embedded: boolean }) {
+  const line = (className: string) => (
+    <span className={className}>
+      <Skeleton />
+    </span>
+  )
+  return (
+    <div className={styles.skeleton} aria-hidden="true">
+      <div className={styles.heading}>
+        <div className={styles.identity}>
+          <div className={styles.badges}>{line(styles.skeletonBadge)}</div>
+          {line(styles.skeletonTitle)}
+        </div>
+        <div className={styles.actions}>
+          {[0, 1].map((index) => (
+            <span className={styles.skeletonAction} key={index}>
+              <Skeleton shape="rectangle" />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className={styles.detailGrid}>
+        <div className={`${styles.facts} ${styles.skeletonFacts}`}>
+          {line(styles.skeletonHeading)}
+          <dl>
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index}>
+                <dt>
+                  <Skeleton />
+                </dt>
+                <dd>
+                  <Skeleton />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {!embedded && (
+            <p className={styles.recordHelp}>
+              <Skeleton />
+              <Skeleton />
+            </p>
+          )}
+        </div>
+        <div className={`${styles.teaching} ${styles.skeletonTeaching}`}>
+          <div className={styles.mediaGrid}>
+            {[0, 1].map((index) => (
+              <figure key={index}>
+                <span className={styles.skeletonMedia}>
+                  <Skeleton shape="rectangle" />
+                </span>
+                <figcaption>
+                  <Skeleton />
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className={styles.instructions}>
+            {[4, 3].map((count, section) => (
+              <section key={section}>
+                {line(styles.skeletonHeading)}
+                <ol className={styles.skeletonSteps}>
+                  {Array.from({ length: count }, (_, index) => (
+                    <li key={index}>
+                      <Skeleton />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 function Attribution({ credit }: { credit: Credit }) {
