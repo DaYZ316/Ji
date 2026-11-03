@@ -67,7 +67,7 @@
 
 ## 存储与接口
 
-`training` 模块拥有九张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`、`exercise_translation`、`exercise_media_translation` 和 `exercise_source`。动作翻译由应用读取和后台维护；素材翻译表暂未接入，既有素材署名保留原文。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
+`training` 模块拥有九张表：`exercise`、`exercise_alias`、`exercise_muscle`、`exercise_equipment`、`exercise_media`、`exercise_favorite`、`exercise_translation`、`exercise_media_translation` 和 `exercise_source`。动作翻译由应用读取和后台维护；素材翻译表暂未接入，既有素材署名保留原文。free-exercise-db 的固定导入图注与说明在前端按语言展示，范围见[国际化约定](internationalization.md#动作内容与-ui-分开维护)。系统和个人动作共用稳定 UUID，所有者和来源由服务端指定；收藏使用用户 + 动作唯一约束。保存动作、关系和状态在同一事务中完成，写操作锁定用户与目标动作。
 
 V6 新建表结构；V7 仅首次导入初始数据。Flyway 已执行的迁移不得重新生成或修改。应用启动不会重建动作库或覆盖后台修订。新增内容批次须建立后续迁移，后台日常修改不回写初始清单。
 

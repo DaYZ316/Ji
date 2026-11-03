@@ -89,6 +89,14 @@ export default {
   noDescription: 'Not provided',
   noMedia: 'Demonstration coming soon',
   mediaSource: 'Open original image {{index}}',
+  mediaCaption: 'Demonstration {{index}}',
+  freeExerciseAuthor: 'free-exercise-db contributors / wrkout',
+  freeExerciseMediaChanges:
+    'Resized proportionally to a maximum of 640px on the longest side and converted to WebP; no cropping or changes to the exercise pose',
+  freeExerciseTextChanges:
+    'Exercise text imported and categories standardized; see image credits separately',
+  freeExerciseTextOnlyChanges:
+    'Exercise text imported and categories standardized; no images imported',
   aliases: 'Also known as',
   name: 'Chinese name',
   englishName: 'English name',

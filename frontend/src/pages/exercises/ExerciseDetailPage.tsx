@@ -423,6 +423,11 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
 }
 // Each frame keeps its 4:3 slot; the placeholder stays until the image decodes, then the photo fades in.
 function MediaFrame({ media, index }: { media: Media; index: number }) {
+  const { t } = useTranslation('exercises')
+  const importedIndex = media.path.startsWith('/exercise-media/free-exercise-db/')
+    ? /^动作示范 ([1-9]\d*)$/.exec(media.caption)?.[1]
+    : undefined
+  const caption = importedIndex ? t(($) => $.mediaCaption, { index: importedIndex }) : media.caption
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
   return (
     <figure className={styles.frame}>
@@ -430,7 +435,7 @@ function MediaFrame({ media, index }: { media: Media; index: number }) {
         {state === 'loading' && <Skeleton shape="rectangle" />}
         <img
           src={media.path}
-          alt={media.caption}
+          alt={caption}
           width={640}
           height={480}
           loading={index < 2 ? 'eager' : 'lazy'}
@@ -443,7 +448,7 @@ function MediaFrame({ media, index }: { media: Media; index: number }) {
         <span className={styles.frameIndex} aria-hidden="true">
           {String(index + 1).padStart(2, '0')}
         </span>
-        <span>{media.caption}</span>
+        <span>{caption}</span>
       </figcaption>
     </figure>
   )
@@ -479,6 +484,21 @@ function Attribution({
   sources?: { url: string; index: number }[]
 }) {
   const { t } = useTranslation('exercises')
+  const imported =
+    credit.sourceName === 'free-exercise-db' || credit.sourceName.startsWith('free-exercise-db / ')
+  const author =
+    imported && credit.author === 'free-exercise-db contributors / wrkout'
+      ? t(($) => $.freeExerciseAuthor)
+      : credit.author
+  let changes = credit.changes
+  if (imported) {
+    if (changes === '等比缩放至最长边 640px，转换为 WebP；未裁切或修改动作姿势')
+      changes = t(($) => $.freeExerciseMediaChanges)
+    else if (changes === 'Imported text; normalized classifications; see separate media credits')
+      changes = t(($) => $.freeExerciseTextChanges)
+    else if (changes === 'Imported text; normalized classifications; no media imported')
+      changes = t(($) => $.freeExerciseTextOnlyChanges)
+  }
   return (
     <div className={styles.credit}>
       <span>
@@ -504,13 +524,13 @@ function Attribution({
           </a>
         )}
         {' · '}
-        {credit.author}
+        {author}
         {' · '}
         <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
           {credit.license}
         </a>
       </span>
-      {credit.changes && <span>{credit.changes}</span>}
+      {changes && <span>{changes}</span>}
     </div>
   )
 }
