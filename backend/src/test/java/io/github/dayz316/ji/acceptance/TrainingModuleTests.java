@@ -1,0 +1,173 @@
+package io.github.dayz316.ji.acceptance;
+
+import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ActiveProfiles;
+import javax.sql.DataSource;
+import java.net.*;
+import java.net.http.*;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import tools.jackson.databind.JsonNode;
+import static org.junit.jupiter.api.Assertions.*;
+
+@ActiveProfiles("dev")
+class TrainingModuleTests extends InfrastructureTestSupport {
+    @Autowired DataSource dataSource;
+    @Autowired io.github.dayz316.ji.identity.internal.service.IdentityAdministration administration;
+
+    @Test void completeTrainingPersistsActualRestPauseSnapshotsAndIdempotency() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        assertEquals(401,get("/api/v1/training-plans").statusCode());
+        String exercise=a.exercise();
+        var input=planInput(exercise,2); var denied=a.send("POST","/training-plans",input,false);
+        assertEquals(403,denied.statusCode());
+        var created=a.send("POST","/training-plans",input,true); assertEquals(201,created.statusCode(),created.body());
+        var plan=json(created); String planId=plan.get("id").asString();
+        assertEquals(planId,json(a.send("POST","/training-plans",input,true)).get("id").asString());
+        assertEquals(404,b.send("GET","/training-plans/"+planId,null,false).statusCode());
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version"); start.put("planId",planId); start.put("planVersion",0);
+        var began=a.send("POST","/workouts",start,true); assertEquals(201,began.statusCode(),began.body());
+        String id=json(began).get("id").asString();
+        assertEquals(id,json(a.send("POST","/workouts",start,true)).get("id").asString());
+        var duplicate=new HashMap<>(start); duplicate.put("operationId",UUID.randomUUID());
+        assertEquals(409,a.send("POST","/workouts",duplicate,true).statusCode());
+        assertEquals(404,b.send("GET","/workouts/"+id,null,false).statusCode());
+        var state=json(began); String first=set(state,0).get("id").asString(), second=set(state,1).get("id").asString();
+        state=a.command(id,0,2,"START_SET",Map.of("setId",first));
+        var completion=commandInput(1,12,"COMPLETE_SET",Map.of("setId",first,"values",Map.of("reps",7,"weight",25)));
+        state=a.commandBody(id,completion); assertEquals(1,state.get("rests").size());
+        assertEquals(2,a.commandBody(id,completion).get("version").asInt());
+        var altered=new HashMap<>(completion); altered.put("values",Map.of("reps",9,"weight",25));
+        assertEquals(409,a.send("POST","/workouts/"+id+"/commands",altered,true).statusCode());
+        assertEquals(409,a.send("POST","/workouts/"+id+"/commands",commandInput(1,13,"PAUSE",Map.of()),true).statusCode());
+        state=a.command(id,2,15,"PAUSE",Map.of()); assertEquals("PAUSED",state.get("status").asString());
+        assertEquals("PAUSED",json(a.send("GET","/workouts/current",null,false)).get("status").asString());
+        assertEquals(409,a.send("POST","/workouts/"+id+"/commands",commandInput(3,16,"START_SET",Map.of("setId",second)),true).statusCode());
+        state=a.command(id,3,35,"RESUME",Map.of());
+        state=a.command(id,4,47,"START_SET",Map.of("setId",second));
+        assertEquals(15,state.get("rests").get(0).get("actualSeconds").asInt());
+        assertEquals(10,state.get("rests").get(0).get("targetSeconds").asInt());
+        state=a.command(id,5,57,"COMPLETE_SET",Map.of("setId",second,"values",Map.of("reps",8,"weight",27.5)));
+        assertEquals(1,state.get("rests").size(),"Last set does not create another rest");
+        state=a.command(id,6,58,"FINISH",Map.of()); assertEquals("COMPLETED",state.get("status").asString());
+        assertEquals(204,a.send("GET","/workouts/current",null,false).statusCode());
+        assertEquals(409,a.send("POST","/workouts/"+id+"/commands",commandInput(7,59,"NOTES",Map.of("notes","改写历史")),true).statusCode());
+        var edited=planInput(exercise,1); edited.put("name","后来改过的模板"); edited.put("version",0);
+        assertEquals(200,a.send("PUT","/training-plans/"+planId,edited,true).statusCode());
+        var history=json(a.send("GET","/workouts/"+id,null,false));
+        assertEquals("训练模板",history.get("name").asString()); assertEquals(2,history.get("exercises").get(0).get("sets").size());
+        assertEquals(204,a.send("DELETE","/training-plans/"+planId,stamp(1,60),true).statusCode());
+        assertTrue(json(a.send("GET","/workouts/"+id,null,false)).get("planId").isNull());
+        assertEquals(2,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
+    }
+
+    @Test void limitsAreEnforcedAcrossConcurrentRequestsAndCopies() throws Exception {
+        var a=new Browser(); a.register(); String exercise=a.exercise();
+        var over=planInput(exercise,31);
+        assertEquals(400,a.send("POST","/training-plans",over,true).statusCode());
+        var fifty=planInput(exercise,1);
+        var item=((List<?>)fifty.get("exercises")).getFirst(); fifty.put("exercises",Collections.nCopies(50,item));
+        var accepted=a.send("POST","/training-plans",fifty,true); assertEquals(201,accepted.statusCode(),accepted.body());
+        var fiftyOne=new HashMap<>(fifty); fiftyOne.put("operationId",UUID.randomUUID()); fiftyOne.put("exercises",Collections.nCopies(51,item));
+        assertEquals(400,a.send("POST","/training-plans",fiftyOne,true).statusCode());
+        for(int i=0;i<8;i++) assertEquals(201,a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
+        try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
+            var one=executor.submit(()->a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
+            var two=executor.submit(()->a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
+            assertEquals(Set.of(201,409),Set.of(one.get(),two.get()));
+        }
+        String planId=json(accepted).get("id").asString();
+        assertEquals(409,a.send("POST","/training-plans/"+planId+"/copy",stamp(0,70),true).statusCode());
+        assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
+    }
+
+    @Test void sourceLinksSurviveEditsFurtherCopiesAndWithdrawalWithoutExposingDrafts() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        String official=json(a.send("GET","/exercises?view=OFFICIAL",null,false)).get("items").get(0).get("id").asString();
+        assertEquals(404,a.send("PUT","/exercises/"+official,ExerciseLibraryTests.input("篡改官方"),true).statusCode());
+        var input=ExerciseLibraryTests.input("个人复制"); input.put("copiedFromId",official);
+        var copied=a.send("POST","/exercises",input,true); assertEquals(201,copied.statusCode(),copied.body());
+        String id=json(copied).get("id").asString();
+        assertEquals(official,json(copied).get("provenance").get("officialSourceId").asString());
+        assertEquals(200,a.send("PUT","/exercises/"+id,ExerciseLibraryTests.input("改名后的个人动作"),true).statusCode());
+        assertEquals(official,json(a.send("GET","/exercises/"+id+"/source",null,false)).get("id").asString());
+        assertEquals(404,b.send("PUT","/exercises/"+id,ExerciseLibraryTests.input("越权"),true).statusCode());
+        assertEquals(404,b.send("GET","/exercises/"+id+"/source",null,false).statusCode());
+        input.put("copiedFromId",id);
+        var again=json(a.send("POST","/exercises",input,true));
+        assertEquals(id,again.get("provenance").get("copiedFromId").asString());
+        assertEquals(official,again.get("provenance").get("officialSourceId").asString());
+        var admin=new Browser(); admin.register(); administration.promote(admin.id);
+        assertEquals(200,admin.send("PUT","/admin/exercises/"+official+"/status",Map.of("status","ARCHIVED"),true).statusCode());
+        var source=json(a.send("GET","/exercises/"+id+"/source",null,false));
+        assertEquals("ARCHIVED",source.get("status").asString()); assertNull(source.get("instructions"));
+        assertEquals(404,a.send("GET","/exercises/"+official,null,false).statusCode());
+        // Restore the shared seed so other acceptance tests are independent.
+        assertEquals(200,admin.send("PUT","/admin/exercises/"+official+"/status",Map.of("status","ACTIVE"),true).statusCode());
+    }
+
+    @Test void temporaryChangesPauseEarlyEndAndAbandonNeverChangeThePlan() throws Exception {
+        var a=new Browser(); a.register(); String exercise=a.exercise();
+        var p=json(a.send("POST","/training-plans",planInput(exercise,1),true)); String planId=p.get("id").asString();
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version"); start.put("planId",planId); start.put("planVersion",0);
+        var state=json(a.send("POST","/workouts",start,true)); String id=state.get("id").asString();
+        String entry=state.get("exercises").get(0).get("id").asString();
+        state=a.command(id,0,2,"ADD_SET",Map.of("exerciseId",entry,"target",Map.of("values",Map.of())));
+        assertEquals(2,state.get("exercises").get(0).get("sets").size());
+        assertEquals(1,json(a.send("GET","/training-plans/"+planId,null,false)).get("exercises").get(0).get("sets").size());
+        state=a.command(id,1,3,"REMOVE_SET",Map.of("setId",set(state,1).get("id").asString()));
+        state=a.command(id,2,4,"START_SET",Map.of("setId",set(state,0).get("id").asString()));
+        state=a.command(id,3,5,"PAUSE",Map.of());
+        state=a.command(id,4,8,"END_EARLY",Map.of());
+        assertEquals("ENDED_EARLY",state.get("status").asString());
+        assertEquals("UNFINISHED",set(state,0).get("status").asString());
+        assertFalse(state.get("pauses").get(0).get("endedAt").isNull());
+        start.put("operationId",UUID.randomUUID()); start.put("occurredAt",base.plusSeconds(9).toString());
+        state=json(a.send("POST","/workouts",start,true)); id=state.get("id").asString();
+        state=a.command(id,0,10,"SKIP_EXERCISE",Map.of("exerciseId",state.get("exercises").get(0).get("id").asString()));
+        assertEquals("SKIPPED",set(state,0).get("status").asString());
+        state=a.command(id,1,11,"ABANDON",Map.of()); assertEquals("ABANDONED",state.get("status").asString());
+    }
+
+    private final Instant base=Instant.now().minusSeconds(600);
+    private Map<String,Object> stamp(long version,long second) {
+        var body=new HashMap<String,Object>(); body.put("operationId",UUID.randomUUID()); body.put("occurredAt",base.plusSeconds(second).toString()); body.put("version",version); return body;
+    }
+    private Map<String,Object> planInput(String exercise,int sets) {
+        var body=stamp(0,0); body.put("name","训练模板"); body.put("notes","原模板备注");
+        body.put("exercises",List.of(Map.of("exerciseId",exercise,"recordType","WEIGHT_REPS","restSeconds",10,"notes","",
+            "sets",Collections.nCopies(sets,Map.of("values",Map.of("reps",8,"weight",20)))))); return body;
+    }
+    private Map<String,Object> commandInput(long version,long second,String action,Map<String,Object> fields) {
+        var body=stamp(version,second); body.put("action",action); body.putAll(fields); return body;
+    }
+    private JsonNode set(JsonNode session,int index) { return session.get("exercises").get(0).get("sets").get(index); }
+    private class Browser {
+        final CookieManager cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);
+        final HttpClient http=HttpClient.newBuilder().cookieHandler(cookies).connectTimeout(Duration.ofSeconds(5)).build();
+        String access; UUID id;
+        void register() throws Exception {
+            var response=send("POST","/auth/register",Map.of("username","tr_"+UUID.randomUUID().toString().replace("-","").substring(0,12),"password","training-password-123"),true);
+            assertEquals(201,response.statusCode(),response.body()); access=json(response).get("accessToken").asString();
+            id=UUID.fromString(json(send("GET","/users/me",null,false)).get("id").asString());
+        }
+        String exercise() throws Exception {
+            var response=send("POST","/exercises",ExerciseLibraryTests.input("个人训练动作"),true);
+            assertEquals(201,response.statusCode(),response.body()); return json(response).get("id").asString();
+        }
+        HttpResponse<String> send(String method,String path,Object body,boolean csrf) throws Exception {
+            var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1"+path)).timeout(Duration.ofSeconds(30)).header("Accept-Language","zh-CN");
+            if(access!=null) builder.header("Authorization","Bearer "+access);
+            if(csrf) { var token=json(send("GET","/auth/csrf",null,false)); builder.header(token.get("headerName").asString(),token.get("token").asString()); }
+            if(body!=null) builder.header("Content-Type","application/json");
+            return http.send(builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
+        }
+        JsonNode command(String id,long version,long second,String action,Map<String,Object> fields) throws Exception { return commandBody(id,commandInput(version,second,action,fields)); }
+        JsonNode commandBody(String id,Map<String,Object> body) throws Exception {
+            var response=send("POST","/workouts/"+id+"/commands",body,true); assertEquals(200,response.statusCode(),response.body()); return json(response);
+        }
+    }
+}

@@ -71,7 +71,7 @@ export default {
   archived: '查看已归档动作',
   status: '发布状态',
   states: { DRAFT: '草稿', ACTIVE: '已发布', ARCHIVED: '已下架' },
-  origins: { SYSTEM: '系统动作', CUSTOM: '个人动作' },
+  origins: { SYSTEM: '官方动作', CUSTOM: '个人动作' },
   loading: '正在加载动作…',
   empty: '没有符合条件的动作。可以调整筛选，或新建自己的动作',
   emptyFavorites: '还没有收藏动作，可以进入动作详情收藏常练的动作',

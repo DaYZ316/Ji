@@ -11,12 +11,12 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 @Mapper
 public interface ExerciseMapper extends BaseMapper<Exercise> {
     @Select("""
-        <script>select exercise.* from exercise ${ew.customSqlSegment}
+        <script>select exercise_catalog.* from exercise_catalog ${ew.customSqlSegment}
         order by case
             when normalized_name=#{term} or normalized_english_name=#{term}
-                or exists(select 1 from exercise_translation text where text.exercise_id=exercise.id and lower(text.name)=#{term}) then 0
+                or exists(select 1 from exercise_translation text where text.exercise_id=exercise_catalog.id and lower(text.name)=#{term}) then 0
             when position(#{term} in normalized_name)>0 or position(#{term} in normalized_english_name)>0
-                or exists(select 1 from exercise_translation text where text.exercise_id=exercise.id and position(#{term} in lower(text.name))>0) then 1
+                or exists(select 1 from exercise_translation text where text.exercise_id=exercise_catalog.id and position(#{term} in lower(text.name))>0) then 1
             else 2 end, normalized_name,id</script>
         """)
     IPage<Exercise> search(IPage<Exercise> page, @Param("ew") Wrapper<Exercise> filter, @Param("term") String term);

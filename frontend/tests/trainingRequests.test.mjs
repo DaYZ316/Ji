@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+import * as React from 'react'
+import { describeError, ApiError } from '../src/shared/api/errors.ts'
+
+let slots = [],
+  cursor = 0,
+  effects = [],
+  calls = []
+let responder = async () => ({ id: 'saved' })
+mock.module('react', {
+  namedExports: {
+    ...React,
+    useState(initial) {
+      const i = cursor++
+      if (!Object.hasOwn(slots, i)) slots[i] = typeof initial === 'function' ? initial() : initial
+      return [
+        slots[i],
+        (next) => {
+          slots[i] = typeof next === 'function' ? next(slots[i]) : next
+        },
+      ]
+    },
+    useRef(initial) {
+      const i = cursor++
+      if (!Object.hasOwn(slots, i)) slots[i] = { current: initial }
+      return slots[i]
+    },
+    useCallback(fn) {
+      return fn
+    },
+    useEffect(create, dependencies) {
+      const i = cursor++,
+        old = slots[i]
+      if (!old || dependencies.some((value, n) => old.dependencies[n] !== value)) {
+        old?.cleanup?.()
+        const effect = { dependencies, create }
+        slots[i] = effect
+        effects.push(effect)
+      }
+    },
+  },
+})
+mock.module('../src/shared/api/client.ts', {
+  namedExports: {
+    ApiError,
+    describeError,
+    requestJson(path, options) {
+      calls.push({ path, options })
+      return responder(path, options)
+    },
+  },
+})
+mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
+  namedExports: { useErrorNotification() {} },
+})
+mock.module('../src/shared/ui/startup/useStartupTask.ts', { namedExports: { useStartupTask() {} } })
+const { useTrainingMutation, useTrainingResource } =
+  await import('../src/pages/training/useTrainingResource.ts')
+const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
+const reset = () => {
+  slots = []
+  cursor = 0
+  effects = []
+  calls = []
+}
+function render(fn) {
+  cursor = 0
+  const result = fn()
+  for (const effect of effects.splice(0)) effect.cleanup = effect.create()
+  return result
+}
+const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
+const flush = async () => {
+  await Promise.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+}
+
+test('plan serialization sends only editable fields and preserves repeatable action identity', () => {
+  const operation = stamp(4, Date.parse('2026-11-03T00:00:00Z'))
+  const plan = {
+    name: ' 胸部日 ',
+    notes: '',
+    version: 4,
+    userId: 'forged',
+    exercises: [
+      {
+        id: 'entry',
+        exerciseId: 'official',
+        recordType: 'WEIGHT_REPS',
+        restSeconds: 90,
+        notes: '',
+        sets: [
+          {
+            values: { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null },
+            restSeconds: 60,
+          },
+        ],
+        snapshot: { name: '不能改写官方' },
+        ownerId: 'forged',
+      },
+    ],
+  }
+  const body = planBody(plan, operation)
+  assert.equal(body.name, '胸部日')
+  assert.equal(body.operationId, operation.operationId)
+  assert.equal(body.version, 4)
+  assert.equal(body.exercises[0].restSeconds, 90)
+  assert.equal(body.exercises[0].sets[0].restSeconds, 60)
+  assert.equal(Object.hasOwn(body, 'userId'), false)
+  assert.equal(Object.hasOwn(body.exercises[0], 'snapshot'), false)
+  assert.equal(Object.hasOwn(body.exercises[0], 'ownerId'), false)
+})
+test('simultaneous save clicks send once; a network failure is never automatically replayed', async () => {
+  reset()
+  let reject
+  responder = () =>
+    new Promise((_, fail) => {
+      reject = fail
+    })
+  const mutation = render(useTrainingMutation)
+  const body = {
+    ...stamp(0),
+    action: 'COMPLETE_SET',
+    setId: 'set',
+    values: { reps: 8, weight: 25 },
+  }
+  const successes = []
+  const task = mutation.run(
+    (signal) => write('/api/v1/workouts/id/commands', 'POST', body, signal),
+    (value) => successes.push(value),
+  )
+  await mutation.run(
+    (signal) => write('/api/v1/workouts/id/commands', 'POST', body, signal),
+    () => {},
+  )
+  assert.equal(calls.length, 1)
+  reject(new TypeError('offline'))
+  await task
+  await flush()
+  assert.equal(calls.length, 1)
+  assert.equal(successes.length, 0)
+  assert.equal(render(useTrainingMutation).busy, false)
+  responder = async () => ({ version: 1 })
+  await render(useTrainingMutation).run(
+    (signal) => write('/api/v1/workouts/id/commands', 'POST', body, signal),
+    (value) => successes.push(value),
+  )
+  assert.equal(
+    calls[0].options.body,
+    calls[1].options.body,
+    'manual retry preserves the entire original command',
+  )
+  assert.equal(successes.length, 1)
+  unmount()
+})
+test('unmount cancels the pending write and suppresses a late success', async () => {
+  reset()
+  let resolve
+  responder = () =>
+    new Promise((accept) => {
+      resolve = accept
+    })
+  const mutation = render(useTrainingMutation)
+  let accepted = false
+  const task = mutation.run(
+    (signal) => write('/api/v1/workouts/id/commands', 'POST', {}, signal),
+    () => {
+      accepted = true
+    },
+  )
+  unmount()
+  assert.equal(calls[0].options.signal.aborted, true)
+  resolve({})
+  await task
+  assert.equal(accepted, false)
+})
+test('resource switching aborts stale reads and does not expose another session', async () => {
+  reset()
+  const resolvers = []
+  responder = () => new Promise((resolve) => resolvers.push(resolve))
+  render(() => useTrainingResource('/api/v1/workouts/old'))
+  const next = render(() => useTrainingResource('/api/v1/workouts/new'))
+  assert.equal(next.data, undefined)
+  assert.equal(calls[0].options.signal.aborted, true)
+  resolvers[0]({ id: 'old' })
+  resolvers[1]({ id: 'new' })
+  await flush()
+  assert.equal(render(() => useTrainingResource('/api/v1/workouts/new')).data.id, 'new')
+  unmount()
+})

@@ -27,6 +27,25 @@ import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
 const ExercisesPage = lazy(() =>
   import('@/pages/exercises/ExercisesPage').then((module) => ({ default: module.ExercisesPage })),
 )
+const TrainingPage = lazy(() =>
+  import('@/pages/training/TrainingPage').then((module) => ({ default: module.TrainingPage })),
+)
+const PlanEditorPage = lazy(() =>
+  import('@/pages/training/PlanEditorPage').then((module) => ({ default: module.PlanEditorPage })),
+)
+const WorkoutPage = lazy(() =>
+  import('@/pages/training/WorkoutPage').then((module) => ({ default: module.WorkoutPage })),
+)
+const TrainingHistoryPage = lazy(() =>
+  import('@/pages/training/TrainingHistoryPage').then((module) => ({
+    default: module.TrainingHistoryPage,
+  })),
+)
+const ExerciseSourcePage = lazy(() =>
+  import('@/pages/exercises/ExerciseSourcePage').then((module) => ({
+    default: module.ExerciseSourcePage,
+  })),
+)
 const AdminExercisesPage = lazy(() =>
   import('@/pages/exercises/AdminExercisesPage').then((module) => ({
     default: module.AdminExercisesPage,
@@ -148,6 +167,78 @@ export function App() {
             }
           />
           <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+          <Route
+            path="/training"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <TrainingPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/training/plans/new"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <PlanEditorPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/training/plans/:id"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <PlanEditorPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/training/workouts/:id"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <WorkoutPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/training/history"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <TrainingHistoryPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/exercises/:id/source"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseSourcePage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
           <Route
             path="/exercises"
             element={

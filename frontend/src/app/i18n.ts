@@ -23,9 +23,11 @@ import usersZh from '@/pages/users/locales/zh-CN'
 import startupZh from '@/shared/ui/startup/locales/zh-CN'
 import exercisesZh from '@/pages/exercises/locales/zh-CN'
 import exercisesEn from '@/pages/exercises/locales/en'
+import trainingZh from '@/pages/training/locales/zh-CN'
 
 export const resources = {
   'zh-CN': {
+    training: trainingZh,
     ai: aiZh,
     common: commonZh,
     notFound: notFoundZh,

@@ -1,125 +1,84 @@
 # 迹 · Ji
 
-迹是一款正在开发的训练与饮食规划记录应用，面向希望安排训练、记录每组表现、回顾进步的个人健身用户。优先提供网页，后续扩展饮食管理与 AI 辅助。
+迹是一款训练与饮食规划记录应用，面向希望安排训练、记录每组表现、回顾进步的个人健身用户。网页优先，后续扩展饮食管理与 AI 辅助。
 
-目前已完成账号与会员基础、管理员用户列表和工程框架，训练与饮食记录尚未实现。
+当前版本 **0.3.0**，以 [VERSION](VERSION) 为准，完整变更见 [CHANGELOG](CHANGELOG.md)。本版加入手动训练规划、逐组记录和组间计时；实现、自动化验证、部署状态与用户验收分别记录，见[训练验证记录](docs/verification/2026-11-03-training.md)。
 
-## 当前进展
+## 当前能力
 
-当前代码版本为 **0.1.2**，完整变更见 [CHANGELOG](CHANGELOG.md)，版本以 [VERSION](VERSION) 为准。已有 **0.1.0** 的云端账号闭环验收记录；新提交的上线状态需要核对平台实际部署。
-
-| 能力 | 当前状态 |
+| 模块 | 已实现的范围 |
 | --- | --- |
-| 账号 | 注册、登录、刷新恢复登录、退出、个人信息、修改密码及会话撤销已实现 |
-| 会员 | 普通用户、会员、高级会员等级与订阅状态已实现；具体业务权益、计费和支付尚未实现 |
-| 管理 | 管理员身份、只读用户列表、用户名搜索与分页已实现并完成本地验收 |
-| 国际化 | 中英文框架、公共区域与 404、双语接口错误已实现；业务正文逐步迁移 |
-| 训练 | 手动计划、按组记录、历史回看计划在 0.2.0 实现 |
-| 饮食与 AI | 后续规划 |
+| 训练计划 | 每人最多 10 个单次训练模板，每份最多 50 项动作、每项 1–30 组；目标参数、排序、休息覆盖、备注、复制和删除 |
+| 训练执行 | 逐组实际数据、自动间歇倒计时及超时、手动开始下一组、主动暂停 / 恢复、已保存进度刷新恢复；临时编排与模板分离 |
+| 训练历史 | 正常结束、提前结束与放弃；教学快照、逐组目标 / 实际值、实际间歇与暂停记录，结束后只读 |
+| 动作库 | 876 条固定来源开源动作，中文名称及已有原文对应的中文步骤，873 条配有双帧演示；搜索、筛选与收藏 |
+| 官方 / 个人动作 | 独立物理表；官方原件仅管理员可改，个人动作仅所属用户可改；复制品有标签并可追溯源动作 |
+| 账号 | 注册、登录、会话续期 / 撤销、GitHub / Google OAuth、账号绑定、个人资料与身体档案 |
+| 管理与会员 | 用户搜索 / 分页及启停、官方动作维护、只读迁移浏览；三级资格框架，具体权益和支付尚未实现 |
+| 国际化与主题 | 中英文框架与既有双语页面、明暗主题；新训练页面本期仅中文，其他语言回退中文 |
+| AI 接入基础 | 连接和用户密钥管理、模型发现、固定调用测试与限额；训练 / 饮食 AI 尚未实现 |
 
-0.1.2 增加国际化基础，沿用 0.1.1 的 Java 25、MyBatis-Plus、后端模块化、管理员及品牌能力。推送 main 后按现有配置自动部署到 Render 和 Vercel；CI 通过不等于云端运行验收通过。详细进度见[路线图](docs/roadmap.md)。
+每人同时只能进行一次训练。断网时本地计时继续，未保存操作仅保留在当前页面，联网后手动保存；本期不提供完整离线训练和系统通知。饮食业务、训练 AI、支付与原生安装包留待后续。
 
-## 技术栈
+## 技术与结构
 
-| 部分 | 技术 |
-| --- | --- |
-| 网页 | React 19、TypeScript、Vite、React Router、CSS Modules |
-| 后端 | Temurin Java 25 LTS、Spring Boot 4.1.1、Spring MVC、Spring Security |
-| 数据访问 | MyBatis-Plus 3.5.17，使用 Java Lambda 编写查询、更新与分页 |
-| 数据库 | PostgreSQL 18（本地），Flyway 管理结构迁移 |
-| 模块检查 | Spring Modulith 2.1.1，检查模块依赖与内部实现边界 |
-| 部署 | Vercel 网页、Render Docker 后端、Supabase PostgreSQL，当前使用免费环境 |
-
-后端保持单个 Spring Boot 应用，按账号、会员、管理和共享能力划分模块。Redis 已纳入本地 Compose，应用尚未使用。具体设计见[架构约定](docs/architecture.md)。
-
-## 项目结构
+前端使用 React 19、TypeScript、Vite、React Router 和 CSS Modules；后端使用 Java 25、Spring Boot 4.1.1、Spring Security、MyBatis-Plus 与 Spring Modulith；PostgreSQL 由 Flyway 管理迁移。个人资料支持可选 Redis 缓存。
 
 ```text
 Ji/
-├── frontend/                 # React 网页
-├── backend/                  # Spring Boot 应用
+├── frontend/                 # 网页、共享控件与业务页面
+├── backend/                  # 模块化单体
 │   └── src/main/java/io/github/dayz316/ji/
-│       ├── identity/          # 账号、认证、会话与角色
-│       ├── membership/        # 会员订阅与资格判断
-│       ├── administration/    # 管理员跨模块查询
-│       └── shared/            # 共享配置与基础能力
-├── infra/                    # PostgreSQL、Redis 的本地 Compose
-├── scripts/                  # 版本、文档与提交检查工具
-└── docs/                     # 产品、开发、架构与验收文档
+│       ├── identity/         # 账号、认证、资料与会话
+│       ├── membership/       # 订阅与资格判断
+│       ├── administration/   # 管理员跨模块操作
+│       ├── training/         # 动作库、计划、逐组执行与历史
+│       ├── ai/               # AI 连接与限额基础
+│       └── shared/           # 共享配置与基础能力
+├── infra/                    # PostgreSQL、Redis Compose
+├── scripts/                  # 版本、文档、数据与工具检查
+└── docs/                     # 产品、开发与验证记录
 ```
 
-## 快速开始
+部署使用 Vercel 网页、Render 后端和 Supabase PostgreSQL；前端通过同源 API 访问后端，不直接访问数据库。推送 main 按现有配置自动部署，CI 或平台 Ready / Live 不代表业务验收通过。
 
-准备 Temurin Java 25 LTS、Node.js 24（至少 24.12）、pnpm 10.33.0，以及已启动的 Docker Desktop（Linux engine）。将当前终端的 `JAVA_HOME` 和 IDE 项目 SDK 设为 Java 25；无需更改其他项目使用的 Java。
+## 本地开发
 
-以下命令适用于 macOS / Linux，从仓库根目录开始。Windows 使用 PowerShell 时，将 `cp -n` 换成 `Copy-Item`，将 `bash ./mvnw` 换成 `.\mvnw.cmd`；已有 `.env` 时跳过复制。
+准备 Java 25、Node.js 24（至少 24.12）、pnpm 10.33.0；运行集成测试时需要 Docker。以下命令适用于 macOS / Linux，Windows 使用 PowerShell 的对应复制命令和 `.\mvnw.cmd`。
 
-### 1. 准备数据库配置
+1. 参考 [backend/.env.example](backend/.env.example) 准备不入库的 backend/.env，按[开发环境](docs/development.md)配置数据库和认证参数。连接实际数据库前核对目标与迁移；0.3.0 包含 V20 / V21，升级前备份，不能将旧版后端直接回退运行在新结构上。
+2. 在 backend 目录运行 `bash ./mvnw spring-boot:run`，启动会应用 Flyway 迁移。
+3. 在 frontend 目录运行 `pnpm install --frozen-lockfile`，再运行 `pnpm dev`。默认代理目标及 `dev:local` / `dev:cloud` 的区别见开发文档；不要仅凭前端源码判断后端已有新接口。
 
-```sh
-cp -n backend/.env.example backend/.env
-```
-
-在 `backend/.env` 中填写现有远端数据库的 `DB_URL`、`DB_USERNAME` 和 `DB_PASSWORD`，不要提交该文件。当前开发暂不使用本地数据库；应用启动会执行 Flyway 迁移，连接远端前先确认目标数据库及迁移状态。详细配置见[开发环境](docs/development.md)。
-
-### 2. 启动后端
-
-在一个终端中运行：
-
-```sh
-cd backend
-bash ./mvnw spring-boot:run
-```
-
-首次运行 Maven Wrapper 需要联网下载依赖。
-
-### 3. 启动网页
-
-在另一个终端中，从仓库根目录运行：
-
-```sh
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-| 入口 | 本地地址 |
+| 入口 | 地址 |
 | --- | --- |
 | 网页 | http://127.0.0.1:5173/ |
+| 训练 | http://127.0.0.1:5173/training |
 | 后端健康检查 | http://127.0.0.1:8080/actuator/health |
 | 开发接口文档 | http://127.0.0.1:8080/swagger-ui/index.html |
 
-打开网页后可自行注册，进入个人中心与会员页面。系统没有预置账号或管理员密码；管理员通过受控命令初始化，操作见[账号与会员说明](docs/account-membership.md)。
+系统没有预置账号或管理员密码。管理员初始化、OAuth 和缓存配置见[账号与会员](docs/account-membership.md)及开发文档；实际 .env、密钥和数据库数据不得提交。
 
-网页通过 Vite 同源代理访问后端。端口调整、配置说明、停止服务及常见问题见[开发环境](docs/development.md)。
-
-## 检查与构建
-
-在仓库根目录运行，后端测试需要 Docker：
+## 检查
 
 ```sh
-# 仓库工具、文档链接与版本一致性
-node --test scripts/tooling.test.mjs
+# 根目录：文档与版本
 node scripts/check-docs.mjs
 node scripts/version.mjs check
 
-# 前端类型、代码检查与生产构建
-(cd frontend && pnpm typecheck && pnpm lint && pnpm build)
+# 前端：格式、代码规范、受控回归及生产构建
+(cd frontend && pnpm check)
 
-# 后端测试、模块边界检查与打包
-(cd backend && bash ./mvnw clean verify)
+# 后端：测试、模块边界与打包；需要独立 Docker 测试容器
+(cd backend && bash ./mvnw verify)
 ```
 
-前端产物位于 `frontend/dist/`，后端 Jar 位于 `backend/target/`。后端集成测试使用独立 PostgreSQL 容器，不连接本地开发数据库。Windows 可分别进入前后端目录执行同一组命令。
+训练后端回归使用独立 PostgreSQL 容器，不连接开发数据卷；前端受控回归不替代浏览器体验。完整分工与检查范围见[测试说明](docs/testing.md)。
 
-完整检查范围与验收边界见[测试说明](docs/testing.md)；0.1.1 后端迁移的实际结果见[验收记录](docs/verification/2026-10-23-backend-modernization.md)。
+## 文档
 
-## 继续阅读
-
-- [产品说明](docs/product.md)：面向谁、当前范围与后续方向。
-- [开发环境](docs/development.md)：配置、启动、管理员命令与云端部署。
-- [架构约定](docs/architecture.md)：业务模块、接口和数据访问规则。
-- [账号与会员](docs/account-membership.md)：认证、会话、权限与订阅规则。
-- [Git 协作](docs/git-workflow.md)与[版本管理](docs/versioning.md)：提交、分支和发布流程。
-
-参与开发时可查阅 [AGENTS.md](AGENTS.md)，其中汇总了协作约定及各主题文档入口。
+- [训练模块](docs/training.md)：容量、执行、计时、恢复与历史。
+- [动作库](docs/exercises.md)：来源、许可、官方 / 个人分库及复制追溯。
+- [开发环境](docs/development.md)与[数据库迁移](backend/src/main/resources/db/migration/README.md)：启动、配置、备份与升级。
+- [产品说明](docs/product.md)、[路线图](docs/roadmap.md)与[架构](docs/architecture.md)：当前范围与模块边界。
+- [Git 协作](docs/git-workflow.md)、[版本管理](docs/versioning.md)与 [AGENTS.md](AGENTS.md)：协作入口和交付要求。

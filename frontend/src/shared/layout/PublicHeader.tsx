@@ -13,6 +13,7 @@ import { AccountMenu } from './AccountMenu'
 
 function MainNavigation() {
   const { t } = useTranslation('common')
+  const { t: trainingText } = useTranslation('training')
   const locale = getLocale()
   const location = useLocation()
   const navigationType = useNavigationType()
@@ -20,6 +21,7 @@ function MainNavigation() {
   const previousPath = (location.state as { headerNavFrom?: string } | null)?.headerNavFrom
   const links = [
     { path: '/home', label: t(($) => $.navigation.home) },
+    { path: '/training', label: trainingText(($) => $.title) },
     { path: '/exercises', label: t(($) => $.navigation.exercises) },
   ]
   const currentPath = links.find(

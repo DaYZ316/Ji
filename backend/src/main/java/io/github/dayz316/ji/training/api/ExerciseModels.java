@@ -40,7 +40,7 @@ public final class ExerciseModels {
         @com.baomidou.mybatisplus.annotation.EnumValue private final int code;
         RecordType(int code) { this.code = code; }
     }
-    public enum View { ALL, FAVORITES, MINE }
+    public enum View { ALL, OFFICIAL, FAVORITES, MINE }
     public enum Difficulty { BEGINNER, INTERMEDIATE, EXPERT }
 
     public record Metadata(Map<String, String> muscles, Map<String, String> equipment,
@@ -68,13 +68,16 @@ public final class ExerciseModels {
     public record StatusInput(@NotNull(message = "{validation.required}") Status status) {}
     public record Summary(UUID id, String name, String englishName, Origin origin, Status status,
                           List<Muscle> primaryMuscles, List<Equipment> equipment, Category category,
-                          RecordType recordType, boolean favorite, String thumbnail, String source, String sourceId, String difficulty) {}
+                          RecordType recordType, boolean favorite, String thumbnail, String source, String sourceId, String difficulty,
+                          Provenance provenance) {}
+    public record Provenance(UUID copiedFromId, UUID officialSourceId, String copiedFromName) {}
+    public record SourceSummary(UUID id, String name, Status status) {}
     public record Media(String path, String caption, Credit credit) {}
     public record Detail(UUID id, String name, String englishName, Origin origin, Status status,
                          List<String> aliases, List<Muscle> primaryMuscles, List<Muscle> secondaryMuscles,
                          List<Equipment> equipment, Category category, RecordType recordType,
                          String instructions, String tips, String mistakes, boolean favorite,
                          Credit credit, List<Media> media, Instant updatedAt, String source, String sourceId, String difficulty,
-                         Map<String, Translation> translations, Credit sourceCredit) {}
+                         Map<String, Translation> translations, Credit sourceCredit, Provenance provenance) {}
     public record Page(List<Summary> items, int page, int size, long totalElements, int totalPages) {}
 }

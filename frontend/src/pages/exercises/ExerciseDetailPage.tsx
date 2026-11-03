@@ -39,6 +39,7 @@ export function Detail({
 }) {
   const { t } = useTranslation('exercises')
   const { t: feedbackText } = useTranslation('exercisesFeedback')
+  const { t: trainingText } = useTranslation('training')
   const [params] = useSearchParams()
   const returnTo = embedded
     ? '/exercises' + (params.size ? '?' + params.toString() : '')
@@ -219,6 +220,13 @@ export function Detail({
             )}
           </div>
           {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
+          {data.provenance && (
+            <p>
+              <Link to={'/exercises/' + data.id + '/source'}>
+                {trainingText(($) => $.copiedFrom, { name: data.provenance.copiedFromName })}
+              </Link>
+            </p>
+          )}
           {aliases.length > 0 && (
             <p className={styles.aliases}>
               <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}

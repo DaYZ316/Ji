@@ -5,7 +5,7 @@ import java.util.UUID;
 import java.time.Instant;
 import io.github.dayz316.ji.training.api.ExerciseModels.*;
 
-@TableName("exercise")
+@TableName("exercise_catalog")
 public class Exercise {
     @TableId(type = IdType.INPUT)
     public UUID id;
@@ -29,6 +29,9 @@ public class Exercise {
     public String changes;
     public Instant createdAt;
     public Instant updatedAt;
+    public UUID copiedFromId;
+    public UUID officialSourceId;
+    public String copiedFromName;
 
     public UUID getId() { return id; }
     public String getName() { return name; }

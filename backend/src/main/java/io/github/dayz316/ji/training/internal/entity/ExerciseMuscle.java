@@ -5,7 +5,7 @@ import java.util.UUID;
 import java.time.Instant;
 import io.github.dayz316.ji.training.api.ExerciseModels.*;
 
-@TableName("exercise_muscle")
+@TableName("exercise_muscle_catalog")
 public class ExerciseMuscle {
     @TableId(type = IdType.INPUT)
     public UUID id;

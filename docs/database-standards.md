@@ -29,6 +29,8 @@ V12 将固定业务枚举保存为 smallint，接口仍使用英文枚举名称�
 | 动作状态 | DRAFT、ACTIVE、ARCHIVED |
 | 动作分类 | STRENGTH、CARDIO、WARMUP、MOBILITY、STRETCHING |
 | 记录类型 | WEIGHT_REPS、BODYWEIGHT_REPS、ASSISTED_REPS、DURATION、WEIGHT_DURATION、DISTANCE_DURATION |
+| 训练场次状态（V21） | IN_PROGRESS、PAUSED、COMPLETED、ENDED_EARLY、ABANDONED |
+| 训练组状态（V21） | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED |
 | 肌群 | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY、NECK |
 | 器械 | BARBELL、DUMBBELL、CABLE、SMITH、MACHINE、BODYWEIGHT、KETTLEBELL、BAND、BENCH、PULL_UP_BAR、PARALLETTES、RINGS、SUSPENSION、MEDICINE_BALL、STABILITY_BALL、AB_WHEEL、FOAM_ROLLER、BOX、CARDIO_MACHINE、ROPE、LANDMINE、TRAP_BAR、PLATE、EZ_BAR、OTHER、UNKNOWN |
 
@@ -55,6 +57,8 @@ V11 不增加业务表，不改变现有字段类型；对已有接口规则补�
 现有角色、状态、动作类型范围、会员唯一性、收藏去重、身高体重范围及主外键继续有效。主要肌群/器械非空、发布资料完整性等跨行规则仍由业务事务保证。
 
 ## 查询、索引与事务
+
+V20 官方 / 个人动作通过独立物理表保存内容，身份表只承载稳定引用；V21 训练使用独立模板与执行快照、精确 numeric 数值、UTC 时间点及事务内操作去重。容量由用户事务锁保护，单一活动训练使用部分唯一索引兜底；版本检查与操作日志必须在同一事务提交。规则见[训练模块](training.md)及[迁移说明](../backend/src/main/resources/db/migration/README.md#动作分库与训练v20v21)。
 
 - 外键不会自动获得引用侧索引；检查现有联合索引是否以引用列开头，再决定是否新增。主键和唯一约束已经提供的索引不得重复创建。暂不因没有查询需求的操作人外键单独增加索引。
 - 索引对应实际 WHERE、连接和排序；部分索引使用稳定条件，例如 revoked_at IS NOT NULL，不在谓词中写 now()。V11 的两个会话索引专用于按到期/撤销时间及 ID 选择清理批次。

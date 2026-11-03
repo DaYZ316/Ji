@@ -8,6 +8,7 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
   unit: string
   value: string | number
   pickerDefaultValue?: number
+  picker?: boolean
   onValueChange: (value: string) => void
 }
 
@@ -16,6 +17,7 @@ export function NumberField({
   unit,
   value,
   pickerDefaultValue,
+  picker = true,
   onValueChange,
   id,
   disabled,
@@ -38,6 +40,7 @@ export function NumberField({
   const integer = Math.floor(pending / scale)
   const fraction = pending % scale
   function show() {
+    if (!picker) return
     if (!input.current || input.current.matches(':disabled') || input.current.readOnly) return
     const initial = value === '' ? (pickerDefaultValue ?? min) : Number(value)
     setPending(Math.round(Math.max(min, Math.min(max, initial)) * scale))
@@ -103,12 +106,12 @@ export function NumberField({
           ref={input}
           id={inputId}
           type="number"
-          inputMode="none"
+          inputMode={picker ? 'none' : precision > 0 ? 'decimal' : 'numeric'}
           value={value}
           disabled={disabled}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={popupId}
+          aria-haspopup={picker ? 'dialog' : undefined}
+          aria-expanded={picker ? open : undefined}
+          aria-controls={picker ? popupId : undefined}
           aria-describedby={[props['aria-describedby'], unitId].filter(Boolean).join(' ')}
           onClick={show}
           onKeyDown={(event) => {

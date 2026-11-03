@@ -102,10 +102,6 @@ export function AccountHomePage() {
           </Link>
         </div>
       </section>
-      <section className={styles.roadmap} aria-labelledby="home-coming-title">
-        <h2 id="home-coming-title">{t(($) => $.home.comingTitle)}</h2>
-        <p>{t(($) => $.home.comingNote)}</p>
-      </section>
     </Shell>
   )
 }

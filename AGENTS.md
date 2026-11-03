@@ -6,8 +6,8 @@
 
 ## 项目摘要
 
-迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.1.6；新提交的云端状态须按实际部署核验。
-动作库一期已在本地实现；训练计划、按组记录、饮食与具体会员业务权益尚未实现。后端已升级 Java 25、MyBatis-Plus Java Lambda 数据访问，并接入 Spring Modulith 架构检查；根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 等分层组织模块化单体。本地结果见独立验收记录，推送 main 按现有配置自动部署。J-postgres 已接入，J-redis 已纳入项目 Compose；个人资料已实现可选云端 Redis 缓存，部署状态见独立验收记录。
+迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.3.0；新提交的云端状态须按实际部署核验。
+动作库、手动训练计划、逐组执行、间歇计时与历史页面已在代码中实现；训练功能的实际验证与部署状态见独立记录，饮食与具体会员业务权益尚未实现。后端使用 Java 25、MyBatis-Plus 与 Spring Modulith，根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 分层。推送 main 按现有配置自动部署；J-postgres、J-redis 与可选云端资料缓存的环境规则见开发文档。
 
 ## 四项原则
 
@@ -20,6 +20,8 @@
 
 | 任务 | 主要文档 |
 | --- | --- |
+| 训练计划、逐组记录、间歇计时、暂停恢复与历史 | [训练模块](docs/training.md)、[2026-11-03 训练实现与验证](docs/verification/2026-11-03-training.md) |
+| 官方与个人动作分表、复制标签与源动作链接 | [动作分库存储](docs/exercises.md#官方与个人分库存储v20)、[迁移说明](backend/src/main/resources/db/migration/README.md#动作分库与训练v20v21) |
 | 每次任务的经验沉淀、用户开发偏好与验证策略 | [AI 协作与经验沉淀](docs/ai-collaboration.md)、[测试说明](docs/testing.md) |
 | 前端目录、代码规范、样式工程与 AI 工作方式 | [前端协作入口](frontend/AGENTS.md)、[前端工程规范](docs/frontend-standards.md)、[2026-10-25 前端规范验收](docs/verification/2026-10-25-frontend-standards.md) |
 | 项目 UI 审美 skill；新建或重做页面前的风格总纲 | [Ji 页面审美](skills/ji-ui-aesthetic/SKILL.md)、[UI 风格总纲](skills/ji-ui-aesthetic/references/style-guide.md)、[页面模式](skills/ji-ui-aesthetic/references/page-patterns.md)、[审美验收](skills/ji-ui-aesthetic/references/verification.md) |

@@ -1,0 +1,28 @@
+package io.github.dayz316.ji.training.internal.controller;
+
+import io.github.dayz316.ji.training.internal.service.TrainingService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
+import static io.github.dayz316.ji.training.api.TrainingModels.*;
+
+@RestController
+@RequestMapping("/api/v1/workouts")
+public class WorkoutsController {
+    private final TrainingService training;
+    public WorkoutsController(TrainingService training) { this.training=training; }
+    @GetMapping public History history(@AuthenticationPrincipal UUID user,@RequestParam(defaultValue="0") int page,
+        @RequestParam(defaultValue="10") int size) { return training.history(user,page,size); }
+    @GetMapping("/current") public ResponseEntity<Session> current(@AuthenticationPrincipal UUID user) {
+        var session=training.current(user);
+        return session==null?ResponseEntity.noContent().build():ResponseEntity.ok(session);
+    }
+    @GetMapping("/{id}") public Session detail(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return training.session(user,id); }
+    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    public Session start(@AuthenticationPrincipal UUID user,@Valid @RequestBody StartInput input) { return training.start(user,input); }
+    @PostMapping("/{id}/commands")
+    public Session command(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Command input) { return training.command(user,id,input); }
+}

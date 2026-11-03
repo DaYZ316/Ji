@@ -9,7 +9,7 @@
 ## 当前边界
 
 一个 React 网页应用，一个 Spring Boot 应用，一套 PostgreSQL 数据库。
-已实现工程基础、账号登录闭环、两档会员等级与订阅框架，以及动作库一期；训练计划、按组记录与饮食业务尚未实现。
+已实现工程基础、账号登录闭环、会员框架、动作库及训练计划 / 逐组记录代码。训练的验证状态见[训练记录](verification/2026-11-03-training.md)，饮食业务尚未实现。
 
 不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
 个人资料使用可选 Redis 缓存；暂不引入消息队列、向量库或 AI SDK。
@@ -48,7 +48,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，V14 增加四张 AI 接入表，目前共十九张应用表，翻译表尚未接入应用读写；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，V14 增加四张 AI 接入表，截至 V14 共十九张应用表；V15 增加来源表，V20 / V21 再增加十七张，当前为三十七张应用表，另有五个只读动作视图。动作翻译已接入应用读写；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -58,7 +58,7 @@ Flyway V1 创建 app_user、login_session、membership_subscription 三张业务
 | identity | 自建账号密码注册、OAuth 登录及绑定、平台适配、Token 校验与续期、退出、用户目录与事务内用户锁 |
 | administration | 通过账号和会员公开接口组合用户列表、详情与普通用户启停 |
 | shared | 通用业务异常、统一错误响应、时钟与全局网页配置 |
-| training | 已实现动作库、收藏及个人动作；后续手动训练规划、按组记录、历史回看 |
+| training | 官方 / 个人动作分库、收藏与复制来源，手动计划、逐组记录、间歇与暂停、历史快照 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
 | nutrition | 饮食规划、摄入记录与营养目标 |
 | ai | 已实现连接管理、模型发现、固定测试与限额；业务 AI 再评估 Spring AI，AI 建议经确认后再写入 |

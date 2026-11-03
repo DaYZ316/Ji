@@ -37,6 +37,11 @@ export type ExerciseInput = {
   copiedFromId?: string
 }
 export type ExerciseSummary = {
+  provenance?: {
+    copiedFromId: string
+    officialSourceId: string | null
+    copiedFromName: string
+  } | null
   id: string
   name: string
   englishName: string

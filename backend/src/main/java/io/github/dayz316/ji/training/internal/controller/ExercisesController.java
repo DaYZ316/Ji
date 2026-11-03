@@ -39,6 +39,8 @@ public class ExercisesController {
     }
     @GetMapping("/{id}")
     public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.detail(user, id); }
+    @GetMapping("/{id}/source")
+    public SourceSummary source(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.copySource(user, id); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Detail create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) { return exercises.save(user, null, input); }
     @PutMapping("/{id}")

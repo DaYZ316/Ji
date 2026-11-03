@@ -26,13 +26,14 @@ type ShownPage = { key: string; base: string; page: number; data: ExercisePage; 
 
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')
+  const { t: trainingText } = useTranslation('training')
   const { user } = useCurrentUser()
   const [params, setParams] = useSearchParams()
   const query = params.get('query') || ''
   const [draft, setDraft] = useState({ query, value: query })
-  const view = ['ALL', 'FAVORITES', 'MINE'].includes(params.get('view') || '')
-    ? params.get('view') || 'ALL'
-    : 'ALL'
+  const view = ['OFFICIAL', 'FAVORITES', 'MINE'].includes(params.get('view') || '')
+    ? params.get('view') || 'OFFICIAL'
+    : 'OFFICIAL'
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
@@ -118,7 +119,7 @@ export function ExercisesPage() {
   if (filterCount > 0 && countShown !== filterCount) setCountShown(filterCount)
   function clearFilters() {
     setDraft({ query: '', value: '' })
-    setParams(view === 'ALL' ? {} : { view }, { preventScrollReset: true })
+    setParams(view === 'OFFICIAL' ? {} : { view }, { preventScrollReset: true })
   }
   const filter = ([key, label, values]: (typeof filters)[number]) => (
     <FloatingField label={label} key={key}>
@@ -203,9 +204,9 @@ export function ExercisesPage() {
             label={t(($) => $.title)}
             value={view}
             options={[
-              { value: 'ALL', label: t(($) => $.all) },
+              { value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial) },
               { value: 'FAVORITES', label: t(($) => $.favorites) },
-              { value: 'MINE', label: t(($) => $.mine) },
+              { value: 'MINE', label: trainingText(($) => $.sourceMine) },
             ]}
             onChange={(value) => change('view', value)}
           />
@@ -394,7 +395,9 @@ export function ExercisesPage() {
                 ) : hasConditions ? (
                   <button onClick={clearFilters}>{t(($) => $.clear)}</button>
                 ) : view === 'FAVORITES' ? (
-                  <button onClick={() => change('view', 'ALL')}>{t(($) => $.browseAll)}</button>
+                  <button onClick={() => change('view', 'OFFICIAL')}>
+                    {t(($) => $.browseAll)}
+                  </button>
                 ) : (
                   <Link
                     className="button"
@@ -540,6 +543,7 @@ function ExerciseRow({
   onSelect: () => void
 }) {
   const { t } = useTranslation('exercises')
+  const { t: trainingText } = useTranslation('training')
   return (
     <li className={styles.compactRow} data-selected={selected}>
       <Link
@@ -566,6 +570,11 @@ function ExerciseRow({
           <span className={styles.rowName}>
             <span className={styles.rowTitle}>
               <strong>{item.name}</strong>
+              {item.provenance && (
+                <small className={styles.rowBadge} lang="zh-CN">
+                  {trainingText(($) => $.copied)}
+                </small>
+              )}
               {(item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
                 <small className={styles.rowBadge}>
                   {item.status === 'ARCHIVED'

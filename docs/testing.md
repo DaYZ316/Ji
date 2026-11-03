@@ -121,7 +121,7 @@ CI 定义见[持续集成工作流](../.github/workflows/ci.yml)。
 - 同一架构测试约束包名全小写，Controller、Mapper、实体和配置类分别位于 controller、mapper、entity、config；根包和完整目录规则见[架构约定](architecture.md)。
 - 账号回归还检查 MP 显式更新后的登录计数及锁定时间清空、会话版本递增和搜索参数绑定；不依赖 ORM 脏检查。
 - ModuleBoundaryTests 验证用户锁必须加入调用方事务、方法返回后锁仍保持至事务结束、缺失用户错误，以及非空会员批次只执行一条查询、空页零查询。
-- 当前应用 schema 应包含 Flyway 历史表及二十张账号/会员/资料/启停、OAuth、AI 与动作库应用表；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
+- V21 应用 schema 包含 Flyway 历史表及 37 张账号 / 会员 / OAuth / AI / 动作分库 / 训练应用表，另有五个动作只读视图；dev 检查 public，prod 检查 ji，并核对 MyBatis-Plus/Flyway schema 一致及生产连接池大小。Supabase 系统 schema 不属于本断言范围。
 - `pnpm test:exercises` 纳入前端 check，覆盖 500–800 条初始内容的完整性、主要器械肌群分布、记录类型、素材哈希与署名、初始迁移一致性，以及 API 字段白名单、安全返回地址、搜索请求取消、写入去重和卸载隔离。`ExerciseLibraryTests` 使用隔离 PostgreSQL 和真实 CookieManager 覆盖搜索排序、筛选分页、CSRF 路径、两个账号的个人数据与收藏隔离、管理员发布下架、复制署名，以及 V5 存量账号升级后保留和重复启动不覆盖后台修订。本轮没有执行这些回归，交由 CI；构建成功不能替代这些验证。
 - 动作素材入库先按源动作 ID 匹配并保留逐文件许可，再检查画面与转换结果；透明黑线稿在深色主题可能不可见，转换阶段合成白底后检查，不能只用文件存在或 URL 可访问来判定图片可用。
 - 发布前还检查版本日志、确切提交、标签一致性及不可覆盖规则，流程见[版本管理](versioning.md)。

@@ -31,13 +31,16 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     private final UserDirectory users;
     private final Clock clock;
     private final ExerciseLocalization localization;
+    private final ExerciseStorage storage;
 
     public ExerciseService(ExerciseMapper exercises, ExerciseAliasMapper aliases, ExerciseMuscleMapper muscles,
                            ExerciseEquipmentMapper equipment, ExerciseMediaMapper media,
-                           ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock, ExerciseLocalization localization) {
+                           ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock, ExerciseLocalization localization,
+                           ExerciseStorage storage) {
         this.exercises = exercises; this.aliases = aliases; this.muscles = muscles; this.equipment = equipment;
         this.media = media; this.favorites = favorites; this.users = users; this.clock = clock;
         this.localization = localization;
+        this.storage = storage;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +50,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         if (view == View.MINE) filter.eq(Exercise::getOwnerId, user).eq(Exercise::getStatus, archived ? Status.ARCHIVED : Status.ACTIVE);
         else filter.and(w -> w.eq(Exercise::getOrigin, Origin.SYSTEM).eq(Exercise::getStatus, Status.ACTIVE)
             .or(x -> x.eq(Exercise::getOwnerId, user).eq(Exercise::getStatus, Status.ACTIVE)));
+        if (view == View.OFFICIAL) filter.eq(Exercise::getOrigin, Origin.SYSTEM);
         if (view == View.FAVORITES) {
             var ids = favorites.selectList(Wrappers.lambdaQuery(ExerciseFavorite.class).eq(ExerciseFavorite::getUserId, user))
                 .stream().map(f -> f.exerciseId).toList();
@@ -81,8 +85,8 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         if (!normalized.isEmpty()) {
             filter.and(w -> {
                 w.like(Exercise::getNormalizedName, escaped).or().like(Exercise::getNormalizedEnglishName, escaped);
-                w.or().apply("exists (select 1 from exercise_alias alias where alias.exercise_id=exercise.id and alias.normalized_name like {0})", "%" + escaped + "%")
-                    .or().apply("exists (select 1 from exercise_translation text where text.exercise_id=exercise.id and lower(text.name) like {0})", "%" + escaped + "%");
+                w.or().apply("exists (select 1 from exercise_alias_catalog alias where alias.exercise_id=exercise_catalog.id and alias.normalized_name like {0})", "%" + escaped + "%")
+                    .or().apply("exists (select 1 from exercise_translation text where text.exercise_id=exercise_catalog.id and lower(text.name) like {0})", "%" + escaped + "%");
             });
         }
         filter.eq(category != null, Exercise::getCategory, category).eq(type != null, Exercise::getRecordType, type);
@@ -92,12 +96,30 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         var details = details(found.getRecords(), user);
         var items = details.stream().map(d -> new Summary(d.id(), d.name(), d.englishName(), d.origin(), d.status(),
             d.primaryMuscles(), d.equipment(), d.category(), d.recordType(), d.favorite(),
-            d.media().isEmpty() ? null : d.media().getFirst().path(), d.source(), d.sourceId(), d.difficulty())).toList();
+            d.media().isEmpty() ? null : d.media().getFirst().path(), d.source(), d.sourceId(), d.difficulty(), d.provenance())).toList();
         return new Page(items, page, size, found.getTotal(), (int) found.getPages());
     }
 
     @Transactional(readOnly = true)
     public Detail detail(UUID user, UUID id) { return details(List.of(accessible(user, id, false)), user).getFirst(); }
+
+    @Transactional(readOnly = true)
+    public Optional<Detail> planningDetail(UUID user, UUID id) {
+        var e = exercises.selectOne(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getId, id).and(w ->
+            w.eq(Exercise::getOrigin, Origin.SYSTEM).eq(Exercise::getStatus, Status.ACTIVE)
+                .or(x -> x.eq(Exercise::getOwnerId, user))));
+        return e == null ? Optional.empty() : Optional.of(details(List.of(e), user).getFirst());
+    }
+
+    @Transactional(readOnly = true)
+    public SourceSummary copySource(UUID user, UUID id) {
+        var copy = accessible(user, id, false);
+        if (copy.copiedFromId == null) throw notFound();
+        var source = exercises.selectById(copy.copiedFromId);
+        if (source == null || (source.origin == Origin.CUSTOM && !user.equals(source.ownerId))) throw notFound();
+        // Only reveal the saved name and status of an unavailable source, never draft content.
+        return new SourceSummary(source.id, source.status == Status.ACTIVE ? detail(user, source.id).name() : copy.copiedFromName, source.status);
+    }
 
     @Override @Transactional(readOnly = true)
     public List<Reference> candidates(UUID user, String query, int page, int size) {
@@ -120,8 +142,8 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         var selected = exercises.selectList(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getStatus, Status.ACTIVE)
             .and(w -> w.eq(Exercise::getOrigin, Origin.SYSTEM).or().eq(Exercise::getOwnerId, user))
             .and(w -> w.eq(Exercise::getNormalizedName, term).or().eq(Exercise::getNormalizedEnglishName, term)
-                .or().apply("exists(select 1 from exercise_translation text where text.exercise_id=exercise.id and lower(text.name)={0})", term)
-                .or().apply("exists(select 1 from exercise_alias alias where alias.exercise_id=exercise.id and alias.normalized_name={0})", term))
+                .or().apply("exists(select 1 from exercise_translation text where text.exercise_id=exercise_catalog.id and lower(text.name)={0})", term)
+                .or().apply("exists(select 1 from exercise_alias_catalog alias where alias.exercise_id=exercise_catalog.id and alias.normalized_name={0})", term))
             .last("LIMIT 2"));
         return selected.size() == 1 ? Optional.of(reference(details(selected, user).getFirst())) : Optional.empty();
     }
@@ -139,11 +161,14 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         apply(e, input);
         if (id == null && input.copiedFromId() != null) {
             Exercise source = accessible(user, input.copiedFromId(), true);
+            e.copiedFromId = source.id;
+            e.officialSourceId = source.origin == Origin.SYSTEM ? source.id : source.officialSourceId;
+            e.copiedFromName = detail(user, source.id).name();
             copyCredit(e, credit(source));
-            if (!e.sourceName.isBlank()) e.changes = e.changes + "；复制为个人动作并由用户编辑";
+            // Provenance is stored separately; preserve the original credit text without truncation.
             persist(e, input, id == null);
             for (var original : media.selectList(Wrappers.lambdaQuery(ExerciseMedia.class).eq(ExerciseMedia::getExerciseId, source.id))) {
-                original.id = UUID.randomUUID(); original.exerciseId = e.id; media.insert(original);
+                original.id = UUID.randomUUID(); original.exerciseId = e.id; storage.insert(original, Origin.CUSTOM);
             }
         } else persist(e, input, id == null);
         return detail(user, e.id);
@@ -153,7 +178,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         if (status == Status.DRAFT) throw invalid();
         users.lockExisting(user);
         Exercise e = owned(user, id);
-        e.status = status; e.updatedAt = clock.instant(); exercises.updateById(e);
+        e.status = status; e.updatedAt = clock.instant(); storage.save(e, false);
         return detail(user, id);
     }
 
@@ -183,14 +208,14 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             if (!Set.of("zh-CN", "en").containsAll(input.translations().keySet())) throw invalid();
             input.translations().forEach((locale, text) -> localization.save(e.id, locale, text));
         }
-        media.delete(Wrappers.lambdaQuery(ExerciseMedia.class).eq(ExerciseMedia::getExerciseId, e.id));
+        storage.clearMedia(e.id);
         int position = 0;
         for (var item : input.media()) {
             var m = new ExerciseMedia(); m.id = UUID.randomUUID(); m.exerciseId = e.id; m.position = position++;
             m.path = item.path(); m.caption = item.caption();
             var c = item.credit(); m.sourceName = clean(c.sourceName()); m.sourceUrl = clean(c.sourceUrl());
             m.author = clean(c.author()); m.license = clean(c.license()); m.licenseUrl = clean(c.licenseUrl()); m.changes = clean(c.changes());
-            media.insert(m);
+            storage.insert(m, Origin.SYSTEM);
         }
         return systemDetail(e.id);
     }
@@ -203,7 +228,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             var current = systemDetail(id);
             validatePublished(e, current.media().stream().map(m -> new MediaInput(m.path(), m.caption(), m.credit())).toList());
         }
-        e.status = status; e.updatedAt = clock.instant(); exercises.updateById(e);
+        e.status = status; e.updatedAt = clock.instant(); storage.save(e, false);
         return systemDetail(id);
     }
 
@@ -217,25 +242,23 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     }
 
     private void persist(Exercise e, Input input, boolean create) {
-        if (create) exercises.insert(e); else exercises.updateById(e);
-        aliases.delete(Wrappers.lambdaQuery(ExerciseAlias.class).eq(ExerciseAlias::getExerciseId, e.id));
-        muscles.delete(Wrappers.lambdaQuery(ExerciseMuscle.class).eq(ExerciseMuscle::getExerciseId, e.id));
-        equipment.delete(Wrappers.lambdaQuery(ExerciseEquipment.class).eq(ExerciseEquipment::getExerciseId, e.id));
+        storage.save(e, create);
+        storage.clear(e.id, e.origin);
         var seen = new HashSet<String>();
         for (var value : input.aliases()) {
             String name = clean(value), normalized = normalize(name);
             if (normalized.isEmpty() || !seen.add(normalized)) continue;
-            var a = new ExerciseAlias(); a.id = UUID.randomUUID(); a.exerciseId = e.id; a.name = name; a.normalizedName = normalized; aliases.insert(a);
+            var a = new ExerciseAlias(); a.id = UUID.randomUUID(); a.exerciseId = e.id; a.name = name; a.normalizedName = normalized; storage.insert(a, e.origin);
         }
-        for (var muscle : new LinkedHashSet<>(input.primaryMuscles())) saveMuscle(e.id, muscle, true);
-        for (var muscle : new LinkedHashSet<>(input.secondaryMuscles())) saveMuscle(e.id, muscle, false);
+        for (var muscle : new LinkedHashSet<>(input.primaryMuscles())) saveMuscle(e, muscle, true);
+        for (var muscle : new LinkedHashSet<>(input.secondaryMuscles())) saveMuscle(e, muscle, false);
         for (var device : new LinkedHashSet<>(input.equipment())) {
-            var d = new ExerciseEquipment(); d.id = UUID.randomUUID(); d.exerciseId = e.id; d.equipment = device; equipment.insert(d);
+            var d = new ExerciseEquipment(); d.id = UUID.randomUUID(); d.exerciseId = e.id; d.equipment = device; storage.insert(d, e.origin);
         }
     }
 
-    private void saveMuscle(UUID id, Muscle muscle, boolean primary) {
-        var m = new ExerciseMuscle(); m.id = UUID.randomUUID(); m.exerciseId = id; m.muscle = muscle; m.isPrimary = primary; muscles.insert(m);
+    private void saveMuscle(Exercise e, Muscle muscle, boolean primary) {
+        var m = new ExerciseMuscle(); m.id = UUID.randomUUID(); m.exerciseId = e.id; m.muscle = muscle; m.isPrimary = primary; storage.insert(m, e.origin);
     }
 
     private Exercise fresh(Origin origin, UUID owner) {
@@ -247,22 +270,23 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     private Exercise accessible(UUID user, UUID id, boolean lock) {
         var filter = Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getId, id).and(w ->
             w.eq(Exercise::getOrigin, Origin.SYSTEM).eq(Exercise::getStatus, Status.ACTIVE).or(x -> x.eq(Exercise::getOwnerId, user)));
-        if (lock) filter.last("FOR UPDATE");
+        if (lock) storage.lock(id);
         var e = exercises.selectOne(filter);
         if (e == null) throw notFound();
         return e;
     }
 
     private Exercise owned(UUID user, UUID id) {
+        storage.lock(id);
         var e = exercises.selectOne(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getId, id)
-            .eq(Exercise::getOwnerId, user).eq(Exercise::getOrigin, Origin.CUSTOM).last("FOR UPDATE"));
+            .eq(Exercise::getOwnerId, user).eq(Exercise::getOrigin, Origin.CUSTOM));
         if (e == null) throw notFound();
         return e;
     }
 
     private Exercise system(UUID id, boolean lock) {
         var filter = Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getId, id).eq(Exercise::getOrigin, Origin.SYSTEM);
-        if (lock) filter.last("FOR UPDATE");
+        if (lock) storage.lock(id);
         var e = exercises.selectOne(filter);
         if (e == null) throw notFound();
         return e;
@@ -302,7 +326,8 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             source == null ? "ji" : source.source(), source == null ? null : source.sourceId(),
             source == null || source.difficulty() == null ? null : List.of("BEGINNER", "INTERMEDIATE", "EXPERT").get(source.difficulty()),
             texts, source == null ? null : new Credit(source.source(), "https://github.com/yuhonas/free-exercise-db/tree/" + source.revision(),
-                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; see separate media credits"));
+                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; see separate media credits"),
+            e.copiedFromId == null ? null : new Provenance(e.copiedFromId, e.officialSourceId, e.copiedFromName));
         }).toList();
     }
 

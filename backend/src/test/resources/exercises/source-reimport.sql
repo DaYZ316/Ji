@@ -23,6 +23,17 @@ do $$ begin
     end if;
 end $$;
 
+-- V20+: register identities before writing the official physical library.
+-- Keep generation compatible with historical migration fixtures that predate V20.
+do $$ begin
+    if to_regclass('exercise_identity') is not null then
+        if exists(select 1 from ji_exercise_import b join exercise_identity i on i.id=b.exercise_id where i.origin<>0) then
+            raise exception 'Import identity belongs to a personal exercise';
+        end if;
+        insert into exercise_identity(id,origin,owner_id) select exercise_id,0,null from ji_exercise_import on conflict(id) do nothing;
+    end if;
+end $$;
+
 with added as (
     insert into exercise (id,name,english_name,normalized_name,normalized_english_name,origin,status,category,record_type,instructions,source_name,source_url,author,license,license_url,changes,created_at,updated_at)
     select exercise_id,coalesce(nullif(data->>'nameZh',''),data->>'nameEn'),data->>'nameEn',
