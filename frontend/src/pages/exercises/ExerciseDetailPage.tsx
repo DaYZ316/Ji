@@ -20,7 +20,7 @@ import {
   type ExerciseDetail,
   type Metadata,
 } from './api'
-import styles from './Exercises.module.css'
+import styles from './ExerciseDetailPage.module.css'
 
 export function ExerciseDetailPage({ admin = false }: { admin?: boolean }) {
   const { id = '' } = useParams()
@@ -59,7 +59,11 @@ export function Detail({
   if (!data)
     return (
       <>
-        {!embedded && <Link to={returnTo}>{t(($) => $.back)}</Link>}
+        {!embedded && (
+          <Link className={styles.back} to={returnTo}>
+            <span aria-hidden="true">←</span> {t(($) => $.back)}
+          </Link>
+        )}
         {!error && <ContentSkeleton label={t(($) => $.loading)} />}
       </>
     )
@@ -116,27 +120,33 @@ export function Detail({
     [t(($) => $.category), meta?.categories[data.category] || data.category],
     [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
   ]
-  const FactsContainer = embedded ? 'details' : 'aside'
+  const FactsContainer = embedded ? 'section' : 'aside'
+  const SectionHeading = embedded ? 'h3' : 'h2'
+  const Subheading = embedded ? 'h4' : 'h3'
   return (
-    <article className={embedded ? styles.embeddedDetail : undefined}>
+    <article className={styles.detail} data-embedded={embedded}>
       {admin && <AdminNavigation />}
       {!embedded && (
         <Link className={styles.back} to={returnTo}>
-          {t(($) => $.back)}
+          <span aria-hidden="true">←</span> {t(($) => $.back)}
         </Link>
       )}
       <div className={styles.heading}>
-        <div>
-          <span className={styles.eyebrow}>
-            {t(($) => $.origins[data.origin])}
-            {admin ? ' · ' + t(($) => $.states[data.status]) : ''}
-          </span>
+        <div className={styles.identity}>
+          <div className={styles.badges}>
+            <span>{t(($) => $.origins[data.origin])}</span>
+            {(admin || data.status === 'ARCHIVED') && (
+              <span className={styles.stateBadge}>
+                {admin ? t(($) => $.states[data.status]) : t(($) => $.archivedState)}
+              </span>
+            )}
+          </div>
           {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
-          <p>{data.englishName}</p>
         </div>
         <div className={styles.actions}>
           {!admin && (
             <LoadingButton
+              className={styles.actionButton}
               busy={busy}
               busyLabel={t(($) => $.saving)}
               disabled={data.status !== 'ACTIVE'}
@@ -153,6 +163,7 @@ export function Detail({
           )}
           {!admin && (
             <Link
+              className={styles.actionLink}
               to={
                 '/exercises/new?copy=' +
                 encodeURIComponent(id) +
@@ -165,7 +176,7 @@ export function Detail({
           )}
           {(admin || data.origin === 'CUSTOM') && (
             <Link
-              className="button secondary"
+              className={'button ' + styles.actionButton}
               to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
             >
               {t(($) => $.edit)}
@@ -212,7 +223,7 @@ export function Detail({
         </div>
       )}
       {missing.length > 0 && (
-        <section className={styles.attribution}>
+        <section className={styles.publishNotice}>
           <h2>{t(($) => $.publishMissing)}</h2>
           <div className={styles.actions}>
             {missing.map(([field, , label]) => (
@@ -235,9 +246,27 @@ export function Detail({
         </section>
       )}
       <div className={styles.detailGrid}>
-        {(!embedded || data.media.length > 0) && (
-          <section className={styles.demonstration} aria-label={t(($) => $.media)}>
-            {data.media.length ? (
+        <FactsContainer className={styles.facts}>
+          <SectionHeading>{t(($) => $.basicSection)}</SectionHeading>
+          <dl>
+            {rows.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
+          {data.aliases.length > 0 && (
+            <>
+              <Subheading>{t(($) => $.aliases)}</Subheading>
+              <p className={styles.aliases}>{data.aliases.join(' / ')}</p>
+            </>
+          )}
+        </FactsContainer>
+        <div className={styles.teaching}>
+          {data.media.length > 0 ? (
+            <section className={styles.demonstration} aria-label={t(($) => $.media)}>
               <div className={styles.mediaGrid}>
                 {data.media.map((m) => (
                   <figure key={m.path}>
@@ -249,65 +278,44 @@ export function Detail({
                   </figure>
                 ))}
               </div>
-            ) : (
-              <div className={styles.noMedia}>
-                <span>{t(($) => $.noMedia)}</span>
-                <p>{data.name}</p>
-              </div>
-            )}
-          </section>
-        )}
-        <FactsContainer className={styles.facts}>
-          {embedded ? (
-            <summary>{t(($) => $.basicSection)}</summary>
+            </section>
           ) : (
-            <h2>{t(($) => $.detailTitle)}</h2>
+            <p className={styles.noMedia}>{t(($) => $.noMedia)}</p>
           )}
-          <dl>
-            {rows.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>{t(($) => $.recordHelp)}</p>
-          {data.aliases.length > 0 && (
-            <>
-              <h3>{t(($) => $.aliases)}</h3>
-              <p>{data.aliases.join(' / ')}</p>
-            </>
-          )}
-        </FactsContainer>
-      </div>
-      <div className={styles.instructions}>
-        {(
-          [
-            [t(($) => $.instructions), data.instructions],
-            [t(($) => $.tips), data.tips],
-            [t(($) => $.mistakes), data.mistakes],
-          ] as const
-        ).map(([label, value]) => (
-          <section key={label}>
-            <h2>{label}</h2>
-            {value ? (
-              <ol>
-                {value
-                  .split('\n')
-                  .filter(Boolean)
-                  .map((line, index) => (
-                    <li key={index}>{line}</li>
-                  ))}
-              </ol>
-            ) : (
-              <p>{t(($) => $.noDescription)}</p>
-            )}
-          </section>
-        ))}
+          <div className={styles.instructions}>
+            {(
+              [
+                [t(($) => $.instructions), data.instructions, true],
+                [t(($) => $.tips), data.tips, false],
+                [t(($) => $.mistakes), data.mistakes, false],
+              ] as const
+            ).map(([label, value, ordered]) => {
+              const List = ordered ? 'ol' : 'ul'
+              const lines = value
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean)
+              return (
+                <section key={label}>
+                  <SectionHeading>{label}</SectionHeading>
+                  {lines.length > 0 ? (
+                    <List>
+                      {lines.map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </List>
+                  ) : (
+                    <p className={styles.emptyText}>{t(($) => $.noDescription)}</p>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        </div>
       </div>
       {(data.credit.sourceName || data.sourceCredit) && (
         <section className={styles.attribution}>
-          <h2>{t(($) => $.attribution)}</h2>
+          <SectionHeading>{t(($) => $.attribution)}</SectionHeading>
           <Attribution credit={data.credit} />
           {data.sourceCredit && data.sourceCredit.sourceUrl !== data.credit.sourceUrl && (
             <Attribution credit={data.sourceCredit} />
