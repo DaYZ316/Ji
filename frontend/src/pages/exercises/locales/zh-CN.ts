@@ -84,6 +84,7 @@ export default {
   tips: '关键要点',
   mistakes: '常见错误',
   noDescription: '暂未填写',
+  none: '无',
   noMedia: '演示素材待补充',
   mediaSource: '查看第 {{index}} 张原图',
   creditSource: '来源',

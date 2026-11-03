@@ -116,13 +116,13 @@ export function Detail({
       ].filter(([, value]) => !value?.trim())
     : []
   const rows = [
-    ...(data.difficulty
+    ...(data.difficulty?.trim()
       ? [[t(($) => $.difficulty), meta?.difficulties?.[data.difficulty] || data.difficulty]]
       : []),
     [t(($) => $.primaryMuscles), data.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')],
     [
       t(($) => $.secondaryMuscles),
-      data.secondaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—',
+      data.secondaryMuscles.map((v) => meta?.muscles[v] || v).join(' / '),
     ],
     [t(($) => $.equipment), data.equipment.map((v) => meta?.equipment[v] || v).join(' / ')],
     [t(($) => $.category), meta?.categories[data.category] || data.category],
@@ -131,6 +131,20 @@ export function Detail({
   const FactsContainer = embedded ? 'section' : 'aside'
   const SectionHeading = embedded ? 'h3' : 'h2'
   const Subheading = embedded ? 'h4' : 'h3'
+  const aliases = data.aliases.filter((alias) => alias.trim())
+  const teachingSections = [
+    { label: t(($) => $.instructions), value: data.instructions, ordered: true },
+    { label: t(($) => $.tips), value: data.tips, ordered: false },
+    { label: t(($) => $.mistakes), value: data.mistakes, ordered: false },
+  ]
+    .map(({ value, ...section }) => ({
+      ...section,
+      lines: value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    }))
+    .filter(({ lines }) => lines.length > 0)
   return (
     <article className={styles.detail} data-embedded={embedded}>
       {admin && <AdminNavigation />}
@@ -260,20 +274,20 @@ export function Detail({
             {rows.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value || '—'}</dd>
+                <dd>{value.trim() || t(($) => $.none)}</dd>
               </div>
             ))}
           </dl>
           <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
-          {data.aliases.length > 0 && (
+          {aliases.length > 0 && (
             <>
               <Subheading>{t(($) => $.aliases)}</Subheading>
-              <p className={styles.aliases}>{data.aliases.join(' / ')}</p>
+              <p className={styles.aliases}>{aliases.join(' / ')}</p>
             </>
           )}
         </FactsContainer>
         <div className={styles.teaching}>
-          {data.media.length > 0 ? (
+          {data.media.length > 0 && (
             <section className={styles.demonstration} aria-label={t(($) => $.media)}>
               <div className={styles.mediaGrid}>
                 {data.media.map((m, index) => (
@@ -281,38 +295,27 @@ export function Detail({
                 ))}
               </div>
             </section>
-          ) : (
-            <p className={styles.noMedia}>{t(($) => $.noMedia)}</p>
           )}
-          <div className={styles.instructions}>
-            {(
-              [
-                [t(($) => $.instructions), data.instructions, true],
-                [t(($) => $.tips), data.tips, false],
-                [t(($) => $.mistakes), data.mistakes, false],
-              ] as const
-            ).map(([label, value, ordered]) => {
-              const List = ordered ? 'ol' : 'ul'
-              const lines = value
-                .split('\n')
-                .map((line) => line.trim())
-                .filter(Boolean)
-              return (
-                <section key={label}>
-                  <SectionHeading>{label}</SectionHeading>
-                  {lines.length > 0 ? (
+          {teachingSections.length > 0 && (
+            <div className={styles.instructions}>
+              {teachingSections.map(({ label, lines, ordered }) => {
+                const List = ordered ? 'ol' : 'ul'
+                return (
+                  <section key={label}>
+                    <SectionHeading>{label}</SectionHeading>
                     <List>
                       {lines.map((line, index) => (
                         <li key={index}>{line}</li>
                       ))}
                     </List>
-                  ) : (
-                    <p className={styles.emptyText}>{t(($) => $.noDescription)}</p>
-                  )}
-                </section>
-              )
-            })}
-          </div>
+                  </section>
+                )
+              })}
+            </div>
+          )}
+          {data.media.length === 0 && teachingSections.length === 0 && (
+            <p className={styles.emptyText}>{t(($) => $.none)}</p>
+          )}
         </div>
       </div>
       <Credits data={data} />
@@ -425,7 +428,11 @@ function Credits({ data }: { data: ExerciseDetail }) {
       credit: group.credit,
       sources: group.sources.length > 1 ? group.sources : undefined,
     })),
-  ]
+  ].filter(({ credit }) =>
+    [credit.sourceName, credit.author, credit.license, credit.changes].some((value) =>
+      value.trim(),
+    ),
+  )
   if (!groups.length) return null
   const hint = [
     ...new Set([
@@ -512,7 +519,10 @@ function creditGroups(media: Media[]) {
       credit.changes,
     ].join('\n')
     const group = groups.get(key) ?? { key, credit, sources: [] }
-    if (!group.sources.some((source) => source.url === credit.sourceUrl))
+    if (
+      sourceLink(credit.sourceUrl) &&
+      !group.sources.some((source) => source.url === credit.sourceUrl)
+    )
       group.sources.push({ url: credit.sourceUrl, index: index + 1 })
     groups.set(key, group)
   })
@@ -545,30 +555,36 @@ function Attribution({
   // Labeled cells keep source, author, license and original links apart instead of one dotted run.
   return (
     <dl className={styles.credit}>
-      <div>
-        <dt>{t(($) => $.creditSource)}</dt>
-        <dd>
-          {sources ? (
-            credit.sourceName
-          ) : (
-            <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
-              {credit.sourceName}
+      {credit.sourceName.trim() && (
+        <div>
+          <dt>{t(($) => $.creditSource)}</dt>
+          <dd>
+            {sources ? (
+              credit.sourceName
+            ) : (
+              <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
+                {credit.sourceName}
+              </a>
+            )}
+          </dd>
+        </div>
+      )}
+      {author.trim() && (
+        <div>
+          <dt>{t(($) => $.creditAuthor)}</dt>
+          <dd>{author}</dd>
+        </div>
+      )}
+      {credit.license.trim() && (
+        <div>
+          <dt>{t(($) => $.creditLicense)}</dt>
+          <dd>
+            <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
+              {credit.license}
             </a>
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt>{t(($) => $.creditAuthor)}</dt>
-        <dd>{author}</dd>
-      </div>
-      <div>
-        <dt>{t(($) => $.creditLicense)}</dt>
-        <dd>
-          <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
-            {credit.license}
-          </a>
-        </dd>
-      </div>
+          </dd>
+        </div>
+      )}
       {sources && (
         <div>
           <dt>{t(($) => $.creditOriginals)}</dt>
@@ -589,7 +605,7 @@ function Attribution({
           </dd>
         </div>
       )}
-      {changes && (
+      {changes.trim() && (
         <div className={styles.creditChanges}>
           <dt>{t(($) => $.creditChanges)}</dt>
           <dd>{changes}</dd>

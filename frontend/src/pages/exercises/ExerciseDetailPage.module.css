@@ -297,11 +297,6 @@
   color: var(--brand-ink);
   transform: translate(1px, -1px);
 }
-.noMedia {
-  margin-bottom: var(--space-6);
-  color: var(--muted);
-  font-size: var(--font-small);
-}
 .instructions {
   display: grid;
   gap: var(--space-8);

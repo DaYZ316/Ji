@@ -87,6 +87,7 @@ export default {
   tips: 'Tips',
   mistakes: 'Common mistakes',
   noDescription: 'Not provided',
+  none: 'None',
   noMedia: 'Demonstration coming soon',
   mediaSource: 'Open original image {{index}}',
   creditSource: 'Source',
