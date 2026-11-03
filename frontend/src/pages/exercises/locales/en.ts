@@ -89,6 +89,11 @@ export default {
   noDescription: 'Not provided',
   noMedia: 'Demonstration coming soon',
   mediaSource: 'Open original image {{index}}',
+  creditSource: 'Source',
+  creditAuthor: 'Author',
+  creditLicense: 'License',
+  creditOriginals: 'Originals',
+  creditChanges: 'Changes',
   mediaCaption: 'Demonstration {{index}}',
   freeExerciseAuthor: 'free-exercise-db contributors / wrkout',
   freeExerciseMediaChanges:

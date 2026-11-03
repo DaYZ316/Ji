@@ -397,9 +397,15 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
                 </figure>
               ))}
             </div>
-            <div className={`${styles.mediaCredits} ${styles.skeletonCredits}`}>
-              <Skeleton />
-              <Skeleton />
+            <div className={styles.mediaCredits}>
+              <div className={`${styles.credit} ${styles.skeletonCredit}`}>
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <div className={index === 4 ? styles.creditChanges : undefined} key={index}>
+                    <Skeleton />
+                    <Skeleton />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
           <div className={styles.instructions}>
@@ -499,12 +505,37 @@ function Attribution({
     else if (changes === 'Imported text; normalized classifications; no media imported')
       changes = t(($) => $.freeExerciseTextOnlyChanges)
   }
+  // Labeled cells keep source, author, license and original links apart instead of one dotted run.
   return (
-    <div className={styles.credit}>
-      <span>
-        {sources ? (
-          <>
-            {credit.sourceName}
+    <dl className={styles.credit}>
+      <div>
+        <dt>{t(($) => $.creditSource)}</dt>
+        <dd>
+          {sources ? (
+            credit.sourceName
+          ) : (
+            <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
+              {credit.sourceName}
+            </a>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>{t(($) => $.creditAuthor)}</dt>
+        <dd>{author}</dd>
+      </div>
+      <div>
+        <dt>{t(($) => $.creditLicense)}</dt>
+        <dd>
+          <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
+            {credit.license}
+          </a>
+        </dd>
+      </div>
+      {sources && (
+        <div>
+          <dt>{t(($) => $.creditOriginals)}</dt>
+          <dd className={styles.sourceLinks}>
             {sources.map((source) => (
               <a
                 key={source.url}
@@ -515,22 +546,18 @@ function Attribution({
                 aria-label={t(($) => $.mediaSource, { index: source.index })}
               >
                 {String(source.index).padStart(2, '0')}
+                <span aria-hidden="true">↗</span>
               </a>
             ))}
-          </>
-        ) : (
-          <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
-            {credit.sourceName}
-          </a>
-        )}
-        {' · '}
-        {author}
-        {' · '}
-        <a href={sourceLink(credit.licenseUrl)} target="_blank" rel="noreferrer">
-          {credit.license}
-        </a>
-      </span>
-      {changes && <span>{changes}</span>}
-    </div>
+          </dd>
+        </div>
+      )}
+      {changes && (
+        <div className={styles.creditChanges}>
+          <dt>{t(($) => $.creditChanges)}</dt>
+          <dd>{changes}</dd>
+        </div>
+      )}
+    </dl>
   )
 }
