@@ -62,9 +62,9 @@
   min-width: 0;
 }
 
-/* FloatingField reserves 1em above for its label; only the 0.5em the outline really uses is kept. */
+/* The toolbar padding leaves room for the floating label without shifting the input down. */
 .searchLabel > * {
-  margin-top: 0.5em;
+  margin-top: 0;
 }
 .search input {
   width: 100%;
