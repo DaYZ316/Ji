@@ -115,36 +115,30 @@ export function Detail({
         ['credit.licenseUrl', sourceLink(data.credit.licenseUrl), t(($) => $.licenseUrl)],
       ].filter(([, value]) => !value?.trim())
     : []
-  const rows = [
+  const terms = (values: string[], labels?: Record<string, string>) =>
+    values.map((value) => labels?.[value] || value).join(' / ')
+  const primary = terms(data.primaryMuscles, meta?.muscles)
+  const stats = [
+    [t(($) => $.equipment), terms(data.equipment, meta?.equipment)],
+    [t(($) => $.secondaryMuscles), terms(data.secondaryMuscles, meta?.muscles)],
+    [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
     ...(data.difficulty?.trim()
       ? [[t(($) => $.difficulty), meta?.difficulties?.[data.difficulty] || data.difficulty]]
       : []),
-    [t(($) => $.primaryMuscles), data.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ')],
-    [
-      t(($) => $.secondaryMuscles),
-      data.secondaryMuscles.map((v) => meta?.muscles[v] || v).join(' / '),
-    ],
-    [t(($) => $.equipment), data.equipment.map((v) => meta?.equipment[v] || v).join(' / ')],
-    [t(($) => $.category), meta?.categories[data.category] || data.category],
-    [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
   ]
-  const FactsContainer = embedded ? 'section' : 'aside'
   const SectionHeading = embedded ? 'h3' : 'h2'
-  const Subheading = embedded ? 'h4' : 'h3'
   const aliases = data.aliases.filter((alias) => alias.trim())
-  const teachingSections = [
-    { label: t(($) => $.instructions), value: data.instructions, ordered: true },
-    { label: t(($) => $.tips), value: data.tips, ordered: false },
-    { label: t(($) => $.mistakes), value: data.mistakes, ordered: false },
-  ]
-    .map(({ value, ...section }) => ({
-      ...section,
-      lines: value
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
-    }))
-    .filter(({ lines }) => lines.length > 0)
+  const lines = (value: string) =>
+    value
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+  const stepLines = lines(data.instructions)
+  const steps = stepLines.length ? { label: t(($) => $.instructions), lines: stepLines } : undefined
+  const notes = [
+    { kind: 'tips', label: t(($) => $.tips), lines: lines(data.tips) },
+    { kind: 'mistakes', label: t(($) => $.mistakes), lines: lines(data.mistakes) },
+  ].filter((note) => note.lines.length > 0)
   return (
     <article className={styles.detail} data-embedded={embedded}>
       {admin && <AdminNavigation />}
@@ -153,9 +147,13 @@ export function Detail({
           <span aria-hidden="true">←</span> {t(($) => $.back)}
         </Link>
       )}
-      <div className={styles.heading}>
+      <section className={styles.hero} data-media={data.media.length > 0}>
+        {data.media.length > 0 && <MediaStage media={data.media} />}
         <div className={styles.identity}>
           <div className={styles.badges}>
+            <span className={styles.categoryTag}>
+              {meta?.categories[data.category] || data.category}
+            </span>
             <span>{t(($) => $.origins[data.origin])}</span>
             {(admin || data.status === 'ARCHIVED') && (
               <span className={styles.stateBadge}>
@@ -164,48 +162,66 @@ export function Detail({
             )}
           </div>
           {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
+          {aliases.length > 0 && (
+            <p className={styles.aliases}>
+              <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}
+            </p>
+          )}
+          <p className={styles.target}>
+            <span className={styles.targetLabel}>{t(($) => $.primaryMuscles)}</span>
+            <span className={styles.targetValue}>{primary || t(($) => $.none)}</span>
+          </p>
+          <dl className={styles.stats}>
+            {stats.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value.trim() || t(($) => $.none)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
+          <div className={styles.actions}>
+            {!admin && (
+              <LoadingButton
+                className={styles.actionButton}
+                busy={busy}
+                busyLabel={t(($) => $.saving)}
+                disabled={data.status !== 'ACTIVE'}
+                aria-pressed={data.favorite}
+                onClick={() => {
+                  void run(
+                    (signal) => setFavorite(id, !data.favorite, signal),
+                    () => acceptUpdate({ ...data, favorite: !data.favorite }),
+                  )
+                }}
+              >
+                {data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
+              </LoadingButton>
+            )}
+            {!admin && (
+              <Link
+                className={styles.actionLink}
+                to={
+                  '/exercises/new?copy=' +
+                  encodeURIComponent(id) +
+                  '&returnTo=' +
+                  encodeURIComponent(returnTo)
+                }
+              >
+                {t(($) => $.copy)}
+              </Link>
+            )}
+            {(admin || data.origin === 'CUSTOM') && (
+              <Link
+                className={'button ' + styles.actionButton}
+                to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
+              >
+                {t(($) => $.edit)}
+              </Link>
+            )}
+          </div>
         </div>
-        <div className={styles.actions}>
-          {!admin && (
-            <LoadingButton
-              className={styles.actionButton}
-              busy={busy}
-              busyLabel={t(($) => $.saving)}
-              disabled={data.status !== 'ACTIVE'}
-              aria-pressed={data.favorite}
-              onClick={() => {
-                void run(
-                  (signal) => setFavorite(id, !data.favorite, signal),
-                  () => acceptUpdate({ ...data, favorite: !data.favorite }),
-                )
-              }}
-            >
-              {data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
-            </LoadingButton>
-          )}
-          {!admin && (
-            <Link
-              className={styles.actionLink}
-              to={
-                '/exercises/new?copy=' +
-                encodeURIComponent(id) +
-                '&returnTo=' +
-                encodeURIComponent(returnTo)
-              }
-            >
-              {t(($) => $.copy)}
-            </Link>
-          )}
-          {(admin || data.origin === 'CUSTOM') && (
-            <Link
-              className={'button ' + styles.actionButton}
-              to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
-            >
-              {t(($) => $.edit)}
-            </Link>
-          )}
-        </div>
-      </div>
+      </section>
       {(admin || data.origin === 'CUSTOM') && (
         <div className={styles.statusActions}>
           {admin ? (
@@ -267,137 +283,118 @@ export function Detail({
           </div>
         </section>
       )}
-      <div className={styles.detailGrid}>
-        <FactsContainer className={styles.facts}>
-          <SectionHeading>{t(($) => $.basicSection)}</SectionHeading>
-          <dl>
-            {rows.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value.trim() || t(($) => $.none)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
-          {aliases.length > 0 && (
-            <>
-              <Subheading>{t(($) => $.aliases)}</Subheading>
-              <p className={styles.aliases}>{aliases.join(' / ')}</p>
-            </>
-          )}
-        </FactsContainer>
-        <div className={styles.teaching}>
-          {data.media.length > 0 && (
-            <section className={styles.demonstration} aria-label={t(($) => $.media)}>
-              <div className={styles.mediaGrid}>
-                {data.media.map((m, index) => (
-                  <MediaFrame key={m.path} media={m} index={index} />
+      {steps || notes.length > 0 ? (
+        <div className={styles.lesson} data-split={!!steps && notes.length > 0}>
+          {steps && (
+            <section className={styles.steps}>
+              <SectionHeading>{steps.label}</SectionHeading>
+              <ol>
+                {steps.lines.map((line, index) => (
+                  <li key={index}>
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span>{line}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </section>
           )}
-          {teachingSections.length > 0 && (
-            <div className={styles.instructions}>
-              {teachingSections.map(({ label, lines, ordered }) => {
-                const List = ordered ? 'ol' : 'ul'
-                return (
-                  <section key={label}>
-                    <SectionHeading>{label}</SectionHeading>
-                    <List>
-                      {lines.map((line, index) => (
-                        <li key={index}>{line}</li>
-                      ))}
-                    </List>
-                  </section>
-                )
-              })}
+          {notes.length > 0 && (
+            <div className={styles.notes}>
+              {notes.map(({ label, lines, kind }) => (
+                <section className={styles.note} data-kind={kind} key={kind}>
+                  <SectionHeading>{label}</SectionHeading>
+                  <ul>
+                    {lines.map((line, index) => (
+                      <li key={index}>{line}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           )}
-          {data.media.length === 0 && teachingSections.length === 0 && (
-            <p className={styles.emptyText}>{t(($) => $.none)}</p>
-          )}
         </div>
-      </div>
+      ) : (
+        data.media.length === 0 && <p className={styles.emptyText}>{t(($) => $.none)}</p>
+      )}
       <Credits data={data} />
     </article>
   )
 }
-// Reuses the detail layout classes so the placeholder follows the standalone, preview and narrow layouts.
+// Mirrors the card and lesson layout so the page does not shift when the exercise arrives.
 function DetailSkeleton({ embedded }: { embedded: boolean }) {
-  const line = (className: string) => (
-    <span className={className}>
+  const bar = (className: string, key?: number) => (
+    <span className={className} key={key}>
       <Skeleton />
     </span>
   )
   return (
     <div className={styles.skeleton} aria-hidden="true">
-      <div className={styles.heading}>
-        <div className={styles.identity}>
-          <div className={styles.badges}>{line(styles.skeletonBadge)}</div>
-          {line(styles.skeletonTitle)}
-        </div>
-        <div className={styles.actions}>
-          {[0, 1].map((index) => (
-            <span className={styles.skeletonAction} key={index}>
+      <div className={styles.hero} data-media="true">
+        <div className={styles.stage}>
+          <div className={styles.stageFrames}>
+            <div className={styles.stageFrame} data-current="true">
               <Skeleton shape="rectangle" />
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className={styles.detailGrid}>
-        <div className={`${styles.facts} ${styles.skeletonFacts}`}>
-          {line(styles.skeletonHeading)}
-          <dl>
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index}>
-                <dt>
-                  <Skeleton />
-                </dt>
-                <dd>
-                  <Skeleton />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {!embedded && (
-            <p className={styles.recordHelp}>
-              <Skeleton />
-              <Skeleton />
-            </p>
-          )}
-        </div>
-        <div className={`${styles.teaching} ${styles.skeletonTeaching}`}>
-          <div className={styles.demonstration}>
-            <div className={styles.mediaGrid}>
+            </div>
+          </div>
+          <div className={styles.stageControls}>
+            <div className={styles.frameTrack}>
               {[0, 1].map((index) => (
-                <figure className={styles.frame} key={index}>
-                  <span className={styles.frameImage}>
-                    <Skeleton shape="rectangle" />
-                  </span>
-                  <figcaption>
-                    <span className={styles.frameIndex}>{String(index + 1).padStart(2, '0')}</span>
-                    <span className={styles.skeletonCaption}>
-                      <Skeleton />
-                    </span>
-                  </figcaption>
-                </figure>
+                <span className={styles.frameTab} key={index}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                </span>
               ))}
             </div>
           </div>
-          <div className={styles.instructions}>
-            {[4, 3].map((count, section) => (
-              <section key={section}>
-                {line(styles.skeletonHeading)}
-                <ol className={styles.skeletonSteps}>
-                  {Array.from({ length: count }, (_, index) => (
-                    <li key={index}>
-                      <Skeleton />
-                    </li>
-                  ))}
-                </ol>
-              </section>
+        </div>
+        <div className={styles.identity}>
+          <div className={styles.badges}>
+            {bar(styles.skeletonTag)}
+            {bar(styles.skeletonBadge)}
+          </div>
+          {bar(styles.skeletonTitle)}
+          <p className={styles.target}>
+            {bar(styles.skeletonLabel)}
+            {bar(styles.skeletonTarget)}
+          </p>
+          <div className={styles.stats}>
+            {[0, 1, 2].map((index) => (
+              <div key={index}>
+                {bar(styles.skeletonLabel)}
+                {bar(styles.skeletonStat)}
+              </div>
             ))}
           </div>
+          {!embedded && bar(styles.skeletonHelp)}
+          <div className={styles.actions}>
+            {[0, 1].map((index) => (
+              <span className={styles.skeletonAction} key={index}>
+                <Skeleton shape="rectangle" />
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className={styles.lesson} data-split="true">
+        <div className={styles.steps}>
+          {bar(styles.skeletonHeading)}
+          <ol>
+            {[0, 1, 2, 3].map((index) => (
+              <li key={index}>
+                <span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span>
+                {bar(styles.skeletonLine)}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className={styles.notes}>
+          {[0, 1].map((section) => (
+            <div className={styles.note} key={section}>
+              {bar(styles.skeletonHeading)}
+              {[0, 1].map((index) => bar(styles.skeletonLine, index))}
+            </div>
+          ))}
         </div>
       </div>
       <div className={`${styles.attribution} ${styles.skeletonAttribution}`}>
@@ -471,36 +468,86 @@ function Credits({ data }: { data: ExerciseDetail }) {
     </details>
   )
 }
-// Each frame keeps its 4:3 slot; the placeholder stays until the image decodes, then the photo fades in.
-function MediaFrame({ media, index }: { media: Media; index: number }) {
+// Frames stack in one stage so the movement reads as a flipbook; playback only starts on request.
+function MediaStage({ media }: { media: Media[] }) {
   const { t } = useTranslation('exercises')
-  const importedIndex = media.path.startsWith('/exercise-media/free-exercise-db/')
-    ? /^动作示范 ([1-9]\d*)$/.exec(media.caption)?.[1]
-    : undefined
-  const caption = importedIndex ? t(($) => $.mediaCaption, { index: importedIndex }) : media.caption
-  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
+  const [current, setCurrent] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [states, setStates] = useState<Partial<Record<string, 'loaded' | 'failed'>>>({})
+  const count = media.length
+  const shown = Math.min(current, count - 1)
+  useEffect(() => {
+    if (!playing || count < 2) return
+    const timer = window.setInterval(() => setCurrent((value) => (value + 1) % count), 1400)
+    return () => window.clearInterval(timer)
+  }, [playing, count])
   return (
-    <figure className={styles.frame}>
-      <span className={styles.frameImage} data-state={state}>
-        {state === 'loading' && <Skeleton shape="rectangle" />}
-        <img
-          src={media.path}
-          alt={caption}
-          width={640}
-          height={480}
-          loading={index < 2 ? 'eager' : 'lazy'}
-          decoding="async"
-          onLoad={() => setState('loaded')}
-          onError={() => setState('failed')}
-        />
-      </span>
-      <figcaption>
-        <span className={styles.frameIndex} aria-hidden="true">
-          {String(index + 1).padStart(2, '0')}
-        </span>
-        <span>{caption}</span>
-      </figcaption>
-    </figure>
+    <section className={styles.stage} aria-label={t(($) => $.media)}>
+      <div className={styles.stageFrames}>
+        {media.map((item, index) => {
+          const state = states[item.path] ?? 'loading'
+          const importedIndex = item.path.startsWith('/exercise-media/free-exercise-db/')
+            ? /^动作示范 ([1-9]\d*)$/.exec(item.caption)?.[1]
+            : undefined
+          const caption = importedIndex
+            ? t(($) => $.mediaCaption, { index: importedIndex })
+            : item.caption
+          return (
+            <figure
+              key={item.path}
+              className={styles.stageFrame}
+              data-current={index === shown}
+              data-state={state}
+              aria-hidden={index !== shown}
+            >
+              {state === 'loading' && <Skeleton shape="rectangle" />}
+              <img
+                src={item.path}
+                alt={caption}
+                width={640}
+                height={480}
+                loading={index < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+                onLoad={() => setStates((value) => ({ ...value, [item.path]: 'loaded' }))}
+                onError={() => setStates((value) => ({ ...value, [item.path]: 'failed' }))}
+              />
+            </figure>
+          )
+        })}
+      </div>
+      {count > 1 && (
+        <div className={styles.stageControls}>
+          <div className={styles.frameTrack} role="group" aria-label={t(($) => $.mediaFrames)}>
+            {media.map((item, index) => (
+              <button
+                type="button"
+                key={item.path}
+                className={styles.frameTab}
+                aria-pressed={index === shown}
+                aria-label={t(($) => $.mediaFrame, { index: index + 1 })}
+                onClick={() => {
+                  setPlaying(false)
+                  setCurrent(index)
+                }}
+              >
+                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={styles.playButton}
+            aria-pressed={playing}
+            onClick={() => setPlaying((value) => !value)}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 3v10l8-5z" />}
+            </svg>
+            {playing ? t(($) => $.pauseDemo) : t(($) => $.playDemo)}
+          </button>
+        </div>
+      )}
+    </section>
   )
 }
 
