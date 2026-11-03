@@ -138,7 +138,27 @@ export function ExercisesPage() {
           <p>{t(($) => $.intro)}</p>
         </div>
         <div className={styles.actions}>
-          {user?.role === 'ADMIN' && <Link to="/admin/exercises">{t(($) => $.manage)} ↗</Link>}
+          {user?.role === 'ADMIN' && (
+            <Link className={styles.manageLink} to="/admin/exercises">
+              {t(($) => $.manage)}
+              <span className={styles.previewArrow} aria-hidden="true">
+                {[0, 1].map((copy) => (
+                  <span key={copy}>
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m4 12 8-8M5 4h7v7" />
+                    </svg>
+                  </span>
+                ))}
+              </span>
+            </Link>
+          )}
           <Link className="button" to={'/exercises/new?returnTo=' + encodeURIComponent(returnTo)}>
             {t(($) => $.create)} <AddIcon />
           </Link>

@@ -36,6 +36,9 @@
 .actions > a:not(:global(.button)):is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
+.actions > .manageLink {
+  gap: var(--space-2);
+}
 .controls {
   padding: var(--space-6);
   border-radius: var(--radius-panel);
@@ -516,10 +519,10 @@
 .previewArrow > span:last-child {
   transform: translateY(100%);
 }
-.previewLink:is(:hover, :focus-visible) .previewArrow > span:first-child {
+:is(.previewLink, .manageLink):is(:hover, :focus-visible) .previewArrow > span:first-child {
   transform: translateY(-100%);
 }
-.previewLink:is(:hover, :focus-visible) .previewArrow > span:last-child {
+:is(.previewLink, .manageLink):is(:hover, :focus-visible) .previewArrow > span:last-child {
   transform: translateY(0);
 }
 .previewToolbar .previewControl {
