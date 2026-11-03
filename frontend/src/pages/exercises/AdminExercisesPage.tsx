@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Pagination } from '@/shared/ui/Pagination'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -182,21 +183,13 @@ function AdminLibrary() {
             ) : (
               <p className={styles.empty}>{page ? t(($) => $.outOfRange) : t(($) => $.empty)}</p>
             )}
-            <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
-              <button disabled={!page} onClick={() => change('page', String(page - 1))}>
-                {t(($) => $.previous)}
-              </button>
-              <span>
-                {data.totalPages > 0 &&
-                  t(($) => $.page, { page: page + 1, total: data.totalPages })}
-              </span>
-              <button
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => change('page', String(page + 1))}
-              >
-                {t(($) => $.next)}
-              </button>
-            </nav>
+            <Pagination
+              className={styles.pagination}
+              label={t(($) => $.pagination)}
+              page={page}
+              totalPages={data.totalPages}
+              onPageChange={(next) => change('page', String(next))}
+            />
           </>
         ) : (
           !error && <ContentSkeleton variant="list" label={t(($) => $.loading)} />

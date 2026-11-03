@@ -160,16 +160,6 @@
   border-block: 1px solid var(--border);
   color: var(--muted);
 }
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-top: 24px;
-  color: var(--muted);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
 .back {
   display: inline-block;
   margin-bottom: 28px;
@@ -324,9 +314,5 @@
   .formGrid {
     grid-template-columns: 1fr;
     gap: 20px;
-  }
-  .pagination {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }

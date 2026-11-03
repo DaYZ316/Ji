@@ -25,6 +25,12 @@ export default {
     integer: '整数',
     fraction: '小数',
   },
+  pagination: {
+    previous: '上一页',
+    next: '下一页',
+    page: '第 {{page}} / {{total}} 页',
+    noPages: '暂无分页',
+  },
   notifications: {
     label: '通知',
     region: '通知（{hotkey}）',

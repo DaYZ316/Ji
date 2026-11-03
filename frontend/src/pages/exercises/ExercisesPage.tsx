@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Pagination } from '@/shared/ui/Pagination'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -319,21 +320,13 @@ export function ExercisesPage() {
             )}
           </div>
           {pager && (
-            <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
-              <button disabled={!page} onClick={() => change('page', String(page - 1))}>
-                {t(($) => $.previous)}
-              </button>
-              <span>
-                {pager.totalPages > 0 &&
-                  t(($) => $.page, { page: page + 1, total: pager.totalPages })}
-              </span>
-              <button
-                disabled={page + 1 >= pager.totalPages}
-                onClick={() => change('page', String(page + 1))}
-              >
-                {t(($) => $.next)}
-              </button>
-            </nav>
+            <Pagination
+              className={styles.pagination}
+              label={t(($) => $.pagination)}
+              page={page}
+              totalPages={pager.totalPages}
+              onPageChange={(next) => change('page', String(next))}
+            />
           )}
         </section>
         <section

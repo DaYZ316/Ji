@@ -25,6 +25,12 @@ export default {
     integer: 'Whole number',
     fraction: 'Decimal',
   },
+  pagination: {
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page {{page}} of {{total}}',
+    noPages: 'No pages',
+  },
   notifications: {
     label: 'Notification',
     region: 'Notifications ({hotkey})',

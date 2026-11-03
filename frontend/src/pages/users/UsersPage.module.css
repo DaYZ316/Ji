@@ -87,17 +87,7 @@
   white-space: nowrap;
 }
 .pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
   margin-top: var(--space-6);
-  font-size: var(--font-small);
-}
-.pagination > div {
-  display: flex;
-  gap: var(--space-3);
 }
 .state {
   margin-block: var(--space-6);

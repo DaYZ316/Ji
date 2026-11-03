@@ -1,4 +1,5 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Pagination } from '@/shared/ui/Pagination'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useEffect, useState } from 'react'
@@ -223,17 +224,13 @@ function Browser() {
                 </table>
               </div>
               {!rows.length && <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>}
-              <nav className={styles.pagination} aria-label={t(($) => $.migrationHistory)}>
-                <button disabled={!page} onClick={() => setPage(page - 1)}>
-                  {t(($) => $.previous)}
-                </button>
-                <span>
-                  {totalPages > 0 && t(($) => $.page, { page: page + 1, total: totalPages })}
-                </span>
-                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>
-                  {t(($) => $.next)}
-                </button>
-              </nav>
+              <Pagination
+                className={styles.pagination}
+                label={t(($) => $.migrationHistory)}
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
             </section>
             {detail && (
               <MigrationPanel

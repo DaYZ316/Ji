@@ -1,4 +1,5 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Pagination } from '@/shared/ui/Pagination'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -206,31 +207,14 @@ function Results({
           </table>
         </div>
       )}
-      <nav className={styles.pagination} aria-label={t(($) => $.pagination)}>
-        <span className="numeric">
-          {t(($) => $.total, { count: data.totalElements })}
-          {' · '}
-          {data.totalPages === 0
-            ? t(($) => $.noPages)
-            : t(($) => $.page, { page: page + 1, total: data.totalPages })}
-        </span>
-        <div>
-          <button
-            className="secondary"
-            disabled={page === 0}
-            onClick={() => setPage(Math.max(0, Math.min(page - 1, data.totalPages - 1)))}
-          >
-            {t(($) => $.previous)}
-          </button>
-          <button
-            className="secondary"
-            disabled={page + 1 >= data.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            {t(($) => $.next)}
-          </button>
-        </div>
-      </nav>
+      <Pagination
+        className={styles.pagination}
+        label={t(($) => $.pagination)}
+        page={page}
+        totalPages={data.totalPages}
+        onPageChange={setPage}
+        summary={t(($) => $.total, { count: data.totalElements })}
+      />
     </>
   )
 }

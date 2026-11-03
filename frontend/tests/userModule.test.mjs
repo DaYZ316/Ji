@@ -105,7 +105,7 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (select, values = {}) =>
-        select({ account, users, exercises }[namespace]).replace(
+        select({ account, users, exercises, common }[namespace]).replace(
           /\{\{(\w+)\}\}/g,
           (_, key) => values[key],
         ),
