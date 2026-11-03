@@ -8,11 +8,10 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Detail } from './ExerciseDetailPage'
-import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
-import { setFavorite, type ExercisePage, type ExerciseSummary, type Metadata } from './api'
+import { useExerciseResource } from './useExerciseResource'
+import type { ExercisePage, ExerciseSummary, Metadata } from './api'
 import styles from './ExerciseLibrary.module.css'
 
 const scrollPositions = new Map<string, number>()
@@ -206,13 +205,14 @@ export function ExercisesPage() {
               <span>{t(($) => $.query)}</span>
               <span>{t(($) => $.primaryMuscles)}</span>
               <span>{t(($) => $.equipment)}</span>
-              <span />
+              <span>{t(($) => $.category)}</span>
+              <span>{t(($) => $.recordType)}</span>
             </div>
             {data ? (
               <ul className={styles.list} ref={resultsList}>
                 {data.items.map((item) => (
                   <ExerciseRow
-                    key={item.id + String(item.favorite)}
+                    key={item.id}
                     item={item}
                     meta={meta}
                     selected={selected === item.id}
@@ -334,8 +334,6 @@ function ExerciseRow({
   onSelect: () => void
 }) {
   const { t } = useTranslation('exercises')
-  const [starred, setStarred] = useState(item.favorite)
-  const { busy, run } = useExerciseMutation()
   return (
     <li className={styles.compactRow} data-selected={selected}>
       <Link
@@ -372,41 +370,27 @@ function ExerciseRow({
             </span>
           </span>
         </span>
-        <span className={styles.rowMeta}>
-          <span className={styles.rowLabel}>{t(($) => $.primaryMuscles)}</span>
-          <span className={styles.rowMuscles}>
-            {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+        <span className={styles.rowTerms}>
+          <span className={styles.rowMeta}>
+            <span className={styles.rowLabel}>{t(($) => $.primaryMuscles)}</span>
+            <span className={styles.rowMuscles}>
+              {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+            </span>
+          </span>
+          <span className={styles.rowMeta}>
+            <span className={styles.rowLabel}>{t(($) => $.equipment)}</span>
+            <span>{item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}</span>
+          </span>
+          <span className={styles.rowMeta}>
+            <span className={styles.rowLabel}>{t(($) => $.category)}</span>
+            <span className={styles.rowCategory}>{meta?.categories[item.category] || '—'}</span>
+          </span>
+          <span className={styles.rowMeta}>
+            <span className={styles.rowLabel}>{t(($) => $.recordType)}</span>
+            <span>{meta?.recordTypes[item.recordType] || '—'}</span>
           </span>
         </span>
-        <span className={styles.rowMeta}>
-          <span className={styles.rowLabel}>{t(($) => $.equipment)}</span>
-          <span>{item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}</span>
-        </span>
       </Link>
-      <LoadingButton
-        busy={busy}
-        busyLabel={t(($) => $.saving)}
-        disabled={item.status !== 'ACTIVE'}
-        aria-label={starred ? t(($) => $.unfavorite) : t(($) => $.favorite)}
-        aria-pressed={starred}
-        onClick={() => {
-          void run(
-            (signal) => setFavorite(item.id, !starred, signal),
-            () => setStarred(!starred),
-          )
-        }}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          fill={starred ? 'currentColor' : 'none'}
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        >
-          <path d="m12 3 2.78 5.63L21 9.54l-4.5 4.38 1.06 6.19L12 17.19l-5.56 2.92 1.06-6.19L3 9.54l6.22-.91Z" />
-        </svg>
-      </LoadingButton>
     </li>
   )
 }

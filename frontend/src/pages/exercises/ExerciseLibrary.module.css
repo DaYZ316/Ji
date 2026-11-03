@@ -168,7 +168,7 @@
   background: var(--surface);
 }
 .browser {
-  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) 44px;
+  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1.2fr);
   --exercise-column-gap: var(--space-6);
 
   container-type: inline-size;
@@ -188,6 +188,11 @@
   background: var(--surface);
   color: var(--muted);
   font-size: var(--font-small);
+  white-space: nowrap;
+}
+.listHeading > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .scrollList {
   max-height: 78vh;
@@ -240,7 +245,7 @@
 }
 .compactLink {
   display: grid;
-  grid-column: 1 / span 3;
+  grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: center;
   min-width: 0;
@@ -300,6 +305,13 @@
   border-radius: var(--radius-control);
   background: var(--ground);
 }
+.rowTerms {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-width: 0;
+}
 .rowMeta {
   display: grid;
   align-content: start;
@@ -319,6 +331,15 @@
   color: var(--ink);
   font-weight: var(--weight-medium);
 }
+.rowCategory {
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+}
 .rowLabel {
   position: absolute;
   width: 1px;
@@ -327,24 +348,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.compactRow > button {
-  grid-column: -2 / -1;
-  grid-row: 1;
-  width: 44px;
-  height: 44px;
-  padding: var(--space-2);
-  background: transparent;
-  color: var(--muted);
-}
-.compactRow > button:enabled:is(:hover, :focus-visible),
-.compactRow > button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--brand-ink);
-}
-.compactRow > button:disabled {
-  color: var(--disabled-text);
-}
-.compactRow > button svg,
 .previewToolbar svg {
   width: 20px;
   height: 20px;
@@ -487,13 +490,13 @@
     display: none;
   }
   .compactRow {
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding-inline: var(--space-2);
   }
   .compactLink {
     grid-column: 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     min-height: 76px;
   }
@@ -504,7 +507,7 @@
     grid-column: 1 / -1;
   }
   .compactLink:has(img) {
-    grid-template-columns: 40px repeat(2, minmax(0, 1fr));
+    grid-template-columns: 40px minmax(0, 1fr);
   }
   .compactLink:has(img) .rowName {
     grid-column: 2 / -1;
@@ -513,12 +516,26 @@
     grid-column: 1;
     grid-row: 1 / span 2;
   }
+  .rowTerms {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--space-2);
+  }
+  .compactLink:has(img) .rowTerms {
+    grid-column: 2;
+  }
   .rowMeta {
+    flex: 0 1 auto;
     font-size: var(--font-id);
   }
   .rowMeta + .rowMeta {
-    padding-inline-start: var(--space-3);
+    padding-inline-start: var(--space-2);
     border-inline-start: 1px solid var(--border);
+  }
+  .rowCategory {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
   }
   .scrollList {
     max-height: none;
