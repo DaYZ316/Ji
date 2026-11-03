@@ -472,19 +472,28 @@ function MediaStage({ media }: { media: Media[] }) {
   const [current, setCurrent] = useState(0)
   // Bumped on every manual pick so the autoplay timer restarts from the chosen frame.
   const [pick, setPick] = useState(0)
+  // Hovering holds the current frame; leaving starts a full dwell again before the next switch.
+  const [hovered, setHovered] = useState(false)
   const [states, setStates] = useState<Partial<Record<string, 'loaded' | 'failed'>>>({})
   const count = media.length
   const shown = Math.min(current, count - 1)
   useEffect(() => {
-    if (count < 2) return
+    if (count < 2 || hovered) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const timer = window.setInterval(() => {
       if (!reduced.matches && !document.hidden) setCurrent((value) => (value + 1) % count)
-    }, 1400)
+    }, 2600)
     return () => window.clearInterval(timer)
-  }, [count, pick])
+  }, [count, pick, hovered])
   return (
-    <section className={styles.stage} aria-label={t(($) => $.media)}>
+    <section
+      className={styles.stage}
+      aria-label={t(($) => $.media)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setHovered(true)
+      }}
+      onPointerLeave={() => setHovered(false)}
+    >
       <div className={styles.stageFrames}>
         {media.map((item, index) => {
           const state = states[item.path] ?? 'loading'
