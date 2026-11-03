@@ -17,25 +17,41 @@
   padding-right: var(--space-8);
   cursor: text;
 }
+.root[data-searchable='false'] > input {
+  cursor: pointer;
+}
 .arrow {
   position: absolute;
   right: var(--space-5);
   top: calc(50% - 4px);
   width: 7px;
   height: 7px;
-  border: solid var(--muted);
+  border: solid currentcolor;
   border-width: 0 1px 1px 0;
+  color: var(--muted);
   rotate: 45deg;
   pointer-events: none;
   transition:
     rotate var(--motion-move) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out);
 }
 .arrow[data-open='true'] {
   rotate: 225deg;
-  border-color: var(--brand-ink);
+  color: var(--primary);
+}
+.root:has(input:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) .arrow {
+  color: var(--primary);
+}
+.root:has(input[aria-invalid='true']) .arrow {
+  color: var(--negative);
+}
+.root:has(input:disabled) .arrow {
+  color: var(--disabled-text);
 }
 .popup {
+  --select-shift: var(--space-1);
+
+  display: none;
   margin: 0;
   right: auto;
   bottom: auto;
@@ -44,7 +60,7 @@
   left: var(--select-left);
   top: var(--select-top);
   width: var(--select-width);
-  max-height: var(--select-height);
+  max-height: var(--select-height, 320px);
   overflow: hidden;
   padding: var(--space-2);
   border: 1px solid var(--border);
@@ -52,9 +68,33 @@
   background: var(--surface);
   color: var(--ink);
   font-size: var(--font-control);
+  opacity: 0;
+  transform: translateY(var(--select-shift));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
+}
+.popup[data-side='top'] {
+  --select-shift: calc(0px - var(--space-1));
+}
+.popup[data-open='true'] {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+.popup[data-open='false'] {
+  pointer-events: none;
+}
+@starting-style {
+  .popup[data-open='true'] {
+    opacity: 0;
+    transform: translateY(var(--select-shift));
+  }
 }
 .options {
-  max-height: calc(var(--select-height) - var(--space-2) * 2 - 2px);
+  max-height: calc(var(--select-height, 320px) - var(--space-2) * 2 - 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -112,6 +152,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .arrow,
+  .popup,
   .popup [role='option'] {
     transition: none;
   }

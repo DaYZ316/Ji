@@ -80,6 +80,7 @@ export function ExercisesPage() {
   const filter = ([key, label, values]: (typeof filters)[number]) => (
     <FloatingField label={label} key={key}>
       <SearchSelect
+        searchable={key === 'muscle' || key === 'equipment'}
         disabled={!meta}
         value={params.get(key) || ''}
         onChange={(event) => change(key, event.target.value)}

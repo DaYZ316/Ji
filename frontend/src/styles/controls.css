@@ -146,121 +146,6 @@ select option {
   color: var(--ink);
 }
 
-/* Keep native selection, validation and keyboard handling; older browsers retain their picker. */
-@supports (appearance: base-select) and selector(::picker(select)) {
-  select:not([multiple], [size]),
-  select:not([multiple], [size])::picker(select) {
-    appearance: base-select;
-  }
-  select:not([multiple], [size]) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    cursor: pointer;
-  }
-  select:not([multiple], [size]):disabled {
-    cursor: not-allowed;
-  }
-  select:not([multiple], [size])::picker-icon {
-    content: '';
-    flex-shrink: 0;
-    width: 0.5em;
-    height: 0.5em;
-    margin-inline: var(--space-1);
-    border: solid currentcolor;
-    border-width: 0 var(--stroke-width) var(--stroke-width) 0;
-    color: var(--muted);
-    translate: 0 -0.15em;
-    rotate: 45deg;
-    transition:
-      translate var(--motion-feedback) var(--ease-out),
-      rotate var(--motion-feedback) var(--ease-out),
-      color var(--motion-feedback) var(--ease-out);
-  }
-  select:not([multiple], [size]):enabled:is(:hover, :focus, :open)::picker-icon {
-    color: var(--primary);
-  }
-  select:not([multiple], [size]):open::picker-icon {
-    translate: 0 0.15em;
-    rotate: 225deg;
-  }
-  select:not([multiple], [size]):disabled::picker-icon {
-    color: var(--disabled-text);
-  }
-  select:not([multiple], [size])::picker(select) {
-    min-width: anchor-size(width);
-    max-width: calc(100vw - var(--space-8));
-    max-height: min(20rem, 50svh);
-    margin-block: var(--space-2);
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    opacity: 0;
-    transform: translateY(var(--space-1));
-    transition:
-      opacity var(--motion-feedback) var(--ease-out),
-      transform var(--motion-feedback) var(--ease-out),
-      display var(--motion-feedback) allow-discrete,
-      overlay var(--motion-feedback) allow-discrete;
-  }
-  select:not([multiple], [size]):open::picker(select) {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  @starting-style {
-    select:not([multiple], [size]):open::picker(select) {
-      opacity: 0;
-      transform: translateY(var(--space-1));
-    }
-  }
-  select:not([multiple], [size]) option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: var(--control-height);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--input-radius);
-    background: transparent;
-    font: inherit;
-    cursor: pointer;
-    transition:
-      background-color var(--motion-feedback) var(--ease-out),
-      color var(--motion-feedback) var(--ease-out);
-  }
-  select:not([multiple], [size]) option + option {
-    margin-top: var(--space-1);
-  }
-  select:not([multiple], [size]) option:checked {
-    font-weight: var(--weight-semibold);
-  }
-  select:not([multiple], [size]) option:not(:disabled, :checked):is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--ink);
-  }
-  select:not([multiple], [size]) option:not(:disabled):checked {
-    background: var(--primary);
-    color: var(--button-hover-foreground);
-  }
-  select:not([multiple], [size]) option:focus-visible {
-    outline: var(--stroke-width) solid var(--primary);
-    outline-offset: calc(0px - var(--stroke-width));
-  }
-  select:not([multiple], [size]) option:disabled {
-    color: var(--disabled-text);
-    cursor: not-allowed;
-  }
-  select:not([multiple], [size]) option::checkmark {
-    order: 1;
-    margin-inline-start: auto;
-    color: currentcolor;
-  }
-}
 textarea {
   height: auto;
   min-height: calc(var(--control-height) * 2);
@@ -352,10 +237,6 @@ textarea[aria-invalid='true']:focus {
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
-  select:not([multiple], [size])::picker(select),
-  select:not([multiple], [size])::picker-icon {
-    transition: none;
-  }
   *,
   *::before,
   *::after {

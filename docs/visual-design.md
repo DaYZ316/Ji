@@ -224,15 +224,11 @@ OAuth 绑定补充：登录页三个第三方按钮的现有展示、顺序、�
 
 ## 全局下拉选择（2026-10-29）
 
-下拉选项的圆角按用户后续要求与输入框共用 `input-radius`（20px），全站单选下拉统一生效；外层面板按用户确认使用 `radius-control`（10px），待本地体验。
+2026-11-03 用户要求将普通与可搜索下拉合并：全站单选统一使用共享 SearchSelect，同一个面板由 `searchable` 参数控制是否允许输入匹配，默认关闭；实现与交互契约见[可搜索下拉选择](ui-components.md#可搜索下拉选择2026-11-01)。不再分别维护原生 `::picker(select)` 和可搜索 Portal 两套可见面板，旧原生面板专用 CSS 已移除；原生 select 仅保留表单值、事件与校验职责。
 
-按用户后续反馈，输入框、文本域及下拉框的悬停 / 聚焦边框、浮动标签、下拉箭头与选项键盘焦点轮廓统一使用系统主橙色 `primary`（#FF6B3D），明暗主题一致；不再使用会随主题变深或变浅的 `brand-ink` 作为这些控件的高亮色。错误与禁用状态仍按原有语义变量显示。
+两种模式沿用同一套 SearchSelect.module.css：纯色 surface 面板、border 细线与 radius-control 圆角，选中项使用 selected / brand-ink，当前导航项使用 raised，禁用项使用 disabled-text。输入框与浮动标签继续使用 FloatingField，悬停 / 聚焦时边框、标签及箭头统一 primary；错误与禁用状态优先。
 
-按用户截图反馈，箭头以可见 V 形轮廓做垂直视觉居中：收起时上移 0.15em，展开翻转时对称补偿，位移和翻转使用相同过渡，避免边框旋转生成的箭头看起来偏下；位置效果待本地体验。
-
-性别选择、动作分类、用户状态筛选等现有原生单选下拉统一使用 `styles/controls.css`，沿用浮动标签输入框外观和头像菜单的面板样式：全透明背景、ink 字、无外边框（按用户后续要求移除）、radius-control 圆角；内边距以 controls.css 当前配置为准；常态选项使用 40% surface 半透明底，保持至少一个控件高度，选项之间保留 4px 间距；未选中项悬停或键盘聚焦使用 16% primary 半透明橙色背景与 ink 文字；选中项按用户后续要求使用 75% primary 半透明橙色背景与 button-hover-foreground 白色文字，勾选标记跟随文字色（用户后续要求）。箭头展开时翻转并变为品牌文字色，面板以 motion-feedback / ease-out 淡入展开、淡出收起，伴随 4px 轻微位移；display 与 overlay 的离散过渡使面板在淡出结束后才隐藏及退出顶层，快速反复开合自然接续，长列表内部滚动，减少动态时直接开合。展开期间浮动标签与边框保持高亮，错误和禁用状态继续优先。
-
-通过 `appearance: base-select` 与 `::picker(select)` 渐进增强，全站现有 select 自动接入，不替换原生表单值、onChange、校验、键盘选择与焦点语义；多选和显式 size 列表不采用弹出面板样式。能力依据 [MDN 原生可定制下拉说明](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select)，不支持的浏览器保留系统下拉及基础主题色。本次未运行构建、测试或浏览器验收，实际效果待用户本地体验。
+面板以 motion-feedback / ease-out 淡入、淡出，并伴随 4px 位移，向上展开时反转位移方向。面板首次打开后常驻 DOM，关闭通过 data-open、display 与 overlay 的离散过渡保留退出过程，关闭后立即禁止交互，快速反向操作衔接当前进度；减少动态直接开合。箭头随开关往返翻转。长列表仅在内部 options 区域滚动，样式按用户要求以当前可搜索组件为准：3px 细线、透明轨道、主题滑块、悬停圆头及按下 muted，不延伸至面板圆角之外。本轮仅整理格式与审阅代码，未运行构建、测试或浏览器验收。
 
 ## 身体数值控件（2026-10-29）
 

@@ -40,17 +40,16 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
 
 type SearchSelectProps = ComponentProps<'select'> & { searchable?: boolean }
 
-/** Short lists use the native picker; callers can override search for their context. */
-export function SearchSelect({ children, searchable, ...props }: SearchSelectProps) {
-  const optionCount = readOptions(children).filter(
-    (option) => !option.disabled && option.value !== '',
-  ).length
-  if (!(searchable ?? optionCount > 8)) return <select {...props}>{children}</select>
-  return <SearchableSelect {...props}>{children}</SearchableSelect>
-}
-
-/** Search only chooses existing options; the native select owns form data and validation. */
-function SearchableSelect({ children, id, className = '', ...props }: ComponentProps<'select'>) {
+/** One picker for both modes; the native select owns form data and validation. */
+export function SearchSelect({
+  children,
+  searchable = false,
+  id,
+  className = '',
+  autoFocus,
+  tabIndex,
+  ...props
+}: SearchSelectProps) {
   const { t } = useTranslation('common')
   const generatedId = useId()
   const inputId = id || generatedId
@@ -67,23 +66,23 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
   const options = readOptions(children)
   const value = String(props.value ?? uncontrolled)
   const chosen = options.find((option) => option.value === value)
-  const matches = options.filter((option) =>
-    option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  )
+  const matches = searchable
+    ? options.filter((option) =>
+        option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+      )
+    : options
   const enabled = matches
     .map((option, index) => (option.disabled ? -1 : index))
     .filter((index) => index >= 0)
   const activeOption = matches[active]
   function close() {
     setOpen(false)
-    setQuery('')
-    setActive(-1)
   }
   function show() {
     if (native.current?.matches(':disabled')) return
     setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
-    setActive(-1)
+    setActive(options.findIndex((option) => option.value === value && !option.disabled))
     setOpen(true)
   }
   function choose(option: Option) {
@@ -97,11 +96,15 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
     input.current?.focus()
   }
   useLayoutEffect(() => {
-    if (!open) return
+    const panel = popup.current
+    if (!panel) return
+    if (!open) {
+      if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover()
+      return
+    }
     const position = () => {
       const rect = input.current?.getBoundingClientRect()
-      const panel = popup.current
-      if (!rect || !panel) return
+      if (!rect) return
       const below = window.innerHeight - rect.bottom - 12
       const above = rect.top - 12
       const height = Math.min(320, Math.max(below, above))
@@ -109,6 +112,7 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
         below >= Math.min(240, above)
           ? rect.bottom + 6
           : Math.max(6, rect.top - Math.min(panel.scrollHeight, height) - 6)
+      panel.dataset.side = top < rect.top ? 'top' : 'bottom'
       panel.style.setProperty(
         '--select-left',
         Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) + 'px',
@@ -117,15 +121,18 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
       panel.style.setProperty('--select-width', Math.min(rect.width, window.innerWidth - 16) + 'px')
       panel.style.setProperty('--select-height', Math.max(44, height) + 'px')
     }
-    popup.current?.showPopover?.()
+    if (panel.showPopover && !panel.matches(':popover-open')) panel.showPopover()
     position()
+    const observer = new ResizeObserver(position)
+    if (input.current) observer.observe(input.current)
     window.addEventListener('resize', position)
     window.addEventListener('scroll', position, true)
     return () => {
       window.removeEventListener('resize', position)
       window.removeEventListener('scroll', position, true)
+      observer.disconnect()
     }
-  }, [open, query])
+  }, [open, query, matches.length])
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
@@ -143,14 +150,49 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
     if (open && active >= 0)
       document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' })
   }, [active, open, listId])
+  useEffect(() => {
+    const select = native.current
+    const form = select?.form
+    if (!select || !form) return
+    let frame = 0
+    const reset = (event: Event) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (event.defaultPrevented) return
+        setUncontrolled(select.value)
+        close()
+      })
+    }
+    form.addEventListener('reset', reset)
+    return () => {
+      cancelAnimationFrame(frame)
+      form.removeEventListener('reset', reset)
+    }
+  }, [])
   return (
-    <div ref={root} className={styles.root + ' ' + className} data-search-select>
+    <div
+      ref={root}
+      className={styles.root + ' ' + className}
+      data-search-select
+      data-searchable={searchable}
+    >
       <select
         {...props}
         ref={native}
         className={styles.native}
         tabIndex={-1}
         aria-hidden="true"
+        onFocus={(event) => {
+          props.onFocus?.(event)
+          input.current?.focus()
+        }}
+        onClick={(event) => {
+          props.onClick?.(event)
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          input.current?.focus()
+          if (!open) show()
+        }}
         onInvalid={(event) => {
           props.onInvalid?.(event)
           event.preventDefault()
@@ -163,9 +205,13 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
         ref={input}
         id={inputId}
         role="combobox"
+        readOnly={!searchable}
+        inputMode={searchable ? 'text' : 'none'}
+        autoFocus={autoFocus}
+        tabIndex={tabIndex}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-autocomplete="list"
+        aria-autocomplete={searchable ? 'list' : 'none'}
         aria-activedescendant={
           open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
         }
@@ -176,13 +222,15 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
         aria-required={props.required}
         disabled={props.disabled}
         autoComplete="off"
-        value={open ? query : chosen?.label || ''}
-        placeholder={open ? t(($) => $.picker.searchOptions) : ' '}
+        value={open && searchable ? query : chosen?.label || ''}
+        placeholder={open && searchable ? t(($) => $.picker.searchOptions) : ' '}
         onClick={() => {
-          if (!open) show()
+          if (open && !searchable) close()
+          else if (!open) show()
         }}
         onBlur={() => close()}
         onChange={(event) => {
+          if (!searchable) return
           if (!open) show()
           setQuery(event.target.value)
           setActive(-1)
@@ -197,7 +245,10 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
             }
           } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
-            if (!open) show()
+            if (!open) {
+              show()
+              return
+            }
             const current = enabled.indexOf(active)
             const next =
               event.key === 'ArrowDown'
@@ -212,24 +263,33 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
             if (!open) show()
             else if (activeOption) choose(activeOption)
             else if (enabled.length === 1) choose(matches[enabled[0]])
+          } else if (event.key === ' ' && !searchable) {
+            event.preventDefault()
+            if (open && activeOption) choose(activeOption)
+            else show()
           } else if (event.key === 'Tab') close()
         }}
       />
       <span className={styles.arrow} data-open={open} aria-hidden="true" />
-      {open &&
-        portalHost &&
+      {portalHost &&
         createPortal(
           <div
             ref={popup}
             popover="manual"
             className={styles.popup}
+            data-open={open}
+            inert={!open}
+            aria-hidden={!open}
             onPointerDown={(event) => event.preventDefault()}
           >
             <div
               className={styles.options}
               id={listId}
               role="listbox"
-              aria-label={props['aria-label'] || t(($) => $.picker.searchOptions)}
+              aria-label={props['aria-label']}
+              aria-labelledby={
+                props['aria-labelledby'] || (!props['aria-label'] ? inputId : undefined)
+              }
             >
               {matches.map((option, index) => (
                 <div
@@ -242,7 +302,9 @@ function SearchableSelect({ children, id, className = '', ...props }: ComponentP
                   onPointerMove={() => {
                     if (!option.disabled) setActive(index)
                   }}
-                  onClick={() => choose(option)}
+                  onClick={() => {
+                    if (open) choose(option)
+                  }}
                 >
                   {option.label}
                   <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
