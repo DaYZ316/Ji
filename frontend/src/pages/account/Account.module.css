@@ -441,15 +441,8 @@
 .credentialViewport input {
   height: 100%;
 }
-.credentialViewport .usernameSlide .credentialInput {
-  --field-border-end-width: 0;
-  --field-radius: var(--input-radius) 0 0 var(--input-radius);
-
-  margin-right: 44px;
-}
 .credentialViewport .usernameSlide input {
-  border-right: 0;
-  border-radius: var(--input-radius) 0 0 var(--input-radius);
+  padding-right: var(--space-14);
 }
 .credentialViewport .passwordSlide input {
   padding-inline: 44px;
@@ -474,10 +467,10 @@
 }
 .credentialViewport .credentialNext {
   position: absolute;
-  inset: 0 0 0 auto;
-  height: 100%;
-  min-height: 0;
-  border-radius: 0 var(--input-radius) var(--input-radius) 0;
+  inset: var(--space-0-5) var(--space-0-5) var(--space-0-5) auto;
+  width: calc(var(--control-height) - var(--space-1));
+  height: calc(var(--control-height) - var(--space-1));
+  border-radius: var(--radius-circle);
   background: var(--button-background);
   color: var(--button-foreground);
 }
@@ -490,12 +483,19 @@
   clip-path: circle(0 at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
-.credentialViewport .credentialNext:is(:hover, :focus-visible) {
+.credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
-.credentialViewport .credentialNext:is(:hover, :focus-visible)::before {
+.credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active)::before {
   clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
+}
+.credentialViewport .credentialNext:enabled:active::before {
+  background: var(--primary-pressed);
+}
+.credentialViewport .credentialNext:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
 }
 .credentialArrowCurrent,
 .credentialArrowIncoming {
@@ -507,10 +507,10 @@
 .credentialArrowIncoming {
   transform: translateX(calc(-44px * var(--credential-arrow-direction)));
 }
-.credentialViewport button:is(:hover, :focus-visible) .credentialArrowCurrent {
+.credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowCurrent {
   transform: translateX(calc(44px * var(--credential-arrow-direction)));
 }
-.credentialViewport button:is(:hover, :focus-visible) .credentialArrowIncoming {
+.credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowIncoming {
   transform: translateX(0);
 }
 .credentialViewport button:focus-visible {
