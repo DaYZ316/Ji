@@ -327,8 +327,8 @@
   max-width: 100%;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
-  background: color-mix(in srgb, var(--raised) 60%, transparent);
-  color: var(--muted);
+  background: var(--button-background);
+  color: var(--button-foreground);
   font-size: var(--font-id);
 }
 .rowLabel {
