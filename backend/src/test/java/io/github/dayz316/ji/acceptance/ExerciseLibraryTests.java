@@ -18,6 +18,55 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     @Autowired io.github.dayz316.ji.training.api.ExerciseCatalog catalog;
 
     @Test
+    void mediaUpgradePreservesExistingMediaPersonalDataAndIsRepeatable() throws Exception {
+        String schema = "media_fill_" + UUID.randomUUID().toString().replace("-", "");
+        org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("18").load().migrate();
+        UUID owner = UUID.randomUUID(), custom = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String originalSchema = connection.getSchema();
+            connection.setSchema(schema);
+            try {
+                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + owner + "','media_user','media_user','hash',now())");
+                sql.executeUpdate("insert into exercise(id,name,normalized_name,origin,owner_id,status,category,record_type,created_at,updated_at) values ('" + custom + "','私人动作','私人动作',1,'" + owner + "',1,0,0,now(),now())");
+                sql.executeUpdate("insert into exercise_media(id,exercise_id,position,path,caption,source_name,source_url,author,license,license_url) select gen_random_uuid(),exercise_id,0,'/exercise-media/wger-68.webp','人工示范','人工来源','https://example.com/image','人工作者','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/' from exercise_source where source_id='Barbell_Bench_Press_-_Medium_Grip'");
+                sql.executeUpdate("insert into exercise_media select gen_random_uuid(),'" + custom + "',position,path,caption,source_name,source_url,author,license,license_url,changes from exercise_media");
+                sql.executeUpdate("insert into exercise_favorite(id,user_id,exercise_id,created_at) select gen_random_uuid(),'" + owner + "',exercise_id,now() from exercise_source where source_id='Barbell_Bench_Press_-_Medium_Grip'");
+                sql.executeUpdate("update exercise_source set revision=repeat('0',40) where source_id='3_4_Sit-Up'");
+                for (String table : List.of("exercise", "exercise_translation", "exercise_source", "exercise_favorite", "exercise_media")) {
+                    sql.execute("create temporary table media_before_" + table + " as select * from " + table);
+                }
+                var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("19").load();
+                upgraded.migrate();
+                try (var rows = sql.executeQuery("select count(*) from exercise_media where path like '/exercise-media/free-exercise-db/%'")) { rows.next(); assertEquals(1742, rows.getInt(1)); }
+                try (var rows = sql.executeQuery("select count(*) from exercise_media where exercise_id='" + custom + "'")) { rows.next(); assertEquals(1, rows.getInt(1)); }
+                try (var rows = sql.executeQuery("select count(*) from exercise_media m join exercise_source s on s.exercise_id=m.exercise_id where s.source_id in ('Kettlebell_Halo','Kettlebell_Halo_With_Overhead_Extension','Kettlebell_Overhead_Triceps_Extension','3_4_Sit-Up')")) { rows.next(); assertEquals(0, rows.getInt(1)); }
+                try (var rows = sql.executeQuery("select position,path,source_url,license from exercise_media m join exercise_source s on s.exercise_id=m.exercise_id where s.source_id='Alternate_Incline_Dumbbell_Curl' order by position")) {
+                    for (int position = 0; position < 2; position++) {
+                        assertTrue(rows.next()); assertEquals(position, rows.getInt(1));
+                        assertEquals("/exercise-media/free-exercise-db/Alternate_Incline_Dumbbell_Curl-" + position + ".webp", rows.getString(2));
+                        assertTrue(rows.getString(3).endsWith("/Alternate_Incline_Dumbbell_Curl/" + position + ".jpg"));
+                        assertEquals("Unlicense", rows.getString(4));
+                    }
+                    assertFalse(rows.next());
+                }
+                for (String table : List.of("exercise", "exercise_translation", "exercise_source", "exercise_favorite", "exercise_media")) {
+                    try (var rows = sql.executeQuery("select * from media_before_" + table + " except select * from " + table)) { assertFalse(rows.next(), table); }
+                    if (!table.equals("exercise_media")) {
+                        try (var rows = sql.executeQuery("select * from " + table + " except select * from media_before_" + table)) { assertFalse(rows.next(), table); }
+                    }
+                }
+                sql.execute("create temporary table media_after as select * from exercise_media");
+                connection.setAutoCommit(false);
+                try (var stream = getClass().getResourceAsStream("/db/migration/V19__补齐开源动作演示图片.sql")) { sql.execute(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)); }
+                connection.commit();
+                try (var rows = sql.executeQuery("select * from exercise_media except select * from media_after")) { assertFalse(rows.next()); }
+                try (var rows = sql.executeQuery("select * from media_after except select * from exercise_media")) { assertFalse(rows.next()); }
+                upgraded.migrate();
+            } finally { connection.rollback(); connection.setAutoCommit(true); connection.setSchema(originalSchema); }
+        }
+    }
+
+    @Test
     void sourceImportAndRepeatPreserveOldIdsFavoritesCustomDataAndAdministratorEdits() throws Exception {
         String schema = "source_import_" + UUID.randomUUID().toString().replace("-", "");
         org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("14").load().migrate();
@@ -255,6 +304,13 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertEquals(10, json(all).get("items").size());
         var en = browser.send("GET", "/exercises?query=BENCH%20PRESS", null, false);
         assertEquals("杠铃平板卧推（中握距）", json(en).get("items").get(0).get("name").asString());
+        assertEquals("/exercise-media/free-exercise-db/Barbell_Bench_Press_-_Medium_Grip-0.webp", json(en).get("items").get(0).get("thumbnail").asString());
+        String benchId = json(en).get("items").get(0).get("id").asString();
+        var bench = json(browser.send("GET", "/exercises/" + benchId, null, false));
+        assertFalse(bench.get("credit").get("changes").asString().contains("no media imported"));
+        var media = bench.get("media");
+        assertEquals(2, media.size());
+        assertEquals("Unlicense", media.get(0).get("credit").get("license").asString());
         var alias = browser.send("GET", "/exercises?query=" + URLEncoder.encode("坐姿下拉", java.nio.charset.StandardCharsets.UTF_8), null, false);
         assertEquals("宽握背阔肌下拉", json(alias).get("items").get(0).get("name").asString());
         var filtered = browser.send("GET", "/exercises?muscle=CHEST&equipment=DUMBBELL&category=STRENGTH&recordType=WEIGHT_REPS", null, false);

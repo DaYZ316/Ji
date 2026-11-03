@@ -101,7 +101,7 @@ node scripts/exercises/catalog.mjs --verify
 
 ## 标准开源文本库（2026-11-02）
 
-主数据源为 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，固定提交 `f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5`。README 声明 Public Domain，仓库 LICENSE.md 为 Unlicense；本地保留[许可证](../scripts/exercises/free-exercise-db.LICENSE)及去除 images 字段的[文本快照](../scripts/exercises/free-exercise-db.json)。仅导入 JSON 文本，不下载图片、GIF 或视频，不在生产运行时请求 GitHub。既有 wger 素材继续遵循逐文件许可，不能用本次 Unlicense 替代原署名。
+主数据源为 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，固定提交 `f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5`。README 声明 Public Domain，仓库 LICENSE.md 为 Unlicense；本地保留[许可证](../scripts/exercises/free-exercise-db.LICENSE)及去除 images 字段的[文本快照](../scripts/exercises/free-exercise-db.json)。V16 仅导入 JSON 文本，图片由后续 V19 单独补入（见下文），不在生产运行时请求 GitHub。既有 wger 素材继续遵循逐文件许可，不能用本次 Unlicense 替代原署名。
 
 876 条来源记录中，22 条通过[显式映射](../scripts/exercises/free-exercise-mapping.json)复用旧 UUID，854 条生成来源命名空间下的确定 UUID。V16 曾保留 683 条未匹配旧动作，合计 1559 条；[原迁移报告](../scripts/exercises/free-exercise-report.json)保留该阶段的历史证据。用户随后明确要求“只清理旧动作及其旧翻译、旧内容回退，保留全站中英文”，现在由 V17 清理：未引用且未修订的旧种子实际删除；被收藏或修订的旧种子归档，保留 ID / 收藏及人工内容，不进入有效动作库。干净基线最终为 876 条。新导入工具只读取独立身份映射，不再读取旧目录教学或继承旧中文。旧名称被改动且尚无来源关联时放弃复用，不模糊匹配；已有来源关联始终优先，实际删除 / 归档数以迁移 NOTICE 为准。
 
@@ -123,6 +123,25 @@ node scripts/exercises/import-free-exercise-db.mjs --sql /tmp/ji-exercise-import
 详情新增 source/sourceId/difficulty/sourceCredit，可同时显示原有内容署名与导入来源；既有字段和接口路径保留。`Accept-Language` 经统一解析器决定读取语言，API 返回 Content-Language 并禁止缓存；语言切换触发动作数据重读，取消旧请求并隐藏旧语言结果。
 
 AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUID 读取和唯一精确名称 / 翻译 / 别名匹配；缺失或歧义返回空，不自动创建标准动作。当前没有训练计划和训练历史表，现有持久动作引用只有收藏；V17 对收藏保护并归档旧 ID，22 个采用来源的 ID 不变。将来新增引用表时须扩展迁移保护，不能直接复用仅检查收藏的删除规则。实际测试和剩余人工工作见[本次验收记录](verification/2026-11-02-exercise-source-i18n.md)。
+
+## 开源动作演示图片（2026-11-03）
+
+用户要求补入同一固定版本的演示图片。上游 876 个动作中 873 个各含两张 JPG，共 1746 张；`Kettlebell_Halo`、`Kettlebell_Halo_With_Overhead_Extension`、`Kettlebell_Overhead_Triceps_Extension` 原始 `images` 为空，保留缺省提示，不以其他动作图片替代。图片已等比缩放至最长边不超过 640px 并转换为 WebP，不裁切或修改姿势，本地文件总计 51,356,576 字节（约 49 MiB）。
+
+图片放在 `frontend/public/exercise-media/free-exercise-db/`；[图片清单](../scripts/exercises/free-exercise-media.json)记录来源 ID、原路径、原图 SHA256、输出路径、输出哈希、尺寸及字节数。[公开署名](../frontend/public/exercise-media/free-exercise-db/ATTRIBUTION.json)记录每张图的固定版本原始地址，目录内保留[Unlicense 全文](../frontend/public/exercise-media/free-exercise-db/LICENSE.txt)。这是仓库声明的来源许可记录，不能代替既有 wger 文件的独立许可。图片由前端同源静态托管，运行时不下载上游素材。
+
+V19 通过 `(source, source_id, revision)` 查找现有系统动作，只给完全没有媒体的动作补入两张有序图片；任意已有媒体都会使该动作整组跳过，以保留后台维护内容。个人动作、其他来源、不同来源版本及无图动作不变，动作 ID、分类、翻译、收藏和来源 payload 均不修改。事务设置锁等待和语句超时，并锁定媒体表防止同时写入；重复执行不新增或覆盖媒体。V7 / V16–V18 历史迁移保持原样。
+
+后端白名单在保留旧素材的基础上追加新路径，后台保存和个人复制沿用现有校验及继承逻辑。列表现有 `thumbnail` 自动取第一张；独立详情和预览沿用现有双图布局及逐图署名。历史导入署名中固定的“未导入媒体”说明在接口展示时改为提示查看独立媒体署名，不改写数据库原始说明或人工文本。导入文本仍保持独立快照，不为补图片重新导入文本或翻译。
+
+离线准备与校验：先将固定提交的仓库压缩包解压至仓库外临时目录，再执行以下命令。准备脚本要求 Pillow，校验固定 `dist/exercises.json` 的 SHA256 和已有许可证；转换任一图片失败时停止，不生成缺图迁移。生成器不联网、不连接数据库，禁止用新快照覆盖已发布迁移。
+
+~~~sh
+python scripts/exercises/prepare-free-exercise-media.py /tmp/free-exercise-db-f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5
+node scripts/exercises/import-free-exercise-media.mjs --verify
+~~~
+
+本轮文件哈希、WebP 解码、尺寸、来源映射、白名单及 V19 生成一致性检查通过。新增迁移保护及列表 / 详情 API 的回归断言，未运行本地测试、构建或浏览器验收；未直接修改开发或云端业务数据库。后端下次正常启动由 Flyway 应用 V19 后，现有页面即可读取媒体；云端需部署本次前后端资源后生效。
 
 ## 离线中文翻译交接（2026-11-02）
 

@@ -302,11 +302,16 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             source == null ? "ji" : source.source(), source == null ? null : source.sourceId(),
             source == null || source.difficulty() == null ? null : List.of("BEGINNER", "INTERMEDIATE", "EXPERT").get(source.difficulty()),
             texts, source == null ? null : new Credit(source.source(), "https://github.com/yuhonas/free-exercise-db/tree/" + source.revision(),
-                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; no media imported"));
+                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; see separate media credits"));
         }).toList();
     }
 
-    private static Credit credit(Exercise e) { return new Credit(e.sourceName, e.sourceUrl, e.author, e.license, e.licenseUrl, e.changes); }
+    private static Credit credit(Exercise e) {
+        var changes = "free-exercise-db".equals(e.sourceName)
+            && "Imported text; normalized classifications; no media imported".equals(e.changes)
+            ? "Imported text; normalized classifications; see separate media credits" : e.changes;
+        return new Credit(e.sourceName, e.sourceUrl, e.author, e.license, e.licenseUrl, changes);
+    }
     private static void copyCredit(Exercise e, Credit c) {
         e.sourceName = c == null ? "" : clean(c.sourceName()); e.sourceUrl = c == null ? "" : clean(c.sourceUrl());
         e.author = c == null ? "" : clean(c.author()); e.license = c == null ? "" : clean(c.license());

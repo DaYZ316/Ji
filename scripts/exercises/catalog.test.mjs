@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { buildCatalog, validateCatalog, coverage, seedSql } from './catalog.mjs'
+import { manifest as sourceMedia, verifyMedia } from './import-free-exercise-media.mjs'
 
 const catalog = buildCatalog()
 test('catalogue contains Chinese, distinct, complete exercises across gym equipment and muscles', () => {
@@ -38,7 +39,11 @@ test('distributed images match attributed manifests, hashes and the server media
     assert.ok(credit.author && credit.license && credit.sourceUrl.startsWith('https:'))
   }
   const allowlist = readFileSync(new URL('../../backend/src/main/resources/exercises/media-paths.txt', import.meta.url), 'utf8').trim().split('\n')
-  assert.deepEqual(allowlist, [...new Set(catalog.flatMap((e) => e.media.map((m) => m.path)))].sort())
+  assert.deepEqual(allowlist, [...new Set([...catalog.flatMap((e) => e.media.map((m) => m.path)), ...sourceMedia.exercises.flatMap((e) => e.images.map((m) => m.path))])].sort())
+  const sourceCoverage = verifyMedia()
+  assert.equal(sourceCoverage.exercises, 876)
+  assert.equal(sourceCoverage.withMedia, 873)
+  assert.equal(sourceCoverage.images, 1746)
 })
 test('initial migration is reproducible and references existing media without runtime downloads', () => {
   const sql = readFileSync(new URL('../../backend/src/main/resources/db/migration/V7__导入初始动作目录.sql', import.meta.url), 'utf8')

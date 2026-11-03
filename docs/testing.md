@@ -1,5 +1,7 @@
 # 测试与验收
 
+2026-11-03 开源动作图片：`node scripts/exercises/import-free-exercise-media.mjs --verify` 离线核对 1746 张 WebP 的字节数 / SHA256、来源署名、旧新媒体白名单及 V19 SQL 与清单一致性；图片生成时必须先校验固定上游 JSON 哈希与许可证，并完整解码原图，输出图片另行验证 WebP 解码和实际尺寸。`catalog.test.mjs` 已加入该离线检查，`ExerciseLibraryTests` 新增从 V18 升级至 V19 时保护人工媒体、个人动作、收藏、翻译、不同来源版本与重复执行的回归，以及列表缩略图和详情双图断言。本轮只执行素材及生成一致性检查，未运行测试、构建或数据库迁移，不表示真实页面已验收。
+
 2026-11-03 动作库构建修复：筛选条件的无障碍文案使用 `URLSearchParams.get`，其结果可能为 null；为翻译插值提供空字符串回退后，前端 `pnpm build` 通过。原 CI 在 TypeScript 构建阶段失败，之前的前端测试与后端任务已通过；实际页面仍由用户验收。
 
 2026-11-02 个人资料缓存：`UserProfileCacheTests` 使用受控时钟验证 60 秒绝对截止时间，必须覆盖旧读取在提交失效后回填、删除失败及慢查询，不能只检查 Redis 相对 TTL。`UserProfileCacheIntegrationTests` 在隔离 PostgreSQL / Redis 上复用用户模块回归并统计资料 Mapper 查询次数；暂停 Redis 验证故障降级与健康状态。普通测试设施显式关闭缓存，避免读取真实云端缓存。本轮结果见[缓存验收](verification/2026-11-02-user-profile-cache.md)。
