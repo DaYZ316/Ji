@@ -1,12 +1,12 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
 import {
@@ -150,15 +150,72 @@ export function Detail({
       <section className={styles.hero} data-media={data.media.length > 0}>
         {data.media.length > 0 && <MediaStage media={data.media} />}
         <div className={styles.identity}>
-          <div className={styles.badges}>
-            <span className={styles.categoryTag}>
-              {meta?.categories[data.category] || data.category}
-            </span>
-            <span>{t(($) => $.origins[data.origin])}</span>
-            {(admin || data.status === 'ARCHIVED') && (
-              <span className={styles.stateBadge}>
-                {admin ? t(($) => $.states[data.status]) : t(($) => $.archivedState)}
+          <div className={styles.identityTop}>
+            <div className={styles.badges}>
+              <span className={styles.categoryTag}>
+                {meta?.categories[data.category] || data.category}
               </span>
+              <span>{t(($) => $.origins[data.origin])}</span>
+              {(admin || data.status === 'ARCHIVED') && (
+                <span className={styles.stateBadge}>
+                  {admin ? t(($) => $.states[data.status]) : t(($) => $.archivedState)}
+                </span>
+              )}
+            </div>
+            {!admin && (
+              <div className={styles.quickActions}>
+                <Tooltip content={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}>
+                  <button
+                    type="button"
+                    className={styles.quickButton}
+                    aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
+                    aria-pressed={data.favorite}
+                    aria-busy={busy || undefined}
+                    disabled={busy || data.status !== 'ACTIVE'}
+                    onClick={() => {
+                      void run(
+                        (signal) => setFavorite(id, !data.favorite, signal),
+                        () => acceptUpdate({ ...data, favorite: !data.favorite }),
+                      )
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 3.5h10v17l-5-3.8-5 3.8z" />
+                    </svg>
+                  </button>
+                </Tooltip>
+                <Tooltip content={t(($) => $.copy)}>
+                  <Link
+                    className={styles.quickButton}
+                    aria-label={t(($) => $.copy)}
+                    to={
+                      '/exercises/new?copy=' +
+                      encodeURIComponent(id) +
+                      '&returnTo=' +
+                      encodeURIComponent(returnTo)
+                    }
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="8" y="8" width="12" height="12" rx="2.5" />
+                      <path d="M16 4.5H6.5a2 2 0 0 0-2 2V16" />
+                    </svg>
+                  </Link>
+                </Tooltip>
+              </div>
             )}
           </div>
           {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
@@ -180,46 +237,18 @@ export function Detail({
             ))}
           </dl>
           <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
-          <div className={styles.actions}>
-            {!admin && (
-              <LoadingButton
-                className={styles.actionButton}
-                busy={busy}
-                busyLabel={t(($) => $.saving)}
-                disabled={data.status !== 'ACTIVE'}
-                aria-pressed={data.favorite}
-                onClick={() => {
-                  void run(
-                    (signal) => setFavorite(id, !data.favorite, signal),
-                    () => acceptUpdate({ ...data, favorite: !data.favorite }),
-                  )
-                }}
-              >
-                {data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
-              </LoadingButton>
-            )}
-            {!admin && (
-              <Link
-                className={styles.actionLink}
-                to={
-                  '/exercises/new?copy=' +
-                  encodeURIComponent(id) +
-                  '&returnTo=' +
-                  encodeURIComponent(returnTo)
-                }
-              >
-                {t(($) => $.copy)}
-              </Link>
-            )}
-            {(admin || data.origin === 'CUSTOM') && (
-              <Link
-                className={'button ' + styles.actionButton}
-                to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
-              >
-                {t(($) => $.edit)}
-              </Link>
-            )}
-          </div>
+          {(admin || data.origin === 'CUSTOM') && (
+            <div className={styles.actions}>
+              {(admin || data.origin === 'CUSTOM') && (
+                <Link
+                  className={'button ' + styles.actionButton}
+                  to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
+                >
+                  {t(($) => $.edit)}
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </section>
       {(admin || data.origin === 'CUSTOM') && (
@@ -475,16 +504,33 @@ function MediaStage({ media }: { media: Media[] }) {
   // Hovering holds the current frame; leaving starts a full dwell again before the next switch.
   const [hovered, setHovered] = useState(false)
   const [states, setStates] = useState<Partial<Record<string, 'loaded' | 'failed'>>>({})
+  const [viewing, setViewing] = useState(false)
+  const frames = useRef<HTMLDivElement>(null)
+  const viewer = useRef<HTMLDialogElement>(null)
   const count = media.length
   const shown = Math.min(current, count - 1)
+  // The stage takes the first image's real proportions so no empty band surrounds the photo.
+  const fit = (image: HTMLImageElement) => {
+    if (frames.current && image.naturalWidth && image.naturalHeight)
+      frames.current.style.setProperty(
+        '--stage-ratio',
+        String(image.naturalWidth / image.naturalHeight),
+      )
+  }
+  const captionOf = (item: Media) => {
+    const importedIndex = item.path.startsWith('/exercise-media/free-exercise-db/')
+      ? /^动作示范 ([1-9]\d*)$/.exec(item.caption)?.[1]
+      : undefined
+    return importedIndex ? t(($) => $.mediaCaption, { index: importedIndex }) : item.caption
+  }
   useEffect(() => {
-    if (count < 2 || hovered) return
+    if (count < 2 || hovered || viewing) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const timer = window.setInterval(() => {
       if (!reduced.matches && !document.hidden) setCurrent((value) => (value + 1) % count)
     }, 2600)
     return () => window.clearInterval(timer)
-  }, [count, pick, hovered])
+  }, [count, pick, hovered, viewing])
   return (
     <section
       className={styles.stage}
@@ -494,15 +540,10 @@ function MediaStage({ media }: { media: Media[] }) {
       }}
       onPointerLeave={() => setHovered(false)}
     >
-      <div className={styles.stageFrames}>
+      <div className={styles.stageFrames} ref={frames}>
         {media.map((item, index) => {
           const state = states[item.path] ?? 'loading'
-          const importedIndex = item.path.startsWith('/exercise-media/free-exercise-db/')
-            ? /^动作示范 ([1-9]\d*)$/.exec(item.caption)?.[1]
-            : undefined
-          const caption = importedIndex
-            ? t(($) => $.mediaCaption, { index: importedIndex })
-            : item.caption
+          const caption = captionOf(item)
           return (
             <figure
               key={item.path}
@@ -519,13 +560,64 @@ function MediaStage({ media }: { media: Media[] }) {
                 height={480}
                 loading={index < 2 ? 'eager' : 'lazy'}
                 decoding="async"
-                onLoad={() => setStates((value) => ({ ...value, [item.path]: 'loaded' }))}
+                onLoad={(event) => {
+                  if (index === 0) fit(event.currentTarget)
+                  setStates((value) => ({ ...value, [item.path]: 'loaded' }))
+                }}
                 onError={() => setStates((value) => ({ ...value, [item.path]: 'failed' }))}
               />
             </figure>
           )
         })}
+        <button
+          type="button"
+          className={styles.stageOpen}
+          aria-label={t(($) => $.openImage)}
+          onClick={() => {
+            setViewing(true)
+            viewer.current?.showModal()
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+          </svg>
+        </button>
       </div>
+      <dialog
+        ref={viewer}
+        className={styles.viewer}
+        aria-label={captionOf(media[shown])}
+        onClose={() => setViewing(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
+      >
+        <img src={media[shown].path} alt={captionOf(media[shown])} />
+        <button
+          type="button"
+          className={styles.viewerClose}
+          aria-label={t(($) => $.closeImage)}
+          onClick={() => viewer.current?.close()}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </dialog>
       {count > 1 && (
         <div className={styles.stageControls}>
           <div className={styles.frameTrack} role="group" aria-label={t(($) => $.mediaFrames)}>

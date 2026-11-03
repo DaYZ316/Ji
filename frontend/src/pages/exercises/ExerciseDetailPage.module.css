@@ -71,16 +71,113 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .stage {
+  --stage-max-height: min(68dvh, 560px);
+
   display: grid;
   gap: var(--space-4);
   min-width: 0;
 }
+
+/* The frame follows the photo's own ratio (set once the first image loads) and caps tall ones. */
 .stageFrames {
   position: relative;
+  justify-self: center;
+  width: min(100%, calc(var(--stage-max-height) * var(--stage-ratio, 1.3333)));
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--stage-ratio, 4 / 3);
   border-radius: var(--radius-control);
   background: var(--raised);
+}
+.stageOpen {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: zoom-in;
+}
+.stageOpen svg {
+  width: 36px;
+  height: 36px;
+  padding: var(--space-2);
+  border-radius: var(--radius-circle);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
+}
+.detail .stageOpen:is(:hover, :focus-visible) {
+  background: transparent;
+}
+.stageOpen:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  scale: 1;
+}
+.detail .stageOpen:focus-visible {
+  outline-offset: -3px;
+}
+.viewer {
+  width: auto;
+  max-width: min(92vw, 1100px);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+.viewer::backdrop {
+  background: color-mix(in srgb, var(--ground) 82%, transparent);
+}
+.viewer img {
+  display: block;
+  max-width: min(92vw, 1100px);
+  max-height: 90dvh;
+  border-radius: inherit;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+.detail .viewerClose,
+.viewerClose {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  color: var(--ink);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.viewerClose svg {
+  width: 20px;
+  height: 20px;
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+.detail .viewerClose:is(:hover, :focus-visible) {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.viewerClose:is(:hover, :focus-visible) svg {
+  rotate: 90deg;
 }
 .stageFrame {
   position: absolute;
@@ -168,6 +265,65 @@
 }
 .detail .frameTab:focus-visible {
   outline-offset: -12px;
+}
+.identityTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* Favourite and copy sit in the card corner as quiet icon buttons, out of the reading flow. */
+.quickActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin-block: calc(var(--space-2) * -1);
+}
+.detail .quickButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+.quickButton svg {
+  width: 20px;
+  height: 20px;
+  transition:
+    fill var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
+}
+.detail .quickButton:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--selected);
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.quickButton:not(:disabled):is(:hover, :focus-visible) svg {
+  translate: 0 -1px;
+}
+.detail .quickButton[aria-pressed='true'] {
+  color: var(--primary);
+}
+.quickButton[aria-pressed='true'] svg {
+  fill: currentcolor;
+}
+.quickButton:not(:disabled):active {
+  scale: 0.92;
+}
+.detail .quickButton:disabled {
+  background: transparent;
+  color: var(--disabled-text);
 }
 .identity {
   display: grid;
@@ -729,6 +885,10 @@
     transform: none;
   }
   .attribution::details-content,
+  .stageOpen svg,
+  .viewerClose svg,
+  .quickButton,
+  .quickButton svg,
   .stageFrame,
   .stageFrame img,
   .detail .frameTab,

@@ -93,6 +93,8 @@ export default {
   noMedia: 'Demonstration coming soon',
   mediaSource: 'Open original image {{index}}',
   mediaFrames: 'Demonstration frames',
+  openImage: 'View larger image',
+  closeImage: 'Close image',
   mediaFrame: 'Frame {{index}}',
   creditSource: 'Source',
   creditContent: 'Exercise text',

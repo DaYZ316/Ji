@@ -970,7 +970,7 @@
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: var(--raised);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
   opacity: 0;
   scale: 0.5;
   transition:
@@ -978,8 +978,13 @@
     scale var(--motion-move) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
-.compactRow:is([data-selected='true'], :hover) .rowMenuButton::before {
-  background: var(--surface);
+
+/* A translucent ink tint reads on the plain, hovered and orange-tinted selected rows alike. */
+.compactRow[data-selected='true'] .rowMenuButton::before {
+  background: color-mix(in srgb, var(--brand-ink) 16%, transparent);
+}
+.compactRow[data-selected='true'] .rowMenuButton {
+  color: var(--brand-ink);
 }
 .workspace .rowMenuButton:is(:hover, :focus-visible) {
   background: transparent;
@@ -1039,7 +1044,7 @@
   position: fixed;
   inset: var(--menu-top, 0) var(--menu-right, 0) auto auto;
   display: grid;
-  min-width: 11rem;
+  min-width: 12rem;
   margin: 0;
   padding: var(--space-1);
   border: 1px solid var(--border);
@@ -1075,7 +1080,7 @@
   justify-content: flex-start;
   gap: var(--space-3);
   min-height: 44px;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-3) var(--space-4);
   border: 0;
   border-radius: calc(var(--radius-control) - var(--space-1));
   background: transparent;
@@ -1089,25 +1094,66 @@
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
+
+/* Items arrive one beat apart after the panel opens. */
+.rowMenu:popover-open .rowMenuItem {
+  animation: menuItemIn var(--motion-move) var(--ease-out) backwards;
+}
+.rowMenu:popover-open .rowMenuItem + .rowMenuItem {
+  animation-delay: 40ms;
+}
+@keyframes menuItemIn {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--space-1) * -1);
+  }
+}
+.rowMenuItem + .rowMenuItem {
+  margin-top: var(--space-0-5);
+}
+
+/* Icons sit in a small disc that warms to orange with the row. */
 .rowMenuItem svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: var(--space-1);
+  border-radius: var(--radius-circle);
+  background: var(--raised);
   color: var(--muted);
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
 }
 .rowMenu .rowMenuItem:is(:hover, :focus-visible) {
-  background: var(--raised);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--brand-ink);
   text-decoration: none;
 }
 .rowMenuItem:is(:hover, :focus-visible) svg {
-  color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  scale: 1.06;
+}
+.rowMenuItem[aria-busy='true'] svg {
+  animation: menuBusy 1.2s var(--ease-out) infinite;
+}
+@keyframes menuBusy {
+  50% {
+    opacity: 0.45;
+  }
 }
 .rowMenu .rowMenuItem[aria-disabled='true'] {
   background: transparent;
   color: var(--disabled-text);
   cursor: not-allowed;
+}
+.rowMenu .rowMenuItem[aria-disabled='true'] svg {
+  background: transparent;
+  color: var(--disabled-text);
+  scale: 1;
 }
 .rowMenu .rowMenuItem:focus-visible {
   outline: var(--focus-width) solid var(--primary);
@@ -1122,5 +1168,9 @@
   .rowMenuItem,
   .rowMenuItem svg {
     transition: none;
+  }
+  .rowMenu:popover-open .rowMenuItem,
+  .rowMenuItem[aria-busy='true'] svg {
+    animation: none;
   }
 }

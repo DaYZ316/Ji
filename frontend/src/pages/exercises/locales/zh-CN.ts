@@ -90,6 +90,8 @@ export default {
   noMedia: '演示素材待补充',
   mediaSource: '查看第 {{index}} 张原图',
   mediaFrames: '演示画面',
+  openImage: '查看大图',
+  closeImage: '关闭大图',
   mediaFrame: '第 {{index}} 帧',
   creditSource: '来源',
   creditContent: '动作文本',
