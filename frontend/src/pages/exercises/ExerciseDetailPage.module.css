@@ -87,7 +87,9 @@
   inset: 0;
   margin: 0;
   opacity: 0;
-  transition: opacity var(--motion-move) var(--ease-out);
+
+  /* Slower than control feedback so frames dissolve into each other like a motion loop. */
+  transition: opacity 800ms ease-in-out;
 }
 .stageFrame[data-current='true'] {
   opacity: 1;
