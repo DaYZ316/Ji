@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { SelectScrollbar } from './SelectScrollbar'
 import styles from './SearchSelect.module.css'
 
 type Option = { value: string; label: string; disabled: boolean }
@@ -57,6 +58,7 @@ export function SearchSelect({
   const native = useRef<HTMLSelectElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
+  const optionsViewport = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
@@ -228,7 +230,13 @@ export function SearchSelect({
           if (open && !searchable) close()
           else if (!open) show()
         }}
-        onBlur={() => close()}
+        onBlur={(event) => {
+          if (
+            !(event.relatedTarget instanceof Node) ||
+            !popup.current?.contains(event.relatedTarget)
+          )
+            close()
+        }}
         onChange={(event) => {
           if (!searchable) return
           if (!open) show()
@@ -281,40 +289,67 @@ export function SearchSelect({
             inert={!open}
             aria-hidden={!open}
             onPointerDown={(event) => event.preventDefault()}
-          >
-            <div
-              className={styles.options}
-              id={listId}
-              role="listbox"
-              aria-label={props['aria-label']}
-              aria-labelledby={
-                props['aria-labelledby'] || (!props['aria-label'] ? inputId : undefined)
+            onBlur={(event) => {
+              if (event.relatedTarget === input.current) return
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(event.relatedTarget)
+              )
+                close()
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                event.stopPropagation()
+                close()
+                input.current?.focus()
               }
-            >
-              {matches.map((option, index) => (
-                <div
-                  role="option"
-                  id={listId + '-' + index}
-                  key={option.value}
-                  aria-selected={value === option.value}
-                  aria-disabled={option.disabled}
-                  data-active={active === index}
-                  onPointerMove={() => {
-                    if (!option.disabled) setActive(index)
-                  }}
-                  onClick={() => {
-                    if (open) choose(option)
-                  }}
-                >
-                  {option.label}
-                  <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
+            }}
+          >
+            <div className={styles.scrollFrame}>
+              <div
+                ref={optionsViewport}
+                className={styles.options}
+                id={listId}
+                role="listbox"
+                aria-label={props['aria-label']}
+                aria-labelledby={
+                  props['aria-labelledby'] || (!props['aria-label'] ? inputId : undefined)
+                }
+              >
+                <div>
+                  {matches.map((option, index) => (
+                    <div
+                      role="option"
+                      id={listId + '-' + index}
+                      key={option.value}
+                      aria-selected={value === option.value}
+                      aria-disabled={option.disabled}
+                      data-active={active === index}
+                      onPointerMove={() => {
+                        if (!option.disabled) setActive(index)
+                      }}
+                      onClick={() => {
+                        if (open) choose(option)
+                      }}
+                    >
+                      {option.label}
+                      <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
+                    </div>
+                  ))}
+                  {!matches.length && (
+                    <p className={styles.empty} role="status">
+                      {t(($) => $.picker.noOptions)}
+                    </p>
+                  )}
                 </div>
-              ))}
-              {!matches.length && (
-                <p className={styles.empty} role="status">
-                  {t(($) => $.picker.noOptions)}
-                </p>
-              )}
+              </div>
+              <SelectScrollbar
+                viewport={optionsViewport}
+                open={open}
+                controls={listId}
+                labelledBy={inputId}
+              />
             </div>
           </div>,
           portalHost,

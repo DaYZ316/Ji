@@ -62,7 +62,7 @@
   width: var(--select-width);
   max-height: var(--select-height, 320px);
   overflow: hidden;
-  padding: var(--space-2);
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -93,12 +93,24 @@
     transform: translateY(var(--select-shift));
   }
 }
+.scrollFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
 .options {
-  max-height: calc(var(--select-height, 320px) - var(--space-2) * 2 - 2px);
+  max-height: calc(var(--select-height, 320px) - 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: none;
+}
+.options::-webkit-scrollbar {
+  display: none;
+}
+.scrollFrame .selectScrollbar {
+  position: absolute;
+  z-index: 1;
+  background: transparent;
 }
 .popup [role='option'] {
   display: flex;
@@ -107,48 +119,28 @@
   gap: var(--space-3);
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: 0;
   overflow-wrap: anywhere;
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
-.popup [aria-selected='true'] {
+.popup [role='option'][aria-selected='true'] {
   background: var(--selected);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
-.popup [data-active='true']:not([aria-disabled='true']) {
+.popup [role='option'][data-active='true']:not([aria-disabled='true']) {
   background: var(--raised);
 }
-.popup [aria-disabled='true'] {
+.popup [role='option'][aria-disabled='true'] {
   color: var(--disabled-text);
   cursor: not-allowed;
 }
 .empty {
   padding: var(--space-4);
   color: var(--muted);
-}
-@supports selector(::-webkit-scrollbar) {
-  .options {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-  .options::-webkit-scrollbar {
-    width: 3px;
-    background: transparent;
-  }
-  .options::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 0;
-  }
-  .options::-webkit-scrollbar-thumb:hover {
-    border-radius: 2px;
-  }
-  .options::-webkit-scrollbar-thumb:active {
-    background: var(--muted);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .arrow,
