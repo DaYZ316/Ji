@@ -467,9 +467,9 @@
 }
 .credentialViewport .credentialNext {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: var(--control-height);
-  height: var(--control-height);
+  inset: var(--space-0-5) var(--space-0-5) var(--space-0-5) auto;
+  width: calc(var(--control-height) - var(--space-1));
+  height: calc(var(--control-height) - var(--space-1));
   border-radius: var(--radius-circle);
   background: var(--button-background);
   color: var(--button-foreground);
