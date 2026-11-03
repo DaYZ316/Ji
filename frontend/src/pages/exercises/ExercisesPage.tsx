@@ -357,29 +357,35 @@ function ExerciseRow({
       >
         <span className={styles.rowIdentity}>
           {item.thumbnail ? (
-            <img src={item.thumbnail} alt="" width={52} height={52} loading="lazy" />
+            <img src={item.thumbnail} alt="" width={56} height={56} loading="lazy" />
           ) : null}
           <span className={styles.rowName}>
-            <strong>{item.name}</strong>
+            <span className={styles.rowTitle}>
+              <strong>{item.name}</strong>
+              {(item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
+                <small className={styles.rowBadge}>
+                  {item.status === 'ARCHIVED'
+                    ? t(($) => $.archivedState)
+                    : t(($) => $.origins.CUSTOM)}
+                </small>
+              )}
+            </span>
             {item.englishName && item.englishName !== item.name && (
-              <small>{item.englishName}</small>
-            )}
-            {(item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
-              <small className={styles.rowBadge}>
-                {item.status === 'ARCHIVED'
-                  ? t(($) => $.archivedState)
-                  : t(($) => $.origins.CUSTOM)}
+              <small className={styles.rowEnglishName} lang="en">
+                {item.englishName}
               </small>
             )}
           </span>
         </span>
         <span className={styles.rowMeta}>
           <span className={styles.rowLabel}>{t(($) => $.primaryMuscles)}</span>
-          {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+          <span className={styles.rowMuscles}>
+            {item.primaryMuscles.map((v) => meta?.muscles[v] || v).join(' / ') || '—'}
+          </span>
         </span>
         <span className={styles.rowMeta}>
           <span className={styles.rowLabel}>{t(($) => $.equipment)}</span>
-          {item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}
+          <span>{item.equipment.map((v) => meta?.equipment[v] || v).join(' / ') || '—'}</span>
         </span>
       </Link>
       <LoadingButton

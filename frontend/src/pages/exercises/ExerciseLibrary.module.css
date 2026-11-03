@@ -168,6 +168,10 @@
   background: var(--surface);
 }
 .browser {
+  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) 44px;
+  --exercise-column-gap: var(--space-6);
+
+  container-type: inline-size;
   padding-inline: var(--space-5);
 }
 .listHeading {
@@ -175,11 +179,11 @@
   z-index: 1;
   top: 0;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) 44px;
+  grid-template-columns: var(--exercise-columns);
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--exercise-column-gap);
   min-height: 52px;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
@@ -198,11 +202,12 @@
 }
 .compactRow {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--exercise-columns);
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--exercise-column-gap);
   min-width: 0;
-  padding-right: var(--space-3);
+  padding-inline: var(--space-4);
   border-bottom: 1px solid var(--border);
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
@@ -219,8 +224,13 @@
   transform: scaleY(0);
   transition: transform var(--motion-move) var(--ease-out);
 }
-.compactRow:hover {
+.compactRow:has(.compactLink:focus-visible):not([data-selected='true']) {
   background: var(--raised);
+}
+@media (hover: hover) {
+  .compactRow:not([data-selected='true']):hover {
+    background: var(--raised);
+  }
 }
 .compactRow[data-selected='true'] {
   background: var(--selected);
@@ -230,68 +240,88 @@
 }
 .compactLink {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  grid-column: 1 / span 3;
+  grid-template-columns: subgrid;
   align-items: center;
-  flex: 1;
-  gap: var(--space-5);
   min-width: 0;
-  min-height: 100px;
-  padding: var(--space-5) 0 var(--space-5) var(--space-3);
+  min-height: 104px;
+  padding-block: var(--space-5);
   color: var(--ink);
   text-decoration: none;
 }
 .rowIdentity {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
 .rowName {
   display: grid;
   justify-items: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.rowTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
 .rowName strong {
-  font-size: var(--font-body);
+  font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
+  line-height: var(--leading-control);
 }
-.rowName small {
+.rowEnglishName {
   color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
 }
-.rowName .rowBadge {
-  margin-top: var(--space-1);
-  padding-inline: var(--space-2);
+.rowBadge {
+  flex: none;
+  max-width: 100%;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
   background: var(--raised);
   color: var(--brand-ink);
   font-size: var(--font-id);
+  line-height: var(--leading-control);
 }
 .rowIdentity img {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   border-radius: var(--radius-control);
   background: var(--ground);
 }
 .rowMeta {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
   min-width: 0;
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
+.rowMuscles {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
 .rowLabel {
-  display: none;
-  margin-right: var(--space-2);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .compactRow > button {
-  flex: 0 0 44px;
+  grid-column: -2 / -1;
+  grid-row: 1;
   width: 44px;
   height: 44px;
   padding: var(--space-2);
@@ -411,21 +441,50 @@
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
 }
-.workspace[data-preview='true'] .listHeading {
-  grid-template-columns: minmax(0, 1fr);
-}
-.workspace[data-preview='true'] .listHeading > :not(:first-child) {
-  display: none;
-}
-.workspace[data-preview='true'] .compactLink {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-}
-.workspace[data-preview='true'] .rowIdentity {
-  margin-bottom: var(--space-1);
-}
-.workspace[data-preview='true'] .rowLabel {
-  display: inline;
+/* Respond to the list pane itself, including when the detail preview opens. */
+@container (max-width: 760px) {
+  .listHeading {
+    display: none;
+  }
+  .compactRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: var(--space-3);
+    padding-inline: var(--space-3);
+  }
+  .compactLink {
+    grid-column: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-4);
+    min-height: 132px;
+    padding-block: var(--space-4);
+  }
+  .rowIdentity {
+    grid-column: 1 / -1;
+    align-items: start;
+    gap: var(--space-3);
+  }
+  .rowName strong {
+    font-size: var(--font-body);
+  }
+  .rowMeta + .rowMeta {
+    padding-inline-start: var(--space-4);
+    border-inline-start: 1px solid var(--border);
+  }
+  .rowLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--muted);
+    font-size: var(--font-id);
+    white-space: normal;
+  }
+  .compactRow > button {
+    margin-top: var(--space-4);
+  }
 }
 @media (max-width: 1023px) {
   .workspace[data-preview='true'] {
@@ -449,27 +508,6 @@
   }
   .browser {
     padding-inline: var(--space-3);
-  }
-  .listHeading {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .listHeading > :not(:first-child) {
-    display: none;
-  }
-  .compactLink {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-    min-height: 112px;
-  }
-  .rowIdentity {
-    margin-bottom: var(--space-1);
-  }
-  .rowLabel {
-    display: inline;
-  }
-  .compactRow {
-    gap: var(--space-2);
-    padding-right: var(--space-1);
   }
   .scrollList {
     max-height: none;
