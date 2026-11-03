@@ -64,6 +64,7 @@ export default {
   clear: 'Clear filters',
   filters: 'Filter exercises',
   filterToggle: 'Filters',
+  moreActions: 'More actions for {{name}}',
   muscle: 'Primary muscle',
   equipment: 'Equipment',
   category: 'Category',

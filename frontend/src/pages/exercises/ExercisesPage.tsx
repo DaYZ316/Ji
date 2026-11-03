@@ -12,6 +12,7 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Detail } from './ExerciseDetailPage'
+import { ExerciseRowMenu } from './ExerciseRowMenu'
 import { useExerciseResource } from './useExerciseResource'
 import { useExercisePreviewMotion } from './useExercisePreviewMotion'
 import type { ExercisePage, ExerciseSummary, Metadata } from './api'
@@ -596,6 +597,7 @@ function ExerciseRow({
           </span>
         </span>
       </Link>
+      <ExerciseRowMenu item={item} returnTo={returnTo} />
     </li>
   )
 }

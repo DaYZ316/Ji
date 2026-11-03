@@ -329,7 +329,8 @@
   background: var(--surface);
 }
 .browser {
-  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1.2fr)
+    36px;
   --exercise-column-gap: var(--space-6);
 
   container-type: inline-size;
@@ -442,7 +443,7 @@
 }
 .compactLink {
   display: grid;
-  grid-column: 1 / -1;
+  grid-column: 1 / -2;
   grid-template-columns: subgrid;
   align-items: center;
   min-width: 0;
@@ -833,7 +834,7 @@
     display: none;
   }
   .compactRow {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 36px;
     gap: var(--space-2);
     padding-inline: var(--space-2);
   }
@@ -937,5 +938,189 @@
   .compactRow:hover .rowIdentity img,
   .previewToolbar .previewControl:is(:hover, :focus-visible) svg {
     transform: none;
+  }
+}
+
+/* Row actions: the three-dot trigger slides in on hover or focus and stays visible on touch screens. */
+.rowMenuButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  justify-self: end;
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+
+/* A disc grows from the centre behind the dots; it turns inverted while the menu is open. */
+.rowMenuButton::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--raised);
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.compactRow:is([data-selected='true'], :hover) .rowMenuButton::before {
+  background: var(--surface);
+}
+.workspace .rowMenuButton:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--ink);
+}
+.rowMenuButton:is(:hover, :focus-visible, [aria-expanded='true'])::before {
+  opacity: 1;
+  scale: 1;
+}
+.workspace .rowMenuButton[aria-expanded='true'] {
+  color: var(--button-foreground);
+}
+.compactRow .rowMenuButton[aria-expanded='true']::before {
+  background: var(--button-background);
+}
+.rowMenuButton:active {
+  scale: 0.9;
+}
+.rowMenuButton svg {
+  width: 20px;
+  height: 20px;
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+.rowMenuButton circle {
+  transition: translate var(--motion-move) var(--ease-out);
+}
+
+/* Hover spreads the outer dots apart; opening turns the row of dots upright. */
+.rowMenuButton:is(:hover, :focus-visible) circle:first-child {
+  translate: -1.5px 0;
+}
+.rowMenuButton:is(:hover, :focus-visible) circle:last-child {
+  translate: 1.5px 0;
+}
+.rowMenuButton[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+.rowMenuButton[aria-expanded='true'] circle {
+  translate: 0 0;
+}
+.workspace .rowMenuButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .rowMenuButton {
+    opacity: 0;
+    translate: var(--space-2) 0;
+  }
+  .compactRow:is(:hover, :focus-within) .rowMenuButton,
+  .rowMenuButton[aria-expanded='true'] {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.rowMenu {
+  position: fixed;
+  inset: var(--menu-top, 0) var(--menu-right, 0) auto auto;
+  display: grid;
+  min-width: 11rem;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
+.rowMenu[data-side='top'] {
+  transform: translateY(var(--space-1)) scale(0.97);
+  transform-origin: bottom right;
+}
+.rowMenu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .rowMenu:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
+  }
+}
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-control) - var(--space-1));
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.rowMenuItem svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.rowMenu .rowMenuItem:is(:hover, :focus-visible) {
+  background: var(--raised);
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.rowMenuItem:is(:hover, :focus-visible) svg {
+  color: var(--primary);
+}
+.rowMenu .rowMenuItem[aria-disabled='true'] {
+  background: transparent;
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+.rowMenu .rowMenuItem:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rowMenuButton,
+  .rowMenuButton::before,
+  .rowMenuButton svg,
+  .rowMenuButton circle,
+  .rowMenu,
+  .rowMenuItem,
+  .rowMenuItem svg {
+    transition: none;
   }
 }

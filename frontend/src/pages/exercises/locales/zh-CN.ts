@@ -62,6 +62,7 @@ export default {
   clear: '清除条件',
   filters: '筛选动作',
   filterToggle: '筛选',
+  moreActions: '{{name}}的更多操作',
   muscle: '主要部位',
   equipment: '器械',
   category: '动作类别',
