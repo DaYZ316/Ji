@@ -123,8 +123,13 @@
   overflow-wrap: anywhere;
 }
 .activeFilters button > span {
+  display: inline-block;
   font-size: var(--font-section);
   line-height: 1;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.activeFilters button:is(:hover, :focus-visible) > span {
+  transform: rotate(90deg);
 }
 .activeFilters .clearButton {
   background: transparent;
@@ -219,6 +224,36 @@
   padding-inline: var(--space-4);
   border-bottom: 1px solid var(--border);
   transition: background-color var(--motion-feedback) var(--ease-out);
+  animation: laneStart var(--motion-resize) var(--ease-out) backwards;
+}
+
+/* Each result set starts like staggered lanes; rows past the page size share the last beat. */
+.compactRow:nth-child(2) {
+  animation-delay: 35ms;
+}
+.compactRow:nth-child(3) {
+  animation-delay: 70ms;
+}
+.compactRow:nth-child(4) {
+  animation-delay: 105ms;
+}
+.compactRow:nth-child(5) {
+  animation-delay: 140ms;
+}
+.compactRow:nth-child(6) {
+  animation-delay: 175ms;
+}
+.compactRow:nth-child(7) {
+  animation-delay: 210ms;
+}
+.compactRow:nth-child(8) {
+  animation-delay: 245ms;
+}
+.compactRow:nth-child(9) {
+  animation-delay: 280ms;
+}
+.compactRow:nth-child(n + 10) {
+  animation-delay: 315ms;
 }
 .compactRow:last-child {
   border-bottom: 0;
@@ -295,6 +330,12 @@
   object-fit: contain;
   border-radius: var(--radius-control);
   background: var(--ground);
+  transition: transform var(--motion-move) var(--ease-out);
+}
+@media (hover: hover) {
+  .compactRow:hover .rowIdentity img {
+    transform: scale(1.06);
+  }
 }
 .rowTerms {
   display: grid;
@@ -504,11 +545,24 @@
     color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
+.previewToolbar .previewControl svg {
+  transition: transform var(--motion-move) var(--ease-out);
+}
 .previewToolbar .previewControl:is(:hover, :focus-visible) {
   background: var(--selected);
   color: var(--brand-ink);
   text-decoration: none;
 }
+.previewToolbar .previewControl:is(:hover, :focus-visible) svg {
+  transform: rotate(90deg);
+}
+@keyframes laneStart {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--space-3) * -1));
+  }
+}
+
 .controls :is(button, input[type='checkbox']):focus-visible,
 .workspace :is(button, a):focus-visible {
   outline: var(--focus-width) solid var(--primary);
@@ -621,7 +675,18 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace,
   .preview,
-  .previewArrow > span {
+  .previewArrow > span,
+  .activeFilters button > span,
+  .rowIdentity img,
+  .previewToolbar .previewControl svg {
     transition: none;
+  }
+  .compactRow {
+    animation: none;
+  }
+  .activeFilters button:is(:hover, :focus-visible) > span,
+  .compactRow:hover .rowIdentity img,
+  .previewToolbar .previewControl:is(:hover, :focus-visible) svg {
+    transform: none;
   }
 }

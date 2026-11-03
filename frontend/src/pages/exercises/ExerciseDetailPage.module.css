@@ -284,6 +284,22 @@
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
 }
+
+/* Preview content arrives only after its data loads, so the entrance never animates a skeleton. */
+.detail[data-embedded='true'] {
+  animation: previewEnter var(--motion-resize) var(--ease-out) backwards;
+}
+@keyframes previewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail[data-embedded='true'] {
+    animation: none;
+  }
+}
 .detail[data-embedded='true'] .heading {
   align-items: start;
   flex-direction: column;
