@@ -109,6 +109,9 @@ export function ExercisesPage() {
   ] as const
   const activeFilters = filters.filter(([key]) => !!params.get(key))
   const hasConditions = !!query || activeFilters.length > 0 || params.get('archived') === 'true'
+  const filterCount = activeFilters.length + (params.get('archived') === 'true' ? 1 : 0)
+  // Filters stay folded by default; applied ones remain visible as removable chips below the bar.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   function clearFilters() {
     setDraft({ query: '', value: '' })
     setParams(view === 'ALL' ? {} : { view }, { preventScrollReset: true })
@@ -191,7 +194,7 @@ export function ExercisesPage() {
             {t(($) => $.search)}
           </button>
         </form>
-        <div className={styles.viewBar}>
+        <div className={styles.viewSwitch}>
           <SegmentedControl
             label={t(($) => $.title)}
             value={view}
@@ -202,18 +205,61 @@ export function ExercisesPage() {
             ]}
             onChange={(value) => change('view', value)}
           />
-          {view === 'MINE' && (
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={params.get('archived') === 'true'}
-                onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-              />
-              {t(($) => $.archived)}
-            </label>
-          )}
         </div>
-        <div className={styles.filterGrid}>{filters.map(filter)}</div>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-expanded={filtersOpen}
+          aria-controls="exercise-filter-panel"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+          {t(($) => $.filterToggle)}
+          {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
+          <svg
+            className={styles.filterChevron}
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m4 6 4 4 4-4" />
+          </svg>
+        </button>
+        <div
+          id="exercise-filter-panel"
+          className={styles.filterPanel}
+          data-open={filtersOpen}
+          inert={!filtersOpen}
+        >
+          <div className={styles.filterPanelInner}>
+            <div className={styles.filterGrid}>{filters.map(filter)}</div>
+            {view === 'MINE' && (
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={params.get('archived') === 'true'}
+                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                />
+                {t(($) => $.archived)}
+              </label>
+            )}
+          </div>
+        </div>
         {hasConditions && (
           <div className={styles.activeFilters}>
             {query && (
@@ -240,6 +286,17 @@ export function ExercisesPage() {
                 <span aria-hidden="true">×</span>
               </button>
             ))}
+            {params.get('archived') === 'true' && (
+              <button
+                aria-label={t(($) => $.removeFilter, {
+                  label: t(($) => $.mine),
+                  value: t(($) => $.archived),
+                })}
+                onClick={() => change('archived', '')}
+              >
+                {t(($) => $.archived)} <span aria-hidden="true">×</span>
+              </button>
+            )}
             <button className={styles.clearButton} onClick={clearFilters}>
               {t(($) => $.clear)}
             </button>

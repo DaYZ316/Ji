@@ -40,15 +40,21 @@
   gap: var(--space-2);
 }
 .controls {
-  padding: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 0 var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
+/* One toolbar row: search, view switch and the filter toggle; the filter panel folds beneath it. */
 .search {
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
+  min-width: 0;
 }
 .searchLabel {
   flex: 1;
@@ -66,32 +72,98 @@
   width: var(--icon-size);
   height: var(--icon-size);
 }
-.viewBar {
+.viewSwitch {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  padding-block: var(--space-5);
-  border-bottom: 1px solid var(--border);
+  min-height: var(--control-height);
 }
-.viewBar > div {
+.viewSwitch > div {
   margin-bottom: 0;
 }
-
-.viewBar button[aria-pressed]::before {
+.viewSwitch button[aria-pressed]::before {
   content: none;
 }
-
-.viewBar button:not([aria-pressed='true']):is(:hover, :focus-visible) {
+.viewSwitch button:not([aria-pressed='true']):is(:hover, :focus-visible) {
   background: transparent;
   color: var(--primary);
 }
+.controls .filterToggle {
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.controls .filterToggle:is(:hover, :focus-visible),
+.controls .filterToggle[aria-expanded='true'] {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+.filterToggle svg {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.filterToggle .filterChevron {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.filterToggle[aria-expanded='true'] .filterChevron {
+  transform: rotate(180deg);
+}
+.filterCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.filterPanel {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility var(--motion-resize) allow-discrete;
+}
+.filterPanel[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.filterPanelInner {
+  min-height: 0;
+  overflow: hidden;
+}
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
 .check {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
+  margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
   cursor: pointer;
@@ -101,18 +173,13 @@
   height: 18px;
   accent-color: var(--primary);
 }
-.filterGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding-top: var(--space-5);
-}
 .activeFilters {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 .activeFilters button {
   gap: var(--space-3);
@@ -148,7 +215,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-block: var(--space-8) var(--space-4);
+  margin-block: var(--space-6) var(--space-3);
 }
 .resultCount h2 {
   font-size: var(--font-body);
@@ -671,8 +738,15 @@
     flex-direction: column;
     align-items: start;
   }
+
+  /* Search takes its own row; the view switch and filter toggle share the next one. */
   .controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-3);
     padding: var(--space-4);
+  }
+  .search {
+    grid-column: 1 / -1;
   }
   .listHeading {
     display: none;
@@ -760,7 +834,10 @@
   .previewArrow > span,
   .activeFilters button > span,
   .rowIdentity img,
-  .previewToolbar .previewControl svg {
+  .previewToolbar .previewControl svg,
+  .filterPanel,
+  .controls .filterToggle,
+  .filterToggle .filterChevron {
     transition: none;
   }
   .compactRow,

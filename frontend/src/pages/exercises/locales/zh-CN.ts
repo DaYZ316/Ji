@@ -61,6 +61,7 @@ export default {
   search: '搜索',
   clear: '清除条件',
   filters: '筛选动作',
+  filterToggle: '筛选',
   muscle: '主要部位',
   equipment: '器械',
   category: '动作类别',

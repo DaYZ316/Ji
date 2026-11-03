@@ -63,6 +63,7 @@ export default {
   search: 'Search',
   clear: 'Clear filters',
   filters: 'Filter exercises',
+  filterToggle: 'Filters',
   muscle: 'Primary muscle',
   equipment: 'Equipment',
   category: 'Category',
