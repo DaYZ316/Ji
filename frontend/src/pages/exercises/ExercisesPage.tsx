@@ -357,7 +357,7 @@ function ExerciseRow({
       >
         <span className={styles.rowIdentity}>
           {item.thumbnail ? (
-            <img src={item.thumbnail} alt="" width={56} height={56} loading="lazy" />
+            <img src={item.thumbnail} alt="" width={40} height={40} loading="lazy" />
           ) : null}
           <span className={styles.rowName}>
             <span className={styles.rowTitle}>
@@ -370,11 +370,6 @@ function ExerciseRow({
                 </small>
               )}
             </span>
-            {item.englishName && item.englishName !== item.name && (
-              <small className={styles.rowEnglishName} lang="en">
-                {item.englishName}
-              </small>
-            )}
           </span>
         </span>
         <span className={styles.rowMeta}>

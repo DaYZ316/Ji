@@ -244,8 +244,8 @@
   grid-template-columns: subgrid;
   align-items: center;
   min-width: 0;
-  min-height: 104px;
-  padding-block: var(--space-5);
+  min-height: 64px;
+  padding-block: var(--space-3);
   color: var(--ink);
   text-decoration: none;
 }
@@ -259,28 +259,27 @@
   min-width: 0;
 }
 .rowName {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
-  overflow-wrap: anywhere;
+  width: 100%;
 }
 .rowTitle {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
 }
 .rowName strong {
-  font-size: var(--font-heading-small);
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
-}
-.rowEnglishName {
-  color: var(--muted);
-  font-size: var(--font-id);
-  line-height: var(--leading-control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rowBadge {
   flex: none;
@@ -291,11 +290,12 @@
   color: var(--brand-ink);
   font-size: var(--font-id);
   line-height: var(--leading-control);
+  white-space: nowrap;
 }
 .rowIdentity img {
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
   border-radius: var(--radius-control);
   background: var(--ground);
@@ -307,8 +307,13 @@
   min-width: 0;
   color: var(--muted);
   font-size: var(--font-small);
-  line-height: var(--leading-body);
-  overflow-wrap: anywhere;
+  line-height: var(--leading-control);
+}
+.rowMeta > :not(.rowLabel) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rowMuscles {
   color: var(--ink);
@@ -444,49 +449,15 @@
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
 }
-/* Respond to the list pane itself, including when the detail preview opens. */
+/* Keep desktop rows on one line even while the detail preview is open. */
 @container (max-width: 760px) {
-  .listHeading {
-    display: none;
-  }
+  .listHeading,
   .compactRow {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    align-items: start;
     gap: var(--space-3);
     padding-inline: var(--space-3);
   }
-  .compactLink {
-    grid-column: 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--space-4);
-    min-height: 132px;
-    padding-block: var(--space-4);
-  }
   .rowIdentity {
-    grid-column: 1 / -1;
-    align-items: start;
-    gap: var(--space-3);
-  }
-  .rowName strong {
-    font-size: var(--font-body);
-  }
-  .rowMeta + .rowMeta {
-    padding-inline-start: var(--space-4);
-    border-inline-start: 1px solid var(--border);
-  }
-  .rowLabel {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    color: var(--muted);
-    font-size: var(--font-id);
-    white-space: normal;
-  }
-  .compactRow > button {
-    margin-top: var(--space-4);
+    gap: var(--space-2);
   }
 }
 @media (max-width: 1023px) {
@@ -511,6 +482,43 @@
   }
   .browser {
     padding-inline: var(--space-3);
+  }
+  .listHeading {
+    display: none;
+  }
+  .compactRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+  .compactLink {
+    grid-column: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    min-height: 76px;
+  }
+  .rowIdentity {
+    display: contents;
+  }
+  .rowName {
+    grid-column: 1 / -1;
+  }
+  .compactLink:has(img) {
+    grid-template-columns: 40px repeat(2, minmax(0, 1fr));
+  }
+  .compactLink:has(img) .rowName {
+    grid-column: 2 / -1;
+  }
+  .rowIdentity img {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .rowMeta {
+    font-size: var(--font-id);
+  }
+  .rowMeta + .rowMeta {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 1px solid var(--border);
   }
   .scrollList {
     max-height: none;
