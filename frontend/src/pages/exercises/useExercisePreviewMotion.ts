@@ -1,28 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export function useExercisePreviewMotion(selected: string) {
   const card = useRef<HTMLElement>(null)
-  const content = useRef<HTMLDivElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
   const [presence, setPresence] = useState({ selected, id: selected })
   if (presence.selected !== selected) {
     setPresence({ selected, id: selected || presence.id })
   }
 
-  useEffect(() => {
-    const element = card.current
-    const body = content.current
-    if (!element || !body) return
-    const measure = () => {
-      element.style.setProperty('--exercise-preview-content-height', `${body.offsetHeight}px`)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(body)
-    return () => {
-      observer.disconnect()
-      element.style.removeProperty('--exercise-preview-content-height')
-    }
-  }, [])
+  useLayoutEffect(() => {
+    if (selected) scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [selected])
 
   useEffect(() => {
     if (selected || !presence.id) return
@@ -56,5 +44,5 @@ export function useExercisePreviewMotion(selected: string) {
     }
   }, [selected, presence.id])
 
-  return { card, content, id: selected || presence.id }
+  return { card, scroll, id: selected || presence.id }
 }

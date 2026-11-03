@@ -303,8 +303,20 @@ export function ExercisesPage() {
               >
                 {t(($) => $.openDetail)}
                 <span className={styles.previewArrow} aria-hidden="true">
-                  <span>↗</span>
-                  <span>↗</span>
+                  {[0, 1].map((copy) => (
+                    <span key={copy}>
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m4 12 8-8M5 4h7v7" />
+                      </svg>
+                    </span>
+                  ))}
                 </span>
               </Link>
               <Tooltip content={t(($) => $.closePreview)}>
@@ -331,8 +343,8 @@ export function ExercisesPage() {
               </Tooltip>
             </div>
           )}
-          <div className={styles.previewScroll}>
-            <div ref={preview.content} className={styles.previewContent}>
+          <div ref={preview.scroll} className={styles.previewScroll}>
+            <div className={styles.previewContent}>
               {preview.id && <Detail key={preview.id} id={preview.id} admin={false} embedded />}
             </div>
           </div>
