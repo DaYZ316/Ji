@@ -280,15 +280,6 @@ export function Detail({
                   <MediaFrame key={m.path} media={m} index={index} />
                 ))}
               </div>
-              <div className={styles.mediaCredits}>
-                {creditGroups(data.media).map((group) => (
-                  <Attribution
-                    key={group.key}
-                    credit={group.credit}
-                    sources={group.sources.length > 1 ? group.sources : undefined}
-                  />
-                ))}
-              </div>
             </section>
           ) : (
             <p className={styles.noMedia}>{t(($) => $.noMedia)}</p>
@@ -324,15 +315,7 @@ export function Detail({
           </div>
         </div>
       </div>
-      {(data.credit.sourceName || data.sourceCredit) && (
-        <section className={styles.attribution}>
-          <SectionHeading>{t(($) => $.attribution)}</SectionHeading>
-          <Attribution credit={data.credit} />
-          {data.sourceCredit && data.sourceCredit.sourceUrl !== data.credit.sourceUrl && (
-            <Attribution credit={data.sourceCredit} />
-          )}
-        </section>
-      )}
+      <Credits data={data} />
     </article>
   )
 }
@@ -397,16 +380,6 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
                 </figure>
               ))}
             </div>
-            <div className={styles.mediaCredits}>
-              <div className={`${styles.credit} ${styles.skeletonCredit}`}>
-                {[0, 1, 2, 3, 4].map((index) => (
-                  <div className={index === 4 ? styles.creditChanges : undefined} key={index}>
-                    <Skeleton />
-                    <Skeleton />
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
           <div className={styles.instructions}>
             {[4, 3].map((count, section) => (
@@ -424,7 +397,71 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
           </div>
         </div>
       </div>
+      <div className={`${styles.attribution} ${styles.skeletonAttribution}`}>
+        <Skeleton />
+      </div>
     </div>
+  )
+}
+
+// All credits sit in one collapsed footer so licensing stays available without crowding the lesson.
+function Credits({ data }: { data: ExerciseDetail }) {
+  const { t } = useTranslation('exercises')
+  const groups: {
+    key: string
+    label: string
+    credit: Credit
+    sources?: { url: string; index: number }[]
+  }[] = [
+    ...(data.credit.sourceName
+      ? [{ key: 'content', label: t(($) => $.creditContent), credit: data.credit }]
+      : []),
+    ...(data.sourceCredit && data.sourceCredit.sourceUrl !== data.credit.sourceUrl
+      ? [{ key: 'source', label: t(($) => $.creditContent), credit: data.sourceCredit }]
+      : []),
+    ...creditGroups(data.media).map((group) => ({
+      key: 'media:' + group.key,
+      label: t(($) => $.creditMedia),
+      credit: group.credit,
+      sources: group.sources.length > 1 ? group.sources : undefined,
+    })),
+  ]
+  if (!groups.length) return null
+  const hint = [
+    ...new Set([
+      ...groups.map(({ credit }) => credit.sourceName.split(' / ')[0]),
+      ...groups.map(({ credit }) => credit.license),
+    ]),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <details className={styles.attribution}>
+      <summary>
+        <span className={styles.attributionTitle}>{t(($) => $.attribution)}</span>
+        <span className={styles.attributionHint}>{hint}</span>
+        <svg
+          className={styles.attributionChevron}
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </summary>
+      <div className={styles.attributionBody}>
+        {groups.map((group) => (
+          <section className={styles.creditGroup} key={group.key} aria-label={group.label}>
+            <p className={styles.creditLabel}>{group.label}</p>
+            <Attribution credit={group.credit} sources={group.sources} />
+          </section>
+        ))}
+      </div>
+    </details>
   )
 }
 // Each frame keeps its 4:3 slot; the placeholder stays until the image decodes, then the photo fades in.

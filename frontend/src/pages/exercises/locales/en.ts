@@ -90,6 +90,8 @@ export default {
   noMedia: 'Demonstration coming soon',
   mediaSource: 'Open original image {{index}}',
   creditSource: 'Source',
+  creditContent: 'Exercise text',
+  creditMedia: 'Demonstration images',
   creditAuthor: 'Author',
   creditLicense: 'License',
   creditOriginals: 'Originals',

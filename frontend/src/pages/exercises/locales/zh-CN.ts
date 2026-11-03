@@ -87,6 +87,8 @@ export default {
   noMedia: '演示素材待补充',
   mediaSource: '查看第 {{index}} 张原图',
   creditSource: '来源',
+  creditContent: '动作文本',
+  creditMedia: '演示图片',
   creditAuthor: '作者',
   creditLicense: '授权',
   creditOriginals: '原图',
