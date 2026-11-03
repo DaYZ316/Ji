@@ -30,6 +30,7 @@ export default {
     next: 'Next',
     page: 'Page {{page}} of {{total}}',
     noPages: 'No pages',
+    goTo: 'Page {{page}}',
   },
   notifications: {
     label: 'Notification',

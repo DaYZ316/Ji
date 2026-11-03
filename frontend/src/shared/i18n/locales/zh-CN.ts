@@ -30,6 +30,7 @@ export default {
     next: '下一页',
     page: '第 {{page}} / {{total}} 页',
     noPages: '暂无分页',
+    goTo: '第 {{page}} 页',
   },
   notifications: {
     label: '通知',

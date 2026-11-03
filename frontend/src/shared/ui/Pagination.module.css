@@ -47,9 +47,70 @@
   background: transparent;
   color: var(--disabled-text);
 }
+.middle {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* Numbered pages show on wide containers; the "page x of y" text stays as the live announcement. */
+.pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pageButton {
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+.pageButton:enabled:is(:hover, :focus-visible) {
+  background: var(--raised);
+  color: var(--ink);
+}
+.pageButton:enabled:active {
+  transform: scale(0.94);
+}
+.pageButton[aria-current='page'],
+.pageButton[aria-current='page']:enabled:is(:hover, :focus-visible) {
+  background: var(--button-background);
+  color: var(--button-foreground);
+  cursor: default;
+}
+.pageButton[aria-current='page']:active {
+  transform: none;
+}
+.gap {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  color: var(--disabled-text);
+  letter-spacing: 0.1em;
+}
 .position {
   text-align: center;
   white-space: nowrap;
+}
+.pages + .position {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .arrow {
   width: 16px;
@@ -68,19 +129,37 @@
     flex-basis: 100%;
   }
 }
+
+/* Too narrow for seven slots: keep arrows only and show the page text. */
+@container (max-width: 36rem) {
+  .pages {
+    display: none;
+  }
+  .pages + .position {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
 @container (max-width: 24rem) {
   .controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
   }
-  .position {
+  .middle {
     grid-column: 1 / -1;
     grid-row: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .arrow {
+  .arrow,
+  .pageButton {
     transition: none;
+  }
+  .pageButton:enabled:active {
+    transform: none;
   }
   .button:enabled:is(:hover, :focus-visible) .arrow {
     transform: none;

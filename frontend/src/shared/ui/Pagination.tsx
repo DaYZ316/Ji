@@ -25,6 +25,22 @@ const arrow = (previous: boolean) => (
   </svg>
 )
 
+const slots = 7
+
+/**
+ * Always fills the same number of slots once pages exceed it, so the row keeps its width while
+ * paging: first and last stay visible, the current page keeps one neighbour on each side.
+ */
+function pageItems(current: number, pages: number): (number | 'start' | 'end')[] {
+  if (pages <= slots) return Array.from({ length: pages }, (_, index) => index)
+  const last = pages - 1
+  const edge = slots - 2
+  if (current < edge - 1) return [...Array.from({ length: edge }, (_, index) => index), 'end', last]
+  if (current > last - edge + 1)
+    return [0, 'start', ...Array.from({ length: edge }, (_, index) => last - edge + 1 + index)]
+  return [0, 'start', current - 1, current, current + 1, 'end', last]
+}
+
 export function Pagination({
   page,
   totalPages,
@@ -40,6 +56,9 @@ export function Pagination({
   const last = Math.max(0, pages - 1)
   const previousDisabled = disabled || current === 0
   const nextDisabled = disabled || pages === 0 || current >= last
+  const go = (target: number) => {
+    if (!disabled && target !== current) onPageChange(Math.max(0, Math.min(target, last)))
+  }
 
   return (
     <nav className={`${styles.pagination} ${className}`} aria-label={label}>
@@ -51,23 +70,54 @@ export function Pagination({
             className={`${styles.button} ${styles.previous}`}
             disabled={previousDisabled}
             onClick={() => {
-              if (!previousDisabled) onPageChange(Math.max(0, Math.min(current - 1, last)))
+              if (!previousDisabled) go(Math.min(current - 1, last))
             }}
           >
             {arrow(true)}
             {t(($) => $.pagination.previous)}
           </button>
-          <span className={styles.position} aria-live="polite" aria-atomic="true">
-            {pages > 0
-              ? t(($) => $.pagination.page, { page: current + 1, total: pages })
-              : t(($) => $.pagination.noPages)}
-          </span>
+          <div className={styles.middle}>
+            {pages > 1 && (
+              <ol className={styles.pages}>
+                {pageItems(current, pages).map((item) =>
+                  typeof item === 'number' ? (
+                    <li key={item}>
+                      <button
+                        type="button"
+                        className={styles.pageButton}
+                        disabled={disabled}
+                        aria-current={item === current ? 'page' : undefined}
+                        aria-label={t(($) => $.pagination.goTo, { page: item + 1 })}
+                        onClick={() => go(item)}
+                      >
+                        {item + 1}
+                      </button>
+                    </li>
+                  ) : (
+                    <li key={item} className={styles.gap} aria-hidden="true">
+                      …
+                    </li>
+                  ),
+                )}
+              </ol>
+            )}
+            <span
+              className={styles.position}
+              data-compact={pages <= 1 || undefined}
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {pages > 0
+                ? t(($) => $.pagination.page, { page: current + 1, total: pages })
+                : t(($) => $.pagination.noPages)}
+            </span>
+          </div>
           <button
             type="button"
             className={styles.button}
             disabled={nextDisabled}
             onClick={() => {
-              if (!nextDisabled) onPageChange(current + 1)
+              if (!nextDisabled) go(current + 1)
             }}
           >
             {t(($) => $.pagination.next)}
