@@ -7,6 +7,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { Button } from '@/shared/ui/Button'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
 import {
@@ -611,7 +612,7 @@ function MediaStage({ media }: { media: Media[] }) {
         }}
       >
         <img src={media[shown].path} alt={captionOf(media[shown])} />
-        <button
+        <Button
           type="button"
           className={styles.viewerClose}
           aria-label={t(($) => $.closeImage)}
@@ -626,7 +627,7 @@ function MediaStage({ media }: { media: Media[] }) {
           >
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
-        </button>
+        </Button>
       </dialog>
       {count > 1 && (
         <div className={styles.stageControls}>

@@ -1,5 +1,13 @@
 # 全局基础组件
 
+## 共享按钮动画（2026-11-04）
+
+圆角胶囊与圆形按钮统一使用 `@/shared/ui/Button`，默认 `motion="expand"`：品牌橙从指针进入位置的小圆点扩散至整个按钮，离开时从同一位置收回；键盘可见聚焦以中心为起点。`motion="rise"` 为自下向上填满，`motion="sweep"` 为自左向右填满；包含 AddIcon 时自动沿用新增操作的横向填充。按钮的箭头、加号、关闭图标等内容动画继续由原有图标样式负责，不在共享层重复实现。
+
+动画层、双向过渡与明暗主题颜色统一由 `Button.module.css` 维护；`--motion-button-background` 可保留页面按钮的常态底色。禁用、`aria-disabled` 和忙碌时不扩散，减少动态时直接切换。Button 默认 `type="button"`，转发原生属性、ref 与事件；LoadingButton 复用 Button，并保留原生默认提交语义。已接入全站 LoadingButton 和动作大图关闭按钮；页头主题切换的方向填充及其他页面现有专属动画保留，后续普通按钮按此入口接入，不以全局伪元素强行覆盖所有原生按钮。
+
+本轮定向格式、ESLint、Stylelint、前端生产构建、Java 25 跳过测试打包、文档链接与版本一致性检查通过；按用户要求保持 0.3.0，不运行本地测试或浏览器验收。
+
 ## 分页组件（2026-11-03）
 
 全站分页统一从 `@/shared/ui/Pagination` 具名导入 [Pagination](../frontend/src/shared/ui/Pagination.tsx)，样式集中在相邻 CSS Module。已接入动作库、系统动作管理、用户管理和数据库迁移记录，页面不再维护按钮、页码及手机重排的重复规则；页面的 pagination 类仅保留外边距或容器内边距。

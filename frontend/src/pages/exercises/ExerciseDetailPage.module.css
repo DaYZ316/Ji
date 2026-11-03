@@ -154,6 +154,8 @@
 }
 .detail .viewerClose,
 .viewerClose {
+  --motion-button-background: color-mix(in srgb, var(--surface) 90%, transparent);
+
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
@@ -165,7 +167,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-circle);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--motion-button-background);
   color: var(--ink);
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -175,10 +177,6 @@
   width: 20px;
   height: 20px;
   transition: rotate var(--motion-move) var(--ease-out);
-}
-.detail .viewerClose:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
 }
 .viewerClose:is(:hover, :focus-visible) svg {
   rotate: 90deg;
