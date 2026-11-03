@@ -12,6 +12,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Detail } from './ExerciseDetailPage'
 import { useExerciseResource } from './useExerciseResource'
+import { useExercisePreviewMotion } from './useExercisePreviewMotion'
 import type { ExercisePage, ExerciseSummary, Metadata } from './api'
 import styles from './ExerciseLibrary.module.css'
 
@@ -29,6 +30,7 @@ export function ExercisesPage() {
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
   const selected = params.get('selected') || ''
+  const preview = useExercisePreviewMotion(selected)
   const resultsList = useRef<HTMLUListElement | null>(null)
   const apiParams = new URLSearchParams({ query, view, page: String(page), size: '10' })
   for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
@@ -280,14 +282,20 @@ export function ExercisesPage() {
             </nav>
           )}
         </section>
-        {selected && (
-          <section className={styles.preview} aria-label={t(($) => $.detailTitle)}>
+        <section
+          ref={preview.card}
+          className={styles.preview}
+          aria-label={t(($) => $.detailTitle)}
+          aria-hidden={!selected}
+          inert={!selected}
+        >
+          {preview.id && (
             <div className={styles.previewToolbar}>
               <Link
                 className={styles.previewLink}
                 to={
                   '/exercises/' +
-                  encodeURIComponent(selected) +
+                  encodeURIComponent(preview.id) +
                   '?returnTo=' +
                   encodeURIComponent(returnTo)
                 }
@@ -321,11 +329,13 @@ export function ExercisesPage() {
                 </button>
               </Tooltip>
             </div>
-            <div className={styles.previewScroll}>
-              <Detail key={selected} id={selected} admin={false} embedded />
+          )}
+          <div className={styles.previewScroll}>
+            <div ref={preview.content} className={styles.previewContent}>
+              {preview.id && <Detail key={preview.id} id={preview.id} admin={false} embedded />}
             </div>
-          </section>
-        )}
+          </div>
+        </section>
       </div>
     </Shell>
   )

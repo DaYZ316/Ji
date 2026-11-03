@@ -153,12 +153,17 @@
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0fr);
+  gap: 0;
   align-items: start;
+  overflow-x: clip;
+  transition:
+    grid-template-columns var(--motion-resize) var(--ease-out),
+    column-gap var(--motion-resize) var(--ease-out);
 }
 .workspace[data-preview='true'] {
-  grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: var(--space-6);
 }
 .browser,
 .preview {
@@ -392,8 +397,30 @@
   top: var(--space-6);
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--space-12));
+  height: 0;
   overflow: hidden;
+  border-color: transparent;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(var(--space-4));
+  pointer-events: none;
+  transition:
+    height var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    visibility var(--motion-resize);
+}
+.workspace[data-preview='true'] .preview {
+  height: min(
+    calc(var(--exercise-preview-content-height, 0px) + 68px + var(--space-12) + 2px),
+    calc(100dvh - var(--space-12))
+  );
+  border-color: var(--border);
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  pointer-events: auto;
 }
 .previewScroll {
   flex: 1;
@@ -403,6 +430,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+.previewContent {
+  min-width: 280px;
 }
 .previewToolbar {
   display: flex;
@@ -495,8 +525,11 @@
   }
 }
 @media (max-width: 1023px) {
+  .workspace,
   .workspace[data-preview='true'] {
     grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    transition: none;
   }
   .preview,
   .previewHint {
@@ -585,6 +618,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .workspace,
+  .preview,
   .previewArrow > span {
     transition: none;
   }
