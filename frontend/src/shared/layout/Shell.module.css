@@ -270,7 +270,7 @@
 
 /*
  * Trace line: the avatar ring keeps drawing downward into the panel. Each
- * menu item is a station on the line; hover fills spread out from the station.
+ * menu item is a station on the line; the current page fills from its station.
  */
 .accountMenu {
   --account-trace-width: 1.5px;
@@ -422,7 +422,7 @@
   font-weight: var(--button-font-weight-en);
 }
 
-/* Fill: spreads from the station across the whole row. */
+/* Current page fill: spreads from the station across the whole row. */
 .accountLinks a::after {
   content: '';
   position: absolute;
@@ -456,16 +456,13 @@
   border-color: transparent;
   background: transparent;
 }
-.accountLinks a:is(:hover, :focus-visible, [aria-current='page'])::after {
+.accountLinks a[aria-current='page']::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
 
-/* Hover is quieter than the current page (user request 2026-11-02): a soft fill, ink text, solid station. */
+/* Hover keeps the background unchanged and highlights text in brand orange. */
 .accountLinks a:not([aria-current='page']):is(:hover, :focus-visible) {
-  color: var(--ink);
-}
-.accountLinks a:not([aria-current='page'])::after {
-  background: color-mix(in srgb, var(--hover) 50%, transparent);
+  color: var(--primary);
 }
 .accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before {
   background: var(--primary);
@@ -483,9 +480,6 @@
 .accountLinks a:active {
   background: transparent;
   transform: none;
-}
-.accountLinks a:not([aria-current='page']):active::after {
-  background: var(--selected);
 }
 .accountLinks a[aria-current='page']:active::after {
   background: var(--button-active-background);
@@ -510,10 +504,10 @@
 .accountLogout {
   --button-background: transparent;
   --button-foreground: var(--negative);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
+  --button-hover-background: transparent;
+  --button-hover-foreground: var(--primary);
+  --button-active-background: transparent;
+  --button-active-foreground: var(--primary);
 
   justify-content: flex-start;
   width: 100%;
@@ -524,9 +518,7 @@
   line-height: inherit;
   text-align: start;
   text-transform: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 .accountLogout::before {
   content: '';
