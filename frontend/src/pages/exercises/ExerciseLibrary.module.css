@@ -172,7 +172,7 @@
   --exercise-column-gap: var(--space-6);
 
   container-type: inline-size;
-  padding-inline: var(--space-5);
+  overflow: hidden;
 }
 .listHeading {
   position: sticky;
@@ -198,7 +198,6 @@
   max-height: 78vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 .list {
   list-style: none;
@@ -219,16 +218,6 @@
 .compactRow:last-child {
   border-bottom: 0;
 }
-.compactRow::before {
-  content: '';
-  position: absolute;
-  inset: var(--space-4) auto var(--space-4) 0;
-  width: 3px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transform: scaleY(0);
-  transition: transform var(--motion-move) var(--ease-out);
-}
 .compactRow:has(.compactLink:focus-visible):not([data-selected='true']) {
   background: var(--raised);
 }
@@ -239,9 +228,6 @@
 }
 .compactRow[data-selected='true'] {
   background: var(--selected);
-}
-.compactRow[data-selected='true']::before {
-  transform: scaleY(1);
 }
 .compactLink {
   display: grid;
@@ -336,7 +322,7 @@
   max-width: 100%;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--raised);
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
   color: var(--muted);
   font-size: var(--font-id);
 }
@@ -357,7 +343,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-block: var(--space-5);
+  padding: var(--space-5) var(--space-4);
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: var(--font-small);
@@ -483,9 +469,6 @@
   .controls {
     padding: var(--space-4);
   }
-  .browser {
-    padding-inline: var(--space-3);
-  }
   .listHeading {
     display: none;
   }
@@ -533,9 +516,7 @@
     border-inline-start: 1px solid var(--border);
   }
   .rowCategory {
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
+    padding-inline: var(--space-1);
   }
   .scrollList {
     max-height: none;
@@ -556,10 +537,5 @@
   }
   .pagination button:last-child {
     margin-left: auto;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .compactRow::before {
-    transition: none;
   }
 }
