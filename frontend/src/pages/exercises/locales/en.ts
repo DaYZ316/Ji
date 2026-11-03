@@ -91,6 +91,7 @@ export default {
   mistakes: 'Common mistakes',
   noDescription: 'Not provided',
   noMedia: 'Demonstration coming soon',
+  mediaSource: 'Open original image {{index}}',
   aliases: 'Also known as',
   name: 'Chinese name',
   englishName: 'English name',

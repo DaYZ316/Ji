@@ -17,6 +17,7 @@ import {
   subscribeFavorites,
   sourceLink,
   type Credit,
+  type Media,
   type ExerciseDetail,
   type Metadata,
 } from './api'
@@ -275,14 +276,17 @@ export function Detail({
           {data.media.length > 0 ? (
             <section className={styles.demonstration} aria-label={t(($) => $.media)}>
               <div className={styles.mediaGrid}>
-                {data.media.map((m) => (
-                  <figure key={m.path}>
-                    <img src={m.path} alt={m.caption} width={640} height={480} loading="lazy" />
-                    <figcaption>
-                      {m.caption}
-                      <Attribution credit={m.credit} />
-                    </figcaption>
-                  </figure>
+                {data.media.map((m, index) => (
+                  <MediaFrame key={m.path} media={m} index={index} />
+                ))}
+              </div>
+              <div className={styles.mediaCredits}>
+                {creditGroups(data.media).map((group) => (
+                  <Attribution
+                    key={group.key}
+                    credit={group.credit}
+                    sources={group.sources.length > 1 ? group.sources : undefined}
+                  />
                 ))}
               </div>
             </section>
@@ -377,17 +381,26 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
           )}
         </div>
         <div className={`${styles.teaching} ${styles.skeletonTeaching}`}>
-          <div className={styles.mediaGrid}>
-            {[0, 1].map((index) => (
-              <figure key={index}>
-                <span className={styles.skeletonMedia}>
-                  <Skeleton shape="rectangle" />
-                </span>
-                <figcaption>
-                  <Skeleton />
-                </figcaption>
-              </figure>
-            ))}
+          <div className={styles.demonstration}>
+            <div className={styles.mediaGrid}>
+              {[0, 1].map((index) => (
+                <figure className={styles.frame} key={index}>
+                  <span className={styles.frameImage}>
+                    <Skeleton shape="rectangle" />
+                  </span>
+                  <figcaption>
+                    <span className={styles.frameIndex}>{String(index + 1).padStart(2, '0')}</span>
+                    <span className={styles.skeletonCaption}>
+                      <Skeleton />
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+            <div className={`${styles.mediaCredits} ${styles.skeletonCredits}`}>
+              <Skeleton />
+              <Skeleton />
+            </div>
           </div>
           <div className={styles.instructions}>
             {[4, 3].map((count, section) => (
@@ -408,13 +421,88 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
     </div>
   )
 }
-function Attribution({ credit }: { credit: Credit }) {
+// Each frame keeps its 4:3 slot; the placeholder stays until the image decodes, then the photo fades in.
+function MediaFrame({ media, index }: { media: Media; index: number }) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
+  return (
+    <figure className={styles.frame}>
+      <span className={styles.frameImage} data-state={state}>
+        {state === 'loading' && <Skeleton shape="rectangle" />}
+        <img
+          src={media.path}
+          alt={media.caption}
+          width={640}
+          height={480}
+          loading={index < 2 ? 'eager' : 'lazy'}
+          decoding="async"
+          onLoad={() => setState('loaded')}
+          onError={() => setState('failed')}
+        />
+      </span>
+      <figcaption>
+        <span className={styles.frameIndex} aria-hidden="true">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <span>{media.caption}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+// Frames from one source share author, license and changes; only their original links differ.
+function creditGroups(media: Media[]) {
+  const groups = new Map<
+    string,
+    { key: string; credit: Credit; sources: { url: string; index: number }[] }
+  >()
+  media.forEach(({ credit }, index) => {
+    const key = [
+      credit.sourceName,
+      credit.author,
+      credit.license,
+      credit.licenseUrl,
+      credit.changes,
+    ].join('\n')
+    const group = groups.get(key) ?? { key, credit, sources: [] }
+    if (!group.sources.some((source) => source.url === credit.sourceUrl))
+      group.sources.push({ url: credit.sourceUrl, index: index + 1 })
+    groups.set(key, group)
+  })
+  return [...groups.values()]
+}
+
+function Attribution({
+  credit,
+  sources,
+}: {
+  credit: Credit
+  sources?: { url: string; index: number }[]
+}) {
+  const { t } = useTranslation('exercises')
   return (
     <div className={styles.credit}>
       <span>
-        <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
-          {credit.sourceName}
-        </a>
+        {sources ? (
+          <>
+            {credit.sourceName}
+            {sources.map((source) => (
+              <a
+                key={source.url}
+                className={styles.sourceIndex}
+                href={sourceLink(source.url)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t(($) => $.mediaSource, { index: source.index })}
+              >
+                {String(source.index).padStart(2, '0')}
+              </a>
+            ))}
+          </>
+        ) : (
+          <a href={sourceLink(credit.sourceUrl)} target="_blank" rel="noreferrer">
+            {credit.sourceName}
+          </a>
+        )}
         {' · '}
         {credit.author}
         {' · '}

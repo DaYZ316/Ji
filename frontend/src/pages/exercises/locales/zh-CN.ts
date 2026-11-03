@@ -88,6 +88,7 @@ export default {
   mistakes: '常见错误',
   noDescription: '暂未填写',
   noMedia: '演示素材待补充',
+  mediaSource: '查看第 {{index}} 张原图',
   aliases: '常见别名',
   name: '中文名称',
   englishName: '英文名称',
