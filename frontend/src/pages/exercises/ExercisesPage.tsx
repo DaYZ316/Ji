@@ -90,9 +90,9 @@ export function ExercisesPage() {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (key !== 'selected') {
+    if (key !== 'selected' && key !== 'page') {
       next.delete('selected')
-      if (key !== 'page') next.delete('page')
+      next.delete('page')
     }
     if (key === 'view') next.delete('archived')
     setParams(next, { preventScrollReset: true })
