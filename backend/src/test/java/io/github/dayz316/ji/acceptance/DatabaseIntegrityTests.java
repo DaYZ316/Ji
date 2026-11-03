@@ -31,8 +31,11 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next()); assertEquals("21", rows.getString(1));
             }
-            try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
+            try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conrelid IN ('public.app_user'::regclass,'public.user_profile'::regclass,'public.login_session'::regclass,'public.oauth_flow'::regclass,'public.membership_subscription'::regclass,'public.exercise'::regclass,'public.exercise_alias'::regclass,'public.exercise_media'::regclass) AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
                 assertTrue(rows.next()); assertEquals(9, rows.getInt(1));
+            }
+            try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conrelid IN ('public.personal_exercise'::regclass,'public.personal_exercise_alias'::regclass,'public.personal_exercise_media'::regclass) AND conname IN ('exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
+                assertTrue(rows.next()); assertEquals(3, rows.getInt(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('login_session_expiry_idx','login_session_revoked_idx')")) {
                 assertTrue(rows.next()); assertEquals(2, rows.getInt(1));

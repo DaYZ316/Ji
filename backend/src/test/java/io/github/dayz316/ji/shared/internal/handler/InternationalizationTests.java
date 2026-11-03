@@ -113,7 +113,7 @@ class InternationalizationTests {
     }
 
     @Test
-    void everyFeedbackResourceHasItsOwnEnglishTranslation() throws Exception {
+    void migratedFeedbackHasEnglishWhileTrainingUsesTheConfirmedChineseFallback() throws Exception {
         var chinese = new java.util.Properties();
         var english = new java.util.Properties();
         try (var zh = new java.io.InputStreamReader(getClass().getResourceAsStream("/messages.properties"), StandardCharsets.UTF_8);
@@ -121,7 +121,15 @@ class InternationalizationTests {
             chinese.load(zh);
             english.load(en);
         }
-        assertEquals(chinese.stringPropertyNames(), english.stringPropertyNames());
+        var chineseOnly = chinese.stringPropertyNames().stream().filter(key -> key.startsWith("problem.training"))
+            .collect(java.util.stream.Collectors.toSet());
+        assertFalse(chineseOnly.isEmpty());
+        var translated = new java.util.HashSet<>(chinese.stringPropertyNames());
+        translated.removeAll(chineseOnly);
+        assertEquals(translated, english.stringPropertyNames());
+        for (String key : chineseOnly) {
+            assertEquals(chinese.getProperty(key), context.getBean(MessageSource.class).getMessage(key,null,java.util.Locale.ENGLISH),key);
+        }
         for (String key : english.stringPropertyNames()) {
             String text = english.getProperty(key);
             assertFalse(text.isBlank(), key);

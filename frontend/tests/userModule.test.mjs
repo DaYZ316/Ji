@@ -8,6 +8,7 @@ import account from '../src/pages/account/locales/zh-CN.ts'
 import users from '../src/pages/users/locales/zh-CN.ts'
 import exercises from '../src/pages/exercises/locales/zh-CN.ts'
 import common from '../src/shared/i18n/locales/zh-CN.ts'
+import training from '../src/pages/training/locales/zh-CN.ts'
 
 let slots = []
 let cursor = 0
@@ -105,7 +106,7 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (select, values = {}) =>
-        select({ account, users, exercises, common }[namespace]).replace(
+        select({ account, users, exercises, common, training }[namespace]).replace(
           /\{\{(\w+)\}\}/g,
           (_, key) => values[key],
         ),

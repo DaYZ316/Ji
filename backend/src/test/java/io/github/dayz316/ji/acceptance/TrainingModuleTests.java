@@ -74,6 +74,7 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         var fiftyOne=new HashMap<>(fifty); fiftyOne.put("operationId",UUID.randomUUID()); fiftyOne.put("exercises",Collections.nCopies(51,item));
         assertEquals(400,a.send("POST","/training-plans",fiftyOne,true).statusCode());
         for(int i=0;i<8;i++) assertEquals(201,a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
+        a.freezeCsrf();
         try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
             var one=executor.submit(()->a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
             var two=executor.submit(()->a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
@@ -148,7 +149,11 @@ class TrainingModuleTests extends InfrastructureTestSupport {
     private class Browser {
         final CookieManager cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);
         final HttpClient http=HttpClient.newBuilder().cookieHandler(cookies).connectTimeout(Duration.ofSeconds(5)).build();
-        String access; UUID id;
+        String access; UUID id; String fixedCsrfHeader, fixedCsrfToken;
+        void freezeCsrf() throws Exception {
+            var token=json(send("GET","/auth/csrf",null,false));
+            fixedCsrfHeader=token.get("headerName").asString(); fixedCsrfToken=token.get("token").asString();
+        }
         void register() throws Exception {
             var response=send("POST","/auth/register",Map.of("username","tr_"+UUID.randomUUID().toString().replace("-","").substring(0,12),"password","training-password-123"),true);
             assertEquals(201,response.statusCode(),response.body()); access=json(response).get("accessToken").asString();
@@ -161,7 +166,10 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         HttpResponse<String> send(String method,String path,Object body,boolean csrf) throws Exception {
             var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1"+path)).timeout(Duration.ofSeconds(30)).header("Accept-Language","zh-CN");
             if(access!=null) builder.header("Authorization","Bearer "+access);
-            if(csrf) { var token=json(send("GET","/auth/csrf",null,false)); builder.header(token.get("headerName").asString(),token.get("token").asString()); }
+            if(csrf) {
+                if(fixedCsrfToken!=null) builder.header(fixedCsrfHeader,fixedCsrfToken);
+                else { var token=json(send("GET","/auth/csrf",null,false)); builder.header(token.get("headerName").asString(),token.get("token").asString()); }
+            }
             if(body!=null) builder.header("Content-Type","application/json");
             return http.send(builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
         }

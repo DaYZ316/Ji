@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router'
 import home from '../src/pages/home/locales/zh-CN.ts'
 import common from '../src/shared/i18n/locales/zh-CN.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
+import training from '../src/pages/training/locales/zh-CN.ts'
 
 let auth = { status: 'anonymous' }
 let data
@@ -45,7 +46,7 @@ registerHooks({
 mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
-      t: (selector) => selector({ home, common, account }[namespace]),
+      t: (selector) => selector({ home, common, account, training }[namespace]),
     }),
   },
 })
@@ -108,6 +109,7 @@ test('authenticated home shows actual account data and its own active home navig
   assert.match(html, /href="\/exercises\?view=FAVORITES"/)
   assert.match(html, /href="\/account"/)
   assert.match(html, /href="\/membership"/)
+  assert.match(html, /href="\/training"/)
   assert.doesNotMatch(html, /publicHeader|产品构想|home-title/)
 })
 
