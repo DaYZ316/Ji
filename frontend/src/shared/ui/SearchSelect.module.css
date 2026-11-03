@@ -131,7 +131,7 @@
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
-.popup [role='option'][data-active='true']:not([aria-disabled='true']) {
+.popup [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true']) {
   background: var(--raised);
 }
 .popup [role='option'][aria-disabled='true'] {
