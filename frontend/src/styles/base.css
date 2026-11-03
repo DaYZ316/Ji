@@ -15,14 +15,6 @@
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-/* Native select pickers are pseudo-elements, so the universal selector does not style them. */
-@supports selector(::picker(select)) {
-  select::picker(select) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-  }
-}
-
 /* Prefer exact line dimensions where native scrollbar pseudo-elements are available. */
 @supports selector(::-webkit-scrollbar) {
   * {
