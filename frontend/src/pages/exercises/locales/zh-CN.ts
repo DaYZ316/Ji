@@ -143,4 +143,10 @@ export default {
   publishHelp: '新动作先保存为草稿；补齐英文名称、步骤、要点、常见错误及来源后可发布',
   permissions: '正在确认权限…',
   detailTitle: '动作详情',
+  rails: { muscle: '部位', equipment: '器械', category: '类别' },
+  moreEquipment: '更多器械',
+  resultUnit: '个动作',
+  resultUnit_other: '个动作',
+  cardFrames: '起始与结束姿势',
+  favorited: '已收藏',
 } as const

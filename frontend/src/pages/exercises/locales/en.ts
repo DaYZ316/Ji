@@ -152,4 +152,10 @@ export default {
     'Save as a draft first. Add an English name, instructions, tips, common mistakes and credits before publishing',
   permissions: 'Checking permissions…',
   detailTitle: 'Exercise details',
+  rails: { muscle: 'Muscle', equipment: 'Equipment', category: 'Type' },
+  moreEquipment: 'More equipment',
+  resultUnit_one: 'exercise',
+  resultUnit_other: 'exercises',
+  cardFrames: 'Start and end positions',
+  favorited: 'Saved to favorites',
 } as const

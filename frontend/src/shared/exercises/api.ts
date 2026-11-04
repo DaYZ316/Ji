@@ -54,8 +54,10 @@ export type ExerciseSummary = {
   recordType: RecordType
   favorite: boolean
   thumbnail: string | null
+  /** Up to two ordered demo frames: start and end position. Older servers omit it. */
+  frames?: string[]
 }
-export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail'> &
+export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail' | 'frames'> &
   ExerciseInput & {
     credit: Credit
     media: Media[]

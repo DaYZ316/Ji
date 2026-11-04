@@ -1,0 +1,590 @@
+/* User exercise library: a quiet finder above a photo grid whose cards move through the exercise. */
+.page {
+  --card-beat: 50ms;
+  --rep-flip: 160ms;
+
+  display: grid;
+  gap: var(--layout-gap);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+.heading h1 {
+  margin: 0;
+  font-size: var(--font-title);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+.heading p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+.headingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.headingActions > div {
+  margin-bottom: 0;
+}
+
+/* Finder: search on top, then one rail per dimension separated by track lines. */
+.finder {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.searchField {
+  flex: 1;
+  min-width: 0;
+}
+.searchField > *,
+.railSelect > * {
+  margin-top: 0;
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+}
+.searchButton {
+  flex-shrink: 0;
+  min-height: var(--control-height);
+}
+.searchButton svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.rail {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.railLabel {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+.railChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Chips use the shared rise fill; the selected one turns inverted and stops reacting to hover. */
+.chip {
+  --motion-button-background: var(--raised);
+
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-control);
+  white-space: nowrap;
+}
+.chip[aria-pressed='true'] {
+  --motion-button-background: var(--button-background);
+  --button-hover-background: var(--button-background);
+  --button-hover-foreground: var(--button-foreground);
+  --button-active-background: var(--button-background);
+  --button-active-foreground: var(--button-foreground);
+
+  background: var(--button-background);
+  color: var(--button-foreground);
+  cursor: default;
+}
+.chip[aria-pressed='true']:active {
+  transform: none;
+}
+.chip[aria-pressed='true']:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+.chipSkeleton {
+  display: block;
+  width: 4.5rem;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+}
+.chipSkeleton > span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.railSelect {
+  width: 12rem;
+  margin-left: var(--space-2);
+}
+.railSelect[data-active] > * {
+  --field-border: var(--primary);
+}
+.railSelect[data-active] label {
+  color: var(--brand-ink);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-left: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+  cursor: pointer;
+}
+
+/* Results */
+.results {
+  display: grid;
+  gap: var(--space-5);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+.resultBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.resultBar h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-section);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+.figure {
+  display: inline-block;
+  font-size: var(--font-statement);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+.unit {
+  color: var(--muted);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--layout-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+.grid[data-stale] {
+  opacity: 0.4;
+}
+
+/* Cards */
+.card {
+  position: relative;
+  min-width: 0;
+  animation: cardIn 300ms var(--ease-out) backwards;
+}
+.card:nth-child(2) {
+  animation-delay: var(--card-beat);
+}
+.card:nth-child(3) {
+  animation-delay: calc(var(--card-beat) * 2);
+}
+.card:nth-child(4) {
+  animation-delay: calc(var(--card-beat) * 3);
+}
+.card:nth-child(5) {
+  animation-delay: calc(var(--card-beat) * 4);
+}
+.card:nth-child(6) {
+  animation-delay: calc(var(--card-beat) * 5);
+}
+.card:nth-child(7) {
+  animation-delay: calc(var(--card-beat) * 6);
+}
+.card:nth-child(8) {
+  animation-delay: calc(var(--card-beat) * 7);
+}
+.card:nth-child(9) {
+  animation-delay: calc(var(--card-beat) * 8);
+}
+.card:nth-child(n + 10) {
+  animation-delay: calc(var(--card-beat) * 9);
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+  }
+}
+.cardLink {
+  display: grid;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+.cardLink:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.cardLink:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+.stage {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--raised);
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  transition: scale var(--motion-resize) var(--ease-out);
+}
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The end pose sits on top of the start pose and flips in like a frame of stop motion. */
+.photo .frameEnd {
+  opacity: 0;
+  transition: opacity var(--rep-flip) var(--ease-out);
+}
+.card[data-frame='1'] .frameEnd {
+  opacity: 1;
+}
+.card[data-rep] .photo {
+  scale: 1.035;
+}
+.poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  color: var(--muted);
+  font-size: var(--font-statement);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+  text-align: center;
+  transform: skewX(var(--figure-slant));
+}
+.category {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--button-background);
+  color: var(--button-foreground);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+.frameRail {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--surface);
+}
+.frameRail > span {
+  display: block;
+  width: 10px;
+  height: 4px;
+  border-radius: var(--radius-label);
+  background: var(--border-strong);
+  transition:
+    background-color var(--rep-flip) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
+}
+.card:not([data-frame='1']) .frameRail > span:first-child,
+.card[data-frame='1'] .frameRail > span:last-child {
+  width: 18px;
+  background: var(--primary);
+}
+.cardBody {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.cardName {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.cardMeta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--font-small);
+}
+.cardMeta > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cardMuscle {
+  flex-shrink: 0;
+  max-width: 60%;
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+.cardEquipment {
+  min-width: 0;
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.badges small {
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+.cardActions {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.favoriteMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  color: var(--primary);
+}
+.favoriteMark svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* On a photo the shared row trigger needs a solid disc and stays visible. */
+.card .cardMenu {
+  opacity: 1;
+  translate: 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.card .cardMenu:is(:hover, :focus-visible) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.card .cardMenu[aria-expanded='true'] {
+  color: var(--button-foreground);
+}
+.card .cardMenu[aria-expanded='true']::before {
+  background: var(--button-background);
+}
+.card .cardMenu:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  .cardLink:hover {
+    border-color: var(--border-strong);
+  }
+  .card:hover .photo {
+    scale: 1.04;
+  }
+}
+
+/* Skeleton cards follow the same grid and proportions. */
+.skeletonCard {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.skeletonStage {
+  display: block;
+  aspect-ratio: 3 / 2;
+}
+.skeletonStage > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.skeletonName,
+.skeletonMeta {
+  display: block;
+  padding-inline: var(--space-4);
+}
+.skeletonName > span {
+  width: 75%;
+  height: 1.1em;
+}
+.skeletonMeta > span {
+  width: 50%;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--panel-padding);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+}
+.empty p {
+  margin: 0;
+  color: var(--muted);
+}
+.pagination {
+  border-top: 0;
+}
+
+@media (max-width: 1279px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .rail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .railLabel {
+    min-height: 0;
+  }
+
+  /* Chips slide sideways on phones instead of stacking into a wall of buttons. */
+  .railChips {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--panel-padding) * -1);
+    padding-inline: var(--panel-padding);
+    padding-bottom: var(--space-1);
+    overflow-x: auto;
+    scroll-padding-inline: var(--panel-padding);
+    overscroll-behavior-x: contain;
+  }
+  .railSelect {
+    flex-shrink: 0;
+  }
+  .check {
+    flex-shrink: 0;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .cardBody {
+    padding: var(--space-3);
+  }
+  .cardName {
+    font-size: var(--font-body);
+  }
+  .cardMeta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-0-5);
+  }
+  .cardMuscle {
+    max-width: 100%;
+  }
+  .cardEquipment {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .category {
+    bottom: var(--space-2);
+    left: var(--space-2);
+  }
+  .frameRail {
+    right: var(--space-2);
+    bottom: var(--space-2);
+  }
+}
+@media (max-width: 399px) {
+  .search {
+    flex-wrap: wrap;
+  }
+  .searchButton {
+    flex: 1;
+  }
+  .poster {
+    font-size: var(--font-section);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+  .card[data-rep] .photo,
+  .card:hover .photo {
+    scale: none;
+  }
+}

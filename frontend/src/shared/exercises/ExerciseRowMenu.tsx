@@ -6,7 +6,15 @@ import { useExerciseMutation } from './useExerciseResource'
 import styles from './ExerciseLibrary.module.css'
 
 // The menu lives in the top layer so the scrolling result list never clips it near the bottom.
-export function ExerciseRowMenu({ item, returnTo }: { item: ExerciseSummary; returnTo: string }) {
+export function ExerciseRowMenu({
+  item,
+  returnTo,
+  className,
+}: {
+  item: ExerciseSummary
+  returnTo: string
+  className?: string
+}) {
   const { t } = useTranslation('exercises')
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -83,7 +91,7 @@ export function ExerciseRowMenu({ item, returnTo }: { item: ExerciseSummary; ret
       <button
         ref={button}
         type="button"
-        className={styles.rowMenuButton}
+        className={styles.rowMenuButton + (className ? ' ' + className : '')}
         aria-label={t(($) => $.moreActions, { name: item.name })}
         aria-haspopup="menu"
         aria-expanded={open}
