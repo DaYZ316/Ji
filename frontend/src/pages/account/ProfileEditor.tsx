@@ -306,14 +306,14 @@ export function ProfileEditor({
     setEditing(false)
   }
   const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
-  const trainingGoals = [
+  const trainingGoals: string[] = [
     trainingText(($) => $.ai.requirements.goals.muscle),
     trainingText(($) => $.ai.requirements.goals.strength),
     trainingText(($) => $.ai.requirements.goals.endurance),
     trainingText(($) => $.ai.requirements.goals.fatLoss),
     trainingText(($) => $.ai.requirements.goals.habit),
   ]
-  const trainingLocations = [
+  const trainingLocations: string[] = [
     trainingText(($) => $.ai.requirements.home),
     trainingText(($) => $.ai.requirements.gym),
     trainingText(($) => $.ai.requirements.outdoor),
