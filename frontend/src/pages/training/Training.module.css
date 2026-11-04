@@ -21,8 +21,7 @@
   gap: var(--space-3);
 }
 .smallButton,
-.dangerButton,
-.back {
+.dangerButton {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -42,9 +41,7 @@
     color var(--motion-feedback) var(--ease-out);
 }
 .smallButton:not(:disabled):hover,
-.smallButton:focus-visible,
-.back:hover,
-.back:focus-visible {
+.smallButton:focus-visible {
   background: var(--primary);
   color: var(--button-hover-foreground);
   text-decoration: none;
@@ -332,13 +329,6 @@
 }
 .topBack {
   margin-bottom: var(--space-6);
-}
-.backArrow {
-  display: inline-block;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-.back:is(:hover, :focus-visible) .backArrow {
-  transform: translateX(calc(var(--arrow-shift) * -1));
 }
 .editorHeading {
   align-items: flex-end;

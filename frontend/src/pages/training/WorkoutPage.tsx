@@ -25,6 +25,7 @@ import {
 } from './api'
 import { activeSeconds, timerLabel } from './timing'
 import { ValuesFields, ValuesText } from './ValuesFields'
+import { BackLink } from './BackLink'
 import styles from './Training.module.css'
 
 export function WorkoutPage() {
@@ -266,9 +267,10 @@ function Workout({ initial }: { initial: Session }) {
           <h1>{session.name}</h1>
           <p>{t(($) => $.statuses[session.status])}</p>
         </div>
-        <Link className={styles.back} to={open ? '/training' : '/training/history'}>
-          {open ? t(($) => $.back) : t(($) => $.history)}
-        </Link>
+        <BackLink
+          to={open ? '/training' : '/training/history'}
+          label={open ? t(($) => $.back) : t(($) => $.history)}
+        />
       </header>
       {offline && open && (
         <p className={styles.notice} role="status">

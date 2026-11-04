@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -8,6 +8,7 @@ import { useTrainingResource } from './useTrainingResource'
 import { planPath, type Plan } from './api'
 import { PlanEditor } from './PlanEditor'
 import { AiPlanBuilder } from './AiPlanBuilder'
+import { BackLink } from './BackLink'
 import styles from './Training.module.css'
 
 export function PlanEditorPage() {
@@ -19,12 +20,7 @@ export function PlanEditorPage() {
   const [aiOpened, setAiOpened] = useState(startsWithAi)
   return (
     <Shell wide contentLang="zh-CN">
-      <Link className={`${styles.back} ${styles.topBack}`} to="/training">
-        <span className={styles.backArrow} aria-hidden="true">
-          ←
-        </span>
-        {t(($) => $.back)}
-      </Link>
+      <BackLink className={styles.topBack} to="/training" label={t(($) => $.back)} />
       {id ? (
         <ExistingEditor id={id} />
       ) : (
