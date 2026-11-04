@@ -17,7 +17,17 @@ public class UserProfile {
     public LocalDate birthDate;
     public BigDecimal heightCm;
     public BigDecimal weightKg;
+    public String trainingGoal;
+    public TrainingExperience trainingExperience;
+    public String trainingLocation;
+    public String trainingLimitations;
     public Instant updatedAt;
+
+    public enum TrainingExperience {
+        BEGINNER(0), SOME(1), REGULAR(2);
+        @com.baomidou.mybatisplus.annotation.EnumValue private final int code;
+        TrainingExperience(int code) { this.code = code; }
+    }
 
     public enum Gender {
         MALE(0), FEMALE(1), OTHER(2);
@@ -31,5 +41,9 @@ public class UserProfile {
     public LocalDate getBirthDate() { return birthDate; }
     public BigDecimal getHeightCm() { return heightCm; }
     public BigDecimal getWeightKg() { return weightKg; }
+    public String getTrainingGoal() { return trainingGoal; }
+    public TrainingExperience getTrainingExperience() { return trainingExperience; }
+    public String getTrainingLocation() { return trainingLocation; }
+    public String getTrainingLimitations() { return trainingLimitations; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

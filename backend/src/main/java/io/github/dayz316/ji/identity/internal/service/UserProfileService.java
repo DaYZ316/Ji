@@ -6,6 +6,7 @@ import io.github.dayz316.ji.identity.api.OnboardingStep;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile.Gender;
+import io.github.dayz316.ji.identity.internal.entity.UserProfile.TrainingExperience;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserProfileMapper;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -47,7 +48,9 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
         Integer age = profile.birthDate() == null ? null
             : java.time.Period.between(profile.birthDate(), LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Shanghai")))).getYears();
         return new Body(profile.gender() == null ? null : profile.gender().name(), age,
-            profile.heightCm(), profile.weightKg(), profile.updatedAt());
+            profile.heightCm(), profile.weightKg(), profile.updatedAt(), profile.trainingGoal(),
+            profile.trainingExperience() == null ? null : profile.trainingExperience().name(),
+            profile.trainingLocation(), profile.trainingLimitations());
     }
 
     @Transactional
@@ -59,6 +62,17 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
     public Profile save(UUID userId, String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, String email) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        var existing = profiles.selectById(userId);
+        return save(userId, nickname, gender, birthDate, heightCm, weightKg, email,
+            existing == null ? null : existing.trainingGoal, existing == null ? null : existing.trainingExperience,
+            existing == null ? null : existing.trainingLocation, existing == null ? null : existing.trainingLimitations);
+    }
+
+    @Transactional
+    public Profile save(UUID userId, String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg,
+        String email, String trainingGoal, TrainingExperience trainingExperience, String trainingLocation, String trainingLimitations) {
+        var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
+        if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         String normalized = nickname == null || nickname.isBlank() ? null : nickname.strip();
         var existing = profiles.selectById(userId);
         var profile = new UserProfile();
@@ -68,12 +82,18 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
         profile.birthDate = birthDate;
         profile.heightCm = heightCm;
         profile.weightKg = weightKg;
+        profile.trainingGoal = trainingGoal;
+        profile.trainingExperience = trainingExperience;
+        profile.trainingLocation = trainingLocation;
+        profile.trainingLimitations = trainingLimitations;
         profile.updatedAt = clock.instant();
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, userId).set(UserAccount::getNickname, normalized));
         if (existing == null) profiles.insert(profile);
         else profiles.update(Wrappers.lambdaUpdate(UserProfile.class).eq(UserProfile::getUserId, userId)
             .set(UserProfile::getEmail, profile.email).set(UserProfile::getGender, gender).set(UserProfile::getBirthDate, birthDate)
             .set(UserProfile::getHeightCm, heightCm).set(UserProfile::getWeightKg, weightKg)
+            .set(UserProfile::getTrainingGoal, trainingGoal).set(UserProfile::getTrainingExperience, trainingExperience)
+            .set(UserProfile::getTrainingLocation, trainingLocation).set(UserProfile::getTrainingLimitations, trainingLimitations)
             .set(UserProfile::getUpdatedAt, profile.updatedAt));
         cache.evictAfterCommit(userId);
         return view(normalized, user.avatarUrl, user.onboardingStep, profile);
@@ -83,18 +103,21 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
     public Profile patch(UUID userId, java.util.Map<String, Object> changes, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE"));
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
-        if (!java.util.Set.of("nickname", "gender", "birthDate", "heightCm", "weightKg", "email").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        if (!java.util.Set.of("nickname", "gender", "birthDate", "heightCm", "weightKg", "email", "trainingGoal", "trainingExperience", "trainingLocation", "trainingLimitations").containsAll(changes.keySet())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
         var current = view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId));
         var merged = new java.util.HashMap<String, Object>();
         merged.put("nickname", current.nickname()); merged.put("gender", current.gender()); merged.put("birthDate", current.birthDate());
         merged.put("email", current.email()); merged.put("heightCm", current.heightCm()); merged.put("weightKg", current.weightKg());
+        merged.put("trainingGoal", current.trainingGoal()); merged.put("trainingExperience", current.trainingExperience());
+        merged.put("trainingLocation", current.trainingLocation()); merged.put("trainingLimitations", current.trainingLimitations());
         merged.putAll(changes);
         io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest request;
         try { request = mapper.convertValue(merged, io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest.class); }
         catch (RuntimeException ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST); }
         var violations = validator.validate(request);
         if (!violations.isEmpty()) throw new jakarta.validation.ConstraintViolationException(violations);
-        save(userId, request.nickname(), request.gender(), request.birthDate(), request.heightCm(), request.weightKg(), request.email());
+        save(userId, request.nickname(), request.gender(), request.birthDate(), request.heightCm(), request.weightKg(), request.email(),
+            request.trainingGoal(), request.trainingExperience(), request.trainingLocation(), request.trainingLimitations());
         return view(userId);
     }
 
@@ -113,9 +136,11 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
     }
 
     private Profile view(String nickname, String avatarUrl, OnboardingStep onboardingStep, UserProfile profile) {
-        return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null, onboardingStep)
-            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email, onboardingStep);
+        return profile == null ? new Profile(nickname, null, null, null, null, null, avatarUrl, null, onboardingStep, null, null, null, null)
+            : new Profile(nickname, profile.gender, profile.birthDate, profile.heightCm, profile.weightKg, profile.updatedAt, avatarUrl, profile.email, onboardingStep,
+                profile.trainingGoal, profile.trainingExperience, profile.trainingLocation, profile.trainingLimitations);
     }
 
-    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email, OnboardingStep onboardingStep) {}
+    public record Profile(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, Instant updatedAt, String avatarUrl, String email, OnboardingStep onboardingStep,
+        String trainingGoal, TrainingExperience trainingExperience, String trainingLocation, String trainingLimitations) {}
 }

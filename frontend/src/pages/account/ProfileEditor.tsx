@@ -184,6 +184,7 @@ export function ProfileEditor({
   onReadyChange: (ready: boolean) => void
 }) {
   const { t } = useTranslation('account')
+  const { t: trainingText } = useTranslation('training')
   const { theme } = usePreferences()
   const { updateNickname } = useCurrentUser()
   const ready = useContext(ProfileEntrance)
@@ -198,6 +199,10 @@ export function ProfileEditor({
     'birthDate',
     'heightCm',
     'weightKg',
+    'trainingGoal',
+    'trainingExperience',
+    'trainingLocation',
+    'trainingLimitations',
   ])
   const { fields } = fieldErrors
   const [saving, setSaving] = useState(false)
@@ -356,6 +361,46 @@ export function ProfileEditor({
             <dd>
               <ProfileReveal>{profile?.email || t(($) => $.profile.unset)}</ProfileReveal>
             </dd>
+          </div>
+          <div
+            className={board.detail}
+            data-empty={!profile?.trainingGoal || undefined}
+            lang="zh-CN"
+          >
+            <dt>{trainingText(($) => $.ai.requirements.goal)}</dt>
+            <dd>{profile?.trainingGoal || t(($) => $.profile.unset)}</dd>
+          </div>
+          <div
+            className={board.detail}
+            data-empty={!profile?.trainingExperience || undefined}
+            lang="zh-CN"
+          >
+            <dt>{trainingText(($) => $.ai.requirements.experience)}</dt>
+            <dd>
+              {profile?.trainingExperience === 'BEGINNER'
+                ? trainingText(($) => $.ai.requirements.experiences.beginner)
+                : profile?.trainingExperience === 'SOME'
+                  ? trainingText(($) => $.ai.requirements.experiences.some)
+                  : profile?.trainingExperience === 'REGULAR'
+                    ? trainingText(($) => $.ai.requirements.experiences.regular)
+                    : t(($) => $.profile.unset)}
+            </dd>
+          </div>
+          <div
+            className={board.detail}
+            data-empty={!profile?.trainingLocation || undefined}
+            lang="zh-CN"
+          >
+            <dt>{trainingText(($) => $.ai.requirements.usualLocation)}</dt>
+            <dd>{profile?.trainingLocation || t(($) => $.profile.unset)}</dd>
+          </div>
+          <div
+            className={`${board.detail} ${board.wideDetail}`}
+            data-empty={!profile?.trainingLimitations || undefined}
+            lang="zh-CN"
+          >
+            <dt>{trainingText(($) => $.ai.requirements.longTermLimitations)}</dt>
+            <dd>{profile?.trainingLimitations || t(($) => $.profile.unset)}</dd>
           </div>
         </dl>
         {accountSummary}
@@ -553,6 +598,104 @@ export function ProfileEditor({
                         {...fieldErrors.props('weightKg')}
                       />
                       {feedback('weightKg')}
+                    </div>
+                    <p className={styles.nicknameField} lang="zh-CN">
+                      {trainingText(($) => $.ai.requirements.profileNote)}
+                    </p>
+                    <div className={styles.field} lang="zh-CN">
+                      <FloatingField label={trainingText(($) => $.ai.requirements.goal)}>
+                        <input
+                          id="profile-trainingGoal"
+                          list="profile-training-goals"
+                          maxLength={200}
+                          value={draft.trainingGoal ?? ''}
+                          placeholder={trainingText(($) => $.ai.requirements.goalHint)}
+                          onChange={(event) =>
+                            setDraft({ ...draft, trainingGoal: event.target.value || null })
+                          }
+                          {...fieldErrors.props('trainingGoal')}
+                        />
+                      </FloatingField>
+                      <datalist id="profile-training-goals">
+                        {[
+                          trainingText(($) => $.ai.requirements.goals.muscle),
+                          trainingText(($) => $.ai.requirements.goals.strength),
+                          trainingText(($) => $.ai.requirements.goals.endurance),
+                          trainingText(($) => $.ai.requirements.goals.fatLoss),
+                          trainingText(($) => $.ai.requirements.goals.habit),
+                        ].map((goal) => (
+                          <option key={goal} value={goal} />
+                        ))}
+                      </datalist>
+                      {feedback('trainingGoal')}
+                    </div>
+                    <div className={styles.field} lang="zh-CN">
+                      <FloatingField label={trainingText(($) => $.ai.requirements.experience)}>
+                        <SearchSelect
+                          id="profile-trainingExperience"
+                          value={draft.trainingExperience ?? ''}
+                          onChange={(event) =>
+                            setDraft({
+                              ...draft,
+                              trainingExperience: (event.target.value ||
+                                null) as Profile['trainingExperience'],
+                            })
+                          }
+                          {...fieldErrors.props('trainingExperience')}
+                        >
+                          <option value="">{t(($) => $.profile.unset)}</option>
+                          <option value="BEGINNER">
+                            {trainingText(($) => $.ai.requirements.experiences.beginner)}
+                          </option>
+                          <option value="SOME">
+                            {trainingText(($) => $.ai.requirements.experiences.some)}
+                          </option>
+                          <option value="REGULAR">
+                            {trainingText(($) => $.ai.requirements.experiences.regular)}
+                          </option>
+                        </SearchSelect>
+                      </FloatingField>
+                      {feedback('trainingExperience')}
+                    </div>
+                    <div className={styles.field} lang="zh-CN">
+                      <FloatingField label={trainingText(($) => $.ai.requirements.usualLocation)}>
+                        <input
+                          id="profile-trainingLocation"
+                          list="profile-training-locations"
+                          maxLength={200}
+                          value={draft.trainingLocation ?? ''}
+                          placeholder={trainingText(($) => $.ai.requirements.locationHint)}
+                          onChange={(event) =>
+                            setDraft({ ...draft, trainingLocation: event.target.value || null })
+                          }
+                          {...fieldErrors.props('trainingLocation')}
+                        />
+                      </FloatingField>
+                      <datalist id="profile-training-locations">
+                        <option value={trainingText(($) => $.ai.requirements.home)} />
+                        <option value={trainingText(($) => $.ai.requirements.gym)} />
+                        <option value={trainingText(($) => $.ai.requirements.outdoor)} />
+                      </datalist>
+                      {feedback('trainingLocation')}
+                    </div>
+                    <div className={styles.field} lang="zh-CN">
+                      <FloatingField
+                        label={trainingText(($) => $.ai.requirements.longTermLimitations)}
+                      >
+                        <textarea
+                          id="profile-trainingLimitations"
+                          maxLength={500}
+                          value={draft.trainingLimitations ?? ''}
+                          placeholder={trainingText(
+                            ($) => $.ai.requirements.longTermLimitationsHint,
+                          )}
+                          onChange={(event) =>
+                            setDraft({ ...draft, trainingLimitations: event.target.value || null })
+                          }
+                          {...fieldErrors.props('trainingLimitations')}
+                        />
+                      </FloatingField>
+                      {feedback('trainingLimitations')}
                     </div>
                   </fieldset>
                   <div className={board.dialogActions}>

@@ -87,8 +87,10 @@ public class PlanningService {
             var turns=turnRows(id);
             var messages=turns.stream().map(o->o.message).toList();
             var history=training.planningHistory(user);
+            var profile=profiles.trainingProfile(user);
+            var profileFacts=PlanningRules.profileFacts(profile);
             var context=new LinkedHashMap<String,Object>();
-            context.put("body",profiles.trainingProfile(user)); context.put("history",history);
+            context.put("body",profile); context.put("profileConditions",profileFacts); context.put("history",history);
             context.put("units",Map.of("weight","kg","durationSeconds","seconds","distanceMeters","meters"));
             context.put("conversation",turns.stream().map(o->{
                 var item=new LinkedHashMap<String,Object>(); item.put("user",o.message);
@@ -97,7 +99,7 @@ public class PlanningService {
             context.put("currentDraft",row.draft==null?null:json.readValue(row.draft,TrainingPlanning.Draft.class));
             var target=ai.selectedTarget(user);
             var assessment=ai.generate(user,target,prompt(PlanningPrompts.ASSESS,context),deadline,
-                content->PlanningRules.grounded(decode(content,Assessment.class),messages));
+                content->PlanningRules.grounded(decode(content,Assessment.class),messages,profileFacts));
             Proposal proposal;
             Plan preview=null;
             var questions=PlanningRules.questions(assessment);

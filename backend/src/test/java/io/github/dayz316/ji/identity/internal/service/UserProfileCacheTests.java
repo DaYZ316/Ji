@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.identity.internal.service;
 
 import io.github.dayz316.ji.identity.api.OnboardingStep;
+import io.github.dayz316.ji.identity.internal.entity.UserProfile;
 import io.github.dayz316.ji.identity.internal.entity.UserProfile.Gender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class UserProfileCacheTests {
     final HashMap<String, String> stored = new HashMap<>();
     final UserProfileService.Profile original = new UserProfileService.Profile("昵称", Gender.OTHER,
         LocalDate.of(2000, 1, 2), new BigDecimal("175.1"), new BigDecimal("65.25"), clock.instant(),
-        null, null, OnboardingStep.BODY);
+        null, null, OnboardingStep.BODY, "增肌", UserProfile.TrainingExperience.SOME, "家里", "避免跳跃");
     final UserProfileCache cache = cache(true, "ji:test");
 
     UserProfileCache cache(boolean enabled, String namespace) {
@@ -86,7 +87,7 @@ class UserProfileCacheTests {
         cache.getOrLoad(user, clock.instant(), () -> { clock.advance(Duration.ofSeconds(40)); return original; });
         verify(values).set(anyString(), anyString(), eq(Duration.ofSeconds(20)));
         clock.advance(Duration.ofSeconds(20));
-        var fresh = new UserProfileService.Profile("新资料", null, null, null, null, null, null, null, OnboardingStep.COMPLETED);
+        var fresh = new UserProfileService.Profile("新资料", null, null, null, null, null, null, null, OnboardingStep.COMPLETED, null, null, null, null);
         assertEquals(fresh, cache.getOrLoad(user, clock.instant(), () -> fresh));
         stored.clear();
         clearInvocations(values);
@@ -96,7 +97,7 @@ class UserProfileCacheTests {
 
     @Test
     void concurrentOldFillAndFailedEvictionRemainBoundedByOriginalDeadline() {
-        var fresh = new UserProfileService.Profile("新", null, null, null, null, null, null, null, OnboardingStep.BODY);
+        var fresh = new UserProfileService.Profile("新", null, null, null, null, null, null, null, OnboardingStep.BODY, null, null, null, null);
         cache.getOrLoad(user, clock.instant(), () -> {
             clock.advance(Duration.ofSeconds(10));
             cache.evictAfterCommit(user);

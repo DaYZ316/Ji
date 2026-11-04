@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.identity.internal.controller;
 
 import io.github.dayz316.ji.identity.internal.entity.UserProfile.Gender;
+import io.github.dayz316.ji.identity.internal.entity.UserProfile.TrainingExperience;
 import io.github.dayz316.ji.identity.internal.service.UserProfileService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -29,7 +30,8 @@ public class UserProfileController {
 
     @PutMapping
     public UserProfileService.Profile save(@AuthenticationPrincipal UUID user, @Valid @RequestBody ProfileRequest body) {
-        return profiles.save(user, body.nickname(), body.gender(), body.birthDate(), body.heightCm(), body.weightKg(), body.email());
+        return profiles.save(user, body.nickname(), body.gender(), body.birthDate(), body.heightCm(), body.weightKg(), body.email(),
+            body.trainingGoal(), body.trainingExperience(), body.trainingLocation(), body.trainingLimitations());
     }
 
     public record ProfileRequest(
@@ -42,8 +44,17 @@ public class UserProfileController {
         @DecimalMin(value = "0", inclusive = false, message = "{validation.weight}")
         @DecimalMax(value = "1000", message = "{validation.weight}")
         @Digits(integer = 4, fraction = 2, message = "{validation.weight}") BigDecimal weightKg,
-        @Email(message = "{validation.email}") @Size(max = 254, message = "{validation.email}") String email) {
+        @Email(message = "{validation.email}") @Size(max = 254, message = "{validation.email}") String email,
+        @Size(max = 200, message = "{validation.trainingGoal}") String trainingGoal,
+        TrainingExperience trainingExperience,
+        @Size(max = 200, message = "{validation.trainingLocation}") String trainingLocation,
+        @Size(max = 500, message = "{validation.trainingLimitations}") String trainingLimitations) {
         public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) { this(nickname, gender, birthDate, heightCm, weightKg, null); }
-        public ProfileRequest { nickname = nickname == null ? null : nickname.strip(); email = email == null ? null : email.strip(); }
+        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, String email) { this(nickname, gender, birthDate, heightCm, weightKg, email, null, null, null, null); }
+        public ProfileRequest {
+            nickname = clean(nickname); email = clean(email); trainingGoal = clean(trainingGoal);
+            trainingLocation = clean(trainingLocation); trainingLimitations = clean(trainingLimitations);
+        }
+        private static String clean(String value) { return value == null || value.isBlank() ? null : value.strip(); }
     }
 }

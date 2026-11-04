@@ -99,3 +99,9 @@ V22 增加 ai_plan_session、ai_plan_operation，保存本人规划条件、问�
 确认保存后关联 training_plan，删除训练模板只置空 saved_plan_id，不删除规划数据或重建模板。会话按最后更新时间保留 90 天，分批删除并级联其操作；训练计划独立保留。模型网络请求不持有事务，最终计划与会话关联在同一事务提交。
 
 V1–V21 不变。备份并核对目标 schema 后，由新版后端正常启动执行 V22；设置 5 秒锁等待、30 秒语句超时，失败整体回滚。本轮未连接或迁移实际业务库，隔离升级回归与验收边界见[AI 规划记录](../../../../../../docs/verification/2026-11-04-ai-training-planning.md)。
+
+## 个人训练资料（V23）
+
+V23 在 user_profile 增加 training_goal（可空文本，1–200 字）、training_experience（可空 smallint，BEGINNER=0 / SOME=1 / REGULAR=2）、training_location（可空文本，1–200 字）及 training_limitations（可空文本，1–500 字）。文本用具名 CHECK 拒绝空白，缺失为 NULL，不预填“无伤病”或具体场景；不更改既有资料、账号和训练记录，不增加无查询需求的索引。
+
+保留 V1–V22 原样，先备份并确认目标 schema，再由新版后端正常启动应用；设置 5 秒锁等待、30 秒语句超时，失败回滚。本轮未应用到实际业务库；新增隔离回归覆盖 V22→V23、重复启动、旧资料保留、空字段与约束，尚未运行。业务规则见[个人训练资料](../../../../../../docs/account-membership.md#个人训练资料2026-11-04)。

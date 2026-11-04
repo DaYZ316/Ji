@@ -48,6 +48,29 @@ class PlanningRulesTests {
         assertFalse(PlanningRules.ready(missingFilter));
         assertEquals("equipment",PlanningRules.questions(missingFilter).getFirst().id());
     }
+    @Test void storedConditionsAreGroundedOnlyForTheirOwnFieldAndCannotAuthorizeLoads() {
+        var profile=new io.github.dayz316.ji.identity.api.TrainingProfileQueries.Body(null,null,null,null,null,
+            "增肌","SOME","家里",null);
+        var stored=PlanningRules.profileFacts(profile);
+        assertFalse(stored.containsKey("limitations"));
+        var facts=new HashMap<>(stored);
+        facts.put("time",new Fact("30分钟","30分钟"));
+        facts.put("limitations",new Fact("无","没有限制"));
+        facts.put("load",stored.get("goal"));
+        var result=PlanningRules.grounded(assessment(facts),List.of("30分钟，没有限制"),stored);
+        assertTrue(PlanningRules.ready(result));
+        assertEquals(List.of(Equipment.BODYWEIGHT),result.equipment());
+        assertFalse(result.facts().containsKey("load"));
+        assertFalse(PlanningRules.loadConfirmed(result,draft(null,RecordType.WEIGHT_REPS)));
+        facts.put("goal",new Fact("提升力量",stored.get("goal").evidence()));
+        assertFalse(PlanningRules.grounded(assessment(facts),List.of(),stored).facts().containsKey("goal"));
+        facts.put("goal",new Fact("体能","今天练体能"));
+        facts.put("equipment",new Fact("健身房","今天去健身房"));
+        result=PlanningRules.grounded(assessment(facts),List.of("今天练体能，今天去健身房，30分钟，没有限制"),stored);
+        assertEquals("体能",result.facts().get("goal").value());
+        assertTrue(PlanningRules.ready(result));
+        assertTrue(result.equipment().isEmpty());
+    }
     private Assessment assessment(Map<String,Fact> facts) { return new Assessment(facts,List.of(),List.of(),List.of(),List.of()); }
     private Draft draft(BigDecimal weight,RecordType type) {
         return new Draft("计划","",List.of(new PlanItemInput(UUID.randomUUID(),type,90,"",

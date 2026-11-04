@@ -34,11 +34,19 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 | POST /auth/change-password | currentPassword、newPassword；需认证；204 |
 | GET /users/me | 当前用户 id、username、createdAt、role、nickname、status、passwordEnabled |
 | GET /users/me/profile | 当前用户昵称及可选身体档案，未填写返回 null |
-| PUT /users/me/profile | 完整替换 nickname、gender、birthDate、heightCm、weightKg；null 清空 |
+| PUT /users/me/profile | 完整替换昵称、邮箱、身体及下文四项训练资料；null 清空 |
 | GET /membership/me | tier、status、subscriptionTier、startsAt、expiresAt |
 
 错误为 Spring ProblemDetail，带稳定 code；字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
 前端路径为 /login、/register、/welcome、/home、/profile、/account、/membership、/users、/users/:id；/home 是独立的登录后主页，登录默认进入该页，未完成引导的账号先进入资料引导，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页；已登录但尚未完成引导时先进入 welcome，完成后返回原目标。个人资料由 `/profile` 管理，设置由 `/account` 承载（`/settings` 重定向至此）；第三方绑定及密码相关回跳仍为 `/account`。页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
+
+## 个人训练资料（2026-11-04）
+
+用户确认将常用且不易变化的训练条件放入个人资料，供 AI 规划直接读取：主要训练目标（自由文本，最多 200 字）、训练经验（刚开始 / 有一定经验 / 长期规律训练）、常用训练场景（最多 200 字，提供家里 / 健身房 / 户外建议）和长期训练限制（最多 500 字）。均可选，空白归一为 NULL；没有限制须本人明确填写，不能把缺失视为没有限制。已有身体资料继续复用，不新增频率或其他未确认的必填项。
+
+`GET /users/me/profile` 返回四个字段，`PUT` 完整替换，`PATCH` 仅更新传入字段，显式 null 清空；引导中的部分保存保留已有训练资料。沿用本人认证、字段校验、资料缓存和提交后失效。V23 新增四列，历史账号保持 NULL，不推断或回填。
+
+个人主页展示并可编辑这些资料；新增中文界面使用 training namespace 回退，不补英文副本。AI 通过 `TrainingProfileQueries` 只读获取本人身体与训练资料，不接收昵称、邮箱或生日原值；本次对话优先，时长、临时变化和重量安排仍逐次确认。场景代替器械清单，细则见[AI 训练规划](ai.md#已确认的追问与数据边界)。本轮代码与回归已补充，尚未执行测试、构建、实际迁移或页面验收。
 
 ## GitHub OAuth 登录（2026-10-27）
 

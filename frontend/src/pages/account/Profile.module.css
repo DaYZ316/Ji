@@ -340,6 +340,9 @@ button.inlineBack:disabled > :last-child {
   min-width: 0;
   margin: 0;
 }
+.wideDetail {
+  grid-column: 1 / -1;
+}
 .metrics {
   --beat: 16;
 

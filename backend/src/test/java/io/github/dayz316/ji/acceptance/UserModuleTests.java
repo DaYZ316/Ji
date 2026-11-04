@@ -99,6 +99,29 @@ class UserModuleTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void trainingPreferencesPersistPatchClearAndStayOwnerScoped() throws Exception {
+        var a = new Browser(); a.register();
+        var b = new Browser(); b.register();
+        var saved = a.send("PUT", "/users/me/profile", Map.of("trainingGoal", "  增肌  ",
+            "trainingExperience", "SOME", "trainingLocation", "家里", "trainingLimitations", "避免跳跃"), true);
+        assertEquals(200, saved.statusCode(), saved.body());
+        assertEquals("增肌", json(saved).get("trainingGoal").asString());
+        assertEquals("家里", profiles.trainingProfile(a.id).trainingLocation());
+        var patched = a.send("PATCH", "/users/me/profile", Map.of("nickname", "资料不丢失"), true);
+        assertEquals("SOME", json(patched).get("trainingExperience").asString());
+        assertEquals("避免跳跃", json(patched).get("trainingLimitations").asString());
+        assertTrue(json(b.send("GET", "/users/me/profile", null, false)).get("trainingGoal").isNull());
+        assertEquals(400, a.send("PATCH", "/users/me/profile", Map.of("trainingExperience", "EXPERT"), true).statusCode());
+        assertEquals(400, a.send("PATCH", "/users/me/profile", Map.of("trainingGoal", "字".repeat(201)), true).statusCode());
+        assertEquals(400, a.send("PATCH", "/users/me/profile", Map.of("trainingLocation", "字".repeat(201)), true).statusCode());
+        assertEquals(400, a.send("PATCH", "/users/me/profile", Map.of("trainingLimitations", "字".repeat(501)), true).statusCode());
+        var cleared = a.send("PATCH", "/users/me/profile", java.util.Collections.singletonMap("trainingLimitations", null), true);
+        assertTrue(json(cleared).get("trainingLimitations").isNull());
+        assertEquals("家里", json(cleared).get("trainingLocation").asString());
+        assertNull(profiles.trainingProfile(a.id).trainingLimitations());
+    }
+
+    @Test
     void ownProfileNullsValidationIsolationAndLegacyCsrfCookie() throws Exception {
         var a = new Browser();
         var b = new Browser();

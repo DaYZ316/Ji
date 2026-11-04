@@ -16,7 +16,7 @@ public final class PlanningModels {
     public record DraftInput(@NotNull UUID operationId,@Min(0) long version,@NotNull @Valid Draft draft) {}
     public record Question(@NotBlank @Size(max=80) String id,@NotBlank @Size(max=500) String text,
         @NotNull @Size(max=6) List<@NotBlank @Size(max=200) String> options) {}
-    /** Evidence must be an exact quote from an actual owner-authored turn. */
+    /** Evidence must quote an owner-authored turn or its matching stored profile condition. */
     public record Fact(@NotBlank @Size(max=1000) String value,@NotBlank @Size(max=1000) String evidence) {}
     public record Assessment(@NotNull @Size(max=6) Map<String,@NotNull @Valid Fact> facts,
         @NotNull @Size(max=3) List<@NotNull @Valid Question> questions,

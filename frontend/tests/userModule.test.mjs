@@ -30,6 +30,10 @@ const initial = {
   birthDate: null,
   heightCm: null,
   weightKg: null,
+  trainingGoal: null,
+  trainingExperience: null,
+  trainingLocation: null,
+  trainingLimitations: null,
   updatedAt: null,
 }
 mock.module('../src/shared/i18n/i18n.ts', {
@@ -262,6 +266,10 @@ test('profile submits only editable fields, preserves optional nulls and updates
     birthDate: null,
     heightCm: 180.5,
     weightKg: null,
+    trainingGoal: null,
+    trainingExperience: null,
+    trainingLocation: null,
+    trainingLimitations: null,
   })
   assert.deepEqual(nicknames, ['新昵称'])
   assert.deepEqual(busy, [true, false])
@@ -318,7 +326,7 @@ test('profile displays unfilled measurements as zero with tapes and restores foc
     if (node.type.name === 'MeasureTape' && node.props.value === 0) zeroTapes++
     return false
   })
-  assert.equal(unsetReadings, 3)
+  assert.equal(unsetReadings, 7)
   assert.equal(zeroReadings, 2)
   assert.equal(zeroTapes, 2)
   let editorFocus = 0

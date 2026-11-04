@@ -42,6 +42,7 @@
 | 开源动作图片、本地素材、来源署名与媒体补空 | [动作图片](docs/exercises.md#开源动作演示图片2026-11-03)、[数据库迁移](backend/src/main/resources/db/migration/README.md#开源动作演示图片v19) |
 | 导出待翻译动作、豆包提示词、回传验收与中文补空 | [动作模块](docs/exercises.md#离线中文翻译交接2026-11-02)、[豆包翻译提示词](scripts/exercises/translation-prompt.md)、[译文审校记录](scripts/exercises/free-exercise-translation-review.json) |
 | 用户资料、身体档案与启停管理 | [账号与会员](docs/account-membership.md)、[2026-10-26 用户模块验收](docs/verification/2026-10-26-user-module.md) |
+| 长期训练目标、经验、场景、限制与 AI 读取 | [个人训练资料](docs/account-membership.md#个人训练资料2026-11-04)、[AI 规划数据边界](docs/ai.md#已确认的追问与数据边界)、[V23 迁移](backend/src/main/resources/db/migration/README.md#个人训练资料v23) |
 | 个人资料云端缓存、失效与故障降级 | [资料缓存](docs/account-membership.md#个人资料缓存2026-11-02)、[云端连接](docs/development.md#云端个人资料缓存)、[2026-11-02 缓存验收](docs/verification/2026-11-02-user-profile-cache.md) |
 | 管理员与用户列表验收 | [2026-10-23 管理员验收](docs/verification/2026-10-23-admin-users.md) |
 | 账号认证、会员规则与运维 | [账号与会员](docs/account-membership.md) |

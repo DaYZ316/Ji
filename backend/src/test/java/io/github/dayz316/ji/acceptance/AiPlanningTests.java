@@ -175,6 +175,31 @@ class AiPlanningTests extends InfrastructureTestSupport {
         assertTrue(training.planningHistory(user()).isEmpty());
     }
 
+    @Test void planningReadsStoredPreferencesAndStillRequiresThisTurnsTimeAndWeightPermission() {
+        UUID user=user(); var e=exercise(user,"资料规划动作");
+        profiles.save(user,"私密昵称",null,null,null,null,"private@example.com","增肌",
+            io.github.dayz316.ji.identity.internal.entity.UserProfile.TrainingExperience.SOME,"健身房","没有动作限制");
+        var stored=new HashMap<>(PlanningRules.profileFacts(profiles.trainingProfile(user)));
+        stored.put("time",new Fact("30分钟","30分钟"));
+        stored.put("load",new Fact("LEAVE_EMPTY","重量先留空"));
+        respond(new Assessment(stored,List.of(),List.of(Muscle.BICEPS),List.of(),List.of()),
+            new Proposal(List.of(),draft(e.id()),"沿用个人资料和本次时间"));
+        var session=planning.create(user,mutation(0));
+        var result=planning.turn(user,session.id(),new TurnInput(UUID.randomUUID(),session.version(),"30分钟，重量先留空"));
+        assertTrue(result.canSave()); assertTrue(result.questions().isEmpty());
+        var capture=org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream,times(2)).complete(anyString(),anyString(),anyString(),capture.capture(),anyLong());
+        var text=capture.getAllValues().getFirst().toString();
+        assertTrue(text.contains("profileConditions")); assertTrue(text.contains("健身房"));
+        assertFalse(text.contains("私密昵称")); assertFalse(text.contains("private@example.com"));
+        var other=user();
+        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong()))
+            .thenReturn(completion(new Assessment(stored,List.of(),List.of(),List.of(),List.of())));
+        var otherSession=planning.create(other,mutation(0));
+        var missing=planning.turn(other,otherSession.id(),new TurnInput(UUID.randomUUID(),otherSession.version(),"30分钟，重量先留空"));
+        assertFalse(missing.canSave()); assertNull(missing.draft());
+    }
+
     @Test void concurrentTurnsDoNotDispatchTwiceAndDiscardRejectsLateResults() throws Exception {
         UUID user=user(); var e=exercise(user,"并发动作"); var session=planning.create(user,mutation(0));
         var entered=new CountDownLatch(1); var release=new CountDownLatch(1); var calls=new AtomicInteger();
@@ -279,6 +304,15 @@ class AiPlanningTests extends InfrastructureTestSupport {
                 try(var rows=sql.executeQuery("select name from training_plan where id='"+plan+"'")) { assertTrue(rows.next()); assertEquals("保留的计划",rows.getString(1)); }
                 sql.executeUpdate("delete from training_plan where id='"+plan+"'");
                 try(var rows=sql.executeQuery("select saved_plan_id from ai_plan_session where id='"+session+"'")) { assertTrue(rows.next()); assertNull(rows.getObject(1)); }
+                sql.executeUpdate("insert into user_profile(user_id,height_cm,weight_kg,updated_at) values('"+owner+"',175,65,now())");
+                var preferences=org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("23").load();
+                preferences.migrate(); preferences.migrate(); preferences.validate();
+                try(var rows=sql.executeQuery("select height_cm,training_goal,training_experience,training_location,training_limitations from user_profile where user_id='"+owner+"'")) {
+                    assertTrue(rows.next()); assertEquals(175,rows.getInt(1));
+                    for(int i=2;i<=5;i++) assertNull(rows.getObject(i));
+                }
+                assertThrows(java.sql.SQLException.class,()->sql.executeUpdate("update user_profile set training_experience=3 where user_id='"+owner+"'"));
+                assertThrows(java.sql.SQLException.class,()->sql.executeUpdate("update user_profile set training_goal=repeat('字',201) where user_id='"+owner+"'"));
             } finally { connection.setSchema(original); sql.execute("drop schema "+schema+" cascade"); }
         }
     }

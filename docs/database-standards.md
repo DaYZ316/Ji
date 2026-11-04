@@ -21,6 +21,7 @@ V12 将固定业务枚举保存为 smallint，接口仍使用英文枚举名称�
 | 用户角色 | USER、ADMIN |
 | 账号状态 | ACTIVE、DISABLED |
 | 性别 | MALE、FEMALE、OTHER |
+| 训练经验（V23） | BEGINNER、SOME、REGULAR |
 | 引导进度 | IDENTITY、BODY、COMPLETED |
 | OAuth 用途 | LOGIN、BIND、PASSWORD_SETUP |
 | OAuth 阶段 | AUTHORIZING、EXCHANGING、PENDING |
