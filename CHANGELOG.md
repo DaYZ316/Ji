@@ -189,7 +189,7 @@
 
 ### 验证边界
 
-- 前端完整检查及 15 项连接/会话测试通过，启用与关闭开关的生产构建通过；受控浏览器结果见[唤醒体验验收](docs/verification/2026-10-26-service-wake.md)。云端部署状态按本次实际提交核对，部署后功能由用户验收。
+- 前端完整检查及 15 项连接/会话测试通过，启用与关闭开关的生产构建通过；受控浏览器结果见[历史唤醒体验验收](https://github.com/DaYZ316/Ji/blob/21635102cf26413083fb7e20dcfa0cedda4b9d8a/docs/verification/2026-10-26-service-wake.md)。云端部署状态按本次实际提交核对，部署后功能由用户验收。
 
 ## [0.1.2] - 2026-10-25
 
@@ -222,8 +222,8 @@
 
 ### 验证边界
 
-- 后端模块化阶段 28 项测试通过；linux/amd64 生产镜像的迁移兼容、非 root、端口及数据库故障恢复检查通过。后续包命名检查见[包命名验收](docs/verification/2026-10-23-package-naming.md)。
-- 管理员页面及账号浏览器回归范围、最后一次浏览器检查的工具限制见[独立验收记录](docs/verification/2026-10-23-backend-modernization.md)。
+- 后端模块化阶段 28 项测试通过；linux/amd64 生产镜像的迁移兼容、非 root、端口及数据库故障恢复检查通过。后续包命名检查见[历史包命名验收](https://github.com/DaYZ316/Ji/blob/21635102cf26413083fb7e20dcfa0cedda4b9d8a/docs/verification/2026-10-23-package-naming.md)。
+- 管理员页面及账号浏览器回归范围、最后一次浏览器检查的工具限制见[历史验收记录](https://github.com/DaYZ316/Ji/blob/21635102cf26413083fb7e20dcfa0cedda4b9d8a/docs/verification/2026-10-23-backend-modernization.md)。
 - 包命名调整后，后端 29 项测试及 linux/amd64 生产镜像启动检查通过。
 - 本版本完成本地验收；main 合并后按现有配置自动部署，云端运行结果须单独核验，未触发手动 GitHub Release。
 

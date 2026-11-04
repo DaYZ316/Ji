@@ -71,7 +71,6 @@ identity、membership、administration、training、ai 和 shared 已实现当�
 ## 后端目录与依赖规则
 
 根包为 io.github.dayz316.ji，JiApplication 保持在根包；单个 Maven 工程、单个部署产物。
-Java 25 与模块目录优化的本地结果见[后端模块化验收](verification/2026-10-23-backend-modernization.md)；历史云端验收不代表新提交已部署，平台状态需核对实际提交。
 包名采用反向域名或个人代码托管命名空间加项目名，当前根包由维护者确认使用 io.github.dayz316.ji；Maven groupId 与根包一致。包名各段仅使用小写英文字母和必要数字，不使用大写、下划线、连字符或版本号，目录必须对应 package 声明。
 按业务模块组织，api 为显式命名的公开接口，internal 中使用常见分层名；只在有代码时创建目录，不建立全局 controller/service/mapper 目录。
 
@@ -108,7 +107,7 @@ UserManagement 公开账号详情与启停命令，DTO 不含身体档案；iden
 每个模块使用 package-info.java 声明 allowedDependencies，api 使用 NamedInterface；内部包不开放。
 ModularityTests 在 verify 中检查实际生产模块无循环、无越界访问、只使用声明接口；独立反例检查这些规则确实会拒绝违规代码。
 测试中的单元测试跟随模块目录，跨模块及 HTTP 验收位于 acceptance，公共测试设施位于 support；反例放在应用根包之外的 io.github.dayz316.modularityfixtures 包，避免污染生产模块扫描。
-架构测试同时约束包名小写以及 Controller、Mapper、实体和配置类的分层位置。此次包名迁移的检查结果见[包命名验收](verification/2026-10-23-package-naming.md)。
+架构测试同时约束包名小写以及 Controller、Mapper、实体和配置类的分层位置。
 resources 中的 application 配置和 db/migration 保持标准路径，不移动或重写既有迁移。
 
 ## 数据访问约定

@@ -297,7 +297,7 @@ Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hob
 - 首页显示真实的“已连接”，点击“重新检查”可再次成功；直接打开非首页路径应进入 React 的“页面不存在”，不是平台 404。
 - 从 Vercel 域名请求 /actuator/health 应取得后端 JSON；/api/v1/plans 应返回后端 401 ProblemDetail，不能变成首页 HTML。
 - 直接检查 Render 地址，生产 Swagger、API 文档及其他 Actuator 入口保持 401；健康检查不暴露组件详情。
-- Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-27 选择的外部保活配置、启用状态与限制见上文“Render 免费后端外部保活”。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关，历史证据见[唤醒体验验收](verification/2026-10-26-service-wake.md)。
+- Render 免费实例可能休眠；前端不负责防休眠或等待唤醒。2026-10-27 选择的外部保活配置、启用状态与限制见上文“Render 免费后端外部保活”。2026-10-26 按用户要求移除冷启动轮询、慢连接提示、120 秒等待和部署开关。
 - 首页仅在挂载时执行一次健康检查；会话恢复直接请求原有 CSRF 与刷新接口，保留单次 8 秒超时、取消和认证并发控制。失败通过全局通知反馈，无自动健康重试、后台保活、页面重试按钮或健康恢复后自动续接会话；登录、注册等提交不因网络失败自动重放。
 - Supabase Free 低活跃项目可能暂停；在控制台 Resume project 后确认数据库恢复，再检查后端，见[暂停与恢复说明](https://supabase.com/docs/guides/platform/free-project-pausing)。不要把暂停当成密码错误反复重置密码。
 - Supabase Free 不应依赖付费方案的每日备份恢复能力。保存需要保留的数据后按[数据库规范](database-standards.md#生产使用前必须完成)至少每日备份，结构变更前额外备份，并执行隔离恢复演练；不能把规范写入文档当作备份已完成。平台能力见[官方备份说明](https://supabase.com/docs/guides/platform/backups)。本轮未执行备份或恢复演练。

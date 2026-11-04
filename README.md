@@ -2,7 +2,7 @@
 
 迹是一款训练与饮食规划记录应用，面向希望安排训练、记录每组表现、回顾进步的个人健身用户。网页优先，后续扩展饮食管理与 AI 辅助。
 
-当前版本 **0.3.0**，以 [VERSION](VERSION) 为准，完整变更见 [CHANGELOG](CHANGELOG.md)。本版加入手动训练规划、逐组记录和组间计时；实现、自动化验证、部署状态与用户验收分别记录，见[训练验证记录](docs/verification/2026-11-03-training.md)。
+当前版本以 [VERSION](VERSION) 为准，完整变更见 [CHANGELOG](CHANGELOG.md)。已加入手动训练规划、逐组记录和组间计时；实现、自动化验证、部署状态与用户验收分别记录，按需查阅[验收索引](docs/verification/README.md)。
 
 ## 当前能力
 
