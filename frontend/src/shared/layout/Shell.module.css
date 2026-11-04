@@ -607,11 +607,13 @@
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
 }
 
-/* Current page highlight spreads from its station as the row arrives, text turning with it. */
+/* Current page highlight spreads from its station as the row arrives, text turning with it.
+   Longhands keep the row's stagger delay from the rules above. */
 .accountPanel:not([hidden]) .accountLinks a[aria-current='page'] {
-  animation:
-    accountRowIn var(--motion-move) var(--ease-out) backwards,
-    accountCurrentText var(--motion-resize) var(--ease-out) backwards;
+  animation-name: accountRowIn, accountCurrentText;
+  animation-duration: var(--motion-move), var(--motion-resize);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: backwards;
 }
 .accountPanel:not([hidden]) .accountLinks a[aria-current='page']::after {
   animation: accountFillIn var(--motion-resize) var(--ease-out) backwards;
