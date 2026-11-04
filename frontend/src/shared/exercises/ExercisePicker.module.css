@@ -15,8 +15,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 28rem;
-  overflow: auto;
 }
 .results li {
   display: flex;
