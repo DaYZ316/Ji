@@ -63,10 +63,8 @@
   gap: var(--space-8);
 }
 
-/* The demonstration stays in view while the steps on the right scroll past it. */
+/* The demonstration and its training facts form one block that scrolls with the page. */
 .mediaColumn {
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-2));
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -936,9 +934,6 @@
 .detail[data-embedded='true'] .identity :is(h2, .skeletonTitle) {
   font-size: var(--font-lead);
 }
-.detail[data-embedded='true'] .mediaColumn {
-  position: static;
-}
 .detail[data-embedded='true'] .notes[data-split='true'] {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -958,9 +953,6 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
-  }
-  .mediaColumn {
-    position: static;
   }
 }
 @media (max-width: 639px) {
