@@ -157,11 +157,11 @@ export default {
     keepLocal: '提交本页修改',
     requirements: {
       title: '这次训练怎么安排',
-      hint: '目标、经验、常用场景和长期限制沿用个人资料；未填写或本次有变化时，AI 会继续确认',
+      hint: '已读取个人资料中的目标、经验、常用场景和长期限制，可按本次情况修改；未填写的项目由 AI 继续确认',
       profileLink: '编辑个人训练资料',
       location: '本次训练场景',
       usualLocation: '常用训练场景',
-      useProfile: '沿用个人资料，未填写时由 AI 询问',
+      askAi: '未填写，由 AI 询问',
       home: '家里',
       gym: '健身房',
       outdoor: '户外',
@@ -173,7 +173,6 @@ export default {
       longTermLimitationsHint: '填写需避开的动作或部位；没有限制也请明确说明',
       profileTitle: '训练资料',
       profileNote: '用于 AI 训练规划，均可选填并随时修改；单次训练有变化时可另行说明',
-      useProfileLimitations: '沿用个人资料，本次没有变化',
       select: '请选择',
       goal: '主要目标',
       goals: {
