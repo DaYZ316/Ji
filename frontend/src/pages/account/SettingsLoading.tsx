@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { AiLoading } from './AiSettings'
 import styles from './AccountPage.module.css'
 
 export function SettingsEntryLoading({
@@ -8,6 +9,7 @@ export function SettingsEntryLoading({
   section: 'appearance-title' | 'security-title' | 'connections' | 'ai'
 }) {
   const { t } = useTranslation('common')
+  if (section === 'ai') return <AiLoading />
   return (
     <LoadingRegion
       pending

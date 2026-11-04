@@ -1,4 +1,5 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -169,8 +170,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     editing === null ||
     (original !== undefined &&
       original.baseUrl.replace(/\/+$/, '') !== form.baseUrl.trim().replace(/\/+$/, ''))
-  if (!settings)
-    return <p aria-live="polite">{error ? t(($) => $.unavailable) : t(($) => $.loading)}</p>
+  if (!settings) return error ? <p>{t(($) => $.unavailable)}</p> : <AiLoading />
   const editor = editing !== undefined && (
     <form
       className={styles.editor}
@@ -486,5 +486,66 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </dl>
       </section>
     </section>
+  )
+}
+
+export function AiLoading() {
+  const { t } = useTranslation('ai')
+  return (
+    <LoadingRegion
+      pending
+      label={t(($) => $.loading)}
+      fallback={
+        <div className={`${styles.section} ${styles.loading}`} aria-hidden="true">
+          <div className={styles.loadingHeading}>
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className={styles.group}>
+            <Skeleton />
+            <div className={styles.list}>
+              {[0, 1].map((index) => (
+                <div className={styles.source} key={index}>
+                  <Skeleton shape="circle" />
+                  <div className={styles.details}>
+                    <Skeleton />
+                    <Skeleton />
+                    <div className={styles.meta}>
+                      <Skeleton />
+                      <Skeleton />
+                    </div>
+                  </div>
+                  <div className={styles.actions}>
+                    <Skeleton shape="rectangle" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className={styles.group}>
+            <Skeleton />
+            <div className={styles.testHead}>
+              <Skeleton />
+              <div className={styles.actions}>
+                <Skeleton shape="rectangle" />
+                <Skeleton shape="rectangle" />
+              </div>
+            </div>
+          </div>
+          <div className={styles.group}>
+            <Skeleton />
+            <div className={styles.usage}>
+              {[0, 1].map((index) => (
+                <div className={styles.usageItem} key={index}>
+                  <Skeleton />
+                  <Skeleton shape="rectangle" />
+                  <Skeleton />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      }
+    />
   )
 }

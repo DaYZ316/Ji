@@ -355,3 +355,58 @@
     padding: var(--space-5);
   }
 }
+
+/* 骨架：与实际布局同一骨架，只替换内容尺寸 */
+.loading .group > span:first-child {
+  width: 6rem;
+  height: var(--font-heading-small);
+}
+.loadingHeading {
+  display: grid;
+  gap: var(--space-3);
+}
+.loadingHeading > :first-child {
+  width: 5rem;
+  height: var(--font-section);
+}
+.loadingHeading > :last-child {
+  width: min(24rem, 100%);
+}
+.loading .source > :first-child {
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-top: 0.45em;
+  align-self: start;
+}
+.loading .details > :first-child {
+  width: 8rem;
+}
+.loading .details > :nth-child(2) {
+  width: min(16rem, 100%);
+  height: var(--font-small);
+}
+.loading .meta > span {
+  width: 5rem;
+  height: var(--space-6);
+  border-radius: var(--radius-label);
+}
+.loading .actions > span {
+  width: 6rem;
+  height: 44px;
+  border-radius: var(--radius-button);
+}
+.loading .testHead > :first-child {
+  width: min(14rem, 100%);
+}
+.loading .usageItem > span:first-child {
+  width: 4rem;
+  height: var(--font-small);
+}
+.loading .usageItem > :nth-child(2) {
+  width: 6rem;
+  height: var(--font-title);
+}
+.loading .usageItem > :last-child {
+  width: min(12rem, 100%);
+  height: var(--font-small);
+}
