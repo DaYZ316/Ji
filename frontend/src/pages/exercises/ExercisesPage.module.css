@@ -418,16 +418,18 @@
   height: 18px;
 }
 
-/* On a photo the shared row trigger needs a solid disc and stays visible. */
+/* On a photo the trigger keeps the picture clear: pointer devices reveal it with the card hover,
+   touch screens keep it visible on a light translucent disc. */
 .card .cardMenu {
-  opacity: 1;
-  translate: 0 0;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   color: var(--ink);
 }
 .card .cardMenu:is(:hover, :focus-visible) {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   color: var(--ink);
+}
+.card .cardMenu::before {
+  background: var(--surface);
 }
 .card .cardMenu[aria-expanded='true'] {
   color: var(--button-foreground);
@@ -438,6 +440,25 @@
 .card .cardMenu:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 0;
+}
+@media (hover: hover) {
+  .card .cardMenu,
+  .card .cardMenu:is(:hover, :focus-visible) {
+    background: transparent;
+  }
+  .card .cardMenu {
+    opacity: 0;
+    translate: 0 calc(var(--space-1) * -1);
+  }
+  .card:is(:hover, :focus-within) .cardMenu,
+  .card .cardMenu[aria-expanded='true'] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .card:is(:hover, :focus-within) .cardMenu::before {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 @media (hover: hover) {
