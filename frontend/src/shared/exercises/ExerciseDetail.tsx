@@ -7,6 +7,7 @@ import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { Button } from '@/shared/ui/Button'
+import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import type { ExerciseChoice } from './catalog'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
@@ -66,9 +67,7 @@ export function ExerciseDetail({
       <div className={styles.detail} data-embedded={embedded} data-loading>
         {admin && !embedded && <AdminNavigation />}
         {!embedded && (
-          <Link className={styles.back} to={returnTo}>
-            <span aria-hidden="true">←</span> {t(($) => $.back)}
-          </Link>
+          <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />
         )}
         {!error && (
           <LoadingRegion pending label={t(($) => $.loading)} fallback={<DetailSkeleton />} />
@@ -160,9 +159,7 @@ export function ExerciseDetail({
     <article className={styles.detail} data-embedded={embedded}>
       {admin && !embedded && <AdminNavigation />}
       {!embedded && (
-        <Link className={styles.back} to={returnTo}>
-          <span aria-hidden="true">←</span> {t(($) => $.back)}
-        </Link>
+        <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />
       )}
       <section className={styles.hero} data-media={data.media.length > 0}>
         {data.media.length > 0 && (

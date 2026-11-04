@@ -3,7 +3,6 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.back,
 .actionButton,
 .actionLink {
   position: relative;
@@ -29,7 +28,6 @@
     background-color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
-.back::before,
 .actionButton::before,
 .actionLink::before {
   content: '';
@@ -42,15 +40,15 @@
   transform-origin: bottom;
   transition: transform var(--motion-move) var(--ease-out);
 }
-.detail :is(.back, .actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible) {
+.detail :is(.actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
-:is(.back, .actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible)::before {
+:is(.actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible)::before {
   transform: scaleY(1);
 }
-:is(.back, .actionButton, .actionLink):not(:disabled):active::before {
+:is(.actionButton, .actionLink):not(:disabled):active::before {
   background: var(--primary-pressed);
 }
 .back {
@@ -1007,7 +1005,6 @@
   .overviewFigure {
     transition: none;
   }
-  .back::before,
   .actionButton::before,
   .actionLink::before {
     transition: none;

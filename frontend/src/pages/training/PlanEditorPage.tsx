@@ -8,7 +8,7 @@ import { useTrainingResource } from './useTrainingResource'
 import { planPath, type Plan } from './api'
 import { PlanEditor } from './PlanEditor'
 import { AiPlanBuilder } from './AiPlanBuilder'
-import { BackLink } from './BackLink'
+import { BackLink } from '@/shared/ui/BackLink'
 import styles from './Training.module.css'
 
 export function PlanEditorPage() {

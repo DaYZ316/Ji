@@ -25,7 +25,7 @@ import {
 } from './api'
 import { activeSeconds, timerLabel } from './timing'
 import { ValuesFields, ValuesText } from './ValuesFields'
-import { BackLink } from './BackLink'
+import { BackLink } from '@/shared/ui/BackLink'
 import styles from './Training.module.css'
 
 export function WorkoutPage() {

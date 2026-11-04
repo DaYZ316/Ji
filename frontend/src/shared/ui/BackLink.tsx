@@ -14,7 +14,7 @@ function Arrow({ className }: { className: string }) {
   )
 }
 
-// Mirrors the auth page Back capsule (Account.module.css `back`) for in-page use.
+// In-page Back capsule shared by training and exercise details.
 export function BackLink({
   to,
   label,
