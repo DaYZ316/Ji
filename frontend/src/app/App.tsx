@@ -20,7 +20,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
-import { CurrentUserProvider } from './providers/CurrentUserProvider'
+import { ApplicationProviders } from './providers/JioProvider'
 import { Protected } from './routing/Protected'
 import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
 
@@ -29,6 +29,14 @@ const ExercisesPage = lazy(() =>
 )
 const TrainingPage = lazy(() =>
   import('@/pages/training/TrainingPage').then((module) => ({ default: module.TrainingPage })),
+)
+const JioPage = lazy(() =>
+  import('@/pages/training/JioPage').then((module) => ({ default: module.JioPage })),
+)
+const JioMemoriesPage = lazy(() =>
+  import('@/pages/training/JioMemoriesPage').then((module) => ({
+    default: module.JioMemoriesPage,
+  })),
 )
 const PlanEditorPage = lazy(() =>
   import('@/pages/training/PlanEditorPage').then((module) => ({ default: module.PlanEditorPage })),
@@ -121,8 +129,38 @@ export function App() {
     <BrowserRouter>
       <GlobalScrollbar />
       <PageTransition />
-      <CurrentUserProvider>
+      <ApplicationProviders>
         <Routes>
+          <Route
+            path="/ai"
+            element={
+              <Protected>
+                <Suspense fallback={<RouteLoading variant="list" />}>
+                  <JioPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/ai/tasks/:id"
+            element={
+              <Protected>
+                <Suspense fallback={<RouteLoading variant="details" />}>
+                  <JioPage />
+                </Suspense>
+              </Protected>
+            }
+          />
+          <Route
+            path="/ai/memories"
+            element={
+              <Protected>
+                <Suspense fallback={<RouteLoading variant="list" />}>
+                  <JioMemoriesPage />
+                </Suspense>
+              </Protected>
+            }
+          />
           {LoadingPreview && (
             <Route
               path="/__loading-preview"
@@ -365,7 +403,7 @@ export function App() {
           />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </CurrentUserProvider>
+      </ApplicationProviders>
     </BrowserRouter>
   )
 }

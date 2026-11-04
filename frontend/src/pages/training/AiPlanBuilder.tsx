@@ -80,6 +80,7 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
     <>
       {session && (
         <div className={styles.toolbar}>
+          <Link to={'/ai/tasks/' + session.id}>{t(($) => $.ai.history)}</Link>
           <Button
             disabled={!!busy}
             onClick={() => {

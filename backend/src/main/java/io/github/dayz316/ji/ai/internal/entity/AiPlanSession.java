@@ -4,12 +4,19 @@ import com.baomidou.mybatisplus.annotation.*;
 import java.time.Instant;
 import java.util.UUID;
 
-@TableName("ai_plan_session")
+@TableName("ai_task")
 public class AiPlanSession {
     @TableId(type=IdType.INPUT) public UUID id;
     public UUID userId;
     public Integer status;
     public Long version;
+    public Integer taskType;
+    public String title;
+    public UUID workoutId;
+    public UUID contextPlanId;
+    public UUID parentTaskId;
+    public UUID currentArtifactId;
+    public UUID lastTurnOperationId;
     public String assessment;
     public String questions;
     public String draft;

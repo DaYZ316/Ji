@@ -224,7 +224,7 @@ class AiPlanningTests extends InfrastructureTestSupport {
         UUID user=user(); var session=planning.create(user,mutation(0));
         when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(assessment(false)));
         var result=planning.turn(user,session.id(),new TurnInput(UUID.randomUUID(),session.version(),"想练练"));
-        try(var connection=dataSource.getConnection(); var update=connection.prepareStatement("update ai_plan_session set processing_operation_id=?,processing_until=? where id=?")) {
+        try(var connection=dataSource.getConnection(); var update=connection.prepareStatement("update ai_task set processing_operation_id=?,processing_until=? where id=?")) {
             update.setObject(1,UUID.randomUUID()); update.setObject(2,java.sql.Timestamp.from(Instant.now().minusSeconds(1))); update.setObject(3,session.id()); update.executeUpdate();
         }
         assertFalse(planning.get(user,session.id()).processing());

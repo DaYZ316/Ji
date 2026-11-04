@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
-public class UserProfileService implements io.github.dayz316.ji.identity.api.TrainingProfileQueries {
+public class UserProfileService implements io.github.dayz316.ji.identity.api.TrainingProfileQueries, io.github.dayz316.ji.identity.api.TrainingProfileUpdates {
     private final UserMapper users;
     private final UserProfileMapper profiles;
     private final Clock clock;
@@ -51,6 +51,34 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
             profile.heightCm(), profile.weightKg(), profile.updatedAt(), profile.trainingGoal(),
             profile.trainingExperience() == null ? null : profile.trainingExperience().name(),
             profile.trainingLocation(), profile.trainingLimitations());
+    }
+
+    @Override
+    @Transactional
+    public void confirmTrainingPreference(UUID userId,String field,String expected,String value) {
+        var user=users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId,userId).last("FOR UPDATE"));
+        if(user==null||user.status!=UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        var row=profiles.selectById(userId);
+        String current=switch(field) {
+            case "trainingGoal" -> row==null?null:row.trainingGoal;
+            case "trainingExperience" -> row==null||row.trainingExperience==null?null:row.trainingExperience.name();
+            case "trainingLocation" -> row==null?null:row.trainingLocation;
+            case "trainingLimitations" -> row==null?null:row.trainingLimitations;
+            default -> throw new ApiProblem(400,"AI_RESPONSE_INVALID","problem.ai.AI_RESPONSE_INVALID");
+        };
+        if(!java.util.Objects.equals(current,expected)) throw new ApiProblem(409,"AI_PLANNING_CONFLICT","problem.ai.AI_PLANNING_CONFLICT");
+        if(value==null||value.isBlank()||value.length()>("trainingLimitations".equals(field)?500:200))
+            throw new ApiProblem(400,"AI_RESPONSE_INVALID","problem.ai.AI_RESPONSE_INVALID");
+        TrainingExperience experience=row==null?null:row.trainingExperience;
+        if("trainingExperience".equals(field)) {
+            try { experience=TrainingExperience.valueOf(value); }
+            catch(IllegalArgumentException ex) { throw new ApiProblem(400,"AI_RESPONSE_INVALID","problem.ai.AI_RESPONSE_INVALID"); }
+        }
+        save(userId,user.nickname,row==null?null:row.gender,row==null?null:row.birthDate,row==null?null:row.heightCm,
+            row==null?null:row.weightKg,row==null?null:row.email,
+            "trainingGoal".equals(field)?value:row==null?null:row.trainingGoal,experience,
+            "trainingLocation".equals(field)?value:row==null?null:row.trainingLocation,
+            "trainingLimitations".equals(field)?value:row==null?null:row.trainingLimitations);
     }
 
     @Transactional

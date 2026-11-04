@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+import * as React from 'react'
+import { ApiError, RequestFailure } from '../src/shared/api/errors.ts'
+
+let slots = [],
+  cursor = 0,
+  effects = [],
+  calls = [],
+  timers = new Map(),
+  timerId = 0
+let responder
+const originalSetTimeout = globalThis.setTimeout
+const originalClearTimeout = globalThis.clearTimeout
+globalThis.setTimeout = (fn) => {
+  const id = ++timerId
+  timers.set(id, fn)
+  return id
+}
+globalThis.clearTimeout = (id) => timers.delete(id)
+globalThis.window = { addEventListener() {}, removeEventListener() {} }
+const changed = (old, dependencies) =>
+  !old || dependencies.some((value, i) => old.dependencies[i] !== value)
+mock.module('react', {
+  namedExports: {
+    ...React,
+    useState(initial) {
+      const i = cursor++
+      if (!Object.hasOwn(slots, i)) slots[i] = typeof initial === 'function' ? initial() : initial
+      return [
+        slots[i],
+        (next) => {
+          slots[i] = typeof next === 'function' ? next(slots[i]) : next
+        },
+      ]
+    },
+    useRef(initial) {
+      const i = cursor++
+      if (!Object.hasOwn(slots, i)) slots[i] = { current: initial }
+      return slots[i]
+    },
+    useCallback(fn, dependencies) {
+      const i = cursor++
+      if (changed(slots[i], dependencies)) slots[i] = { fn, dependencies }
+      return slots[i].fn
+    },
+    useEffect(create, dependencies) {
+      const i = cursor++,
+        old = slots[i]
+      if (changed(old, dependencies)) {
+        old?.cleanup?.()
+        const effect = { create, dependencies }
+        slots[i] = effect
+        effects.push(effect)
+      }
+    },
+  },
+})
+mock.module('../src/shared/api/client.ts', {
+  namedExports: {
+    ApiError,
+    describeError: () => ({ kind: 'local', key: 'unavailable' }),
+    requestJson(path, options = {}) {
+      calls.push({ path, options })
+      return responder(path, options)
+    },
+  },
+})
+mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
+  namedExports: { useErrorNotification() {} },
+})
+const { useJioTask } = await import('../src/pages/training/useJioTask.ts')
+const task = (changes = {}) => ({
+  id: 'task',
+  version: 0,
+  status: 'OPEN',
+  processing: false,
+  lastTurnOperationId: null,
+  errorCode: null,
+  ...changes,
+})
+const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
+const render = () => {
+  cursor = 0
+  const hook = useJioTask('task')
+  for (const effect of effects.splice(0)) effect.cleanup = effect.create()
+  return hook
+}
+const flush = async () => {
+  for (let i = 0; i < 16; i++) await Promise.resolve()
+}
+async function setup() {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  responder = async (path) => (path.includes('/entries') ? { items: [], totalPages: 0 } : task())
+  render()
+  await flush()
+  return render()
+}
+
+test('accepted turn survives polling setup without aborting its write signal', async () => {
+  let hook = await setup()
+  let server = task()
+  responder = async (path, options) => {
+    if (options.method === 'POST') {
+      server = task({ version: 1, processing: true, lastTurnOperationId: 'turn' })
+      return server
+    }
+    return path.includes('/entries') ? { items: [], totalPages: 0 } : server
+  }
+  const accepted = await hook.run('turns', 'POST', {
+    operationId: 'turn',
+    version: 0,
+    message: '缩短训练',
+  })
+  assert.equal(accepted.processing, true)
+  render()
+  await flush()
+  hook = render()
+  assert.equal(calls.find((call) => call.options.method === 'POST').options.signal.aborted, false)
+  assert.equal(hook.task.processing, true)
+  assert.ok(timers.size > 0)
+  unmount()
+})
+
+test('uncertain writes are read back without replaying model requests', async () => {
+  let hook = await setup()
+  responder = async (path, options) => {
+    if (options.method) throw new RequestFailure('timeout', true)
+    return path.includes('/entries')
+      ? { items: [], totalPages: 0 }
+      : task({ version: 2, lastTurnOperationId: 'original' })
+  }
+  await hook.run('turns', 'POST', { operationId: 'original', version: 0, message: '安排训练' })
+  hook = render()
+  assert.equal(hook.blocked, 'uncertain')
+  const recovered = await hook.reconcile()
+  assert.equal(recovered.turnAccepted, true)
+  assert.equal(calls.filter((call) => call.options.method === 'POST').length, 1)
+  unmount()
+})
+
+test('version conflicts block further writes until the user reads latest state', async () => {
+  let hook = await setup()
+  responder = async (path, options) => {
+    if (options.method) throw new ApiError(409, { code: 'TRAINING_VERSION_CONFLICT' })
+    return path.includes('/entries') ? { items: [], totalPages: 0 } : task({ version: 3 })
+  }
+  await hook.run('apply', 'POST', { operationId: 'apply', version: 0, artifactRevisionId: 'old' })
+  hook = render()
+  assert.equal(hook.blocked, 'conflict')
+  await hook.run('apply', 'POST', { operationId: 'again', version: 0 })
+  assert.equal(calls.filter((call) => call.options.method).length, 1)
+  await hook.reconcile()
+  hook = render()
+  assert.equal(hook.blocked, undefined)
+  assert.equal(hook.task.version, 3)
+  unmount()
+})
+
+test('204 deletion is acknowledged without reading a deleted resource', async () => {
+  const hook = await setup()
+  calls = []
+  responder = async () => undefined
+  assert.equal((await hook.run('', 'DELETE', { operationId: 'delete', version: 0 })).id, 'task')
+  assert.equal(calls.length, 1)
+  unmount()
+})
+
+test.after(() => {
+  unmount()
+  globalThis.setTimeout = originalSetTimeout
+  globalThis.clearTimeout = originalClearTimeout
+})

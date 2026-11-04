@@ -1,0 +1,97 @@
+import { useTranslation } from 'react-i18next'
+import type { Plan, Session } from './api'
+import { ValuesText } from './ValuesFields'
+import { isAdjustmentPreview, type AdjustmentPreview, type LegacyPlan } from './jioApi'
+import styles from './Jio.module.css'
+
+export function JioArtifact({
+  value,
+  compact = false,
+}: {
+  value: Plan | AdjustmentPreview | LegacyPlan
+  compact?: boolean
+}) {
+  const { t } = useTranslation('jio')
+  if ('legacy' in value)
+    return (
+      <section className={styles.artifact}>
+        <h3>{value.draft.name}</h3>
+        <p className={styles.muted}>{t(($) => $.legacySnapshot)}</p>
+        <ol className={styles.exerciseList}>
+          {value.draft.exercises.map((item, i) => (
+            <li key={i}>
+              <strong>{item.exerciseId}</strong>
+              {item.sets.map((set, j) => (
+                <p key={j}>
+                  <ValuesText type={item.recordType} value={set.values} /> ·{' '}
+                  {t(($) => $.rest, { seconds: set.restSeconds ?? item.restSeconds })}
+                </p>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  if (isAdjustmentPreview(value))
+    return (
+      <div className={compact ? styles.compactComparison : styles.comparison}>
+        <section>
+          <h3>{t(($) => $.before)}</h3>
+          <WorkoutSummary workout={value.before} />
+        </section>
+        <section>
+          <h3>{t(($) => $.after)}</h3>
+          <WorkoutSummary workout={value.after} />
+        </section>
+      </div>
+    )
+  return (
+    <section className={styles.artifact}>
+      <h3>{value.name}</h3>
+      {value.notes && <p>{value.notes}</p>}
+      <ol className={styles.exerciseList}>
+        {value.exercises.map((item, i) => (
+          <li key={item.id ?? i}>
+            <div className={styles.row}>
+              <strong>{item.name}</strong>
+              <span>{t(($) => $.sets, { count: item.sets.length })}</span>
+            </div>
+            {!compact &&
+              item.sets.map((set, j) => (
+                <p key={j}>
+                  <ValuesText type={item.recordType} value={set.values} /> ·{' '}
+                  {t(($) => $.rest, { seconds: set.restSeconds ?? item.restSeconds })}
+                </p>
+              ))}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+function WorkoutSummary({ workout }: { workout: Session }) {
+  const { t } = useTranslation('jio')
+  const { t: training } = useTranslation('training')
+  return (
+    <ol className={styles.exerciseList}>
+      {workout.exercises.map((item, i) => (
+        <li key={item.id ?? i}>
+          <strong>{item.name}</strong>
+          {item.sets.map((set, j) => (
+            <p
+              key={set.id ?? j}
+              className={set.status !== 'PENDING' ? styles.protected : undefined}
+            >
+              <span>{j + 1}. </span>
+              <ValuesText type={item.recordType} value={set.target} /> ·{' '}
+              {t(($) => $.rest, { seconds: set.restSeconds })}
+              {set.status !== 'PENDING' && (
+                <span> · {training(($) => $.setStatuses[set.status])}</span>
+              )}
+            </p>
+          ))}
+        </li>
+      ))}
+    </ol>
+  )
+}

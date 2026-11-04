@@ -1,0 +1,560 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useJio } from '@/shared/jio/context'
+import { PlanEditor } from './PlanEditor'
+import { planningDraft } from './planningApi'
+import { usePageExitWarning } from './usePageExitWarning'
+import { useJioTask } from './useJioTask'
+import { JioArtifact } from './JioArtifact'
+import { JioAdjustmentEditor } from './JioAdjustmentEditor'
+import {
+  mutation,
+  taskPath,
+  type AdjustmentPreview,
+  type JioTask as Task,
+  type Entry,
+  type Artifact,
+  type Slice,
+} from './jioApi'
+import { requestJson, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import styles from './Jio.module.css'
+
+export function JioTask({
+  id,
+  compact = false,
+  active = true,
+}: {
+  id: string
+  compact?: boolean
+  active?: boolean
+}) {
+  const { t } = useTranslation('jio')
+  const data = useJioTask(id, active)
+  const { task, run } = data
+  const jio = useJio()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [message, setMessage] = useState('')
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [dirty, setDirty] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [editorRevision, setEditorRevision] = useState(0)
+  const [deleteMemories, setDeleteMemories] = useState(false)
+  const draft = useRef<Task['draft']>(null)
+  const pipeline = useRef(false)
+  const wasProcessing = useRef(false)
+  const busy = data.busy || working || !!task?.processing
+  usePageExitWarning(
+    dirty || !!message.trim() || Object.values(answers).some(Boolean),
+    t(($) => $.unsynced),
+  )
+  useEffect(() => {
+    if (task?.processing) wasProcessing.current = true
+    else if (wasProcessing.current) {
+      wasProcessing.current = false
+      draft.current = null
+      setEditorRevision((old) => old + 1)
+    }
+  }, [task?.processing])
+  useEffect(() => {
+    if (!dirty || !task || busy || data.blocked || !draft.current || compact) return
+    const timer = setTimeout(() => {
+      const value = draft.current
+      void run('draft', 'PUT', {
+        ...mutation(task.version),
+        ...(task.type === 'TRAINING_PLAN' ? { plan: value } : { adjustment: value }),
+      }).then((next) => {
+        if (next && draft.current === value) setDirty(false)
+      })
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [dirty, task, busy, data.blocked, run, compact])
+  async function flush(): Promise<Task | undefined> {
+    if (!task) return undefined
+    if (!dirty || !draft.current) return task
+    const value = draft.current
+    const next = await run('draft', 'PUT', {
+      ...mutation(task.version),
+      ...(task.type === 'TRAINING_PLAN' ? { plan: value } : { adjustment: value }),
+    })
+    if (next && draft.current === value) setDirty(false)
+    return next
+  }
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (pipeline.current || !task) return
+    const selected = task.questions
+      .filter((q) => answers[q.id])
+      .map((q) => q.text + '\n' + answers[q.id])
+      .join('\n\n')
+    const text = [selected, message.trim()].filter(Boolean).join('\n\n')
+    if (!text || text.length > 4000) return
+    pipeline.current = true
+    setWorking(true)
+    try {
+      const row = await flush()
+      if (row && (await run('turns', 'POST', { ...mutation(row.version), message: text }))) {
+        setMessage('')
+        setAnswers({})
+      }
+    } finally {
+      pipeline.current = false
+      setWorking(false)
+    }
+  }
+  async function apply() {
+    if (pipeline.current) return
+    pipeline.current = true
+    setWorking(true)
+    try {
+      const row = await flush()
+      if (!row) return
+      const next = await run('apply', 'POST', {
+        ...mutation(row.version),
+        artifactRevisionId: row.artifactRevisionId,
+      })
+      if (next) {
+        toast.show({ tone: 'success', title: t(($) => $.appliedToast) })
+        if (next.workoutId)
+          window.dispatchEvent(new CustomEvent('ji:workout-updated', { detail: next.workoutId }))
+      }
+    } finally {
+      pipeline.current = false
+      setWorking(false)
+    }
+  }
+  function changed(value: Task['draft']) {
+    draft.current = value
+    setDirty(JSON.stringify(value) !== JSON.stringify(task?.draft))
+  }
+  if (!task) return !data.loaded ? <LoadingState label={t(($) => $.loading)} /> : null
+  const locked = busy || !!data.blocked || task.status !== 'OPEN'
+  return (
+    <div className={styles.task}>
+      <header className={styles.taskHeading}>
+        <p className={styles.eyebrow} role="status">
+          {t(($) => $.states[task.displayState])}
+        </p>
+        <h2>{task.title}</h2>
+        <div className={styles.context}>
+          {task.workoutId ? (
+            <Link to={'/training/workouts/' + task.workoutId} onClick={jio.close}>
+              {t(($) => $.currentWorkout)}
+            </Link>
+          ) : task.planId ? (
+            <Link to={'/training/plans/' + task.planId} onClick={jio.close}>
+              {t(($) => $.currentPlan)}
+            </Link>
+          ) : (
+            <span>{t(($) => $.contextNone)}</span>
+          )}
+        </div>
+      </header>
+      <ol className={styles.timeline}>
+        {[...data.entries].reverse().map((entry) => (
+          <li key={entry.id} data-kind={entry.kind}>
+            <EntryBody
+              entry={entry}
+              entries={data.entries}
+              disabled={busy || !!data.blocked}
+              onDecision={(proposalId, accept) => {
+                void run('memory-decisions', 'POST', {
+                  ...mutation(task.version),
+                  entryId: entry.id,
+                  proposalId,
+                  accept,
+                })
+              }}
+            />
+          </li>
+        ))}
+      </ol>
+      {data.pages > 1 && (
+        <div className={styles.actions}>
+          <Button
+            disabled={data.page + 1 >= data.pages || busy}
+            onClick={() => data.setPage(data.page + 1)}
+          >
+            {t(($) => $.older)}
+          </Button>
+          <Button disabled={data.page === 0 || busy} onClick={() => data.setPage(data.page - 1)}>
+            {t(($) => $.newer)}
+          </Button>
+        </div>
+      )}
+      {task.status === 'OPEN' && (
+        <form
+          className={styles.composer}
+          onSubmit={(event) => {
+            void send(event)
+          }}
+        >
+          {task.questions.map((question) => (
+            <fieldset key={question.id} disabled={locked} className={styles.question}>
+              <legend>{question.text}</legend>
+              <div className={styles.actions}>
+                {question.options.map((option) => (
+                  <Button
+                    key={option}
+                    aria-pressed={answers[question.id] === option}
+                    onClick={() =>
+                      setAnswers((old) => ({
+                        ...old,
+                        [question.id]: old[question.id] === option ? '' : option,
+                      }))
+                    }
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <FloatingField label={t(($) => $.message)}>
+            <textarea
+              maxLength={4000}
+              value={message}
+              disabled={locked}
+              placeholder={t(($) => $.placeholder)}
+              onChange={(event) => setMessage(event.target.value)}
+            />
+          </FloatingField>
+          <div className={styles.actions}>
+            <LoadingButton
+              busy={busy}
+              busyLabel={task.processing ? t(($) => $.thinking) : t(($) => $.sending)}
+              disabled={locked || (!message.trim() && !Object.values(answers).some(Boolean))}
+            >
+              {t(($) => $.send)}
+            </LoadingButton>
+            {dirty && <span role="status">{t(($) => $.unsynced)}</span>}
+          </div>
+        </form>
+      )}
+      {data.blocked && (
+        <div className={styles.notice}>
+          <p>{t(($) => $[data.blocked === 'conflict' ? 'conflict' : 'uncertain'])}</p>
+          <Button
+            onClick={() => {
+              void data.reconcile().then((result) => {
+                if (!result) return
+                if (result.turnAccepted) {
+                  setMessage('')
+                  setAnswers({})
+                }
+                if (JSON.stringify(draft.current) === JSON.stringify(result.task?.draft))
+                  setDirty(false)
+              })
+            }}
+          >
+            {t(($) => $.refresh)}
+          </Button>
+          {dirty && (
+            <Button
+              onClick={() => {
+                void data.reconcile().then((result) => {
+                  if (result) {
+                    draft.current = null
+                    setDirty(false)
+                    setEditorRevision((old) => old + 1)
+                  }
+                })
+              }}
+            >
+              {t(($) => $.useSynced)}
+            </Button>
+          )}
+        </div>
+      )}
+      {task.preview && (
+        <section className={styles.result}>
+          <h2>{t(($) => $.draft)}</h2>
+          {task.rationale && <p>{task.rationale}</p>}
+          {!compact &&
+          task.type === 'TRAINING_PLAN' &&
+          !('before' in task.preview) &&
+          task.status === 'OPEN' ? (
+            <PlanEditor
+              key={id + ':' + editorRevision}
+              initial={{ ...task.preview, id: '', version: 0 }}
+              planning={{
+                onChange: (value) => changed(planningDraft(value)),
+                onSave: () => {
+                  void apply()
+                },
+                disabled: locked || !task.canApply,
+                canSave: task.canApply && !data.blocked,
+              }}
+            />
+          ) : (
+            <JioArtifact value={task.preview} compact={compact} />
+          )}
+          {!compact &&
+            task.type === 'WORKOUT_ADJUSTMENT' &&
+            task.status === 'OPEN' &&
+            task.draft &&
+            'workoutVersion' in task.draft && (
+              <JioAdjustmentEditor
+                key={id + ':' + editorRevision}
+                initial={task.draft}
+                preview={task.preview as AdjustmentPreview}
+                disabled={locked || !task.canApply}
+                onChange={changed}
+              />
+            )}
+          {task.canApply && (compact || task.type === 'WORKOUT_ADJUSTMENT') && (
+            <LoadingButton
+              type="button"
+              busy={busy}
+              busyLabel={t(($) => $.applying)}
+              disabled={locked}
+              onClick={() => {
+                void apply()
+              }}
+            >
+              {t(($) => (task.type === 'TRAINING_PLAN' ? $.savePlan : $.apply))}
+            </LoadingButton>
+          )}
+          {task.savedPlanId && (
+            <Link to={'/training/plans/' + task.savedPlanId} onClick={jio.close}>
+              {t(($) => $.currentPlan)} ↗
+            </Link>
+          )}
+        </section>
+      )}
+      {task.type === 'WORKOUT_ADJUSTMENT' && task.status === 'OPEN' && !data.blocked && (
+        <Button
+          disabled={busy}
+          onClick={() => {
+            draft.current = null
+            setDirty(false)
+            void run('turns', 'POST', {
+              ...mutation(task.version),
+              message: t(($) => $.repreviewMessage),
+            })
+          }}
+        >
+          {t(($) => $.repreview)}
+        </Button>
+      )}
+      {compact ? (
+        <Link className={styles.detailLink} to={'/ai/tasks/' + id} onClick={jio.close}>
+          {t(($) => $.openTask)} ↗
+        </Link>
+      ) : (
+        <ArtifactHistory id={id} version={task.version} />
+      )}
+      <div className={styles.actions}>
+        {task.status === 'OPEN' && (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(t(($) => $.cancelConfirm)))
+                void run('cancel', 'POST', mutation(task.version))
+            }}
+          >
+            {t(($) => $.cancel)}
+          </Button>
+        )}
+        {task.status !== 'OPEN' && (
+          <Link
+            to={
+              '/ai?parentTaskId=' +
+              task.id +
+              (task.savedPlanId ? '&planId=' + task.savedPlanId : '')
+            }
+            onClick={jio.close}
+          >
+            {t(($) => $.derive)} ↗
+          </Link>
+        )}
+        <details>
+          <summary>{t(($) => $.delete)}</summary>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={deleteMemories}
+              onChange={(event) => setDeleteMemories(event.target.checked)}
+            />
+            {t(($) => $.deleteMemories)}
+          </label>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              if (!window.confirm(t(($) => $.deleteConfirm))) return
+              void run('', 'DELETE', { ...mutation(task.version), deleteMemories }).then((next) => {
+                if (next) {
+                  jio.newTask({})
+                  jio.close()
+                  void navigate('/ai')
+                }
+              })
+            }}
+          >
+            {t(($) => $.delete)}
+          </Button>
+        </details>
+      </div>
+      {task.status !== 'OPEN' && <p className={styles.muted}>{t(($) => $.retained)}</p>}
+    </div>
+  )
+}
+
+function EntryBody({
+  entry,
+  entries,
+  disabled,
+  onDecision,
+}: {
+  entry: Entry
+  entries: Entry[]
+  disabled: boolean
+  onDecision: (id: string, accept: boolean) => void
+}) {
+  const { t } = useTranslation('jio')
+  if (entry.kind === 'USER')
+    return (
+      <>
+        <span className={styles.speaker}>{t(($) => $.you)}</span>
+        <p>{typeof entry.content === 'string' ? entry.content : ''}</p>
+      </>
+    )
+  if (entry.kind === 'ASSISTANT' && typeof entry.content !== 'string')
+    return (
+      <>
+        <span className={styles.speaker}>{t(($) => $.assistant)}</span>
+        {entry.content.rationale && <p>{entry.content.rationale}</p>}
+        {entry.content.questions?.map((question) => (
+          <p key={question.id}>{question.text}</p>
+        ))}
+        {entry.content.memories?.map((offer) => {
+          const decision = entries.find(
+            (e) =>
+              e.kind === 'MEMORY' &&
+              typeof e.content !== 'string' &&
+              e.content.entryId === entry.id &&
+              e.content.proposalId === offer.id,
+          )
+          return (
+            <section key={offer.id} className={styles.memoryOffer}>
+              <h3>{t(($) => $.memoryOffer)}</h3>
+              <p>{offer.value}</p>
+              <blockquote>{offer.evidence}</blockquote>
+              {offer.previousValue && <p>{t(($) => $.previous, { value: offer.previousValue })}</p>}
+              {decision || offer.decision !== undefined ? (
+                <p>
+                  {offer.decision === true ||
+                  (decision && typeof decision.content !== 'string' && decision.content.accepted)
+                    ? t(($) => $.memorySaved)
+                    : t(($) => $.memoryRejected)}
+                </p>
+              ) : (
+                <div className={styles.actions}>
+                  <Button disabled={disabled} onClick={() => onDecision(offer.id, true)}>
+                    {t(($) => $.remember)}
+                  </Button>
+                  <Button disabled={disabled} onClick={() => onDecision(offer.id, false)}>
+                    {t(($) => $.reject)}
+                  </Button>
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </>
+    )
+  if (entry.kind === 'MEMORY') return null
+  return (
+    <p className={styles.muted}>
+      {t(
+        ($) =>
+          $[
+            entry.kind === 'EDIT'
+              ? 'edited'
+              : entry.kind === 'APPLY'
+                ? 'applied'
+                : entry.kind === 'CANCEL'
+                  ? 'cancelled'
+                  : 'failed'
+          ],
+      )}
+    </p>
+  )
+}
+
+function ArtifactHistory({ id, version }: { id: string; version: number }) {
+  const { t } = useTranslation('jio')
+  const [page, setPage] = useState(0)
+  const [history, setHistory] = useState<Slice<Artifact>>()
+  const [error, setError] = useState<ErrorDescription>()
+  useErrorNotification('jio-artifacts-' + id, error)
+  useEffect(() => {
+    const abort = new AbortController()
+    void requestJson<Slice<Artifact>>(taskPath(id, 'artifacts') + '?page=' + page, {
+      signal: abort.signal,
+    })
+      .then((next) => {
+        if (!abort.signal.aborted) setHistory(next)
+      })
+      .catch((failure: unknown) => {
+        if (!abort.signal.aborted) setError(describeError(failure))
+      })
+    return () => abort.abort()
+  }, [id, version, page])
+  return (
+    <section className={styles.history}>
+      <h2>{t(($) => $.versions)}</h2>
+      {history?.items.map((artifact, index) => (
+        <details key={artifact.id}>
+          <summary>
+            {t(($) => $.revision, { number: artifact.revision })} ·{' '}
+            {t(
+              ($) =>
+                $[
+                  artifact.source === 'MODEL'
+                    ? 'modelVersion'
+                    : artifact.source === 'USER'
+                      ? 'userVersion'
+                      : 'migratedVersion'
+                ],
+            )}
+          </summary>
+          {history.items[index + 1] &&
+          !('before' in artifact.payload) &&
+          !('before' in history.items[index + 1].payload) ? (
+            <div className={styles.comparison}>
+              <section>
+                <h3>{t(($) => $.before)}</h3>
+                <JioArtifact value={history.items[index + 1].payload} />
+              </section>
+              <section>
+                <h3>{t(($) => $.after)}</h3>
+                <JioArtifact value={artifact.payload} />
+              </section>
+            </div>
+          ) : (
+            <JioArtifact value={artifact.payload} />
+          )}
+        </details>
+      ))}
+      {history && history.totalPages > 1 && (
+        <div className={styles.actions}>
+          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>
+            {t(($) => $.previousPage)}
+          </Button>
+          <Button disabled={page + 1 >= history.totalPages} onClick={() => setPage(page + 1)}>
+            {t(($) => $.nextPage)}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}

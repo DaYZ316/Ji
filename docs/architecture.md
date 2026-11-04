@@ -48,7 +48,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 未公开的 API 对匿名请求返回 401；缺少 CSRF Token 的写请求返回 403，均使用 application/problem+json。
 使用真实 Token 签发、会话撤销与轮换；普通服务不初始化默认用户，没有表单登录或 Basic 登录。identity-cli 可显式创建管理员；用户角色与会员等级分别授权，管理员用户列表与详情仅开放 GET，普通用户启停通过显式授权的 PUT 接口执行。
-Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，V14 增加四张 AI 接入表，截至 V14 共十九张应用表；V15 增加来源表，V20 / V21 再增加十七张，V22 增加两张 AI 规划表，当前为三十九张应用表，另有五个只读动作视图。动作翻译已接入应用读写；不启用其他自动 DDL。
+Flyway V1 创建 app_user、login_session、membership_subscription 三张业务表，V2 增加用户角色；V3 增加昵称、账号状态、user_profile 和 user_status_change；V4 增加 GitHub 专属身份与短期授权记录；V5 迁为通用 oauth_identity、oauth_flow，移除 GitHub 专属字段及短期表；V6 新增六张动作库表，V7 首次导入动作清单；V8 增加用户头像及授权公开资料字段；V9 为用户资料及临时 OAuth 流程增加可选邮箱；V10 增加账号引导进度并保留存量账号的完成状态；V11 加强字段边界、会话清理索引与临时流程的会话删除语义；V12 转换固定业务枚举为数字编码；V13 增加两张动作翻译表，V14 增加四张 AI 接入表，截至 V14 共十九张应用表；V15 增加来源表，V20 / V21 再增加十七张，V22 增加两张 AI 规划表，V24 演进原规划表并新增三张小迹表，当前为四十二张应用表，另有五个只读动作视图及两个旧规划兼容视图。动作翻译已接入应用读写；不启用其他自动 DDL。
 具体认证协议、权限边界、会员数据规则及运维入口统一维护在[账号与会员](account-membership.md)。
 
 ## 模块职责
@@ -61,7 +61,7 @@ Flyway V1 创建 app_user、login_session、membership_subscription 三张业务
 | training | 官方 / 个人动作分库、收藏与复制来源，手动计划、逐组记录、间歇与暂停、历史快照 |
 | membership | 服务端会员状态与权益判断；支付另行设计 |
 | nutrition | 饮食规划、摄入记录与营养目标 |
-| ai | 连接管理、模型发现、固定测试、限额与可恢复的单次训练规划；条件追问后生成草稿，经确认调用训练模块保存 |
+| ai | 连接、限额、小迹任务编排、历史与确认记忆；通过公开接口读取资料和训练、确认更新资料、保存计划及应用本次调整 |
 | integration | 对外 API 授权、访问范围与额度，复用业务服务及用户权限 |
 
 identity、membership、administration、training、ai 和 shared 已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)。
@@ -147,4 +147,4 @@ iOS 原生构建阶段需要 macOS/Xcode 环境；封装成功与真机适配验
 
 ## AI 接入（2026-10-31）
 
-独立 ai 模块通过 RestClient 与 Apache HttpClient 5 实现发现、固定测试与非流式规划调用，暂不引入 Spring AI。V14 新增四张 AI 接入表；V22 新增两张规划表并增加 training::api 依赖。规划调用在数据库事务之外执行，确认保存与会话关联在短事务完成；规则和验证边界见 [AI 接入](ai.md)。
+独立 ai 模块通过 RestClient 与 Apache HttpClient 5 实现发现、固定测试与非流式规划调用，暂不引入 Spring AI。V14 新增四张 AI 接入表；V22 新增两张规划表并增加 training::api 依赖，V24 演进为任务及操作并增加历史、成果版本与记忆。模型调用在数据库事务之外执行；小迹通过数据库排队和处理租约恢复，确认保存 / 应用与任务关联在短事务完成；规则和验证边界见 [AI 接入](ai.md)。

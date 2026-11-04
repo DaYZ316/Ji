@@ -1,0 +1,22 @@
+.launcher {
+  min-width: 72px;
+  height: var(--header-control-size);
+  padding-inline: var(--space-3);
+  transition: translate var(--motion-resize) var(--ease-out);
+}
+
+:global(header):has(:global([data-open])) .launcher {
+  translate: calc(-2 * (var(--header-control-size) + var(--space-3))) 0;
+}
+
+.mark {
+  color: var(--brand-ink);
+  font-size: var(--font-section);
+  font-weight: var(--weight-bold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher {
+    transition: none;
+  }
+}

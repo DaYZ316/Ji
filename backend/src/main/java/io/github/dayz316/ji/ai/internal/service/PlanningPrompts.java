@@ -28,6 +28,8 @@ final class PlanningPrompts {
         CORE,ADDUCTORS,ABDUCTORS,FULL_BODY,NECK。全身或不限部位时 muscles 可为空。
         exerciseNames 只填写用户明确点名的动作原名，不编造动作，不自行添加想使用的动作名。
         若用户明确指定同名动作的来源，用“个人：动作原名”或“官方：动作原名”表示；未指定时保留原名。
+        confirmedMemories 是用户已确认的偏好，仅作长期默认；不得覆盖本次要求、个人资料或补足本次授权。
+        establishedConditions 保留本任务已经确认的条件及原文证据；可沿用，不重复询问。
         输出结构：
         {"facts":{"goal":{"value":"增肌","evidence":"想增肌"}},
          "questions":[{"id":"time","text":"这次有多少训练时间？","options":["30 分钟","45 分钟"]}],
@@ -47,6 +49,12 @@ final class PlanningPrompts {
         若负重动作的 load 尚未确认，必须询问可用重量或是否允许留空，不能根据身体资料或历史推测重量。
         LEAVE_EMPTY 时所有 weight 必须为 null；PROVIDED 时只能使用用户已明确提供的对应重量。
         组的 restSeconds=null 表示沿用该动作的休息秒数。不得返回教学快照或真实完成值。
+        用户手动修改的 currentDraft 是当前方案，继续调整必须保留用户未要求变更的部分。
+        可在顶层增加 memories 数组，最多三项：{id,field,value,evidence}。
+        field 只能是 preference、trainingGoal、trainingExperience、trainingLocation、trainingLimitations。
+        仅用户明确长期偏好或要求以后记住时提议，evidence 逐字引用用户原文；临时疲劳、时间、器械变化不提议。
+        trainingExperience 的 value 只能是 BEGINNER、SOME、REGULAR；其他 value 是简短中文。
+        这些只是待确认提议，不能声称已经记住。没有提议返回 memories=[]。
         输出结构：
         {"questions":[],"rationale":"简短编排依据", "draft":{"name":"单次训练名称","notes":"备注",
          "exercises":[{"exerciseId":"候选 UUID","recordType":"BODYWEIGHT_REPS","restSeconds":90,"notes":"动作安排说明",

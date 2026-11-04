@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import java.time.Instant;
 import java.util.UUID;
 
-@TableName("ai_plan_operation")
+@TableName("ai_task_operation")
 public class AiPlanOperation {
     @TableId(type=IdType.INPUT) public UUID id;
     public UUID userId;
@@ -12,6 +12,7 @@ public class AiPlanOperation {
     public String kind;
     public String requestHash;
     public Integer status;
+    public String stage;
     public String message;
     public String response;
     public String errorCode;

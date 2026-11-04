@@ -27,6 +27,8 @@ import { activeSeconds, timerLabel } from './timing'
 import { ValuesFields, ValuesText } from './ValuesFields'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './Training.module.css'
+import { Button } from '@/shared/ui/Button'
+import { useJio } from '@/shared/jio/context'
 
 export function WorkoutPage() {
   const { id = '' } = useParams()
@@ -44,6 +46,8 @@ export function WorkoutPage() {
 }
 
 function Workout({ initial }: { initial: Session }) {
+  const jio = useJio()
+  const { t: jioText } = useTranslation('jio')
   const { t } = useTranslation('training')
   const toast = useToast()
   const [live, setLive] = useState(() => ({ session: initial, receivedAt: Date.now() }))
@@ -135,10 +139,12 @@ function Workout({ initial }: { initial: Session }) {
         })
     }
     window.addEventListener('focus', synchronize)
+    window.addEventListener('ji:workout-updated', synchronize)
     document.addEventListener('visibilitychange', synchronize)
     return () => {
       controller.abort()
       window.removeEventListener('focus', synchronize)
+      window.removeEventListener('ji:workout-updated', synchronize)
       document.removeEventListener('visibilitychange', synchronize)
     }
   }, [initial.id, open, toast])
@@ -272,6 +278,11 @@ function Workout({ initial }: { initial: Session }) {
           label={open ? t(($) => $.back) : t(($) => $.history)}
         />
       </header>
+      {open && (
+        <Button disabled={busy || !!pending} onClick={() => jio.newTask({ workoutId: session.id })}>
+          {jioText(($) => $.adjust)}
+        </Button>
+      )}
       {offline && open && (
         <p className={styles.notice} role="status">
           {t(($) => $.offline)}

@@ -24,9 +24,11 @@ import startupZh from '@/shared/ui/startup/locales/zh-CN'
 import exercisesZh from '@/pages/exercises/locales/zh-CN'
 import exercisesEn from '@/pages/exercises/locales/en'
 import trainingZh from '@/pages/training/locales/zh-CN'
+import jioZh from '@/pages/training/locales/jio.zh-CN'
 
 export const resources = {
   'zh-CN': {
+    jio: jioZh,
     training: trainingZh,
     ai: aiZh,
     common: commonZh,
@@ -43,6 +45,7 @@ export const resources = {
     exercisesFeedback: exercisesFeedbackZh,
   },
   en: {
+    jio: { ...jioZh, name: 'Jio' },
     account: accountEn,
     users: usersEn,
     startup: startupEn,

@@ -39,6 +39,7 @@ bash ./mvnw verify
 | 动作与素材 | test:exercises、ExerciseLibraryTests、ExerciseLocalizationTests、ExerciseStorageMigrationTests：导入与许可、排序分页、收藏 / 个人数据隔离、翻译、稳定 ID、分库与升级保护 |
 | 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
+| 小迹协作 | JioTaskTests，前端 jio 随 test:users：多任务归属、历史迁移、确认记忆、资料冲突、异步恢复、草稿版本和训练调整的原子应用 |
 | 缓存 | UserProfileCacheTests、UserProfileCacheIntegrationTests：绝对截止时间、提交失效、旧读取回填、删除失败、慢查询、Mapper 查询次数与 Redis 故障降级 |
 | 数据库与认证清理 | DatabaseIntegrityTests、EnumMigrationTests、AuthCleanupTests、AuthCleanupJobTests、AuthCleanupConfigurationTests：新库 / 升级、约束、分批清理、锁跳过、回滚、调度与数据保留 |
 | 模块与事务 | ModularityTests、ModuleBoundaryTests：闭合边界、循环与显式依赖、包分层、事务内用户锁与会员批量查询 |

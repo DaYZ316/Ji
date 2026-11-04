@@ -1,0 +1,18 @@
+import { createContext, useContext } from 'react'
+
+export type JioContextRef = { workoutId?: string; planId?: string }
+export type JioState = {
+  open: boolean
+  taskId?: string
+  context: JioContextRef
+  show: (context?: JioContextRef) => void
+  close: () => void
+  select: (id: string) => void
+  newTask: (context?: JioContextRef) => void
+}
+export const JioContext = createContext<JioState | null>(null)
+export function useJio() {
+  const state = useContext(JioContext)
+  if (!state) throw new Error('JioProvider is required')
+  return state
+}

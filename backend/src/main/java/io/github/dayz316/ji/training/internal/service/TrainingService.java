@@ -18,10 +18,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import static io.github.dayz316.ji.training.api.TrainingModels.*;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
+import static io.github.dayz316.ji.training.api.TrainingAdjustments.*;
 
 @Service
 @Transactional
-public class TrainingService implements io.github.dayz316.ji.training.api.TrainingPlanning {
+public class TrainingService implements io.github.dayz316.ji.training.api.TrainingPlanning, io.github.dayz316.ji.training.api.TrainingAdjustments {
     private final TrainingPlanMapper plans;
     private final TrainingPlanExerciseMapper planExercises;
     private final TrainingPlanSetMapper planSets;
@@ -337,6 +338,112 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
         return session(user,id);
     }
 
+    @Override
+    @Transactional(readOnly=true)
+    public Session adjustmentContext(UUID user,UUID workout) { return session(user,workout); }
+
+    @Override
+    @Transactional(readOnly=true)
+    public Plan planningContext(UUID user,UUID plan) { return plan(user,plan); }
+
+    @Override
+    @Transactional(readOnly=true)
+    public Preview previewAdjustment(UUID user,UUID workout,Adjustment input) {
+        if(input==null||input.exercises()==null||input.exercises().size()>50) throw invalid();
+        var before=session(user,workout);
+        version(before.version(),input.workoutVersion());
+        if(!before.status().open()) throw conflict("TRAINING_FINISHED","problem.trainingFinished");
+        var original=before.exercises().stream().collect(Collectors.toMap(WorkoutItem::id,Function.identity()));
+        var seenItems=new HashSet<UUID>(); var seenSets=new HashSet<UUID>();
+        var after=new ArrayList<WorkoutItem>();
+        int previousPosition=-1; boolean added=false;
+        for(var item:input.exercises()) {
+            if(item==null||item.exerciseId()==null||item.recordType()==null||item.restSeconds()<0||item.restSeconds()>3600
+                ||item.sets()==null||item.sets().isEmpty()||item.sets().size()>30||item.notes()!=null&&item.notes().length()>1000) throw invalid();
+            var old=item.workoutExerciseId()==null?null:original.get(item.workoutExerciseId());
+            if(item.workoutExerciseId()!=null && (old==null||!seenItems.add(item.workoutExerciseId()))) throw invalid();
+            if(old==null) added=true;
+            else {
+                int position=before.exercises().indexOf(old);
+                if(added||position<=previousPosition) throw invalid();
+                previousPosition=position;
+            }
+            boolean protectedItem=old!=null&&old.sets().stream().anyMatch(s->s.status()!=SetStatus.PENDING);
+            boolean same=old!=null&&old.exerciseId().equals(item.exerciseId())&&old.recordType()==item.recordType();
+            if(protectedItem && (!same||old.restSeconds()!=item.restSeconds()||!Objects.equals(old.notes(),clean(item.notes())))) throw invalid();
+            var detail=same?old.snapshot():resolve(user,new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),
+                item.sets().stream().map(AdjustedSet::target).toList()),null);
+            var sets=new ArrayList<SetView>(); int previousSet=-1; boolean newSet=false;
+            for(var proposed:item.sets()) {
+                if(proposed==null||proposed.target()==null) throw invalid();
+                var existing=old==null||proposed.setId()==null?null:old.sets().stream().filter(s->s.id().equals(proposed.setId())).findFirst().orElseThrow(TrainingService::invalid);
+                if(proposed.setId()!=null && (existing==null||!seenSets.add(proposed.setId()))) throw invalid();
+                if(existing==null) newSet=true;
+                else {
+                    if(newSet||existing.position()<=previousSet) throw invalid(); previousSet=existing.position();
+                }
+                var v=values(proposed.target().values());
+                int rest=proposed.target().restSeconds()==null?item.restSeconds():proposed.target().restSeconds();
+                if(rest<0||rest>3600) throw invalid();
+                validateValues(item.recordType(),v,false);
+                if(existing!=null&&existing.status()!=SetStatus.PENDING) {
+                    if(!sameValues(v,existing.target())||rest!=existing.restSeconds()) throw invalid();
+                    sets.add(new SetView(existing.id(),sets.size(),existing.status(),existing.target(),existing.actual(),existing.restSeconds(),existing.startedAt(),existing.completedAt()));
+                } else sets.add(new SetView(proposed.setId(),sets.size(),SetStatus.PENDING,v,values(null),rest,null,null));
+            }
+            if(old!=null&&old.sets().stream().anyMatch(s->s.status()!=SetStatus.PENDING&&!seenSets.contains(s.id()))) throw invalid();
+            after.add(new WorkoutItem(item.workoutExerciseId(),item.exerciseId(),detail.name(),item.recordType(),item.restSeconds(),clean(item.notes()),detail,List.copyOf(sets)));
+        }
+        if(before.exercises().stream().anyMatch(e->!seenItems.contains(e.id())&&e.sets().stream().anyMatch(s->s.status()!=SetStatus.PENDING))) throw invalid();
+        return new Preview(before,new Session(before.id(),before.planId(),before.name(),before.notes(),before.status(),before.version(),before.startedAt(),
+            before.endedAt(),before.serverNow(),List.copyOf(after),before.rests(),before.pauses()));
+    }
+
+    @Override
+    public Session applyAdjustment(UUID user,UUID workout,UUID operation,Instant at,Adjustment input) {
+        users.lockExisting(user);
+        String kind="ADJUST:"+workout;
+        if(replay(user,operation,kind,input)!=null) return session(user,workout);
+        var preview=previewAdjustment(user,workout,input);
+        for(var id:input.exercises().stream().map(AdjustedItem::exerciseId).distinct().sorted().toList()) storage.lock(id);
+        for(var item:input.exercises()) requireActive(user,item.exerciseId(),item.recordType());
+        var w=ownedWorkout(user,workout); eventTime(at,w.lastEventAt);
+        var items=workoutItems(workout); var grouped=actualSets(items);
+        var keptItems=input.exercises().stream().map(AdjustedItem::workoutExerciseId).filter(Objects::nonNull).collect(Collectors.toSet());
+        var keptSets=input.exercises().stream().flatMap(e->e.sets().stream()).map(AdjustedSet::setId).filter(Objects::nonNull).collect(Collectors.toSet());
+        for(var e:items) {
+            if(!keptItems.contains(e.id)) workoutExercises.deleteById(e.id);
+            else for(var s:grouped.getOrDefault(e.id,List.of())) if(!keptSets.contains(s.id)) workoutSets.deleteById(s.id);
+        }
+        for(int i=0;i<preview.after().exercises().size();i++) {
+            var proposed=preview.after().exercises().get(i);
+            var e=proposed.id()==null?new WorkoutExercise():findItem(items,proposed.id());
+            boolean fresh=e.id==null;
+            if(fresh) { e.id=UUID.randomUUID(); e.workoutId=workout; }
+            e.exerciseId=proposed.exerciseId(); e.position=i; e.name=proposed.name(); e.recordType=proposed.recordType();
+            e.restSeconds=proposed.restSeconds(); e.notes=proposed.notes(); e.snapshot=json.writeValueAsString(proposed.snapshot());
+            if(fresh) workoutExercises.insert(e); else workoutExercises.updateById(e);
+            var oldSets=grouped.getOrDefault(e.id,List.of());
+            for(var target:proposed.sets()) {
+                if(target.id()==null) addWorkoutSet(e,target.position(),new Target(target.target(),target.restSeconds()));
+                else {
+                    var s=findSet(oldSets,target.id()); s.position=target.position();
+                    if(s.status==SetStatus.PENDING) {
+                        var v=target.target();
+                        workoutSets.update(null,Wrappers.lambdaUpdate(WorkoutSet.class).eq(WorkoutSet::getId,s.id)
+                            .set(WorkoutSet::getPosition,s.position).set(WorkoutSet::getTargetReps,v.reps()).set(WorkoutSet::getTargetWeight,v.weight())
+                            .set(WorkoutSet::getTargetDurationSeconds,v.durationSeconds()).set(WorkoutSet::getTargetDistanceMeters,v.distanceMeters())
+                            .set(WorkoutSet::getRestSeconds,target.restSeconds()));
+                    } else workoutSets.updateById(s);
+                }
+            }
+        }
+        if(preview.after().exercises().stream().flatMap(e->e.sets().stream()).noneMatch(s->s.status()==SetStatus.PENDING||s.status()==SetStatus.RUNNING)) closeRest(w,at,null);
+        w.version++; w.lastEventAt=at; w.receivedAt=clock.instant(); workouts.updateById(w);
+        remember(user,operation,kind,input,workout,at);
+        return session(user,workout);
+    }
+
     private void capacity(UUID user) {
         if(plans.selectCount(Wrappers.lambdaQuery(TrainingPlan.class).eq(TrainingPlan::getUserId,user))>=10)
             throw conflict("TRAINING_PLAN_LIMIT","problem.trainingPlanLimit");
@@ -412,6 +519,11 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
     private Target target(TrainingPlanSet s) { return new Target(new Values(s.reps,s.weight,s.durationSeconds,s.distanceMeters),s.restSeconds); }
     private Detail snapshot(String value) { return json.readValue(value,Detail.class); }
     private static Values values(Values v) { return v==null?new Values(null,null,null,null):v; }
+    private static boolean sameValues(Values left,Values right) {
+        return Objects.equals(left.reps(),right.reps())&&sameNumber(left.weight(),right.weight())
+            &&sameNumber(left.durationSeconds(),right.durationSeconds())&&sameNumber(left.distanceMeters(),right.distanceMeters());
+    }
+    private static boolean sameNumber(BigDecimal left,BigDecimal right) { return left==null?right==null:right!=null&&left.compareTo(right)==0; }
     static void validateValues(RecordType type,Values input,boolean actual) {
         var v=values(input);
         boolean reps=Set.of(RecordType.WEIGHT_REPS,RecordType.BODYWEIGHT_REPS,RecordType.ASSISTED_REPS).contains(type);

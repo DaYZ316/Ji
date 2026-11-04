@@ -123,6 +123,7 @@ export default {
   notSavedWarning: '离开会丢失当前未保存的操作。确定离开？',
   leavePlan: '还有未保存的计划修改，确定离开？',
   ai: {
+    history: '在小迹中查看完整协作记录',
     method: '制定方式',
     manual: '手动制定',
     title: 'AI 制定',

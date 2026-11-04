@@ -23,8 +23,14 @@ public final class PlanningModels {
         @NotNull @Size(max=15) List<@NotNull Muscle> muscles,
         @NotNull @Size(max=26) List<@NotNull Equipment> equipment,
         @NotNull @Size(max=30) List<@NotBlank @Size(max=160) String> exerciseNames) {}
+    public record MemoryProposal(@NotBlank @Size(max=80) String id,@NotBlank @Size(max=40) String field,
+        @NotBlank @Size(max=1000) String value,@NotBlank @Size(max=1000) String evidence) {}
     public record Proposal(@NotNull @Size(max=3) List<@NotNull @Valid Question> questions,
-        @Valid Draft draft,@NotNull @Size(max=4000) String rationale) {}
+        @Valid Draft draft,@NotNull @Size(max=4000) String rationale,
+        @Size(max=3) List<@NotNull @Valid MemoryProposal> memories) {
+        public Proposal { memories=memories==null?List.of():List.copyOf(memories); }
+        public Proposal(List<Question> questions,Draft draft,String rationale) { this(questions,draft,rationale,List.of()); }
+    }
     public record Turn(UUID id,String message,Proposal response,String errorCode,boolean processing,Instant createdAt) {}
     public record Session(UUID id,long version,String status,List<Turn> turns,List<Question> questions,
         Plan draft,String rationale,boolean canSave,boolean processing,Instant processingUntil,

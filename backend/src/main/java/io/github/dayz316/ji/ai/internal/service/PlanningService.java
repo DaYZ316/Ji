@@ -34,17 +34,23 @@ public class PlanningService {
     private final JsonMapper json;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final TaskHistory historyLog;
+    private final AiMemoryService memories;
+    private final TrainingAdjustments adjustments;
 
     public PlanningService(AiPlanSessionMapper sessions,AiPlanOperationMapper operations,UserDirectory users,
         TrainingProfileQueries profiles,TrainingPlanning training,ExerciseCatalog catalog,AiService ai,
-        Validator validator,JsonMapper json,Clock clock,PlatformTransactionManager manager) {
+        Validator validator,JsonMapper json,Clock clock,PlatformTransactionManager manager,
+        TaskHistory historyLog,AiMemoryService memories,TrainingAdjustments adjustments) {
         this.sessions=sessions; this.operations=operations; this.users=users; this.profiles=profiles;
         this.training=training; this.catalog=catalog; this.ai=ai; this.validator=validator;
         this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager);
+        this.historyLog=historyLog; this.memories=memories; this.adjustments=adjustments;
     }
 
     public Session current(UUID user) {
-        var row=sessions.selectOne(new QueryWrapper<AiPlanSession>().eq("user_id",user).eq("status",0));
+        var row=sessions.selectOne(new QueryWrapper<AiPlanSession>().eq("user_id",user).eq("status",0).eq("task_type",0)
+            .orderByDesc("updated_at","id").last("LIMIT 1"));
         return row==null?null:view(row);
     }
     public Session get(UUID user,UUID id) { return view(owned(user,id)); }
@@ -54,8 +60,9 @@ public class PlanningService {
             users.lockExisting(user);
             var replay=replay(user,input.operationId(),null,"CREATE",input);
             if(replay!=null) return view(owned(user,replay.sessionId));
-            if(input.version()!=0 || current(user)!=null) throw conflict();
+            if(input.version()!=0) throw conflict();
             var row=new AiPlanSession(); row.id=UUID.randomUUID(); row.userId=user; row.status=0; row.version=0L;
+            row.taskType=0; row.title="制定训练计划";
             row.assessment=json.writeValueAsString(emptyAssessment()); row.questions="[]"; row.rationale="";
             row.createdAt=clock.instant(); row.updatedAt=row.createdAt; sessions.insert(row);
             var op=record(user,row.id,input.operationId(),"CREATE",input,""); done(op,null);
@@ -64,6 +71,11 @@ public class PlanningService {
     }
 
     public Session turn(UUID user,UUID id,TurnInput input) {
+        if(!claim(user,id,input,false)) return get(user,id);
+        return processTurn(user,id,input);
+    }
+
+    boolean claim(UUID user,UUID id,TurnInput input,boolean queued) {
         var claim=tx.execute(s->{
             users.lockExisting(user);
             var old=replay(user,input.operationId(),id,"TURN",input);
@@ -76,24 +88,36 @@ public class PlanningService {
             if(running(row)) throw conflict();
             expire(row);
             var op=record(user,id,input.operationId(),"TURN",input,input.message());
+            operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("stage",queued?"QUEUED":"ASSESS"));
             row.processingOperationId=op.id; row.processingUntil=clock.instant().plusSeconds(150);
+            row.lastTurnOperationId=op.id;
+            historyLog.entry(row,"USER",input.message());
             touch(row);
             return true;
         });
-        if(!Boolean.TRUE.equals(claim)) return get(user,id);
+        return Boolean.TRUE.equals(claim);
+    }
+
+    Session processTurn(UUID user,UUID id,TurnInput input) {
         long deadline=System.nanoTime()+120_000_000_000L;
         try {
             var row=owned(user,id);
-            var turns=turnRows(id);
-            var messages=turns.stream().map(o->o.message).toList();
+            var turns=operations.selectList(new QueryWrapper<AiPlanOperation>().eq("session_id",id).eq("kind","TURN")
+                .orderByDesc("created_at","id").last("LIMIT 12"));
+            Collections.reverse(turns);
+            var messages=new ArrayList<>(turns.stream().map(o->o.message).toList());
+            json.readValue(row.assessment,Assessment.class).facts().values().forEach(f->messages.add(f.evidence()));
             var history=training.planningHistory(user);
             var profile=profiles.trainingProfile(user);
             var profileFacts=PlanningRules.profileFacts(profile);
             var context=new LinkedHashMap<String,Object>();
             context.put("body",profile); context.put("profileConditions",profileFacts); context.put("history",history);
             context.put("units",Map.of("weight","kg","durationSeconds","seconds","distanceMeters","meters"));
+            context.put("confirmedMemories",memories.list(user));
+            context.put("establishedConditions",json.readTree(row.assessment));
+            if(row.contextPlanId!=null) context.put("referencePlan",adjustments.planningContext(user,row.contextPlanId));
             context.put("conversation",turns.stream().map(o->{
-                var item=new LinkedHashMap<String,Object>(); item.put("user",o.message);
+                var item=new LinkedHashMap<String,Object>(); item.put("turnId",o.id); item.put("user",o.message);
                 item.put("assistant",o.response==null?null:json.readValue(o.response,Proposal.class)); return item;
             }).toList());
             context.put("currentDraft",row.draft==null?null:json.readValue(row.draft,TrainingPlanning.Draft.class));
@@ -113,6 +137,7 @@ public class PlanningService {
                     "当前动作库没有符合这些条件的可用动作，你愿意怎样调整器械或训练部位？",List.of())),null,"");
                 else {
                     context.put("assessment",assessment); context.put("candidates",pool.items());
+                    stage(input.operationId(),"GENERATE");
                     proposal=ai.generate(user,target,prompt(PlanningPrompts.PROPOSE,context),deadline,content->decode(content,Proposal.class));
                     if(proposal.questions().isEmpty()) {
                         if(proposal.draft()==null) throw problem(502,"AI_RESPONSE_INVALID");
@@ -121,7 +146,7 @@ public class PlanningService {
                         if(!PlanningRules.loadConfirmed(assessment,proposal.draft()))
                             proposal=new Proposal(List.of(PlanningRules.loadQuestion()),null,"");
                         else preview=training.previewPlan(user,proposal.draft());
-                    } else proposal=new Proposal(proposal.questions(),null,proposal.rationale());
+                    } else proposal=new Proposal(proposal.questions(),null,proposal.rationale(),proposal.memories());
                 }
             }
             if(System.nanoTime()>deadline) throw problem(504,"AI_UPSTREAM_TIMEOUT");
@@ -135,7 +160,10 @@ public class PlanningService {
                 if(generated!=null) {
                     latest.draft=json.writeValueAsString(result.draft()); latest.preview=json.writeValueAsString(generated);
                     latest.rationale=result.rationale();
+                    latest.title=generated.name();
+                    historyLog.artifact(latest,"MODEL",generated);
                 }
+                historyLog.entry(latest,"ASSISTANT",new TaskModels.Reply(result.questions(),result.rationale(),memories.offers(user,result.memories(),messages)));
                 clearProcessing(latest); touch(latest);
                 done(operations.selectById(input.operationId()),json.writeValueAsString(result));
                 return view(latest);
@@ -157,6 +185,8 @@ public class PlanningService {
             if(!PlanningRules.ready(assessment))
                 throw problem(400,"AI_PLANNING_NEEDS_ANSWERS");
             var preview=training.previewPlan(user,input.draft());
+            historyLog.artifact(row,"USER",preview);
+            historyLog.entry(row,"EDIT",Map.of("artifactRevisionId",row.currentArtifactId));
             row.draft=json.writeValueAsString(input.draft()); row.preview=json.writeValueAsString(preview); touch(row);
             done(record(user,id,input.operationId(),"DRAFT",input,""),null);
             return view(row);
@@ -175,6 +205,7 @@ public class PlanningService {
             training.previewPlan(user,draft);
             var plan=training.createPlan(user,new PlanInput(input.operationId(),clock.instant(),0,draft.name(),draft.notes(),draft.exercises()));
             row.status=1; row.savedPlanId=plan.id(); touch(row);
+            historyLog.entry(row,"APPLY",Map.of("planId",plan.id(),"artifactRevisionId",row.currentArtifactId));
             done(record(user,id,input.operationId(),"SAVE",input,""),json.writeValueAsString(plan));
             return plan;
         });
@@ -187,15 +218,19 @@ public class PlanningService {
             var row=editable(user,id,input.version());
             expire(row);
             row.status=2; clearProcessing(row); touch(row);
+            historyLog.entry(row,"CANCEL",Map.of());
             done(record(user,id,input.operationId(),"DISCARD",input,""),null);
         });
     }
 
     public void cleanup() {
         tx.executeWithoutResult(s->{
-            var rows=sessions.selectList(new QueryWrapper<AiPlanSession>().lt("updated_at",clock.instant().minus(Duration.ofDays(90)))
-                .orderByAsc("updated_at","id").last("LIMIT 100 FOR UPDATE SKIP LOCKED"));
-            for(var row:rows) sessions.deleteById(row.id);
+            var rows=sessions.selectList(new QueryWrapper<AiPlanSession>().isNotNull("processing_operation_id")
+                .le("processing_until",clock.instant()).orderByAsc("processing_until","id").last("LIMIT 100"));
+            for(var row:rows) {
+                users.lockExisting(row.userId); var latest=owned(row.userId,row.id);
+                if(latest.processingUntil!=null&&!clock.instant().isBefore(latest.processingUntil)) { expire(latest); touch(latest); }
+            }
         });
     }
 
@@ -218,11 +253,11 @@ public class PlanningService {
     }
     private List<Question> readQuestions(AiPlanSession row) { return Arrays.asList(json.readValue(row.questions,Question[].class)); }
     private boolean running(AiPlanSession row) { return row.processingOperationId!=null&&clock.instant().isBefore(row.processingUntil); }
-    private AiPlanSession owned(UUID user,UUID id) {
+    AiPlanSession owned(UUID user,UUID id) {
         var row=sessions.selectOne(new QueryWrapper<AiPlanSession>().eq("id",id).eq("user_id",user));
         if(row==null) throw problem(404,"AI_PLANNING_NOT_FOUND"); return row;
     }
-    private AiPlanSession editable(UUID user,UUID id,long version) {
+    AiPlanSession editable(UUID user,UUID id,long version) {
         var row=owned(user,id);
         if(row.status!=0 || row.version!=version) throw conflict();
         return row;
@@ -234,19 +269,22 @@ public class PlanningService {
     }
     private AiPlanOperation record(UUID user,UUID session,UUID id,String kind,Object input,String message) {
         var op=new AiPlanOperation(); op.id=id; op.userId=user; op.sessionId=session; op.kind=kind;
-        op.requestHash=hash(input); op.message=message; op.status=0; op.createdAt=clock.instant(); operations.insert(op); return op;
+        op.requestHash=hash(input); op.message=message; op.status=0; op.stage="ASSESS"; op.createdAt=clock.instant(); operations.insert(op); return op;
     }
     private void done(AiPlanOperation op,String response) {
         operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("status",1)
-            .set("response",response).set("error_code",null).set("completed_at",clock.instant()));
+            .set("response",response).set("stage","DONE").set("error_code",null).set("completed_at",clock.instant()));
     }
-    private void failTurn(UUID user,UUID id,UUID operation,ApiProblem error) {
+    void failTurn(UUID user,UUID id,UUID operation,ApiProblem error) {
         tx.executeWithoutResult(s->{
-            users.lockExisting(user); var row=owned(user,id);
+            users.lockExisting(user);
+            var row=sessions.selectOne(new QueryWrapper<AiPlanSession>().eq("id",id).eq("user_id",user));
+            if(row==null) return;
             if(row.status!=0 || !operation.equals(row.processingOperationId)) return;
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",operation).eq("status",0)
                 .set("status",2).set("error_code",error.code).set("error_status",error.status)
-                .set("error_message_key",error.messageKey).set("completed_at",clock.instant()));
+                .set("stage","DONE").set("error_message_key",error.messageKey).set("completed_at",clock.instant()));
+            historyLog.entry(row,"ERROR",Map.of("code",error.code));
             clearProcessing(row); touch(row);
         });
     }
@@ -258,8 +296,8 @@ public class PlanningService {
             clearProcessing(row);
         }
     }
-    private void clearProcessing(AiPlanSession row) { row.processingOperationId=null; row.processingUntil=null; }
-    private void touch(AiPlanSession row) {
+    void clearProcessing(AiPlanSession row) { row.processingOperationId=null; row.processingUntil=null; }
+    void touch(AiPlanSession row) {
         row.version++; row.updatedAt=clock.instant();
         sessions.update(row,new UpdateWrapper<AiPlanSession>().eq("id",row.id).eq("user_id",row.userId));
     }
@@ -267,7 +305,7 @@ public class PlanningService {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(input))); }
         catch(java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
-    private <T> T decode(String content,Class<T> type) {
+    <T> T decode(String content,Class<T> type) {
         try {
             String value=content.strip();
             if(value.startsWith("```")) { int start=value.indexOf('\n'); if(start<0||!value.endsWith("```")) throw problem(502,"AI_RESPONSE_INVALID"); value=value.substring(start+1,value.length()-3).strip(); }
@@ -278,11 +316,14 @@ public class PlanningService {
             return result;
         } catch(RuntimeException e) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
-    private List<AiUpstream.Message> prompt(String system,Object context) {
+    List<AiUpstream.Message> prompt(String system,Object context) {
         var value=json.writeValueAsString(context);
         if(value.getBytes(StandardCharsets.UTF_8).length>524288) throw problem(400,"AI_PLANNING_CONTEXT_LIMIT");
         return List.of(new AiUpstream.Message("system",system),new AiUpstream.Message("user",value));
     }
     private static Assessment emptyAssessment() { return new Assessment(Map.of(),List.of(),List.of(),List.of(),List.of()); }
+    void stage(UUID operation,String stage) {
+        operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",operation).eq("status",0).set("stage",stage));
+    }
     private static ApiProblem conflict() { return problem(409,"AI_PLANNING_CONFLICT"); }
 }
