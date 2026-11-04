@@ -162,6 +162,7 @@ export function AccountMenu() {
       className={styles.accountMenu}
       ref={container}
       data-open={open || undefined}
+      data-instant={instant || undefined}
       onBlur={(event) => {
         if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false)
@@ -187,7 +188,18 @@ export function AccountMenu() {
         </button>
       </Tooltip>
       {/* Language and theme split off from the avatar while the menu is open. */}
-      <div className={styles.accountTools} data-instant={instant || undefined}>
+      <div className={styles.accountGoo} aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <svg className={styles.accountGooFilter} aria-hidden="true" focusable="false">
+        <filter id="ji-account-split-goo" colorInterpolationFilters="sRGB">
+          <feGaussianBlur stdDeviation="5" />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8" />
+        </filter>
+      </svg>
+      <div className={styles.accountTools}>
         <LanguageButton />
         <ThemeButton />
       </div>

@@ -285,68 +285,309 @@
 }
 
 /*
- * Split: language and theme bud off from behind the avatar. They travel left,
- * stretching along the way and settling with a light overshoot; the farther
- * one leaves a beat later. Closing pulls them back into the avatar.
+ * Split: tapping the avatar is the cause. Theme buds off the avatar, then
+ * language buds off theme, so each new control grows out of the one before.
+ * A goo layer draws the neck between them until it snaps; the travel is a
+ * sampled damped spring, stretched along its velocity. Closing anticipates,
+ * then pulls language into theme and both back into the avatar.
  */
-.accountTools {
+.accountTools,
+.accountGoo {
   --account-split-gap: var(--space-3);
   --account-split-step: calc(var(--header-control-size) + var(--account-split-gap));
+  --account-split-duration: 760ms;
+  --account-absorb-duration: 340ms;
 
   position: absolute;
   top: 0;
-  right: var(--account-split-step);
   display: flex;
   gap: var(--account-split-gap);
 }
-.accountTools > * {
+.accountTools {
+  right: var(--account-split-step);
+}
+.accountTools > *,
+.accountGoo > * {
   --account-split-order: 1;
-
+}
+.accountTools > :first-child,
+.accountGoo > :first-child {
+  --account-split-order: 2;
+}
+.accountTools > * {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(calc(var(--account-split-step) * var(--account-split-order)))
-    scale(0.4, 0.4);
+  translate: calc(var(--account-split-step) * var(--account-split-order)) 0;
+  scale: 0.5;
   transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    visibility 0s linear var(--motion-move);
+    translate calc(var(--account-absorb-duration) - 70ms) cubic-bezier(0.6, -0.28, 0.74, 0.05) 70ms,
+    scale calc(var(--account-absorb-duration) - 70ms) cubic-bezier(0.6, -0.28, 0.74, 0.05) 70ms,
+    opacity var(--motion-feedback) var(--ease-out) calc(var(--account-absorb-duration) - 120ms),
+    visibility 0s linear var(--account-absorb-duration);
 }
 .accountTools > :first-child {
-  --account-split-order: 2;
+  transition-duration:
+    var(--account-absorb-duration), var(--account-absorb-duration), var(--motion-feedback), 0s;
+  transition-delay:
+    0s, 0s, calc(var(--account-absorb-duration) - 120ms), var(--account-absorb-duration);
 }
 .accountMenu[data-open] .accountTools > * {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
-  transform: none;
-  animation: accountSplit var(--motion-resize) var(--ease-out) both;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
+  translate: none;
+  scale: none;
+  transition: none;
+  animation: accountSplitNear var(--account-split-duration) linear both;
 }
 .accountMenu[data-open] .accountTools > :first-child {
-  animation-delay: var(--account-beat);
+  animation-name: accountSplitFar;
 }
-.accountMenu[data-open] .accountTools[data-instant] > * {
+
+/* The neck: blurred and thresholded blobs share the buttons' motion, then fade once apart. */
+.accountGoo {
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
+  filter: url('#ji-account-split-goo');
+}
+.accountGoo > * {
+  width: var(--header-control-size);
+  height: var(--header-control-size);
+  flex: none;
+  padding: 3px;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  background-clip: content-box;
+}
+.accountMenu[data-open] .accountGoo {
+  animation: accountGoo var(--account-split-duration) linear both;
+}
+.accountMenu[data-open] .accountGoo > :not(:last-child) {
+  animation: accountSplitNear var(--account-split-duration) linear both;
+}
+.accountMenu[data-open] .accountGoo > :first-child {
+  animation-name: accountSplitFar;
+}
+.accountGooFilter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The avatar recoils as the first bud pulls away. */
+.accountMenu[data-open] .accountFace {
+  animation: accountRecoil 520ms linear;
+}
+.accountMenu[data-instant][data-instant]
+  :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
   animation: none;
 }
-@keyframes accountSplit {
-  0% {
-    opacity: 0;
-    transform: translateX(calc(var(--account-split-step) * var(--account-split-order)))
-      scale(0.4, 0.4);
-  }
-  45% {
+@keyframes accountGoo {
+  0%,
+  55% {
     opacity: 1;
-    transform: translateX(calc(var(--account-split-step) * var(--account-split-order) * 0.35))
-      scale(1.18, 0.82);
   }
-  75% {
-    transform: translateX(calc(var(--account-split-gap) * -0.25)) scale(0.96, 1.04);
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes accountRecoil {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  14% {
+    translate: -3px 0;
+    scale: 1.07 0.94;
+  }
+  32% {
+    translate: 1.5px 0;
+    scale: 0.97 1.03;
+  }
+  52% {
+    translate: -0.5px 0;
+    scale: 1.01 0.99;
   }
   100% {
-    transform: none;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* Generated from a damped spring (near ζ .52 ω 19; far leaves 130ms later, ζ .5 ω 19). */
+@keyframes accountSplitNear {
+  0% {
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.502 0.499;
+  }
+  5% {
+    translate: calc(var(--account-split-step) * 0.802) 0;
+    scale: 0.714 0.495;
+  }
+  10% {
+    translate: calc(var(--account-split-step) * 0.427) 0;
+    scale: 0.886 0.615;
+  }
+  15% {
+    translate: calc(var(--account-split-step) * 0.1) 0;
+    scale: 1.085 0.753;
+  }
+  20% {
+    translate: calc(var(--account-split-step) * -0.089) 0;
+    scale: 1.117 0.908;
+  }
+  25% {
+    translate: calc(var(--account-split-step) * -0.147) 0;
+    scale: 1.01 0.996;
+  }
+  30% {
+    translate: calc(var(--account-split-step) * -0.123) 0;
+    scale: 1.062 0.975;
+  }
+  35% {
+    translate: calc(var(--account-split-step) * -0.068) 0;
+    scale: 1.074 0.97;
+  }
+  40% {
+    translate: calc(var(--account-split-step) * -0.019) 0;
+    scale: 1.054 0.978;
+  }
+  45% {
+    translate: calc(var(--account-split-step) * 0.011) 0;
+    scale: 1.025 0.99;
+  }
+  50% {
+    translate: calc(var(--account-split-step) * 0.022) 0;
+    scale: 1.003 0.999;
+  }
+  55% {
+    translate: calc(var(--account-split-step) * 0.019) 0;
+    scale: 1.009 0.997;
+  }
+  60% {
+    translate: calc(var(--account-split-step) * 0.011) 0;
+    scale: 1.011 0.996;
+  }
+  65% {
+    translate: calc(var(--account-split-step) * 0.003) 0;
+    scale: 1.008 0.997;
+  }
+  70% {
+    translate: calc(var(--account-split-step) * -0.001) 0;
+    scale: 1.004 0.998;
+  }
+  75% {
+    translate: calc(var(--account-split-step) * -0.003) 0;
+    scale: 1.001 1;
+  }
+  80% {
+    translate: calc(var(--account-split-step) * -0.003) 0;
+    scale: 1.001 1;
+  }
+  85% {
+    translate: calc(var(--account-split-step) * -0.002) 0;
+    scale: 1.002 0.999;
+  }
+  90% {
+    translate: calc(var(--account-split-step) * -0.001) 0;
+    scale: 1.001 0.999;
+  }
+  95% {
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1.001 1;
+  }
+  100% {
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+}
+@keyframes accountSplitFar {
+  0% {
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.502 0.499;
+  }
+  5% {
+    translate: calc(var(--account-split-step) * 1.802) 0;
+    scale: 0.714 0.495;
+  }
+  10% {
+    translate: calc(var(--account-split-step) * 1.427) 0;
+    scale: 0.886 0.615;
+  }
+  15% {
+    translate: calc(var(--account-split-step) * 1.1) 0;
+    scale: 1.085 0.753;
+  }
+  20% {
+    translate: calc(var(--account-split-step) * 0.835) 0;
+    scale: 1.238 0.859;
+  }
+  25% {
+    translate: calc(var(--account-split-step) * 0.437) 0;
+    scale: 1.28 0.888;
+  }
+  30% {
+    translate: calc(var(--account-split-step) * 0.088) 0;
+    scale: 1.28 0.888;
+  }
+  35% {
+    translate: calc(var(--account-split-step) * -0.114) 0;
+    scale: 1.163 0.935;
+  }
+  40% {
+    translate: calc(var(--account-split-step) * -0.172) 0;
+    scale: 1.004 0.998;
+  }
+  45% {
+    translate: calc(var(--account-split-step) * -0.14) 0;
+    scale: 1.075 0.97;
+  }
+  50% {
+    translate: calc(var(--account-split-step) * -0.075) 0;
+    scale: 1.087 0.965;
+  }
+  55% {
+    translate: calc(var(--account-split-step) * -0.017) 0;
+    scale: 1.063 0.975;
+  }
+  60% {
+    translate: calc(var(--account-split-step) * 0.018) 0;
+    scale: 1.028 0.989;
+  }
+  65% {
+    translate: calc(var(--account-split-step) * 0.028) 0;
+    scale: 1.002 0.999;
+  }
+  70% {
+    translate: calc(var(--account-split-step) * 0.023) 0;
+    scale: 1.012 0.995;
+  }
+  75% {
+    translate: calc(var(--account-split-step) * 0.013) 0;
+    scale: 1.014 0.994;
+  }
+  80% {
+    translate: calc(var(--account-split-step) * 0.003) 0;
+    scale: 1.011 0.996;
+  }
+  85% {
+    translate: calc(var(--account-split-step) * -0.003) 0;
+    scale: 1.005 0.998;
+  }
+  90% {
+    translate: calc(var(--account-split-step) * -0.005) 0;
+    scale: 1 1;
+  }
+  95% {
+    translate: calc(var(--account-split-step) * -0.004) 0;
+    scale: 1.002 0.999;
+  }
+  100% {
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
   }
 }
 .accountMenu::after {
@@ -1175,11 +1416,15 @@
   .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
     animation: none;
   }
-  .accountMenu[data-open] .accountTools > * {
+  .accountMenu[data-open][data-open]
+    :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
     animation: none;
   }
-  .accountTools > * {
-    transform: none;
+  .accountTools > *,
+  .accountTools > :first-child {
+    translate: none;
+    scale: none;
+    transition-property: opacity, visibility;
   }
   .accountMenu::after,
   .accountLinks a,
