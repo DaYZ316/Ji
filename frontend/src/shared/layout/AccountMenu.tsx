@@ -37,6 +37,9 @@ export function AccountMenu() {
   const [previousPath, setPreviousPath] = useState(fromPath)
   const [open, setOpen] = useState(arrivedClosing)
   const [instant, setInstant] = useState(arrivedClosing)
+  // Once opened, a close plays the merge; before the first open the tools simply rest hidden.
+  const [opened, setOpened] = useState(arrivedClosing)
+  if (open && !opened) setOpened(true)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
@@ -163,6 +166,7 @@ export function AccountMenu() {
       ref={container}
       data-open={open || undefined}
       data-instant={instant || undefined}
+      data-merging={(!open && opened) || undefined}
       onBlur={(event) => {
         if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false)

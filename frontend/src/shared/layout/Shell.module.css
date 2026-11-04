@@ -288,15 +288,16 @@
  * Split: tapping the avatar is the cause. Theme buds off the avatar, then
  * language buds off theme, so each new control grows out of the one before.
  * A goo layer draws the neck between them until it snaps; the travel is a
- * sampled damped spring, stretched along its velocity. Closing anticipates,
- * then pulls language into theme and both back into the avatar.
+ * sampled damped spring, stretched along its velocity. Closing is the same
+ * film backwards with its own physics: a lean outward, an accelerating pull,
+ * language hitting theme, both hitting the avatar, each contact ringing out.
  */
 .accountTools,
 .accountGoo {
   --account-split-gap: var(--space-3);
   --account-split-step: calc(var(--header-control-size) + var(--account-split-gap));
   --account-split-duration: 760ms;
-  --account-absorb-duration: 340ms;
+  --account-merge-duration: 560ms;
 
   position: absolute;
   top: 0;
@@ -321,16 +322,8 @@
   translate: calc(var(--account-split-step) * var(--account-split-order)) 0;
   scale: 0.5;
   transition:
-    translate calc(var(--account-absorb-duration) - 70ms) cubic-bezier(0.6, -0.28, 0.74, 0.05) 70ms,
-    scale calc(var(--account-absorb-duration) - 70ms) cubic-bezier(0.6, -0.28, 0.74, 0.05) 70ms,
-    opacity var(--motion-feedback) var(--ease-out) calc(var(--account-absorb-duration) - 120ms),
-    visibility 0s linear var(--account-absorb-duration);
-}
-.accountTools > :first-child {
-  transition-duration:
-    var(--account-absorb-duration), var(--account-absorb-duration), var(--motion-feedback), 0s;
-  transition-delay:
-    0s, 0s, calc(var(--account-absorb-duration) - 120ms), var(--account-absorb-duration);
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
 }
 .accountMenu[data-open] .accountTools > * {
   visibility: visible;
@@ -343,6 +336,14 @@
 }
 .accountMenu[data-open] .accountTools > :first-child {
   animation-name: accountSplitFar;
+}
+.accountMenu[data-merging] .accountTools > *,
+.accountMenu[data-merging] .accountGoo > :not(:last-child) {
+  animation: accountMergeNear var(--account-merge-duration) linear both;
+}
+.accountMenu[data-merging] .accountTools > :first-child,
+.accountMenu[data-merging] .accountGoo > :first-child {
+  animation-name: accountMergeFar;
 }
 
 /* The neck: blurred and thresholded blobs share the buttons' motion, then fade once apart. */
@@ -376,9 +377,17 @@
   height: 0;
 }
 
-/* The avatar recoils as the first bud pulls away. */
+/* The neck reforms as they close in; it stays until both are inside the avatar. */
+.accountMenu[data-merging] .accountGoo {
+  animation: accountGooMerge var(--account-merge-duration) linear both;
+}
+
+/* The avatar recoils as the first bud pulls away, and swells as both land back in it. */
 .accountMenu[data-open] .accountFace {
   animation: accountRecoil 520ms linear;
+}
+.accountMenu[data-merging] .accountFace {
+  animation: accountAbsorb var(--account-merge-duration) linear;
 }
 .accountMenu[data-instant][data-instant]
   :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
@@ -390,6 +399,18 @@
     opacity: 1;
   }
   75%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes accountGooMerge {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
   100% {
     opacity: 0;
   }
@@ -587,6 +608,290 @@
   }
   100% {
     translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+}
+
+/* Generated: back-in anticipation, velocity stretch, ring-out on each contact (560ms). */
+@keyframes accountMergeNear {
+  0% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  5% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  10% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  15% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  20% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  25% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  30% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1 1;
+  }
+  35% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.012) 0;
+    scale: 1.038 0.985;
+  }
+  40% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.041) 0;
+    scale: 1.129 0.911;
+  }
+  45% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.066) 0;
+    scale: 1.027 0.989;
+  }
+  50% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.067) 0;
+    scale: 0.986 1.025;
+  }
+  55% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.023) 0;
+    scale: 1.074 0.99;
+  }
+  60% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.085) 0;
+    scale: 1.218 0.921;
+  }
+  65% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.278) 0;
+    scale: 1.235 0.849;
+  }
+  70% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.577) 0;
+    scale: 1.093 0.739;
+  }
+  75% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.9 0.612;
+  }
+  80% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.569 0.565;
+  }
+  85% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.5 0.502;
+  }
+  90% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.498 0.502;
+  }
+  95% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.498 0.501;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    translate: calc(var(--account-split-step) * 1) 0;
+    scale: 0.5 0.5;
+  }
+}
+@keyframes accountMergeFar {
+  0% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0) 0;
+    scale: 1.001 1;
+  }
+  5% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.021) 0;
+    scale: 1.056 0.977;
+  }
+  10% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.057) 0;
+    scale: 1.049 0.98;
+  }
+  15% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.069) 0;
+    scale: 1.021 0.992;
+  }
+  20% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * -0.018) 0;
+    scale: 1.155 0.938;
+  }
+  25% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.137) 0;
+    scale: 1.28 0.888;
+  }
+  30% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.435) 0;
+    scale: 1.28 0.888;
+  }
+  35% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.902) 0;
+    scale: 1.28 0.888;
+  }
+  40% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.959) 0;
+    scale: 1.048 0.981;
+  }
+  45% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.934) 0;
+    scale: 1.026 0.99;
+  }
+  50% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.933) 0;
+    scale: 1.029 0.988;
+  }
+  55% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 0.977) 0;
+    scale: 1.117 0.953;
+  }
+  60% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1.085) 0;
+    scale: 1.237 0.905;
+  }
+  65% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1.278) 0;
+    scale: 1.23 0.853;
+  }
+  70% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 1.577) 0;
+    scale: 1.081 0.75;
+  }
+  75% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.892 0.619;
+  }
+  80% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.566 0.566;
+  }
+  85% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.501 0.501;
+  }
+  90% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.5 0.5;
+  }
+  95% {
+    visibility: visible;
+    opacity: 1;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.5 0.5;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    translate: calc(var(--account-split-step) * 2) 0;
+    scale: 0.5 0.5;
+  }
+}
+@keyframes accountAbsorb {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+  69.6% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+  76.8% {
+    translate: 2.5px 0;
+    scale: 1.08 0.93;
+  }
+  83.9% {
+    translate: -1px 0;
+    scale: 0.97 1.03;
+  }
+  91.1% {
+    translate: 0.3px 0;
+    scale: 1.01 0.99;
+  }
+  100% {
+    translate: 0 0;
     scale: 1 1;
   }
 }
@@ -1416,15 +1721,13 @@
   .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
     animation: none;
   }
-  .accountMenu[data-open][data-open]
+  .accountMenu:is([data-open], [data-merging]):is([data-open], [data-merging])
     :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
     animation: none;
   }
-  .accountTools > *,
-  .accountTools > :first-child {
+  .accountTools > * {
     translate: none;
     scale: none;
-    transition-property: opacity, visibility;
   }
   .accountMenu::after,
   .accountLinks a,
