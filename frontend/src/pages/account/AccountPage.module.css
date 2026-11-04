@@ -254,7 +254,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.languageChoice,
+.preferenceChoice,
 .compact {
   min-height: 44px;
   padding: 0 var(--space-5);
@@ -266,22 +266,31 @@
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
-.languageChoice {
+.preferenceChoice {
   --motion-button-background: var(--raised);
+  --preference-icon-accent: var(--primary);
   width: var(--header-control-size);
   min-height: var(--header-control-size);
   padding: 0;
   border-radius: var(--radius-circle);
   background: var(--raised);
 }
-.languageChoice svg {
+.preferenceChoice svg {
   width: calc(var(--header-control-size) * 0.625);
   height: calc(var(--header-control-size) * 0.625);
 }
-.languageChoice[aria-pressed='true'] {
+.preferenceChoice[aria-pressed='true'] {
   --motion-button-background: var(--button-background);
   background: var(--button-background);
   color: var(--button-foreground);
+}
+.sunRays path:nth-child(odd),
+.themeAccent {
+  fill: var(--preference-icon-accent);
+  transition: fill var(--motion-feedback) var(--ease-out);
+}
+.preferenceChoice:is(:hover, :focus-visible, :active) {
+  --preference-icon-accent: currentColor;
 }
 .compact:is(:hover, :focus-visible) {
   background: var(--button-hover-background);
@@ -666,7 +675,9 @@
   .unlinkReveal[data-closing] {
     animation: none;
   }
-  .unlinkButton {
+  .unlinkButton,
+  .themeAccent,
+  .sunRays path:nth-child(odd) {
     transition: none;
   }
 }

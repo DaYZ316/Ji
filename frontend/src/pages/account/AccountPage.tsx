@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { changePassword, describeError, logout } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Shell } from '@/shared/layout/Shell'
-import { ThemeButton } from '@/shared/layout/ThemeButton'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -19,6 +18,7 @@ import { useAccountData } from './useAccountData'
 import { ConnectionsLoading, SecurityLoading, SettingsEntryLoading } from './SettingsLoading'
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
+import { setTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
@@ -32,6 +32,7 @@ export function AccountPage() {
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const location = useLocation()
+  const { theme } = usePreferences()
   const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | 'ai' | null>(null)
@@ -292,7 +293,52 @@ export function AccountPage() {
                   role="group"
                   aria-label={accountText(($) => $.settings.theme)}
                 >
-                  <ThemeButton />
+                  {(['light', 'dark'] as const).map((value) => (
+                    <Tooltip
+                      key={value}
+                      content={
+                        value === 'light'
+                          ? accountText(($) => $.settings.light)
+                          : accountText(($) => $.settings.dark)
+                      }
+                    >
+                      <Button
+                        className={styles.preferenceChoice}
+                        aria-label={
+                          value === 'light'
+                            ? accountText(($) => $.settings.light)
+                            : accountText(($) => $.settings.dark)
+                        }
+                        aria-pressed={theme === value}
+                        onClick={(event) => setTheme(value, event.currentTarget)}
+                      >
+                        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                          {value === 'light' ? (
+                            <>
+                              <path d="M21.2 16c0 2.9-2.3 5.2-5.2 5.2s-5.2-2.3-5.2-5.2 2.3-5.2 5.2-5.2 5.2 2.3 5.2 5.2Z" />
+                              <g className={styles.sunRays}>
+                                {Array.from({ length: 8 }, (_, index) => (
+                                  <path
+                                    key={index}
+                                    transform={`rotate(${index * 45} 16 16)`}
+                                    d="M15.1 1.5c3.6 1.8 3.6 5.1 1.3 6.6-1.1.8-1.9 1.5-2.3 2.2-1.4-1.7-.5-3.4.7-5.1 1-1.5 1.4-2.6.3-3.7Z"
+                                  />
+                                ))}
+                              </g>
+                            </>
+                          ) : (
+                            <>
+                              <path d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z" />
+                              <path
+                                className={styles.themeAccent}
+                                d="M23 6.5c.4 2.9 1.6 4.1 4.5 4.5-2.9.4-4.1 1.6-4.5 4.5-.4-2.9-1.6-4.1-4.5-4.5 2.9-.4 4.1-1.6 4.5-4.5Z"
+                              />
+                            </>
+                          )}
+                        </svg>
+                      </Button>
+                    </Tooltip>
+                  ))}
                 </div>
               </div>
               <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
@@ -313,7 +359,7 @@ export function AccountPage() {
                       }
                     >
                       <Button
-                        className={styles.languageChoice}
+                        className={styles.preferenceChoice}
                         aria-label={
                           value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'
                         }
