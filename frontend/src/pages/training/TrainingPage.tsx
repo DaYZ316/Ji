@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import buttonStyles from '@/shared/ui/Button.module.css'
 import { useTrainingResource, useTrainingMutation } from './useTrainingResource'
 import {
   planPath,
@@ -24,6 +26,7 @@ export function TrainingPage() {
   const current = useTrainingResource<Session | undefined>(workoutPath('current'))
   const { busy, run } = useTrainingMutation()
   const attempts = useRef(new Map<string, Stamp>())
+  const hasNoPlans = plans.data?.length === 0
   function operation(key: string, version: number) {
     const old = attempts.current.get(key)
     if (old) return old
@@ -76,13 +79,24 @@ export function TrainingPage() {
       <header className={styles.heading}>
         <div>
           <h1>{t(($) => $.plans)}</h1>
-          <p>{t(($) => $.capacity, { count: plans.data?.length ?? 0 })}</p>
+          <p>
+            {plans.data && !hasNoPlans
+              ? t(($) => $.capacity, { count: plans.data.length })
+              : t(($) => $.plansDescription)}
+          </p>
         </div>
         <div className={styles.actions}>
-          <Link to="/training/history">{t(($) => $.history)}</Link>
-          {(plans.data?.length ?? 10) < 10 && (
-            <Link className="button" to="/training/plans/new">
+          <Link className={styles.smallButton} to="/training/history">
+            {t(($) => $.history)}
+          </Link>
+          {!hasNoPlans && (plans.data?.length ?? 10) < 10 && (
+            <Link
+              className={`button ${buttonStyles.button}`}
+              data-button-motion="sweep"
+              to="/training/plans/new"
+            >
               {t(($) => $.newPlan)}
+              <AddIcon />
             </Link>
           )}
         </div>
@@ -99,7 +113,37 @@ export function TrainingPage() {
         </section>
       )}
       {!plans.loaded && <LoadingState label={t(($) => $.saving)} />}
-      {plans.data?.length === 0 && <p className={styles.empty}>{t(($) => $.emptyPlans)}</p>}
+      {hasNoPlans && (
+        <section className={styles.emptyPlans} aria-labelledby="empty-plans-title">
+          <svg
+            className={styles.emptyPlansIcon}
+            viewBox="0 0 80 64"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M29 29h22v6H29M9 32h6m50 0h6" />
+            <rect x="15" y="20" width="7" height="24" rx="3" />
+            <rect x="22" y="14" width="7" height="36" rx="3" />
+            <rect x="51" y="14" width="7" height="36" rx="3" />
+            <rect x="58" y="20" width="7" height="24" rx="3" />
+          </svg>
+          <h2 id="empty-plans-title">{t(($) => $.emptyPlans)}</h2>
+          <p>{t(($) => $.emptyPlansDescription)}</p>
+          <Link
+            className={`button ${buttonStyles.button} ${styles.emptyPlansAction}`}
+            data-button-motion="sweep"
+            to="/training/plans/new"
+          >
+            {t(($) => $.createFirstPlan)}
+            <AddIcon />
+          </Link>
+          <span className={styles.emptyPlansHint}>{t(($) => $.emptyPlansHint)}</span>
+        </section>
+      )}
       <ul className={styles.planList}>
         {plans.data?.map((plan) => (
           <li key={plan.id} className={styles.planRow}>

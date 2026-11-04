@@ -97,6 +97,47 @@
   padding: var(--space-8) 0;
   color: var(--muted);
 }
+.emptyPlans {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(360px, 52svh, 540px);
+  padding: var(--space-12) var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  text-align: center;
+}
+.emptyPlansIcon {
+  width: 80px;
+  height: 64px;
+  margin-bottom: var(--space-6);
+  color: var(--brand-ink);
+}
+.emptyPlans h2 {
+  margin: 0;
+  font-size: var(--font-title);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-lead);
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+.emptyPlans p {
+  max-width: 28rem;
+  margin: var(--space-4) 0 0;
+  color: var(--muted);
+  line-height: var(--leading-comfortable);
+  text-wrap: pretty;
+}
+.emptyPlansAction {
+  max-width: 100%;
+  margin-top: var(--space-8);
+}
+.emptyPlansHint {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
 .resume {
   display: flex;
   align-items: center;
