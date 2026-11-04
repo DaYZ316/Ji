@@ -126,8 +126,7 @@
 }
 .list th {
   padding-block: var(--space-3);
-  color: var(--muted);
-  font-weight: var(--weight-medium);
+  border-bottom-color: var(--border-strong);
 }
 .list th:first-child,
 .list td:first-child {

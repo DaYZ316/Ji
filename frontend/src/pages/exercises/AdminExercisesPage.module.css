@@ -88,8 +88,7 @@
 }
 .table th {
   padding-block: var(--space-3);
-  color: var(--muted);
-  font-weight: var(--weight-medium);
+  border-bottom-color: var(--border-strong);
 }
 .table th:first-child,
 .table td:first-child {

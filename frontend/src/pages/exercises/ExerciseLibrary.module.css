@@ -329,7 +329,7 @@
   background: var(--surface);
 }
 .browser {
-  --exercise-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1.2fr)
+  --exercise-columns: minmax(0, 2.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1fr)
     36px;
   --exercise-column-gap: var(--space-6);
 
@@ -346,15 +346,27 @@
   gap: var(--exercise-column-gap);
   min-height: 52px;
   padding-inline: var(--space-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 .listHeading > span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The last term column hugs the row menu so short values do not leave a gap on the right. */
+.listHeading > span:last-child,
+.rowMeta:last-child {
+  text-align: end;
+}
+.skeletonTerms > :last-child > span {
+  margin-inline-start: auto;
 }
 .scrollList {
   max-height: 78vh;

@@ -47,8 +47,7 @@
   vertical-align: middle;
 }
 .list th {
-  color: var(--muted);
-  font-weight: var(--weight-medium);
+  border-bottom-color: var(--border-strong);
 }
 .list th:first-child,
 .list td:first-child {

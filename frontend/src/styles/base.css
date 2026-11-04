@@ -71,6 +71,15 @@ h2 {
 h3 {
   font-size: var(--font-heading-small);
 }
+th {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+  letter-spacing: 0.04em;
+  text-align: start;
+  white-space: nowrap;
+}
 a {
   color: inherit;
   text-underline-offset: var(--space-1);
