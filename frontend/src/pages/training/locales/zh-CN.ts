@@ -10,6 +10,7 @@ export default {
   notes: '备注',
   save: '保存计划',
   saving: '正在保存',
+  loadingPlans: '正在读取训练计划',
   saved: '计划已保存',
   back: '返回计划',
   emptyPlans: '从第一份训练计划开始',

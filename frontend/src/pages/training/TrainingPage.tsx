@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import buttonStyles from '@/shared/ui/Button.module.css'
@@ -112,7 +112,9 @@ export function TrainingPage() {
           </Link>
         </section>
       )}
-      {!plans.loaded && <LoadingState label={t(($) => $.saving)} />}
+      {!plans.loaded && (
+        <LoadingRegion pending label={t(($) => $.loadingPlans)} fallback={<PlanListSkeleton />} />
+      )}
       {hasNoPlans && (
         <section className={styles.emptyPlans} aria-labelledby="empty-plans-title">
           <svg
@@ -199,5 +201,26 @@ export function TrainingPage() {
         ))}
       </ul>
     </Shell>
+  )
+}
+
+function PlanListSkeleton() {
+  return (
+    <ul className={styles.planList} aria-hidden="true">
+      {[0, 1, 2].map((row) => (
+        <li key={row} className={`${styles.planRow} ${styles.skeletonRow}`}>
+          <div className={styles.skeletonText}>
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className={`${styles.actions} ${styles.skeletonActions}`}>
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }
