@@ -86,13 +86,6 @@
 .viewSwitch > div {
   margin-bottom: 0;
 }
-.viewSwitch button[aria-pressed]::before {
-  content: none;
-}
-.viewSwitch button:not([aria-pressed='true']):is(:hover, :focus-visible) {
-  background: transparent;
-  color: var(--primary);
-}
 .controls .filterToggle {
   position: relative;
   isolation: isolate;

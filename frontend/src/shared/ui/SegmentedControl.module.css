@@ -41,34 +41,16 @@
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
-.track button::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: color-mix(in srgb, var(--primary) 70%, transparent);
-  clip-path: circle(0 at var(--segment-hover-x, 50%) var(--segment-hover-y, 50%));
-  transition: clip-path var(--motion-move) var(--ease-out);
-}
-.track button:not([aria-pressed='true']):is(:hover, :focus-visible)::before {
-  clip-path: circle(150% at var(--segment-hover-x, 50%) var(--segment-hover-y, 50%));
-}
-.track button:focus-visible::before {
-  clip-path: circle(150% at 50% 50%);
-}
-.track button[aria-pressed='true'],
-.track button:is(:hover, :focus-visible) {
-  color: var(--button-hover-foreground);
+.track button:not([aria-pressed='true']):is(:hover, :focus-visible) {
+  color: var(--primary);
 }
 .track button[aria-pressed='true'] {
+  color: var(--button-hover-foreground);
   cursor: default;
 }
 .track button[aria-pressed='true']:focus-visible {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
-}
-.track button[aria-pressed='true']::before {
-  clip-path: circle(0 at 50% 50%);
 }
 .track button:active {
   transform: none;
@@ -79,8 +61,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .track button,
-  .track button::before {
+  .track button {
     transition: none;
   }
 }

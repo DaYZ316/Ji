@@ -78,17 +78,6 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
             onClick={() => {
               if (option.value !== value) onChange(option.value)
             }}
-            onPointerEnter={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect()
-              event.currentTarget.style.setProperty(
-                '--segment-hover-x',
-                event.clientX - rect.left + 'px',
-              )
-              event.currentTarget.style.setProperty(
-                '--segment-hover-y',
-                event.clientY - rect.top + 'px',
-              )
-            }}
           >
             {option.label}
           </button>
