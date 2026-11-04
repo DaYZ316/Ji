@@ -1072,6 +1072,9 @@
     display var(--motion-move) allow-discrete,
     overlay var(--motion-move) allow-discrete;
 }
+.rowMenu:not(:popover-open) {
+  transition-delay: 40ms;
+}
 .rowMenu[data-side='top'] {
   transform: translateY(var(--space-1)) scale(0.97);
   transform-origin: bottom right;
@@ -1102,13 +1105,24 @@
   text-align: start;
   text-decoration: none;
   white-space: nowrap;
+  opacity: 0;
+  translate: 0 calc(var(--space-1) * -1);
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-feedback) var(--ease-out);
+}
+
+/* On close the items fold back in reverse order while the panel shrinks toward the trigger. */
+.rowMenu:not(:popover-open) .rowMenuItem:first-child {
+  transition-delay: 0s, 0s, 40ms, 40ms;
 }
 
 /* Items arrive one beat apart after the panel opens. */
 .rowMenu:popover-open .rowMenuItem {
+  opacity: 1;
+  translate: 0 0;
   animation: menuItemIn var(--motion-move) var(--ease-out) backwards;
 }
 .rowMenu:popover-open .rowMenuItem + .rowMenuItem {

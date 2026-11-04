@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { setFavorite, type ExerciseSummary } from './api'
@@ -10,6 +10,8 @@ export function ExerciseRowMenu({ item, returnTo }: { item: ExerciseSummary; ret
   const { t } = useTranslation('exercises')
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
+  // Light dismiss hides the popover on pointerup, before the trigger's click; remember it was open.
+  const openAtPress = useRef(false)
   const [open, setOpen] = useState(false)
   const { busy, run } = useExerciseMutation()
   const id = 'exercise-menu-' + item.id
@@ -39,12 +41,14 @@ export function ExerciseRowMenu({ item, returnTo }: { item: ExerciseSummary; ret
     }
   }, [open])
 
-  function toggle() {
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
     const panel = menu.current
     const trigger = button.current
+    const wasOpen = event.detail > 0 && openAtPress.current
+    openAtPress.current = false
     if (!panel || !trigger) return
-    if (panel.matches(':popover-open')) {
-      panel.hidePopover()
+    if (wasOpen || panel.matches(':popover-open')) {
+      if (panel.matches(':popover-open')) panel.hidePopover()
       return
     }
     const rect = trigger.getBoundingClientRect()
@@ -84,6 +88,9 @@ export function ExerciseRowMenu({ item, returnTo }: { item: ExerciseSummary; ret
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
+        onPointerDown={() => {
+          openAtPress.current = menu.current?.matches(':popover-open') ?? false
+        }}
         onClick={toggle}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
