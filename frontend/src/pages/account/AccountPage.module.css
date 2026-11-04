@@ -253,11 +253,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-1);
-  border-radius: var(--radius-button);
-  background: var(--raised);
 }
-.choices button,
+.languageChoice,
 .compact {
   min-height: 44px;
   padding: 0 var(--space-5);
@@ -269,11 +266,23 @@
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
-.choices button[aria-pressed='true'] {
+.languageChoice {
+  --motion-button-background: var(--raised);
+  width: var(--header-control-size);
+  min-height: var(--header-control-size);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+}
+.languageChoice svg {
+  width: calc(var(--header-control-size) * 0.625);
+  height: calc(var(--header-control-size) * 0.625);
+}
+.languageChoice[aria-pressed='true'] {
+  --motion-button-background: var(--button-background);
   background: var(--button-background);
   color: var(--button-foreground);
 }
-.choices button:not([aria-pressed='true']):is(:hover, :focus-visible),
 .compact:is(:hover, :focus-visible) {
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);

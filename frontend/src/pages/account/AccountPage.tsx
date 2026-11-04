@@ -9,14 +9,16 @@ import { useTranslation } from 'react-i18next'
 import { changePassword, describeError, logout } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Shell } from '@/shared/layout/Shell'
+import { ThemeButton } from '@/shared/layout/ThemeButton'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useAccountData } from './useAccountData'
 import { ConnectionsLoading, SecurityLoading, SettingsEntryLoading } from './SettingsLoading'
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
-import { setTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
@@ -30,7 +32,6 @@ export function AccountPage() {
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const location = useLocation()
-  const { theme } = usePreferences()
   const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | 'ai' | null>(null)
@@ -291,18 +292,7 @@ export function AccountPage() {
                   role="group"
                   aria-label={accountText(($) => $.settings.theme)}
                 >
-                  {(['light', 'dark'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={theme === value}
-                      onClick={(event) => setTheme(value, event.currentTarget)}
-                    >
-                      {value === 'light'
-                        ? accountText(($) => $.settings.light)
-                        : accountText(($) => $.settings.dark)}
-                    </button>
-                  ))}
+                  <ThemeButton />
                 </div>
               </div>
               <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
@@ -316,16 +306,39 @@ export function AccountPage() {
                   aria-label={accountText(($) => $.settings.language)}
                 >
                   {(['zh-CN', 'en'] as const).map((value) => (
-                    <button
+                    <Tooltip
                       key={value}
-                      type="button"
-                      aria-pressed={locale === value}
-                      onClick={() => {
-                        if (locale !== value) void transitionLanguage(() => setLocale(value))
-                      }}
+                      content={
+                        value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'
+                      }
                     >
-                      {value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'}
-                    </button>
+                      <Button
+                        className={styles.languageChoice}
+                        aria-label={
+                          value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'
+                        }
+                        aria-pressed={locale === value}
+                        onClick={() => {
+                          if (locale !== value) void transitionLanguage(() => setLocale(value))
+                        }}
+                      >
+                        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                          {value === 'zh-CN' ? (
+                            <g transform="translate(6.5 1) translate(9.5 14.5) scale(1.12) translate(-9.5 -14.5)">
+                              <path d="M7.4 3.6c3.3-.8 5 1 3.8 4.1l-3.3.6c.6-2.2.5-3.6-.5-4.7ZM1.8 7.8c4.4 1.3 10.7.7 15.6-1l-1.2 4c-5 1.3-9.4 1.4-13.5 0Z" />
+                              <path d="m11.1 10.7 3.3-.9C13.8 17.8 9 23.5 1.8 25.6l1-3.5c5.3-2.8 7.6-6.7 8.3-11.4Z" />
+                              <path d="m4 12.2 3.3.5c1.8 4 5.4 6.4 9.7 7l-2.2 3.9C8.8 21.7 5.3 17.7 4 12.2Z" />
+                            </g>
+                          ) : (
+                            <path
+                              transform="translate(-6 -4) translate(22 20) scale(1.08) translate(-22 -20)"
+                              fillRule="evenodd"
+                              d="m12.8 29.2.6-1.9c1.9-.3 2.8-1.8 3.8-3.9l6.3-13.1 2.8-.7 2.2 15.1c.3 1.8.8 2.5 2.8 2.9l-.5 1.7h-8.6l.5-1.9 1.9-.6-.4-3.9h-4.7L18 26.8l2.1.6-.5 1.9Zm8-9.3h3.1l-.7-5.1Z"
+                            />
+                          )}
+                        </svg>
+                      </Button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
