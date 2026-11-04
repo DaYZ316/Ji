@@ -4,7 +4,7 @@ export default {
   source: 'Source',
   notConfigured: 'Not configured',
   selected: 'Selected',
-  select: 'Set default',
+  select: 'Use',
   keySaved: 'Key saved',
   edit: 'Edit',
   delete: 'Delete',
