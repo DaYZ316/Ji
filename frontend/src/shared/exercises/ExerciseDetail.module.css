@@ -54,27 +54,24 @@
   background: var(--primary-pressed);
 }
 .back {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
 }
 
-/* One card carries the exercise: demonstration on one side, identity and training facts on the other. */
+/* Demonstration on one side, identity and training facts on the other, straight on the page ground. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-10);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  gap: var(--space-8);
 }
 .hero[data-media='false'] {
   grid-template-columns: minmax(0, 1fr);
 }
 .stage {
-  --stage-max-height: min(68dvh, 560px);
+  --stage-max-height: min(64dvh, 540px);
 
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -330,7 +327,7 @@
 .identity {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 .badges {
@@ -364,7 +361,7 @@
   text-wrap: balance;
 }
 .aliases {
-  margin-top: calc(var(--space-3) * -1);
+  margin-top: calc(var(--space-2) * -1);
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
@@ -375,7 +372,7 @@
 .target {
   display: grid;
   gap: var(--space-1);
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 .targetLabel {
@@ -439,10 +436,10 @@
   color: var(--brand-ink);
 }
 .statusActions {
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
 }
 .publishNotice {
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
@@ -465,8 +462,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-10);
-  margin-top: var(--section-gap);
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
 }
 .lesson[data-split='true'] {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -478,7 +477,7 @@
 }
 :is(.steps, .note) > :is(h2, h3),
 .skeletonHeading {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
   font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
@@ -494,7 +493,7 @@
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
   gap: var(--space-4);
-  padding-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
   line-height: var(--leading-comfortable);
 }
 .steps li:last-child {
@@ -521,10 +520,10 @@
 }
 .notes {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 .note + .note {
-  padding-top: var(--space-6);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
 }
 .note ul {
@@ -598,7 +597,7 @@
   line-height: var(--leading-body);
 }
 .attribution {
-  margin-top: var(--space-10);
+  margin-top: var(--space-8);
   border-top: 1px solid var(--border);
   interpolate-size: allow-keywords;
 }
@@ -853,7 +852,9 @@
     gap: var(--space-6);
   }
   .lesson {
-    gap: var(--space-8);
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
   }
 }
 @media (max-width: 639px) {
