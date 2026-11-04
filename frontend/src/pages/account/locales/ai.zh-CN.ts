@@ -4,7 +4,7 @@ export default {
   source: '调用来源',
   notConfigured: '尚未启用',
   selected: '当前使用',
-  select: '设为默认',
+  select: '使用',
   keySaved: '密钥已保存',
   edit: '编辑',
   delete: '删除',
