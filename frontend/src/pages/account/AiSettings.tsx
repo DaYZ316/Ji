@@ -137,16 +137,16 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async (signal) => {
-      const result = await requestJson<Connection>(
-        '/api/v1/ai/connections' + (editing ? '/' + editing : ''),
-        {
-          method: editing ? 'PUT' : 'POST',
-          body: JSON.stringify(form),
-          signal,
-        },
-      )
-      setEditing(result.id)
-      setForm({ name: result.name, baseUrl: result.baseUrl, model: result.model, apiKey: '' })
+      await requestJson<Connection>('/api/v1/ai/connections' + (editing ? '/' + editing : ''), {
+        method: editing ? 'PUT' : 'POST',
+        body: JSON.stringify(form),
+        signal,
+      })
+      if (!signal.aborted) {
+        setEditing(undefined)
+        setForm(empty)
+        fields.clear()
+      }
       await reload(signal)
     })
   }
