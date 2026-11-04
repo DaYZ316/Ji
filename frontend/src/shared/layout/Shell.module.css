@@ -1675,6 +1675,22 @@
   .mainNav a:last-of-type {
     margin-right: auto;
   }
+
+  /*
+   * The split-off language and theme buttons land where the nav sits on narrow bars.
+   * The nav steps aside while they are out and returns once the merge (560ms) has landed.
+   */
+  .appBar .mainNav {
+    transition: opacity var(--motion-feedback) var(--ease-out) 560ms;
+  }
+  .appBar:has(.accountMenu[data-open]) .mainNav {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-feedback) var(--ease-out),
+      visibility 0s linear var(--motion-feedback);
+  }
 }
 @media (max-width: 639px) {
   .bar {
@@ -1709,6 +1725,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .appBar .mainNav,
+  .appBar:has(.accountMenu[data-open]) .mainNav {
+    transition: none;
+  }
   .mainNav[data-moving] .mainNavLine,
   .mainNav[data-moving] .mainNavLine::before {
     animation: none;
