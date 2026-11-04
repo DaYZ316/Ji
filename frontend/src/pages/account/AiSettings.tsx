@@ -295,15 +295,17 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                       <span className={styles.tag}>{item.model}</span>
                       {item.keySaved && <span className={styles.tag}>{t(($) => $.keySaved)}</span>}
                     </div>
-                    {item.checkedAt && (
-                      <p className={styles.checked}>
-                        {t(($) => $.lastCheck, {
-                          model: item.checkedModel,
-                          duration: item.checkDurationMs,
-                          time: new Date(item.checkedAt).toLocaleString(),
-                        })}
-                      </p>
-                    )}
+                    {item.checkedAt &&
+                      item.checkedModel !== null &&
+                      item.checkDurationMs !== null && (
+                        <p className={styles.checked}>
+                          {t(($) => $.lastCheck, {
+                            model: item.checkedModel,
+                            duration: item.checkDurationMs,
+                            time: new Date(item.checkedAt).toLocaleString(),
+                          })}
+                        </p>
+                      )}
                   </div>
                   {deleting === item.id ? (
                     <div className={styles.actions} role="group" aria-label={item.name}>

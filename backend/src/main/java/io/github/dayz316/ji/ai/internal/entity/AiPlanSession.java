@@ -15,9 +15,9 @@ public class AiPlanSession {
     public String draft;
     public String preview;
     public String rationale;
-    public UUID processingOperationId;
-    public Instant processingUntil;
-    public UUID savedPlanId;
+    @TableField(updateStrategy=FieldStrategy.ALWAYS) public UUID processingOperationId;
+    @TableField(updateStrategy=FieldStrategy.ALWAYS) public Instant processingUntil;
+    @TableField(updateStrategy=FieldStrategy.ALWAYS) public UUID savedPlanId;
     public Instant createdAt;
     public Instant updatedAt;
 }

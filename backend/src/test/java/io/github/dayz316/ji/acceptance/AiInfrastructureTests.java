@@ -3,6 +3,7 @@ package io.github.dayz316.ji.acceptance;
 import io.github.dayz316.ji.ai.internal.service.*;
 import io.github.dayz316.ji.ai.internal.entity.AiConnection;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
@@ -30,6 +31,7 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     @Autowired AiService ai;
     @Autowired IdentityService identity;
     @Autowired AiConnectionMapper connections;
+    @Autowired AiDailyBudgetMapper budgets;
     @MockitoBean AiUpstream upstream;
 
     private UUID user() {
@@ -130,6 +132,8 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
 
     @Test
     void builtinBudgetIsSharedAcrossUsers() throws Exception {
+        // The shared test database may already contain reservations from planning tests.
+        budgets.delete(new QueryWrapper<>());
         when(upstream.call(anyString(),eq("platform-secret"),anyString(),eq(false),anyLong()))
             .thenReturn(new AiUpstream.Result(List.of("test-model"),null,null));
         var users=List.of(user(),user(),user());

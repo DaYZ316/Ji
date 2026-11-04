@@ -80,8 +80,10 @@ class TrainingModuleTests extends InfrastructureTestSupport {
             var two=executor.submit(()->a.send("POST","/training-plans",planInput(exercise,1),true).statusCode());
             assertEquals(Set.of(201,409),Set.of(one.get(),two.get()));
         }
+        a.fixedCsrfHeader=null; a.fixedCsrfToken=null;
         String planId=json(accepted).get("id").asString();
-        assertEquals(409,a.send("POST","/training-plans/"+planId+"/copy",stamp(0,70),true).statusCode());
+        var copy=a.send("POST","/training-plans/"+planId+"/copy",stamp(0,70),true);
+        assertEquals(409,copy.statusCode(),copy.body());
         assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
     }
 
@@ -133,7 +135,7 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         state=a.command(id,1,11,"ABANDON",Map.of()); assertEquals("ABANDONED",state.get("status").asString());
     }
 
-    private final Instant base=Instant.now().minusSeconds(600);
+    private final Instant base=Instant.now().minusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
     private Map<String,Object> stamp(long version,long second) {
         var body=new HashMap<String,Object>(); body.put("operationId",UUID.randomUUID()); body.put("occurredAt",base.plusSeconds(second).toString()); body.put("version",version); return body;
     }

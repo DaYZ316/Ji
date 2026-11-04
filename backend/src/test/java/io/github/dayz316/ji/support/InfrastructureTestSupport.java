@@ -34,6 +34,12 @@ public abstract class InfrastructureTestSupport {
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
         registry.add("app.auth.signing-key", () -> "dGVzdC1vbmx5LXJhbmRvbS1rZXktMzItYnl0ZXMtbG9uZyE=");
+        registry.add("app.auth.github.client-id", () -> "");
+        registry.add("app.auth.github.client-secret", () -> "");
+        registry.add("app.auth.github.callback-url", () -> "");
+        registry.add("app.auth.google.client-id", () -> "");
+        registry.add("app.auth.google.client-secret", () -> "");
+        registry.add("app.auth.google.callback-url", () -> "");
         registry.add("spring.datasource.url", DATABASE::getJdbcUrl);
         registry.add("spring.datasource.username", DATABASE::getUsername);
         registry.add("spring.datasource.password", DATABASE::getPassword);

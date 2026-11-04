@@ -259,9 +259,7 @@ public class PlanningService {
     private void clearProcessing(AiPlanSession row) { row.processingOperationId=null; row.processingUntil=null; }
     private void touch(AiPlanSession row) {
         row.version++; row.updatedAt=clock.instant();
-        sessions.update(row,new UpdateWrapper<AiPlanSession>().eq("id",row.id).eq("user_id",row.userId)
-            .set("processing_operation_id",row.processingOperationId).set("processing_until",row.processingUntil)
-            .set("saved_plan_id",row.savedPlanId));
+        sessions.update(row,new UpdateWrapper<AiPlanSession>().eq("id",row.id).eq("user_id",row.userId));
     }
     private String hash(Object input) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(input))); }

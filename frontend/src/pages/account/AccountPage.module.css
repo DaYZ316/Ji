@@ -290,7 +290,7 @@
   transition: fill var(--motion-feedback) var(--ease-out);
 }
 .preferenceChoice:is(:hover, :focus-visible, :active) {
-  --preference-icon-accent: currentColor;
+  --preference-icon-accent: currentcolor;
 }
 .compact:is(:hover, :focus-visible) {
   background: var(--button-hover-background);

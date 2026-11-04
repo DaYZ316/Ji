@@ -30,6 +30,12 @@ const binding = {
 const toast = { show: (entry) => shown.push(entry), dismiss() {} }
 registerHooks({
   load(url, context, next) {
+    if (url.endsWith('/pages/account/AiSettings.tsx'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const AiSettings = () => null; export const AiLoading = () => null',
+      }
     if (url.endsWith('/shared/layout/Shell.tsx'))
       return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
     if (url.endsWith('/shared/ui/LoadingButton.tsx'))

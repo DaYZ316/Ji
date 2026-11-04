@@ -119,7 +119,7 @@ class AiPlanningTests extends InfrastructureTestSupport {
         assertEquals("手动改名",planning.get(user,session.id()).draft().name());
         assertEquals(409,assertThrows(ApiProblem.class,()->planning.draft(user,session.id(),new DraftInput(UUID.randomUUID(),session.version(),changed))).status);
         var saved=planning.save(user,session.id(),mutation(updated.version()));
-        assertEquals(new BigDecimal("12.5"),saved.exercises().getFirst().sets().getFirst().values().weight());
+        assertEquals(0,new BigDecimal("12.5").compareTo(saved.exercises().getFirst().sets().getFirst().values().weight()));
     }
 
     @Test void rejectsForgedIdsTypeChangesAndWithdrawnActions() {
@@ -238,7 +238,7 @@ class AiPlanningTests extends InfrastructureTestSupport {
         assertNotNull(failed.draft()); assertEquals(ready.draft().name(),failed.draft().name()); assertFalse(failed.canSave());
         verify(upstream,times(3)).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
         UUID limited=user(); var session=planning.create(limited,mutation(0));
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(assessment(false)));
+        doReturn(completion(assessment(false))).when(upstream).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
         for(int i=0;i<20;i++) session=planning.turn(limited,session.id(),new TurnInput(UUID.randomUUID(),session.version(),"先确认条件"));
         var exhausted=session;
         assertEquals("AI_QUOTA_EXCEEDED",assertThrows(ApiProblem.class,()->planning.turn(limited,exhausted.id(),new TurnInput(UUID.randomUUID(),exhausted.version(),"继续"))).code);
