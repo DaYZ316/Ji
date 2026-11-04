@@ -149,6 +149,8 @@ export const setExerciseStatus = (
 
 export function exerciseReturn(value: string | null, admin: boolean) {
   const base = admin ? '/admin/exercises' : '/exercises'
+  if (!admin && (value === '/admin/exercises' || value?.startsWith('/admin/exercises?')))
+    return value
   return value === base || value?.startsWith(base + '?') ? value : base
 }
 export function sourceLink(value: string) {

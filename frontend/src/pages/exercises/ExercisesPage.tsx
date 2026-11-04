@@ -7,6 +7,7 @@ export function ExercisesPage() {
   return (
     <Shell wide>
       <ExerciseBrowser
+        searchOnly
         params={params}
         onParamsChange={(next) => setParams(next, { preventScrollReset: true })}
       />

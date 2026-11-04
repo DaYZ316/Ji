@@ -6,7 +6,6 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
-import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -30,15 +29,18 @@ export function ExerciseBrowser({
   onParamsChange,
   onSelect,
   disabled = false,
+  searchOnly = false,
+  admin = false,
 }: {
   params: URLSearchParams
   onParamsChange: (params: URLSearchParams) => void
   onSelect?: (choice: ExerciseChoice) => void
   disabled?: boolean
+  searchOnly?: boolean
+  admin?: boolean
 }) {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
-  const { user } = useCurrentUser()
   const filterPanelId = useId()
   const [positions] = useState(() => (onSelect ? new Map<string, number>() : scrollPositions))
   const query = params.get('query') || ''
@@ -46,9 +48,10 @@ export function ExerciseBrowser({
   const view = ['OFFICIAL', 'FAVORITES', 'MINE'].includes(params.get('view') || '')
     ? params.get('view') || 'OFFICIAL'
     : 'OFFICIAL'
+  const officialAdmin = admin && view === 'OFFICIAL'
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
-  const selected = params.get('selected') || ''
+  const selected = searchOnly ? '' : params.get('selected') || ''
   const {
     card: previewCard,
     scroll: previewScroll,
@@ -61,12 +64,17 @@ export function ExerciseBrowser({
     const value = params.get(key)
     if (value) apiParams.set(key, value)
   }
+  if (officialAdmin && params.get('status')) apiParams.set('status', params.get('status') || '')
+  const apiPath = officialAdmin ? '/api/v1/admin/exercises?' : '/api/v1/exercises?'
   const locale = getLocale()
-  const base = locale + '|' + apiParams.toString()
+  const base = locale + '|' + apiPath + apiParams.toString()
   apiParams.set('page', String(page))
   const listKey = apiParams.toString()
-  const resultKey = locale + '|' + listKey
-  const { data, error } = useExerciseResource<ExercisePage>('/api/v1/exercises?' + listKey, locale)
+  const resultKey = locale + '|' + apiPath + listKey
+  const { data, error } = useExerciseResource<ExercisePage>(
+    searchOnly ? undefined : apiPath + listKey,
+    locale,
+  )
   // The last loaded page stays on screen long enough to leave in the direction of the page turn.
   const [shown, setShown] = useState<ShownPage>()
   const [departed, setDeparted] = useState('')
@@ -95,10 +103,13 @@ export function ExerciseBrowser({
   const hasData = !!data
   // Leaving rows hold their scroll position; the skeleton and the next result set start where that set was left.
   useLayoutEffect(() => {
-    if (!leaving && scrollList.current) scrollList.current.scrollTop = positions.get(listKey) || 0
-  }, [listKey, hasData, leaving, positions])
+    if (!leaving && scrollList.current) scrollList.current.scrollTop = positions.get(resultKey) || 0
+  }, [resultKey, hasData, leaving, positions])
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
-  const returnTo = '/exercises' + (params.size ? '?' + params.toString() : '')
+  const basePath = admin ? '/admin/exercises' : '/exercises'
+  const returnTo = basePath + (params.size ? '?' + params.toString() : '')
+  const createPath = officialAdmin ? '/admin/exercises/new' : '/exercises/new'
+  const detailPath = officialAdmin ? '/admin/exercises/' : '/exercises/'
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -107,18 +118,27 @@ export function ExerciseBrowser({
       next.delete('selected')
       next.delete('page')
     }
-    if (key === 'view') next.delete('archived')
+    if (key === 'view') {
+      next.delete('archived')
+      next.delete('status')
+    }
     onParamsChange(next)
   }
   function search(event: FormEvent) {
     event.preventDefault()
     change('query', (draft.query === query ? draft.value : query).trim())
   }
+  const statuses: Record<string, string> = {
+    DRAFT: t(($) => $.states.DRAFT),
+    ACTIVE: t(($) => $.states.ACTIVE),
+    ARCHIVED: t(($) => $.states.ARCHIVED),
+  }
   const filters = [
     ['muscle', t(($) => $.muscle), meta?.muscles],
     ['equipment', t(($) => $.equipment), meta?.equipment],
     ['category', t(($) => $.category), meta?.categories],
     ['recordType', t(($) => $.recordType), meta?.recordTypes],
+    ...(officialAdmin ? ([['status', t(($) => $.status), statuses]] as const) : []),
   ] as const
   const activeFilters = filters.filter(([key]) => !!params.get(key))
   const hasConditions = !!query || activeFilters.length > 0 || params.get('archived') === 'true'
@@ -151,36 +171,15 @@ export function ExerciseBrowser({
   )
   return (
     <div className={styles.catalog} data-picker={!!onSelect}>
-      {!onSelect && (
+      {!onSelect && !searchOnly && (
         <div className={styles.heading}>
           <div>
-            <h1>{t(($) => $.title)}</h1>
-            <p>{t(($) => $.intro)}</p>
+            <h1>{admin ? t(($) => $.adminTitle) : t(($) => $.title)}</h1>
+            <p>{admin ? t(($) => $.adminIntro) : t(($) => $.intro)}</p>
           </div>
           <div className={styles.actions}>
-            {user?.role === 'ADMIN' && (
-              <Link className={styles.manageLink} to="/admin/exercises">
-                {t(($) => $.manage)}
-                <span className={styles.previewArrow} aria-hidden="true">
-                  {[0, 1].map((copy) => (
-                    <span key={copy}>
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m4 12 8-8M5 4h7v7" />
-                      </svg>
-                    </span>
-                  ))}
-                </span>
-              </Link>
-            )}
-            <Link className="button" to={'/exercises/new?returnTo=' + encodeURIComponent(returnTo)}>
-              {t(($) => $.create)} <AddIcon />
+            <Link className="button" to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}>
+              {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
             </Link>
           </div>
         </div>
@@ -323,195 +322,200 @@ export function ExerciseBrowser({
           </div>
         )}
       </section>
-      <div className={styles.resultCount}>
-        <h2 aria-live="polite" aria-atomic="true">
-          {pager ? t(($) => $.total, { count: pager.totalElements }) : t(($) => $.results)}
-        </h2>
-        <p className={styles.previewHint}>{t(($) => $.previewHint)}</p>
-      </div>
-      <div className={styles.workspace} data-preview={!!selected}>
-        <section className={styles.browser} aria-label={t(($) => $.results)}>
-          <div
-            className={styles.scrollList}
-            ref={scrollList}
-            onScroll={(event) => {
-              if (data) positions.set(listKey, event.currentTarget.scrollTop)
-            }}
-            aria-busy={!data && !error}
-          >
-            <div className={styles.listHeading} aria-hidden="true">
-              <span>{t(($) => $.query)}</span>
-              <span>{t(($) => $.primaryMuscles)}</span>
-              <span>{t(($) => $.equipment)}</span>
-              <span>{t(($) => $.category)}</span>
-              <span>{t(($) => $.recordType)}</span>
-            </div>
-            {data || (leaving && shown) ? (
-              <ul
-                key={data ? resultKey : shown?.key}
-                className={styles.list}
-                ref={resultsList}
-                data-turn={(data ? shown?.turn : turnFrom(shown)) || undefined}
-                data-leaving={!data || undefined}
-                inert={!data}
-                onAnimationEnd={(event) => {
-                  if (!data && shown && event.target === event.currentTarget.lastElementChild)
-                    setDeparted(shown.key)
+      {!searchOnly && (
+        <>
+          <div className={styles.resultCount}>
+            <h2 aria-live="polite" aria-atomic="true">
+              {pager ? t(($) => $.total, { count: pager.totalElements }) : t(($) => $.results)}
+            </h2>
+            <p className={styles.previewHint}>{t(($) => $.previewHint)}</p>
+          </div>
+          <div className={styles.workspace} data-preview={!!selected}>
+            <section className={styles.browser} aria-label={t(($) => $.results)}>
+              <div
+                className={styles.scrollList}
+                ref={scrollList}
+                onScroll={(event) => {
+                  if (data) positions.set(resultKey, event.currentTarget.scrollTop)
                 }}
+                aria-busy={!data && !error}
               >
-                {(data ?? shown?.data)?.items.map((item) => (
-                  <ExerciseRow
-                    key={item.id}
-                    item={item}
-                    meta={meta}
-                    selected={selected === item.id}
-                    returnTo={returnTo}
-                    onSelect={() => change('selected', item.id)}
-                    onAdd={onSelect ? () => onSelect(item) : undefined}
-                    disabled={disabled}
-                  />
-                ))}
-              </ul>
-            ) : (
-              !error && (
-                <ExerciseListSkeleton
-                  turn={turnFrom(shown)}
-                  rows={
-                    pager
-                      ? Math.min(pageSize, Math.max(1, pager.totalElements - page * pageSize))
-                      : pageSize
-                  }
-                  label={t(($) => $.loading)}
-                />
-              )
-            )}
-            {data?.items.length === 0 && (
-              <div className={styles.empty}>
-                <h3>
-                  {view === 'FAVORITES'
-                    ? t(($) => $.favorites)
-                    : view === 'MINE'
-                      ? t(($) => $.mine)
-                      : t(($) => $.results)}
-                </h3>
-                <p>
-                  {page > 0
-                    ? t(($) => $.outOfRange)
-                    : hasConditions
-                      ? t(($) => $.empty)
-                      : view === 'FAVORITES'
-                        ? t(($) => $.emptyFavorites)
-                        : view === 'MINE'
-                          ? t(($) => $.emptyMine)
-                          : t(($) => $.empty)}
-                </p>
-                {page > 0 ? (
-                  <button onClick={() => change('page', '0')}>{t(($) => $.back)}</button>
-                ) : hasConditions ? (
-                  <button onClick={clearFilters}>{t(($) => $.clear)}</button>
-                ) : view === 'FAVORITES' ? (
-                  <button onClick={() => change('view', 'OFFICIAL')}>
-                    {t(($) => $.browseAll)}
-                  </button>
-                ) : (
-                  <Link
-                    className="button"
-                    to={'/exercises/new?returnTo=' + encodeURIComponent(returnTo)}
+                <div className={styles.listHeading} aria-hidden="true">
+                  <span>{t(($) => $.query)}</span>
+                  <span>{t(($) => $.primaryMuscles)}</span>
+                  <span>{t(($) => $.equipment)}</span>
+                  <span>{t(($) => $.category)}</span>
+                  <span>{t(($) => $.recordType)}</span>
+                </div>
+                {data || (leaving && shown) ? (
+                  <ul
+                    key={data ? resultKey : shown?.key}
+                    className={styles.list}
+                    ref={resultsList}
+                    data-turn={(data ? shown?.turn : turnFrom(shown)) || undefined}
+                    data-leaving={!data || undefined}
+                    inert={!data}
+                    onAnimationEnd={(event) => {
+                      if (!data && shown && event.target === event.currentTarget.lastElementChild)
+                        setDeparted(shown.key)
+                    }}
                   >
-                    {t(($) => $.create)} <AddIcon />
-                  </Link>
+                    {(data ?? shown?.data)?.items.map((item) => (
+                      <ExerciseRow
+                        key={item.id}
+                        item={item}
+                        meta={meta}
+                        selected={selected === item.id}
+                        returnTo={returnTo}
+                        onSelect={() => change('selected', item.id)}
+                        onAdd={onSelect ? () => onSelect(item) : undefined}
+                        disabled={disabled}
+                        admin={admin}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  !error && (
+                    <ExerciseListSkeleton
+                      turn={turnFrom(shown)}
+                      rows={
+                        pager
+                          ? Math.min(pageSize, Math.max(1, pager.totalElements - page * pageSize))
+                          : pageSize
+                      }
+                      label={t(($) => $.loading)}
+                    />
+                  )
+                )}
+                {data?.items.length === 0 && (
+                  <div className={styles.empty}>
+                    <h3>
+                      {view === 'FAVORITES'
+                        ? t(($) => $.favorites)
+                        : view === 'MINE'
+                          ? t(($) => $.mine)
+                          : t(($) => $.results)}
+                    </h3>
+                    <p>
+                      {page > 0
+                        ? t(($) => $.outOfRange)
+                        : hasConditions
+                          ? t(($) => $.empty)
+                          : view === 'FAVORITES'
+                            ? t(($) => $.emptyFavorites)
+                            : view === 'MINE'
+                              ? t(($) => $.emptyMine)
+                              : t(($) => $.empty)}
+                    </p>
+                    {page > 0 ? (
+                      <button onClick={() => change('page', '0')}>{t(($) => $.back)}</button>
+                    ) : hasConditions ? (
+                      <button onClick={clearFilters}>{t(($) => $.clear)}</button>
+                    ) : view === 'FAVORITES' ? (
+                      <button onClick={() => change('view', 'OFFICIAL')}>
+                        {t(($) => $.browseAll)}
+                      </button>
+                    ) : (
+                      <Link
+                        className="button"
+                        to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}
+                      >
+                        {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
+                      </Link>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-          {pager && (
-            <Pagination
-              className={styles.pagination}
-              label={t(($) => $.pagination)}
-              page={page}
-              totalPages={pager.totalPages}
-              onPageChange={(next) => change('page', String(next))}
-            />
-          )}
-        </section>
-        <section
-          ref={previewCard}
-          className={styles.preview}
-          aria-label={t(($) => $.detailTitle)}
-          aria-hidden={!selected}
-          inert={!selected}
-        >
-          {previewId && (
-            <div className={styles.previewToolbar}>
-              <Link
-                className={styles.previewLink}
-                target={onSelect ? '_blank' : undefined}
-                rel={onSelect ? 'noreferrer' : undefined}
-                to={
-                  '/exercises/' +
-                  encodeURIComponent(previewId) +
-                  '?returnTo=' +
-                  encodeURIComponent(returnTo)
-                }
-              >
-                {t(($) => $.openDetail)}
-                <span className={styles.previewArrow} aria-hidden="true">
-                  {[0, 1].map((copy) => (
-                    <span key={copy}>
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m4 12 8-8M5 4h7v7" />
-                      </svg>
-                    </span>
-                  ))}
-                </span>
-              </Link>
-              <Tooltip content={t(($) => $.closePreview)}>
-                <button
-                  className={styles.previewControl}
-                  aria-label={t(($) => $.closePreview)}
-                  onClick={() => {
-                    resultsList.current
-                      ?.querySelector<HTMLAnchorElement>('[aria-current="true"]')
-                      ?.focus()
-                    change('selected', '')
-                  }}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 6 12 12M18 6 6 18" />
-                  </svg>
-                </button>
-              </Tooltip>
-            </div>
-          )}
-          <div ref={previewScroll} className={styles.previewScroll}>
-            <div className={styles.previewContent}>
-              {previewId && (
-                <ExerciseDetail
-                  key={previewId}
-                  id={previewId}
-                  admin={false}
-                  embedded
-                  onSelect={onSelect}
-                  disabled={disabled}
+              {pager && (
+                <Pagination
+                  className={styles.pagination}
+                  label={t(($) => $.pagination)}
+                  page={page}
+                  totalPages={pager.totalPages}
+                  onPageChange={(next) => change('page', String(next))}
                 />
               )}
-            </div>
+            </section>
+            <section
+              ref={previewCard}
+              className={styles.preview}
+              aria-label={t(($) => $.detailTitle)}
+              aria-hidden={!selected}
+              inert={!selected}
+            >
+              {previewId && (
+                <div className={styles.previewToolbar}>
+                  <Link
+                    className={styles.previewLink}
+                    target={onSelect ? '_blank' : undefined}
+                    rel={onSelect ? 'noreferrer' : undefined}
+                    to={
+                      detailPath +
+                      encodeURIComponent(previewId) +
+                      '?returnTo=' +
+                      encodeURIComponent(returnTo)
+                    }
+                  >
+                    {t(($) => $.openDetail)}
+                    <span className={styles.previewArrow} aria-hidden="true">
+                      {[0, 1].map((copy) => (
+                        <span key={copy}>
+                          <svg
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m4 12 8-8M5 4h7v7" />
+                          </svg>
+                        </span>
+                      ))}
+                    </span>
+                  </Link>
+                  <Tooltip content={t(($) => $.closePreview)}>
+                    <button
+                      className={styles.previewControl}
+                      aria-label={t(($) => $.closePreview)}
+                      onClick={() => {
+                        resultsList.current
+                          ?.querySelector<HTMLAnchorElement>('[aria-current="true"]')
+                          ?.focus()
+                        change('selected', '')
+                      }}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 6 12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </Tooltip>
+                </div>
+              )}
+              <div ref={previewScroll} className={styles.previewScroll}>
+                <div className={styles.previewContent}>
+                  {previewId && (
+                    <ExerciseDetail
+                      key={previewId}
+                      id={previewId}
+                      admin={officialAdmin}
+                      embedded
+                      onSelect={onSelect}
+                      disabled={disabled}
+                    />
+                  )}
+                </div>
+              </div>
+            </section>
           </div>
-        </section>
-      </div>
+        </>
+      )}
     </div>
   )
 }
@@ -563,6 +567,7 @@ function ExerciseRow({
   onSelect,
   onAdd,
   disabled,
+  admin,
 }: {
   item: ExerciseSummary
   meta?: Metadata
@@ -571,6 +576,7 @@ function ExerciseRow({
   onSelect: () => void
   onAdd?: () => void
   disabled: boolean
+  admin: boolean
 }) {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
@@ -579,7 +585,12 @@ function ExerciseRow({
       <Link
         className={styles.compactLink}
         aria-current={selected ? 'true' : undefined}
-        to={'/exercises/' + item.id + '?returnTo=' + encodeURIComponent(returnTo)}
+        to={
+          (admin && item.origin === 'SYSTEM' ? '/admin/exercises/' : '/exercises/') +
+          item.id +
+          '?returnTo=' +
+          encodeURIComponent(returnTo)
+        }
         onClick={(event) => {
           if (
             (!!onAdd || window.matchMedia('(min-width: 1024px)').matches) &&
@@ -605,11 +616,13 @@ function ExerciseRow({
                   {trainingText(($) => $.copied)}
                 </small>
               )}
-              {(item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
+              {(admin || item.origin === 'CUSTOM' || item.status === 'ARCHIVED') && (
                 <small className={styles.rowBadge}>
-                  {item.status === 'ARCHIVED'
-                    ? t(($) => $.archivedState)
-                    : t(($) => $.origins.CUSTOM)}
+                  {admin
+                    ? t(($) => $.states[item.status])
+                    : item.status === 'ARCHIVED'
+                      ? t(($) => $.archivedState)
+                      : t(($) => $.origins.CUSTOM)}
                 </small>
               )}
             </span>
@@ -645,6 +658,24 @@ function ExerciseRow({
         >
           <AddIcon />
         </Button>
+      ) : admin && item.origin === 'SYSTEM' ? (
+        <Tooltip content={t(($) => $.edit)}>
+          <Link
+            className={styles.rowMenuButton}
+            aria-label={t(($) => $.edit) + ' ' + item.name}
+            to={'/admin/exercises/' + item.id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <path d="m15 4 5 5M4 20l4.5-1L20 7.5a2.1 2.1 0 0 0-3-3L5.5 16z" />
+            </svg>
+          </Link>
+        </Tooltip>
       ) : (
         <ExerciseRowMenu item={item} returnTo={returnTo} />
       )}

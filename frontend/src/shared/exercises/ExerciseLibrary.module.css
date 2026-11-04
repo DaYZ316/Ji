@@ -46,9 +46,6 @@
 .actions > a:not(:global(.button)):is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
-.actions > .manageLink {
-  gap: var(--space-2);
-}
 .controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -683,10 +680,10 @@
 .previewArrow > span:last-child {
   transform: translateY(100%);
 }
-:is(.previewLink, .manageLink):is(:hover, :focus-visible) .previewArrow > span:first-child {
+.previewLink:is(:hover, :focus-visible) .previewArrow > span:first-child {
   transform: translateY(-100%);
 }
-:is(.previewLink, .manageLink):is(:hover, :focus-visible) .previewArrow > span:last-child {
+.previewLink:is(:hover, :focus-visible) .previewArrow > span:last-child {
   transform: translateY(0);
 }
 .previewToolbar .previewControl {

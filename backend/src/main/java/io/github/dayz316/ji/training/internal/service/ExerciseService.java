@@ -61,9 +61,10 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     }
 
     @Override @Transactional(readOnly = true)
-    public Page listSystem(String query, Status status, int page, int size) {
+    public Page listSystem(String query, Status status, Muscle muscle, Equipment device,
+                           Category category, RecordType type, int page, int size) {
         return search(null, Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getOrigin, Origin.SYSTEM)
-            .eq(status != null, Exercise::getStatus, status), query, null, null, null, null, page, size);
+            .eq(status != null, Exercise::getStatus, status), query, muscle, device, category, type, page, size);
     }
 
     private Page search(UUID user, LambdaQueryWrapper<Exercise> filter, String query, Muscle muscle,

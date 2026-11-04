@@ -15,8 +15,10 @@ public class AdminExercisesController {
     public AdminExercisesController(ExerciseAdministration exercises) { this.exercises = exercises; }
     @GetMapping
     public Page list(@RequestParam(defaultValue = "") String query, @RequestParam(required = false) Status status,
+                     @RequestParam(required = false) Muscle muscle, @RequestParam(required = false) Equipment equipment,
+                     @RequestParam(required = false) Category category, @RequestParam(required = false) RecordType recordType,
                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
-        return exercises.listSystem(query, status, page, size);
+        return exercises.listSystem(query, status, muscle, equipment, category, recordType, page, size);
     }
     @GetMapping("/{id}")
     public Detail detail(@PathVariable UUID id) { return exercises.systemDetail(id); }

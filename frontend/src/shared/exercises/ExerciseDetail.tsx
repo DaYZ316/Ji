@@ -1,6 +1,6 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
@@ -41,8 +41,10 @@ export function ExerciseDetail({
   const { t: feedbackText } = useTranslation('exercisesFeedback')
   const { t: trainingText } = useTranslation('training')
   const [params] = useSearchParams()
+  const { pathname } = useLocation()
   const returnTo = embedded
-    ? '/exercises' + (params.size ? '?' + params.toString() : '')
+    ? (pathname === '/admin/exercises' ? '/admin/exercises' : '/exercises') +
+      (params.size ? '?' + params.toString() : '')
     : exerciseReturn(params.get('returnTo'), admin)
   const locale = getLocale()
   const { data: original, error } = useExerciseResource<ExerciseDetail>(
@@ -61,7 +63,7 @@ export function ExerciseDetail({
   if (!data)
     return (
       <div className={styles.detail} data-embedded={embedded} data-loading>
-        {admin && <AdminNavigation />}
+        {admin && !embedded && <AdminNavigation />}
         {!embedded && (
           <Link className={styles.back} to={returnTo}>
             <span aria-hidden="true">←</span> {t(($) => $.back)}
@@ -142,7 +144,7 @@ export function ExerciseDetail({
   ].filter((note) => note.lines.length > 0)
   return (
     <article className={styles.detail} data-embedded={embedded}>
-      {admin && <AdminNavigation />}
+      {admin && !embedded && <AdminNavigation />}
       {!embedded && (
         <Link className={styles.back} to={returnTo}>
           <span aria-hidden="true">←</span> {t(($) => $.back)}
