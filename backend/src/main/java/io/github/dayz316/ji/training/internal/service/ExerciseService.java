@@ -153,6 +153,41 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     }
 
     @Override @Transactional(readOnly = true)
+    public CandidatePool planningCandidates(UUID user, List<Equipment> devices, List<Muscle> targets,
+        List<String> names, List<UUID> preferred) {
+        var active=exercises.selectList(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getStatus,Status.ACTIVE)
+            .and(w->w.eq(Exercise::getOrigin,Origin.SYSTEM).or().eq(Exercise::getOwnerId,user)));
+        if(active.isEmpty()) return new CandidatePool(List.of(),List.copyOf(names));
+        var available=details(active,user).stream().filter(d->
+            (devices.isEmpty() || d.equipment().stream().allMatch(e->e==Equipment.BODYWEIGHT || devices.contains(e)))
+            && (targets.isEmpty() || d.primaryMuscles().stream().anyMatch(targets::contains))).toList();
+        var selected=new LinkedHashMap<UUID,Detail>();
+        var unresolved=new ArrayList<String>();
+        for(var name:names) {
+            Origin requested=name.startsWith("个人：")?Origin.CUSTOM:name.startsWith("官方：")?Origin.SYSTEM:null;
+            var term=normalize(requested==null?name:name.substring(3));
+            var matches=available.stream().filter(d->requested==null||d.origin()==requested).filter(d->normalize(d.name()).equals(term)
+                || normalize(d.englishName()).equals(term) || d.aliases().stream().anyMatch(a->normalize(a).equals(term))).toList();
+            if(matches.size()==1) selected.put(matches.getFirst().id(),matches.getFirst());
+            else unresolved.add(name);
+        }
+        var preferredSet=new HashSet<>(preferred);
+        available.stream().filter(d->preferredSet.contains(d.id())).sorted(Comparator.comparing(Detail::name).thenComparing(Detail::id))
+            .limit(Math.min(40,Math.max(0,100-selected.size()))).forEach(d->selected.put(d.id(),d));
+        var official=available.stream().filter(d->d.origin()==Origin.SYSTEM)
+            .sorted(Comparator.comparing(Detail::name).thenComparing(Detail::id)).toList();
+        var personal=available.stream().filter(d->d.origin()==Origin.CUSTOM)
+            .sorted(Comparator.comparing(Detail::name).thenComparing(Detail::id)).toList();
+        for(int i=0;selected.size()<100 && i<Math.max(official.size(),personal.size());i++) {
+            if(i<personal.size()) selected.putIfAbsent(personal.get(i).id(),personal.get(i));
+            if(selected.size()<100 && i<official.size()) selected.putIfAbsent(official.get(i).id(),official.get(i));
+        }
+        return new CandidatePool(selected.values().stream().map(d->new PlanningCandidate(d.id(),d.name(),d.englishName(),
+            d.origin(),d.recordType(),d.primaryMuscles(),d.equipment(),d.category(),d.difficulty(),
+            d.instructions()==null?"":d.instructions().substring(0,Math.min(1000,d.instructions().length())))).toList(),unresolved);
+    }
+
+    @Override @Transactional(readOnly = true)
     public Detail systemDetail(UUID id) { return details(List.of(system(id, false)), null, false).getFirst(); }
 
     public Detail save(UUID user, UUID id, Input input) {

@@ -18,7 +18,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
-public class UserProfileService {
+public class UserProfileService implements io.github.dayz316.ji.identity.api.TrainingProfileQueries {
     private final UserMapper users;
     private final UserProfileMapper profiles;
     private final Clock clock;
@@ -38,6 +38,16 @@ public class UserProfileService {
         if (user == null || user.status != UserStatus.ACTIVE) throw ApiProblem.unauthorized();
         return cache.getOrLoad(userId, startedAt,
             () -> view(user.nickname, user.avatarUrl, user.onboardingStep, profiles.selectById(userId)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Body trainingProfile(UUID userId) {
+        var profile = view(userId);
+        Integer age = profile.birthDate() == null ? null
+            : java.time.Period.between(profile.birthDate(), LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Shanghai")))).getYears();
+        return new Body(profile.gender() == null ? null : profile.gender().name(), age,
+            profile.heightCm(), profile.weightKg(), profile.updatedAt());
     }
 
     @Transactional

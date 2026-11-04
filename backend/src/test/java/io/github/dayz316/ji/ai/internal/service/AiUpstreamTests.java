@@ -7,6 +7,12 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AiUpstreamTests {
+    @Test void planningRetainsContentAndRejectsTruncatedOrOversizedCompletions() {
+        var reply=AiUpstream.decodeCompletion(200,"{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"questions\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}".getBytes(StandardCharsets.UTF_8));
+        assertEquals("{\"questions\":[]}",reply.content()); assertEquals(7L,reply.input());
+        assertThrows(ApiProblem.class,()->AiUpstream.decodeCompletion(200,"{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"partial\"}}]}".getBytes(StandardCharsets.UTF_8)));
+        assertThrows(ApiProblem.class,()->AiUpstream.decodeCompletion(200,new byte[1_048_577]));
+    }
     private AiUpstream.Result decode(int status,String json,boolean check) {
         return AiUpstream.decode(status,json.getBytes(StandardCharsets.UTF_8),check);
     }

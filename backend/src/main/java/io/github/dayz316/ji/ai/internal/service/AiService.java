@@ -204,6 +204,29 @@ public class AiService {
         });
         return new Check(resolved.model,duration,now);
     }
+
+    public Target selectedTarget(UUID user) {
+        var s=settings(user).selection();
+        return new Target(s.source(),s.connectionId());
+    }
+
+    /** Every actual generation is charged once; decoding failures also retain the attempt. */
+    public <T> T generate(UUID user,Target target,List<AiUpstream.Message> messages,long deadline,
+        java.util.function.Function<String,T> decode) {
+        var resolved=resolve(user,target);
+        upstream.validate(resolved.url,deadline);
+        var date=reserve(user,target.source());
+        AiUpstream.Completion reply=null;
+        try {
+            reply=upstream.complete(resolved.url,resolved.key,resolved.model,messages,deadline);
+            T result=decode.apply(reply.content());
+            finish(user,target.source(),date,true,reply.input(),reply.output());
+            return result;
+        } catch(RuntimeException e) {
+            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output());
+            throw e;
+        }
+    }
     public List<Usage> usage(UUID user) {
         var date=today(); var resets=date.plusDays(1).atStartOfDay(ZONE).toInstant();
         Long globalLimit=limit("AI_LIMIT_BUILTIN_GLOBAL");

@@ -21,7 +21,7 @@ import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @Service
 @Transactional
-public class TrainingService {
+public class TrainingService implements io.github.dayz316.ji.training.api.TrainingPlanning {
     private final TrainingPlanMapper plans;
     private final TrainingPlanExerciseMapper planExercises;
     private final TrainingPlanSetMapper planSets;
@@ -90,6 +90,55 @@ public class TrainingService {
         for(int i=0;i<input.exercises().size();i++) addPlanExercise(p.id,i,input.exercises().get(i),resolved.get(i));
         remember(user,input.operationId(),kind,input,p.id,input.occurredAt());
         return plan(user,p.id);
+    }
+
+    @Override
+    public Plan createPlan(UUID user, PlanInput input) {
+        users.lockExisting(user);
+        for(var id:input.exercises().stream().map(PlanItemInput::exerciseId).distinct().sorted().toList()) storage.lock(id);
+        for(var item:input.exercises()) requireActive(user,item.exerciseId(),item.recordType());
+        return savePlan(user, null, input);
+    }
+
+    @Override
+    @Transactional(readOnly=true)
+    public Plan previewPlan(UUID user, Draft draft) {
+        if(draft.exercises().isEmpty() || draft.exercises().size()>50) throw invalid();
+        var items=new ArrayList<PlanItem>();
+        for(var item:draft.exercises()) {
+            var detail=catalog.detail(user,item.exerciseId());
+            if(detail.status()!=Status.ACTIVE) throw conflict("TRAINING_EXERCISE_UNAVAILABLE","problem.trainingExerciseUnavailable");
+            if(detail.recordType()!=item.recordType()) throw conflict("TRAINING_TYPE_CHANGED","problem.trainingTypeChanged");
+            if(item.sets().isEmpty() || item.sets().size()>30) throw invalid();
+            for(var target:item.sets()) validateValues(item.recordType(),target.values(),false);
+            items.add(new PlanItem(UUID.randomUUID(),detail.id(),detail.name(),detail.recordType(),
+                item.restSeconds(),clean(item.notes()),detail,item.sets().stream()
+                    .map(target->new Target(values(target.values()),target.restSeconds())).toList()));
+        }
+        return new Plan(null,draft.name().strip(),clean(draft.notes()),0,clock.instant(),items);
+    }
+
+    @Override
+    @Transactional(readOnly=true)
+    public List<HistoryEntry> planningHistory(UUID user) {
+        var rows=workouts.selectList(Wrappers.lambdaQuery(Workout.class).eq(Workout::getUserId,user)
+            .in(Workout::getStatus,WorkoutStatus.COMPLETED,WorkoutStatus.ENDED_EARLY)
+            .ge(Workout::getStartedAt,clock.instant().minus(Duration.ofDays(90)))
+            .orderByDesc(Workout::getStartedAt).orderByAsc(Workout::getId).last("LIMIT 10"));
+        if(rows.isEmpty()) return List.of();
+        var items=workoutExercises.selectList(Wrappers.lambdaQuery(WorkoutExercise.class)
+            .in(WorkoutExercise::getWorkoutId,rows.stream().map(w->w.id).toList()).orderByAsc(WorkoutExercise::getPosition));
+        var sets=actualSets(items);
+        var grouped=items.stream().collect(Collectors.groupingBy(e->e.workoutId));
+        return rows.stream().map(w->new HistoryEntry(w.id,w.name,w.status,w.startedAt,w.endedAt,
+            grouped.getOrDefault(w.id,List.of()).stream().map(e->{
+                var all=sets.getOrDefault(e.id,List.of());
+                var completed=all.stream().filter(s->s.status==SetStatus.COMPLETED).toList();
+                var last=completed.isEmpty()?null:completed.getLast();
+                return new HistoryExercise(e.exerciseId,e.name,e.recordType,completed.size(),all.size(),
+                    last==null?null:new Values(last.reps,last.weight,last.durationSeconds,last.distanceMeters),
+                    last==null?null:last.completedAt);
+            }).toList())).toList();
     }
 
     public Plan copyPlan(UUID user, UUID id, Mutation input) {

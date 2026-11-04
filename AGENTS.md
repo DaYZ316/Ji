@@ -81,4 +81,4 @@
 
 管理员数据库迁移浏览页与只读接口见 [架构约定](docs/architecture.md#flyway-前端浏览契约2026-11-01)。
 
-AI 模型配置、用户密钥、来源选择及每日限额见 [AI 接入](docs/ai.md)。
+AI 模型配置、用户密钥、来源选择、每日限额和多轮单次训练规划见 [AI 接入](docs/ai.md)；新增计划的追问、恢复及确认保存验收见 [2026-11-04 AI 训练规划记录](docs/verification/2026-11-04-ai-training-planning.md)。

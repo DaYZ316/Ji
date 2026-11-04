@@ -24,6 +24,49 @@ public class AiUpstream {
     private static final JsonMapper JSON=JsonMapper.builder().build();
     private static final ExecutorService WORKERS=Executors.newVirtualThreadPerTaskExecutor();
     public record Result(List<String> models,Long input,Long output) {}
+    public record Message(String role,String content) {}
+    public record Completion(String content,Long input,Long output) {}
+
+    public Completion complete(String baseUrl,String key,String model,List<Message> messages,long deadline) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+        var future=WORKERS.submit(()->completionExchange(baseUrl,key,model,messages,seconds));
+        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
+        catch(TimeoutException e) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
+        catch(InterruptedException e) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        catch(ExecutionException e) {
+            if(e.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
+            throw problem(502,"AI_UPSTREAM_FAILED");
+        }
+    }
+
+    private Completion completionExchange(String baseUrl,String key,String model,List<Message> messages,int seconds) {
+        final URI uri;
+        try { uri=PublicEndpoint.parse(baseUrl+"/chat/completions",env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
+            .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
+        var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
+            .setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
+        try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
+            var http=RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build();
+            return http.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("model",model,"messages",messages,"stream",false,"max_tokens",8192))
+                .header("Authorization","Bearer "+key).accept(MediaType.APPLICATION_JSON)
+                .exchange((req,response)->decodeCompletion(response.getStatusCode().value(),response.getBody().readNBytes(1_048_577)));
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }
+        catch(Exception e) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+    }
+
+    static Completion decodeCompletion(int status,byte[] bytes) {
+        var usage=decode(status,bytes,true);
+        var node=JSON.readTree(bytes);
+        if("length".equals(node.path("choices").get(0).path("finish_reason").asString()))
+            throw problem(502,"AI_RESPONSE_INVALID");
+        return new Completion(node.path("choices").get(0).path("message").path("content").asString(),usage.input(),usage.output());
+    }
     static final DnsResolver PUBLIC_DNS=new DnsResolver() {
         @Override public InetAddress[] resolve(String host) throws UnknownHostException {
             var addresses=InetAddress.getAllByName(host);
