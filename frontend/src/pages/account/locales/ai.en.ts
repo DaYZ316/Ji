@@ -1,5 +1,5 @@
 export default {
-  title: 'AI',
+  title: 'AI Services',
   intro: 'Manage connections and the default source. Save before discovering models or testing.',
   source: 'Source',
   notConfigured: 'Not configured',

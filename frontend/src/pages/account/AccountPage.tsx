@@ -26,6 +26,7 @@ import workspace from './AccountWorkspace.module.css'
 export function AccountPage() {
   const { t } = useTranslation('common')
   const { t: accountText } = useTranslation('account')
+  const { t: aiText } = useTranslation('ai')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const location = useLocation()
@@ -259,7 +260,7 @@ export function AccountPage() {
                   ? accountText(($) => $.center.security)
                   : index === 2
                     ? accountText(($) => $.oauth.managementTitle)
-                    : 'AI'}
+                    : aiText(($) => $.title)}
             </button>
           ))}
         </div>
