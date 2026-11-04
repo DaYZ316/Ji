@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type FocusEvent, type PointerEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useRef, type FocusEvent, type PointerEvent } from 'react'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ExerciseRowMenu } from '@/shared/exercises/ExerciseRowMenu'
 import type { ExerciseSummary, Metadata } from '@/shared/exercises/api'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { zoomBackToExercise, zoomIntoExercise } from './cardZoom'
 import styles from './ExercisesPage.module.css'
 
 const loopInterval = 900
@@ -20,19 +19,12 @@ export function ExerciseCard({
 }) {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
-  const navigate = useNavigate()
-  const cardRef = useRef<HTMLLIElement>(null)
   const loop = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearInterval(loop.current), [])
-  useLayoutEffect(() => {
-    if (cardRef.current) zoomBackToExercise(cardRef.current, item.id)
-  }, [item.id])
   const [start, end] = item.frames?.length ? item.frames : [item.thumbnail]
   const muscles = item.primaryMuscles.map((code) => meta?.muscles[code] || code)
   const equipment = item.equipment.map((code) => meta?.equipment[code] || code).join(' / ')
   const category = meta?.categories[item.category]
-  const href =
-    '/exercises/' + encodeURIComponent(item.id) + '?returnTo=' + encodeURIComponent(returnTo)
 
   // Hovering or keyboard focus keeps the card repeating its movement; leaving settles on the start pose.
   function startLoop(card: HTMLElement) {
@@ -58,7 +50,6 @@ export function ExerciseCard({
 
   return (
     <li
-      ref={cardRef}
       className={styles.card}
       data-rep-card={end ? true : undefined}
       onPointerEnter={(event: PointerEvent<HTMLLIElement>) => {
@@ -77,24 +68,11 @@ export function ExerciseCard({
     >
       <Link
         className={styles.cardLink}
-        to={href}
-        onClick={(event) => {
-          if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return
-          const stage = event.currentTarget.querySelector<HTMLElement>('[data-zoom-stage]')
-          const image = cardRef.current?.dataset.frame === '1' ? end : start
-          if (stage && zoomIntoExercise(stage, item.id, image, () => void navigate(href)))
-            event.preventDefault()
-        }}
+        to={
+          '/exercises/' + encodeURIComponent(item.id) + '?returnTo=' + encodeURIComponent(returnTo)
+        }
       >
-        <span className={styles.stage} data-zoom-stage="" data-empty={!start || undefined}>
+        <span className={styles.stage} data-empty={!start || undefined}>
           {start ? (
             <span className={styles.photo}>
               <img src={start} alt="" width={640} height={427} loading="lazy" decoding="async" />

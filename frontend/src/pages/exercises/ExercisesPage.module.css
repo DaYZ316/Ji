@@ -238,11 +238,6 @@
 .card:nth-child(n + 10) {
   animation-delay: calc(var(--card-beat) * 9);
 }
-
-/* A card receiving the return zoom is already in place, so it skips the entrance fade. */
-.card[data-zoom-return] {
-  animation: none;
-}
 @keyframes cardIn {
   from {
     opacity: 0;
