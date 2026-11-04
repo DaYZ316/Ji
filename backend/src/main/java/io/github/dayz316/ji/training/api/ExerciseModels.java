@@ -68,7 +68,7 @@ public final class ExerciseModels {
     public record StatusInput(@NotNull(message = "{validation.required}") Status status) {}
     public record Summary(UUID id, String name, String englishName, Origin origin, Status status,
                           List<Muscle> primaryMuscles, List<Equipment> equipment, Category category,
-                          RecordType recordType, boolean favorite, String thumbnail, String source, String sourceId, String difficulty,
+                          RecordType recordType, boolean favorite, String thumbnail, List<String> frames, String source, String sourceId, String difficulty,
                           Provenance provenance) {}
     public record Provenance(UUID copiedFromId, UUID officialSourceId, String copiedFromName) {}
     public record SourceSummary(UUID id, String name, Status status) {}

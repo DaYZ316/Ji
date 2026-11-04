@@ -97,7 +97,8 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         var details = details(found.getRecords(), user);
         var items = details.stream().map(d -> new Summary(d.id(), d.name(), d.englishName(), d.origin(), d.status(),
             d.primaryMuscles(), d.equipment(), d.category(), d.recordType(), d.favorite(),
-            d.media().isEmpty() ? null : d.media().getFirst().path(), d.source(), d.sourceId(), d.difficulty(), d.provenance())).toList();
+            d.media().isEmpty() ? null : d.media().getFirst().path(),
+            d.media().stream().limit(2).map(m -> m.path()).toList(), d.source(), d.sourceId(), d.difficulty(), d.provenance())).toList();
         return new Page(items, page, size, found.getTotal(), (int) found.getPages());
     }
 

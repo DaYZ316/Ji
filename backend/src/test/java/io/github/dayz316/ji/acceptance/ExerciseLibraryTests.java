@@ -305,6 +305,9 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         var en = browser.send("GET", "/exercises?query=BENCH%20PRESS", null, false);
         assertEquals("杠铃平板卧推（中握距）", json(en).get("items").get(0).get("name").asString());
         assertEquals("/exercise-media/free-exercise-db/Barbell_Bench_Press_-_Medium_Grip-0.webp", json(en).get("items").get(0).get("thumbnail").asString());
+        var frames = json(en).get("items").get(0).get("frames");
+        assertEquals(2, frames.size());
+        assertEquals("/exercise-media/free-exercise-db/Barbell_Bench_Press_-_Medium_Grip-1.webp", frames.get(1).asString());
         String benchId = json(en).get("items").get(0).get("id").asString();
         var bench = json(browser.send("GET", "/exercises/" + benchId, null, false));
         assertFalse(bench.get("credit").get("changes").asString().contains("no media imported"));
