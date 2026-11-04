@@ -15,7 +15,7 @@ export default {
   emptyPlans: '从第一份训练计划开始',
   emptyPlansDescription: '选好动作，安排组数与休息，准备好就开始训练',
   createFirstPlan: '创建第一份计划',
-  emptyPlansHint: '支持手动编排与 AI 辅助制定',
+  emptyPlansAi: '让 AI 帮我制定',
   emptyExercises: '添加动作后即可开始训练',
   edit: '编辑',
   copy: '复制',

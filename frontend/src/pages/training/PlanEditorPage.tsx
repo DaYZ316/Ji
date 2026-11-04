@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -13,8 +13,10 @@ import styles from './Training.module.css'
 export function PlanEditorPage() {
   const { id } = useParams()
   const { t } = useTranslation('training')
-  const [method, setMethod] = useState('manual')
-  const [aiOpened, setAiOpened] = useState(false)
+  const [params] = useSearchParams()
+  const startsWithAi = params.get('method') === 'ai'
+  const [method, setMethod] = useState(startsWithAi ? 'ai' : 'manual')
+  const [aiOpened, setAiOpened] = useState(startsWithAi)
   return (
     <Shell wide contentLang="zh-CN">
       {id ? (

@@ -117,7 +117,7 @@ export function TrainingPage() {
         <section className={styles.emptyPlans} aria-labelledby="empty-plans-title">
           <svg
             className={styles.emptyPlansIcon}
-            viewBox="0 0 80 64"
+            viewBox="0 0 120 64"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -125,23 +125,35 @@ export function TrainingPage() {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M29 29h22v6H29M9 32h6m50 0h6" />
-            <rect x="15" y="20" width="7" height="24" rx="3" />
-            <rect x="22" y="14" width="7" height="36" rx="3" />
-            <rect x="51" y="14" width="7" height="36" rx="3" />
-            <rect x="58" y="20" width="7" height="24" rx="3" />
+            <path className={styles.bar} d="M8 32h104" />
+            <g className={styles.plateLeft}>
+              <rect className={styles.plateInner} x="34" y="12" width="8" height="40" rx="3" />
+              <rect className={styles.plateOuter} x="25" y="19" width="7" height="26" rx="3" />
+            </g>
+            <g className={styles.plateRight}>
+              <rect className={styles.plateInner} x="78" y="12" width="8" height="40" rx="3" />
+              <rect className={styles.plateOuter} x="88" y="19" width="7" height="26" rx="3" />
+            </g>
           </svg>
           <h2 id="empty-plans-title">{t(($) => $.emptyPlans)}</h2>
           <p>{t(($) => $.emptyPlansDescription)}</p>
-          <Link
-            className={`button ${buttonStyles.button} ${styles.emptyPlansAction}`}
-            data-button-motion="sweep"
-            to="/training/plans/new"
-          >
-            {t(($) => $.createFirstPlan)}
-            <AddIcon />
-          </Link>
-          <span className={styles.emptyPlansHint}>{t(($) => $.emptyPlansHint)}</span>
+          <div className={styles.emptyPlansActions}>
+            <Link
+              className={`button ${buttonStyles.button}`}
+              data-button-motion="sweep"
+              to="/training/plans/new"
+            >
+              {t(($) => $.createFirstPlan)}
+              <AddIcon />
+            </Link>
+            <Link className={styles.aiLink} to="/training/plans/new?method=ai">
+              {t(($) => $.emptyPlansAi)}
+              <span className={styles.aiArrow} aria-hidden="true">
+                <span>↗</span>
+                <span>↗</span>
+              </span>
+            </Link>
+          </div>
         </section>
       )}
       <ul className={styles.planList}>

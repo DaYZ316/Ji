@@ -107,10 +107,51 @@
   text-align: center;
 }
 .emptyPlansIcon {
-  width: 80px;
+  --plate-step: 70ms;
+  --plate-ease: cubic-bezier(0.22, 1.2, 0.36, 1);
+
+  width: 120px;
   height: 64px;
   margin-bottom: var(--space-6);
   color: var(--brand-ink);
+}
+.bar {
+  stroke: var(--control);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: barReveal var(--motion-resize) var(--ease-out) backwards;
+}
+.plateInner,
+.plateOuter {
+  fill: var(--ground);
+  transform-box: fill-box;
+  animation: plateLoad 560ms var(--plate-ease) backwards;
+}
+.plateInner {
+  animation-delay: calc(var(--plate-step) * 3);
+}
+.plateOuter {
+  animation-delay: calc(var(--plate-step) * 4);
+}
+.plateLeft > * {
+  --plate-from: -14px;
+}
+.plateRight > * {
+  --plate-from: 14px;
+}
+:global(:root[data-startup]) .emptyPlansIcon * {
+  animation-play-state: paused;
+}
+@keyframes barReveal {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes plateLoad {
+  from {
+    opacity: 0;
+    transform: translateX(var(--plate-from));
+  }
 }
 .emptyPlans h2 {
   margin: 0;
@@ -127,14 +168,60 @@
   line-height: var(--leading-comfortable);
   text-wrap: pretty;
 }
-.emptyPlansAction {
+.emptyPlansActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-6);
   max-width: 100%;
   margin-top: var(--space-8);
 }
-.emptyPlansHint {
-  margin-top: var(--space-4);
-  color: var(--muted);
-  font-size: var(--font-small);
+.aiLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--button-font-size);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.aiLink:hover,
+.aiLink:focus-visible {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.aiLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.aiArrow {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.aiArrow > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.aiArrow > span:last-child {
+  position: absolute;
+  inset: 0;
+  transform: translate(-100%, 100%);
+}
+.aiLink:is(:hover, :focus-visible) .aiArrow > span:first-child {
+  transform: translate(100%, -100%);
+}
+.aiLink:is(:hover, :focus-visible) .aiArrow > span:last-child {
+  transform: none;
 }
 .resume {
   display: flex;
