@@ -93,23 +93,25 @@
   aspect-ratio: var(--stage-ratio, 4 / 3);
   border-radius: var(--radius-control);
   background: var(--raised);
+  cursor: default;
 }
 .stageOpen {
   position: absolute;
   z-index: 1;
-  inset: 0;
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  width: 100%;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
   min-height: 0;
-  height: 100%;
-  padding: var(--space-3);
+  height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-circle);
   background: transparent;
   color: var(--ink);
-  cursor: default;
+  cursor: pointer;
 }
 .stageOpen svg {
   width: 36px;
@@ -127,7 +129,8 @@
 .detail .stageOpen:is(:hover, :focus-visible) {
   background: transparent;
 }
-.stageOpen:is(:hover, :focus-visible) svg {
+.stageFrames:hover .stageOpen svg,
+.stageOpen:focus-visible svg {
   opacity: 1;
   scale: 1;
 }
