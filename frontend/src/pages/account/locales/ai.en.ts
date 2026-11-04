@@ -32,6 +32,8 @@ export default {
   testing: 'Requesting',
   modelsFound: 'Available models',
   usage: "Today's usage",
+  currentSource: 'Current source',
+  lastCheck: 'Last tested {{model}} in {{duration}} ms on {{time}}',
   globalBudget: 'Shared built-in usage',
   builtin: 'Built-in',
   byok: 'Personal key',

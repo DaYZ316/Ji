@@ -171,239 +171,320 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       original.baseUrl.replace(/\/+$/, '') !== form.baseUrl.trim().replace(/\/+$/, ''))
   if (!settings)
     return <p aria-live="polite">{error ? t(($) => $.unavailable) : t(($) => $.loading)}</p>
+  const editor = editing !== undefined && (
+    <form
+      className={styles.editor}
+      onSubmit={save}
+      onInvalidCapture={fields.onInvalid}
+      onInputCapture={fields.onInput}
+    >
+      <fieldset disabled={busy}>
+        <legend>{editing ? t(($) => $.edit) : t(($) => $.add)}</legend>
+        <div className={styles.fields}>
+          <label className={styles.preset}>
+            {t(($) => $.preset)}
+            <SearchSelect
+              aria-label={t(($) => $.preset)}
+              defaultValue="custom"
+              onChange={(event) => {
+                const preset = settings.presets.find((item) => item.id === event.target.value)
+                if (preset) setForm((old) => ({ ...old, baseUrl: preset.baseUrl, apiKey: '' }))
+              }}
+            >
+              {settings.presets.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.id === 'custom' ? t(($) => $.custom) : item.name}
+                </option>
+              ))}
+            </SearchSelect>
+          </label>
+          {(['name', 'baseUrl', 'apiKey', 'model'] as const).map((field) => (
+            <div key={field} className={field === 'baseUrl' ? styles.wide : undefined}>
+              <FloatingField label={t(($) => $[field])}>
+                <input
+                  {...fields.props(field)}
+                  type={field === 'apiKey' ? 'password' : field === 'baseUrl' ? 'url' : 'text'}
+                  autoComplete="off"
+                  value={form[field]}
+                  required={field !== 'apiKey' || needsKey}
+                  maxLength={
+                    field === 'apiKey'
+                      ? 8192
+                      : field === 'baseUrl'
+                        ? 2048
+                        : field === 'name'
+                          ? 100
+                          : 255
+                  }
+                  list={field === 'model' ? 'ai-models' : undefined}
+                  onChange={(event) => setForm((old) => ({ ...old, [field]: event.target.value }))}
+                />
+              </FloatingField>
+              <FieldFeedback name={field} error={fields.fields[field]} />
+            </div>
+          ))}
+        </div>
+        <datalist id="ai-models">
+          {models.map((model) => (
+            <option key={model} value={model} />
+          ))}
+        </datalist>
+        <ul className={styles.notes}>
+          <li>{t(($) => $.keyNote)}</li>
+          <li>{t(($) => $.urlNote)}</li>
+        </ul>
+        <div className={styles.actions}>
+          <LoadingButton type="submit" busy={busy} busyLabel={t(($) => $.saving)}>
+            {t(($) => $.save)}
+          </LoadingButton>
+          <button
+            type="button"
+            className={styles.pill}
+            onClick={() => {
+              setEditing(undefined)
+              setForm(empty)
+            }}
+          >
+            {t(($) => $.cancel)}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  )
+  const builtinActive = active?.source === 'BUILTIN'
   return (
     <section className={styles.section} aria-labelledby="ai-title">
-      <h2 id="ai-title">{t(($) => $.title)}</h2>
-      <p>{t(($) => $.intro)}</p>
-      <fieldset disabled={busy}>
+      <header className={styles.heading}>
+        <h2 id="ai-title">{t(($) => $.title)}</h2>
+        <p>{t(($) => $.intro)}</p>
+      </header>
+      <fieldset className={styles.group} disabled={busy}>
         <legend>{t(($) => $.source)}</legend>
-        <div className={styles.row}>
-          <div>
-            <strong>{settings.builtin.name}</strong>
-            <p>{settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)}</p>
-          </div>
-          <button
-            type="button"
-            aria-pressed={active?.source === 'BUILTIN'}
-            onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-          >
-            {active?.source === 'BUILTIN' ? t(($) => $.selected) : t(($) => $.select)}
-          </button>
-        </div>
-        {settings.connections.map((item) => (
-          <div key={item.id} className={styles.row}>
+        <div className={styles.list}>
+          <div className={styles.source} data-active={builtinActive || undefined}>
+            <span className={styles.marker} aria-hidden="true" />
             <div className={styles.details}>
-              <strong>{item.name}</strong>
-              <p>{item.baseUrl}</p>
-              <p>
-                {item.model} · {t(($) => $.keySaved)}
-              </p>
-              {item.checkedAt && (
-                <p>
-                  {item.checkedModel} · {item.checkDurationMs} ms ·{' '}
-                  {new Date(item.checkedAt).toLocaleString()}
-                </p>
-              )}
+              <strong>{settings.builtin.name}</strong>
+              <div className={styles.meta}>
+                <span className={styles.tag}>
+                  {settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)}
+                </span>
+              </div>
             </div>
             <div className={styles.actions}>
               <button
                 type="button"
-                aria-pressed={active?.source === 'BYOK' && active.connectionId === item.id}
-                onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                className={styles.pill}
+                aria-pressed={builtinActive}
+                onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
               >
-                {active?.source === 'BYOK' && active.connectionId === item.id
-                  ? t(($) => $.selected)
-                  : t(($) => $.select)}
+                {builtinActive ? t(($) => $.selected) : t(($) => $.select)}
               </button>
-              <button type="button" onClick={() => edit(item)}>
-                {t(($) => $.edit)}
-              </button>
-              <button type="button" onClick={() => setDeleting(item.id)}>
-                {t(($) => $.delete)}
-              </button>
-              {deleting === item.id && (
-                <>
-                  <span>{t(($) => $.deleteConfirm)}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void run(async (signal) => {
-                        await requestJson('/api/v1/ai/connections/' + item.id, {
-                          method: 'DELETE',
-                          signal,
-                        })
-                        setDeleting(undefined)
-                        setCheck(undefined)
-                        setModels([])
-                        if (editing === item.id) {
-                          setEditing(undefined)
-                          setForm(empty)
-                        }
-                        await reload(signal)
-                      })
-                    }
-                  >
-                    {t(($) => $.confirm)}
-                  </button>
-                  <button type="button" onClick={() => setDeleting(undefined)}>
-                    {t(($) => $.cancel)}
-                  </button>
-                </>
-              )}
             </div>
           </div>
-        ))}
-        {!settings.connections.length && <p>{t(($) => $.empty)}</p>}
-        <button type="button" onClick={() => edit()}>
-          {t(($) => $.add)} <AddIcon />
-        </button>
-      </fieldset>
-      {editing !== undefined && (
-        <form onSubmit={save} onInvalidCapture={fields.onInvalid} onInputCapture={fields.onInput}>
-          <fieldset disabled={busy}>
-            <legend>{editing ? t(($) => $.edit) : t(($) => $.add)}</legend>
-            <label>
-              {t(($) => $.preset)}
-              <SearchSelect
-                aria-label={t(($) => $.preset)}
-                defaultValue="custom"
-                onChange={(event) => {
-                  const preset = settings.presets.find((item) => item.id === event.target.value)
-                  if (preset) setForm((old) => ({ ...old, baseUrl: preset.baseUrl, apiKey: '' }))
-                }}
-              >
-                {settings.presets.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.id === 'custom' ? t(($) => $.custom) : item.name}
-                  </option>
-                ))}
-              </SearchSelect>
-            </label>
-            {(['name', 'baseUrl', 'apiKey', 'model'] as const).map((field) => (
-              <div key={field}>
-                <FloatingField label={t(($) => $[field])}>
-                  <input
-                    {...fields.props(field)}
-                    type={field === 'apiKey' ? 'password' : field === 'baseUrl' ? 'url' : 'text'}
-                    autoComplete="off"
-                    value={form[field]}
-                    required={field !== 'apiKey' || needsKey}
-                    maxLength={
-                      field === 'apiKey'
-                        ? 8192
-                        : field === 'baseUrl'
-                          ? 2048
-                          : field === 'name'
-                            ? 100
-                            : 255
-                    }
-                    list={field === 'model' ? 'ai-models' : undefined}
-                    onChange={(event) =>
-                      setForm((old) => ({ ...old, [field]: event.target.value }))
-                    }
-                  />
-                </FloatingField>
-                <FieldFeedback name={field} error={fields.fields[field]} />
+          {settings.connections.map((item) => {
+            const selected = active?.source === 'BYOK' && active.connectionId === item.id
+            return (
+              <div key={item.id} className={styles.entry}>
+                <div className={styles.source} data-active={selected || undefined}>
+                  <span className={styles.marker} aria-hidden="true" />
+                  <div className={styles.details}>
+                    <strong>{item.name}</strong>
+                    <p className={styles.url}>{item.baseUrl}</p>
+                    <div className={styles.meta}>
+                      <span className={styles.tag}>{item.model}</span>
+                      {item.keySaved && <span className={styles.tag}>{t(($) => $.keySaved)}</span>}
+                    </div>
+                    {item.checkedAt && (
+                      <p className={styles.checked}>
+                        {t(($) => $.lastCheck, {
+                          model: item.checkedModel,
+                          duration: item.checkDurationMs,
+                          time: new Date(item.checkedAt).toLocaleString(),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  {deleting === item.id ? (
+                    <div className={styles.actions} role="group" aria-label={item.name}>
+                      <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
+                      <button
+                        type="button"
+                        className={`${styles.pill} ${styles.danger}`}
+                        onClick={() =>
+                          void run(async (signal) => {
+                            await requestJson('/api/v1/ai/connections/' + item.id, {
+                              method: 'DELETE',
+                              signal,
+                            })
+                            setDeleting(undefined)
+                            setCheck(undefined)
+                            setModels([])
+                            if (editing === item.id) {
+                              setEditing(undefined)
+                              setForm(empty)
+                            }
+                            await reload(signal)
+                          })
+                        }
+                      >
+                        {t(($) => $.confirm)}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.pill}
+                        onClick={() => setDeleting(undefined)}
+                      >
+                        {t(($) => $.cancel)}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className={styles.actions}>
+                      <button
+                        type="button"
+                        className={styles.pill}
+                        aria-pressed={selected}
+                        onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                      >
+                        {selected ? t(($) => $.selected) : t(($) => $.select)}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.pill}
+                        aria-expanded={editing === item.id}
+                        onClick={() => edit(item)}
+                      >
+                        {t(($) => $.edit)}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.pill}
+                        onClick={() => setDeleting(item.id)}
+                      >
+                        {t(($) => $.delete)}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {editing === item.id && editor}
               </div>
-            ))}
-            <datalist id="ai-models">
-              {models.map((model) => (
-                <option key={model} value={model} />
-              ))}
-            </datalist>
-            <p>{t(($) => $.keyNote)}</p>
-            <p>{t(($) => $.urlNote)}</p>
-            <div className={styles.actions}>
-              <LoadingButton type="submit" busy={busy} busyLabel={t(($) => $.saving)}>
-                {t(($) => $.save)}
-              </LoadingButton>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(undefined)
-                  setForm(empty)
-                }}
-              >
-                {t(($) => $.cancel)}
-              </button>
-            </div>
-          </fieldset>
-        </form>
-      )}
-      <fieldset disabled={busy || (active?.source === 'BUILTIN' && !settings.builtin.enabled)}>
-        <legend>{t(($) => $.test)}</legend>
-        <p>
-          {active?.source === 'BYOK' ? connection?.name : settings.builtin.name} ·{' '}
-          {active?.source === 'BYOK' ? connection?.model : settings.builtin.model}
-        </p>
-        <p>{t(($) => $.testNote)}</p>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            onClick={() =>
-              void run(async (signal) => {
-                const result = await requestJson<string[]>('/api/v1/ai/models', {
-                  method: 'POST',
-                  body: JSON.stringify(active),
-                  signal,
-                  timeoutMs: 10000,
-                })
-                setModels(result)
-                await reload(signal)
-              })
-            }
-          >
-            {t(($) => $.fetchModels)}
-          </button>
-          <LoadingButton
-            type="button"
-            busy={busy}
-            busyLabel={t(($) => $.testing)}
-            onClick={() =>
-              void run(async (signal) => {
-                setCheck(undefined)
-                const result = await requestJson<Check>('/api/v1/ai/checks', {
-                  method: 'POST',
-                  body: JSON.stringify(active),
-                  signal,
-                  timeoutMs: 125000,
-                })
-                setCheck(result)
-                await reload(signal)
-              })
-            }
-          >
-            {t(($) => $.check)}
-          </LoadingButton>
+            )
+          })}
         </div>
-        {!!models.length && (
-          <p>
-            {t(($) => $.modelsFound)}: {models.join('、')}
-          </p>
-        )}
-        {check && (
-          <p role="status">
-            {check.model} · {check.durationMs} ms · {new Date(check.checkedAt).toLocaleString()}
-          </p>
+        {!settings.connections.length && <p className={styles.empty}>{t(($) => $.empty)}</p>}
+        {editing === null ? (
+          editor
+        ) : (
+          <button type="button" className={`${styles.pill} ${styles.add}`} onClick={() => edit()}>
+            {t(($) => $.add)} <AddIcon />
+          </button>
         )}
       </fieldset>
-      <div>
-        <h3>{t(($) => $.usage)}</h3>
-        {usage.map((item) => (
-          <p key={item.source}>
-            {item.source === 'BUILTIN' ? t(($) => $.builtin) : t(($) => $.byok)}: {item.attempts} /{' '}
-            {item.limit ?? t(($) => $.unlimited)} · {t(($) => $.tokens)}: {item.inputTokens ?? '—'}{' '}
-            / {item.outputTokens ?? '—'} · {t(($) => $.resets)}{' '}
-            {new Date(item.resetsAt).toLocaleString()}
-            {item.globalLimit !== null && (
-              <>
-                {' '}
-                · {t(($) => $.globalBudget)}: {item.globalAttempts} / {item.globalLimit}
-              </>
-            )}
+      <fieldset
+        className={styles.group}
+        disabled={busy || (builtinActive && !settings.builtin.enabled)}
+      >
+        <legend>{t(($) => $.test)}</legend>
+        <div className={styles.testHead}>
+          <p className={styles.current}>
+            <span>{t(($) => $.currentSource)}</span>
+            <strong>{builtinActive ? settings.builtin.name : connection?.name}</strong>
+            <span className={styles.tag}>
+              {builtinActive ? settings.builtin.model : connection?.model}
+            </span>
           </p>
-        ))}
-      </div>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.pill}
+              onClick={() =>
+                void run(async (signal) => {
+                  const result = await requestJson<string[]>('/api/v1/ai/models', {
+                    method: 'POST',
+                    body: JSON.stringify(active),
+                    signal,
+                    timeoutMs: 10000,
+                  })
+                  setModels(result)
+                  await reload(signal)
+                })
+              }
+            >
+              {t(($) => $.fetchModels)}
+            </button>
+            <LoadingButton
+              type="button"
+              busy={busy}
+              busyLabel={t(($) => $.testing)}
+              onClick={() =>
+                void run(async (signal) => {
+                  setCheck(undefined)
+                  const result = await requestJson<Check>('/api/v1/ai/checks', {
+                    method: 'POST',
+                    body: JSON.stringify(active),
+                    signal,
+                    timeoutMs: 125000,
+                  })
+                  setCheck(result)
+                  await reload(signal)
+                })
+              }
+            >
+              {t(($) => $.check)}
+            </LoadingButton>
+          </div>
+        </div>
+        <p className={styles.note}>{t(($) => $.testNote)}</p>
+        {check && (
+          <div className={styles.result} role="status">
+            <p className={styles.reading}>
+              <span className={styles.figure}>{check.durationMs}</span>
+              <span className={styles.unit}>ms</span>
+            </p>
+            <p>
+              <strong>{check.model}</strong>
+              <span>{new Date(check.checkedAt).toLocaleString()}</span>
+            </p>
+          </div>
+        )}
+        {!!models.length && (
+          <div className={styles.models}>
+            <p>{t(($) => $.modelsFound)}</p>
+            <ul>
+              {models.map((model) => (
+                <li key={model} className={styles.tag}>
+                  {model}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </fieldset>
+      <section className={styles.group} aria-labelledby="ai-usage-title">
+        <h3 id="ai-usage-title">{t(($) => $.usage)}</h3>
+        <dl className={styles.usage}>
+          {usage.map((item) => (
+            <div key={item.source} className={styles.usageItem}>
+              <dt>{item.source === 'BUILTIN' ? t(($) => $.builtin) : t(($) => $.byok)}</dt>
+              <dd className={styles.reading}>
+                <span className={styles.figure}>{item.attempts}</span>
+                <span className={styles.limit}>/ {item.limit ?? t(($) => $.unlimited)}</span>
+              </dd>
+              <dd>
+                {t(($) => $.tokens)} {item.inputTokens ?? '—'} / {item.outputTokens ?? '—'}
+              </dd>
+              {item.globalLimit !== null && (
+                <dd>
+                  {t(($) => $.globalBudget)} {item.globalAttempts} / {item.globalLimit}
+                </dd>
+              )}
+              <dd>
+                {t(($) => $.resets)} {new Date(item.resetsAt).toLocaleString()}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </section>
   )
 }
