@@ -1,7 +1,7 @@
 ---
 name: ji-ui-aesthetic
 description: >-
-  Ji 项目页面的专属审美与 UI 实现指导，风格为运动、律动、简约、活力。用于新建、设计、重构、评审或润色公开首页、PublicHeader、登录、注册、OAuth、Welcome 和登录后的应用页面；新建页面前先读风格总纲，遵循 Ji 的双主题语义 token、运动数字与跑道线等视觉词汇、页面专属动效、表单语义与交互规范，并可选配合 design-taste-frontend 做视觉检查。
+  Ji 项目页面的专属审美与 UI 实现指导，风格为运动、律动、简约、活力。用于新建、设计、重构、评审或润色公开首页、PublicHeader、登录、注册、OAuth、Welcome 和登录后的应用页面；新建页面前先读风格总纲，遵循 Ji 的双主题语义 token、运动数字与跑道线等视觉词汇、页面专属动效、表单语义与交互规范，并配合 frontend-design。
 metadata:
   short-description: Ji 页面审美与 UI 实现规范
 ---
@@ -20,7 +20,7 @@ metadata:
 - [品牌规范](../../docs/brand.md)：Logo、favicon、字体资源和品牌图标的来源。
 - [前端工程规范](../../docs/frontend-standards.md)：React、CSS Modules、样式变量、可访问性和检查约定。
 - [样式 token](../../frontend/src/styles/tokens.css)：当前运行时主题变量、尺寸和过渡变量。
-- [验收参考](references/verification.md)：静态检查、可选 Taste 检查和用户验收边界。
+- [验收参考](references/verification.md)：静态检查和用户验收边界。
 
 如果这些来源与本 skill 不一致，以当前代码、token 和主题文档为准，并把稳定的新规则补回对应主题文档；不要把一次性的截图反馈写成长期规则。
 
@@ -57,9 +57,9 @@ metadata:
 - 页面的标志性动效按页面内容专门编写，不把登录页光带、首页节拍条、个人主页卷尺等某页已有的动画搬到其他页面（2026-10-30 用户要求）；规则与当前分配见[页面专属动效](../../docs/visual-design.md#页面专属动效2026-10-30)。
 - Tooltip 使用 Portal、主题反色、短文案和边缘避让，不能承担唯一的必要说明。字段错误使用关联的 `aria-invalid` / `aria-describedby`，不占布局空间，不泄露服务端敏感信息。
 
-## 与 design-taste-frontend 的关系
+## 与 frontend-design 的关系
 
-`design-taste-frontend` 可以作为方向探索、源码 lint、真实浏览器 inspect、截图对比和 app screen 评审工具，但不是 Ji 的来源或运行依赖。Ji 的现有品牌、语义 token、表单可访问性和业务真实性优先于通用 Taste 规则；当 Taste 的“无边界”“无阴影”等建议与真实表单、菜单或 Ji 已确认的品牌行为冲突时，保留 Ji 规则并说明原因。不要为了通过检查删除真实内容、隐藏状态或屏蔽检查器。
+前端设计配合 Anthropic 的 `frontend-design` skill，结合具体业务规划和审视视觉方案。Ji 的现有品牌、语义 token、表单可访问性与业务真实性继续作为基线；浏览器验收按项目协作偏好执行。
 
 ## 交付前判断
 
