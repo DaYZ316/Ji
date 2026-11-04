@@ -1,5 +1,5 @@
 export default {
-  title: 'AI 服务',
+  title: '大模型服务',
   intro: '管理模型连接与默认来源，配置保存后再获取模型或测试',
   source: '调用来源',
   notConfigured: '尚未启用',
