@@ -60,9 +60,22 @@
 /* Demonstration on one side, identity and training facts on the other, straight on the page ground. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: start;
   gap: var(--space-8);
+}
+
+/* The demonstration stays in view while the steps on the right scroll past it. */
+.mediaColumn {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-2));
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.mediaColumn > .stats {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 .hero[data-media='false'] {
   grid-template-columns: minmax(0, 1fr);
@@ -369,20 +382,117 @@
 .aliases > span {
   color: var(--tertiary);
 }
-.target {
+
+/* Once the exercise arrives, the info column settles in line by line on a 70ms beat. */
+.detail:not([data-loading], [data-embedded='true']) .identity > * {
+  --rise-beat: 70ms;
+
+  animation: detailRise 420ms var(--ease-out) backwards;
+}
+.detail:not([data-loading], [data-embedded='true']) .identity > :nth-child(2) {
+  animation-delay: var(--rise-beat);
+}
+.detail:not([data-loading], [data-embedded='true']) .identity > :nth-child(3) {
+  animation-delay: calc(var(--rise-beat) * 2);
+}
+.detail:not([data-loading], [data-embedded='true']) .identity > :nth-child(4) {
+  animation-delay: calc(var(--rise-beat) * 3);
+}
+.detail:not([data-loading], [data-embedded='true']) .identity > :nth-child(5) {
+  animation-delay: calc(var(--rise-beat) * 4);
+}
+.detail:not([data-loading], [data-embedded='true']) .identity > :nth-child(n + 6) {
+  animation-delay: calc(var(--rise-beat) * 5);
+}
+@keyframes detailRise {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}
+
+/* Muscles read as chips: worked muscles in brand tint, assisting ones neutral. */
+.muscles {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-3);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
-.targetLabel {
+.muscleGroup {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.muscleLabel {
   color: var(--muted);
   font-size: var(--font-small);
 }
-.targetValue {
-  font-size: var(--font-section);
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chips > span:not(.skeletonChip) {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-small);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-lead);
+}
+.muscleGroup[data-kind='primary'] .chips > span {
+  padding: var(--space-2) var(--space-4);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--font-body);
+}
+
+/* Real counts of the lesson on a runway; each one jumps to its section. */
+.overview {
+  display: flex;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--border);
+}
+.overview > :is(a, span) {
+  display: flex;
+  flex: 1 1 6rem;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-decoration: none;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.overview > :first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+.overview > a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.overviewFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-statement);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
+}
+.overview > a:is(:hover, :focus-visible) .overviewFigure {
+  color: var(--primary);
+  translate: 0 calc(var(--space-1) * -1);
 }
 
 /* Training facts sit on a runway: columns divided by thin lines rather than boxed rows. */
@@ -452,18 +562,25 @@
   font-size: var(--font-small);
 }
 
-/* The lesson sits on the page ground: numbered steps on a track, quieter notes alongside. */
+/* The lesson continues the info column: numbered steps on a track, notes side by side below. */
 .lesson {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-8);
-  margin-top: var(--space-8);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--border);
+  gap: var(--space-6);
+  margin-top: var(--space-2);
 }
-.lesson[data-split='true'] {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+.steps,
+.note {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+.notes[data-split='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-6);
+}
+.notes[data-split='true'] .note + .note {
+  padding-top: 0;
+  padding-inline-start: var(--space-6);
+  border-top: 0;
+  border-inline-start: 1px solid var(--border);
 }
 .steps,
 .notes,
@@ -742,7 +859,7 @@
   .skeletonBadge,
   .skeletonTitle,
   .skeletonLabel,
-  .skeletonTarget,
+  .skeletonChip,
   .skeletonStat,
   .skeletonAction,
   .skeletonHeading,
@@ -767,9 +884,10 @@
   width: 4em;
   height: var(--font-id);
 }
-.skeletonTarget > span {
-  width: min(100%, 14rem);
-  height: calc(var(--font-section) * var(--leading-lead));
+.skeletonChip > span {
+  width: 4rem;
+  height: 32px;
+  border-radius: var(--radius-label);
 }
 .skeletonStat > span {
   width: 80%;
@@ -820,12 +938,17 @@
 .detail[data-embedded='true'] .identity :is(h2, .skeletonTitle) {
   font-size: var(--font-lead);
 }
-.detail[data-embedded='true'] .lesson {
+.detail[data-embedded='true'] .mediaColumn {
+  position: static;
+}
+.detail[data-embedded='true'] .notes[data-split='true'] {
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
+}
+.detail[data-embedded='true'] .notes[data-split='true'] .note + .note {
+  padding-top: var(--space-5);
+  padding-inline-start: 0;
   border-top: 1px solid var(--border);
+  border-inline-start: 0;
 }
 .detail[data-embedded='true'] .steps li {
   font-size: var(--font-small);
@@ -834,17 +957,12 @@
   margin-top: var(--space-6);
 }
 @media (max-width: 959px) {
-  .hero,
-  .lesson[data-split='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .hero {
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
-  .lesson {
-    gap: var(--space-6);
-    margin-top: var(--space-6);
-    padding-top: var(--space-6);
+  .mediaColumn {
+    position: static;
   }
 }
 @media (max-width: 639px) {
@@ -867,8 +985,28 @@
   .steps li:not(:last-child)::before {
     left: 0.75rem;
   }
+  .notes[data-split='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notes[data-split='true'] .note + .note {
+    padding-top: var(--space-5);
+    padding-inline-start: 0;
+    border-top: 1px solid var(--border);
+    border-inline-start: 0;
+  }
+  .muscleGroup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .detail .identity > * {
+    animation: none;
+  }
+  .overview > a,
+  .overviewFigure {
+    transition: none;
+  }
   .back::before,
   .actionButton::before,
   .actionLink::before {

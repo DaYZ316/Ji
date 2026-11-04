@@ -1,5 +1,5 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -58,6 +58,7 @@ export function ExerciseDetail({
     return subscribeFavorites(refresh)
   }, [])
   const { busy, run } = useExerciseMutation()
+  const sectionId = 'exercise-' + useId().replace(/[^\w-]/g, '')
   const data = updated?.locale === locale ? updated.data : original
   const acceptUpdate = (result: ExerciseDetail) => setUpdated({ locale, data: result })
   if (!data)
@@ -116,15 +117,23 @@ export function ExerciseDetail({
     : []
   const terms = (values: string[], labels?: Record<string, string>) =>
     values.map((value) => labels?.[value] || value).join(' / ')
-  const primary = terms(data.primaryMuscles, meta?.muscles)
   const stats = [
     [t(($) => $.equipment), terms(data.equipment, meta?.equipment)],
-    [t(($) => $.secondaryMuscles), terms(data.secondaryMuscles, meta?.muscles)],
     [t(($) => $.recordType), meta?.recordTypes[data.recordType] || data.recordType],
     ...(data.difficulty?.trim()
       ? [[t(($) => $.difficulty), meta?.difficulties?.[data.difficulty] || data.difficulty]]
       : []),
   ]
+  const facts = (
+    <dl className={styles.stats}>
+      {stats.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value.trim() || t(($) => $.none)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
   const SectionHeading = embedded ? 'h3' : 'h2'
   const aliases = data.aliases.filter((alias) => alias.trim())
   const lines = (value: string) =>
@@ -138,6 +147,15 @@ export function ExerciseDetail({
     { kind: 'tips', label: t(($) => $.tips), lines: lines(data.tips) },
     { kind: 'mistakes', label: t(($) => $.mistakes), lines: lines(data.mistakes) },
   ].filter((note) => note.lines.length > 0)
+  // Real counts double as jump links into the lesson below.
+  const overview = [
+    ...(steps ? [{ id: sectionId + '-steps', count: steps.lines.length, label: steps.label }] : []),
+    ...notes.map((note) => ({
+      id: sectionId + '-' + note.kind,
+      count: note.lines.length,
+      label: note.label,
+    })),
+  ]
   return (
     <article className={styles.detail} data-embedded={embedded}>
       {admin && !embedded && <AdminNavigation />}
@@ -147,7 +165,12 @@ export function ExerciseDetail({
         </Link>
       )}
       <section className={styles.hero} data-media={data.media.length > 0}>
-        {data.media.length > 0 && <MediaStage media={data.media} />}
+        {data.media.length > 0 && (
+          <div className={styles.mediaColumn}>
+            <MediaStage media={data.media} />
+            {facts}
+          </div>
+        )}
         <div className={styles.identity}>
           <div className={styles.identityTop}>
             <div className={styles.badges}>
@@ -218,6 +241,11 @@ export function ExerciseDetail({
             )}
           </div>
           {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
+          {aliases.length > 0 && (
+            <p className={styles.aliases}>
+              <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}
+            </p>
+          )}
           {onSelect && (
             <Button disabled={disabled || data.status !== 'ACTIVE'} onClick={() => onSelect(data)}>
               {trainingText(($) => $.choose)} <AddIcon />
@@ -234,133 +262,156 @@ export function ExerciseDetail({
               </Link>
             </p>
           )}
-          {aliases.length > 0 && (
-            <p className={styles.aliases}>
-              <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}
-            </p>
-          )}
-          <p className={styles.target}>
-            <span className={styles.targetLabel}>{t(($) => $.primaryMuscles)}</span>
-            <span className={styles.targetValue}>{primary || t(($) => $.none)}</span>
-          </p>
-          <dl className={styles.stats}>
-            {stats.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value.trim() || t(($) => $.none)}</dd>
+          <div className={styles.muscles}>
+            <div className={styles.muscleGroup} data-kind="primary">
+              <span className={styles.muscleLabel}>{t(($) => $.primaryMuscles)}</span>
+              <span className={styles.chips}>
+                {data.primaryMuscles.length
+                  ? data.primaryMuscles.map((code) => (
+                      <span key={code}>{meta?.muscles[code] || code}</span>
+                    ))
+                  : t(($) => $.none)}
+              </span>
+            </div>
+            {data.secondaryMuscles.length > 0 && (
+              <div className={styles.muscleGroup} data-kind="secondary">
+                <span className={styles.muscleLabel}>{t(($) => $.secondaryMuscles)}</span>
+                <span className={styles.chips}>
+                  {data.secondaryMuscles.map((code) => (
+                    <span key={code}>{meta?.muscles[code] || code}</span>
+                  ))}
+                </span>
               </div>
-            ))}
-          </dl>
+            )}
+          </div>
+          {data.media.length === 0 && facts}
+          {overview.length > 0 && (
+            <nav className={styles.overview} aria-label={t(($) => $.teachingSection)}>
+              {overview.map(({ id: target, count, label }) => (
+                <a key={target} href={'#' + target}>
+                  <span className={styles.overviewFigure}>{count}</span>
+                  <span>{label}</span>
+                </a>
+              ))}
+            </nav>
+          )}
           {!onSelect && (admin || data.origin === 'CUSTOM') && (
             <div className={styles.actions}>
-              {(admin || data.origin === 'CUSTOM') && (
-                <Link
-                  className={'button ' + styles.actionButton}
-                  to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
-                >
-                  {t(($) => $.edit)}
-                </Link>
-              )}
+              <Link
+                className={'button ' + styles.actionButton}
+                to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
+              >
+                {t(($) => $.edit)}
+              </Link>
             </div>
           )}
-        </div>
-      </section>
-      {!onSelect && (admin || data.origin === 'CUSTOM') && (
-        <div className={styles.statusActions}>
-          {admin ? (
-            <>
-              {data.status !== 'ACTIVE' && (
-                <button
-                  disabled={busy || missing.length > 0}
-                  onClick={() => changeStatus('ACTIVE')}
-                >
-                  {t(($) => $.publish)}
-                </button>
-              )}
-              {data.status !== 'DRAFT' && (
-                <button className="secondary" disabled={busy} onClick={() => changeStatus('DRAFT')}>
-                  {t(($) => $.draft)}
-                </button>
-              )}
-              {data.status !== 'ARCHIVED' && (
+          {!onSelect && (admin || data.origin === 'CUSTOM') && (
+            <div className={styles.statusActions}>
+              {admin ? (
+                <>
+                  {data.status !== 'ACTIVE' && (
+                    <button
+                      disabled={busy || missing.length > 0}
+                      onClick={() => changeStatus('ACTIVE')}
+                    >
+                      {t(($) => $.publish)}
+                    </button>
+                  )}
+                  {data.status !== 'DRAFT' && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => changeStatus('DRAFT')}
+                    >
+                      {t(($) => $.draft)}
+                    </button>
+                  )}
+                  {data.status !== 'ARCHIVED' && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => changeStatus('ARCHIVED')}
+                    >
+                      {t(($) => $.unpublish)}
+                    </button>
+                  )}
+                </>
+              ) : (
                 <button
                   className="secondary"
                   disabled={busy}
-                  onClick={() => changeStatus('ARCHIVED')}
+                  onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
                 >
-                  {t(($) => $.unpublish)}
+                  {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
                 </button>
               )}
-            </>
-          ) : (
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
-            >
-              {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
-            </button>
-          )}
-        </div>
-      )}
-      {missing.length > 0 && (
-        <section className={styles.publishNotice}>
-          <h2>{t(($) => $.publishMissing)}</h2>
-          <div className={styles.actions}>
-            {missing.map(([field, , label]) => (
-              <Link
-                key={field}
-                to={
-                  base +
-                  '/' +
-                  id +
-                  '/edit?returnTo=' +
-                  encodeURIComponent(returnTo) +
-                  '&field=' +
-                  encodeURIComponent(field || '')
-                }
-              >
-                {label} →
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-      {steps || notes.length > 0 ? (
-        <div className={styles.lesson} data-split={!!steps && notes.length > 0}>
-          {steps && (
-            <section className={styles.steps}>
-              <SectionHeading>{steps.label}</SectionHeading>
-              <ol>
-                {steps.lines.map((line, index) => (
-                  <li key={index}>
-                    <span className={styles.stepNumber} aria-hidden="true">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {notes.length > 0 && (
-            <div className={styles.notes}>
-              {notes.map(({ label, lines, kind }) => (
-                <section className={styles.note} data-kind={kind} key={kind}>
-                  <SectionHeading>{label}</SectionHeading>
-                  <ul>
-                    {lines.map((line, index) => (
-                      <li key={index}>{line}</li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
             </div>
           )}
+          {missing.length > 0 && (
+            <section className={styles.publishNotice}>
+              <h2>{t(($) => $.publishMissing)}</h2>
+              <div className={styles.actions}>
+                {missing.map(([field, , label]) => (
+                  <Link
+                    key={field}
+                    to={
+                      base +
+                      '/' +
+                      id +
+                      '/edit?returnTo=' +
+                      encodeURIComponent(returnTo) +
+                      '&field=' +
+                      encodeURIComponent(field || '')
+                    }
+                  >
+                    {label} →
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+          {steps || notes.length > 0 ? (
+            <div className={styles.lesson}>
+              {steps && (
+                <section className={styles.steps} id={sectionId + '-steps'}>
+                  <SectionHeading>{steps.label}</SectionHeading>
+                  <ol>
+                    {steps.lines.map((line, index) => (
+                      <li key={index}>
+                        <span className={styles.stepNumber} aria-hidden="true">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+              {notes.length > 0 && (
+                <div className={styles.notes} data-split={notes.length > 1}>
+                  {notes.map(({ label, lines, kind }) => (
+                    <section
+                      className={styles.note}
+                      data-kind={kind}
+                      key={kind}
+                      id={sectionId + '-' + kind}
+                    >
+                      <SectionHeading>{label}</SectionHeading>
+                      <ul>
+                        {lines.map((line, index) => (
+                          <li key={index}>{line}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            data.media.length === 0 && <p className={styles.emptyText}>{t(($) => $.none)}</p>
+          )}
         </div>
-      ) : (
-        data.media.length === 0 && <p className={styles.emptyText}>{t(($) => $.none)}</p>
-      )}
+      </section>
       <Credits data={data} />
     </article>
   )
@@ -375,30 +426,21 @@ function DetailSkeleton() {
   return (
     <div className={styles.skeleton} aria-hidden="true">
       <div className={styles.hero} data-media="true">
-        <div className={styles.stage}>
-          <div className={styles.stageFrames}>
-            <div className={styles.stageFrame} data-current="true">
-              <Skeleton shape="rectangle" />
+        <div className={styles.mediaColumn}>
+          <div className={styles.stage}>
+            <div className={styles.stageFrames}>
+              <div className={styles.stageFrame} data-current="true">
+                <Skeleton shape="rectangle" />
+              </div>
+            </div>
+            <div className={styles.stageControls}>
+              <div className={styles.frameTrack}>
+                {[0, 1].map((index) => (
+                  <span className={styles.frameTab} data-current={index === 0} key={index} />
+                ))}
+              </div>
             </div>
           </div>
-          <div className={styles.stageControls}>
-            <div className={styles.frameTrack}>
-              {[0, 1].map((index) => (
-                <span className={styles.frameTab} data-current={index === 0} key={index} />
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className={styles.identity}>
-          <div className={styles.badges}>
-            {bar(styles.skeletonTag)}
-            {bar(styles.skeletonBadge)}
-          </div>
-          {bar(styles.skeletonTitle)}
-          <p className={styles.target}>
-            {bar(styles.skeletonLabel)}
-            {bar(styles.skeletonTarget)}
-          </p>
           <div className={styles.stats}>
             {[0, 1, 2].map((index) => (
               <div key={index}>
@@ -407,34 +449,39 @@ function DetailSkeleton() {
               </div>
             ))}
           </div>
-          <div className={styles.actions}>
-            {[0, 1].map((index) => (
-              <span className={styles.skeletonAction} key={index}>
-                <Skeleton shape="rectangle" />
+        </div>
+        <div className={styles.identity}>
+          <div className={styles.badges}>
+            {bar(styles.skeletonTag)}
+            {bar(styles.skeletonBadge)}
+          </div>
+          {bar(styles.skeletonTitle)}
+          <div className={styles.muscles}>
+            <div className={styles.muscleGroup}>
+              {bar(styles.skeletonLabel)}
+              <span className={styles.chips}>
+                {[0, 1].map((index) => bar(styles.skeletonChip, index))}
               </span>
+            </div>
+          </div>
+          <div className={styles.overview}>
+            {[0, 1, 2].map((index) => (
+              <span key={index}>{bar(styles.skeletonStat)}</span>
             ))}
           </div>
-        </div>
-      </div>
-      <div className={styles.lesson} data-split="true">
-        <div className={styles.steps}>
-          {bar(styles.skeletonHeading)}
-          <ol>
-            {[0, 1, 2, 3].map((index) => (
-              <li key={index}>
-                <span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span>
-                {bar(styles.skeletonLine)}
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className={styles.notes}>
-          {[0, 1].map((section) => (
-            <div className={styles.note} key={section}>
+          <div className={styles.lesson}>
+            <div className={styles.steps}>
               {bar(styles.skeletonHeading)}
-              {[0, 1].map((index) => bar(styles.skeletonLine, index))}
+              <ol>
+                {[0, 1, 2, 3].map((index) => (
+                  <li key={index}>
+                    <span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span>
+                    {bar(styles.skeletonLine)}
+                  </li>
+                ))}
+              </ol>
             </div>
-          ))}
+          </div>
         </div>
       </div>
       <div className={`${styles.attribution} ${styles.skeletonAttribution}`}>
