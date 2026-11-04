@@ -125,7 +125,6 @@ export default {
   multiHelp: '点击选择或取消，可多选；主次肌群不要重复',
   aliasesHelp: '每行一个别名，最多 20 个',
   linesHelp: '每行填写一个步骤或要点',
-  recordHelp: '决定后续训练记录时需要填写哪些数据；本期暂不记录训练',
   customHelp: '个人动作仅自己可见，归档后可以恢复',
   attribution: '内容与素材来源',
   sourceName: '来源名称',

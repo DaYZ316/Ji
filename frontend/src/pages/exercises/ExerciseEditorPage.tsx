@@ -403,7 +403,6 @@ function Editor({
             <p id="exercise-multi-help" className={styles.help}>
               {t(($) => $.multiHelp)}
             </p>
-            <p className={styles.help}>{t(($) => $.recordHelp)}</p>
             <div data-field>
               <FloatingField label={t(($) => $.aliases)}>
                 <textarea

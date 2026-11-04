@@ -70,11 +70,7 @@ export function ExerciseDetail({
           </Link>
         )}
         {!error && (
-          <LoadingRegion
-            pending
-            label={t(($) => $.loading)}
-            fallback={<DetailSkeleton embedded={embedded} />}
-          />
+          <LoadingRegion pending label={t(($) => $.loading)} fallback={<DetailSkeleton />} />
         )}
       </div>
     )
@@ -255,7 +251,6 @@ export function ExerciseDetail({
               </div>
             ))}
           </dl>
-          <p className={styles.recordHelp}>{t(($) => $.recordHelp)}</p>
           {!onSelect && (admin || data.origin === 'CUSTOM') && (
             <div className={styles.actions}>
               {(admin || data.origin === 'CUSTOM') && (
@@ -371,7 +366,7 @@ export function ExerciseDetail({
   )
 }
 // Mirrors the card and lesson layout so the page does not shift when the exercise arrives.
-function DetailSkeleton({ embedded }: { embedded: boolean }) {
+function DetailSkeleton() {
   const bar = (className: string, key?: number) => (
     <span className={className} key={key}>
       <Skeleton />
@@ -412,7 +407,6 @@ function DetailSkeleton({ embedded }: { embedded: boolean }) {
               </div>
             ))}
           </div>
-          {!embedded && bar(styles.skeletonHelp)}
           <div className={styles.actions}>
             {[0, 1].map((index) => (
               <span className={styles.skeletonAction} key={index}>

@@ -132,8 +132,6 @@ export default {
     'Select multiple items with Ctrl or Command. Primary and secondary muscles must differ',
   aliasesHelp: 'One alias per line, up to 20',
   linesHelp: 'Enter one step or tip per line',
-  recordHelp:
-    'Determines what a future training record will capture. Training records are not available yet',
   customHelp: 'Personal exercises are visible only to you and can be restored after archiving',
   attribution: 'Content and media credits',
   sourceName: 'Source name',

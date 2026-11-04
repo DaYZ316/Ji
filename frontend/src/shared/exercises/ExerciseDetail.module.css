@@ -415,11 +415,6 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-body);
 }
-.recordHelp {
-  color: var(--muted);
-  font-size: var(--font-id);
-  line-height: var(--leading-comfortable);
-}
 .actions,
 .statusActions {
   display: flex;
@@ -749,7 +744,6 @@
   .skeletonLabel,
   .skeletonTarget,
   .skeletonStat,
-  .skeletonHelp,
   .skeletonAction,
   .skeletonHeading,
   .skeletonLine
@@ -780,10 +774,6 @@
 .skeletonStat > span {
   width: 80%;
   height: calc(var(--font-small) * var(--leading-body));
-}
-.skeletonHelp > span {
-  width: 90%;
-  height: var(--font-id);
 }
 .skeletonAction > span {
   width: 6.5rem;
