@@ -191,6 +191,8 @@ export function ProfileEditor({
   const toast = useToast()
   const [profile, setProfile] = useState<Profile>()
   const [draft, setDraft] = useState<ProfileInput>()
+  const [customGoal, setCustomGoal] = useState(false)
+  const [customLocation, setCustomLocation] = useState(false)
   const [error, setError] = useState<ErrorDescription>()
   const fieldErrors = useFieldErrors([
     'nickname',
@@ -304,6 +306,23 @@ export function ProfileEditor({
     setEditing(false)
   }
   const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
+  const trainingGoals = [
+    trainingText(($) => $.ai.requirements.goals.muscle),
+    trainingText(($) => $.ai.requirements.goals.strength),
+    trainingText(($) => $.ai.requirements.goals.endurance),
+    trainingText(($) => $.ai.requirements.goals.fatLoss),
+    trainingText(($) => $.ai.requirements.goals.habit),
+  ]
+  const trainingLocations = [
+    trainingText(($) => $.ai.requirements.home),
+    trainingText(($) => $.ai.requirements.gym),
+    trainingText(($) => $.ai.requirements.outdoor),
+  ]
+  const showCustomGoal =
+    customGoal || (!!draft?.trainingGoal && !trainingGoals.includes(draft.trainingGoal))
+  const showCustomLocation =
+    customLocation ||
+    (!!draft?.trainingLocation && !trainingLocations.includes(draft.trainingLocation))
 
   return (
     <>
@@ -322,7 +341,13 @@ export function ProfileEditor({
             aria-controls="profile-editor"
             aria-haspopup="dialog"
             aria-label={t(($) => $.profile.edit)}
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              setCustomGoal(!!draft?.trainingGoal && !trainingGoals.includes(draft.trainingGoal))
+              setCustomLocation(
+                !!draft?.trainingLocation && !trainingLocations.includes(draft.trainingLocation),
+              )
+              setEditing(true)
+            }}
           >
             <span className={board.profileEditIcon}>
               <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
@@ -615,29 +640,45 @@ export function ProfileEditor({
                       </div>
                       <div className={styles.field} lang="zh-CN">
                         <FloatingField label={trainingText(($) => $.ai.requirements.goal)}>
-                          <input
+                          <SearchSelect
                             id="profile-trainingGoal"
-                            list="profile-training-goals"
-                            maxLength={200}
-                            value={draft.trainingGoal ?? ''}
-                            placeholder={trainingText(($) => $.ai.requirements.goalHint)}
-                            onChange={(event) =>
-                              setDraft({ ...draft, trainingGoal: event.target.value || null })
-                            }
-                            {...fieldErrors.props('trainingGoal')}
-                          />
+                            value={showCustomGoal ? 'custom' : (draft.trainingGoal ?? '')}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setCustomGoal(value === 'custom')
+                              setDraft({
+                                ...draft,
+                                trainingGoal: value === 'custom' ? null : value || null,
+                              })
+                              fieldErrors.clear('trainingGoal')
+                            }}
+                            {...(!showCustomGoal ? fieldErrors.props('trainingGoal') : {})}
+                          >
+                            <option value="">{t(($) => $.profile.unset)}</option>
+                            {trainingGoals.map((goal) => (
+                              <option key={goal} value={goal}>
+                                {goal}
+                              </option>
+                            ))}
+                            <option value="custom">
+                              {trainingText(($) => $.ai.requirements.other)}
+                            </option>
+                          </SearchSelect>
                         </FloatingField>
-                        <datalist id="profile-training-goals">
-                          {[
-                            trainingText(($) => $.ai.requirements.goals.muscle),
-                            trainingText(($) => $.ai.requirements.goals.strength),
-                            trainingText(($) => $.ai.requirements.goals.endurance),
-                            trainingText(($) => $.ai.requirements.goals.fatLoss),
-                            trainingText(($) => $.ai.requirements.goals.habit),
-                          ].map((goal) => (
-                            <option key={goal} value={goal} />
-                          ))}
-                        </datalist>
+                        {showCustomGoal && (
+                          <FloatingField label={trainingText(($) => $.ai.requirements.customGoal)}>
+                            <input
+                              id="profile-trainingGoal-custom"
+                              maxLength={200}
+                              value={draft.trainingGoal ?? ''}
+                              placeholder={trainingText(($) => $.ai.requirements.goalHint)}
+                              onChange={(event) =>
+                                setDraft({ ...draft, trainingGoal: event.target.value || null })
+                              }
+                              {...fieldErrors.props('trainingGoal')}
+                            />
+                          </FloatingField>
+                        )}
                         {feedback('trainingGoal')}
                       </div>
                       <div className={styles.field} lang="zh-CN">
@@ -670,23 +711,50 @@ export function ProfileEditor({
                       </div>
                       <div className={`${styles.field} ${board.trainingWideField}`}>
                         <FloatingField label={trainingText(($) => $.ai.requirements.usualLocation)}>
-                          <input
+                          <SearchSelect
                             id="profile-trainingLocation"
-                            list="profile-training-locations"
-                            maxLength={200}
-                            value={draft.trainingLocation ?? ''}
-                            placeholder={trainingText(($) => $.ai.requirements.locationHint)}
-                            onChange={(event) =>
-                              setDraft({ ...draft, trainingLocation: event.target.value || null })
-                            }
-                            {...fieldErrors.props('trainingLocation')}
-                          />
+                            value={showCustomLocation ? 'custom' : (draft.trainingLocation ?? '')}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setCustomLocation(value === 'custom')
+                              setDraft({
+                                ...draft,
+                                trainingLocation: value === 'custom' ? null : value || null,
+                              })
+                              fieldErrors.clear('trainingLocation')
+                            }}
+                            {...(!showCustomLocation ? fieldErrors.props('trainingLocation') : {})}
+                          >
+                            <option value="">{t(($) => $.profile.unset)}</option>
+                            {trainingLocations.map((location) => (
+                              <option key={location} value={location}>
+                                {location}
+                              </option>
+                            ))}
+                            <option value="custom">
+                              {trainingText(($) => $.ai.requirements.other)}
+                            </option>
+                          </SearchSelect>
                         </FloatingField>
-                        <datalist id="profile-training-locations">
-                          <option value={trainingText(($) => $.ai.requirements.home)} />
-                          <option value={trainingText(($) => $.ai.requirements.gym)} />
-                          <option value={trainingText(($) => $.ai.requirements.outdoor)} />
-                        </datalist>
+                        {showCustomLocation && (
+                          <FloatingField
+                            label={trainingText(($) => $.ai.requirements.customLocation)}
+                          >
+                            <input
+                              id="profile-trainingLocation-custom"
+                              maxLength={200}
+                              value={draft.trainingLocation ?? ''}
+                              placeholder={trainingText(($) => $.ai.requirements.locationHint)}
+                              onChange={(event) =>
+                                setDraft({
+                                  ...draft,
+                                  trainingLocation: event.target.value || null,
+                                })
+                              }
+                              {...fieldErrors.props('trainingLocation')}
+                            />
+                          </FloatingField>
+                        )}
                         {feedback('trainingLocation')}
                       </div>
                       <div className={`${styles.field} ${board.trainingWideField}`}>

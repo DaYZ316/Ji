@@ -168,6 +168,7 @@ export default {
       customLocation: '其他训练场景',
       locationHint: '例如家里、健身房或户外',
       goalHint: '例如增肌、提升力量或减脂',
+      customGoal: '其他训练目标',
       longTermLimitations: '长期训练限制',
       longTermLimitationsHint: '填写需避开的动作或部位；没有限制也请明确说明',
       profileTitle: '训练资料',
