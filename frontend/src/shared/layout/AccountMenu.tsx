@@ -13,15 +13,26 @@ import styles from './Shell.module.css'
 
 // Each page mounts its own header, so a menu link would unmount the panel mid-close.
 // The link marks the navigation; the new page's menu mounts open and plays the close there.
-const closingState = { accountMenuClosing: true }
+// It also carries the page it left, so the highlight can move from that item to the new one.
+type MenuState = { accountMenuClosing?: boolean; accountMenuFrom?: string } | null
+
+function matches(path: string | undefined, to: string, end = false) {
+  return path !== undefined && (path === to || (!end && path.startsWith(to + '/')))
+}
 
 export function AccountMenu() {
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const location = useLocation()
-  const [arrivedClosing] = useState(
-    () => (location.state as { accountMenuClosing?: boolean } | null)?.accountMenuClosing === true,
+  const [arrival] = useState(() => location.state as MenuState)
+  const arrivedClosing = arrival?.accountMenuClosing === true
+  const fromPath = arrivedClosing ? arrival?.accountMenuFrom : undefined
+  const swapPending = fromPath !== undefined
+  // swap: the old page is still lit; handoff: the highlight is moving to the new page.
+  const [phase, setPhase] = useState<'swap' | 'handoff' | undefined>(
+    swapPending ? 'swap' : undefined,
   )
+  const [previousPath, setPreviousPath] = useState(fromPath)
   const [open, setOpen] = useState(arrivedClosing)
   const [instant, setInstant] = useState(arrivedClosing)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
@@ -34,11 +45,15 @@ export function AccountMenu() {
   const trigger = useRef<HTMLButtonElement>(null)
   const logoutButton = useRef<HTMLButtonElement>(null)
   const logoutDialog = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const navigationId = useId()
   const logoutTitleId = useId()
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
+  const closingState = { accountMenuClosing: true, accountMenuFrom: location.pathname }
+  const previous = (to: string, end = false) =>
+    (matches(previousPath, to, end) && !matches(location.pathname, to, end)) || undefined
 
   function stayOnCurrentPage(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -71,18 +86,41 @@ export function AccountMenu() {
   const closePending = useRef(arrivedClosing)
   useEffect(() => {
     if (!closePending.current) return
-    // Two frames: the open panel is painted first, so the close transitions from it.
+    const panelNode = panel.current
+    let timer = 0
+    function close() {
+      window.clearTimeout(timer)
+      panelNode?.removeEventListener('transitionend', handOffDone)
+      closePending.current = false
+      setInstant(false)
+      setPhase(undefined)
+      setOpen(false)
+      setPreviousPath(undefined)
+      // Drop the mark so a reload or Back does not replay the close.
+      void navigate({ pathname, search, hash }, { replace: true, state: null })
+    }
+    function handOffDone(event: TransitionEvent) {
+      if (event.propertyName === 'clip-path' && event.pseudoElement === '::after') close()
+    }
+    // Two frames: the open panel is painted first, so the hand-off and close transition from it.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        closePending.current = false
-        setInstant(false)
-        setOpen(false)
-        // Drop the mark so a reload or Back does not replay the close.
-        void navigate({ pathname, search, hash }, { replace: true, state: null })
+        if (!swapPending || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          close()
+          return
+        }
+        // Move the highlight to the new page first (still without entrance), then close.
+        setPhase('handoff')
+        panelNode?.addEventListener('transitionend', handOffDone)
+        timer = window.setTimeout(close, 800)
       })
     })
-    return () => cancelAnimationFrame(frame)
-  }, [navigate, pathname, search, hash])
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      panelNode?.removeEventListener('transitionend', handOffDone)
+    }
+  }, [navigate, pathname, search, hash, swapPending])
 
   useEffect(() => {
     if (!confirmingLogout) return
@@ -148,9 +186,12 @@ export function AccountMenu() {
       </Tooltip>
       <div
         className={styles.accountPanel}
+        ref={panel}
         id={navigationId}
         hidden={!open}
         data-instant={instant || undefined}
+        data-swap={phase === 'swap' || undefined}
+        data-handoff={phase === 'handoff' || undefined}
       >
         <div className={styles.accountTrack}>
           {user ? (
@@ -168,21 +209,47 @@ export function AccountMenu() {
             aria-label={t(($) => $.navigation.account)}
             onClick={() => setOpen(false)}
           >
-            <NavLink to="/profile" end state={closingState} onClick={stayOnCurrentPage}>
+            <NavLink
+              to="/profile"
+              end
+              data-previous={previous('/profile', true)}
+              state={closingState}
+              onClick={stayOnCurrentPage}
+            >
               {t(($) => $.navigation.personalHome)}
             </NavLink>
-            <NavLink to="/account" state={closingState} onClick={stayOnCurrentPage}>
+            <NavLink
+              to="/account"
+              data-previous={previous('/account')}
+              state={closingState}
+              onClick={stayOnCurrentPage}
+            >
               {t(($) => $.navigation.settings)}
             </NavLink>
             {user?.role === 'ADMIN' && (
               <div className={styles.accountAdmin}>
-                <NavLink to="/users" state={closingState} onClick={stayOnCurrentPage}>
+                <NavLink
+                  to="/users"
+                  data-previous={previous('/users')}
+                  state={closingState}
+                  onClick={stayOnCurrentPage}
+                >
                   {t(($) => $.navigation.users)}
                 </NavLink>
-                <NavLink to="/admin/exercises" state={closingState} onClick={stayOnCurrentPage}>
+                <NavLink
+                  to="/admin/exercises"
+                  data-previous={previous('/admin/exercises')}
+                  state={closingState}
+                  onClick={stayOnCurrentPage}
+                >
                   {t(($) => $.navigation.exerciseManagement)}
                 </NavLink>
-                <NavLink to="/admin/flyway" state={closingState} onClick={stayOnCurrentPage}>
+                <NavLink
+                  to="/admin/flyway"
+                  data-previous={previous('/admin/flyway')}
+                  state={closingState}
+                  onClick={stayOnCurrentPage}
+                >
                   {t(($) => $.navigation.flyway)}
                 </NavLink>
               </div>

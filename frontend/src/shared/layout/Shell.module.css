@@ -505,10 +505,11 @@
   --button-background: transparent;
   --button-foreground: var(--negative);
   --button-hover-background: transparent;
-  --button-hover-foreground: var(--primary);
+  --button-hover-foreground: var(--surface);
   --button-active-background: transparent;
-  --button-active-foreground: var(--primary);
+  --button-active-foreground: var(--surface);
 
+  isolation: isolate;
   justify-content: flex-start;
   width: 100%;
   margin-top: var(--space-3);
@@ -518,7 +519,23 @@
   line-height: inherit;
   text-align: start;
   text-transform: none;
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-resize) var(--ease-out);
+}
+
+/* Error fill grows from the start of the row and shrinks back the same way. */
+.accountLogout::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--negative);
+  clip-path: circle(0 at var(--space-4) 50%);
+  transition: clip-path var(--motion-resize) var(--ease-out);
+}
+.accountLogout:enabled:is(:hover, :focus-visible)::after,
+.accountLogout[data-active]::after {
+  clip-path: circle(150% at var(--space-4) 50%);
 }
 .accountLogout::before {
   content: '';
@@ -590,6 +607,45 @@
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
 }
 
+/* Current page highlight spreads from its station as the row arrives, text turning with it. */
+.accountPanel:not([hidden]) .accountLinks a[aria-current='page'] {
+  animation:
+    accountRowIn var(--motion-move) var(--ease-out) backwards,
+    accountCurrentText var(--motion-resize) var(--ease-out) backwards;
+}
+.accountPanel:not([hidden]) .accountLinks a[aria-current='page']::after {
+  animation: accountFillIn var(--motion-resize) var(--ease-out) backwards;
+  animation-delay: inherit;
+}
+
+/*
+ * Switching pages from the menu: the new page mounts with the old page still lit,
+ * then the highlight drains from the old station while it spreads on the new one.
+ */
+.accountPanel[data-swap] .accountLinks a[aria-current='page'] {
+  color: var(--ink);
+}
+.accountPanel[data-swap] .accountLinks a[aria-current='page']::before {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+.accountPanel[data-swap] .accountLinks a[aria-current='page']::after {
+  clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
+}
+.accountPanel[data-swap] .accountLinks a[data-previous] {
+  color: var(--button-hover-foreground);
+}
+.accountPanel[data-swap] .accountLinks a[data-previous]::before {
+  border-color: currentcolor;
+  background: currentcolor;
+}
+.accountPanel[data-swap] .accountLinks a[data-previous]::after {
+  clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
+}
+.accountLinks a:is([aria-current='page'], [data-previous]) {
+  transition: color var(--motion-resize) var(--ease-out);
+}
+
 /*
  * Closing beat, the opening in reverse: stations go out from the bottom up
  * while the line retracts toward the avatar, then the gap connector follows.
@@ -637,6 +693,16 @@
 @keyframes accountNodeIn {
   from {
     transform: translateY(-50%) scale(0);
+  }
+}
+@keyframes accountFillIn {
+  from {
+    clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
+  }
+}
+@keyframes accountCurrentText {
+  from {
+    color: var(--ink);
   }
 }
 .logoutDialog {
@@ -1041,8 +1107,16 @@
     animation: none;
   }
   .accountMenu::after,
-  .accountLinks a::after {
+  .accountLinks a,
+  .accountLinks a:is([aria-current='page'], [data-previous]),
+  .accountLinks a::after,
+  .accountLogout,
+  .accountLogout::after {
     transition: none;
+  }
+  .accountPanel:not([hidden]) .accountLinks a[aria-current='page'],
+  .accountPanel:not([hidden]) .accountLinks a[aria-current='page']::after {
+    animation: none;
   }
   .enterApp:is(:hover, :focus-visible) .enterText {
     transform: none;
@@ -1063,4 +1137,17 @@
 .accountPanel[data-instant][data-instant]:not([hidden]) *::after {
   transition: none;
   animation: none;
+}
+
+/* Hand-off after arriving: entrances stay off, only the highlight moves between stations. */
+.accountPanel[data-instant][data-instant][data-handoff] .accountLinks a {
+  transition: color var(--motion-resize) var(--ease-out);
+}
+.accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::before {
+  transition:
+    background-color var(--motion-resize) var(--ease-out),
+    border-color var(--motion-resize) var(--ease-out);
+}
+.accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::after {
+  transition: clip-path var(--motion-resize) var(--ease-out);
 }
