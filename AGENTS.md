@@ -6,7 +6,7 @@
 
 ## 项目摘要
 
-迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前代码版本为 0.3.0；新提交的云端状态须按实际部署核验。
+迹是训练与饮食规划记录应用。已完成 React 网页、Spring Boot 后端、PostgreSQL 工程基础，以及通过本地与云端验证的 0.1.0 账号登录闭环与两档会员框架。当前版本以 VERSION 为准；新提交的云端状态须按实际部署核验。
 动作库、手动训练计划、逐组执行、间歇计时与历史页面已在代码中实现；训练功能的实际验证与部署状态见独立记录，饮食与具体会员业务权益尚未实现。后端使用 Java 25、MyBatis-Plus 与 Spring Modulith，根包 io.github.dayz316.ji，按业务模块及 controller/service/mapper/entity 分层。推送 main 按现有配置自动部署；J-postgres、J-redis 与可选云端资料缓存的环境规则见开发文档。
 
 ## 四项原则
