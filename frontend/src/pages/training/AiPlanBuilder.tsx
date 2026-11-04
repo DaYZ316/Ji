@@ -78,12 +78,8 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
   const showRequirements = !session?.turns.length || (requirementsStarted && !requirementsSent)
   return (
     <>
-      <header className={styles.heading}>
-        <div>
-          <h1>{t(($) => $.ai.title)}</h1>
-          <p>{t(($) => $.ai.description)}</p>
-        </div>
-        {session && (
+      {session && (
+        <div className={styles.toolbar}>
           <Button
             disabled={!!busy}
             onClick={() => {
@@ -103,8 +99,8 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
           >
             {t(($) => $.ai.reset)}
           </Button>
-        )}
-      </header>
+        </div>
+      )}
       {!planning.loaded ? (
         <LoadingState label={t(($) => $.ai.loading)} />
       ) : (

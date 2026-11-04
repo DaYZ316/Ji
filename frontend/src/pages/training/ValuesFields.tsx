@@ -86,3 +86,17 @@ export function ValuesText({ type, value }: { type: RecordType; value: Values })
     </span>
   )
 }
+export function RecordLabel({ type }: { type: RecordType }) {
+  const { t } = useTranslation('training')
+  const labels = {
+    reps: t(($) => $.reps),
+    weight: type === 'ASSISTED_REPS' ? t(($) => $.assistance) : t(($) => $.weight),
+    durationSeconds: t(($) => $.duration),
+    distanceMeters: t(($) => $.distance),
+  }
+  return t(($) => $.recordAs, {
+    fields: valueFields(type)
+      .map((field) => labels[field])
+      .join(' / '),
+  })
+}

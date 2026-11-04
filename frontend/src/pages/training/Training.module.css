@@ -289,17 +289,21 @@
   border-radius: var(--radius-panel);
   padding: var(--panel-padding);
   margin: var(--space-6) 0;
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 .itemHeading {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-5);
 }
-.itemHeading h2 {
-  font-size: 1.2rem;
+.itemHeading:not(:has(.itemThumb)) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.itemHeading h3 {
   margin: 0;
+  font-size: 1.2rem;
   overflow-wrap: anywhere;
 }
 .setList {
@@ -325,10 +329,221 @@
   align-items: start;
   gap: var(--space-3);
 }
-.saveBar {
+.topBack {
+  margin-bottom: var(--space-6);
+}
+.backArrow {
+  display: inline-block;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.back:is(:hover, :focus-visible) .backArrow {
+  transform: translateX(calc(var(--arrow-shift) * -1));
+}
+.editorHeading {
+  align-items: flex-end;
+}
+.editorHeading p {
+  margin: var(--space-3) 0 0;
+}
+.methodSwitch > div {
+  margin-bottom: 0;
+}
+.methodPanel {
+  --method-from: calc(var(--space-4) * -1);
+
+  animation: methodEnter var(--motion-move) var(--ease-out) backwards;
+}
+.methodPanel[data-method='ai'] {
+  --method-from: var(--space-4);
+}
+.editorLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: var(--layout-gap);
+}
+.editorStack {
+  display: grid;
+  gap: var(--space-6);
+}
+.editorMain {
+  min-width: 0;
+}
+.editorSection + .editorSection {
+  margin-top: var(--section-gap);
+}
+.sectionHeading {
   display: flex;
-  justify-content: flex-end;
-  padding: var(--space-5) 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.sectionHeading > span {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+.sectionTitle,
+.draftTitle {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+}
+.emptyExercises {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6) 0;
+  border-block: 1px solid var(--border);
+}
+.emptyExercises p {
+  margin: 0;
+  color: var(--muted);
+  line-height: var(--leading-comfortable);
+}
+.exerciseBlock[data-entering],
+.targetRow[data-entering] {
+  animation: laneEnter 560ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+.itemIndex {
+  align-self: start;
+  color: var(--primary);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+.itemThumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+.itemTitle {
+  min-width: 0;
+}
+.itemTitle p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.itemTitle a {
+  font-size: var(--font-small);
+}
+.editorAside {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.editorStack .editorAside {
+  position: static;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+.summary > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3);
+}
+.summary > div:first-child {
+  padding-inline-start: 0;
+}
+.summary > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+.summary dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.summary dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  overflow: hidden;
+}
+.figure {
+  display: inline-block;
+  font-size: var(--font-section);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+  animation: figureTick var(--motion-move) var(--ease-out) backwards;
+}
+.unit {
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+.outline {
+  display: grid;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.outline a {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.outline a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.outline a:focus-visible .outlineName {
+  text-decoration: underline;
+}
+.outlineIndex,
+.outlineSets {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+.outlineName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saveButton {
+  width: 100%;
+}
+:global(:root[data-startup]) :is(.methodPanel, .figure) {
+  animation-play-state: paused;
+}
+@keyframes methodEnter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--method-from));
+  }
+}
+@keyframes laneEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+}
+@keyframes figureTick {
+  from {
+    opacity: 0;
+    transform: translateY(40%) skewX(var(--figure-slant));
+  }
 }
 .addPanel,
 .teaching {
@@ -549,6 +764,15 @@
   }
 }
 @media (max-width: 959px) {
+  .editorLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editorAside {
+    position: static;
+  }
+  .outline {
+    display: none;
+  }
   .executionGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -557,10 +781,18 @@
   }
 }
 @media (max-width: 767px) {
-  .heading,
-  .itemHeading {
+  .heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .itemHeading {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .itemThumb {
+    display: none;
+  }
+  .itemHeading > .actions {
+    grid-column: 1 / -1;
   }
   .identityFields {
     grid-template-columns: minmax(0, 1fr);
