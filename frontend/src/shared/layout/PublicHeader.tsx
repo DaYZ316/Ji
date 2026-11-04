@@ -10,7 +10,6 @@ import styles from './Shell.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { AccountMenu } from './AccountMenu'
-import { JioLauncher } from '@/shared/jio/JioLauncher'
 
 function MainNavigation() {
   const { t } = useTranslation('common')
@@ -104,10 +103,7 @@ export function PublicHeader({
         {account && <MainNavigation />}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           {account ? (
-            <>
-              <JioLauncher />
-              <AccountMenu />
-            </>
+            <AccountMenu />
           ) : (
             <>
               <LanguageButton />

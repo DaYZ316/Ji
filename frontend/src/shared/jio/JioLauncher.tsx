@@ -9,14 +9,12 @@ export function JioLauncher() {
   return (
     <Button
       className={styles.launcher}
+      aria-label={'AI · ' + t(($) => $.name)}
       aria-haspopup="dialog"
       aria-expanded={jio.open}
       onClick={() => (jio.open ? jio.close() : jio.show())}
     >
-      <span className={styles.mark} aria-hidden="true">
-        j.
-      </span>
-      {t(($) => $.name)}
+      AI
     </Button>
   )
 }

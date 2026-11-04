@@ -1,18 +1,10 @@
 .launcher {
-  min-width: 72px;
+  width: var(--header-control-size);
+  min-width: var(--header-control-size);
   height: var(--header-control-size);
-  padding-inline: var(--space-3);
+  padding: 0;
+  translate: var(--jio-launcher-offset, 0) 0;
   transition: translate var(--motion-resize) var(--ease-out);
-}
-
-:global(header):has(:global([data-open])) .launcher {
-  translate: calc(-2 * (var(--header-control-size) + var(--space-3))) 0;
-}
-
-.mark {
-  color: var(--brand-ink);
-  font-size: var(--font-section);
-  font-weight: var(--weight-bold);
 }
 
 @media (prefers-reduced-motion: reduce) {

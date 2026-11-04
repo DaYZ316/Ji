@@ -274,6 +274,8 @@
  * menu item is a station on the line; the current page fills from its station.
  */
 .accountMenu {
+  --account-split-gap: var(--space-3);
+  --account-split-step: calc(var(--header-control-size) + var(--account-split-gap));
   --account-trace-width: 1.5px;
   --account-node: 0.5rem;
   --account-beat: 60ms;
@@ -282,6 +284,13 @@
   --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 6);
 
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--account-split-gap);
+}
+
+.accountMenu[data-open] {
+  --jio-launcher-offset: calc(-2 * var(--account-split-step));
 }
 
 /*
@@ -294,8 +303,6 @@
  */
 .accountTools,
 .accountGoo {
-  --account-split-gap: var(--space-3);
-  --account-split-step: calc(var(--header-control-size) + var(--account-split-gap));
   --account-split-duration: 760ms;
   --account-merge-duration: 560ms;
 
@@ -306,6 +313,7 @@
 }
 .accountTools {
   right: var(--account-split-step);
+  pointer-events: none;
 }
 .accountTools > *,
 .accountGoo > * {

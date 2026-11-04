@@ -11,6 +11,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { LanguageButton } from './LanguageButton'
 import { ThemeButton } from './ThemeButton'
+import { JioLauncher } from '@/shared/jio/JioLauncher'
 import styles from './Shell.module.css'
 
 // Each page mounts its own header, so a menu link would unmount the panel mid-close.
@@ -173,6 +174,7 @@ export function AccountMenu() {
         }
       }}
     >
+      <JioLauncher />
       <Tooltip content={label} side="bottom">
         <button
           type="button"
