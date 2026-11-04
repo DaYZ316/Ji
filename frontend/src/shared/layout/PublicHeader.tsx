@@ -102,30 +102,32 @@ export function PublicHeader({
         <Brand showName={false} />
         {account && <MainNavigation />}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
-          <LanguageButton />
-          <ThemeButton />
           {account ? (
             <AccountMenu />
           ) : (
-            <Link className={styles.enterApp} to="/home">
-              <span className={styles.enterContent}>
-                <span className={styles.enterArrow} aria-hidden="true">
-                  <svg viewBox="0 0 16 16" fill="none">
-                    <path
-                      d="M2.343 8h11.314m0 0-4.984 4.984M13.657 8 8.673 3.016"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
+            <>
+              <LanguageButton />
+              <ThemeButton />
+              <Link className={styles.enterApp} to="/home">
+                <span className={styles.enterContent}>
+                  <span className={styles.enterArrow} aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none">
+                      <path
+                        d="M2.343 8h11.314m0 0-4.984 4.984M13.657 8 8.673 3.016"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                  </span>
+                  <span className={styles.enterText}>{t(($) => $.header.enter)}</span>
+                  <span className={styles.enterDots} aria-hidden="true">
+                    <span className={styles.enterDot} />
+                  </span>
                 </span>
-                <span className={styles.enterText}>{t(($) => $.header.enter)}</span>
-                <span className={styles.enterDots} aria-hidden="true">
-                  <span className={styles.enterDot} />
-                </span>
-              </span>
-            </Link>
+              </Link>
+            </>
           )}
         </div>
         {auth.status === 'loading' && !sessionLoadingInContent && (

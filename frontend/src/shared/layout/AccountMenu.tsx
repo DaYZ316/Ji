@@ -9,6 +9,8 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Avatar } from '@/shared/ui/Avatar'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { LanguageButton } from './LanguageButton'
+import { ThemeButton } from './ThemeButton'
 import styles from './Shell.module.css'
 
 // Each page mounts its own header, so a menu link would unmount the panel mid-close.
@@ -184,6 +186,11 @@ export function AccountMenu() {
           </span>
         </button>
       </Tooltip>
+      {/* Language and theme split off from the avatar while the menu is open. */}
+      <div className={styles.accountTools} data-instant={instant || undefined}>
+        <LanguageButton />
+        <ThemeButton />
+      </div>
       <div
         className={styles.accountPanel}
         ref={panel}

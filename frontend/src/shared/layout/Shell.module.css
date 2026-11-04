@@ -196,6 +196,7 @@
 }
 .accountAvatar {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: var(--header-control-size);
@@ -281,6 +282,72 @@
   --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 6);
 
   position: relative;
+}
+
+/*
+ * Split: language and theme bud off from behind the avatar. They travel left,
+ * stretching along the way and settling with a light overshoot; the farther
+ * one leaves a beat later. Closing pulls them back into the avatar.
+ */
+.accountTools {
+  --account-split-gap: var(--space-3);
+  --account-split-step: calc(var(--header-control-size) + var(--account-split-gap));
+
+  position: absolute;
+  top: 0;
+  right: var(--account-split-step);
+  display: flex;
+  gap: var(--account-split-gap);
+}
+.accountTools > * {
+  --account-split-order: 1;
+
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--account-split-step) * var(--account-split-order)))
+    scale(0.4, 0.4);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility 0s linear var(--motion-move);
+}
+.accountTools > :first-child {
+  --account-split-order: 2;
+}
+.accountMenu[data-open] .accountTools > * {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  animation: accountSplit var(--motion-resize) var(--ease-out) both;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+.accountMenu[data-open] .accountTools > :first-child {
+  animation-delay: var(--account-beat);
+}
+.accountMenu[data-open] .accountTools[data-instant] > * {
+  animation: none;
+}
+@keyframes accountSplit {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--account-split-step) * var(--account-split-order)))
+      scale(0.4, 0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(calc(var(--account-split-step) * var(--account-split-order) * 0.35))
+      scale(1.18, 0.82);
+  }
+  75% {
+    transform: translateX(calc(var(--account-split-gap) * -0.25)) scale(0.96, 1.04);
+  }
+  100% {
+    transform: none;
+  }
 }
 .accountMenu::after {
   content: '';
@@ -1041,8 +1108,8 @@
     column-gap: var(--space-2);
     row-gap: var(--space-1);
   }
-  .publicActions .languageButton,
-  .publicActions .themeButton {
+  .publicHeader .publicActions .languageButton,
+  .publicHeader .publicActions .themeButton {
     display: none;
   }
   .mainNav {
@@ -1107,6 +1174,12 @@
   .accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a, .accountLogout),
   .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
     animation: none;
+  }
+  .accountMenu[data-open] .accountTools > * {
+    animation: none;
+  }
+  .accountTools > * {
+    transform: none;
   }
   .accountMenu::after,
   .accountLinks a,
