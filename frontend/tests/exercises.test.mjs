@@ -58,9 +58,9 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification: (...args) => notices.push(args) },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', { namedExports: { useToast: () => toast } })
-const api = await import('../src/pages/exercises/api.ts')
+const api = await import('../src/shared/exercises/api.ts')
 const { useExerciseResource, useExerciseMutation } =
-  await import('../src/pages/exercises/useExerciseResource.ts')
+  await import('../src/shared/exercises/useExerciseResource.ts')
 function reset() {
   slots = []
   cursor = 0

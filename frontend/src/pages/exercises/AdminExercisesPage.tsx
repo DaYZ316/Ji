@@ -10,8 +10,8 @@ import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
-import { useExerciseResource } from './useExerciseResource'
-import type { ExercisePage, Metadata } from './api'
+import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
+import type { ExercisePage, Metadata } from '@/shared/exercises/api'
 import styles from './AdminExercisesPage.module.css'
 
 export function AdminExercisesPage() {

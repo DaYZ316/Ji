@@ -1,3 +1,4 @@
+import type { RecordType } from './catalog'
 import { requestJson } from '@/shared/api/client'
 
 export type Metadata = {
@@ -50,7 +51,7 @@ export type ExerciseSummary = {
   primaryMuscles: string[]
   equipment: string[]
   category: string
-  recordType: string
+  recordType: RecordType
   favorite: boolean
   thumbnail: string | null
 }

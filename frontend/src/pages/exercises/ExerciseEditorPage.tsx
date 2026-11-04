@@ -23,8 +23,8 @@ import {
   type ExerciseTranslation,
   type Media,
   type Metadata,
-} from './api'
-import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
+} from '@/shared/exercises/api'
+import { useExerciseMutation, useExerciseResource } from '@/shared/exercises/useExerciseResource'
 import styles from './Exercises.module.css'
 
 const emptyCredit: Credit = {

@@ -2,8 +2,8 @@ import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingState } from '@/shared/ui/LoadingState'
-import { useExerciseResource } from './useExerciseResource'
-import styles from './ExerciseDetailPage.module.css'
+import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
+import styles from '@/shared/exercises/ExerciseDetail.module.css'
 
 export function ExerciseSourcePage() {
   const { id = '' } = useParams()
