@@ -63,28 +63,13 @@
   gap: var(--space-8);
 }
 
-/* Reserve the grid column while the complete demonstration stays fixed in the viewport. */
-.mediaSlot {
-  min-width: 0;
-  min-height: min(64dvh, 540px);
-}
+/* The demonstration stays in view while the steps on the right scroll past it. */
 .mediaColumn {
-  --media-top: calc(var(--header-height) + var(--page-top) + 3.2em + var(--space-4));
-
-  position: fixed;
-  top: var(--media-top);
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-2));
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  width: calc(
-    (min(100vw, var(--layout-wide)) - var(--page-gutter) - var(--page-gutter) - var(--space-8)) /
-      2.05
-  );
-  max-height: max(0px, calc(100dvh - var(--media-top) - var(--space-4)));
-  overflow-y: auto;
-}
-.mediaColumn .stage {
-  --stage-max-height: max(120px, min(64dvh, 540px, calc(100dvh - var(--media-top) - 160px)));
 }
 .mediaColumn > .stats {
   padding-top: var(--space-4);
@@ -126,14 +111,14 @@
   border-radius: 0;
   background: transparent;
   color: var(--ink);
-  cursor: pointer;
+  cursor: zoom-in;
 }
 .stageOpen svg {
   width: 36px;
   height: 36px;
   padding: var(--space-2);
   border-radius: var(--radius-circle);
-  background: transparent;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
   opacity: 0;
   scale: 0.85;
   transition:
@@ -173,7 +158,7 @@
   height: 100%;
   border-radius: inherit;
   object-fit: contain;
-  cursor: default;
+  cursor: zoom-out;
 }
 .detail .viewerClose,
 .viewerClose {
@@ -953,15 +938,6 @@
 }
 .detail[data-embedded='true'] .mediaColumn {
   position: static;
-  width: auto;
-  max-height: none;
-  overflow: visible;
-}
-.detail[data-embedded='true'] .mediaColumn .stage {
-  --stage-max-height: min(64dvh, 540px);
-}
-.detail[data-embedded='true'] .mediaSlot {
-  min-height: 0;
 }
 .detail[data-embedded='true'] .notes[data-split='true'] {
   grid-template-columns: minmax(0, 1fr);
@@ -985,15 +961,6 @@
   }
   .mediaColumn {
     position: static;
-    width: auto;
-    max-height: none;
-    overflow: visible;
-  }
-  .mediaColumn .stage {
-    --stage-max-height: min(64dvh, 540px);
-  }
-  .mediaSlot {
-    min-height: 0;
   }
 }
 @media (max-width: 639px) {

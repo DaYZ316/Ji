@@ -159,11 +159,9 @@ export function ExerciseDetail({
       {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />}
       <section className={styles.hero} data-media={data.media.length > 0}>
         {data.media.length > 0 && (
-          <div className={styles.mediaSlot}>
-            <div className={styles.mediaColumn}>
-              <MediaStage media={data.media} />
-              {facts}
-            </div>
+          <div className={styles.mediaColumn}>
+            <MediaStage media={data.media} />
+            {facts}
           </div>
         )}
         <div className={styles.identity}>
@@ -405,10 +403,9 @@ export function ExerciseDetail({
           ) : (
             data.media.length === 0 && <p className={styles.emptyText}>{t(($) => $.none)}</p>
           )}
-          {data.media.length > 0 && !embedded && <Credits data={data} />}
         </div>
       </section>
-      {(data.media.length === 0 || embedded) && <Credits data={data} />}
+      <Credits data={data} />
     </article>
   )
 }
@@ -422,30 +419,28 @@ function DetailSkeleton() {
   return (
     <div className={styles.skeleton} aria-hidden="true">
       <div className={styles.hero} data-media="true">
-        <div className={styles.mediaSlot}>
-          <div className={styles.mediaColumn}>
-            <div className={styles.stage}>
-              <div className={styles.stageFrames}>
-                <div className={styles.stageFrame} data-current="true">
-                  <Skeleton shape="rectangle" />
-                </div>
-              </div>
-              <div className={styles.stageControls}>
-                <div className={styles.frameTrack}>
-                  {[0, 1].map((index) => (
-                    <span className={styles.frameTab} data-current={index === 0} key={index} />
-                  ))}
-                </div>
+        <div className={styles.mediaColumn}>
+          <div className={styles.stage}>
+            <div className={styles.stageFrames}>
+              <div className={styles.stageFrame} data-current="true">
+                <Skeleton shape="rectangle" />
               </div>
             </div>
-            <div className={styles.stats}>
-              {[0, 1, 2].map((index) => (
-                <div key={index}>
-                  {bar(styles.skeletonLabel)}
-                  {bar(styles.skeletonStat)}
-                </div>
-              ))}
+            <div className={styles.stageControls}>
+              <div className={styles.frameTrack}>
+                {[0, 1].map((index) => (
+                  <span className={styles.frameTab} data-current={index === 0} key={index} />
+                ))}
+              </div>
             </div>
+          </div>
+          <div className={styles.stats}>
+            {[0, 1, 2].map((index) => (
+              <div key={index}>
+                {bar(styles.skeletonLabel)}
+                {bar(styles.skeletonStat)}
+              </div>
+            ))}
           </div>
         </div>
         <div className={styles.identity}>
