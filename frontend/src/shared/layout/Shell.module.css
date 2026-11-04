@@ -1187,7 +1187,7 @@
   animation: accountTraceIn var(--motion-resize) var(--ease-out) var(--account-connector-duration)
     backwards;
 }
-.accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a, .accountLogout) {
+.accountPanel:not([hidden]) :where(.accountIdentity, .accountLinks a, .accountLogout) {
   animation: accountRowIn var(--motion-move) var(--ease-out) backwards;
 }
 .accountPanel:not([hidden]) .accountLinks a::before {
