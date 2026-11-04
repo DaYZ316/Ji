@@ -104,8 +104,6 @@
   justify-content: center;
   min-height: clamp(360px, 52svh, 540px);
   padding: var(--space-12) var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
   text-align: center;
 }
 .emptyPlansIcon {
