@@ -7,6 +7,7 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { PlanEditor } from './PlanEditor'
+import { PlanningRequirementsForm } from './PlanningRequirementsForm'
 import { planningModel } from './planningApi'
 import { usePlanningSession } from './usePlanningSession'
 import { usePageExitWarning } from './usePageExitWarning'
@@ -19,13 +20,17 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
   const model = planningModel(settings)
   const [message, setMessage] = useState('')
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [requirementsDirty, setRequirementsDirty] = useState(false)
+  const [requirementsStarted, setRequirementsStarted] = useState(false)
+  const [requirementsSent, setRequirementsSent] = useState(false)
+  const [requirementsRevision, setRequirementsRevision] = useState(0)
   const input = useRef<HTMLTextAreaElement>(null)
   const lengthHint = useId()
   const navigate = useNavigate()
   const toast = useToast()
   const processing = !!session?.processing || !!busy
   usePageExitWarning(
-    dirty || !!message.trim() || Object.keys(answers).length > 0,
+    dirty || requirementsDirty || !!message.trim() || Object.keys(answers).length > 0,
     t(($) => $.ai.leave),
   )
   const questionKey =
@@ -59,8 +64,18 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
       if (plan) navigateSaved(plan.id)
     })
   }
+  async function submitRequirements(requirements: string) {
+    setRequirementsStarted(true)
+    const sent = await planning.send(requirements)
+    if (sent) {
+      setRequirementsSent(true)
+      setRequirementsDirty(false)
+    }
+    return sent
+  }
   const canSend =
     !!model && !processing && !conflict && valid && (!session || session.status === 'ACTIVE')
+  const showRequirements = !session?.turns.length || (requirementsStarted && !requirementsSent)
   return (
     <>
       <header className={styles.heading}>
@@ -77,6 +92,10 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
                   if (done) {
                     setMessage('')
                     setAnswers({})
+                    setRequirementsStarted(false)
+                    setRequirementsSent(false)
+                    setRequirementsDirty(false)
+                    setRequirementsRevision((old) => old + 1)
                   }
                 })
               }
@@ -103,29 +122,39 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
               <Link to="/account#ai">{t(($) => $.ai.settings)}</Link>
             </div>
             <p className={styles.privacy}>{t(($) => $.ai.privacy)}</p>
-            {!session?.turns.length && <p>{t(($) => $.ai.startHint)}</p>}
-            <ol className={styles.turns}>
-              {session?.turns.map((turn) => (
-                <li key={turn.id} className={styles.turn}>
-                  <span className={styles.speaker}>{t(($) => $.ai.you)}</span>
-                  <p>{turn.message}</p>
-                  {turn.response &&
-                    !(turn.id === latestTurn && turn.response.questions.length > 0) && (
-                      <>
-                        <span className={styles.speaker}>{t(($) => $.ai.assistant)}</span>
-                        {turn.response.questions.map((question) => (
-                          <p key={question.id}>{question.text}</p>
-                        ))}
-                        {turn.response.draft && <p>{t(($) => $.ai.generated)}</p>}
-                        {turn.response.rationale && <p>{turn.response.rationale}</p>}
-                      </>
-                    )}
-                  {turn.errorCode && <p>{t(($) => $.ai.turnIncomplete)}</p>}
-                </li>
-              ))}
-            </ol>
+            {!showRequirements && (
+              <ol className={styles.turns}>
+                {session?.turns.map((turn) => (
+                  <li key={turn.id} className={styles.turn}>
+                    <span className={styles.speaker}>{t(($) => $.ai.you)}</span>
+                    <p>{turn.message}</p>
+                    {turn.response &&
+                      !(turn.id === latestTurn && turn.response.questions.length > 0) && (
+                        <>
+                          <span className={styles.speaker}>{t(($) => $.ai.assistant)}</span>
+                          {turn.response.questions.map((question) => (
+                            <p key={question.id}>{question.text}</p>
+                          ))}
+                          {turn.response.draft && <p>{t(($) => $.ai.generated)}</p>}
+                          {turn.response.rationale && <p>{turn.response.rationale}</p>}
+                        </>
+                      )}
+                    {turn.errorCode && <p>{t(($) => $.ai.turnIncomplete)}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
             {session?.status === 'SAVED' && session.savedPlanId ? (
               <Link to={'/training/plans/' + session.savedPlanId}>{t(($) => $.ai.openSaved)}</Link>
+            ) : showRequirements ? (
+              <PlanningRequirementsForm
+                key={requirementsRevision}
+                busy={busy === 'turn' || !!session?.processing}
+                disabled={processing || conflict || uncertain}
+                submitDisabled={!canSend}
+                onSubmit={submitRequirements}
+                onDirtyChange={setRequirementsDirty}
+              />
             ) : (
               <form className={styles.composer} onSubmit={send}>
                 {!!session?.questions.length && (
@@ -201,6 +230,8 @@ export function AiPlanBuilder({ active }: { active: boolean }) {
                     onClick={() => {
                       planning.resolveConflict(false)
                       setAnswers({})
+                      setRequirementsStarted(false)
+                      setRequirementsDirty(false)
                     }}
                   >
                     {t(($) => $.ai.useLatest)}
