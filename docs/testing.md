@@ -1,5 +1,7 @@
 # 测试与验收
 
+2026-11-04 训练资料推送 CI 排错：提交 `f94a350` 的后端 167 项测试中，唯一失败是 `InternationalizationTests`，新增三个个人训练资料字段的中文校验信息未同步账号反馈要求的英文资源。补齐英文后，Java 25 定向运行 `InternationalizationTests`，6 项通过；这项检查不替代重新推送后的完整 CI 和实际部署核验。
+
 2026-11-04 CI 排错（失败提交 `d10053c`、运行 `41784582715`）：前端 CI 在 `AccountPage.module.css` 的 `currentColor` 大小写规则处停止；Vercel 日志另确认 `AiSettings` 将可空检测模型与耗时传入必填翻译参数，现仅在检测字段完整时呈现记录。完整检查继续发现 OAuth 测试导入账号页时连带加载 AI 设置，测试加载器需为无关的 `AiSettings` 与 `AiLoading` 提供替身，不能扩展 OAuth 请求模拟来掩盖依赖问题。
 
 同次后端失败主要来自规划会话更新：实体与 UpdateWrapper 同时给 `processing_operation_id` 赋值。对处理编号、处理截止时间和已保存计划编号使用 `FieldStrategy.ALWAYS`，由实体单次写入并允许清空，Wrapper 只限定本人会话；既有规划回归继续覆盖领取、失败、恢复、迟到结果与幂等保存。后续暴露的测试问题分别按真实语义修正：数据库 numeric 按数值比较而非 BigDecimal 小数位数；Mockito 重新配置抛错桩时使用 `doReturn`，避免设置桩本身再次抛错；训练 HTTP 回归使用与浏览器一致的毫秒时间戳，并在并发阶段结束后重新获取 CSRF；共享测试容器的全局 AI 预算在预算用例开始前重置。基础集成测试显式禁用真实 GitHub / Google OAuth 配置，避免本地配置影响 prod 配置检查；这些改动只作用于隔离测试数据和配置，不放宽业务断言或生产权限。
