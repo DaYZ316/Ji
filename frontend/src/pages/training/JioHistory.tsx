@@ -103,7 +103,6 @@ export function JioHistory({
                       type="button"
                       className={styles.historyItem}
                       aria-current={task.id === current || undefined}
-                      title={task.title}
                       onClick={() => onSelect(task.id)}
                     >
                       <span className={styles.historyTitle}>{task.title}</span>

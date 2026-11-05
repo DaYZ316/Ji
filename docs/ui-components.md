@@ -10,6 +10,8 @@
 
 本轮定向格式、ESLint、Stylelint、前端生产构建、Java 25 跳过测试打包、文档链接与版本一致性检查通过；按用户要求保持 0.3.0，不运行本地测试或浏览器验收。
 
+- 定位覆盖（2026-11-05 排查）：共享 `Button` 以 `.button[data-button-motion]` 设置 `position: relative`（两级选择器）。页面要把按钮改为 `absolute` 等定位时，须用父级限定（如 `.historyRow .historyDelete`）提高优先级，相应的悬停、触屏和减少动态覆盖也要同级限定；否则按钮会退回文档流另起一行。小迹历史删除按钮曾因此落到条目下方。
+
 ## 分页组件（2026-11-03）
 
 全站分页统一从 `@/shared/ui/Pagination` 具名导入 [Pagination](../frontend/src/shared/ui/Pagination.tsx)，样式集中在相邻 CSS Module。已接入动作库、系统动作管理、用户管理和数据库迁移记录，页面不再维护按钮、页码及手机重排的重复规则；页面的 pagination 类仅保留外边距或容器内边距。

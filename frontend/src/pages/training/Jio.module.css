@@ -581,7 +581,9 @@
 .historyRow .historyMeta {
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
-.historyDelete {
+
+/* Scoped to the row so it outranks the shared Button's position: relative. */
+.historyRow .historyDelete {
   --motion-button-background: transparent;
   --button-hover-background: var(--negative);
   --button-hover-foreground: var(--surface);
@@ -626,7 +628,7 @@
   .historyRow .historyItem {
     padding-inline-end: calc(var(--history-delete-size) + var(--space-2));
   }
-  .historyDelete {
+  .historyRow .historyDelete {
     opacity: 1;
     scale: 1;
   }
@@ -694,7 +696,7 @@
   .panelLane::after {
     animation: none;
   }
-  .historyDelete {
+  .historyRow .historyDelete {
     scale: 1;
   }
 }
