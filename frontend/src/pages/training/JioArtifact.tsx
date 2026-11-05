@@ -2,16 +2,25 @@ import { useTranslation } from 'react-i18next'
 import type { Plan, Session } from './api'
 import { ValuesText } from './ValuesFields'
 import { isAdjustmentPreview, type AdjustmentPreview, type LegacyPlan } from './jioApi'
+import type { AdvisedPlan } from './jioApi'
+import { JioAdvice } from './JioAdvice'
 import styles from './Jio.module.css'
 
 export function JioArtifact({
   value,
   compact = false,
 }: {
-  value: Plan | AdjustmentPreview | LegacyPlan
+  value: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan
   compact?: boolean
 }) {
   const { t } = useTranslation('jio')
+  if ('plan' in value)
+    return (
+      <section>
+        <JioArtifact value={value.plan} compact={compact} />
+        <JioAdvice advice={value.advice} />
+      </section>
+    )
   if ('legacy' in value)
     return (
       <section className={styles.artifact}>
@@ -56,6 +65,11 @@ export function JioArtifact({
               <strong>{item.name}</strong>
               <span>{t(($) => $.sets, { count: item.sets.length })}</span>
             </div>
+            {['WEIGHT_REPS', 'WEIGHT_DURATION', 'ASSISTED_REPS'].includes(item.recordType) &&
+              item.sets.every((set) => set.values?.weight == null) && (
+                <p className={styles.muted}>{t(($) => $.advice.modes.SELF_SELECT)}</p>
+              )}
+            {item.notes && <p className={styles.muted}>{item.notes}</p>}
             {!compact &&
               item.sets.map((set, j) => (
                 <p key={j}>
@@ -77,6 +91,7 @@ function WorkoutSummary({ workout }: { workout: Session }) {
       {workout.exercises.map((item, i) => (
         <li key={item.id ?? i}>
           <strong>{item.name}</strong>
+          {item.notes && <p className={styles.muted}>{item.notes}</p>}
           {item.sets.map((set, j) => (
             <p
               key={set.id ?? j}

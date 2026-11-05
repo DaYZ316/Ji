@@ -16,6 +16,7 @@ import {
   type JioTask,
 } from './jioApi'
 import { JioArtifact } from './JioArtifact'
+import { JioAdvice } from './JioAdvice'
 import { AgentQuestions } from './AgentQuestions'
 import { PlanEditor } from './PlanEditor'
 import { planningDraft } from './planningApi'
@@ -212,6 +213,7 @@ export function AgentToolPanel({
                 </Button>
               </div>
             )}
+            {tool.preview?.advice && <JioAdvice advice={tool.preview.advice} />}
             {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
               <AgentPlanEditor
                 key={tool.id + ':' + tool.revision}

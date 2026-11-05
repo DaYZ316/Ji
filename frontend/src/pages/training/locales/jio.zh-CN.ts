@@ -1,4 +1,14 @@
 export default {
+  advice: {
+    defaults: '暂定条件：{{values}}。可直接告诉小迹修改。',
+    exercise: '动作 {{number}}：',
+    sources: '查看依据与适用范围',
+    modes: {
+      USER_PROVIDED: '用户提供重量',
+      HISTORY_REFERENCE: '同动作历史参考',
+      SELF_SELECT: '训练时试重',
+    },
+  },
   name: '小迹',
   expand: '放大',
   expandUnavailable: '放大视图暂未开放',
@@ -68,6 +78,8 @@ export default {
     SUGGESTED: '只读建议，未写入',
   },
   toolNames: {
+    skill_read: '读取训练指引',
+    workout_reference: '读取历史参考',
     ask_user: '询问你的想法',
     profile_get: '查询个人训练资料',
     profile_update: '修改个人资料',

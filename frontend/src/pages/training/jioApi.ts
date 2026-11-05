@@ -2,6 +2,7 @@ import { requestJson } from '@/shared/api/client'
 import type { Plan, PlanItemInput, Target, Session } from './api'
 import type { PlanningQuestion } from './planningApi'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import type { TrainingAdvice } from './JioAdvice'
 
 export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT' | 'AGENT'
 export type TaskState =
@@ -64,7 +65,12 @@ export type AgentTool = {
   operationId: string
   name: string
   arguments: unknown
-  preview: { before?: unknown; after?: unknown; destination?: string } | null
+  preview: {
+    before?: unknown
+    after?: unknown
+    destination?: string
+    advice?: TrainingAdvice
+  } | null
   result: unknown
   state:
     'NEW' | 'WAITING' | 'SUCCEEDED' | 'FAILED' | 'DENIED' | 'INVALIDATED' | 'CLIENT' | 'SUGGESTED'
@@ -138,7 +144,7 @@ export type Artifact = {
   id: string
   revision: number
   source: 'MODEL' | 'USER' | 'MIGRATED'
-  payload: Plan | AdjustmentPreview | LegacyPlan
+  payload: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan
   createdAt: string
 }
 export type Memory = {
@@ -148,6 +154,7 @@ export type Memory = {
   sourceTaskId: string | null
   updatedAt: string
 }
+export type AdvisedPlan = { plan: Plan; advice: TrainingAdvice }
 export type Slice<T> = { items: T[]; page: number; totalPages: number; totalElements: number }
 export const taskPath = (id?: string, action?: string) =>
   '/api/v1/ai/tasks' + (id ? '/' + encodeURIComponent(id) : '') + (action ? '/' + action : '')

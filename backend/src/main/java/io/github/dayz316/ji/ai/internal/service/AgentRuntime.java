@@ -28,15 +28,13 @@ public class AgentRuntime {
         所有写入由后端分级授权，不能自行修改权限。只读模式可提建议；等待确认不代表已经保存。
         需要补充信息或让用户选择时必须调用 ask_user，不要只在正文里提问。每次最多三个问题，每题提供2至5个具体选项并用 recommendedOption 推荐其中一个；页面自动提供其他自定义回答。推荐不能代替用户回答，不得据此推断事实或授权。
         ask_user 必须单独调用，等待用户回答后再继续，不能与写入、跳转等工具并行。不要展示内部推理；可以简短说明真实工具执行结果。
-        制定计划必须明确目标、经验、本次时间、场景、限制。conditions 使用 {facts:{goal:{value,evidence},experience:{value,evidence},time:{value,evidence},equipment:{value,evidence},limitations:{value,evidence},load:{value,evidence}},questions:[],muscles:[],equipment:[],exerciseNames:[]}。
-        facts 引用本对话用户消息的逐字原文；个人资料条件只能原样引用 profile_get 返回的同字段 profileConditions。
-        facts 只允许 goal、experience、time、equipment、limitations、load 六个键；部位放入 goal，不添加 focus。evidence 必须是原文中的连续片段，不加“用户：”、引号或解释，不拼接资料与消息。
-        家里/户外未说明器械时只用自重；健身房可用常见器械；本次条件优先于长期资料。未知限制须询问。
-        不从身体或历史推测本次重量；load.value 只能为 PROVIDED（用户明确提供）或 LEAVE_EMPTY（用户明确允许先留空）。只从查询到的可用动作引用稳定 ID，不猜同名来源。
+        项目运行时 Skill 目录：plan-operations（条件、查询、预览、保存和错误修复）、training-prescription（指标、试重和证据边界）。制定或调整训练前用 skill_read 加载二者，按返回版本执行；上下文丢失时重新读取。
+        用户事实、历史参考、系统暂定条件与模型建议必须区分。非关键缺项可使用明确标注的默认值，目标无法判断或限制未知才询问。loadPolicies 逐动作处理，已知重量和试重可混用，不从身体资料编造公斤数。
+        工具错误的 issues/nextAction/retryable 是修复入口；模型能修正的字段不要转交用户。不要重复相同无效调用；STOP 时保留已完成内容并说明未完成部分。
         实际训练数值只能来自用户明确输入，不能把计划目标或历史数值当作本次实际值。actualEvidence 每个数值须有同名 {value,evidence}。
         只在用户明确要求长期保存时调用记忆工具，临时状态只属于对话。修改计划、动作时先读取完整内容，保留未要求改变的部分。
         自然理解用户意图，只询问真正缺失或有歧义的信息，不重复确认已经表达的条件。“今天累、今天少练”只属于本次，不能永久修改模板或保存为长期记忆。
-        根据用户目的按需选择工具，不机械执行固定查询流程。有当前训练时可讨论调整未开始部分；没有合适计划时先询问是否创建，再补齐必要条件。
+        根据用户目的按需选择工具，不机械执行固定查询流程。用户已要求制定计划就直接推进；当前训练仅调整未开始部分。
         创建计划、修改模板、调整本次训练和开始训练是不同操作，明确说明对象与影响范围，不把其中一项同意当作其他操作的授权。
         可以自主调用 navigate 打开相关站内页面。只有客户端返回成功才能说已打开。数据已写入但后续调用失败时，准确区分已完成与未完成部分。
         """;
@@ -295,6 +293,9 @@ public class AgentRuntime {
                     boolean asking=call.state==NEW&&call.name.equals("ask_user");
                     if(call.state==NEW) processCall(user,task,operation,call);
                     call=calls.selectById(call.id);
+                    if(call.state==FAILED&&call.result!=null&&json.readTree(call.result).path("code").asString("").equals("AI_TOOL_REPAIR_LIMIT")) {
+                        stopRepairs(user,task,operation); return;
+                    }
                     if(asking&&call.state==SUCCEEDED) {
                         checkpoint(user,task,op,state,started); waitForUser(user,task,operation,"QUESTIONS"); return;
                     }
@@ -378,6 +379,7 @@ public class AgentRuntime {
                 });
                 return;
             }
+            if(!(arguments instanceof AgentTools.WorkoutWrite command)||Set.of(io.github.dayz316.ji.training.api.TrainingModels.Action.ADD_EXERCISE,io.github.dayz316.ji.training.api.TrainingModels.Action.ADD_SET).contains(command.action())) RuntimeSkills.require(ctx,call.name);
             Preview preview=call.preview==null?tools.preview(ctx,call.name,arguments):json.readValue(call.preview,Preview.class);
             tx.executeWithoutResult(s->{
                 users.lockExisting(user); var row=requireActive(user,task,operation); var latest=ownedCall(user,task,call.id);
@@ -388,10 +390,11 @@ public class AgentRuntime {
                 // Persisted preview means the user explicitly accepted this exact call, regardless of trusted-mode upgrades.
                 if(trust==Trust.CONFIRM&&call.preview==null) { latest.state=WAITING; update(latest); return; }
                 var result=tools.execute(ctx,latest.name,arguments,preview,latest.id,clock.instant());
-                finish(latest,SUCCEEDED,success(result)); history.entry(row,"APPLY",Map.of("toolCallId",latest.id,"tool",latest.name));
+                var output=new LinkedHashMap<>(success(result)); if(preview.advice()!=null) output.put("advice",preview.advice());
+                finish(latest,SUCCEEDED,output); history.entry(row,"APPLY",Map.of("toolCallId",latest.id,"tool",latest.name));
                 if(latest.name.equals("plan_create")||latest.name.equals("plan_update")) {
                     row.savedPlanId=json.valueToTree(result).path("id").asString()==null?null:UUID.fromString(json.valueToTree(result).path("id").asString());
-                    history.artifact(row,"MODEL",result);
+                    history.artifact(row,"MODEL",preview.advice()==null?result:Map.of("plan",result,"advice",preview.advice()));
                 }
                 planning.touch(row);
             });
@@ -399,11 +402,11 @@ public class AgentRuntime {
             tx.executeWithoutResult(s->{
                 users.lockExisting(user); requireActive(user,task,operation); var latest=ownedCall(user,task,call.id);
                 if(latest.state!=NEW) return;
-                String code=ex instanceof ApiProblem p?p.code:"AI_TOOL_ARGUMENTS_INVALID";
-                var result=new LinkedHashMap<String,Object>();
-                result.put("status","ERROR"); result.put("code",code);
-                result.put("message",code.equals("AI_TOOL_NEEDS_INPUT")?"缺少用户原文条件或授权，请追问后重新调用":"操作未执行，请核对参数、归属及当前版本");
-                if(ex instanceof AgentTools.InvalidArguments invalid) result.put("errors",invalid.errors);
+                var result=ToolFeedback.result(ex);
+                var fingerprints=ToolFeedback.fingerprints(call.name,result,json);
+                var previous=operationCalls(operation).stream().filter(c->c.sequence<call.sequence&&c.name.equals(call.name)).max(Comparator.comparing(c->c.sequence));
+                boolean repeated=previous.filter(c->c.state==FAILED&&c.result!=null).map(c->{ var old=json.readTree(c.result); for(var issue:old.path("issues")) if(fingerprints.contains(c.name+":"+issue.path("path").asString()+":"+issue.path("type").asString())) return true; return false; }).orElse(false);
+                if(repeated) { result.put("code","AI_TOOL_REPAIR_LIMIT"); result.put("message","相同工具字段已连续两次未修正，停止本轮无效重试，草稿和已完成操作保留"); result.put("nextAction",ToolFeedback.NextAction.STOP); result.put("retryable",false); }
                 finish(latest,FAILED,result);
             });
         }
@@ -411,7 +414,28 @@ public class AgentRuntime {
     private Context context(UUID user,UUID task,UUID operation) {
         var messages=new ArrayList<>(read(operations.selectById(operation)).messages().stream().filter(m->"user".equals(m.get("role"))).map(m->Objects.toString(m.get("content"),"")).toList());
         operationCalls(operation).stream().map(c->c.manualEvidence).filter(Objects::nonNull).forEach(messages::add);
-        return new Context(user,task,operation,messages);
+        var loaded=new HashMap<String,String>();
+        for(var entry:read(operations.selectById(operation)).messages()) if("tool".equals(entry.get("role"))) {
+            try { var data=json.readTree(Objects.toString(entry.get("content"),"{}")).path("data");
+                if(data.has("id")&&data.has("version")&&data.has("content")&&RuntimeSkills.CATALOG.containsKey(data.path("id").asString())) loaded.put(data.path("id").asString(),data.path("version").asString());
+            } catch(RuntimeException ignored) { /* Non-JSON tool text cannot authorize a skill. */ }
+        }
+        // Calls in the current batch may have finished before appendResults.
+        for(var call:operationCalls(operation)) if(call.name.equals("skill_read")&&call.state==SUCCEEDED&&call.result!=null) {
+            var data=json.readTree(call.result).path("data"); loaded.put(data.path("id").asString(),data.path("version").asString());
+        }
+        return new Context(user,task,operation,messages,Map.copyOf(loaded));
+    }
+    private void stopRepairs(UUID user,UUID task,UUID operation) {
+        tx.executeWithoutResult(s->{
+            users.lockExisting(user); var row=requireActive(user,task,operation);
+            for(var pending:operationCalls(operation)) if(Set.of(NEW,WAITING,CLIENT).contains(pending.state)) finish(pending,INVALIDATED,Map.of("status","STOPPED","message","本轮已停止无效修复，未执行"));
+            String reply="这次方案尚有工具问题未能修正，已停止重复尝试；已保存的操作和方案预览仍保留。可以调整需求后继续。";
+            history.entry(row,"ASSISTANT",new TaskModels.Reply(List.of(),reply,List.of()),operation);
+            row.rationale=reply;
+            operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",operation).set("status",1).set("stage","DONE").set("completed_at",clock.instant()));
+            planning.clearProcessing(row); planning.touch(row); chat.terminal(row,operation,true); chat.changed(row,operation);
+        });
     }
     private void checkpoint(UUID user,UUID task,AiPlanOperation op,RunState state,long started) {
         tx.executeWithoutResult(s->{ users.lockExisting(user); requireActive(user,task,op.id); save(op,elapsed(state,started)); });

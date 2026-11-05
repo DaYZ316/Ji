@@ -14,6 +14,7 @@ import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 import static io.github.dayz316.ji.training.api.TrainingModels.*;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
+import io.github.dayz316.ji.ai.internal.service.PrescriptionRules.LoadPolicy;
 
 /** Explicit business tools. Authentication, operation IDs and timestamps never come from the model. */
 @Component
@@ -39,12 +40,22 @@ public class AgentTools {
     public record ExerciseWrite(UUID id,@NotNull @Valid Input exercise) {}
     public record ExerciseStatus(@NotNull UUID id,@NotNull Status status) {}
     public record Favorite(@NotNull UUID id,boolean favorite) {}
-    public record PlanWrite(UUID id,@Min(0) long version,@NotNull @Valid TrainingPlanning.Draft draft,@NotNull @Valid PlanningModels.Assessment conditions) {}
+    public record PlanWrite(UUID id,@Min(0) long version,@NotNull @Valid TrainingPlanning.Draft draft,@NotNull @Valid PlanningModels.Assessment conditions,
+        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
+        public PlanWrite(UUID id,long version,TrainingPlanning.Draft draft,PlanningModels.Assessment conditions) { this(id,version,draft,conditions,null); }
+    }
     public record VersionedId(@NotNull UUID id,@Min(0) long version) {}
     public record WorkoutWrite(@NotNull UUID id,@Min(0) long version,@NotNull Action action,UUID setId,UUID exerciseId,
         @Valid Values values,@Valid PlanItemInput exercise,@Valid Target target,@Size(max=2000) String notes,
-        Map<String,PlanningModels.Fact> actualEvidence,PlanningModels.Fact load) {}
-    public record Adjust(@NotNull UUID id,@NotNull @Valid TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load) {}
+        Map<String,PlanningModels.Fact> actualEvidence,PlanningModels.Fact load,
+        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
+        public WorkoutWrite(UUID id,long version,Action action,UUID setId,UUID exerciseId,Values values,PlanItemInput exercise,Target target,String notes,Map<String,PlanningModels.Fact> actualEvidence,PlanningModels.Fact load) { this(id,version,action,setId,exerciseId,values,exercise,target,notes,actualEvidence,load,null); }
+    }
+    public record Adjust(@NotNull UUID id,@NotNull @Valid TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load,
+        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
+        public Adjust(UUID id,TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load) { this(id,adjustment,load,null); }
+    }
+    public record SkillRead(@NotBlank @Size(max=64) String id) {}
     public record MemoryWrite(UUID id,@Min(0) long version,@NotBlank @Size(max=1000) String content,@NotBlank @Size(max=4000) String evidence) {}
     public enum Destination { HOME,PROFILE,ACCOUNT,AI_SETTINGS,EXERCISES,EXERCISE,PLANS,PLAN,TRAINING,HISTORY,WORKOUT,MEMORIES }
     public record Navigation(@NotNull Destination page,UUID id) {}
@@ -63,6 +74,7 @@ public class AgentTools {
         TrainingProfileQueries profiles,TrainingProfileUpdates profileUpdates,AiMemoryService memories,jakarta.validation.Validator validator,JsonMapper json) {
         this.exercises=exercises; this.training=training; this.planning=planning; this.adjustments=adjustments;
         this.profiles=profiles; this.profileUpdates=profileUpdates; this.memories=memories; this.validator=validator; this.json=json;
+        add("skill_read","读取随项目发布的只读指引。id: plan-operations / training-prescription；相关训练写入前须加载",false,SkillRead.class);
         add("ask_user","需要用户补充信息或选择时必须调用；每次1至3题，每题2至5个具体选项，recommendedOption 必须是其中一个。前端自动提供其他自定义回答，不要把其他写入选项。此工具暂停执行等待回答，不代表用户已同意推荐项；单独调用，不与业务操作并行",false,AskUser.class);
         add("profile_get","查询本人身体与长期训练资料；生日原值、邮箱和凭据不提供",false,Empty.class);
         add("profile_update","修改或清空本人一个资料字段；evidence 必须引用用户明确输入，不能推测",true,ProfileChange.class);
@@ -75,12 +87,13 @@ public class AgentTools {
         add("exercise_favorite","设置或取消本人收藏",true,Favorite.class);
         add("plan_list","分页查询本人训练计划摘要",false,Page.class);
         add("plan_get","分页读取本人计划详情与版本；page 默认0，size 默认3，需完整方案时逐页获取",false,DetailPage.class);
-        add("plan_create","创建单次训练计划；id 为空；conditions 引用用户原文或 profile_get 的同字段事实，必要条件不全先追问",true,PlanWrite.class);
+        add("plan_create","创建单次训练计划；id 为空。先读两个 Skill；非关键缺项省略以使用可见默认值；loadPolicies 逐动作混用已知重量/历史参考/试重",true,PlanWrite.class);
         add("plan_update","修改本人计划；先读取版本；保留未要求修改的部分；conditions 与重量授权必须有原文依据",true,PlanWrite.class);
         add("plan_copy","按指定版本复制本人计划",true,VersionedId.class);
         add("plan_delete","按指定版本删除本人计划，既有训练记录保留",true,VersionedId.class);
         add("workout_current","读取本人当前训练摘要和 ID；没有时返回空；逐组详情使用 workout_get",false,Empty.class);
         add("workout_history","分页查询本人训练历史摘要，需要具体组记录时再取详情",false,Page.class);
+        add("workout_reference","读取本人近90天最多10次已完成训练的动作、记录类型和最后实际值，仅作目标参考",false,Empty.class);
         add("workout_get","按动作分页读取本人训练详情及组状态、实际值、计时；page 默认0，size 默认3，需要完整布局时逐页获取",false,DetailPage.class);
         add("workout_start","从指定版本的本人计划开始训练",true,VersionedId.class);
         add("workout_command","操作真实训练进度，复用训练页命令；COMPLETE_SET 的每个实际数值须提供 actualEvidence 同名字段的 value/evidence，均源自用户原文",true,WorkoutWrite.class);
@@ -125,6 +138,7 @@ public class AgentTools {
     }
     public Object read(Context ctx,String name,Object a) {
         return switch(name) {
+            case "skill_read" -> new RuntimeSkills().read(((SkillRead)a).id());
             case "ask_user" -> a;
             case "profile_get" -> Map.of("profile",profiles.trainingProfile(ctx.user()),"profileConditions",PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())));
             case "exercise_search" -> { var p=(Search)a; yield exercises.list(ctx.user(),p.query()==null?"":p.query(),p.view()==null?View.ALL:p.view(),p.archived(),p.muscle(),p.equipment(),p.category(),p.recordType(),p.page(),p.size()); }
@@ -145,6 +159,7 @@ public class AgentTools {
                 yield Map.of("workout",view,"pagination",pagination(w.exercises().size(),page));
             }
             case "workout_history" -> { var p=(Page)a; yield training.history(ctx.user(),p.page(),p.size()); }
+            case "workout_reference" -> planning.planningHistory(ctx.user());
             case "memory_list" -> slice(memories.list(ctx.user()),(Page)a);
             case "navigate" -> navigation(ctx,(Navigation)a);
             default -> throw problem(400,"AI_TOOL_UNKNOWN");
@@ -190,11 +205,15 @@ public class AgentTools {
             case "plan_create","plan_update" -> {
                 var p=(PlanWrite)a; if(name.equals("plan_create")!=(p.id()==null)) throw problem(400,"AI_TOOL_ARGUMENTS_INVALID");
                 var before=p.id()==null?null:training.plan(ctx.user(),p.id());
-                if(p.id()==null&&training.plans(ctx.user()).size()>=10) throw problem(409,"AI_PLANNING_CONFLICT");
+                if(p.id()==null&&training.plans(ctx.user()).size()>=10) throw new ToolFeedback("AI_PLAN_LIMIT",List.of(ToolFeedback.issue("draft","CAPACITY","计划已达10份上限","最多10份计划","说明容量，保留当前草稿；仅用户明确要求时删除旧计划")),ToolFeedback.NextAction.STOP);
                 if(before!=null&&before.version()!=p.version()) throw problem(409,"AI_PLANNING_CONFLICT");
-                var conditions=PlanningRules.grounded(p.conditions(),ctx.userMessages(),PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())));
-                if(!PlanningRules.ready(conditions)||!PlanningRules.loadConfirmed(conditions,p.draft())) throw problem(400,"AI_TOOL_NEEDS_INPUT");
-                yield new Preview(before,planning.previewPlan(ctx.user(),p.draft()),before==null?null:before.version());
+                var issues=new ArrayList<ToolFeedback.Issue>();
+                var conditions=PrescriptionRules.conditions(p.conditions(),ctx,PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())),issues);
+                var policies=PrescriptionRules.loads(ctx,p.draft().exercises(),p.loadPolicies(),p.conditions().facts().get("load"),loadHistory(ctx,p.loadPolicies()),issues);
+                exerciseIssues(ctx,p.draft().exercises(),issues);
+                ToolFeedback.check(issues);
+                var draft=PrescriptionRules.annotate(p.draft(),policies);
+                yield new Preview(before,planning.previewPlan(ctx.user(),draft),before==null?null:before.version(),new PrescriptionRules.Advice(conditions,policies,RuntimeSkills.VERSION));
             }
             case "plan_copy","plan_delete","workout_start" -> {
                 var p=(VersionedId)a; var before=training.plan(ctx.user(),p.id());
@@ -206,10 +225,10 @@ public class AgentTools {
             }
             case "workout_command" -> {
                 var p=(WorkoutWrite)a; actual(ctx,p);
-                if(p.action()==Action.ADD_EXERCISE&&p.exercise()!=null) load(ctx,p.load(),List.of(p.exercise()));
+                if(p.action()==Action.ADD_EXERCISE&&p.exercise()!=null) load(ctx,p.load(),List.of(p.exercise()),p.loadPolicies());
                 if(p.action()==Action.ADD_SET&&p.target()!=null) {
                     var item=training.session(ctx.user(),p.id()).exercises().stream().filter(e->e.id().equals(p.exerciseId())).findFirst().orElseThrow(()->problem(400,"AI_TOOL_ARGUMENTS_INVALID"));
-                    load(ctx,p.load(),List.of(new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),List.of(p.target()))));
+                    load(ctx,p.load(),List.of(new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),List.of(p.target()))),p.loadPolicies());
                 }
                 var before=training.session(ctx.user(),p.id());
                 training.previewCommand(ctx.user(),p.id(),command(p,ctx.operation(),Instant.now()));
@@ -217,16 +236,9 @@ public class AgentTools {
             }
             case "workout_adjust" -> {
                 var p=(Adjust)a; var before=training.session(ctx.user(),p.id());
-                var changed=new ArrayList<PlanItemInput>();
-                for(var item:p.adjustment().exercises()) {
-                    var old=before.exercises().stream().filter(e->e.id().equals(item.workoutExerciseId())).findFirst().orElse(null);
-                    var sets=item.sets().stream().filter(s->old==null||!old.exerciseId().equals(item.exerciseId())||old.sets().stream().noneMatch(o->o.id().equals(s.setId())&&Objects.equals(o.target().weight(),s.target().values()==null?null:s.target().values().weight())))
-                        .map(TrainingAdjustments.AdjustedSet::target).toList();
-                    if(!sets.isEmpty()) changed.add(new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),sets));
-                }
-                if(!changed.isEmpty()) load(ctx,p.load(),changed);
-                var result=adjustments.previewAdjustment(ctx.user(),p.id(),p.adjustment());
-                yield new Preview(result.before(),result.after(),before.version());
+                var prepared=prepareAdjustment(ctx,p,before);
+                var result=adjustments.previewAdjustment(ctx.user(),p.id(),prepared.adjustment());
+                yield new Preview(result.before(),result.after(),before.version(),prepared.advice());
             }
             case "memory_create","memory_update" -> {
                 var p=(MemoryWrite)a; evidence(ctx,p.evidence());
@@ -251,12 +263,12 @@ public class AgentTools {
             case "exercise_create","exercise_update" -> { var p=(ExerciseWrite)a; yield exercises.save(ctx.user(),p.id(),p.exercise()); }
             case "exercise_status" -> { var p=(ExerciseStatus)a; yield exercises.status(ctx.user(),p.id(),p.status()); }
             case "exercise_favorite" -> { var p=(Favorite)a; exercises.favorite(ctx.user(),p.id(),p.favorite()); yield Map.of("id",p.id(),"favorite",p.favorite()); }
-            case "plan_create","plan_update" -> { var p=(PlanWrite)a; var d=p.draft(); var input=new PlanInput(operation,at,p.version(),d.name(),d.notes(),d.exercises()); yield p.id()==null?planning.createPlan(ctx.user(),input):training.savePlan(ctx.user(),p.id(),input); }
+            case "plan_create","plan_update" -> { var p=(PlanWrite)a; var d=p.draft(); var issues=new ArrayList<ToolFeedback.Issue>(); var policies=PrescriptionRules.loads(ctx,d.exercises(),p.loadPolicies(),p.conditions().facts().get("load"),loadHistory(ctx,p.loadPolicies()),issues); ToolFeedback.check(issues); d=PrescriptionRules.annotate(d,policies); var input=new PlanInput(operation,at,p.version(),d.name(),d.notes(),d.exercises()); yield p.id()==null?planning.createPlan(ctx.user(),input):training.savePlan(ctx.user(),p.id(),input); }
             case "plan_copy" -> { var p=(VersionedId)a; yield training.copyPlan(ctx.user(),p.id(),new Mutation(operation,at,p.version())); }
             case "plan_delete" -> { var p=(VersionedId)a; training.deletePlan(ctx.user(),p.id(),new Mutation(operation,at,p.version())); yield Map.of("deleted",p.id()); }
             case "workout_start" -> { var p=(VersionedId)a; yield training.start(ctx.user(),new StartInput(operation,at,p.id(),p.version())); }
             case "workout_command" -> { var p=(WorkoutWrite)a; yield training.command(ctx.user(),p.id(),command(p,operation,at)); }
-            case "workout_adjust" -> { var p=(Adjust)a; yield adjustments.applyAdjustment(ctx.user(),p.id(),operation,at,p.adjustment()); }
+            case "workout_adjust" -> { var p=(Adjust)a; yield adjustments.applyAdjustment(ctx.user(),p.id(),operation,at,prepareAdjustment(ctx,p,training.session(ctx.user(),p.id())).adjustment()); }
             case "memory_create" -> { var p=(MemoryWrite)a; memories.accept(ctx.user(),ctx.task(),new TaskModels.MemoryOffer(operation.toString(),"preference",p.content(),p.evidence(),null)); yield Map.of("saved",true); }
             case "memory_update" -> { var p=(MemoryWrite)a; yield memories.update(ctx.user(),p.id(),new TaskModels.MemoryUpdate(operation,p.version(),p.content())); }
             case "memory_delete" -> { var p=(VersionedId)a; memories.delete(ctx.user(),p.id(),new PlanningModels.Mutation(operation,p.version())); yield Map.of("deleted",p.id()); }
@@ -281,23 +293,78 @@ public class AgentTools {
     private void evidence(Context ctx,String evidence) {
         if(evidence==null||evidence.isBlank()||ctx.userMessages().stream().noneMatch(m->m.contains(evidence))) throw problem(400,"AI_TOOL_NEEDS_INPUT");
     }
-    private void load(Context ctx,PlanningModels.Fact load,List<PlanItemInput> items) {
-        if(load!=null) evidence(ctx,load.evidence());
-        var assessment=new PlanningModels.Assessment(load==null?Map.of():Map.of("load",load),List.of(),List.of(),List.of(),List.of());
-        if(!PlanningRules.loadConfirmed(assessment,new TrainingPlanning.Draft("目标","",items))) throw problem(400,"AI_TOOL_NEEDS_INPUT");
+    private void load(Context ctx,PlanningModels.Fact load,List<PlanItemInput> items,List<PrescriptionRules.LoadPolicy> policies) {
+        var issues=new ArrayList<ToolFeedback.Issue>();
+        PrescriptionRules.loads(ctx,items,policies,load,loadHistory(ctx,policies),issues); exerciseIssues(ctx,items,issues); ToolFeedback.check(issues);
+    }
+    private List<TrainingPlanning.HistoryEntry> loadHistory(Context ctx,List<PrescriptionRules.LoadPolicy> policies) {
+        return policies!=null&&policies.stream().anyMatch(p->p.mode()==PrescriptionRules.LoadMode.HISTORY_REFERENCE)?planning.planningHistory(ctx.user()):List.of();
+    }
+    private record PreparedAdjustment(TrainingAdjustments.Adjustment adjustment,PrescriptionRules.Advice advice) {}
+    private PreparedAdjustment prepareAdjustment(Context ctx,Adjust p,Session before) {
+        var changed=new ArrayList<PlanItemInput>(); var indexes=new ArrayList<Integer>();
+        for(int i=0;i<p.adjustment().exercises().size();i++) {
+            var item=p.adjustment().exercises().get(i);
+            var old=before.exercises().stream().filter(e->e.id().equals(item.workoutExerciseId())).findFirst().orElse(null);
+            var sets=item.sets().stream().filter(s->old==null||!old.exerciseId().equals(item.exerciseId())||old.sets().stream().noneMatch(o->o.id().equals(s.setId())&&Objects.equals(o.target().weight(),s.target().values()==null?null:s.target().values().weight())))
+                .map(TrainingAdjustments.AdjustedSet::target).toList();
+            if(!sets.isEmpty()) { changed.add(new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),sets)); indexes.add(i); }
+        }
+        var issues=new ArrayList<ToolFeedback.Issue>();
+        var supplied=adjustPolicies(p,before);
+        var policies=PrescriptionRules.loads(ctx,changed,supplied,p.load(),loadHistory(ctx,supplied),issues);
+        exerciseIssues(ctx,changed,issues); ToolFeedback.check(issues);
+        var originalPolicies=policies.stream().map(policy->new LoadPolicy(indexes.get(policy.exerciseIndex()),policy.mode(),policy.evidence(),policy.historyId(),policy.steps(),policy.intensity(),policy.adjustment())).toList();
+        var items=new ArrayList<>(p.adjustment().exercises());
+        for(var policy:originalPolicies) {
+            var item=items.get(policy.exerciseIndex());
+            var old=before.exercises().stream().filter(e->e.id().equals(item.workoutExerciseId())).findFirst().orElse(null);
+            if(old!=null&&old.sets().stream().anyMatch(s->s.status()!=SetStatus.PENDING)) continue; // Protected notes remain unchanged; advice lives in the snapshot.
+            var input=new PlanItemInput(item.exerciseId(),item.recordType(),item.restSeconds(),item.notes(),item.sets().stream().map(TrainingAdjustments.AdjustedSet::target).toList());
+            var local=new LoadPolicy(0,policy.mode(),policy.evidence(),policy.historyId(),policy.steps(),policy.intensity(),policy.adjustment());
+            var notes=PrescriptionRules.annotate(new TrainingPlanning.Draft("调整","",List.of(input)),List.of(local)).exercises().getFirst().notes();
+            items.set(policy.exerciseIndex(),new TrainingAdjustments.AdjustedItem(item.workoutExerciseId(),item.exerciseId(),item.recordType(),item.restSeconds(),notes,item.sets()));
+        }
+        return new PreparedAdjustment(new TrainingAdjustments.Adjustment(p.adjustment().workoutVersion(),items),new PrescriptionRules.Advice(List.of(),originalPolicies,RuntimeSkills.VERSION));
+    }
+    private void exerciseIssues(Context ctx,List<PlanItemInput> items,List<ToolFeedback.Issue> issues) {
+        for(int i=0;i<items.size();i++) {
+            var item=items.get(i); String path="draft.exercises["+i+"]";
+            try {
+                var exercise=exercises.detail(ctx.user(),item.exerciseId());
+                if(exercise.status()!=Status.ACTIVE) issues.add(ToolFeedback.issue(path+".exerciseId","EXERCISE_UNAVAILABLE","动作当前不可训练","已发布且可访问的动作","重新 exercise_search 查找可用动作"));
+                if(exercise.recordType()!=item.recordType()) issues.add(ToolFeedback.issue(path+".recordType","RECORD_TYPE_MISMATCH","记录类型与动作不一致",exercise.recordType().name(),"使用 exercise_get 返回的类型，重新核对组值字段"));
+            } catch(ApiProblem ex) { issues.add(ToolFeedback.issue(path+".exerciseId","EXERCISE_UNAVAILABLE","动作不可用","可访问的有效动作ID","重新查询本人可见动作；不要猜测ID")); }
+        }
+    }
+    private List<PrescriptionRules.LoadPolicy> adjustPolicies(Adjust p,Session before) {
+        if(p.loadPolicies()==null) return null;
+        var result=new ArrayList<PrescriptionRules.LoadPolicy>(); int index=0;
+        for(int i=0;i<p.adjustment().exercises().size();i++) {
+            var item=p.adjustment().exercises().get(i);
+            var old=before.exercises().stream().filter(e->e.id().equals(item.workoutExerciseId())).findFirst().orElse(null);
+            boolean changed=item.sets().stream().anyMatch(s->old==null||!old.exerciseId().equals(item.exerciseId())||old.sets().stream().noneMatch(o->o.id().equals(s.setId())&&Objects.equals(o.target().weight(),s.target().values()==null?null:s.target().values().weight())));
+            if(!changed) continue;
+            final int original=i, mapped=index++;
+            p.loadPolicies().stream().filter(policy->policy.exerciseIndex()==original).forEach(policy->result.add(new PrescriptionRules.LoadPolicy(mapped,policy.mode(),policy.evidence(),policy.historyId(),policy.steps(),policy.intensity(),policy.adjustment())));
+        }
+        return result;
     }
     private void actual(Context ctx,WorkoutWrite input) {
         if(input.action()!=Action.COMPLETE_SET) return;
-        if(input.values()==null||input.actualEvidence()==null) throw problem(400,"AI_TOOL_NEEDS_INPUT");
+        if(input.values()==null) throw new ToolFeedback("AI_TOOL_NEEDS_INPUT",List.of(ToolFeedback.issue("values","MISSING_USER_FACT","缺少本组实际完成值","用户实际完成值","调用 ask_user 询问，不使用计划或历史代填")),ToolFeedback.NextAction.ASK_USER);
+        var issues=new ArrayList<ToolFeedback.Issue>();
         var fields=json.valueToTree(input.values()).properties();
         for(var entry:fields) if(!entry.getValue().isNull()) {
-            var fact=input.actualEvidence().get(entry.getKey()); if(fact==null) throw problem(400,"AI_TOOL_NEEDS_INPUT");
-            evidence(ctx,fact.evidence());
+            var fact=input.actualEvidence()==null?null:input.actualEvidence().get(entry.getKey());
+            boolean valid=fact!=null&&ctx.userMessages().stream().anyMatch(m->m.contains(fact.evidence()));
             try {
                 var value=new java.math.BigDecimal(entry.getValue().asText());
-                if(value.compareTo(new java.math.BigDecimal(fact.value()))!=0||!java.util.regex.Pattern.compile("(?<![0-9.])"+java.util.regex.Pattern.quote(value.stripTrailingZeros().toPlainString())+"(?:\\.0+)?(?![0-9.])").matcher(fact.evidence()).find()) throw problem(400,"AI_TOOL_NEEDS_INPUT");
-            } catch(NumberFormatException ex) { throw problem(400,"AI_TOOL_NEEDS_INPUT"); }
+                valid=valid&&value.compareTo(new java.math.BigDecimal(fact.value()))==0&&PrescriptionRules.containsNumber(fact.evidence(),value);
+            } catch(NumberFormatException ex) { valid=false; }
+            if(!valid) issues.add(ToolFeedback.issue("actualEvidence."+entry.getKey(),"ACTUAL_EVIDENCE","本次实际值缺少相符的用户原文","value 与实际值一致，evidence 为连续用户原文","先从本次回答修正；用户未提供才 ask_user，绝不以目标值代填"));
         }
+        ToolFeedback.check(issues);
     }
     private Object schema(Type type) {
         if(type instanceof ParameterizedType p) {

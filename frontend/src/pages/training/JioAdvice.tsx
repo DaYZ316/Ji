@@ -1,0 +1,80 @@
+import { useTranslation } from 'react-i18next'
+import styles from './Jio.module.css'
+
+export type TrainingAdvice = {
+  conditions?: { key: string; value: string; source: string }[]
+  loadPolicies?: {
+    exerciseIndex: number
+    mode: 'USER_PROVIDED' | 'HISTORY_REFERENCE' | 'SELF_SELECT'
+    steps?: string
+    intensity?: string
+    adjustment?: string
+  }[]
+  claims?: {
+    claim: string
+    applicability: string
+    limitations: string
+    sources: {
+      id: string
+      title: string
+      url: string
+      author?: string
+      publishedDate?: string
+      retrievedAt: string
+      scope: string
+      excerpt: string
+    }[]
+  }[]
+}
+
+export function JioAdvice({ advice }: { advice?: TrainingAdvice | null }) {
+  const { t } = useTranslation('jio')
+  if (!advice) return null
+  const defaults = advice.conditions?.filter((condition) => condition.source === 'DEFAULT') ?? []
+  return (
+    <div>
+      {defaults.length > 0 && (
+        <p className={styles.muted}>
+          {t(($) => $.advice.defaults, { values: defaults.map((item) => item.value).join('；') })}
+        </p>
+      )}
+      {advice.loadPolicies?.map((policy) => (
+        <p key={policy.exerciseIndex} className={styles.muted}>
+          {t(($) => $.advice.exercise, { number: policy.exerciseIndex + 1 })}
+          {t(($) => $.advice.modes[policy.mode])}
+          {policy.mode === 'SELF_SELECT' &&
+            `。${[policy.steps, policy.intensity, policy.adjustment].filter(Boolean).join(' ')}`}
+        </p>
+      ))}
+      {advice.claims?.map((claim, index) => (
+        <div key={index}>
+          <p>{claim.claim}</p>
+          <details>
+            <summary>{t(($) => $.advice.sources)}</summary>
+            <p>{claim.applicability}</p>
+            <p className={styles.muted}>{claim.limitations}</p>
+            {claim.sources.map((source) => (
+              <div key={source.id}>
+                <a href={safeSourceUrl(source.url)} target="_blank" rel="noreferrer">
+                  {source.title}
+                </a>
+                <p className={styles.muted}>
+                  {[source.author, source.publishedDate, source.scope].filter(Boolean).join(' · ')}
+                </p>
+                <blockquote>{source.excerpt}</blockquote>
+              </div>
+            ))}
+          </details>
+        </div>
+      ))}
+    </div>
+  )
+}
+function safeSourceUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}

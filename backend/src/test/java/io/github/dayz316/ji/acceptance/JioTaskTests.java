@@ -83,7 +83,13 @@ class JioTaskTests extends InfrastructureTestSupport {
         return tasks.get(user,task.id());
     }
     private void respond(AiUpstream.AgentCompletion... replies) {
-        doReturn(replies[0],Arrays.copyOfRange(replies,1,replies.length)).when(upstream)
+        var scripted=new ArrayList<AiUpstream.AgentCompletion>();
+        if(Arrays.stream(replies).flatMap(r->r.toolCalls().stream()).anyMatch(c->Set.of("plan_create","plan_update","workout_adjust").contains(c.function().name()))) {
+            scripted.add(call("skill_read",Map.of("id","plan-operations")));
+            scripted.add(call("skill_read",Map.of("id","training-prescription")));
+        }
+        scripted.addAll(Arrays.asList(replies));
+        doReturn(scripted.getFirst(),scripted.subList(1,scripted.size()).toArray()).when(upstream)
             .agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
     }
     private Task permission(UUID user,Task task,Trust trust) {
@@ -431,6 +437,33 @@ class JioTaskTests extends InfrastructureTestSupport {
         var edited=tasks.get(owner,waiting.id()); var revised=latest(owner,edited);
         assertTrue(revised.revision()>tool.revision()); assertEquals(1,tasks.artifacts(owner,edited.id(),0).totalElements());
         var done=decide(owner,edited,revised,true); assertEquals(1,training.plans(owner).size()); assertEquals(2,training.plan(owner,done.savedPlanId()).exercises().getFirst().sets().size());
+    }
+    @Test void mixedKnownAndUnknownLoadsCreateARealPreviewAndPersistAdvice() {
+        UUID owner=user();
+        var e=exercises.save(owner,null,new Input("辅助引体",null,List.of(),List.of(Muscle.BACK),List.of(),List.of(Equipment.MACHINE),Category.STRENGTH,RecordType.ASSISTED_REPS,"教学","","",null));
+        var items=List.of(
+            new PlanItemInput(e.id(),RecordType.ASSISTED_REPS,120,"",List.of(new Target(new Values(12,new java.math.BigDecimal("50"),null,null),null))),
+            new PlanItemInput(e.id(),RecordType.ASSISTED_REPS,120,"",List.of(new Target(new Values(10,null,null,null),null))));
+        var conditions=new Assessment(Map.of("goal",new Fact("背部","今天练背"),"limitations",new Fact("无","没有限制"),"equipment",new Fact("健身房","健身房训练")),List.of(),List.of(Muscle.BACK),List.of(Equipment.MACHINE),List.of());
+        var args=Map.of("version",0,"draft",new TrainingPlanning.Draft("背部训练","",items),"conditions",conditions,"loadPolicies",List.of(Map.of("exerciseIndex",0,"mode","USER_PROVIDED","evidence","辅助引体50kg辅助")));
+        respond(call("plan_create",args),answer());
+        var waiting=turn(owner,create(owner),"今天练背，辅助引体50kg辅助，健身房训练，没有限制，其他你来安排");
+        var tool=latest(owner,waiting); assertEquals("WAITING",tool.state());
+        var preview=jsonMapper.valueToTree(tool.preview());
+        assertEquals(50,preview.path("after").path("exercises").get(0).path("sets").get(0).path("values").path("weight").asInt());
+        assertTrue(preview.path("after").path("exercises").get(1).path("notes").asString().contains("训练时试重"));
+        assertEquals(2,preview.path("advice").path("conditions").valueStream().filter(c->c.path("source").asString().equals("DEFAULT")).count());
+        var done=decide(owner,waiting,tool,true);
+        assertNotNull(done.savedPlanId()); assertTrue(training.plan(owner,done.savedPlanId()).exercises().get(1).notes().contains("训练时试重"));
+        assertTrue(jsonMapper.valueToTree(tasks.artifacts(owner,done.id(),0).items().getFirst().payload()).has("advice"));
+    }
+    @Test void sameInvalidFieldStopsAfterTwoAttemptsAndDoesNotConsumeTheWholeBudget() {
+        UUID owner=user();
+        var invalid=call("navigate",Map.of("page","INVALID")); respond(invalid,call("navigate",Map.of("page","INVALID")),answer());
+        var done=turn(owner,create(owner),"打开页面");
+        assertFalse(done.processing()); assertEquals(2,agent.list(owner,done.id()).size());
+        assertEquals("AI_TOOL_REPAIR_LIMIT",jsonMapper.valueToTree(latest(owner,done).result()).path("code").asString());
+        verify(upstream,times(2)).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
     }
     @Test void versionedWritesAndDecimalGuardsExecuteWithoutFalseConflicts() {
         UUID owner=user(); var e=exercise(owner); var d=draft(e.id(),2);

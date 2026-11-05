@@ -23,8 +23,12 @@ public final class AgentModels {
     public record PendingConfirmation(@NotNull UUID toolCallId,@Min(0) long previewVersion) {}
     public enum Consent { ACCEPT, REJECT, REVISE, UNCLEAR }
     public record ConsentReply(@NotNull Consent decision,@NotNull @Size(max=4000) String evidence,@NotNull @Size(max=4000) String reply) {}
-    public record Context(UUID user,UUID task,UUID operation,List<String> userMessages) {}
-    public record Preview(Object before,Object after,Object guard) {}
+    public record Context(UUID user,UUID task,UUID operation,List<String> userMessages,Map<String,String> loadedSkills) {
+        public Context(UUID user,UUID task,UUID operation,List<String> userMessages) { this(user,task,operation,userMessages,Map.of()); }
+    }
+    public record Preview(Object before,Object after,Object guard,Object advice) {
+        public Preview(Object before,Object after,Object guard) { this(before,after,guard,null); }
+    }
     public record RunState(List<Map<String,Object>> messages,int requests,int calls,long activeMillis) {}
     public static String state(int value) { return switch(value) {
         case NEW->"NEW"; case WAITING->"WAITING"; case SUCCEEDED->"SUCCEEDED"; case FAILED->"FAILED";
