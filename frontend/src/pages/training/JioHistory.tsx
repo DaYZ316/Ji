@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { requestJson, describeError } from '@/shared/api/client'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -68,7 +68,11 @@ export function JioHistory({
       aria-busy={!data || loadingMore}
     >
       {!data ? (
-        <LoadingState layout="block" label={t(($) => $.loadingChat)} />
+        <LoadingRegion
+          pending
+          label={t(($) => $.loadingHistory)}
+          fallback={<HistorySkeleton rows={6} />}
+        />
       ) : (
         <>
           {!data.items.length && <p className={styles.historyEmpty}>{t(($) => $.noTasks)}</p>}
@@ -108,11 +112,31 @@ export function JioHistory({
           </ol>
           {hasMore && (
             <div ref={sentinelRef} className={styles.historyMore}>
-              {loadingMore && <LoadingState label={t(($) => $.loadingMoreTasks)} />}
+              {loadingMore && (
+                <LoadingRegion
+                  pending
+                  label={t(($) => $.loadingMoreTasks)}
+                  fallback={<HistorySkeleton rows={2} />}
+                />
+              )}
             </div>
           )}
         </>
       )}
     </section>
+  )
+}
+
+// Mirrors one-line history rows: title on the left, state and time on the right.
+function HistorySkeleton({ rows }: { rows: number }) {
+  return (
+    <ol className={styles.historySkeleton} aria-hidden="true">
+      {Array.from({ length: rows }, (_, row) => (
+        <li key={row}>
+          <Skeleton />
+          <Skeleton />
+        </li>
+      ))}
+    </ol>
   )
 }

@@ -353,12 +353,51 @@
 }
 
 .historyMore {
-  display: flex;
-  justify-content: center;
-  min-height: var(--space-10);
-  padding-block: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-small);
+  margin-block-start: var(--space-0-5);
+}
+
+.chatHistory .historySkeleton > li {
+  --skeleton-delay: calc(var(--skeleton-row) * 80ms);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(1lh + 2 * var(--space-3));
+  padding-inline: var(--space-3);
+  font-size: var(--font-control);
+  animation: none;
+}
+.historySkeleton > li > span:first-child {
+  width: min(100%, 11rem);
+}
+.historySkeleton > li > span:last-child {
+  width: 8rem;
+  height: 0.85em;
+}
+.historySkeleton > li:nth-child(1) {
+  --skeleton-row: 0;
+}
+.historySkeleton > li:nth-child(2) {
+  --skeleton-row: 1;
+}
+.historySkeleton > li:nth-child(3) {
+  --skeleton-row: 2;
+}
+.historySkeleton > li:nth-child(4) {
+  --skeleton-row: 3;
+}
+.historySkeleton > li:nth-child(5) {
+  --skeleton-row: 4;
+}
+.historySkeleton > li:nth-child(6) {
+  --skeleton-row: 5;
+}
+.historySkeleton > li:nth-child(3n + 2) > span:first-child {
+  width: min(100%, 7rem);
+}
+.historySkeleton > li:nth-child(3n) > span:first-child {
+  width: min(100%, 9rem);
 }
 
 .historyItem {
