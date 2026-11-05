@@ -294,6 +294,15 @@
   --circle-hover-ink: var(--button-hover-foreground);
   --circle-hover-accent: var(--on-primary);
 }
+.languageChoice[aria-pressed='true'] {
+  --button-hover-foreground: var(--on-primary);
+
+  color: var(--primary);
+}
+.choices .themeChoice {
+  color: var(--circle-ink);
+  transition: none;
+}
 .preferenceChoice .themeIcon,
 .preferenceChoice[data-interacting] .themeIcon {
   opacity: 1;

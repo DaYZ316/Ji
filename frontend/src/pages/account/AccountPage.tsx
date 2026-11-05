@@ -35,7 +35,7 @@ function ThemeChoice({ tooltip, ...props }: ComponentProps<'button'> & { tooltip
         {...props}
         {...hover}
         type="button"
-        className={`${shellStyles.quietButton} ${shellStyles.themeButton} ${styles.preferenceChoice}`}
+        className={`${shellStyles.quietButton} ${shellStyles.themeButton} ${styles.preferenceChoice} ${styles.themeChoice}`}
       />
     </Tooltip>
   )
@@ -377,7 +377,7 @@ export function AccountPage() {
                       }
                     >
                       <Button
-                        className={styles.preferenceChoice}
+                        className={`${styles.preferenceChoice} ${styles.languageChoice}`}
                         aria-label={
                           value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'
                         }
