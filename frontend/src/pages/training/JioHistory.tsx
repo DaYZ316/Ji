@@ -1,21 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { requestJson, describeError } from '@/shared/api/client'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { taskPath, type Slice, type TaskCard } from './jioApi'
+import { mutation, taskPath, taskWrite, type JioTask, type Slice, type TaskCard } from './jioApi'
 import styles from './Jio.module.css'
 
 export function JioHistory({
   active,
   current,
   onSelect,
+  onDeleted,
 }: {
   active: boolean
   current?: string
   onSelect: (id: string) => void
+  onDeleted: (id: string) => void
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
@@ -23,6 +28,8 @@ export function JioHistory({
   const sentinelRef = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(0)
   const [data, setData] = useState<Slice<TaskCard>>()
+  const [removing, setRemoving] = useState<TaskCard>()
+  const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!active) return
     const abort = new AbortController()
@@ -78,7 +85,7 @@ export function JioHistory({
           {!data.items.length && <p className={styles.historyEmpty}>{t(($) => $.noTasks)}</p>}
           <ol>
             {data.items.map((task) => (
-              <li key={task.id}>
+              <li key={task.id} className={styles.historyRow}>
                 <button
                   type="button"
                   className={styles.historyItem}
@@ -107,6 +114,26 @@ export function JioHistory({
                     </time>
                   </span>
                 </button>
+                <Tooltip content={t(($) => $.deleteConversation)}>
+                  <Button
+                    className={styles.historyDelete}
+                    aria-label={t(($) => $.deleteConversationNamed, { title: task.title })}
+                    onClick={() => {
+                      setRemoving(task)
+                      setConfirming(true)
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </Button>
+                </Tooltip>
               </li>
             ))}
           </ol>
@@ -123,7 +150,120 @@ export function JioHistory({
           )}
         </>
       )}
+      <DeleteDialog
+        task={removing}
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onDeleted={(id) => {
+          setConfirming(false)
+          setData(
+            (previous) =>
+              previous && {
+                ...previous,
+                items: previous.items.filter((task) => task.id !== id),
+                totalElements: Math.max(0, previous.totalElements - 1),
+              },
+          )
+          onDeleted(id)
+        }}
+      />
     </section>
+  )
+}
+
+// The list card has no version, so the dialog reads the task right before deleting it.
+// The last task stays rendered while the dialog plays its closing transition.
+function DeleteDialog({
+  task,
+  open,
+  onClose,
+  onDeleted,
+}: {
+  task?: TaskCard
+  open: boolean
+  onClose: () => void
+  onDeleted: (id: string) => void
+}) {
+  const { t } = useTranslation('jio')
+  const { t: common } = useTranslation('common')
+  const toast = useToast()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
+  const [memoriesFor, setMemoriesFor] = useState<string>()
+  const withMemories = !!task && memoriesFor === task.id
+  const [busy, setBusy] = useState(false)
+  const abort = useRef<AbortController>(undefined)
+  useEffect(() => {
+    const node = dialog.current
+    if (!open || !node) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    node.showModal()
+    return () => {
+      abort.current?.abort()
+      node.close()
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [open])
+  async function confirm() {
+    if (!task || !open || busy) return
+    const controller = new AbortController()
+    abort.current = controller
+    setBusy(true)
+    try {
+      const latest = await requestJson<JioTask>(taskPath(task.id), { signal: controller.signal })
+      await taskWrite<void>(
+        taskPath(task.id),
+        'DELETE',
+        { ...mutation(latest.version), deleteMemories: withMemories },
+        controller.signal,
+      )
+      if (!controller.signal.aborted) onDeleted(task.id)
+    } catch (failure) {
+      if (!controller.signal.aborted)
+        toast.showError({ id: 'jio-history-delete', error: describeError(failure) })
+    } finally {
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.historyDialog}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) onClose()
+      }}
+    >
+      <h2 id={titleId}>{t(($) => $.deleteConversationTitle)}</h2>
+      <p className={styles.historyDialogName}>{task?.title}</p>
+      <p id={descriptionId}>{t(($) => $.deleteConfirm)}</p>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={withMemories}
+          disabled={busy}
+          onChange={(event) => setMemoriesFor(event.target.checked ? task?.id : undefined)}
+        />
+        {t(($) => $.deleteMemories)}
+      </label>
+      <div className={styles.historyDialogActions}>
+        <Button className="secondary" disabled={busy} autoFocus onClick={onClose}>
+          {common(($) => $.picker.cancel)}
+        </Button>
+        <LoadingButton
+          type="button"
+          className={styles.historyDialogConfirm}
+          busy={busy}
+          busyLabel={t(($) => $.deleting)}
+          onClick={() => void confirm()}
+        >
+          {t(($) => $.deleteConversation)}
+        </LoadingButton>
+      </div>
+    </dialog>
   )
 }
 

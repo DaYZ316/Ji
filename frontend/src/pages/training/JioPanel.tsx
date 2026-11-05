@@ -231,6 +231,9 @@ export function JioPanel() {
               jio.select(id)
               setHistoryOpen(false)
             }}
+            onDeleted={(id) => {
+              if (id === jio.taskId) jio.newTask({})
+            }}
           />
         )}
         <div className={styles.chatHost} hidden={historyOpen}>
