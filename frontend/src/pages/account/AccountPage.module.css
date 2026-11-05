@@ -292,6 +292,7 @@
 }
 :global(:root[data-theme='dark']) .preferenceChoice[aria-pressed='true'] {
   --circle-hover-ink: var(--button-hover-foreground);
+  --circle-hover-accent: var(--on-primary);
 }
 .preferenceChoice .themeIcon,
 .preferenceChoice[data-interacting] .themeIcon {
