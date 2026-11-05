@@ -261,7 +261,7 @@
   --button-foreground: var(--ink);
   --button-hover-background: transparent;
   --button-active-background: transparent;
-  --button-hover-foreground: var(--brand-ink);
+  --button-hover-foreground: var(--button-foreground);
   --motion-button-background: transparent;
   --panel-icon-accent: var(--primary);
 
@@ -314,7 +314,13 @@
 }
 
 .panelButton[aria-pressed='true'] {
+  --button-foreground: var(--brand-ink);
+
   color: var(--brand-ink);
+}
+
+.panelButton:focus-visible {
+  --button-hover-foreground: var(--brand-ink);
 }
 
 .historyButton:is(:focus-visible, [aria-pressed='true']) .historyOrbit {
