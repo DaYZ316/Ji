@@ -14,12 +14,12 @@ import static io.github.dayz316.ji.ai.internal.service.ResearchModels.*;
 
 /** Fixed provider endpoints; never fetches model supplied URLs on the application network. */
 @Component
-class ExaClient {
+class TavilyClient {
     private final JsonMapper json;
     private final HttpClient http;
     @org.springframework.beans.factory.annotation.Autowired
-    ExaClient(JsonMapper json) { this(json,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build()); }
-    ExaClient(JsonMapper json,HttpClient http) { this.json=json; this.http=http; }
+    TavilyClient(JsonMapper json) { this(json,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build()); }
+    TavilyClient(JsonMapper json,HttpClient http) { this.json=json; this.http=http; }
     static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
         private final CompletableFuture<byte[]> result=new CompletableFuture<>();
         private final ByteArrayOutputStream bytes=new ByteArrayOutputStream();
@@ -37,17 +37,18 @@ class ExaClient {
         public void onComplete() { result.complete(bytes.toByteArray()); }
     }
     JsonNode request(String endpoint,String key,Object body,Duration timeout) {
-        if(!Set.of("search","contents").contains(endpoint)) throw new IllegalArgumentException();
+        if(!Set.of("search","extract").contains(endpoint)) throw new IllegalArgumentException();
         try {
-            var request=HttpRequest.newBuilder(URI.create("https://api.exa.ai/"+endpoint)).timeout(timeout)
-                .header("x-api-key",key).header("Content-Type","application/json")
+            var request=HttpRequest.newBuilder(URI.create("https://api.tavily.com/"+endpoint)).timeout(timeout)
+                .header("Authorization","Bearer "+key).header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             var pending=http.sendAsync(request,info->new LimitedBody());
             HttpResponse<byte[]> response;
             try { response=pending.get(timeout.toMillis(),TimeUnit.MILLISECONDS); }
             catch(TimeoutException ex) { pending.cancel(true); throw new ProviderFailure("RESEARCH_TIMEOUT"); }
             catch(InterruptedException ex) { pending.cancel(true); throw ex; }
-                if(response.statusCode()==429) throw new ProviderFailure("RESEARCH_PROVIDER_QUOTA");
+                if(response.statusCode()==429||response.statusCode()==432||response.statusCode()==433) throw new ProviderFailure("RESEARCH_PROVIDER_QUOTA");
+                if(response.statusCode()==402) throw new ProviderFailure("RESEARCH_PROVIDER_CREDITS");
                 if(response.statusCode()==401||response.statusCode()==403) throw new ProviderFailure("RESEARCH_UNCONFIGURED");
                 if(response.statusCode()<200||response.statusCode()>=300) throw new ProviderFailure("RESEARCH_PROVIDER_FAILED");
                 return json.readTree(response.body());
@@ -83,7 +84,7 @@ class ExaClient {
         } catch(RuntimeException ex) { return false; }
     }
     static Source source(Candidate candidate,JsonNode result,String now) {
-        String text=result.path("text").asString("").strip();
+        String text=result.path("raw_content").asString("").strip();
         if(text.length()>12000) text=text.substring(0,12000);
         String host=URI.create(candidate.url()).getHost().toLowerCase(Locale.ROOT);
         boolean video=host.equals("youtu.be")||host.equals("youtube.com")||host.endsWith(".youtube.com")||host.equals("bilibili.com")||host.endsWith(".bilibili.com");

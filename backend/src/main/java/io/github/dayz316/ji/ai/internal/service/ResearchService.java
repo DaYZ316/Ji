@@ -26,19 +26,20 @@ public class ResearchService {
     private final Environment env;
     private final Clock clock;
     private final JsonMapper json;
-    private final ExaClient exa;
+    private final TavilyClient tavily;
     private final TransactionTemplate tx;
     ResearchService(AiResearchCacheMapper cache,AiResearchUsageMapper usage,AiPlanOperationMapper operations,AiToolCallMapper calls,
-        UserDirectory users,Environment env,Clock clock,JsonMapper json,ExaClient exa,PlatformTransactionManager manager) {
+        UserDirectory users,Environment env,Clock clock,JsonMapper json,TavilyClient tavily,PlatformTransactionManager manager) {
         this.cache=cache; this.usage=usage; this.operations=operations; this.calls=calls; this.users=users; this.env=env;
-        this.clock=clock; this.json=json; this.exa=exa; this.tx=new TransactionTemplate(manager);
+        this.clock=clock; this.json=json; this.tavily=tavily; this.tx=new TransactionTemplate(manager);
     }
     boolean enabled() { return env.getProperty("AI_RESEARCH_ENABLED",Boolean.class,false); }
-    private String key() { return env.getProperty("EXA_API_KEY","").strip(); }
+    private String key() { return env.getProperty("TAVILY_API_KEY","").strip(); }
     private int limit(String key,int fallback) { return Math.max(0,env.getProperty(key,Integer.class,fallback)); }
     private <T> Outcome<T> failure(String code) {
         String message=switch(code) {
             case "RESEARCH_UNCONFIGURED"->"联网资料尚未配置；继续使用适用的项目基础依据，说明范围，不重复请求";
+            case "RESEARCH_PROVIDER_CREDITS"->"平台检索账户额度不可用，需平台管理员核对余额或免费额度验证；本轮停止联网，使用仍适用的已读依据，不要求用户配置密钥或反复重试";
             case "RESEARCH_QUOTA","RESEARCH_PROVIDER_QUOTA"->"检索配额已用尽；本轮停止联网，使用仍适用的已读依据";
             case "RESEARCH_TURN_LIMIT"->"本轮搜索、文档或联网时间预算已用尽；保留已读资料，不换词重试";
             case "RESEARCH_TIMEOUT"->"资料请求超时；不自动重试，依据已有适用资料继续";
@@ -49,17 +50,17 @@ public class ResearchService {
     Outcome<Candidate> search(AgentModels.Context ctx,Search input) {
         if(!enabled()||key().isBlank()) return failure("RESEARCH_UNCONFIGURED");
         try {
-            var response=request(ctx,"search",Map.of("query",ExaClient.query(input),"type","auto","numResults",6,"contents",Map.of("text",Map.of("maxCharacters",1000))),true);
+            var response=request(ctx,"search",Map.of("query",TavilyClient.query(input),"search_depth","basic","max_results",6),true);
             var results=new ArrayList<Candidate>();
             for(var row:response.path("results")) {
-                String url=row.path("url").asString(""); if(!ExaClient.publicUrl(url)) continue;
-                String summary=row.path("text").asString("");
+                String url=row.path("url").asString(""); if(!TavilyClient.publicUrl(url)) continue;
+                String summary=row.path("content").asString("");
                 if(summary.isBlank()) { var highlights=new ArrayList<String>(); for(var h:row.path("highlights")) highlights.add(h.asString("")); summary=String.join(" ",highlights); }
                 if(summary.length()>1000) summary=summary.substring(0,1000);
                 results.add(new Candidate(UUID.randomUUID().toString(),row.path("title").asString("公开来源"),url,summary));
             }
             return new Outcome<>(results.isEmpty()?"NO_RESULTS":"OK",results.isEmpty()?"RESEARCH_NO_RESULTS":"",results.isEmpty()?"未找到可用公开资料；使用适用的已有依据，不无限换词搜索":"搜索结果仅为线索，引用前须 research_read",List.copyOf(results));
-        } catch(ExaClient.ProviderFailure ex) { return failure(ex.code); }
+        } catch(TavilyClient.ProviderFailure ex) { return failure(ex.code); }
     }
     Outcome<Source> read(AgentModels.Context ctx,Read input) {
         if(!enabled()) return failure("RESEARCH_UNCONFIGURED");
@@ -68,7 +69,7 @@ public class ResearchService {
         var issues=new ArrayList<Issue>();
         for(var id:ids) if(!candidates.containsKey(id)) issues.add(issue("sourceIds","UNKNOWN_SOURCE","来源并非本会话搜索结果","research_search 返回的来源编号","先搜索；不输入任意 URL 或编造来源编号"));
         check(issues);
-        try { reserveDocuments(ctx,ids.size()); } catch(ExaClient.ProviderFailure ex) { return failure(ex.code); }
+        try { reserveDocuments(ctx,ids.size()); } catch(TavilyClient.ProviderFailure ex) { return failure(ex.code); }
         var sources=new ArrayList<Source>(); var missing=new ArrayList<Candidate>();
         for(var id:ids) {
             var candidate=candidates.get(id); var row=cache.selectById(hash(candidate.url()));
@@ -79,13 +80,13 @@ public class ResearchService {
         if(!missing.isEmpty()) {
             if(key().isBlank()) failure="RESEARCH_UNCONFIGURED";
             else try {
-                var response=request(ctx,"contents",Map.of("urls",missing.stream().map(Candidate::url).toList(),"text",Map.of("maxCharacters",12000)),false);
+                var response=request(ctx,"extract",Map.of("urls",missing.stream().map(Candidate::url).toList(),"extract_depth","basic"),false);
                 for(var candidate:missing) {
                     var row=response.path("results").valueStream().filter(r->candidate.url().equals(r.path("url").asString())).findFirst().orElse(null);
-                    var source=ExaClient.source(candidate,row==null?json.createObjectNode():row,clock.instant().toString());
+                    var source=TavilyClient.source(candidate,row==null?json.createObjectNode():row,clock.instant().toString());
                     sources.add(source); saveCache(source);
                 }
-            } catch(ExaClient.ProviderFailure ex) { failure=ex.code; }
+            } catch(TavilyClient.ProviderFailure ex) { failure=ex.code; }
         }
         if(!failure.isEmpty()&&sources.isEmpty()) return failure(failure);
         boolean readable=sources.stream().anyMatch(s->s.status().equals("READ"));
@@ -97,7 +98,7 @@ public class ResearchService {
     private tools.jackson.databind.JsonNode request(AgentModels.Context ctx,String endpoint,Object body,boolean search) {
         // A model must not turn a failed request into repeated searches within the same turn.
         for(var call:calls.selectList(new QueryWrapper<AiToolCall>().eq("user_id",ctx.user()).eq("operation_id",ctx.operation()).eq("state",AgentModels.FAILED).in("name",List.of("research_search","research_read")).last("LIMIT 20")))
-            if(call.result!=null&&json.readTree(call.result).path("code").asString("").startsWith("RESEARCH_")) throw new ExaClient.ProviderFailure("RESEARCH_STOPPED");
+            if(call.result!=null&&json.readTree(call.result).path("code").asString("").startsWith("RESEARCH_")) throw new TavilyClient.ProviderFailure("RESEARCH_STOPPED");
         var date=LocalDate.now(clock.withZone(ZoneId.of("Asia/Shanghai")));
         UUID globalId=UUID.nameUUIDFromBytes((date+":global-research").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         // A separate short transaction absorbs the benign first-request race without marking the reservation rollback-only.
@@ -107,10 +108,10 @@ public class ResearchService {
             var global=usage.selectOne(new QueryWrapper<AiResearchUsage>().eq("id",globalId).last("FOR UPDATE"));
             users.lockExisting(ctx.user()); var op=operation(ctx);
             long remaining=limit("AI_RESEARCH_TURN_SECONDS",90)*1000L-op.researchMillis;
-            if(remaining<=0||search&&op.researchSearches>=limit("AI_RESEARCH_TURN_SEARCHES",3)) throw new ExaClient.ProviderFailure("RESEARCH_TURN_LIMIT");
+            if(remaining<=0||search&&op.researchSearches>=limit("AI_RESEARCH_TURN_SEARCHES",3)) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
             var personal=usage.selectOne(new QueryWrapper<AiResearchUsage>().eq("user_id",ctx.user()).eq("usage_date",date));
             long attempts=personal==null?0:personal.attempts;
-            if(attempts>=limit("AI_RESEARCH_USER_DAILY",30)||global.attempts>=limit("AI_RESEARCH_GLOBAL_DAILY",300)) throw new ExaClient.ProviderFailure("RESEARCH_QUOTA");
+            if(attempts>=limit("AI_RESEARCH_USER_DAILY",30)||global.attempts>=limit("AI_RESEARCH_GLOBAL_DAILY",300)) throw new TavilyClient.ProviderFailure("RESEARCH_QUOTA");
             long reservation=Math.min(30000,remaining);
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("research_millis",op.researchMillis+reservation).set("research_searches",op.researchSearches+(search?1:0)));
             usage.update(null,new UpdateWrapper<AiResearchUsage>().eq("id",globalId).set("attempts",global.attempts+1));
@@ -119,7 +120,7 @@ public class ResearchService {
             return reservation;
         }));
         long start=System.nanoTime();
-        try { return exa.request(endpoint,key(),body,Duration.ofMillis(reserved)); }
+        try { return tavily.request(endpoint,key(),body,Duration.ofMillis(reserved)); }
         finally {
             long actual=Math.min(reserved,Math.max(1,(System.nanoTime()-start)/1_000_000));
             tx.executeWithoutResult(s->{ users.lockExisting(ctx.user());
@@ -135,7 +136,7 @@ public class ResearchService {
     }
     private void reserveDocuments(AgentModels.Context ctx,int count) {
         tx.executeWithoutResult(s->{ users.lockExisting(ctx.user()); var op=operation(ctx);
-            if(op.researchDocuments+count>limit("AI_RESEARCH_TURN_DOCUMENTS",6)) throw new ExaClient.ProviderFailure("RESEARCH_TURN_LIMIT");
+            if(op.researchDocuments+count>limit("AI_RESEARCH_TURN_DOCUMENTS",6)) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("research_documents",op.researchDocuments+count));
         });
     }

@@ -24,18 +24,18 @@ class ResearchRulesTests {
         }
     }
     @Test void videoDescriptionCannotBeCitedAsWatchedContent() {
-        var s=ExaClient.source(new Candidate("video","教程","https://www.youtube.com/watch?v=example",""),json.readTree("{\"text\":\"Best tutorial, subscribe\"}"),"2026-11-05T00:00:00Z");
+        var s=TavilyClient.source(new Candidate("video","教程","https://www.youtube.com/watch?v=example",""),json.readTree("{\"raw_content\":\"Best tutorial, subscribe\"}"),"2026-11-05T00:00:00Z");
         assertEquals("METADATA_ONLY",s.status());
         assertThrows(ToolFeedback.class,()->ResearchService.validateClaims(List.of(claim(s.id(),s.snapshotHash(),s.text())),Map.of(s.id()+":"+s.snapshotHash(),s)));
     }
     @Test void explicitCaptionCuesAreReturnedAsTranscriptOnly() {
-        var s=ExaClient.source(new Candidate("video","教程","https://www.youtube.com/watch?v=example",""),json.valueToTree(Map.of("text","00:00:01.000 --> 00:00:03.000\n保持动作可控")),"2026-11-05T00:00:00Z");
+        var s=TavilyClient.source(new Candidate("video","教程","https://www.youtube.com/watch?v=example",""),json.valueToTree(Map.of("raw_content","00:00:01.000 --> 00:00:03.000\n保持动作可控")),"2026-11-05T00:00:00Z");
         assertEquals("TRANSCRIPT",s.scope()); assertEquals("READ",s.status());
     }
     @Test void missingContentsRemainUnreadableAndPubmedIsOnlyAnAbstract() {
         var candidate=new Candidate("pubmed","研究","https://pubmed.ncbi.nlm.nih.gov/19204579/","");
-        assertEquals("UNREADABLE",ExaClient.source(candidate,json.createObjectNode(),"today").status());
-        assertEquals("ABSTRACT",ExaClient.source(candidate,json.valueToTree(Map.of("text","Abstract")),"today").scope());
+        assertEquals("UNREADABLE",TavilyClient.source(candidate,json.createObjectNode(),"today").status());
+        assertEquals("ABSTRACT",TavilyClient.source(candidate,json.valueToTree(Map.of("raw_content","Abstract")),"today").scope());
     }
     @Test void conflictIsPreservedForAssessmentRatherThanResolvedBySearchRank() {
         var second=baseline().getLast();
@@ -48,13 +48,13 @@ class ResearchRulesTests {
             var tools=new AgentTools(null,null,null,null,null,null,null,factory.getValidator(),json);
             assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("research_search","{\"topic\":\"REST_INTERVALS\",\"query\":\"姓名与病史\"}"));
             var input=(Search)tools.decode("research_search","{\"topic\":\"REST_INTERVALS\",\"population\":\"BEGINNERS\"}");
-            assertTrue(ExaClient.query(input).contains("rest intervals"));
+            assertTrue(TavilyClient.query(input).contains("rest intervals"));
         }
-        assertFalse(ExaClient.publicUrl("http://localhost/")); assertFalse(ExaClient.publicUrl("https://127.0.0.1/"));
-        assertFalse(ExaClient.publicUrl("https://user:secret@example.com/")); assertTrue(ExaClient.publicUrl(source.url()));
+        assertFalse(TavilyClient.publicUrl("http://localhost/")); assertFalse(TavilyClient.publicUrl("https://127.0.0.1/"));
+        assertFalse(TavilyClient.publicUrl("https://user:secret@example.com/")); assertTrue(TavilyClient.publicUrl(source.url()));
     }
     @Test void responseBodyLimitCancelsBeforeAccumulatingUnboundedContent() {
-        var subscriber=new ExaClient.LimitedBody(); var cancelled=new boolean[1];
+        var subscriber=new TavilyClient.LimitedBody(); var cancelled=new boolean[1];
         subscriber.onSubscribe(new Flow.Subscription() { public void request(long n) {} public void cancel() { cancelled[0]=true; } });
         subscriber.onNext(List.of(ByteBuffer.wrap(new byte[1_048_577])));
         assertTrue(cancelled[0]); assertThrows(CompletionException.class,()->subscriber.getBody().toCompletableFuture().join());
@@ -63,8 +63,17 @@ class ResearchRulesTests {
         var http=org.mockito.Mockito.mock(java.net.http.HttpClient.class);
         var pending=new CompletableFuture<java.net.http.HttpResponse<byte[]>>();
         org.mockito.Mockito.when(http.sendAsync(org.mockito.ArgumentMatchers.any(java.net.http.HttpRequest.class),org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<byte[]>>any())).thenReturn(pending);
-        var error=assertThrows(ExaClient.ProviderFailure.class,()->new ExaClient(json,http).request("contents","fake-test-key",Map.of(),java.time.Duration.ofMillis(10)));
+        var error=assertThrows(TavilyClient.ProviderFailure.class,()->new TavilyClient(json,http).request("extract","fake-test-key",Map.of(),java.time.Duration.ofMillis(10)));
         assertEquals("RESEARCH_TIMEOUT",error.code); assertTrue(pending.isCancelled());
+        org.mockito.Mockito.verify(http,org.mockito.Mockito.times(1)).sendAsync(org.mockito.ArgumentMatchers.any(java.net.http.HttpRequest.class),org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<byte[]>>any());
+    }
+    @Test void unavailableProviderCreditsHaveAnActionableCodeWithoutRetry() {
+        var http=org.mockito.Mockito.mock(java.net.http.HttpClient.class);
+        @SuppressWarnings("unchecked") var response=(java.net.http.HttpResponse<byte[]>)org.mockito.Mockito.mock(java.net.http.HttpResponse.class);
+        org.mockito.Mockito.when(response.statusCode()).thenReturn(402);
+        org.mockito.Mockito.when(http.sendAsync(org.mockito.ArgumentMatchers.any(java.net.http.HttpRequest.class),org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<byte[]>>any())).thenReturn(CompletableFuture.completedFuture(response));
+        var error=assertThrows(TavilyClient.ProviderFailure.class,()->new TavilyClient(json,http).request("search","fake-test-key",Map.of(),java.time.Duration.ofSeconds(1)));
+        assertEquals("RESEARCH_PROVIDER_CREDITS",error.code);
         org.mockito.Mockito.verify(http,org.mockito.Mockito.times(1)).sendAsync(org.mockito.ArgumentMatchers.any(java.net.http.HttpRequest.class),org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<byte[]>>any());
     }
 }

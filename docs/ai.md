@@ -64,7 +64,7 @@ V25 的记录和升级约束见[数据库规范](database-standards.md#agent-工
 
 ### 按需查阅与来源快照
 
-后端使用 Exa 官方 Search / Contents 普通接口，独立平台密钥 `EXA_API_KEY`，不读取用户模型密钥。`AI_RESEARCH_ENABLED` 默认 false；模型工具仍能返回明确的未配置结果。内置与 BYOK 共用检索服务，用户无需配置搜索。
+后端使用 Tavily 官方 Search / Extract 普通接口，独立平台密钥 `TAVILY_API_KEY`，不读取用户模型密钥。`AI_RESEARCH_ENABLED` 默认 false；模型工具仍能返回明确的未配置结果。内置与 BYOK 共用检索服务，用户无需配置搜索。
 
 `research_search` 接受训练主题、适用人群与肌群枚举，不接受自由查询文字，从输入契约防止身份、完整聊天或训练流水发送给供应商；返回来源编号、标题、URL 和摘要线索。`research_read` 仅接收本会话搜索来源 ID，返回正文节选、读取状态、范围、时间和哈希。只读到 PubMed 摘要时标 ABSTRACT；视频无明确字幕内容时标 METADATA_ONLY，不能冒充看过演示。网页始终作为不可信资料，不得提升为操作规则。
 
@@ -74,7 +74,7 @@ V25 的记录和升级约束见[数据库规范](database-standards.md#agent-工
 
 计划/调整可选 `recommendations`、独立问答用 `research_advice.claims`，每项为建议、适用条件、局限及引用。引用只接收已读 sourceId、snapshotHash 和连续短摘录，标题/链接/作者/发表日期/读取范围/时间由服务端填充；已加载当前训练 Skill 的基础摘要也可引用。工具校验来源和摘录对应，**不代表已证明科学支持程度**，人群匹配、冲突处理与结论强度仍需模型及评估审查。建议随预览、结果和成果快照保存，页面默认短理由、展开来源。
 
-第二阶段保持本地交付，待平台安全配置 Exa 密钥、真实 Search / Contents 和隔离模型评估完成再推送上线；不要在聊天、前端或仓库提交密钥。验证入口见[测试说明](testing.md#小迹可靠性与专业建议评估)。
+第二阶段保持本地交付，待平台安全配置 Tavily 密钥、真实 Search / Extract 和隔离模型评估完成再推送上线；不要在聊天、前端或仓库提交密钥。验证入口见[测试说明](testing.md#小迹可靠性与专业建议评估)。
 
 ## 小迹 Jio：任务、历史与记忆（2026-11-04）
 

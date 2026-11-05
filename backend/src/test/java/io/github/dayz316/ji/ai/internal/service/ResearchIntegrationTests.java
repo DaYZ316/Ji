@@ -20,7 +20,7 @@ import static org.mockito.ArgumentMatchers.*;
 @ActiveProfiles("dev")
 @TestPropertySource(properties={"AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true","AI_BUILTIN_BASE_URL=https://example.com/v1","AI_BUILTIN_API_KEY=test-only","AI_BUILTIN_MODEL=test",
-    "AI_RESEARCH_ENABLED=true","EXA_API_KEY=not-a-real-key","AI_RESEARCH_USER_DAILY=2"})
+    "AI_RESEARCH_ENABLED=true","TAVILY_API_KEY=not-a-real-key","AI_RESEARCH_USER_DAILY=2"})
 class ResearchIntegrationTests extends InfrastructureTestSupport {
     @Autowired ResearchService research;
     @Autowired TaskService tasks;
@@ -28,8 +28,8 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
     @Autowired AiPlanOperationMapper operations;
     @Autowired AiToolCallMapper calls;
     @Autowired AiResearchCacheMapper cache;
-    @MockitoBean ExaClient exa;
-    @BeforeEach void resetProvider() { reset(exa); }
+    @MockitoBean TavilyClient tavily;
+    @BeforeEach void resetProvider() { reset(tavily); }
     AgentModels.Context context() {
         var user=identity.createAccount("research_"+UUID.randomUUID().toString().replace("-","").substring(0,10),"test-password-123").id;
         var task=tasks.create(user,new TaskModels.Create(UUID.randomUUID(),0,TaskModels.TaskType.AGENT,null,null,null));
@@ -47,7 +47,7 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         record(ctx,"research_search",new Outcome<>("OK","","",List.of(candidate))); return candidate;
     }
     @Test void concurrentReservationsNeverExceedPersonalQuotaAndFailuresConsumeIt() throws Exception {
-        var ctx=context(); when(exa.request(anyString(),anyString(),any(),any())).thenThrow(new ExaClient.ProviderFailure("RESEARCH_TIMEOUT"));
+        var ctx=context(); when(tavily.request(anyString(),anyString(),any(),any())).thenThrow(new TavilyClient.ProviderFailure("RESEARCH_TIMEOUT"));
         var gate=new CountDownLatch(1); var results=new ArrayList<String>();
         try(var pool=Executors.newFixedThreadPool(8)) {
             var futures=new ArrayList<Future<String>>();
@@ -56,7 +56,7 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         }
         assertEquals(2,results.stream().filter("RESEARCH_TIMEOUT"::equals).count());
         assertEquals(6,results.stream().filter("RESEARCH_QUOTA"::equals).count());
-        verify(exa,times(2)).request(anyString(),anyString(),any(),any());
+        verify(tavily,times(2)).request(anyString(),anyString(),any(),any());
         assertEquals(2,operations.selectById(ctx.operation()).researchSearches);
     }
     @Test void cacheExpiryRefreshesWhileHistoricalCitationSnapshotRemainsUsable() {
@@ -65,20 +65,20 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         var cached=new AiResearchCache(); cached.urlHash=hash(candidate.url()); cached.url=candidate.url(); cached.snapshot=jsonMapper.writeValueAsString(old);
         cached.contentHash=old.snapshotHash(); cached.retrievedAt=Instant.now().minus(Duration.ofDays(9)); cached.expiresAt=Instant.now().minusSeconds(1); cache.insert(cached);
         record(ctx,"research_read",new Outcome<>("OK","","",List.of(old)));
-        when(exa.request(eq("contents"),anyString(),any(),any())).thenReturn(jsonMapper.valueToTree(Map.of("results",List.of(Map.of("url",candidate.url(),"text","new content")))));
+        when(tavily.request(eq("extract"),anyString(),any(),any())).thenReturn(jsonMapper.valueToTree(Map.of("results",List.of(Map.of("url",candidate.url(),"raw_content","new content")))));
         var fresh=research.read(ctx,new Read(List.of(candidate.id()))); assertEquals("new content",fresh.sources().getFirst().text());
         assertNotEquals(old.snapshotHash(),fresh.sources().getFirst().snapshotHash());
         assertEquals(1,research.validate(ctx,List.of(new ClaimInput("历史结论","当时范围","旧资料可能过期",List.of(new Reference(old.id(),old.snapshotHash(),old.text()))))).size());
-        research.read(ctx,new Read(List.of(candidate.id()))); verify(exa,times(1)).request(eq("contents"),anyString(),any(),any());
+        research.read(ctx,new Read(List.of(candidate.id()))); verify(tavily,times(1)).request(eq("extract"),anyString(),any(),any());
     }
     @Test void onlyOwnedSearchSourcesCanBeReadAndOnlyOwnedReadSnapshotsCanBeCited() {
         var ctx=context(); var other=context(); var candidate=candidate(ctx,"https://example.org/private-search");
         assertThrows(ToolFeedback.class,()->research.read(other,new Read(List.of(candidate.id()))));
-        var source=ExaClient.source(candidate,jsonMapper.valueToTree(Map.of("text","actual evidence")),Instant.now().toString());
+        var source=TavilyClient.source(candidate,jsonMapper.valueToTree(Map.of("raw_content","actual evidence")),Instant.now().toString());
         record(ctx,"research_read",new Outcome<>("OK","","",List.of(source)));
         var claim=new ClaimInput("建议","条件","局限",List.of(new Reference(source.id(),source.snapshotHash(),source.text())));
         assertEquals(1,research.validate(ctx,List.of(claim)).size()); assertThrows(ToolFeedback.class,()->research.validate(other,List.of(claim)));
-        verifyNoInteractions(exa);
+        verifyNoInteractions(tavily);
     }
     @Test void documentAndTimeLimitsRejectBeforeCallingTheProvider() {
         var ctx=context(); var id=candidate(ctx,"https://example.org/limit").id();
@@ -86,17 +86,17 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         assertEquals("RESEARCH_TURN_LIMIT",research.read(ctx,new Read(List.of(id))).code());
         operations.update(null,new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<AiPlanOperation>().eq("id",ctx.operation()).set("research_millis",90000));
         assertEquals("RESEARCH_TURN_LIMIT",research.search(ctx,new Search(Topic.PROGRESSION,null,null)).code());
-        verifyNoInteractions(exa);
+        verifyNoInteractions(tavily);
     }
     @Test void modelCannotRetryProviderFailureWithinTheSameTurn() {
         var ctx=context(); record(ctx,"research_search",new Outcome<>("ERROR","RESEARCH_TIMEOUT","timeout",List.of()));
         var call=calls.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<AiToolCall>().eq("operation_id",ctx.operation())).getFirst();
         call.state=AgentModels.FAILED; call.result=jsonMapper.writeValueAsString(Map.of("status","ERROR","code","RESEARCH_TIMEOUT")); calls.updateById(call);
-        assertEquals("RESEARCH_STOPPED",research.search(ctx,new Search(Topic.PROGRESSION,null,null)).code()); verifyNoInteractions(exa);
+        assertEquals("RESEARCH_STOPPED",research.search(ctx,new Search(Topic.PROGRESSION,null,null)).code()); verifyNoInteractions(tavily);
     }
     @Test void mixedReadableAndMissingContentReturnsPartialWithoutInventingText() {
         var ctx=context(); var first=candidate(ctx,"https://example.org/partial-"+UUID.randomUUID()); var second=candidate(ctx,"https://example.org/missing-"+UUID.randomUUID());
-        when(exa.request(eq("contents"),anyString(),any(),any())).thenReturn(jsonMapper.valueToTree(Map.of("results",List.of(Map.of("url",first.url(),"text","readable extract")))));
+        when(tavily.request(eq("extract"),anyString(),any(),any())).thenReturn(jsonMapper.valueToTree(Map.of("results",List.of(Map.of("url",first.url(),"raw_content","readable extract")))));
         var result=research.read(ctx,new Read(List.of(first.id(),second.id())));
         assertEquals("PARTIAL",result.status()); assertEquals("RESEARCH_UNREADABLE",result.code());
         assertEquals(1,result.sources().stream().filter(s->s.status().equals("READ")).count());

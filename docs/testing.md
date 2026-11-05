@@ -84,7 +84,7 @@ bash ./mvnw verify
 
 真实模型对比入口 `AgentBehaviorEvaluationTests.compareLegacyAndCurrentWithAnIsolatedRealModel` 默认跳过，避免 CI 访问付费模型。显式在进程环境安全设置 `JI_EVAL_API_KEY`、`JI_EVAL_BASE_URL`、`JI_EVAL_MODEL` 后执行 `bash ./mvnw -Dtest=AgentBehaviorEvaluationTests test`，只发送12个合成脱敏场景；不连接 Spring、数据库或真实用户，所有业务写入被隔离，搜索返回未配置降级。基线取提交 cbe1cee 的系统提示及旧计划级重量门槛，当前使用实际工具解码、条件/逐动作规则和 Skill。基线契约用当前公共字段投影保留旧字段，不能据此声称完整重放旧服务。
 
-输出 `backend/target/ai-behavior-evaluation.json`，逐场景记录 before/after、首次有效预览、修复次数、用户问题数、终态及引用校验；引用的语义支持程度标为需人工复核，不能把 ID/摘录通过当作专业正确。受控单元测试不填写真实模型改善率；没有模型凭据时报告待运行。可用 `-Dji.eval.report=/绝对路径/报告.json` 指定位置，报告不提交。Exa 真实连通入口 `ExaLiveTests` 默认跳过；在进程环境安全设置 `EXA_API_KEY` 与 `JI_EXA_SMOKE_TEST=true` 后执行 `bash ./mvnw -Dtest=ExaLiveTests test`，恰好发出 Search 和 Contents 两次请求，不连业务库、不自动重试，核对正文/范围后输出 `target/exa-live-verification.json`。不能用替身测试代替。
+输出 `backend/target/ai-behavior-evaluation.json`，逐场景记录 before/after、首次有效预览、修复次数、用户问题数、终态及引用校验；引用的语义支持程度标为需人工复核，不能把 ID/摘录通过当作专业正确。受控单元测试不填写真实模型改善率；没有模型凭据时报告待运行。可用 `-Dji.eval.report=/绝对路径/报告.json` 指定位置，报告不提交。Tavily 真实连通入口 `TavilyLiveTests` 默认跳过；在进程环境安全设置 `TAVILY_API_KEY` 与 `JI_TAVILY_SMOKE_TEST=true` 后执行 `bash ./mvnw -Dtest=TavilyLiveTests test`，恰好发出 Search 和 Extract 两次请求，不连业务库、不自动重试，核对正文/范围后输出 `target/tavily-live-verification.json`。不能用替身测试代替。
 
 ## 浏览器及真实运行
 
