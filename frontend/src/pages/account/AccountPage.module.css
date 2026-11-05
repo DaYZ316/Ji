@@ -290,6 +290,9 @@
   background: var(--button-background);
   color: var(--circle-ink, var(--button-hover-foreground));
 }
+:global(:root[data-theme='dark']) .preferenceChoice[aria-pressed='true'] {
+  --circle-hover-ink: var(--button-hover-foreground);
+}
 .preferenceChoice .themeIcon,
 .preferenceChoice[data-interacting] .themeIcon {
   opacity: 1;
