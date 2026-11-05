@@ -50,6 +50,8 @@
 }
 
 .timeline > li {
+  display: grid;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -77,8 +79,73 @@
 
 .caption,
 .status {
+  margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
+}
+
+.caption[data-tone='negative'] {
+  color: var(--negative);
+}
+
+.messages > .caption,
+.messages > .status,
+.inlineAction,
+.inlineLink {
+  margin-block-start: var(--space-4);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/*
+ * Jio's signature: a pacing light. One orange dot leads along a short 1px lane
+ * while the agent works, like the pacer lights on a running track.
+ */
+.pacer {
+  position: relative;
+  flex: none;
+  width: var(--space-8);
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.pacer::after {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+  animation: pacerLead 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+@keyframes pacerLead {
+  to {
+    translate: calc(var(--space-8) - 6px) 0;
+  }
+}
+
+.inlineAction {
+  display: flex;
+}
+
+.inlineLink {
+  display: block;
+  width: fit-content;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.inlineLink:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 
 .dock {
@@ -92,7 +159,8 @@
 
 /* Compact pills in Back colors, filled from below like the other secondary actions. */
 .older,
-.newMessages {
+.newMessages,
+.inlineAction {
   --motion-button-background: var(--raised);
   min-height: var(--space-8);
   border: 0;
@@ -113,6 +181,12 @@
   left: 50%;
   z-index: 1;
   translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pacer::after {
+    animation: none;
+  }
 }
 
 @media (max-width: 480px) {

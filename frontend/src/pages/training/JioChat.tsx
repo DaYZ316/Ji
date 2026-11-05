@@ -212,7 +212,9 @@ export function JioChat({
                     entry.content.message ? (
                     <p className={styles.caption}>{entry.content.message}</p>
                   ) : entry.kind === 'ERROR' ? (
-                    <p className={styles.caption}>{t(($) => $.failed)}</p>
+                    <p className={styles.caption} data-tone="negative">
+                      {t(($) => $.failed)}
+                    </p>
                   ) : null}
                 </li>
               ))}
@@ -234,6 +236,7 @@ export function JioChat({
             ))}
             {task.processing && (
               <p className={styles.status} role="status">
+                <span className={styles.pacer} aria-hidden="true" />
                 {t(($) => $.states[task.displayState])}
               </p>
             )}
@@ -242,6 +245,8 @@ export function JioChat({
             )}
             {task.displayState === 'FAILED' && !data.blocked && (
               <Button
+                className={styles.inlineAction}
+                motion="rise"
                 disabled={data.busy}
                 onClick={() => {
                   void run('continue', 'POST', mutation(task.version))
@@ -251,10 +256,14 @@ export function JioChat({
               </Button>
             )}
             {task.savedPlanId && (
-              <Link to={'/training/plans/' + task.savedPlanId}>{t(($) => $.currentPlan)} ↗</Link>
+              <Link className={styles.inlineLink} to={'/training/plans/' + task.savedPlanId}>
+                {t(($) => $.currentPlan)} ↗
+              </Link>
             )}
             {data.blocked && (
               <Button
+                className={styles.inlineAction}
+                motion="rise"
                 onClick={() => {
                   void data.reconcile()
                 }}

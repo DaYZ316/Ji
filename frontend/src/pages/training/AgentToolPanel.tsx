@@ -124,10 +124,12 @@ export function AgentToolPanel({
       <section className={styles.agentTools} aria-label={t(($) => $.toolProgress)}>
         {!children && <h3>{t(($) => $.toolProgress)}</h3>}
         {selected.map((tool) => (
-          <article key={tool.id} className={styles.agentTool}>
+          <article key={tool.id} className={styles.agentTool} data-state={tool.state}>
             <div className={styles.row}>
               <strong>{names[tool.name] ?? tool.name}</strong>
-              <span role="status">{t(($) => $.toolStates[tool.state])}</span>
+              <span className={styles.agentState} role="status">
+                {t(($) => $.toolStates[tool.state])}
+              </span>
             </div>
             {tool.preview &&
               ['WAITING', 'SUGGESTED'].includes(tool.state) &&
@@ -163,6 +165,8 @@ export function AgentToolPanel({
                   {t(($) => $.toolConfirm)}
                 </Button>
                 <Button
+                  className={styles.agentReject}
+                  motion="rise"
                   disabled={disabled || task.processing || task.status !== 'OPEN'}
                   onClick={() => {
                     void run('tools/' + tool.id + '/decision', 'POST', {

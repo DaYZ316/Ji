@@ -308,14 +308,47 @@
   margin-block: auto;
   padding: var(--space-8) var(--space-4);
 }
-.panelIntro > .eyebrow,
 .panelIntro > h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The linked workout or plan reads as a tag above the question, not as an eyebrow. */
+.panelIntro > .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: var(--space-2);
   margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.panelIntro > .eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+}
+
+.panelIntro > p[role='status'] {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
   text-align: center;
 }
-.panelIntro > h3 {
-  margin-block-end: var(--space-2);
-  font-size: var(--font-section);
+
+.panelIntro > button,
+.panelIntro > a {
+  justify-self: center;
 }
 
 .chatHistory {
@@ -636,14 +669,135 @@
 }
 .agentTools {
   display: grid;
-  gap: var(--layout-gap);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
+/* Each tool call is a compact card; the one waiting for the user carries the brand edge. */
 .agentTool {
   display: grid;
   gap: var(--space-3);
-  padding-block: var(--space-4);
-  border-top: 1px solid var(--border);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+  background: var(--surface);
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.agentTool[data-state='WAITING'] {
+  border-color: var(--primary);
+}
+
+.agentTool > .row {
+  align-items: baseline;
+  min-width: 0;
+}
+
+.agentTool > .row > strong {
+  min-width: 0;
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.agentState {
+  --agent-state: var(--control);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+  white-space: nowrap;
+}
+
+.agentState::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--agent-state);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.agentTool[data-state='WAITING'] .agentState {
+  --agent-state: var(--primary);
+  color: var(--brand-ink);
+}
+
+.agentTool[data-state='SUCCEEDED'] .agentState {
+  --agent-state: var(--positive);
+}
+
+.agentTool[data-state='FAILED'] .agentState {
+  --agent-state: var(--negative);
+}
+
+.agentTool[data-state='SUGGESTED'] .agentState {
+  --agent-state: var(--ai);
+}
+
+.agentTool[data-state='DENIED'] .agentState,
+.agentTool[data-state='INVALIDATED'] .agentState {
+  --agent-state: var(--tertiary);
+}
+
+.agentTool[data-state='INVALIDATED'] > .row > strong {
+  color: var(--muted);
+}
+
+.agentTool .comparison {
+  font-size: var(--font-small);
+}
+
+.agentTool h4 {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.agentTool > .actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Reject is the secondary answer: Back colors, filled from below. */
+.agentReject {
+  --motion-button-background: var(--raised);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.agentTool > a {
+  width: fit-content;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.agentTool > a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+
+.agentTool > details > summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: var(--font-small);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.agentTool > details > summary:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+.agentTool > details > p {
+  margin: var(--space-2) 0;
+  color: var(--muted);
+  font-size: var(--font-id);
 }
 
 .agentJson {
