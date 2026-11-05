@@ -1,0 +1,52 @@
+package io.github.dayz316.ji.ai.internal.service;
+
+import jakarta.validation.Validation;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AgentToolsTests {
+    private final JsonMapper json=JsonMapper.builder().build();
+
+    @Test void extraPlanningFactReturnsTheNestedFieldAndAdvertisesTheActualContract() {
+        try(var factory=Validation.buildDefaultValidatorFactory()) {
+            var tools=new AgentTools(null,null,null,null,null,null,null,factory.getValidator(),json);
+            var facts=new LinkedHashMap<String,Object>();
+            for(var key:List.of("goal","experience","time","equipment","limitations","load","focus"))
+                facts.put(key,Map.of("value","已明确","evidence","用户原文"));
+            var arguments=new LinkedHashMap<String,Object>();
+            arguments.put("version",0);
+            arguments.put("draft",Map.of("name","背部训练","exercises",List.of(Map.of(
+                "exerciseId",UUID.randomUUID(),"recordType","WEIGHT_REPS","restSeconds",120,
+                "sets",List.of(Map.of("values",Map.of("reps",10,"weight",50)))))));
+            arguments.put("conditions",Map.of("facts",facts,"questions",List.of(),"muscles",List.of("BACK"),"equipment",List.of("CABLE"),"exerciseNames",List.of()));
+            var failure=assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("plan_create",json.writeValueAsString(arguments)));
+            assertEquals("AI_TOOL_ARGUMENTS_INVALID",failure.code);
+            assertTrue(failure.errors.stream().anyMatch(e->e.startsWith("conditions.facts:")));
+
+            var definitions=json.valueToTree(tools.definitions());
+            var plan=java.util.stream.StreamSupport.stream(definitions.spliterator(),false)
+                .filter(d->d.path("function").path("name").asString().equals("plan_create")).findFirst().orElseThrow()
+                .path("function").path("parameters").path("properties");
+            var contract=plan.path("conditions").path("properties").path("facts");
+            assertEquals(6,contract.path("maxProperties").asInt());
+            assertFalse(contract.path("additionalProperties").asBoolean());
+            assertTrue(contract.path("properties").has("load"));
+            assertFalse(contract.path("properties").has("focus"));
+            assertEquals(50,plan.path("draft").path("properties").path("exercises").path("maxItems").asInt());
+            facts.remove("focus");
+            assertInstanceOf(AgentTools.PlanWrite.class,tools.decode("plan_create",json.writeValueAsString(arguments)));
+        }
+    }
+
+    @Test void decodingErrorsIdentifyTheFieldWithoutEchoingArgumentValues() {
+        try(var factory=Validation.buildDefaultValidatorFactory()) {
+            var tools=new AgentTools(null,null,null,null,null,null,null,factory.getValidator(),json);
+            var failure=assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("navigate","{\"page\":\"private-input\"}"));
+            assertTrue(failure.errors.getFirst().startsWith("page:"));
+            assertFalse(failure.errors.toString().contains("private-input"));
+            assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("profile_get","{broken"));
+        }
+    }
+}

@@ -151,6 +151,7 @@ export default {
   applied: '方案已确认应用',
   cancelled: '已取消协作',
   failed: '这轮没有完成，原方案仍保留',
+  chatFailed: '本轮处理未完成，已保存的内容仍保留',
   draft: '当前方案',
   apply: '确认应用',
   savePlan: '确认保存计划',

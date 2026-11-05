@@ -361,6 +361,19 @@ class JioTaskTests extends InfrastructureTestSupport {
         var queued=tasks.get(owner,failed.id()); runner.run(owner,failed.id(),queued.operationId(),"");
         assertEquals(1,memories.list(owner).size()); assertEquals("SUCCEEDED",latest(owner,failed).state());
     }
+    @Test void invalidPlanningFactsAreReturnedToTheModelAndCorrectedBeforeConfirmation() {
+        UUID owner=user(); var d=draft(exercise(owner).id(),3);
+        var facts=new LinkedHashMap<String,Fact>(Map.of("goal",new Fact("增肌","增肌"),"experience",new Fact("初学者","初学者"),"time",new Fact("30分钟","30分钟"),"equipment",new Fact("家里","家里"),"limitations",new Fact("无","没有限制"),"load",new Fact("LEAVE_EMPTY","重量先留空")));
+        var valid=new Assessment(new LinkedHashMap<>(facts),List.of(),List.of(Muscle.CHEST),List.of(Equipment.BODYWEIGHT),List.of());
+        facts.put("focus",new Fact("胸","练胸"));
+        respond(call("plan_create",new AgentTools.PlanWrite(null,0,d,new Assessment(facts,List.of(),List.of(),List.of(),List.of()))),
+            call("plan_create",new AgentTools.PlanWrite(null,0,d,valid)));
+        var waiting=turn(owner,create(owner),"增肌，初学者，30分钟，家里自重，没有限制，重量先留空，练胸");
+        assertEquals("WAITING",waiting.displayState()); assertTrue(training.plans(owner).isEmpty());
+        var failed=agent.list(owner,waiting.id()).stream().filter(t->t.state().equals("FAILED")).findFirst().orElseThrow();
+        assertTrue(jsonMapper.valueToTree(failed.result()).path("errors").get(0).asString().startsWith("conditions.facts:"));
+        verify(upstream).agentStream(anyString(),anyString(),anyString(),argThat(messages->messages.stream().anyMatch(m->"tool".equals(m.get("role"))&&Objects.toString(m.get("content")).contains("conditions.facts"))),anyList(),anyLong(),any());
+    }
     @Test void planningToolsValidateConditionsAndManualEditsAreVersionedBeforeConfirmation() {
         UUID owner=user(); var e=exercise(owner); var d=draft(e.id(),3);
         var facts=Map.of("goal",new Fact("增肌","增肌"),"experience",new Fact("初学者","初学者"),"time",new Fact("30分钟","30分钟"),"equipment",new Fact("家里","家里"),"limitations",new Fact("无","没有限制"));

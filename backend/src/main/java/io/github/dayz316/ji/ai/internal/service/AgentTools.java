@@ -18,6 +18,13 @@ import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 /** Explicit business tools. Authentication, operation IDs and timestamps never come from the model. */
 @Component
 public class AgentTools {
+    public static final class InvalidArguments extends ApiProblem {
+        public final List<String> errors;
+        InvalidArguments(List<String> errors) {
+            super(400,"AI_TOOL_ARGUMENTS_INVALID","problem.ai.AI_TOOL_ARGUMENTS_INVALID");
+            this.errors=List.copyOf(errors);
+        }
+    }
     public record Empty() {}
     public record Id(@NotNull UUID id) {}
     public record DetailPage(@NotNull UUID id,@Min(0) @Max(100000) Integer page,@Min(1) @Max(10) Integer size) {}
@@ -90,10 +97,16 @@ public class AgentTools {
                 .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .disable(tools.jackson.databind.DeserializationFeature.ACCEPT_FLOAT_AS_INT).build();
             var value=mapper.readValue(arguments,definition(name).input());
-            if(value==null||!validator.validate(value).isEmpty()) throw problem(400,"AI_TOOL_ARGUMENTS_INVALID");
+            if(value==null) throw new InvalidArguments(List.of("arguments: 必须是工具定义要求的对象"));
+            var errors=validator.validate(value).stream().map(v->v.getPropertyPath()+": "+v.getMessage()).sorted().limit(10).toList();
+            if(!errors.isEmpty()) throw new InvalidArguments(errors);
             return value;
         } catch(ApiProblem ex) { throw ex; }
-        catch(RuntimeException ex) { throw problem(400,"AI_TOOL_ARGUMENTS_INVALID"); }
+        catch(tools.jackson.databind.DatabindException ex) {
+            var path=ex.getPath().stream().map(r->r.getPropertyName()!=null?r.getPropertyName():"["+r.getIndex()+"]").collect(java.util.stream.Collectors.joining("."));
+            throw new InvalidArguments(List.of((path.isEmpty()?"arguments":path)+": 字段名称、类型或枚举不符合工具定义，请按 parameters 修正"));
+        }
+        catch(RuntimeException ex) { throw new InvalidArguments(List.of("arguments: JSON 格式不符合工具定义，请按 parameters 修正")); }
     }
     public Object read(Context ctx,String name,Object a) {
         return switch(name) {
@@ -283,7 +296,29 @@ public class AgentTools {
         if(!c.isRecord()) return Map.of("type","string");
         var properties=new LinkedHashMap<String,Object>(); var required=new ArrayList<String>();
         for(var field:c.getRecordComponents()) {
-            properties.put(field.getName(),schema(field.getGenericType()));
+            @SuppressWarnings("unchecked") var property=new LinkedHashMap<>((Map<String,Object>)schema(field.getGenericType()));
+            var accessor=field.getAccessor();
+            var size=accessor.getAnnotation(Size.class);
+            String kind=Objects.toString(property.get("type"));
+            if(size!=null) {
+                String min=kind.equals("array")?"minItems":kind.equals("object")?"minProperties":"minLength";
+                String max=kind.equals("array")?"maxItems":kind.equals("object")?"maxProperties":"maxLength";
+                property.put(min,size.min()); property.put(max,size.max());
+            }
+            if(accessor.isAnnotationPresent(NotEmpty.class)) property.put(kind.equals("array")?"minItems":kind.equals("object")?"minProperties":"minLength",Math.max(1,size==null?0:size.min()));
+            if(accessor.isAnnotationPresent(NotBlank.class)) property.put("minLength",Math.max(1,size==null?0:size.min()));
+            var min=accessor.getAnnotation(Min.class); if(min!=null) property.put("minimum",min.value());
+            var max=accessor.getAnnotation(Max.class); if(max!=null) property.put("maximum",max.value());
+            var decimalMin=accessor.getAnnotation(DecimalMin.class); if(decimalMin!=null) property.put(decimalMin.inclusive()?"minimum":"exclusiveMinimum",new java.math.BigDecimal(decimalMin.value()));
+            var decimalMax=accessor.getAnnotation(DecimalMax.class); if(decimalMax!=null) property.put(decimalMax.inclusive()?"maximum":"exclusiveMaximum",new java.math.BigDecimal(decimalMax.value()));
+            if(c==PlanningModels.Assessment.class&&field.getName().equals("facts")) {
+                var factProperties=new LinkedHashMap<String,Object>();
+                for(var key:List.of("goal","experience","time","equipment","limitations","load")) factProperties.put(key,schema(PlanningModels.Fact.class));
+                property.put("properties",factProperties); property.put("additionalProperties",false);
+                property.put("description","只使用这六个条件键；训练部位并入 goal，不添加 focus 等额外键。缺少条件时追问，不编造。");
+            }
+            if(c==PlanningModels.Fact.class&&field.getName().equals("evidence")) property.put("description","逐字引用一条用户消息中的连续原文，或原样使用 profile_get 的同字段 evidence。不要加用户前缀、引号、解释或拼接不同来源。");
+            properties.put(field.getName(),property);
             if(field.getType().isPrimitive()||Arrays.stream(field.getAccessor().getAnnotations()).anyMatch(a->Set.of("NotNull","NotBlank","NotEmpty").contains(a.annotationType().getSimpleName()))) required.add(field.getName());
         }
         return Map.of("type","object","properties",properties,"required",required,"additionalProperties",false);

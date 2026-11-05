@@ -54,6 +54,11 @@ export function JioChat({
   const entries = [
     ...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values(),
   ].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+  const latestFailures = new Map(
+    entries
+      .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
+      .map((entry) => [entry.operationId, entry.id]),
+  )
   const latest = data.entries[0]
   const signature = (latest?.id ?? '') + JSON.stringify(latest?.content) + task?.version
   useLayoutEffect(() => {
@@ -197,33 +202,40 @@ export function JioChat({
               </Button>
             )}
             <ol className={styles.timeline}>
-              {entries.map((entry) => (
-                <li key={entry.id} data-kind={entry.kind}>
-                  {entry.kind === 'USER' ? (
-                    <p className={styles.user}>
-                      {typeof entry.content === 'string' ? entry.content : ''}
-                    </p>
-                  ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
-                    <>
-                      {entry.content.rationale && (
-                        <p className={styles.reply}>{entry.content.rationale}</p>
-                      )}
-                      {entry.content.streamState === 'INTERRUPTED' && (
-                        <span className={styles.caption}>{t(($) => $.partialReply)}</span>
-                      )}
-                      {renderTools(entry.id)}
-                    </>
-                  ) : entry.kind === 'TOOL' &&
-                    typeof entry.content !== 'string' &&
-                    entry.content.message ? (
-                    <p className={styles.caption}>{entry.content.message}</p>
-                  ) : entry.kind === 'ERROR' ? (
-                    <p className={styles.caption} data-tone="negative">
-                      {t(($) => $.failed)}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
+              {entries
+                .filter(
+                  (entry) =>
+                    entry.kind !== 'ERROR' ||
+                    !entry.operationId ||
+                    latestFailures.get(entry.operationId) === entry.id,
+                )
+                .map((entry) => (
+                  <li key={entry.id} data-kind={entry.kind}>
+                    {entry.kind === 'USER' ? (
+                      <p className={styles.user}>
+                        {typeof entry.content === 'string' ? entry.content : ''}
+                      </p>
+                    ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
+                      <>
+                        {entry.content.rationale && (
+                          <p className={styles.reply}>{entry.content.rationale}</p>
+                        )}
+                        {entry.content.streamState === 'INTERRUPTED' && (
+                          <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+                        )}
+                        {renderTools(entry.id)}
+                      </>
+                    ) : entry.kind === 'TOOL' &&
+                      typeof entry.content !== 'string' &&
+                      entry.content.message ? (
+                      <p className={styles.caption}>{entry.content.message}</p>
+                    ) : entry.kind === 'ERROR' ? (
+                      <p className={styles.caption} data-tone="negative">
+                        {t(($) => $.chatFailed)}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
             </ol>
             {tools.some((tool) => !tool.assistantEntryId) && renderTools(null)}
             {[

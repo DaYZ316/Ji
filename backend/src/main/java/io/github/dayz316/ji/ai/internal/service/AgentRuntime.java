@@ -24,6 +24,7 @@ public class AgentRuntime {
         需要补充信息时直接提问，每次最多三个问题。不要展示内部推理；可以简短说明真实工具执行结果。
         制定计划必须明确目标、经验、本次时间、场景、限制。conditions 使用 {facts:{goal:{value,evidence},experience:{value,evidence},time:{value,evidence},equipment:{value,evidence},limitations:{value,evidence},load:{value,evidence}},questions:[],muscles:[],equipment:[],exerciseNames:[]}。
         facts 引用本对话用户消息的逐字原文；个人资料条件只能原样引用 profile_get 返回的同字段 profileConditions。
+        facts 只允许 goal、experience、time、equipment、limitations、load 六个键；部位放入 goal，不添加 focus。evidence 必须是原文中的连续片段，不加“用户：”、引号或解释，不拼接资料与消息。
         家里/户外未说明器械时只用自重；健身房可用常见器械；本次条件优先于长期资料。未知限制须询问。
         不从身体或历史推测本次重量；load.value 只能为 PROVIDED（用户明确提供）或 LEAVE_EMPTY（用户明确允许先留空）。只从查询到的可用动作引用稳定 ID，不猜同名来源。
         实际训练数值只能来自用户明确输入，不能把计划目标或历史数值当作本次实际值。actualEvidence 每个数值须有同名 {value,evidence}。
@@ -377,7 +378,11 @@ public class AgentRuntime {
                 users.lockExisting(user); requireActive(user,task,operation); var latest=ownedCall(user,task,call.id);
                 if(latest.state!=NEW) return;
                 String code=ex instanceof ApiProblem p?p.code:"AI_TOOL_ARGUMENTS_INVALID";
-                finish(latest,FAILED,Map.of("status","ERROR","code",code,"message",code.equals("AI_TOOL_NEEDS_INPUT")?"缺少用户原文条件或授权，请追问后重新调用":"操作未执行，请核对参数、归属及当前版本"));
+                var result=new LinkedHashMap<String,Object>();
+                result.put("status","ERROR"); result.put("code",code);
+                result.put("message",code.equals("AI_TOOL_NEEDS_INPUT")?"缺少用户原文条件或授权，请追问后重新调用":"操作未执行，请核对参数、归属及当前版本");
+                if(ex instanceof AgentTools.InvalidArguments invalid) result.put("errors",invalid.errors);
+                finish(latest,FAILED,result);
             });
         }
     }
