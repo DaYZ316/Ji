@@ -15,6 +15,9 @@ public class AiPlanOperation {
     public String stage;
     public String agentState;
     public String confirmationContext;
+    public Integer researchSearches;
+    public Integer researchDocuments;
+    public Long researchMillis;
     public String message;
     public String response;
     public String errorCode;

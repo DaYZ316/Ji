@@ -15,7 +15,9 @@ final class PrescriptionRules {
         @Size(max=1000) String evidence,UUID historyId,
         @Size(max=500) String steps,@Size(max=300) String intensity,@Size(max=500) String adjustment) {}
     record Condition(String key,String value,String source,String evidence) {}
-    record Advice(List<Condition> conditions,List<LoadPolicy> loadPolicies,String version) {}
+    record Advice(List<Condition> conditions,List<LoadPolicy> loadPolicies,String version,List<ResearchModels.Claim> claims) {
+        Advice(List<Condition> conditions,List<LoadPolicy> loadPolicies,String version) { this(conditions,loadPolicies,version,List.of()); }
+    }
     static final Map<String,String> DEFAULTS=Map.of("time","暂按30分钟","experience","暂按入门经验，采用保守安排","equipment","暂按无需额外器械");
     static List<Condition> conditions(PlanningModels.Assessment input,AgentModels.Context ctx,Map<String,PlanningModels.Fact> profile,List<Issue> issues) {
         var grounded=PlanningRules.grounded(input,ctx.userMessages(),profile);

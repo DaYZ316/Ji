@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import styles from './Jio.module.css'
 
 export type TrainingAdvice = {
@@ -6,6 +7,7 @@ export type TrainingAdvice = {
   loadPolicies?: {
     exerciseIndex: number
     mode: 'USER_PROVIDED' | 'HISTORY_REFERENCE' | 'SELF_SELECT'
+    historyId?: string
     steps?: string
     intensity?: string
     adjustment?: string
@@ -42,6 +44,15 @@ export function JioAdvice({ advice }: { advice?: TrainingAdvice | null }) {
         <p key={policy.exerciseIndex} className={styles.muted}>
           {t(($) => $.advice.exercise, { number: policy.exerciseIndex + 1 })}
           {t(($) => $.advice.modes[policy.mode])}
+          {policy.mode === 'HISTORY_REFERENCE' && policy.historyId && (
+            <>
+              {' '}
+              ·{' '}
+              <Link to={'/training/workouts/' + encodeURIComponent(policy.historyId)}>
+                {t(($) => $.advice.history)}
+              </Link>
+            </>
+          )}
           {policy.mode === 'SELF_SELECT' &&
             `。${[policy.steps, policy.intensity, policy.adjustment].filter(Boolean).join(' ')}`}
         </p>
@@ -59,7 +70,16 @@ export function JioAdvice({ advice }: { advice?: TrainingAdvice | null }) {
                   {source.title}
                 </a>
                 <p className={styles.muted}>
-                  {[source.author, source.publishedDate, source.scope].filter(Boolean).join(' · ')}
+                  {[
+                    source.author,
+                    source.publishedDate,
+                    t(($) => $.advice.scopes, { returnObjects: true })[
+                      source.scope as 'ABSTRACT' | 'CONTENT_EXTRACT' | 'TRANSCRIPT'
+                    ] ?? source.scope,
+                    t(($) => $.advice.retrieved, { date: source.retrievedAt }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
                 <blockquote>{source.excerpt}</blockquote>
               </div>

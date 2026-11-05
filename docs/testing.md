@@ -78,6 +78,14 @@ bash ./mvnw verify
 - 保留一份原始回传包后再删散批文件；个人复制品可能共享旧媒体，清理必须检查这些引用。透明黑线稿须检查深色主题可见性。
 - Windows 固定 SQL 检查失败时先核对 CRLF 与 Git 内容，不据此改写已发布迁移。数据与专业审校的实际边界见[来源验收](verification/2026-11-02-exercise-source-i18n.md)。
 
+## 小迹可靠性与专业建议评估
+
+`PrescriptionRulesTests` 的12个受控场景覆盖混合重量、默认条件、未知限制、引用修正、历史匹配与旧参数；`JioTaskTests` 覆盖实际工具循环、两次相同问题停止、混合预览/保存及快照。`ResearchRulesTests` 覆盖摘要/字幕/简介、伪造来源、哈希/摘录错配、冲突保留、响应容量和正文总超时；`ResearchIntegrationTests` 在独立 PostgreSQL 容器验证并发占额、失败计费、缓存过期/复用、会话来源隔离和预算。`DatabaseIntegrityTests` 覆盖 V26 → V27 保留旧操作及新约束。
+
+真实模型对比入口 `AgentBehaviorEvaluationTests.compareLegacyAndCurrentWithAnIsolatedRealModel` 默认跳过，避免 CI 访问付费模型。显式在进程环境安全设置 `JI_EVAL_API_KEY`、`JI_EVAL_BASE_URL`、`JI_EVAL_MODEL` 后执行 `bash ./mvnw -Dtest=AgentBehaviorEvaluationTests test`，只发送12个合成脱敏场景；不连接 Spring、数据库或真实用户，所有业务写入被隔离，搜索返回未配置降级。基线取提交 cbe1cee 的系统提示及旧计划级重量门槛，当前使用实际工具解码、条件/逐动作规则和 Skill。基线契约用当前公共字段投影保留旧字段，不能据此声称完整重放旧服务。
+
+输出 `backend/target/ai-behavior-evaluation.json`，逐场景记录 before/after、首次有效预览、修复次数、用户问题数、终态及引用校验；引用的语义支持程度标为需人工复核，不能把 ID/摘录通过当作专业正确。受控单元测试不填写真实模型改善率；没有模型凭据时报告待运行。可用 `-Dji.eval.report=/绝对路径/报告.json` 指定位置，报告不提交。Exa 真实连通入口 `ExaLiveTests` 默认跳过；在进程环境安全设置 `EXA_API_KEY` 与 `JI_EXA_SMOKE_TEST=true` 后执行 `bash ./mvnw -Dtest=ExaLiveTests test`，恰好发出 Search 和 Contents 两次请求，不连业务库、不自动重试，核对正文/范围后输出 `target/exa-live-verification.json`。不能用替身测试代替。
+
 ## 浏览器及真实运行
 
 以下只在用户明确要求相应验收时执行；默认由用户体验。详细行为按[视觉设计](visual-design.md)、[基础组件](ui-components.md)、[加载反馈](loading-animation.md)及业务主题核对。

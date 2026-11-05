@@ -3,6 +3,9 @@ export default {
     defaults: '暂定条件：{{values}}。可直接告诉小迹修改。',
     exercise: '动作 {{number}}：',
     sources: '查看依据与适用范围',
+    history: '查看参考训练',
+    retrieved: '读取于 {{date}}',
+    scopes: { ABSTRACT: '摘要', CONTENT_EXTRACT: '正文节选', TRANSCRIPT: '字幕' },
     modes: {
       USER_PROVIDED: '用户提供重量',
       HISTORY_REFERENCE: '同动作历史参考',
@@ -79,6 +82,9 @@ export default {
   },
   toolNames: {
     skill_read: '读取训练指引',
+    research_search: '查找公开资料',
+    research_read: '阅读资料',
+    research_advice: '整理建议依据',
     workout_reference: '读取历史参考',
     ask_user: '询问你的想法',
     profile_get: '查询个人训练资料',

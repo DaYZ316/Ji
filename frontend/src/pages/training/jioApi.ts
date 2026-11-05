@@ -3,6 +3,13 @@ import type { Plan, PlanItemInput, Target, Session } from './api'
 import type { PlanningQuestion } from './planningApi'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import type { TrainingAdvice } from './JioAdvice'
+export function readResearchAdvice(result: unknown): TrainingAdvice | undefined {
+  if (!result || typeof result !== 'object' || !('data' in result)) return undefined
+  const data = result.data
+  if (!data || typeof data !== 'object' || !('claims' in data) || !Array.isArray(data.claims))
+    return undefined
+  return data as TrainingAdvice
+}
 
 export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT' | 'AGENT'
 export type TaskState =

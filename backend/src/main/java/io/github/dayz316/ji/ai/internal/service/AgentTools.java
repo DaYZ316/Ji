@@ -15,6 +15,7 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 import static io.github.dayz316.ji.training.api.TrainingModels.*;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 import io.github.dayz316.ji.ai.internal.service.PrescriptionRules.LoadPolicy;
+import io.github.dayz316.ji.ai.internal.service.ResearchModels.ClaimInput;
 
 /** Explicit business tools. Authentication, operation IDs and timestamps never come from the model. */
 @Component
@@ -41,8 +42,9 @@ public class AgentTools {
     public record ExerciseStatus(@NotNull UUID id,@NotNull Status status) {}
     public record Favorite(@NotNull UUID id,boolean favorite) {}
     public record PlanWrite(UUID id,@Min(0) long version,@NotNull @Valid TrainingPlanning.Draft draft,@NotNull @Valid PlanningModels.Assessment conditions,
-        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
-        public PlanWrite(UUID id,long version,TrainingPlanning.Draft draft,PlanningModels.Assessment conditions) { this(id,version,draft,conditions,null); }
+        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies,@Size(max=8) List<@NotNull @Valid ClaimInput> recommendations) {
+        public PlanWrite(UUID id,long version,TrainingPlanning.Draft draft,PlanningModels.Assessment conditions) { this(id,version,draft,conditions,null,null); }
+        public PlanWrite(UUID id,long version,TrainingPlanning.Draft draft,PlanningModels.Assessment conditions,List<LoadPolicy> loadPolicies) { this(id,version,draft,conditions,loadPolicies,null); }
     }
     public record VersionedId(@NotNull UUID id,@Min(0) long version) {}
     public record WorkoutWrite(@NotNull UUID id,@Min(0) long version,@NotNull Action action,UUID setId,UUID exerciseId,
@@ -52,8 +54,9 @@ public class AgentTools {
         public WorkoutWrite(UUID id,long version,Action action,UUID setId,UUID exerciseId,Values values,PlanItemInput exercise,Target target,String notes,Map<String,PlanningModels.Fact> actualEvidence,PlanningModels.Fact load) { this(id,version,action,setId,exerciseId,values,exercise,target,notes,actualEvidence,load,null); }
     }
     public record Adjust(@NotNull UUID id,@NotNull @Valid TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load,
-        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
-        public Adjust(UUID id,TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load) { this(id,adjustment,load,null); }
+        @Size(max=50) List<@NotNull @Valid LoadPolicy> loadPolicies,@Size(max=8) List<@NotNull @Valid ClaimInput> recommendations) {
+        public Adjust(UUID id,TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load) { this(id,adjustment,load,null,null); }
+        public Adjust(UUID id,TrainingAdjustments.Adjustment adjustment,PlanningModels.Fact load,List<LoadPolicy> loadPolicies) { this(id,adjustment,load,loadPolicies,null); }
     }
     public record SkillRead(@NotBlank @Size(max=64) String id) {}
     public record MemoryWrite(UUID id,@Min(0) long version,@NotBlank @Size(max=1000) String content,@NotBlank @Size(max=4000) String evidence) {}
@@ -70,11 +73,21 @@ public class AgentTools {
     private final AiMemoryService memories;
     private final jakarta.validation.Validator validator;
     private final JsonMapper json;
+    private final ResearchService research;
     public AgentTools(ExerciseCatalog exercises,TrainingAgentAccess training,TrainingPlanning planning,TrainingAdjustments adjustments,
         TrainingProfileQueries profiles,TrainingProfileUpdates profileUpdates,AiMemoryService memories,jakarta.validation.Validator validator,JsonMapper json) {
+        this(exercises,training,planning,adjustments,profiles,profileUpdates,memories,validator,json,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public AgentTools(ExerciseCatalog exercises,TrainingAgentAccess training,TrainingPlanning planning,TrainingAdjustments adjustments,
+        TrainingProfileQueries profiles,TrainingProfileUpdates profileUpdates,AiMemoryService memories,jakarta.validation.Validator validator,JsonMapper json,ResearchService research) {
         this.exercises=exercises; this.training=training; this.planning=planning; this.adjustments=adjustments;
         this.profiles=profiles; this.profileUpdates=profileUpdates; this.memories=memories; this.validator=validator; this.json=json;
+        this.research=research;
         add("skill_read","读取随项目发布的只读指引。id: plan-operations / training-prescription；相关训练写入前须加载",false,SkillRead.class);
+        add("research_search","按抽象训练主题搜索公开资料；不接受用户身份、聊天或训练流水。每轮最多3次；失败后使用适用的已有依据，不自动重试",false,ResearchModels.Search.class);
+        add("research_read","读取本会话 research_search 返回的来源编号；每轮最多6篇。只按返回 scope/status 引用，视频简介不等于字幕或观看演示",false,ResearchModels.Read.class);
+        add("research_advice","提交带依据的建议供页面展示；每项记录建议、适用条件、局限及已读来源编号、快照哈希与原文短摘录。仅校验引用对应关系，不代表自动确认科学结论",false,ResearchModels.Advice.class);
         add("ask_user","需要用户补充信息或选择时必须调用；每次1至3题，每题2至5个具体选项，recommendedOption 必须是其中一个。前端自动提供其他自定义回答，不要把其他写入选项。此工具暂停执行等待回答，不代表用户已同意推荐项；单独调用，不与业务操作并行",false,AskUser.class);
         add("profile_get","查询本人身体与长期训练资料；生日原值、邮箱和凭据不提供",false,Empty.class);
         add("profile_update","修改或清空本人一个资料字段；evidence 必须引用用户明确输入，不能推测",true,ProfileChange.class);
@@ -139,6 +152,9 @@ public class AgentTools {
     public Object read(Context ctx,String name,Object a) {
         return switch(name) {
             case "skill_read" -> new RuntimeSkills().read(((SkillRead)a).id());
+            case "research_search" -> research.search(ctx,(ResearchModels.Search)a);
+            case "research_read" -> research.read(ctx,(ResearchModels.Read)a);
+            case "research_advice" -> Map.of("claims",research.validate(ctx,((ResearchModels.Advice)a).claims()));
             case "ask_user" -> a;
             case "profile_get" -> Map.of("profile",profiles.trainingProfile(ctx.user()),"profileConditions",PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())));
             case "exercise_search" -> { var p=(Search)a; yield exercises.list(ctx.user(),p.query()==null?"":p.query(),p.view()==null?View.ALL:p.view(),p.archived(),p.muscle(),p.equipment(),p.category(),p.recordType(),p.page(),p.size()); }
@@ -213,7 +229,7 @@ public class AgentTools {
                 exerciseIssues(ctx,p.draft().exercises(),issues);
                 ToolFeedback.check(issues);
                 var draft=PrescriptionRules.annotate(p.draft(),policies);
-                yield new Preview(before,planning.previewPlan(ctx.user(),draft),before==null?null:before.version(),new PrescriptionRules.Advice(conditions,policies,RuntimeSkills.VERSION));
+                yield new Preview(before,planning.previewPlan(ctx.user(),draft),before==null?null:before.version(),new PrescriptionRules.Advice(conditions,policies,RuntimeSkills.VERSION,claims(ctx,p.recommendations())));
             }
             case "plan_copy","plan_delete","workout_start" -> {
                 var p=(VersionedId)a; var before=training.plan(ctx.user(),p.id());
@@ -325,8 +341,9 @@ public class AgentTools {
             var notes=PrescriptionRules.annotate(new TrainingPlanning.Draft("调整","",List.of(input)),List.of(local)).exercises().getFirst().notes();
             items.set(policy.exerciseIndex(),new TrainingAdjustments.AdjustedItem(item.workoutExerciseId(),item.exerciseId(),item.recordType(),item.restSeconds(),notes,item.sets()));
         }
-        return new PreparedAdjustment(new TrainingAdjustments.Adjustment(p.adjustment().workoutVersion(),items),new PrescriptionRules.Advice(List.of(),originalPolicies,RuntimeSkills.VERSION));
+        return new PreparedAdjustment(new TrainingAdjustments.Adjustment(p.adjustment().workoutVersion(),items),new PrescriptionRules.Advice(List.of(),originalPolicies,RuntimeSkills.VERSION,claims(ctx,p.recommendations())));
     }
+    private List<ResearchModels.Claim> claims(Context ctx,List<ResearchModels.ClaimInput> input) { return input==null||input.isEmpty()?List.of():research.validate(ctx,input); }
     private void exerciseIssues(Context ctx,List<PlanItemInput> items,List<ToolFeedback.Issue> issues) {
         for(int i=0;i<items.size();i++) {
             var item=items.get(i); String path="draft.exercises["+i+"]";
@@ -398,7 +415,7 @@ public class AgentTools {
                 var factProperties=new LinkedHashMap<String,Object>();
                 for(var key:List.of("goal","experience","time","equipment","limitations","load")) factProperties.put(key,schema(PlanningModels.Fact.class));
                 property.put("properties",factProperties); property.put("additionalProperties",false);
-                property.put("description","只使用这六个条件键；训练部位并入 goal，不添加 focus 等额外键。缺少条件时追问，不编造。");
+                property.put("description","只使用这六个条件键；训练部位并入 goal。时间/经验/器械未知可省略以采用可见默认值；目标/限制未知才询问，不伪造原文。");
             }
             if(c==PlanningModels.Fact.class&&field.getName().equals("evidence")) property.put("description","逐字引用一条用户消息中的连续原文，或原样使用 profile_get 的同字段 evidence。不要加用户前缀、引号、解释或拼接不同来源。");
             properties.put(field.getName(),property);

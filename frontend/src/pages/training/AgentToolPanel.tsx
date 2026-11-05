@@ -10,6 +10,7 @@ import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins
 import {
   mutation,
   readAgentQuestions,
+  readResearchAdvice,
   taskPath,
   taskWrite,
   type AgentTool,
@@ -214,6 +215,9 @@ export function AgentToolPanel({
               </div>
             )}
             {tool.preview?.advice && <JioAdvice advice={tool.preview.advice} />}
+            {tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
+              <JioAdvice advice={readResearchAdvice(tool.result)} />
+            )}
             {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
               <AgentPlanEditor
                 key={tool.id + ':' + tool.revision}
