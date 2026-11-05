@@ -178,7 +178,10 @@ export function JioChat({
           >
             {olderPage + 1 < data.pages && (
               <Button
+                className={styles.older}
+                motion="rise"
                 disabled={loadingOlder}
+                aria-busy={loadingOlder}
                 onClick={() => {
                   void loadOlder()
                 }}
@@ -259,54 +262,57 @@ export function JioChat({
               </Button>
             )}
           </div>
-          {hasNew && (
-            <Button
-              className={styles.newMessages}
-              onClick={() => {
-                pinned.current = true
-                if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
-                setHasNew(false)
-              }}
-            >
-              {t(($) => $.newMessages)}
-            </Button>
-          )}
-          {task.status === 'OPEN' && (
-            <div className={styles.composerHost}>
-              <JioComposer
-                id={'jio-message-' + id}
-                value={message}
-                disabled={data.busy || !!data.blocked}
-                canSend={!data.busy && !data.blocked && toolsReady && !!message.trim()}
-                onChange={(value) => {
-                  setMessage(value)
-                  jio.saveDraft(id, value)
+          <div className={styles.dock}>
+            {hasNew && (
+              <Button
+                className={styles.newMessages}
+                motion="rise"
+                onClick={() => {
+                  pinned.current = true
+                  if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
+                  setHasNew(false)
                 }}
-                onSubmit={(event) => {
-                  void send(event, tools, toolsReady)
-                }}
-                stopping={
-                  task.processing
-                    ? {
-                        disabled: data.busy || !!data.blocked,
-                        onStop: () => {
-                          void run('stop', 'POST', mutation(task.version))
-                        },
-                      }
-                    : undefined
-                }
-                options={
-                  <AgentTrustSelect
-                    value={task.trustLevel ?? 'CONFIRM'}
-                    disabled={data.busy}
-                    onChange={(trustLevel) => {
-                      void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-                    }}
-                  />
-                }
-              />
-            </div>
-          )}
+              >
+                {t(($) => $.newMessages)}
+              </Button>
+            )}
+            {task.status === 'OPEN' && (
+              <div className={styles.composerHost}>
+                <JioComposer
+                  id={'jio-message-' + id}
+                  value={message}
+                  disabled={data.busy || !!data.blocked}
+                  canSend={!data.busy && !data.blocked && toolsReady && !!message.trim()}
+                  onChange={(value) => {
+                    setMessage(value)
+                    jio.saveDraft(id, value)
+                  }}
+                  onSubmit={(event) => {
+                    void send(event, tools, toolsReady)
+                  }}
+                  stopping={
+                    task.processing
+                      ? {
+                          disabled: data.busy || !!data.blocked,
+                          onStop: () => {
+                            void run('stop', 'POST', mutation(task.version))
+                          },
+                        }
+                      : undefined
+                  }
+                  options={
+                    <AgentTrustSelect
+                      value={task.trustLevel ?? 'CONFIRM'}
+                      disabled={data.busy}
+                      onChange={(trustLevel) => {
+                        void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+                      }}
+                    />
+                  }
+                />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </AgentToolPanel>

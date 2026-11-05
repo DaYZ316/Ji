@@ -32,8 +32,6 @@ export default {
   placeholder: '例如：今天只有 20 分钟，帮我调整剩下的训练',
   privacy:
     '小迹会读取本人训练资料、相关训练记录及已确认记忆，并发送给当前选择的模型。对话长期保存，可随时删除',
-  noticeTitle: '小迹可以查询并修改你的训练数据',
-  permissionSettings: '权限设置',
   empty: '今天有什么想交给小迹',
   emptyDescription: '小迹可按需查询你的资料、动作和训练记录，按当前信任等级处理修改',
   trust: '本次对话权限',

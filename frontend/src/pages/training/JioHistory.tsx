@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
+import { Pagination } from '@/shared/ui/Pagination'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { requestJson, describeError } from '@/shared/api/client'
 import { formatDate } from '@/shared/i18n/format'
@@ -68,17 +68,13 @@ export function JioHistory({
             ))}
           </ol>
           {data.totalPages > 1 && (
-            <div className={styles.actions}>
-              <Button disabled={page === 0} onClick={() => setPage((old) => old - 1)}>
-                {t(($) => $.previousPage)}
-              </Button>
-              <Button
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => setPage((old) => old + 1)}
-              >
-                {t(($) => $.nextPage)}
-              </Button>
-            </div>
+            <Pagination
+              className={styles.historyPages}
+              page={page}
+              totalPages={data.totalPages}
+              onPageChange={setPage}
+              label={t(($) => $.chatHistory)}
+            />
           )}
         </>
       )}

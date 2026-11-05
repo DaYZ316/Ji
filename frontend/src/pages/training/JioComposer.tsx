@@ -1,6 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { submitOnEnter } from './submitOnEnter'
 import styles from './JioComposer.module.css'
 
@@ -28,7 +29,7 @@ export function JioComposer({
 }) {
   const { t } = useTranslation('jio')
   return (
-    <form className={styles.composer} onSubmit={onSubmit}>
+    <form className={styles.composer} data-disabled={disabled || undefined} onSubmit={onSubmit}>
       <label className={styles.label} htmlFor={id}>
         {t(($) => $.message)}
       </label>
@@ -63,15 +64,19 @@ export function JioComposer({
             aria-busy={busy}
             aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 19V5M6 11l6-6 6 6"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            {busy ? (
+              <PageTransitionDots size="button" count={3} />
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 19V5M6 11l6-6 6 6"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
           </Button>
         )}
       </div>

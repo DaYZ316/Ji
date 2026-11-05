@@ -131,24 +131,6 @@ export function JioStart({
   if (compact)
     return (
       <section className={styles.panelStart}>
-        <aside className={styles.panelNotice}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-            <path
-              d="M12 11v5M12 8v.01"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-          <div>
-            <p className={styles.noticeTitle}>{t(($) => $.noticeTitle)}</p>
-            <p className={styles.muted}>{t(($) => $.privacy)}</p>
-            <Link className={styles.noticeLink} to="/account#ai">
-              {t(($) => $.permissionSettings)} ↗
-            </Link>
-          </div>
-        </aside>
         <div className={styles.panelIntro}>
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>

@@ -3,14 +3,23 @@
   transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
+/* The panel docks below the app header, so the header keeps the full width. */
+.workspace :global(header:has(+ #main-content)) {
+  transition: margin-inline-end var(--motion-resize) var(--ease-out);
+}
+
 @media (min-width: 1100px) {
   .workspace[data-jio-open='true'] {
     margin-inline-end: 480px;
   }
+  .workspace[data-jio-open='true'] :global(header:has(+ #main-content)) {
+    margin-inline-end: -480px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace {
+  .workspace,
+  .workspace :global(header:has(+ #main-content)) {
     transition: none;
   }
 }

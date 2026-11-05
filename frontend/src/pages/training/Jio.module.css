@@ -234,13 +234,14 @@
   min-width: 120px;
 }
 .panel {
+  --panel-top: var(--jio-top, var(--header-height));
   position: fixed;
-  inset: 0 0 0 auto;
+  inset: var(--panel-top) 0 0 auto;
   width: min(100%, 480px);
   z-index: 4;
-  height: 100dvh;
+  height: calc(100dvh - var(--panel-top));
   max-width: 100%;
-  max-height: 100dvh;
+  max-height: calc(100dvh - var(--panel-top));
   margin: 0;
   border: 0;
   border-inline-start: 1px solid var(--border);
@@ -301,14 +302,33 @@
 .panelButton[aria-pressed='true'] {
   background: var(--raised);
 }
+
+/* The workspace link mirrors the shared Button fill, spreading from the pointer. */
 a.panelButton {
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+a.panelButton::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--button-hover-background);
+  clip-path: circle(0 at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+  transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 a.panelButton:is(:hover, :focus-visible) {
-  background: var(--button-hover-background);
   color: var(--button-hover-foreground);
+  text-decoration: none;
+}
+a.panelButton:is(:hover, :focus-visible)::before {
+  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+}
+a.panelButton:active::before {
+  background: var(--button-active-background);
 }
 .panelBody {
   display: flex;
@@ -336,35 +356,6 @@ a.panelButton:is(:hover, :focus-visible) {
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-}
-
-.panelNotice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-6);
-  border-block-end: 1px solid var(--border);
-  background: var(--surface);
-  font-size: var(--font-small);
-  line-height: 1.7;
-}
-.panelNotice svg {
-  width: 20px;
-  height: 20px;
-  margin-block-start: 2px;
-  color: var(--muted);
-}
-.panelNotice p {
-  margin: 0;
-}
-.noticeTitle {
-  font-size: var(--font-control);
-  font-weight: var(--weight-semibold);
-}
-.noticeLink {
-  display: inline-block;
-  margin-block-start: var(--space-3);
-  font-weight: var(--weight-semibold);
 }
 
 .panelIntro {
@@ -402,8 +393,8 @@ a.panelButton:is(:hover, :focus-visible) {
   padding-inline: var(--space-3);
 }
 
-.chatHistory > .actions {
-  padding: var(--space-4) var(--space-3) 0;
+.historyPages {
+  margin-block-start: var(--space-4);
 }
 
 .historyItem {
@@ -442,8 +433,16 @@ a.panelButton:is(:hover, :focus-visible) {
   font-size: var(--font-small);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  a.panelButton,
+  a.panelButton::before {
+    transition: none;
+  }
+}
+
 @media (max-width: 1099px) {
   .panel {
+    --panel-top: 0px;
     width: 100%;
   }
 }
@@ -479,9 +478,6 @@ a.panelButton:is(:hover, :focus-visible) {
   }
   .panelHeading {
     padding-inline: var(--space-4) var(--space-2);
-  }
-  .panelNotice {
-    padding-inline: var(--space-4);
   }
 }
 .agentTools {

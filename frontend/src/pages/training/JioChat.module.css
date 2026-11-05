@@ -30,6 +30,16 @@
   overflow-wrap: anywhere;
 }
 
+.context a {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.context a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+
 .timeline {
   display: flex;
   flex-direction: column;
@@ -71,20 +81,46 @@
   font-size: var(--font-small);
 }
 
-.composerHost {
+.dock {
+  position: relative;
   flex: none;
+}
+
+.composerHost {
   padding: var(--space-2) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+/* Compact pills in Back colors, filled from below like the other secondary actions. */
+.older,
+.newMessages {
+  --motion-button-background: var(--raised);
+  min-height: var(--space-8);
+  border: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+
+.older {
+  display: flex;
+  margin: 0 auto var(--space-4);
 }
 
 .newMessages {
   position: absolute;
-  right: var(--space-6);
-  bottom: 180px;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 1;
+  translate: -50% 0;
 }
 
 @media (max-width: 480px) {
   .context {
     padding-inline: var(--space-4);
+  }
+  .composerHost {
+    padding-inline: var(--space-3);
   }
   .messages {
     padding-inline: var(--space-4);

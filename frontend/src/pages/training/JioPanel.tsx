@@ -96,6 +96,29 @@ export function JioPanel() {
       document.removeEventListener('keydown', escape)
     }
   }, [open])
+  // On desktop the panel starts below the app header and moves up with it as the page scrolls.
+  useEffect(() => {
+    const node = dialog.current
+    if (!node || !open) return
+    let pending = 0
+    const place = () => {
+      pending = 0
+      const header = document.querySelector('header:has(+ #main-content)')
+      const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+      node.style.setProperty('--jio-top', top + 'px')
+    }
+    const schedule = () => {
+      pending ||= requestAnimationFrame(place)
+    }
+    place()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(pending)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [open])
   return createPortal(
     <dialog
       ref={dialog}
@@ -167,6 +190,21 @@ export function JioPanel() {
               to="/ai"
               aria-label={t(($) => $.workspace)}
               onClick={jio.close}
+              onPointerEnter={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                event.currentTarget.style.setProperty(
+                  '--button-hover-x',
+                  `${event.clientX - rect.left}px`,
+                )
+                event.currentTarget.style.setProperty(
+                  '--button-hover-y',
+                  `${event.clientY - rect.top}px`,
+                )
+              }}
+              onFocus={(event) => {
+                event.currentTarget.style.setProperty('--button-hover-x', '50%')
+                event.currentTarget.style.setProperty('--button-hover-y', '50%')
+              }}
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
