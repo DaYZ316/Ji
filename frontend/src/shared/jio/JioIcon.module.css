@@ -5,7 +5,7 @@
   height: var(--jio-icon-size, 32px);
   overflow: visible;
   color: var(--ink);
-  fill: currentColor;
+  fill: currentcolor;
   pointer-events: none;
 }
 

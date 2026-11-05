@@ -384,9 +384,11 @@
 @media (prefers-reduced-motion: reduce) {
   .panelButton svg,
   .panelButton path,
-  .historyOrbit {
+  .historyOrbit,
+  .panelButton:is(:hover, :focus-visible, :active, [aria-pressed='true'])
+    :is(svg, path, .historyOrbit) {
     /* Keep color and selection feedback, without moving the icon. */
-    transform: none !important;
+    transform: none;
     transition: none;
   }
 }
