@@ -228,7 +228,11 @@
   background: color-mix(in srgb, var(--ink) 20%, transparent);
 }
 .panelHeading {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   min-height: 64px;
   margin: 0;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
@@ -253,25 +257,138 @@
   gap: var(--space-1);
 }
 .panelButton {
-  --motion-button-background: transparent;
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+  --button-hover-foreground: var(--ink);
+  --motion-button-background: var(--raised);
+  --panel-icon-accent: var(--primary);
+
   display: inline-grid;
   place-items: center;
-  width: var(--header-control-size);
-  min-width: var(--header-control-size);
-  height: var(--header-control-size);
-  min-height: var(--header-control-size);
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   padding: 0;
-  background: transparent;
+  background: var(--motion-button-background);
   color: var(--ink);
 }
 .panelButton svg {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  transition: transform var(--motion-move) var(--ease-out);
 }
+.panelIconAccent {
+  color: var(--panel-icon-accent);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.historyOrbit,
+.newChatPlus {
+  transform-origin: 16px 16px;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.newChatPlus {
+  transform-origin: 16px 15px;
+}
+
+.expandButton path {
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.closeButton {
+  --button-background: transparent;
+  --motion-button-background: transparent;
+
+  margin-inline-start: var(--space-2);
+}
+
+.panelButton:is(:focus-visible, :active, [aria-pressed='true']) {
+  --panel-icon-accent: var(--surface);
+}
+
 .panelButton[aria-pressed='true'] {
-  background: var(--raised);
+  --motion-button-background: var(--primary);
+}
+
+.historyButton:is(:focus-visible, [aria-pressed='true']) .historyOrbit {
+  transform: rotate(-24deg);
+}
+
+.newChatButton:focus-visible svg {
+  transform: rotate(-6deg);
+}
+
+.newChatButton:focus-visible .newChatPlus {
+  transform: rotate(90deg);
+}
+
+.expandButton:focus-visible .expandTopLeft {
+  transform: translate(-1.5px, -1.5px);
+}
+
+.expandButton:focus-visible .expandTopRight {
+  transform: translate(1.5px, -1.5px);
+}
+
+.expandButton:focus-visible .expandBottomRight {
+  transform: translate(1.5px, 1.5px);
+}
+
+.expandButton:focus-visible .expandBottomLeft {
+  transform: translate(-1.5px, 1.5px);
+}
+
+.closeButton:focus-visible svg {
+  transform: rotate(90deg);
+}
+
+@media (hover: hover) {
+  .panelButton:hover {
+    --panel-icon-accent: var(--surface);
+  }
+  .historyButton:hover .historyOrbit {
+    transform: rotate(-24deg);
+  }
+  .newChatButton:hover svg {
+    transform: rotate(-6deg);
+  }
+  .newChatButton:hover .newChatPlus {
+    transform: rotate(90deg);
+  }
+  .expandButton:hover .expandTopLeft {
+    transform: translate(-1.5px, -1.5px);
+  }
+  .expandButton:hover .expandTopRight {
+    transform: translate(1.5px, -1.5px);
+  }
+  .expandButton:hover .expandBottomRight {
+    transform: translate(1.5px, 1.5px);
+  }
+  .expandButton:hover .expandBottomLeft {
+    transform: translate(-1.5px, 1.5px);
+  }
+  .closeButton:hover svg {
+    transform: rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelButton svg,
+  .panelButton path,
+  .historyOrbit {
+    /* Keep color and selection feedback, without moving the icon. */
+    transform: none !important;
+    transition: none;
+  }
 }
 
 .panelBody {

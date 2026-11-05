@@ -149,16 +149,32 @@ export function JioPanel() {
         <div className={styles.panelActions}>
           <Tooltip content={t(($) => $.chatHistory)} side="bottom">
             <Button
-              className={styles.panelButton}
+              className={`${styles.panelButton} ${styles.historyButton}`}
               aria-label={t(($) => $.chatHistory)}
               aria-pressed={historyOpen}
               onClick={() => setHistoryOpen((old) => !old)}
             >
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <g className={styles.historyOrbit}>
+                  <path
+                    d="M6.5 10a11 11 0 1 1-1.3 10"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M5.8 4.8v6.7h6.7"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
                 <path
-                  d="M4 12a8 8 0 1 0 2.3-5.6M4 4v3.5h3.5M12 8v4.5l3 1.8"
+                  className={styles.panelIconAccent}
+                  d="M16 9.5V16l4.5 3"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -167,54 +183,79 @@ export function JioPanel() {
           </Tooltip>
           <Tooltip content={t(($) => $.newTask)} side="bottom">
             <Button
-              className={styles.panelButton}
+              className={`${styles.panelButton} ${styles.newChatButton}`}
               aria-label={t(($) => $.newTask)}
               onClick={() => {
                 setHistoryOpen(false)
                 jio.newTask()
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
                 <path
-                  d="M12 20a8 8 0 1 0-7-4.1L4 20l4.1-1A8 8 0 0 0 12 20ZM12 8.5v7M8.5 12h7"
+                  d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                />
+                <path
+                  className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
+                  d="M16 10v10M11 15h10"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
                 />
               </svg>
             </Button>
           </Tooltip>
           <Tooltip content={t(($) => $.expand)} side="bottom">
             <Button
-              className={styles.panelButton}
+              className={`${styles.panelButton} ${styles.expandButton}`}
               aria-label={t(($) => $.expand)}
               onClick={() =>
                 toast.show({ id: 'jio-expand', tone: 'info', title: t(($) => $.expandUnavailable) })
               }
             >
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg
+                viewBox="0 0 32 32"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path className={styles.expandTopLeft} d="M12 6H6v6" />
                 <path
-                  d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  className={`${styles.panelIconAccent} ${styles.expandTopRight}`}
+                  d="M20 6h6v6"
+                />
+                <path className={styles.expandBottomRight} d="M26 20v6h-6" />
+                <path
+                  className={`${styles.panelIconAccent} ${styles.expandBottomLeft}`}
+                  d="M12 26H6v-6"
                 />
               </svg>
             </Button>
           </Tooltip>
           <Tooltip content={t(($) => $.close)} side="bottom">
             <Button
-              className={styles.panelButton}
+              className={`${styles.panelButton} ${styles.closeButton}`}
               onClick={jio.close}
               aria-label={t(($) => $.close)}
             >
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
                 <path
-                  d="M6 6l12 12M18 6 6 18"
+                  d="M8 8l16 16"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  className={styles.panelIconAccent}
+                  d="M24 8 8 24"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
                   strokeLinecap="round"
                 />
               </svg>
