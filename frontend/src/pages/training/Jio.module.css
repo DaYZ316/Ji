@@ -363,6 +363,7 @@
 
 .historyItem {
   display: grid;
+  justify-content: stretch;
   gap: var(--space-1);
   width: 100%;
   min-height: 0;
