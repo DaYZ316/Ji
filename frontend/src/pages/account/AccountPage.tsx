@@ -3,12 +3,14 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { changePassword, describeError, logout } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Shell } from '@/shared/layout/Shell'
+import { useCircleHover } from '@/shared/layout/useCircleHover'
+import shellStyles from '@/shared/layout/Shell.module.css'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -24,6 +26,20 @@ import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
 import welcomeStyles from './OAuth.module.css'
 import workspace from './AccountWorkspace.module.css'
+
+function ThemeChoice({ tooltip, ...props }: ComponentProps<'button'> & { tooltip: string }) {
+  const hover = useCircleHover()
+  return (
+    <Tooltip content={tooltip}>
+      <button
+        {...props}
+        {...hover}
+        type="button"
+        className={`${shellStyles.quietButton} ${shellStyles.themeButton} ${styles.preferenceChoice}`}
+      />
+    </Tooltip>
+  )
+}
 
 export function AccountPage() {
   const { t } = useTranslation('common')
@@ -294,29 +310,31 @@ export function AccountPage() {
                   aria-label={accountText(($) => $.settings.theme)}
                 >
                   {(['light', 'dark'] as const).map((value) => (
-                    <Tooltip
+                    <ThemeChoice
                       key={value}
-                      content={
+                      tooltip={
                         value === 'light'
                           ? accountText(($) => $.settings.light)
                           : accountText(($) => $.settings.dark)
                       }
+
+                      aria-label={
+                        value === 'light'
+                          ? accountText(($) => $.settings.light)
+                          : accountText(($) => $.settings.dark)
+                      }
+                      aria-pressed={theme === value}
+                      onClick={(event) => setTheme(value, event.currentTarget)}
                     >
-                      <Button
-                        className={styles.preferenceChoice}
-                        aria-label={
-                          value === 'light'
-                            ? accountText(($) => $.settings.light)
-                            : accountText(($) => $.settings.dark)
-                        }
-                        aria-pressed={theme === value}
-                        onClick={(event) => setTheme(value, event.currentTarget)}
-                      >
-                        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                        <g className={`${shellStyles.themePreview} ${styles.themeIcon}`}>
                           {value === 'light' ? (
                             <>
-                              <path d="M21.2 16c0 2.9-2.3 5.2-5.2 5.2s-5.2-2.3-5.2-5.2 2.3-5.2 5.2-5.2 5.2 2.3 5.2 5.2Z" />
-                              <g className={styles.sunRays}>
+                              <path
+                                className={shellStyles.sunCore}
+                                d="M21.2 16c0 2.9-2.3 5.2-5.2 5.2s-5.2-2.3-5.2-5.2 2.3-5.2 5.2-5.2 5.2 2.3 5.2 5.2Z"
+                              />
+                              <g className={shellStyles.sunRays}>
                                 {Array.from({ length: 8 }, (_, index) => (
                                   <path
                                     key={index}
@@ -330,14 +348,14 @@ export function AccountPage() {
                             <>
                               <path d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z" />
                               <path
-                                className={styles.themeAccent}
+                                className={shellStyles.moonStar}
                                 d="M23 6.5c.4 2.9 1.6 4.1 4.5 4.5-2.9.4-4.1 1.6-4.5 4.5-.4-2.9-1.6-4.1-4.5-4.5 2.9-.4 4.1-1.6 4.5-4.5Z"
                               />
                             </>
                           )}
-                        </svg>
-                      </Button>
-                    </Tooltip>
+                        </g>
+                      </svg>
+                    </ThemeChoice>
                   ))}
                 </div>
               </div>
