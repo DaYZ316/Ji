@@ -363,8 +363,10 @@
 
 .historyItem {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   justify-content: stretch;
-  gap: var(--space-1);
+  align-items: baseline;
+  gap: var(--space-3);
   width: 100%;
   min-height: 0;
   border: 0;
@@ -402,9 +404,10 @@
 .historyMeta {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  justify-content: flex-end;
+  gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
   color: var(--muted);
   font-size: var(--font-small);
 }
