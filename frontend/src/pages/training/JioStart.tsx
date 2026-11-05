@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -10,7 +10,7 @@ import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { usePageExitWarning } from './usePageExitWarning'
 import { taskPath, taskWrite, mutation, type JioTask } from './jioApi'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
-import { submitOnEnter } from './submitOnEnter'
+import { JioComposer } from './JioComposer'
 import { useJio } from '@/shared/jio/context'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import styles from './Jio.module.css'
@@ -70,6 +70,123 @@ export function JioStart({
         })
     return () => abort.abort()
   }, [compact, toast])
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (lock.current || !trustReady || !message.trim() || uncertain || !controller.current) return
+    const signal = controller.current.signal
+    lock.current = true
+    setBusy(true)
+    void (async () => {
+      pending.current ??= mutation()
+      let task =
+        created.current ??
+        (await taskWrite<JioTask>(
+          taskPath(),
+          'POST',
+          {
+            ...pending.current,
+            type: 'AGENT',
+            ...context,
+            parentTaskId,
+          },
+          signal,
+        ))
+      created.current = task
+      setRecoverId(task.id)
+      if (compact && task.trustLevel !== trust) {
+        trustWrite.current ??= { ...mutation(task.version), trustLevel: trust }
+        task = await taskWrite<JioTask>(
+          taskPath(task.id, 'permission'),
+          'PUT',
+          trustWrite.current,
+          signal,
+        )
+        created.current = task
+        trustWrite.current = undefined
+      }
+      turn.current ??= { ...mutation(task.version), message: message.trim() }
+      registerAgentOrigin(turn.current.operationId)
+      await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
+      if (!signal.aborted) {
+        setMessage('')
+        if (compact) jio.saveDraft('new', '')
+        onCreated(task.id)
+      }
+    })()
+      .catch((failure: unknown) => {
+        if (signal.aborted) return
+        const known = failure instanceof ApiError && failure.status < 500
+        setUncertain(!known)
+        if (known) {
+          turn.current = undefined
+          trustWrite.current = undefined
+        }
+        toast.showError({ id: 'jio-create', error: describeError(failure) })
+      })
+      .finally(() => {
+        lock.current = false
+        if (!signal.aborted) setBusy(false)
+      })
+  }
+  if (compact)
+    return (
+      <section className={styles.panelStart}>
+        <aside className={styles.panelNotice}>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
+            <path
+              d="M12 11v5M12 8v.01"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+          <div>
+            <p className={styles.noticeTitle}>{t(($) => $.noticeTitle)}</p>
+            <p className={styles.muted}>{t(($) => $.privacy)}</p>
+            <Link className={styles.noticeLink} to="/account#ai">
+              {t(($) => $.permissionSettings)} ↗
+            </Link>
+          </div>
+        </aside>
+        <div className={styles.panelIntro}>
+          {(context.workoutId || context.planId) && (
+            <p className={styles.eyebrow}>
+              {context.workoutId ? t(($) => $.contextWorkout) : t(($) => $.contextPlan)}
+            </p>
+          )}
+          <h3>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h3>
+          <JioComposer
+            id="jio-message-new"
+            value={message}
+            disabled={busy || uncertain}
+            busy={busy}
+            canSend={!!message.trim() && !uncertain && trustReady}
+            onChange={(value) => {
+              setMessage(value)
+              jio.saveDraft('new', value)
+            }}
+            onSubmit={submit}
+            options={
+              <AgentTrustSelect
+                value={trust}
+                disabled={busy || uncertain || !trustReady}
+                onChange={setTrust}
+              />
+            }
+          />
+          {uncertain && <p role="status">{t(($) => $.uncertain)}</p>}
+          {uncertain && (
+            <Button onClick={() => setUncertain(false)}>{t(($) => $.continueSubmission)}</Button>
+          )}
+          {recoverId && uncertain && (
+            <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
+              {t(($) => $.openTask)} ↗
+            </Link>
+          )}
+        </div>
+      </section>
+    )
   return (
     <section className={styles.start}>
       <p className={styles.eyebrow}>
@@ -81,67 +198,7 @@ export function JioStart({
       </p>
       <h2>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h2>
       <p>{t(($) => $.emptyDescription)}</p>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (lock.current || !trustReady || !message.trim() || uncertain || !controller.current)
-            return
-          const signal = controller.current.signal
-          lock.current = true
-          setBusy(true)
-          void (async () => {
-            pending.current ??= mutation()
-            let task =
-              created.current ??
-              (await taskWrite<JioTask>(
-                taskPath(),
-                'POST',
-                {
-                  ...pending.current,
-                  type: 'AGENT',
-                  ...context,
-                  parentTaskId,
-                },
-                signal,
-              ))
-            created.current = task
-            setRecoverId(task.id)
-            if (compact && task.trustLevel !== trust) {
-              trustWrite.current ??= { ...mutation(task.version), trustLevel: trust }
-              task = await taskWrite<JioTask>(
-                taskPath(task.id, 'permission'),
-                'PUT',
-                trustWrite.current,
-                signal,
-              )
-              created.current = task
-              trustWrite.current = undefined
-            }
-            turn.current ??= { ...mutation(task.version), message: message.trim() }
-            registerAgentOrigin(turn.current.operationId)
-            await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
-            if (!signal.aborted) {
-              setMessage('')
-              if (compact) jio.saveDraft('new', '')
-              onCreated(task.id)
-            }
-          })()
-            .catch((failure: unknown) => {
-              if (signal.aborted) return
-              const known = failure instanceof ApiError && failure.status < 500
-              setUncertain(!known)
-              if (known) {
-                turn.current = undefined
-                trustWrite.current = undefined
-              }
-              toast.showError({ id: 'jio-create', error: describeError(failure) })
-            })
-            .finally(() => {
-              lock.current = false
-              if (!signal.aborted) setBusy(false)
-            })
-        }}
-      >
+      <form onSubmit={submit}>
         <FloatingField label={t(($) => $.message)}>
           <textarea
             required
@@ -149,20 +206,9 @@ export function JioStart({
             value={message}
             disabled={busy || uncertain}
             placeholder={t(($) => $.placeholder)}
-            onChange={(event) => {
-              setMessage(event.target.value)
-              if (compact) jio.saveDraft('new', event.target.value)
-            }}
-            onKeyDown={compact ? submitOnEnter : undefined}
+            onChange={(event) => setMessage(event.target.value)}
           />
         </FloatingField>
-        {compact && (
-          <AgentTrustSelect
-            value={trust}
-            disabled={busy || uncertain || !trustReady}
-            onChange={setTrust}
-          />
-        )}
         <LoadingButton
           className={styles.sendButton}
           busy={busy}

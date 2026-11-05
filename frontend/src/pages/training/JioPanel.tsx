@@ -1,9 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioChat } from './JioChat'
 import { JioHistory } from './JioHistory'
 import { JioStart } from './JioStart'
@@ -14,6 +15,14 @@ export function JioPanel() {
   const { t } = useTranslation('jio')
   const dialog = useRef<HTMLDialogElement>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [title, setTitle] = useState<{ id: string; value?: string }>()
+  const taskId = jio.taskId
+  const showTitle = useCallback(
+    (value: string | undefined) => {
+      if (taskId) setTitle({ id: taskId, value })
+    },
+    [taskId],
+  )
   const open = jio.open
   const close = useEffectEvent(() => jio.close())
   const frame = useRef<{ transform: string; opacity: string }>(undefined)
@@ -91,7 +100,7 @@ export function JioPanel() {
     <dialog
       ref={dialog}
       className={styles.panel}
-      aria-labelledby="jio-panel-title"
+      aria-label={t(($) => $.name)}
       onCancel={(event) => {
         event.preventDefault()
         jio.close()
@@ -104,37 +113,95 @@ export function JioPanel() {
       }}
     >
       <header className={styles.panelHeading}>
-        <h2 id="jio-panel-title">{t(($) => $.name)}</h2>
+        <h2 className={styles.panelTitle}>
+          {historyOpen
+            ? t(($) => $.chatHistory)
+            : jio.taskId
+              ? title?.id === jio.taskId && title.value
+                ? title.value
+                : t(($) => $.name)
+              : t(($) => $.newTask)}
+        </h2>
         <div className={styles.panelActions}>
-          <Button
-            className={styles.panelButton}
-            aria-pressed={historyOpen}
-            onClick={() => setHistoryOpen((old) => !old)}
-          >
-            {t(($) => $.chatHistory)}
-          </Button>
-          <Button
-            className={styles.panelButton}
-            onClick={() => {
-              setHistoryOpen(false)
-              jio.newTask()
-            }}
-          >
-            {t(($) => $.newTask)}
-          </Button>
-          <Button
-            className={`${styles.panelButton} ${styles.panelClose}`}
-            onClick={jio.close}
-            aria-label={t(($) => $.close)}
-          >
-            ×
-          </Button>
+          <Tooltip content={t(($) => $.chatHistory)} side="bottom">
+            <Button
+              className={styles.panelButton}
+              aria-label={t(($) => $.chatHistory)}
+              aria-pressed={historyOpen}
+              onClick={() => setHistoryOpen((old) => !old)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 12a8 8 0 1 0 2.3-5.6M4 4v3.5h3.5M12 8v4.5l3 1.8"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Button>
+          </Tooltip>
+          <Tooltip content={t(($) => $.newTask)} side="bottom">
+            <Button
+              className={styles.panelButton}
+              aria-label={t(($) => $.newTask)}
+              onClick={() => {
+                setHistoryOpen(false)
+                jio.newTask()
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 20a8 8 0 1 0-7-4.1L4 20l4.1-1A8 8 0 0 0 12 20ZM12 8.5v7M8.5 12h7"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Button>
+          </Tooltip>
+          <Tooltip content={t(($) => $.workspace)} side="bottom">
+            <Link
+              className={styles.panelButton}
+              to="/ai"
+              aria-label={t(($) => $.workspace)}
+              onClick={jio.close}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+          <Tooltip content={t(($) => $.close)} side="bottom">
+            <Button
+              className={styles.panelButton}
+              onClick={jio.close}
+              aria-label={t(($) => $.close)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M6 6l12 12M18 6 6 18"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </Button>
+          </Tooltip>
         </div>
       </header>
       <div className={styles.panelBody}>
         {historyOpen && (
           <JioHistory
             active={jio.open}
+            current={jio.taskId}
             onSelect={(id) => {
               jio.select(id)
               setHistoryOpen(false)
@@ -143,7 +210,12 @@ export function JioPanel() {
         )}
         <div className={styles.chatHost} hidden={historyOpen}>
           {jio.taskId ? (
-            <JioChat key={jio.taskId} id={jio.taskId} active={jio.open && !historyOpen} />
+            <JioChat
+              key={jio.taskId}
+              id={jio.taskId}
+              active={jio.open && !historyOpen}
+              onTitle={showTitle}
+            />
           ) : (
             <JioStart
               key={JSON.stringify(jio.context)}
@@ -154,11 +226,6 @@ export function JioPanel() {
           )}
         </div>
       </div>
-      <footer className={styles.panelFooter}>
-        <Link className={styles.detailLink} to="/ai" onClick={jio.close}>
-          {t(($) => $.workspace)} ↗
-        </Link>
-      </footer>
     </dialog>,
     document.body,
   )

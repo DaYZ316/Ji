@@ -12,10 +12,18 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
 import { mutation, taskPath, type Entry, type Slice, type AgentTool } from './jioApi'
-import { submitOnEnter } from './submitOnEnter'
+import { JioComposer } from './JioComposer'
 import styles from './JioChat.module.css'
 
-export function JioChat({ id, active }: { id: string; active: boolean }) {
+export function JioChat({
+  id,
+  active,
+  onTitle,
+}: {
+  id: string
+  active: boolean
+  onTitle: (title: string | undefined) => void
+}) {
   const { t } = useTranslation('jio')
   const jio = useJio()
   const toast = useToast()
@@ -38,6 +46,10 @@ export function JioChat({ id, active }: { id: string; active: boolean }) {
     controller.current = abort
     return () => abort.abort()
   }, [id])
+  const title = data.task?.title
+  useEffect(() => {
+    onTitle(title)
+  }, [title, onTitle])
   const entries = [
     ...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values(),
   ].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
@@ -140,6 +152,20 @@ export function JioChat({ id, active }: { id: string; active: boolean }) {
     <AgentToolPanel task={task} active={active} disabled={data.busy || !!data.blocked} run={run}>
       {(renderTools, tools, toolsReady) => (
         <div className={styles.chat}>
+          {(task.workoutId || task.planId) && (
+            <p className={styles.context}>
+              <span>{t(($) => (task.workoutId ? $.contextWorkout : $.contextPlan))}</span>
+              <Link
+                to={
+                  task.workoutId
+                    ? '/training/workouts/' + task.workoutId
+                    : '/training/plans/' + task.planId
+                }
+              >
+                {task.workoutId ? t(($) => $.currentWorkout) : t(($) => $.currentPlan)} ↗
+              </Link>
+            </p>
+          )}
           <div
             className={styles.messages}
             ref={scroller}
@@ -150,17 +176,6 @@ export function JioChat({ id, active }: { id: string; active: boolean }) {
               if (pinned.current) setHasNew(false)
             }}
           >
-            <div className={styles.context}>
-              {task.workoutId ? (
-                <Link to={'/training/workouts/' + task.workoutId}>
-                  {t(($) => $.currentWorkout)}
-                </Link>
-              ) : task.planId ? (
-                <Link to={'/training/plans/' + task.planId}>{t(($) => $.currentPlan)}</Link>
-              ) : (
-                task.title
-              )}
-            </div>
             {olderPage + 1 < data.pages && (
               <Button
                 disabled={loadingOlder}
@@ -257,55 +272,40 @@ export function JioChat({ id, active }: { id: string; active: boolean }) {
             </Button>
           )}
           {task.status === 'OPEN' && (
-            <form
-              className={styles.composer}
-              onSubmit={(event) => {
-                void send(event, tools, toolsReady)
-              }}
-            >
-              <label className={styles.label} htmlFor={'jio-message-' + id}>
-                {t(($) => $.message)}
-              </label>
-              <textarea
+            <div className={styles.composerHost}>
+              <JioComposer
                 id={'jio-message-' + id}
-                rows={2}
-                maxLength={4000}
                 value={message}
-                placeholder={t(($) => $.placeholder)}
                 disabled={data.busy || !!data.blocked}
-                onChange={(event) => {
-                  setMessage(event.target.value)
-                  jio.saveDraft(id, event.target.value)
+                canSend={!data.busy && !data.blocked && toolsReady && !!message.trim()}
+                onChange={(value) => {
+                  setMessage(value)
+                  jio.saveDraft(id, value)
                 }}
-                onKeyDown={submitOnEnter}
-              />
-              <div className={styles.controls}>
-                <AgentTrustSelect
-                  value={task.trustLevel ?? 'CONFIRM'}
-                  disabled={data.busy}
-                  onChange={(trustLevel) => {
-                    void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-                  }}
-                />
-                {task.processing ? (
-                  <Button
-                    disabled={data.busy || !!data.blocked}
-                    onClick={() => {
-                      void run('stop', 'POST', mutation(task.version))
+                onSubmit={(event) => {
+                  void send(event, tools, toolsReady)
+                }}
+                stopping={
+                  task.processing
+                    ? {
+                        disabled: data.busy || !!data.blocked,
+                        onStop: () => {
+                          void run('stop', 'POST', mutation(task.version))
+                        },
+                      }
+                    : undefined
+                }
+                options={
+                  <AgentTrustSelect
+                    value={task.trustLevel ?? 'CONFIRM'}
+                    disabled={data.busy}
+                    onChange={(trustLevel) => {
+                      void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
                     }}
-                  >
-                    {t(($) => $.stop)}
-                  </Button>
-                ) : (
-                  <Button
-                    type="submit"
-                    disabled={data.busy || !!data.blocked || !toolsReady || !message.trim()}
-                  >
-                    {t(($) => $.send)}
-                  </Button>
-                )}
-              </div>
-            </form>
+                  />
+                }
+              />
+            </div>
           )}
         </div>
       )}
