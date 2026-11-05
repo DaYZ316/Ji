@@ -40,6 +40,7 @@ bash ./mvnw verify
 | 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
 | 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
+| Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests，前端 chatTransport 随 test:users：跨片段文字 / 工具参数、真实流式首段、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
 | 缓存 | UserProfileCacheTests、UserProfileCacheIntegrationTests：绝对截止时间、提交失效、旧读取回填、删除失败、慢查询、Mapper 查询次数与 Redis 故障降级 |
 | 数据库与认证清理 | DatabaseIntegrityTests、EnumMigrationTests、AuthCleanupTests、AuthCleanupJobTests、AuthCleanupConfigurationTests：新库 / 升级、约束、分批清理、锁跳过、回滚、调度与数据保留 |
 | 模块与事务 | ModularityTests、ModuleBoundaryTests：闭合边界、循环与显式依赖、包分层、事务内用户锁与会员批量查询 |
@@ -65,6 +66,8 @@ bash ./mvnw verify
 - 分表升级同时保护附属关系、收藏、翻译和 UUID；合并视图不可在 UNION 上加 FOR UPDATE，应锁稳定身份。可预期的不可用结果用 Optional 等明确表达，避免外层捕获后事务仍 rollback-only。
 - AI 规则检查原文事实引用、必要条件、未知负重确认和禁止编造；覆盖处理中放弃、迟到结果、超时重放、版本冲突、重复保存与额度。受控模型只能证明编排，不能证明真实模型理解质量。
 - Agent 的前值 / 版本快照经过 JSON 往返后，数字按数值语义比较，避免 Long、Integer 或小数精度表示差异造成假冲突；覆盖已有非空资料和真实版本化写入，不能只测空值或创建路径。
+- SSE 检查必须覆盖首段早于响应结束、断线补取和异步结束阶段；无状态 JWT 的身份只保存到同一次请求属性供异步重派使用，不通过放开匿名异步访问掩盖结束阶段鉴权问题。聊天确认恢复原工具轮次后，提交结果不明时同时核对持久用户条目的 operationId，不能只看 lastTurnOperationId，也不能重发模型轮次。
+- 前端测试加载器解析 `@/` 指向的精确文件（含 CSS）后再尝试 TS 扩展；不要改写依赖包已存在的相对 CommonJS 文件解析，避免破坏 React 命名导出分析。页面隔离测试给新增的无关通知入口提供最小替身。
 - Redis 空 URL 可能在业务开关关闭时仍使自动配置失败；启用路径与 REDIS_URL 映射一起验证。TLS 用应用实际客户端和实际时限检查，TCP 或宽时限 PING 不足以证明可用；环境策略见[开发环境](development.md#云端个人资料缓存)。
 
 ## 开源动作导入与国际化回归（2026-11-02）

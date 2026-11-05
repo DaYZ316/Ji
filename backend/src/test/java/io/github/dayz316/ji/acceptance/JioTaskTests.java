@@ -39,6 +39,10 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired TaskRunner runner;
     @Autowired AgentRuntime agent;
     @Autowired AgentTools tools;
+    @Autowired ChatUpdates chat;
+    @Autowired io.github.dayz316.ji.identity.internal.security.TokenService tokens;
+    @Autowired io.github.dayz316.ji.identity.internal.mapper.SessionMapper sessions;
+    @Autowired io.github.dayz316.ji.identity.internal.mapper.UserMapper userRows;
     @Autowired AiMemoryService memories;
     @Autowired PlanningService planning;
     @Autowired IdentityService identity;
@@ -80,7 +84,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
     private void respond(AiUpstream.AgentCompletion... replies) {
         doReturn(replies[0],Arrays.copyOfRange(replies,1,replies.length)).when(upstream)
-            .agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+            .agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
     }
     private Task permission(UUID user,Task task,Trust trust) {
         agent.permission(user,task.id(),new PermissionInput(UUID.randomUUID(),task.version(),trust)); return tasks.get(user,task.id());
@@ -91,16 +95,177 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
     private ToolView latest(UUID user,Task task) { return agent.list(user,task.id()).getFirst(); }
 
+    @Test void authenticatedIdentitySurvivesOnlyTheSameRequestsAsyncRedispatch() throws Exception {
+        UUID owner=user(); String token=identity.issueSession(owner,false).accessToken();
+        var request=new org.springframework.mock.web.MockHttpServletRequest("GET","/api/v1/ai/events");
+        request.addHeader("Authorization","Bearer "+token);
+        var response=new org.springframework.mock.web.MockHttpServletResponse();
+        var filter=new io.github.dayz316.ji.identity.internal.security.AccessTokenFilter(tokens,sessions,userRows,Clock.systemUTC());
+        var holder=org.springframework.security.core.context.SecurityContextHolder.getContext();
+        try {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            filter.doFilter(request,response,(req,res)->assertEquals(owner,org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getPrincipal()));
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            request.setDispatcherType(jakarta.servlet.DispatcherType.ASYNC);
+            var repository=new org.springframework.security.web.context.RequestAttributeSecurityContextRepository();
+            assertEquals(owner,repository.loadDeferredContext(request).get().getAuthentication().getPrincipal());
+            assertNull(repository.loadDeferredContext(new org.springframework.mock.web.MockHttpServletRequest()).get().getAuthentication());
+        } finally { org.springframework.security.core.context.SecurityContextHolder.setContext(holder); }
+    }
+
+    private Task chatDecision(UUID owner,Task waiting,String message,Consent decision) {
+        var tool=latest(owner,waiting);
+        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong()))
+            .thenReturn(new AiUpstream.Completion(jsonMapper.writeValueAsString(new ConsentReply(decision,message,"请确认是否按当前方案执行")),7L,2L));
+        var input=new TurnInput(UUID.randomUUID(),waiting.version(),message,new PendingConfirmation(tool.id(),tool.revision()));
+        var queued=tasks.submit(owner,waiting.id(),input);
+        runner.run(owner,waiting.id(),queued.operationId(),message);
+        return tasks.get(owner,waiting.id());
+    }
+    @Test void conversationConsentUsesTheDisplayedPreviewAndOneSharedDecisionPath() {
+        UUID owner=user(); var task=create(owner);
+        respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")),answer());
+        var waiting=turn(owner,task,"体重70，请保存");
+        var done=chatDecision(owner,waiting,"就这样改",Consent.ACCEPT);
+        assertFalse(done.processing()); assertEquals("SUCCEEDED",latest(owner,done).state());
+        assertEquals(0,profiles.trainingProfile(owner).weightKg().compareTo(new java.math.BigDecimal("70")));
+        assertEquals(1,chat.notices(owner,0).totalElements()); assertEquals(1,chat.unread(owner));
+        runner.run(owner,done.id(),waiting.lastTurnOperationId(),""); assertEquals(1,chat.notices(owner,0).totalElements());
+        var notice=chat.notices(owner,0).items().getFirst(); chat.read(owner,notice.id()); chat.read(owner,notice.id()); assertEquals(0,chat.unread(owner));
+        assertThrows(ApiProblem.class,()->chat.read(user(),notice.id()));
+        tasks.delete(owner,done.id(),new Delete(UUID.randomUUID(),done.version(),false));
+        assertNull(chat.notices(owner,0).items().getFirst().taskId());
+    }
+    @Test void questionsAndAmbiguousConsentKeepTheExactPendingPreview() {
+        UUID owner=user(); respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")),answer());
+        var waiting=turn(owner,create(owner),"体重70，请保存"); var original=latest(owner,waiting);
+        var unclear=chatDecision(owner,waiting,"这是长期修改吗？",Consent.UNCLEAR);
+        assertEquals("WAITING",unclear.displayState()); assertNull(profiles.trainingProfile(owner).weightKg());
+        assertEquals(original.revision(),latest(owner,unclear).revision()); assertEquals(0,chat.unread(owner));
+        var accepted=chatDecision(owner,unclear,"同意当前方案",Consent.ACCEPT); assertEquals("SUCCEEDED",latest(owner,accepted).state());
+    }
+    @Test void rejectionDoesNotWriteAndRevisionCreatesANewConfirmation() {
+        UUID owner=user(); respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")),answer());
+        var waiting=turn(owner,create(owner),"体重70，请保存");
+        var rejected=chatDecision(owner,waiting,"不用改了",Consent.REJECT);
+        assertEquals("DENIED",latest(owner,rejected).state()); assertNull(profiles.trainingProfile(owner).weightKg()); assertEquals(0,chat.unread(owner));
+        respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")));
+        waiting=turn(owner,create(owner),"体重70，请保存"); var original=latest(owner,waiting);
+        respond(call("profile_update",Map.of("field","weightKg","value","69","evidence","改成69")));
+        var revised=chatDecision(owner,waiting,"改成69",Consent.REVISE);
+        assertEquals("WAITING",revised.displayState()); assertNull(profiles.trainingProfile(owner).weightKg());
+        assertTrue(agent.list(owner,revised.id()).stream().anyMatch(t->t.id().equals(original.id())&&t.state().equals("INVALIDATED")));
+        assertTrue(agent.list(owner,revised.id()).stream().anyMatch(t->t.state().equals("WAITING")&&!t.id().equals(original.id())));
+    }
+    @Test void staleOrForeignPreviewReferencesAndReadOnlyConsentCannotAuthorizeWrites() {
+        UUID owner=user(); respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")),answer());
+        var waiting=turn(owner,create(owner),"体重70，请保存"); var tool=latest(owner,waiting);
+        assertThrows(ApiProblem.class,()->tasks.submit(owner,waiting.id(),new TurnInput(UUID.randomUUID(),waiting.version(),"同意",new PendingConfirmation(tool.id(),tool.revision()+1))));
+        var other=create(owner);
+        assertThrows(ApiProblem.class,()->tasks.submit(owner,other.id(),new TurnInput(UUID.randomUUID(),other.version(),"同意",new PendingConfirmation(tool.id(),tool.revision()))));
+        var lowered=permission(owner,waiting,Trust.READ_ONLY);
+        var refused=chatDecision(owner,lowered,"同意",Consent.ACCEPT);
+        assertEquals("FAILED",refused.displayState()); assertEquals("WAITING",latest(owner,refused).state()); assertNull(profiles.trainingProfile(owner).weightKg());
+    }
+    @Test void stoppingPersistsPartialTextAndRejectsLateChunksWithoutClosingTheConversation() throws Exception {
+        UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
+        doAnswer(invocation->{
+            java.util.function.Consumer<String> sink=invocation.getArgument(6); sink.accept("正在分析今天的训练"); entered.countDown();
+            try { release.await(5,TimeUnit.SECONDS); }
+            catch(InterruptedException ex) { Thread.currentThread().interrupt(); throw new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED"); }
+            sink.accept("迟到内容"); return answer();
+        }).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+        var input=new TurnInput(UUID.randomUUID(),task.version(),"今天有点累，背少做一点"); tasks.submit(owner,task.id(),input);
+        try(var executor=Executors.newSingleThreadExecutor()) {
+            var job=executor.submit(()->runner.run(owner,task.id(),input.operationId(),input.message()));
+            assertTrue(entered.await(5,TimeUnit.SECONDS)); var current=tasks.get(owner,task.id());
+            var stop=new PlanningModels.Mutation(UUID.randomUUID(),current.version()); agent.stop(owner,task.id(),stop); agent.stop(owner,task.id(),stop);
+            release.countDown(); job.get(5,TimeUnit.SECONDS);
+        }
+        var stopped=tasks.get(owner,task.id()); assertEquals("OPEN",stopped.status()); assertEquals("STOPPED",stopped.displayState());
+        assertTrue(tasks.entries(owner,task.id(),0).items().stream().anyMatch(e->jsonMapper.writeValueAsString(e.content()).contains("INTERRUPTED")));
+        assertTrue(tasks.entries(owner,task.id(),0).items().stream().noneMatch(e->jsonMapper.writeValueAsString(e.content()).contains("迟到内容")));
+        assertEquals(0,chat.unread(owner));
+        respond(answer()); assertEquals("ANSWERED",turn(owner,stopped,"继续聊聊").displayState());
+    }
+    @Test void terminalFailureReportsCompletedWritesAndReplayKeepsOneNotice() {
+        UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
+        when(upstream.agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any()))
+            .thenReturn(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")))
+            .thenThrow(new ApiProblem(504,"AI_UPSTREAM_TIMEOUT","problem.ai.AI_UPSTREAM_TIMEOUT"));
+        var failed=turn(owner,task,"体重70，请保存"); assertEquals("FAILED",failed.displayState());
+        assertNotNull(profiles.trainingProfile(owner).weightKg()); assertEquals("PARTIAL",chat.notices(owner,0).items().getFirst().outcome());
+        respond(answer()); agent.resume(owner,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),failed.version()));
+        var queued=tasks.get(owner,task.id()); runner.run(owner,task.id(),queued.operationId(),"");
+        assertEquals(1,chat.notices(owner,0).totalElements()); assertEquals("COMPLETED",chat.notices(owner,0).items().getFirst().outcome());
+        var events=chat.after(owner,0); assertTrue(events.stream().anyMatch(e->e.kind().equals("NOTIFICATION")));
+        assertTrue(chat.after(user(),0).isEmpty()); assertTrue(chat.after(owner,Long.parseLong(events.getLast().cursor())).isEmpty());
+    }
+    @Test void fatigueAdjustmentOnlyTouchesThisWorkoutAfterTheUserAgrees() {
+        UUID owner=user(); var e=exercise(owner); var w=workout(owner,e.id());
+        respond(call("workout_current",Map.of()),call("workout_get",Map.of("id",w.id(),"page",0,"size",3)),
+            call("workout_adjust",Map.of("id",w.id(),"adjustment",adjustment(w))),answer());
+        var waiting=turn(owner,create(owner),"今天有点累，背想做少一点");
+        assertEquals("WAITING",waiting.displayState()); assertEquals(3,training.session(owner,w.id()).exercises().getFirst().sets().size());
+        chatDecision(owner,waiting,"按这个方案调整今天的训练",Consent.ACCEPT);
+        assertEquals(2,training.session(owner,w.id()).exercises().getFirst().sets().size());
+        assertEquals(3,training.plan(owner,w.planId()).exercises().getFirst().sets().size()); assertTrue(memories.list(owner).isEmpty());
+        assertEquals("COMPLETED",chat.notices(owner,0).items().getFirst().outcome());
+    }
+    @Test void noSuitablePlanMayLeadToAQuestionWithoutCreatingOneFromAnIntentAlone() {
+        UUID owner=user(); respond(call("plan_list",Map.of("page",0,"size",3)),
+            new AiUpstream.AgentCompletion("目前没有计划，要创建一个今天轻松一些的计划吗？",List.of(),4L,3L));
+        var asked=turn(owner,create(owner),"今天累，想轻松练一下");
+        respond(new AiUpstream.AgentCompletion("可以。今天准备练多久、在哪里练？",List.of(),4L,3L));
+        var answered=turn(owner,asked,"同意创建一个计划");
+        assertEquals("ANSWERED",answered.displayState()); assertTrue(training.plans(owner).isEmpty()); assertTrue(memories.list(owner).isEmpty());
+        assertEquals(0,chat.unread(owner));
+    }
+    @Test void eventSubscriptionAndNotificationHttpPreserveAuthCsrfAndUserIsolation() throws Exception {
+        assertEquals(401,get("/api/v1/ai/events").statusCode());
+        UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
+        respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重70")),answer());
+        var done=turn(owner,task,"体重70，请保存");
+        String token=identity.issueSession(owner,false).accessToken(); String origin="http://127.0.0.1:"+port+"/api/v1";
+        var cookies=new java.net.CookieManager(null,java.net.CookiePolicy.ACCEPT_ALL);
+        var http=java.net.http.HttpClient.newBuilder().cookieHandler(cookies).build();
+        String after=chat.after(owner,0).getFirst().cursor();
+        var response=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/events?after="+after))
+            .header("Authorization","Bearer "+token).header("Accept","text/event-stream").GET().build(),java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200,response.statusCode()); assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream"));
+        try(var reader=new java.io.BufferedReader(new java.io.InputStreamReader(response.body(),java.nio.charset.StandardCharsets.UTF_8))) {
+            String line; boolean found=false;
+            while((line=reader.readLine())!=null) if(line.startsWith("data:")) {
+                var event=jsonMapper.readTree(line.substring(5)); assertEquals(done.id().toString(),event.path("taskId").asString()); found=true; break;
+            }
+            assertTrue(found);
+        }
+        var notice=chat.notices(owner,0).items().getFirst();
+        var denied=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/notifications/"+notice.id()+"/read"))
+            .header("Authorization","Bearer "+token).PUT(java.net.http.HttpRequest.BodyPublishers.noBody()).build(),java.net.http.HttpResponse.BodyHandlers.ofString()); assertEquals(403,denied.statusCode());
+        var csrfResponse=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/auth/csrf")).header("Authorization","Bearer "+token).GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,csrfResponse.statusCode()); var csrf=json(csrfResponse);
+        assertTrue(cookies.getCookieStore().getCookies().stream().anyMatch(c->c.getName().equals("ji_csrf")&&!c.getSecure()&&"/api/v1".equals(c.getPath())));
+        for(int i=0;i<2;i++) {
+            csrf=json(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/auth/csrf")).GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString()));
+            var marked=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/notifications/"+notice.id()+"/read"))
+            .header("Authorization","Bearer "+token).header(csrf.path("headerName").asString(),csrf.path("token").asString())
+            .PUT(java.net.http.HttpRequest.BodyPublishers.noBody()).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(204,marked.statusCode(),"attempt="+i+" "+marked.body());
+        }
+        assertEquals(0,chat.unread(owner));
+    }
+
     @Test void modelChoosesQueriesAndReceivesToolOnlyResultsWithoutPrefetch() {
         UUID owner=user(); var task=create(owner);
         respond(call("plan_list",Map.of("page",0,"size",10)),call("profile_get",Map.of()),answer());
         var done=turn(owner,task,"看看我的计划和训练资料");
         assertFalse(done.processing()); assertTrue(done.agent()); assertEquals(2,agent.list(owner,task.id()).size());
         assertEquals("ANSWERED",tasks.list(owner,"ALL",0).items().getFirst().displayState());
-        verify(upstream,times(3)).agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+        verify(upstream,times(3)).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
         verify(upstream,never()).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
         var captor=org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(upstream,times(3)).agentComplete(anyString(),anyString(),anyString(),captor.capture(),anyList(),anyLong());
+        verify(upstream,times(3)).agentStream(anyString(),anyString(),anyString(),captor.capture(),anyList(),anyLong(),any());
         String first=jsonMapper.writeValueAsString(captor.getAllValues().getFirst());
         assertFalse(first.contains("\"profileConditions\"")); assertFalse(first.contains("\"confirmedMemories\""));
         String last=jsonMapper.writeValueAsString(captor.getAllValues().getLast());
@@ -190,7 +355,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Test void interruptedModelDoesNotReplaySuccessfulWritesWhenResumed() {
         UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
         var call=call("memory_create",Map.of("version",0,"content","先练俯卧撑","evidence","以后先练俯卧撑"));
-        when(upstream.agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong())).thenReturn(call).thenThrow(new ApiProblem(504,"AI_UPSTREAM_TIMEOUT","problem.ai.AI_UPSTREAM_TIMEOUT"));
+        when(upstream.agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any())).thenReturn(call).thenThrow(new ApiProblem(504,"AI_UPSTREAM_TIMEOUT","problem.ai.AI_UPSTREAM_TIMEOUT"));
         var failed=turn(owner,task,"以后先练俯卧撑，请记住"); assertEquals("FAILED",failed.displayState()); assertEquals(1,memories.list(owner).size());
         respond(answer()); agent.resume(owner,failed.id(),new PlanningModels.Mutation(UUID.randomUUID(),failed.version()));
         var queued=tasks.get(owner,failed.id()); runner.run(owner,failed.id(),queued.operationId(),"");
@@ -236,7 +401,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(2,agent.list(owner,waiting.id()).size()); assertNull(profiles.trainingProfile(owner).weightKg());
         var pending=agent.list(owner,waiting.id()).stream().filter(t->t.state().equals("WAITING")).findFirst().orElseThrow();
         decide(owner,waiting,pending,true); assertNotNull(profiles.trainingProfile(owner).weightKg());
-        doAnswer(invocation->call("profile_get",Map.of())).when(upstream).agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+        doAnswer(invocation->call("profile_get",Map.of())).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
         var loop=turn(owner,create(owner),"查询资料"); assertEquals("AI_AGENT_LIMIT",loop.errorCode()); assertEquals(8,agent.list(owner,loop.id()).size());
     }
     @Test void actualValuesCannotBeInventedEvenInTrustedMode() {
@@ -249,7 +414,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
     @Test void cancellationAndDeletionPreventLateModelResultsFromRecreatingTasks() throws Exception {
         UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
-        when(upstream.agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong())).thenAnswer(call->{ entered.countDown(); assertTrue(release.await(10,TimeUnit.SECONDS)); return answer(); });
+        when(upstream.agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any())).thenAnswer(call->{ entered.countDown(); assertTrue(release.await(10,TimeUnit.SECONDS)); return answer(); });
         var turn=new TurnInput(UUID.randomUUID(),task.version(),"帮我查询"); var queued=tasks.submit(owner,task.id(),turn);
         try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
             var running=executor.submit(()->runner.run(owner,task.id(),turn.operationId(),turn.message()));

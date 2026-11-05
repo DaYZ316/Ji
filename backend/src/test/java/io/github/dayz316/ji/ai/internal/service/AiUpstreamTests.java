@@ -7,6 +7,31 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AiUpstreamTests {
+    @Test void streamingTextArrivesBeforeTheServerFinishesAndUnsupportedStreamsAreNotRetried() throws Exception {
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        var received=new java.util.concurrent.CountDownLatch(1); var attempts=new java.util.concurrent.atomic.AtomicInteger();
+        server.createContext("/v1/chat/completions",exchange->{
+            attempts.incrementAndGet(); var request=new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
+            assertTrue(request.contains("\"stream\":true"));
+            exchange.getResponseHeaders().set("Content-Type","text/event-stream"); exchange.sendResponseHeaders(200,0);
+            try(var out=exchange.getResponseBody()) {
+                out.write("data: {\"choices\":[{\"delta\":{\"content\":\"你好\"},\"finish_reason\":null}]}\n\n".getBytes(StandardCharsets.UTF_8)); out.flush();
+                try { assertTrue(received.await(3,java.util.concurrent.TimeUnit.SECONDS)); } catch(InterruptedException ex) { Thread.currentThread().interrupt(); }
+                out.write("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+            }
+        }); server.start();
+        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        try {
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            var result=upstream.agentStream(url,"test-key","test-model",java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,text->received.countDown());
+            assertEquals("你好",result.content()); assertEquals(1,attempts.get());
+            server.removeContext("/v1/chat/completions");
+            server.createContext("/v1/chat/completions",exchange->{ attempts.incrementAndGet(); exchange.getResponseHeaders().set("Content-Type","application/json");
+                exchange.sendResponseHeaders(200,2); try(var out=exchange.getResponseBody()) { out.write("{}".getBytes(StandardCharsets.UTF_8)); } });
+            assertEquals("AI_STREAM_UNSUPPORTED",assertThrows(ApiProblem.class,()->upstream.agentStream(url,"test-key","test-model",java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,t->{})).code);
+            assertEquals(2,attempts.get());
+        } finally { server.stop(0); }
+    }
     @Test void toolOnlyCompletionsPreserveCorrelationAndUsageAndRejectMalformedCalls() {
         var content="{\"choices\":[{\"finish_reason\":\"tool_calls\",\"message\":{\"content\":null,\"tool_calls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"profile_get\",\"arguments\":\"{}\"}}]}}],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":4}}";
         var reply=AiUpstream.decodeAgent(200,content.getBytes(StandardCharsets.UTF_8));

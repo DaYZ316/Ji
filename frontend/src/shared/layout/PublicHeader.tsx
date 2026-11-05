@@ -3,6 +3,7 @@ import { Link, NavLink, NavigationType, useLocation, useNavigationType } from 'r
 import { Brand } from '@/shared/ui/Brand'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTranslation } from 'react-i18next'
+import { JioNotifications } from '@/shared/jio/JioNotifications'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LanguageButton } from './LanguageButton'
 import { ThemeButton } from './ThemeButton'
@@ -103,7 +104,10 @@ export function PublicHeader({
         {account && <MainNavigation />}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           {account ? (
-            <AccountMenu />
+            <>
+              <JioNotifications />
+              <AccountMenu />
+            </>
           ) : (
             <>
               <LanguageButton />

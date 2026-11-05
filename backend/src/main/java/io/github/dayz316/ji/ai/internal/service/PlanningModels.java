@@ -12,7 +12,9 @@ public final class PlanningModels {
     private PlanningModels() {}
     public record Mutation(@NotNull UUID operationId,@Min(0) long version) {}
     public record TurnInput(@NotNull UUID operationId,@Min(0) long version,
-        @NotBlank @Size(max=4000) String message) {}
+        @NotBlank @Size(max=4000) String message,@Valid @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) AgentModels.PendingConfirmation pendingConfirmation) {
+        public TurnInput(UUID operationId,long version,String message) { this(operationId,version,message,null); }
+    }
     public record DraftInput(@NotNull UUID operationId,@Min(0) long version,@NotNull @Valid Draft draft) {}
     public record Question(@NotBlank @Size(max=80) String id,@NotBlank @Size(max=500) String text,
         @NotNull @Size(max=6) List<@NotBlank @Size(max=200) String> options) {}

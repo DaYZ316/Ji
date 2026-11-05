@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
-import { JioTask } from './JioTask'
+import { JioChat } from './JioChat'
+import { JioHistory } from './JioHistory'
 import { JioStart } from './JioStart'
 import styles from './Jio.module.css'
 
@@ -12,6 +13,9 @@ export function JioPanel() {
   const jio = useJio()
   const { t } = useTranslation('jio')
   const dialog = useRef<HTMLDialogElement>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const open = jio.open
+  const close = useEffectEvent(() => jio.close())
   const frame = useRef<{ transform: string; opacity: string }>(undefined)
   useEffect(() => {
     const node = dialog.current
@@ -24,8 +28,21 @@ export function JioPanel() {
     const easing = style.getPropertyValue('--ease-out').trim() || 'ease-out'
     const options = { duration, easing }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (jio.open) {
-      if (!node.open) node.showModal()
+    const wide = window.matchMedia('(min-width: 1100px)')
+    const show = () => (wide.matches ? node.show() : node.showModal())
+    const resize = () => {
+      if (open && node.open) {
+        node.close()
+        show()
+      }
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && open && wide.matches) close()
+    }
+    wide.addEventListener('change', resize)
+    document.addEventListener('keydown', escape)
+    if (open) {
+      if (!node.open) show()
       if (!reduced) {
         animation = node.animate(
           [
@@ -66,8 +83,10 @@ export function JioPanel() {
       } else frame.current = undefined
       animation?.cancel()
       backdrop?.cancel()
+      wide.removeEventListener('change', resize)
+      document.removeEventListener('keydown', escape)
     }
-  }, [jio.open])
+  }, [open])
   return createPortal(
     <dialog
       ref={dialog}
@@ -87,7 +106,20 @@ export function JioPanel() {
       <header className={styles.panelHeading}>
         <h2 id="jio-panel-title">{t(($) => $.name)}</h2>
         <div className={styles.panelActions}>
-          <Button className={styles.panelButton} onClick={() => jio.newTask()}>
+          <Button
+            className={styles.panelButton}
+            aria-pressed={historyOpen}
+            onClick={() => setHistoryOpen((old) => !old)}
+          >
+            {t(($) => $.chatHistory)}
+          </Button>
+          <Button
+            className={styles.panelButton}
+            onClick={() => {
+              setHistoryOpen(false)
+              jio.newTask()
+            }}
+          >
             {t(($) => $.newTask)}
           </Button>
           <Button
@@ -100,16 +132,27 @@ export function JioPanel() {
         </div>
       </header>
       <div className={styles.panelBody}>
-        {jio.taskId ? (
-          <JioTask key={jio.taskId} id={jio.taskId} compact active={jio.open} />
-        ) : (
-          <JioStart
-            key={JSON.stringify(jio.context)}
-            onCreated={jio.select}
-            context={jio.context}
-            compact
+        {historyOpen && (
+          <JioHistory
+            active={jio.open}
+            onSelect={(id) => {
+              jio.select(id)
+              setHistoryOpen(false)
+            }}
           />
         )}
+        <div className={styles.chatHost} hidden={historyOpen}>
+          {jio.taskId ? (
+            <JioChat key={jio.taskId} id={jio.taskId} active={jio.open && !historyOpen} />
+          ) : (
+            <JioStart
+              key={JSON.stringify(jio.context)}
+              onCreated={jio.select}
+              context={jio.context}
+              compact
+            />
+          )}
+        </div>
       </div>
       <footer className={styles.panelFooter}>
         <Link className={styles.detailLink} to="/ai" onClick={jio.close}>

@@ -1,4 +1,5 @@
 import { getLocale } from '@/shared/i18n/i18n'
+import { readSse } from './sse'
 import {
   ApiError,
   RequestFailure,
@@ -45,13 +46,18 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
   }
 })
 type RequestOptions = RequestInit & { timeoutMs?: number }
-async function raw<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function raw<T>(path: string, options: RequestOptions = {}, stream = false): Promise<T> {
   const { timeoutMs = 8000, ...fetchOptions } = options
   const timeout = AbortSignal.timeout(timeoutMs)
   const headers = new Headers(options.headers)
   const locale = getLocale()
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
-  headers.set('Accept', 'application/json, application/problem+json')
+  headers.set(
+    'Accept',
+    stream
+      ? 'text/event-stream, application/problem+json'
+      : 'application/json, application/problem+json',
+  )
   if (options.body) headers.set('Content-Type', 'application/json')
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
   // Refresh is a prerequisite, not confirmation that the caller's business change was sent.
@@ -73,6 +79,11 @@ async function raw<T>(path: string, options: RequestOptions = {}): Promise<T> {
       timeout.aborted ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
       write,
     )
+  }
+  if (stream && response.ok) {
+    if (!response.headers.get('Content-Type')?.startsWith('text/event-stream'))
+      throw new RequestFailure('invalidResponse', false)
+    return response as T
   }
   let body: unknown
   if (response.status !== 204) {
@@ -261,7 +272,12 @@ export async function changePassword(currentPassword: string, newPassword: strin
     channel?.postMessage('logout')
   })
 }
-async function authorized<T>(path: string, options: RequestOptions, retry: boolean): Promise<T> {
+async function authorized<T>(
+  path: string,
+  options: RequestOptions,
+  retry: boolean,
+  stream = false,
+): Promise<T> {
   const usedToken = accessToken
   const headers = new Headers(options.headers)
   if (usedToken) headers.set('Authorization', 'Bearer ' + usedToken)
@@ -270,7 +286,7 @@ async function authorized<T>(path: string, options: RequestOptions, retry: boole
     Object.entries(csrf).forEach(([key, value]) => headers.set(key, value))
   }
   try {
-    return await raw<T>(path, { ...options, headers })
+    return await raw<T>(path, { ...options, headers }, stream)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     if (!retry) {
@@ -283,9 +299,28 @@ async function authorized<T>(path: string, options: RequestOptions, retry: boole
       if (refreshError instanceof ApiError && refreshError.status === 401) clear()
       throw refreshError
     }
-    return authorized<T>(path, options, false)
+    return authorized<T>(path, options, false, stream)
   }
 }
 export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return path.startsWith('/api/v1/') ? authorized<T>(path, options, true) : raw<T>(path, options)
+}
+export async function requestEvents(
+  path: string,
+  onEvent: (value: unknown) => void,
+  signal: AbortSignal,
+) {
+  if (!path.startsWith('/api/v1/')) throw new RequestFailure('request', false)
+  const started = epoch
+  const response = await authorized<Response>(path, { signal, timeoutMs: 35000 }, true, true)
+  if (!response.body) throw new RequestFailure('invalidResponse', false)
+  await readSse(response.body, (data) => {
+    if (started !== epoch || signal.aborted) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    try {
+      onEvent(JSON.parse(data))
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new RequestFailure('invalidResponse', false)
+      throw error
+    }
+  })
 }

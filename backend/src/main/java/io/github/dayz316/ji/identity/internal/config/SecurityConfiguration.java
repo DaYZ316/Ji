@@ -45,6 +45,7 @@ public class SecurityConfiguration {
         http.formLogin(AbstractHttpConfigurer::disable).httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable).requestCache(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .securityContext(s -> s.securityContextRepository(new org.springframework.security.web.context.RequestAttributeSecurityContextRepository()))
             .csrf(c -> c.csrfTokenRepository(csrf))
             .addFilterBefore(new AccessTokenFilter(tokens, sessions, users, clock), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> {

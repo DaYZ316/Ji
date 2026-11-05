@@ -24,6 +24,7 @@ import {
   type Entry,
   type Artifact,
   type Slice,
+  type AgentTool,
 } from './jioApi'
 import { requestJson, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -112,12 +113,30 @@ export function JioTask({
     setWorking(true)
     try {
       const row = await flush()
-      const input = row ? { ...mutation(row.version), message: text } : undefined
+      const waiting =
+        row?.agent && row.displayState === 'WAITING'
+          ? (await requestJson<AgentTool[]>(taskPath(id, 'tools'))).find(
+              (tool) => tool.state === 'WAITING',
+            )
+          : undefined
+      const input = row
+        ? {
+            ...mutation(row.version),
+            message: text,
+            ...(waiting
+              ? {
+                  pendingConfirmation: { toolCallId: waiting.id, previewVersion: waiting.revision },
+                }
+              : {}),
+          }
+        : undefined
       if (input) registerAgentOrigin(input.operationId)
       if (input && (await run('turns', 'POST', input))) {
         setMessage('')
         setAnswers({})
       }
+    } catch (failure) {
+      toast.showError({ id: 'jio-send', error: describeError(failure) })
     } finally {
       pipeline.current = false
       setWorking(false)
@@ -509,6 +528,10 @@ function EntryBody({
       </>
     )
   if (entry.kind === 'MEMORY') return null
+  if (entry.kind === 'TOOL')
+    return typeof entry.content !== 'string' && entry.content.message ? (
+      <p>{entry.content.message}</p>
+    ) : null
   return (
     <p className={styles.muted}>
       {t(

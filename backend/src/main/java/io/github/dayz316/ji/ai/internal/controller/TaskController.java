@@ -25,6 +25,7 @@ public class TaskController {
     @PostMapping("/tasks/{id}/tools/{call}/decision") public Task decision(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.Decision input) { agent.decision(user,id,call,input); return tasks.get(user,id); }
     @PostMapping("/tasks/{id}/tools/{call}/client-result") public Task clientResult(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.ClientResult input) { agent.clientResult(user,id,call,input); return tasks.get(user,id); }
     @PostMapping("/tasks/{id}/continue") public Task resume(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Mutation input) { agent.resume(user,id,input); return tasks.get(user,id); }
+    @PostMapping("/tasks/{id}/stop") public Task stop(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Mutation input) { agent.stop(user,id,input); return tasks.get(user,id); }
     @GetMapping("/tasks") public Slice<Card> list(@AuthenticationPrincipal UUID user,@RequestParam(defaultValue="ALL") String filter,@RequestParam(defaultValue="0") @Min(0) @Max(100000) int page) { return tasks.list(user,filter,page); }
     @PostMapping("/tasks") @ResponseStatus(HttpStatus.CREATED)
     public Task create(@AuthenticationPrincipal UUID user,@Valid @RequestBody Create input) { return tasks.create(user,input); }

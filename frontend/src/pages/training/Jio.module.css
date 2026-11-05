@@ -236,7 +236,8 @@
 .panel {
   position: fixed;
   inset: 0 0 0 auto;
-  width: min(100%, 560px);
+  width: min(100%, 480px);
+  z-index: 4;
   height: 100dvh;
   max-width: 100%;
   max-height: 100dvh;
@@ -248,6 +249,7 @@
   color: var(--ink);
   overflow: hidden;
 }
+
 /* A flex value would override the UA display: none of a closed dialog. */
 .panel[open] {
   display: flex;
@@ -277,6 +279,8 @@
   min-height: var(--header-control-size);
   background: var(--raised);
   color: var(--ink);
+  padding-inline: var(--space-3);
+  font-size: var(--font-small);
 }
 .panelClose {
   width: var(--header-control-size);
@@ -289,8 +293,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding-inline: var(--space-6);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
 .panelFooter {
@@ -303,118 +306,58 @@
   margin: 0;
 }
 
-/* Start view: greeting on top, composer resting at the bottom like a chat */
-.panelBody > .start {
+.chatHost {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-6) 0 var(--space-5);
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.panelBody > .start > * {
-  margin: 0;
-}
-.panelBody > .start > h2 {
-  font-size: var(--font-lead);
-}
-.panelBody > .start > form {
-  margin-block-start: auto;
-  padding-block-start: var(--space-6);
-}
-.panelBody > .start .privacy {
-  font-size: var(--font-small);
+  min-height: 0;
 }
 
-/* Task view: conversation scrolls, composer stays pinned */
-.panelBody > .task {
+.chatHost[hidden] {
+  display: none;
+}
+
+.chatHost > .start {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  padding-block-start: var(--space-5);
-}
-.panelBody > .task > .taskHeading {
+  min-height: 0;
   margin: 0;
-  padding-block-end: var(--space-4);
-  border-block-end: 1px solid var(--border);
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-6);
+  overflow-y: auto;
+  background: transparent;
 }
-.panelBody > .task > .taskHeading h2 {
-  font-size: var(--font-section);
+
+.chatHost > .start form {
+  margin-block-start: auto;
+  order: 1;
 }
-.panelBody .timeline {
+
+.chatHistory {
+  padding: var(--space-5) var(--space-6);
+  overflow-y: auto;
+}
+
+.chatHistory ol {
   display: grid;
   gap: var(--space-5);
-}
-.panelBody .timeline > li {
-  justify-self: start;
-  max-width: 100%;
   padding: 0;
-  border: 0;
+  list-style: none;
 }
-.panelBody .timeline > li[data-kind='USER'] {
-  position: relative;
-  justify-self: end;
-  max-width: 85%;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-panel) var(--radius-panel) var(--space-1) var(--radius-panel);
-  background: var(--raised);
+
+.chatHistory li {
+  border-block-end: 1px solid var(--border);
+  padding-block-end: var(--space-3);
 }
-.panelBody .timeline > li[data-kind='USER'] .speaker {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+
+@media (max-width: 1099px) {
+  .panel {
+    width: 100%;
+  }
 }
-.panelBody .timeline > li[data-kind='USER'] p {
-  margin: 0;
-}
-.panelBody .timeline > li[data-kind='ASSISTANT'] .speaker {
-  color: var(--brand-ink);
-  font-weight: var(--weight-semibold);
-}
-.panelBody .timeline > li[data-kind='ASSISTANT'] p {
-  margin-block: var(--space-2) 0;
-  line-height: 1.7;
-}
-.panelBody .timeline > li:not([data-kind='USER'], [data-kind='ASSISTANT']) {
-  justify-self: center;
-  font-size: var(--font-small);
-}
-.panelBody .timeline > li:not([data-kind='USER'], [data-kind='ASSISTANT']) p {
-  margin: 0;
-}
-.panelBody .result {
-  padding: var(--space-4);
-}
-.panelBody > .task > .composer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  order: 1;
-  gap: var(--space-3);
-  margin-block-start: auto;
-  padding-block: var(--space-3) var(--space-5);
-  background: var(--ground);
-}
-.panelBody .composer textarea,
-.panelBody > .start textarea {
-  min-height: 80px;
-  max-height: 12rem;
-  field-sizing: content;
-  resize: none;
-}
-.panelBody .composer > .actions {
-  flex-wrap: nowrap;
-}
-.panelBody .composer .question {
-  padding-block: 0;
-}
+
 .trust {
   min-width: 0;
   color: var(--muted);
@@ -423,12 +366,6 @@
 .trust select {
   width: auto;
   max-width: 100%;
-}
-.panelBody .sendButton {
-  margin-inline-start: auto;
-}
-.panelBody > .start .sendButton {
-  justify-self: end;
 }
 
 @media (max-width: 959px) {
@@ -452,9 +389,6 @@
   }
   .panelHeading,
   .panelFooter {
-    padding-inline: var(--space-4);
-  }
-  .panelBody {
     padding-inline: var(--space-4);
   }
 }

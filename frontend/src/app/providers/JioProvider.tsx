@@ -1,13 +1,17 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { JioContext, type JioContextRef } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
+import { useJioEvents } from '@/shared/jio/useJioEvents'
+import styles from './JioProvider.module.css'
 const JioPanel = lazy(() =>
   import('@/pages/training/JioPanel').then((module) => ({ default: module.JioPanel })),
 )
 
 function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
+  useJioEvents(userId)
+  const drafts = useRef(new Map<string, string>())
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
@@ -46,6 +50,22 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
           /* Selection persistence is optional. */
         }
       },
+      openTask(id: string) {
+        setOpened(true)
+        setTaskId(id)
+        setOpen(true)
+        try {
+          sessionStorage.setItem(storageKey, id)
+        } catch {
+          /* Optional selection persistence. */
+        }
+      },
+      getDraft(id: string) {
+        return drafts.current.get(id) ?? ''
+      },
+      saveDraft(id: string, value: string) {
+        drafts.current.set(id, value)
+      },
       newTask(next?: JioContextRef) {
         setOpened(true)
         setTaskId(undefined)
@@ -62,7 +82,9 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   )
   return (
     <JioContext.Provider value={value}>
-      {children}
+      <div className={styles.workspace} data-jio-open={userId && open ? 'true' : undefined}>
+        {children}
+      </div>
       {userId && opened && (
         <Suspense fallback={null}>
           <JioPanel />

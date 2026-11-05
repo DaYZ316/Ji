@@ -44,8 +44,12 @@ public class AccessTokenFilter extends OncePerRequestFilter {
                 var session = sessions.selectById(UUID.fromString(jwt.getClaimAsString("sid")));
                 if (session != null && session.userId.equals(userId) && session.revokedAt == null && clock.instant().isBefore(session.expiresAt)) {
                     var user = users.selectById(userId);
-                    if (user != null && user.status == UserStatus.ACTIVE)
+                    if (user != null && user.status == UserStatus.ACTIVE) {
                         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.role.name()))));
+                        // SSE completion redispatches the same request. Preserve its validated identity without a session.
+                        new org.springframework.security.web.context.RequestAttributeSecurityContextRepository()
+                            .saveContext(SecurityContextHolder.getContext(),request,response);
+                    }
                 }
             } catch (JwtException | IllegalArgumentException ignored) {
                 SecurityContextHolder.clearContext();

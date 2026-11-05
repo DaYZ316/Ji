@@ -8,6 +8,9 @@ export type JioState = {
   show: (context?: JioContextRef) => void
   close: () => void
   select: (id: string) => void
+  openTask: (id: string) => void
+  getDraft: (id: string) => string
+  saveDraft: (id: string, value: string) => void
   newTask: (context?: JioContextRef) => void
 }
 export const JioContext = createContext<JioState | null>(null)

@@ -10,6 +10,7 @@ public class AiToolCall {
     public UUID userId;
     public UUID taskId;
     public UUID operationId;
+    public UUID assistantEntryId;
     public String callId;
     public Integer sequence;
     public String name;

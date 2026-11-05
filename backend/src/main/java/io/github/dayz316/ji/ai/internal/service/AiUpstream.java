@@ -30,6 +30,42 @@ public class AiUpstream {
     public record ToolCall(String id,String type,FunctionCall function) {}
     public record AgentCompletion(String content,List<ToolCall> toolCalls,Long input,Long output) {}
 
+    public AgentCompletion agentStream(String baseUrl,String key,String model,List<Map<String,Object>> messages,List<Object> tools,long deadline,java.util.function.Consumer<String> text) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+        var future=WORKERS.submit(()->{
+            final URI uri;
+            try { uri=PublicEndpoint.parse(baseUrl+"/chat/completions",env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+            catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+            var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
+                .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
+                    .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
+            var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds)).setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
+            try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
+                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
+                    .post().uri(uri).contentType(MediaType.APPLICATION_JSON).header("Authorization","Bearer "+key)
+                    .body(Map.of("model",model,"messages",messages,"tools",tools,"tool_choice","auto","stream",true,"max_tokens",8192))
+                    .exchange((req,response)->{
+                        int status=response.getStatusCode().value();
+                        if(status==400||status==422) throw problem(502,"AI_STREAM_UNSUPPORTED");
+                        if(status<200||status>=300) return decodeAgent(status,response.getBody().readNBytes(1_048_577));
+                        var type=response.getHeaders().getContentType();
+                        if(type==null||!MediaType.TEXT_EVENT_STREAM.isCompatibleWith(type)) throw problem(502,"AI_STREAM_UNSUPPORTED");
+                        return AgentStreamDecoder.read(response.getBody(),text);
+                    });
+            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        });
+        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
+        catch(TimeoutException ex) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
+        catch(InterruptedException ex) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        catch(ExecutionException ex) {
+            if(ex.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
+            throw problem(502,"AI_UPSTREAM_FAILED");
+        }
+    }
+
     public AgentCompletion agentComplete(String baseUrl,String key,String model,List<Map<String,Object>> messages,List<Object> tools,long deadline) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));

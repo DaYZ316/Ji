@@ -19,7 +19,10 @@ public final class AgentModels {
     public record ClientResult(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,
         @NotNull UUID originOperationId,@NotNull ClientStatus status) {}
     public enum ClientStatus { SUCCEEDED,CANCELLED,UNAVAILABLE }
-    public record ToolView(UUID id,UUID operationId,String name,Object arguments,Object preview,Object result,String state,long revision,Instant createdAt) {}
+    public record ToolView(UUID id,UUID operationId,String name,Object arguments,Object preview,Object result,String state,long revision,Instant createdAt,UUID assistantEntryId) {}
+    public record PendingConfirmation(@NotNull UUID toolCallId,@Min(0) long previewVersion) {}
+    public enum Consent { ACCEPT, REJECT, REVISE, UNCLEAR }
+    public record ConsentReply(@NotNull Consent decision,@NotNull @Size(max=4000) String evidence,@NotNull @Size(max=4000) String reply) {}
     public record Context(UUID user,UUID task,UUID operation,List<String> userMessages) {}
     public record Preview(Object before,Object after,Object guard) {}
     public record RunState(List<Map<String,Object>> messages,int requests,int calls,long activeMillis) {}

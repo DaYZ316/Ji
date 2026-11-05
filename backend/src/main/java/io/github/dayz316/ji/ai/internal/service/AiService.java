@@ -228,12 +228,15 @@ public class AiService {
         }
     }
     public AiUpstream.AgentCompletion agentGenerate(UUID user,Target target,List<java.util.Map<String,Object>> messages,List<Object> tools,long deadline) {
+        return agentGenerate(user,target,messages,tools,deadline,null);
+    }
+    public AiUpstream.AgentCompletion agentGenerate(UUID user,Target target,List<java.util.Map<String,Object>> messages,List<Object> tools,long deadline,java.util.function.Consumer<String> text) {
         var resolved=resolve(user,target);
         upstream.validate(resolved.url,deadline);
         var date=reserve(user,target.source());
         AiUpstream.AgentCompletion reply=null;
         try {
-            reply=upstream.agentComplete(resolved.url,resolved.key,resolved.model,messages,tools,deadline);
+            reply=text==null?upstream.agentComplete(resolved.url,resolved.key,resolved.model,messages,tools,deadline):upstream.agentStream(resolved.url,resolved.key,resolved.model,messages,tools,deadline,text);
             finish(user,target.source(),date,true,reply.input(),reply.output()); return reply;
         } catch(RuntimeException ex) {
             finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output()); throw ex;

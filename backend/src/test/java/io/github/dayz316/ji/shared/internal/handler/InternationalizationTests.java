@@ -113,7 +113,7 @@ class InternationalizationTests {
     }
 
     @Test
-    void migratedFeedbackHasEnglishWhileTrainingUsesTheConfirmedChineseFallback() throws Exception {
+    void migratedFeedbackHasEnglishWhileNewFeaturesUseTheConfirmedChineseFallback() throws Exception {
         var chinese = new java.util.Properties();
         var english = new java.util.Properties();
         try (var zh = new java.io.InputStreamReader(getClass().getResourceAsStream("/messages.properties"), StandardCharsets.UTF_8);
@@ -121,7 +121,7 @@ class InternationalizationTests {
             chinese.load(zh);
             english.load(en);
         }
-        var chineseOnly = chinese.stringPropertyNames().stream().filter(key -> key.startsWith("problem.training"))
+        var chineseOnly = chinese.stringPropertyNames().stream().filter(key -> key.startsWith("problem.training") || key.equals("problem.ai.AI_STREAM_UNSUPPORTED"))
             .collect(java.util.stream.Collectors.toSet());
         assertFalse(chineseOnly.isEmpty());
         var translated = new java.util.HashSet<>(chinese.stringPropertyNames());

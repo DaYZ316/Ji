@@ -9,6 +9,7 @@ registerHooks({
       const base = specifier.startsWith('@/')
         ? new URL('../src/' + specifier.slice(2), import.meta.url)
         : new URL(specifier, context.parentURL)
+      if (specifier.startsWith('@/') && existsSync(base)) return nextResolve(base.href, context)
       for (const extension of ['.ts', '.tsx']) {
         const url = new URL(base.href + extension)
         if (existsSync(url)) return nextResolve(url.href, context)

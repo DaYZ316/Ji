@@ -37,15 +37,17 @@ public class PlanningService {
     private final TaskHistory historyLog;
     private final AiMemoryService memories;
     private final TrainingAdjustments adjustments;
+    private final ChatUpdates chat;
 
     public PlanningService(AiPlanSessionMapper sessions,AiPlanOperationMapper operations,UserDirectory users,
         TrainingProfileQueries profiles,TrainingPlanning training,ExerciseCatalog catalog,AiService ai,
         Validator validator,JsonMapper json,Clock clock,PlatformTransactionManager manager,
-        TaskHistory historyLog,AiMemoryService memories,TrainingAdjustments adjustments) {
+        TaskHistory historyLog,AiMemoryService memories,TrainingAdjustments adjustments,ChatUpdates chat) {
         this.sessions=sessions; this.operations=operations; this.users=users; this.profiles=profiles;
         this.training=training; this.catalog=catalog; this.ai=ai; this.validator=validator;
         this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager);
         this.historyLog=historyLog; this.memories=memories; this.adjustments=adjustments;
+        this.chat=chat;
     }
 
     public Session current(UUID user) {
@@ -286,15 +288,18 @@ public class PlanningService {
                 .set("status",2).set("error_code",error.code).set("error_status",error.status)
                 .set("stage","DONE").set("error_message_key",error.messageKey).set("completed_at",clock.instant()));
             historyLog.entry(row,"ERROR",Map.of("code",error.code));
-            clearProcessing(row); touch(row);
+            chat.interrupt(row,operation); chat.terminal(row,operation,true);
+            clearProcessing(row); touch(row); chat.changed(row,operation);
         });
     }
     private void expire(AiPlanSession row) {
         if(row.processingOperationId!=null) {
+            var operation=row.processingOperationId;
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",row.processingOperationId).eq("status",0)
                 .set("status",2).set("error_code","AI_PLANNING_INTERRUPTED").set("error_status",504)
                 .set("error_message_key","problem.ai.AI_PLANNING_INTERRUPTED").set("completed_at",clock.instant()));
-            clearProcessing(row);
+            chat.interrupt(row,operation); chat.terminal(row,operation,true);
+            clearProcessing(row); chat.changed(row,operation);
         }
     }
     void clearProcessing(AiPlanSession row) { row.processingOperationId=null; row.processingUntil=null; }

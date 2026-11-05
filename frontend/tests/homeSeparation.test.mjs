@@ -34,6 +34,12 @@ registerHooks({
         shortCircuit: true,
         source: 'export const JioLauncher = () => null',
       }
+    if (url.endsWith('/shared/jio/JioNotifications.tsx'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const JioNotifications = () => null',
+      }
     if (url.endsWith('/shared/ui/tooltip/Tooltip.tsx'))
       return {
         format: 'module',

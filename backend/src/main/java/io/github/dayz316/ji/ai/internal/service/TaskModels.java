@@ -31,7 +31,7 @@ public final class TaskModels {
         Object draft,Object preview,List<Question> questions,String rationale,boolean processing,boolean canApply,
         UUID operationId,UUID lastTurnOperationId,String errorCode,Instant updatedAt,AgentModels.Trust trustLevel,boolean agent,String errorMessage) {}
     public record Card(UUID id,TaskType type,String title,String status,String displayState,String summary,Instant updatedAt) {}
-    public record Entry(UUID id,String kind,Object content,Instant createdAt) {}
+    public record Entry(UUID id,String kind,Object content,Instant createdAt,UUID operationId) {}
     public record Artifact(UUID id,long revision,String source,Object payload,Instant createdAt) {}
     public record Memory(UUID id,String content,long version,UUID sourceTaskId,Instant updatedAt) {}
     public record Slice<T>(List<T> items,int page,int totalPages,long totalElements) {}

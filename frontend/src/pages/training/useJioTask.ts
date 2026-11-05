@@ -4,8 +4,9 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { getLocale } from '@/shared/i18n/i18n'
 import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
+import type { ChatEvent } from '@/shared/jio/chatApi'
 
-export function useJioTask(id: string, active = true) {
+export function useJioTask(id: string, active = true, accumulate = false) {
   const [task, setTask] = useState<JioTask>()
   const [entries, setEntries] = useState<Entry[]>([])
   const [page, setPage] = useState(0)
@@ -18,6 +19,8 @@ export function useJioTask(id: string, active = true) {
   const controller = useRef<AbortController>(undefined)
   const lock = useRef(false)
   const pending = useRef<{ path: string; method: string; body: unknown }>(undefined)
+  const live = useRef(new Map<string, Entry>())
+  const seenTurns = useRef(new Set<string>())
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -45,6 +48,7 @@ export function useJioTask(id: string, active = true) {
       const previous = current.current
       if (
         previous &&
+        !next.agent &&
         !previous.processing &&
         next.version > previous.version &&
         next.artifactRevisionId !== previous.artifactRevisionId &&
@@ -52,7 +56,30 @@ export function useJioTask(id: string, active = true) {
       )
         setBlocked('conflict')
       accept(next)
-      setEntries(timeline.items)
+      for (const entry of timeline.items) {
+        if (entry.kind === 'USER' && entry.operationId) seenTurns.current.add(entry.operationId)
+        const local = live.current.get(entry.id)
+        if (
+          local &&
+          typeof entry.content !== 'string' &&
+          typeof local.content !== 'string' &&
+          (entry.content.streamState !== 'STREAMING' ||
+            (entry.content.rationale?.length ?? 0) >= (local.content.rationale?.length ?? 0))
+        )
+          live.current.delete(entry.id)
+      }
+      const merged = new Map(timeline.items.map((entry) => [entry.id, entry]))
+      if (page === 0) live.current.forEach((entry) => merged.set(entry.id, entry))
+      setEntries((old) =>
+        [
+          ...new Map(
+            [...(accumulate && page === 0 ? old : []), ...merged.values()].map((entry) => [
+              entry.id,
+              entry,
+            ]),
+          ).values(),
+        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
+      )
       setPages(timeline.totalPages)
       if (next.errorCode) {
         if (next.errorMessage)
@@ -66,12 +93,13 @@ export function useJioTask(id: string, active = true) {
       }
       return next
     },
-    [id, page, accept],
+    [id, page, accept, accumulate],
   )
   useEffect(() => {
     if (!active) return
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
+    let streamTimer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
       try {
         await refresh(abort.signal)
@@ -91,15 +119,48 @@ export function useJioTask(id: string, active = true) {
     const onFocus = () => {
       if (!lock.current) void poll()
     }
+    const onStream = (raw: Event) => {
+      const event = (raw as CustomEvent<ChatEvent>).detail
+      if (event.kind !== 'RESET' && event.taskId !== id) return
+      if (event.kind === 'RESET') live.current.clear()
+      if (event.kind === 'TEXT' && event.data.entryId && event.data.createdAt) {
+        const entry: Entry = {
+          id: event.data.entryId,
+          operationId: event.operationId,
+          kind: 'ASSISTANT',
+          createdAt: event.data.createdAt,
+          content: {
+            rationale: event.data.text ?? '',
+            questions: [],
+            memories: [],
+            streamState: event.data.streamState,
+          },
+        }
+        live.current.set(entry.id, entry)
+        if (page === 0)
+          setEntries((old) =>
+            [entry, ...old.filter((item) => item.id !== entry.id)].sort(
+              (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+            ),
+          )
+      } else if (!streamTimer)
+        streamTimer = setTimeout(() => {
+          streamTimer = undefined
+          onFocus()
+        }, 150)
+    }
     window.addEventListener('focus', onFocus)
     window.addEventListener('ji:jio-task-updated', onFocus)
+    window.addEventListener('ji:jio-stream', onStream)
     return () => {
       abort.abort()
       clearTimeout(timer)
+      clearTimeout(streamTimer)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('ji:jio-task-updated', onFocus)
+      window.removeEventListener('ji:jio-stream', onStream)
     }
-  }, [refresh, task?.processing, active])
+  }, [refresh, task?.processing, active, id, page])
   const run = useCallback(
     async (action: string, method: string, body: unknown) => {
       const abort = controller.current
@@ -155,7 +216,10 @@ export function useJioTask(id: string, active = true) {
         const request = pending.current
         const input = request?.body as { operationId?: string } | undefined
         const accepted =
-          request?.path.endsWith('/turns') && input?.operationId === next?.lastTurnOperationId
+          request?.path.endsWith('/turns') &&
+          !!input?.operationId &&
+          (input.operationId === next?.lastTurnOperationId ||
+            seenTurns.current.has(input.operationId))
         pending.current = undefined
         setBlocked(undefined)
         setError(undefined)

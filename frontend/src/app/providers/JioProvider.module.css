@@ -1,0 +1,16 @@
+.workspace {
+  min-width: 0;
+  transition: margin-inline-end var(--motion-resize) var(--ease-out);
+}
+
+@media (min-width: 1100px) {
+  .workspace[data-jio-open='true'] {
+    margin-inline-end: 480px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace {
+    transition: none;
+  }
+}

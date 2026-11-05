@@ -14,6 +14,7 @@ export type TaskState =
   | 'COMPLETED'
   | 'CANCELLED'
   | 'FAILED'
+  | 'STOPPED'
 export type Adjustment = {
   workoutVersion: number
   exercises: {
@@ -59,6 +60,7 @@ export type JioTask = {
 }
 export type AgentTool = {
   id: string
+  assistantEntryId?: string | null
   operationId: string
   name: string
   arguments: unknown
@@ -83,7 +85,8 @@ export type MemoryOffer = {
 }
 export type Entry = {
   id: string
-  kind: 'USER' | 'ASSISTANT' | 'EDIT' | 'APPLY' | 'CANCEL' | 'MEMORY' | 'ERROR'
+  operationId?: string | null
+  kind: 'USER' | 'ASSISTANT' | 'EDIT' | 'APPLY' | 'CANCEL' | 'MEMORY' | 'ERROR' | 'TOOL'
   content:
     | string
     | {
@@ -93,6 +96,8 @@ export type Entry = {
         entryId?: string
         proposalId?: string
         accepted?: boolean
+        streamState?: string
+        message?: string
       }
   createdAt: string
 }

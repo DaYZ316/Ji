@@ -81,6 +81,7 @@ public class AgentTools {
     }
     private void add(String name,String description,boolean write,Class<?> input) { registry.put(name,new Definition(name,description,write,input)); }
     public boolean write(String name) { return definition(name).write(); }
+    public boolean knownWrite(String name) { var d=registry.get(name); return d!=null&&d.write(); }
     public List<Object> definitions() { return registry.values().stream().map(d->(Object)Map.of("type","function","function",Map.of("name",d.name(),"description",d.description(),"parameters",schema(d.input())))).toList(); }
     private Definition definition(String name) { var d=registry.get(name); if(d==null) throw problem(400,"AI_TOOL_UNKNOWN"); return d; }
     public Object decode(String name,String arguments) {

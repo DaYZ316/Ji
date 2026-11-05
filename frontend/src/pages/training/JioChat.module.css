@@ -1,0 +1,126 @@
+.chat {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-5) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+
+.context {
+  margin-block-end: var(--space-6);
+  color: var(--muted);
+  font-size: var(--font-small);
+  overflow-wrap: anywhere;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline > li {
+  min-width: 0;
+}
+
+.timeline > li:empty {
+  display: none;
+}
+
+.user {
+  width: fit-content;
+  max-width: 88%;
+  margin: 0 0 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel) var(--radius-panel) var(--space-1) var(--radius-panel);
+  background: var(--raised);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  margin: 0;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.caption,
+.status {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.composer {
+  flex: none;
+  margin: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-panel);
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+.composer:focus-within {
+  border-color: var(--ink);
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  max-height: 180px;
+  border: 0;
+  padding: var(--space-2);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.composer textarea:focus-visible {
+  outline: 1px solid var(--control);
+  outline-offset: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.controls > :first-child {
+  max-width: 70%;
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.newMessages {
+  position: absolute;
+  right: var(--space-6);
+  bottom: 170px;
+}
+
+@media (max-width: 480px) {
+  .messages {
+    padding-inline: var(--space-4);
+  }
+}

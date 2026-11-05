@@ -23,8 +23,12 @@ public class TaskHistory {
         this.entries=entries; this.artifacts=artifacts; this.operations=operations; this.json=json; this.clock=clock;
     }
     public void entry(AiPlanSession task,String kind,Object content) {
+        entry(task,kind,content,task.processingOperationId);
+    }
+    public UUID entry(AiPlanSession task,String kind,Object content,UUID operation) {
         var row=new AiTaskEntry(); row.id=UUID.randomUUID(); row.userId=task.userId; row.taskId=task.id;
-        row.kind=kind; row.content=json.writeValueAsString(content); row.createdAt=clock.instant(); entries.insert(row);
+        row.operationId=operation; row.kind=kind; row.content=json.writeValueAsString(content); row.createdAt=clock.instant(); entries.insert(row);
+        return row.id;
     }
     public void artifact(AiPlanSession task,String source,Object payload) {
         var row=new AiArtifactRevision(); row.id=UUID.randomUUID(); row.userId=task.userId; row.taskId=task.id;
@@ -46,7 +50,7 @@ public class TaskHistory {
                     if(decision!=null&&offer instanceof tools.jackson.databind.node.ObjectNode object) object.put("decision",decision);
                 }
             }
-            return new Entry(e.id,e.kind,value,e.createdAt);
+            return new Entry(e.id,e.kind,value,e.createdAt,e.operationId);
         }).toList(),page,(int)found.getPages(),found.getTotal());
     }
     public Slice<Artifact> artifacts(UUID task,int page) {

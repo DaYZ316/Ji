@@ -18,7 +18,19 @@ globalThis.setTimeout = (fn) => {
   return id
 }
 globalThis.clearTimeout = (id) => timers.delete(id)
-globalThis.window = { addEventListener() {}, removeEventListener() {} }
+const handlers = new Map()
+globalThis.window = {
+  addEventListener(name, handler) {
+    if (!handlers.has(name)) handlers.set(name, new Set())
+    handlers.get(name).add(handler)
+  },
+  removeEventListener(name, handler) {
+    handlers.get(name)?.delete(handler)
+  },
+  dispatchEvent(event) {
+    handlers.get(event.type)?.forEach((handler) => handler(event))
+  },
+}
 const changed = (old, dependencies) =>
   !old || dependencies.some((value, i) => old.dependencies[i] !== value)
 mock.module('react', {
@@ -80,9 +92,9 @@ const task = (changes = {}) => ({
   ...changes,
 })
 const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
-const render = () => {
+const render = (active = true, accumulate = false) => {
   cursor = 0
-  const hook = useJioTask('task')
+  const hook = useJioTask('task', active, accumulate)
   for (const effect of effects.splice(0)) effect.cleanup = effect.create()
   return hook
 }
@@ -167,6 +179,110 @@ test('204 deletion is acknowledged without reading a deleted resource', async ()
   responder = async () => undefined
   assert.equal((await hook.run('', 'DELETE', { operationId: 'delete', version: 0 })).id, 'task')
   assert.equal(calls.length, 1)
+  unmount()
+})
+
+test('stream snapshots update text without a write and final recovery replaces an older partial snapshot', async () => {
+  await setup()
+  const createdAt = '2026-11-05T03:00:00Z'
+  globalThis.window.dispatchEvent({
+    type: 'ji:jio-stream',
+    detail: {
+      kind: 'TEXT',
+      taskId: 'task',
+      operationId: 'turn',
+      data: { entryId: 'reply', text: '今天', streamState: 'STREAMING', createdAt },
+    },
+  })
+  let hook = render()
+  assert.equal(hook.entries[0].content.rationale, '今天')
+  responder = async (path) =>
+    path.includes('/entries')
+      ? {
+          items: [
+            {
+              id: 'reply',
+              operationId: 'turn',
+              kind: 'ASSISTANT',
+              createdAt,
+              content: {
+                rationale: '今天轻松一点',
+                questions: [],
+                memories: [],
+                streamState: 'COMPLETE',
+              },
+            },
+          ],
+          totalPages: 1,
+        }
+      : task({ version: 1, agent: true })
+  await hook.reconcile()
+  hook = render()
+  assert.equal(hook.entries[0].content.rationale, '今天轻松一点')
+  assert.equal(hook.entries[0].content.streamState, 'COMPLETE')
+  assert.equal(calls.filter((call) => call.options.method).length, 0)
+  render(false)
+  globalThis.window.dispatchEvent({
+    type: 'ji:jio-stream',
+    detail: {
+      kind: 'TEXT',
+      taskId: 'task',
+      data: { entryId: 'hidden', text: '后台内容', createdAt },
+    },
+  })
+  assert.equal(
+    render(false).entries.some((entry) => entry.id === 'hidden'),
+    false,
+  )
+  unmount()
+})
+
+test('new first-page snapshots retain messages already loaded in the sidebar', async () => {
+  await setup()
+  const entry = (id, date) => ({ id, kind: 'USER', content: id, createdAt: date })
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [entry('older', '2026-11-05T03:00:00Z')], totalPages: 2 }
+      : task({ agent: true })
+  render(true, true)
+  await flush()
+  let hook = render(true, true)
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [entry('newest', '2026-11-05T03:01:00Z')], totalPages: 2 }
+      : task({ agent: true, version: 1 })
+  await hook.reconcile()
+  hook = render(true, true)
+  assert.deepEqual(
+    hook.entries.map((item) => item.id),
+    ['newest', 'older'],
+  )
+  unmount()
+})
+
+test('uncertain chat consent is recognized from its durable user entry after the original tool turn resumes', async () => {
+  let hook = await setup()
+  responder = async (path, options) => {
+    if (options.method) throw new RequestFailure('timeout', true)
+    return path.includes('/entries')
+      ? {
+          items: [
+            {
+              id: 'consent-message',
+              operationId: 'consent-turn',
+              kind: 'USER',
+              content: '就这样改',
+              createdAt: '2026-11-05T03:00:00Z',
+            },
+          ],
+          totalPages: 1,
+        }
+      : task({ agent: true, version: 4, lastTurnOperationId: 'original-tool-turn' })
+  }
+  await hook.run('turns', 'POST', { operationId: 'consent-turn', version: 0, message: '就这样改' })
+  hook = render()
+  assert.equal((await hook.reconcile()).turnAccepted, true)
+  assert.equal(calls.filter((call) => call.options.method === 'POST').length, 1)
   unmount()
 })
 

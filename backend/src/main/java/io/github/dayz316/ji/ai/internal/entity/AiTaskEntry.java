@@ -9,6 +9,7 @@ public class AiTaskEntry {
     @TableId(type=IdType.INPUT) public UUID id;
     public UUID userId;
     public UUID taskId;
+    public UUID operationId;
     public String kind;
     public String content;
     public Instant createdAt;
