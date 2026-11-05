@@ -60,7 +60,7 @@
   height: 14px;
   color: var(--primary);
   transform-origin: center bottom;
-  animation: dotJump 840ms infinite;
+  animation: dotJump var(--dot-jump-duration, 840ms) infinite;
 }
 .sm .dot {
   width: 8px;
@@ -78,17 +78,17 @@
 .dot:nth-child(2) {
   --jump-height: -240%;
 
-  animation-delay: 100ms;
+  animation-delay: var(--dot-jump-stagger, 100ms);
 }
 .dot:nth-child(3) {
   --jump-height: -300%;
 
-  animation-delay: 200ms;
+  animation-delay: calc(var(--dot-jump-stagger, 100ms) * 2);
 }
 .dot:nth-child(4) {
   --jump-height: -360%;
 
-  animation-delay: 300ms;
+  animation-delay: calc(var(--dot-jump-stagger, 100ms) * 3);
 }
 .button {
   align-items: center;

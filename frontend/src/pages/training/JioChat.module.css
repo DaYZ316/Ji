@@ -8,6 +8,10 @@
 
 /* Opening a conversation shows the four bouncing logo dots in the middle of the sidebar. */
 .loading {
+  /* A calmer beat than page transitions: the sidebar stays on screen while it loads. */
+  --dot-jump-duration: 1200ms;
+  --dot-jump-stagger: 140ms;
+
   display: grid;
   flex: 1;
   place-items: center;
