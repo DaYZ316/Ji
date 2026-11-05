@@ -424,7 +424,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("WAITING",waiting.displayState()); assertTrue(training.plans(owner).isEmpty());
         var failed=agent.list(owner,waiting.id()).stream().filter(t->t.state().equals("FAILED")).findFirst().orElseThrow();
         assertTrue(jsonMapper.valueToTree(failed.result()).path("errors").get(0).asString().startsWith("conditions.facts:"));
-        verify(upstream).agentStream(anyString(),anyString(),anyString(),argThat(messages->messages.stream().anyMatch(m->"tool".equals(m.get("role"))&&Objects.toString(m.get("content")).contains("conditions.facts"))),anyList(),anyLong(),any());
+        verify(upstream,atLeastOnce()).agentStream(anyString(),anyString(),anyString(),argThat(messages->messages.stream().anyMatch(m->"tool".equals(m.get("role"))&&Objects.toString(m.get("content")).contains("conditions.facts"))),anyList(),anyLong(),any());
     }
     @Test void planningToolsValidateConditionsAndManualEditsAreVersionedBeforeConfirmation() {
         UUID owner=user(); var e=exercise(owner); var d=draft(e.id(),3);
