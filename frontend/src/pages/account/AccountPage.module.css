@@ -284,9 +284,11 @@
     var(--circle-hover-ink)
   );
   background: var(--button-background);
+  color: var(--button-foreground);
 }
 .preferenceChoice[aria-pressed='true']:is(:hover, :focus-visible, :active) {
   background: var(--button-background);
+  color: var(--circle-ink, var(--button-hover-foreground));
 }
 .preferenceChoice .themeIcon,
 .preferenceChoice[data-interacting] .themeIcon {
