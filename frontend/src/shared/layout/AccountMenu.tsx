@@ -174,7 +174,10 @@ export function AccountMenu() {
         }
       }}
     >
-      <JioLauncher />
+      {/* The budding tools shove this wrapper, leaving the launcher's own transitions alone. */}
+      <span className={styles.accountShoved}>
+        <JioLauncher />
+      </span>
       <Tooltip content={label} side="bottom">
         <button
           type="button"

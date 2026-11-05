@@ -9,9 +9,7 @@
   height: var(--header-control-size);
   padding: 0;
   border-radius: var(--radius-circle);
-  translate: var(--jio-launcher-offset, 0) 0;
   transition:
-    translate var(--jio-launcher-shove, var(--motion-resize) var(--ease-out)),
     color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }

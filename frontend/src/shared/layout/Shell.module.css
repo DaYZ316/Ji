@@ -329,8 +329,6 @@
   --account-exit-beat: 40ms;
   --account-connector-duration: var(--motion-resize);
   --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 6);
-  --jio-launcher-offset: var(--account-shove-offset);
-  --jio-launcher-shove: var(--account-shove);
 
   position: relative;
   display: flex;
@@ -351,9 +349,14 @@
   --account-shove-next: translate 620ms var(--account-shove-throw)
     calc(20ms + var(--account-shove-beat));
 }
-.publicActions > :not(.accountMenu) {
+.publicActions > :not(.accountMenu),
+.accountShoved {
   translate: var(--account-shove-offset) 0;
   transition: var(--account-shove-next);
+}
+.accountShoved {
+  display: flex;
+  transition: var(--account-shove);
 }
 
 /*
@@ -1798,7 +1801,8 @@
 @media (prefers-reduced-motion: reduce) {
   .appBar .mainNav,
   .appBar:has(.accountMenu[data-open]) .mainNav,
-  .publicActions > :not(.accountMenu) {
+  .publicActions > :not(.accountMenu),
+  .accountShoved {
     transition: none;
   }
   .mainNav[data-moving] .mainNavLine,
