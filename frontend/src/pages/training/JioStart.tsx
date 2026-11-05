@@ -12,6 +12,7 @@ import { taskPath, taskWrite, mutation, type JioTask } from './jioApi'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { JioComposer } from './JioComposer'
 import { useJio } from '@/shared/jio/context'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import styles from './Jio.module.css'
 
@@ -132,7 +133,11 @@ export function JioStart({
     return (
       <section className={styles.panelStart}>
         <div className={styles.panelIntro}>
-          <span className={styles.panelLane} aria-hidden="true" />
+          <JioIcon
+            className={styles.panelIcon}
+            state={busy ? 'thinking' : 'idle'}
+            active={jio.open}
+          />
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>
               {context.workoutId ? t(($) => $.contextWorkout) : t(($) => $.contextPlan)}

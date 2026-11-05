@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { useJio } from '@/shared/jio/context'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
@@ -239,15 +240,6 @@ export function JioChat({
             ].map((entryId) => (
               <div key={entryId}>{renderTools(entryId)}</div>
             ))}
-            {task.processing && (
-              <p className={styles.status} role="status">
-                <span className={styles.pacer} aria-hidden="true" />
-                {t(($) => $.states[task.displayState])}
-              </p>
-            )}
-            {task.displayState === 'STOPPED' && (
-              <p className={styles.caption}>{t(($) => $.states.STOPPED)}</p>
-            )}
             {task.displayState === 'FAILED' && !data.blocked && (
               <Button
                 className={styles.inlineAction}
@@ -278,6 +270,19 @@ export function JioChat({
             )}
           </div>
           <div className={styles.dock}>
+            <p className={styles.status} role="status" aria-live="polite">
+              <JioIcon
+                state={
+                  task.processing
+                    ? 'thinking'
+                    : ['ANSWERED', 'READY', 'COMPLETED'].includes(task.displayState)
+                      ? 'success'
+                      : 'idle'
+                }
+                active={active}
+              />
+              <span>{t(($) => $.states[task.displayState])}</span>
+            </p>
             {hasNew && (
               <Button
                 className={styles.newMessages}

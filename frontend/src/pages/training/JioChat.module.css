@@ -106,7 +106,6 @@
 }
 
 .messages > .caption,
-.messages > .status,
 .inlineAction,
 .inlineLink {
   margin-block-start: var(--space-4);
@@ -115,37 +114,9 @@
 .status {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-/*
- * Jio's signature: a pacing light. One orange dot leads along a short 1px lane
- * while the agent works, like the pacer lights on a running track.
- */
-.pacer {
-  position: relative;
-  flex: none;
-  width: var(--space-8);
-  height: 1px;
-  background: var(--border-strong);
-}
-
-.pacer::after {
-  content: '';
-  position: absolute;
-  top: -2.5px;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-  animation: pacerLead 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-}
-
-@keyframes pacerLead {
-  to {
-    translate: calc(var(--space-8) - 6px) 0;
-  }
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: var(--space-2) var(--space-6) 0;
 }
 
 .inlineAction {
@@ -200,14 +171,9 @@
   translate: -50% 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pacer::after {
-    animation: none;
-  }
-}
-
 @media (max-width: 480px) {
-  .context {
+  .context,
+  .status {
     padding-inline: var(--space-4);
   }
   .composerHost {

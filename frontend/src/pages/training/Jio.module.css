@@ -309,39 +309,11 @@
   padding: var(--space-8) var(--space-6) var(--space-12);
 }
 
-/*
- * The pacing light at rest: on opening a new conversation the dot runs the
- * short lane once and waits at the finish, the same light that leads while Jio works.
- */
-.panelLane {
-  position: relative;
+.panelIcon {
+  --jio-icon-size: 64px;
+
   justify-self: center;
-  width: var(--space-12);
-  height: 1px;
   margin-block-end: var(--space-2);
-  background: var(--border-strong);
-}
-
-.panelLane::after {
-  content: '';
-  position: absolute;
-  top: -2.5px;
-  left: calc(100% - 6px);
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-  animation: laneStart 900ms cubic-bezier(0.3, 0, 0.1, 1) 120ms backwards;
-}
-
-@keyframes laneStart {
-  0% {
-    opacity: 0;
-    translate: calc(6px - var(--space-12)) 0;
-  }
-  20% {
-    opacity: 1;
-  }
 }
 
 .panelHint {
@@ -692,8 +664,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chatHistory li,
-  .panelLane::after {
+  .chatHistory li {
     animation: none;
   }
   .historyRow .historyDelete {
