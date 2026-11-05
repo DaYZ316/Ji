@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { JioChat } from './JioChat'
 import { JioHistory } from './JioHistory'
 import { JioStart } from './JioStart'
@@ -13,6 +13,7 @@ import styles from './Jio.module.css'
 export function JioPanel() {
   const jio = useJio()
   const { t } = useTranslation('jio')
+  const toast = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [title, setTitle] = useState<{ id: string; value?: string }>()
@@ -184,27 +185,13 @@ export function JioPanel() {
               </svg>
             </Button>
           </Tooltip>
-          <Tooltip content={t(($) => $.workspace)} side="bottom">
-            <Link
+          <Tooltip content={t(($) => $.expand)} side="bottom">
+            <Button
               className={styles.panelButton}
-              to="/ai"
-              aria-label={t(($) => $.workspace)}
-              onClick={jio.close}
-              onPointerEnter={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                event.currentTarget.style.setProperty(
-                  '--button-hover-x',
-                  `${event.clientX - rect.left}px`,
-                )
-                event.currentTarget.style.setProperty(
-                  '--button-hover-y',
-                  `${event.clientY - rect.top}px`,
-                )
-              }}
-              onFocus={(event) => {
-                event.currentTarget.style.setProperty('--button-hover-x', '50%')
-                event.currentTarget.style.setProperty('--button-hover-y', '50%')
-              }}
+              aria-label={t(($) => $.expand)}
+              onClick={() =>
+                toast.show({ id: 'jio-expand', tone: 'info', title: t(($) => $.expandUnavailable) })
+              }
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
@@ -215,7 +202,7 @@ export function JioPanel() {
                   strokeLinejoin="round"
                 />
               </svg>
-            </Link>
+            </Button>
           </Tooltip>
           <Tooltip content={t(($) => $.close)} side="bottom">
             <Button
