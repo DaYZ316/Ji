@@ -257,27 +257,32 @@
   gap: var(--space-1);
 }
 .panelButton {
-  --button-background: var(--raised);
+  --button-background: transparent;
   --button-foreground: var(--ink);
-  --button-hover-foreground: var(--ink);
-  --motion-button-background: var(--raised);
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--brand-ink);
+  --motion-button-background: transparent;
   --panel-icon-accent: var(--primary);
 
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
   border: 0;
-  border-radius: var(--radius-circle);
+  border-radius: 0;
   padding: 0;
   background: var(--motion-button-background);
   color: var(--ink);
 }
+.panelButton[data-button-motion]::before {
+  content: none;
+}
 .panelButton svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   overflow: visible;
   transition: transform var(--motion-move) var(--ease-out);
 }
@@ -305,18 +310,11 @@
 }
 
 .closeButton {
-  --button-background: transparent;
-  --motion-button-background: transparent;
-
-  margin-inline-start: var(--space-2);
-}
-
-.panelButton:is(:focus-visible, :active, [aria-pressed='true']) {
-  --panel-icon-accent: var(--surface);
+  margin-inline-start: var(--space-1);
 }
 
 .panelButton[aria-pressed='true'] {
-  --motion-button-background: var(--primary);
+  color: var(--brand-ink);
 }
 
 .historyButton:is(:focus-visible, [aria-pressed='true']) .historyOrbit {
@@ -352,9 +350,6 @@
 }
 
 @media (hover: hover) {
-  .panelButton:hover {
-    --panel-icon-accent: var(--surface);
-  }
   .historyButton:hover .historyOrbit {
     transform: rotate(-24deg);
   }
@@ -378,6 +373,15 @@
   }
   .closeButton:hover svg {
     transform: rotate(90deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .panelButton {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 }
 
