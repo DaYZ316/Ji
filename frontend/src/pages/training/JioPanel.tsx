@@ -86,21 +86,36 @@ export function JioPanel() {
     >
       <header className={styles.panelHeading}>
         <h2 id="jio-panel-title">{t(($) => $.name)}</h2>
-        <div className={styles.actions}>
-          <Button onClick={() => jio.newTask()}>{t(($) => $.newTask)}</Button>
-          <Button onClick={jio.close} aria-label={t(($) => $.close)}>
+        <div className={styles.panelActions}>
+          <Button className={styles.panelButton} onClick={() => jio.newTask()}>
+            {t(($) => $.newTask)}
+          </Button>
+          <Button
+            className={`${styles.panelButton} ${styles.panelClose}`}
+            onClick={jio.close}
+            aria-label={t(($) => $.close)}
+          >
             ×
           </Button>
         </div>
       </header>
-      {jio.taskId ? (
-        <JioTask key={jio.taskId} id={jio.taskId} compact active={jio.open} />
-      ) : (
-        <JioStart key={JSON.stringify(jio.context)} onCreated={jio.select} context={jio.context} />
-      )}
-      <Link className={styles.detailLink} to="/ai" onClick={jio.close}>
-        {t(($) => $.workspace)} ↗
-      </Link>
+      <div className={styles.panelBody}>
+        {jio.taskId ? (
+          <JioTask key={jio.taskId} id={jio.taskId} compact active={jio.open} />
+        ) : (
+          <JioStart
+            key={JSON.stringify(jio.context)}
+            onCreated={jio.select}
+            context={jio.context}
+            compact
+          />
+        )}
+      </div>
+      <footer className={styles.panelFooter}>
+        <Link className={styles.detailLink} to="/ai" onClick={jio.close}>
+          {t(($) => $.workspace)} ↗
+        </Link>
+      </footer>
     </dialog>,
     document.body,
   )

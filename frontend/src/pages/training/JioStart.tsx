@@ -10,6 +10,7 @@ import { ApiError, describeError } from '@/shared/api/client'
 import { usePageExitWarning } from './usePageExitWarning'
 import { taskPath, taskWrite, mutation, type JioTask } from './jioApi'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
+import { submitOnEnter } from './submitOnEnter'
 import styles from './Jio.module.css'
 
 export function JioStart({
@@ -17,8 +18,10 @@ export function JioStart({
   parentTaskId,
   onCreated,
   initialMessage = '',
+  compact = false,
 }: {
   context: JioContextRef
+  compact?: boolean
   parentTaskId?: string
   onCreated: (id: string) => void
   initialMessage?: string
@@ -107,9 +110,11 @@ export function JioStart({
             disabled={busy || uncertain}
             placeholder={t(($) => $.placeholder)}
             onChange={(event) => setMessage(event.target.value)}
+            onKeyDown={compact ? submitOnEnter : undefined}
           />
         </FloatingField>
         <LoadingButton
+          className={styles.sendButton}
           busy={busy}
           busyLabel={t(($) => $.sending)}
           disabled={!message.trim() || uncertain}

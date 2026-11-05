@@ -28,6 +28,7 @@ import {
 import { requestJson, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { submitOnEnter } from './submitOnEnter'
 import styles from './Jio.module.css'
 
 export function JioTask({
@@ -54,6 +55,7 @@ export function JioTask({
   const draft = useRef<Task['draft']>(null)
   const pipeline = useRef(false)
   const wasProcessing = useRef(false)
+  const root = useRef<HTMLDivElement>(null)
   const busy = data.busy || working || !!task?.processing
   usePageExitWarning(
     dirty || !!message.trim() || Object.values(answers).some(Boolean),
@@ -67,6 +69,12 @@ export function JioTask({
       setEditorRevision((old) => old + 1)
     }
   }, [task?.processing])
+  const latestEntry = data.entries[0]?.id
+  useEffect(() => {
+    // The sidebar reads like a chat: keep the newest message and the composer in view.
+    const scroller = compact ? root.current?.parentElement : undefined
+    scroller?.scrollTo({ top: scroller.scrollHeight })
+  }, [compact, latestEntry, task?.processing])
   useEffect(() => {
     if (!dirty || !task || busy || data.blocked || !draft.current || compact) return
     const timer = setTimeout(() => {
@@ -142,8 +150,17 @@ export function JioTask({
   }
   if (!task) return !data.loaded ? <LoadingState label={t(($) => $.loading)} /> : null
   const locked = busy || !!data.blocked || task.status !== 'OPEN'
+  const trust = task.status === 'OPEN' && (
+    <AgentTrustSelect
+      value={task.trustLevel ?? 'CONFIRM'}
+      disabled={data.busy || working}
+      onChange={(trustLevel) => {
+        void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+      }}
+    />
+  )
   return (
-    <div className={styles.task}>
+    <div ref={root} className={styles.task}>
       <header className={styles.taskHeading}>
         <p className={styles.eyebrow} role="status">
           {t(($) => $.states[task.displayState])}
@@ -163,15 +180,7 @@ export function JioTask({
           )}
         </div>
       </header>
-      {task.status === 'OPEN' && (
-        <AgentTrustSelect
-          value={task.trustLevel ?? 'CONFIRM'}
-          disabled={data.busy || working}
-          onChange={(trustLevel) => {
-            void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-          }}
-        />
-      )}
+      {!compact && trust}
       {task.agent && (
         <AgentToolPanel
           task={task}
@@ -247,10 +256,13 @@ export function JioTask({
               disabled={locked}
               placeholder={t(($) => $.placeholder)}
               onChange={(event) => setMessage(event.target.value)}
+              onKeyDown={compact ? submitOnEnter : undefined}
             />
           </FloatingField>
           <div className={styles.actions}>
+            {compact && <div className={styles.trust}>{trust}</div>}
             <LoadingButton
+              className={styles.sendButton}
               busy={busy}
               busyLabel={task.processing ? t(($) => $.thinking) : t(($) => $.sending)}
               disabled={locked || (!message.trim() && !Object.values(answers).some(Boolean))}
