@@ -39,7 +39,7 @@ bash ./mvnw verify
 | 动作与素材 | test:exercises、ExerciseLibraryTests、ExerciseLocalizationTests、ExerciseStorageMigrationTests：导入与许可、排序分页、收藏 / 个人数据隔离、翻译、稳定 ID、分库与升级保护 |
 | 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
-| 小迹协作 | JioTaskTests，前端 jio 随 test:users：多任务归属、历史迁移、确认记忆、资料冲突、异步恢复、草稿版本和训练调整的原子应用 |
+| 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
 | 缓存 | UserProfileCacheTests、UserProfileCacheIntegrationTests：绝对截止时间、提交失效、旧读取回填、删除失败、慢查询、Mapper 查询次数与 Redis 故障降级 |
 | 数据库与认证清理 | DatabaseIntegrityTests、EnumMigrationTests、AuthCleanupTests、AuthCleanupJobTests、AuthCleanupConfigurationTests：新库 / 升级、约束、分批清理、锁跳过、回滚、调度与数据保留 |
 | 模块与事务 | ModularityTests、ModuleBoundaryTests：闭合边界、循环与显式依赖、包分层、事务内用户锁与会员批量查询 |
@@ -64,6 +64,7 @@ bash ./mvnw verify
 - numeric 按数值比较，不依赖 BigDecimal 小数位；Mockito 为已有抛错桩改值时使用 doReturn；HTTP 时间戳与浏览器的毫秒精度一致。共享测试容器的全局预算在预算用例前重置。
 - 分表升级同时保护附属关系、收藏、翻译和 UUID；合并视图不可在 UNION 上加 FOR UPDATE，应锁稳定身份。可预期的不可用结果用 Optional 等明确表达，避免外层捕获后事务仍 rollback-only。
 - AI 规则检查原文事实引用、必要条件、未知负重确认和禁止编造；覆盖处理中放弃、迟到结果、超时重放、版本冲突、重复保存与额度。受控模型只能证明编排，不能证明真实模型理解质量。
+- Agent 的前值 / 版本快照经过 JSON 往返后，数字按数值语义比较，避免 Long、Integer 或小数精度表示差异造成假冲突；覆盖已有非空资料和真实版本化写入，不能只测空值或创建路径。
 - Redis 空 URL 可能在业务开关关闭时仍使自动配置失败；启用路径与 REDIS_URL 映射一起验证。TLS 用应用实际客户端和实际时限检查，TCP 或宽时限 PING 不足以证明可用；环境策略见[开发环境](development.md#云端个人资料缓存)。
 
 ## 开源动作导入与国际化回归（2026-11-02）

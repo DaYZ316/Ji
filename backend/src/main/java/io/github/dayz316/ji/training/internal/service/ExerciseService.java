@@ -192,6 +192,15 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     @Override @Transactional(readOnly = true)
     public Detail systemDetail(UUID id) { return details(List.of(system(id, false)), null, false).getFirst(); }
 
+    public Object previewSave(UUID user,UUID id,Input input) {
+        var before=id==null?null:detail(user,id);
+        var e=id==null?fresh(Origin.CUSTOM,user):owned(user,id);
+        apply(e,input);
+        if(input.copiedFromId()!=null) accessible(user,input.copiedFromId(),true);
+        var result=new LinkedHashMap<String,Object>(); result.put("before",before); result.put("after",input);
+        return result;
+    }
+
     public Detail save(UUID user, UUID id, Input input) {
         users.lockExisting(user);
         Exercise e = id == null ? fresh(Origin.CUSTOM, user) : owned(user, id);

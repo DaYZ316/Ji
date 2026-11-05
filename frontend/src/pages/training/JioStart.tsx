@@ -9,20 +9,23 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { ApiError, describeError } from '@/shared/api/client'
 import { usePageExitWarning } from './usePageExitWarning'
 import { taskPath, taskWrite, mutation, type JioTask } from './jioApi'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import styles from './Jio.module.css'
 
 export function JioStart({
   context,
   parentTaskId,
   onCreated,
+  initialMessage = '',
 }: {
   context: JioContextRef
   parentTaskId?: string
   onCreated: (id: string) => void
+  initialMessage?: string
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(initialMessage)
   const [busy, setBusy] = useState(false)
   const pending = useRef<ReturnType<typeof mutation>>(undefined)
   const lock = useRef(false)
@@ -67,7 +70,7 @@ export function JioStart({
                 'POST',
                 {
                   ...pending.current,
-                  type: context.workoutId ? 'WORKOUT_ADJUSTMENT' : 'TRAINING_PLAN',
+                  type: 'AGENT',
                   ...context,
                   parentTaskId,
                 },
@@ -76,6 +79,7 @@ export function JioStart({
             created.current = task
             setRecoverId(task.id)
             turn.current ??= { ...mutation(task.version), message: message.trim() }
+            registerAgentOrigin(turn.current.operationId)
             await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
             if (!signal.aborted) {
               setMessage('')

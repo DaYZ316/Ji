@@ -19,6 +19,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import static io.github.dayz316.ji.ai.internal.service.TaskModels.*;
 import static io.github.dayz316.ji.ai.internal.service.PlanningModels.*;
+import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 import static io.github.dayz316.ji.training.api.TrainingModels.*;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 import static io.github.dayz316.ji.training.api.TrainingAdjustments.*;
@@ -31,11 +32,13 @@ import static org.mockito.ArgumentMatchers.*;
     "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true","AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=planning-test-secret","AI_BUILTIN_MODEL=planning-model",
-    "AI_LIMIT_FREE_BUILTIN=20"
+    "AI_LIMIT_FREE_BUILTIN=100"
 })
 class JioTaskTests extends InfrastructureTestSupport {
     @Autowired TaskService tasks;
     @Autowired TaskRunner runner;
+    @Autowired AgentRuntime agent;
+    @Autowired AgentTools tools;
     @Autowired AiMemoryService memories;
     @Autowired PlanningService planning;
     @Autowired IdentityService identity;
@@ -45,32 +48,16 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired DataSource dataSource;
     @Autowired jakarta.validation.Validator validator;
     @MockitoBean AiUpstream upstream;
-
-    private static final String REQUEST="以后主要目标改成增肌，请记住。训练经验是初学者，30分钟，在家自重，没有动作限制。长期偏好先练俯卧撑。";
     @BeforeEach void prepare() { reset(upstream); }
     private UUID user() { return identity.createAccount("jio_"+UUID.randomUUID().toString().replace("-","").substring(0,12),"jio-test-password-123").id; }
-    private Task create(UUID user) { return tasks.create(user,new Create(UUID.randomUUID(),0,TaskType.TRAINING_PLAN,null,null,null)); }
+    private Task create(UUID user) { return tasks.create(user,new Create(UUID.randomUUID(),0,TaskType.AGENT,null,null,null)); }
     private Detail exercise(UUID user) {
         return exercises.save(user,null,new Input("小迹自重动作",null,List.of(),List.of(Muscle.CHEST),List.of(),List.of(Equipment.BODYWEIGHT),
             Category.STRENGTH,RecordType.BODYWEIGHT_REPS,"自重教学","","",null));
     }
-    private Assessment assessment() {
-        return new Assessment(Map.of("goal",new Fact("增肌","主要目标改成增肌"),"experience",new Fact("初学者","训练经验是初学者"),
-            "time",new Fact("30分钟","30分钟"),"equipment",new Fact("家里","在家自重"),"limitations",new Fact("无","没有动作限制")),
-            List.of(),List.of(Muscle.CHEST),List.of(Equipment.BODYWEIGHT),List.of());
-    }
     private TrainingPlanning.Draft draft(UUID exercise,int sets) {
         return new TrainingPlanning.Draft("居家训练","",List.of(new PlanItemInput(exercise,RecordType.BODYWEIGHT_REPS,60,"",
             java.util.stream.IntStream.range(0,sets).mapToObj(i->new Target(new Values(8,null,null,null),60)).toList())));
-    }
-    private AiUpstream.Completion completion(Object value) { return new AiUpstream.Completion(jsonMapper.writeValueAsString(value),10L,5L); }
-    private Task generate(UUID user,Task task,UUID exercise,List<MemoryProposal> proposed) {
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(assessment()),completion(new Proposal(List.of(),draft(exercise,3),"根据本次条件编排",proposed)));
-        var input=new TurnInput(UUID.randomUUID(),task.version(),REQUEST);
-        var queued=tasks.submit(user,task.id(),input);
-        assertTrue(queued.processing());
-        runner.run(user,task.id(),input.operationId(),input.message());
-        return tasks.get(user,task.id());
     }
     private TrainingModels.Session workout(UUID user,UUID exercise) {
         var d=draft(exercise,3);
@@ -80,6 +67,205 @@ class JioTaskTests extends InfrastructureTestSupport {
     private Adjustment adjustment(TrainingModels.Session w) {
         return new Adjustment(w.version(),w.exercises().stream().map(e->new AdjustedItem(e.id(),e.exerciseId(),e.recordType(),e.restSeconds(),e.notes(),
             e.sets().stream().limit(2).map(s->new AdjustedSet(s.id(),new Target(s.status()==SetStatus.PENDING?new Values(6,null,null,null):s.target(),s.status()==SetStatus.PENDING?45:s.restSeconds()))).toList())).toList());
+    }
+    private AiUpstream.AgentCompletion call(String name,Object args) {
+        return new AiUpstream.AgentCompletion("",List.of(new AiUpstream.ToolCall("call_"+UUID.randomUUID(),"function",new AiUpstream.FunctionCall(name,jsonMapper.writeValueAsString(args)))),10L,5L);
+    }
+    private AiUpstream.AgentCompletion answer() { return new AiUpstream.AgentCompletion("已根据真实工具结果处理",List.of(),10L,5L); }
+    private Task turn(UUID user,Task task,String message) {
+        var input=new TurnInput(UUID.randomUUID(),task.version(),message);
+        var queued=tasks.submit(user,task.id(),input); assertTrue(queued.processing());
+        runner.run(user,task.id(),input.operationId(),message);
+        return tasks.get(user,task.id());
+    }
+    private void respond(AiUpstream.AgentCompletion... replies) {
+        doReturn(replies[0],Arrays.copyOfRange(replies,1,replies.length)).when(upstream)
+            .agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+    }
+    private Task permission(UUID user,Task task,Trust trust) {
+        agent.permission(user,task.id(),new PermissionInput(UUID.randomUUID(),task.version(),trust)); return tasks.get(user,task.id());
+    }
+    private Task decide(UUID user,Task task,ToolView tool,boolean accept) {
+        agent.decision(user,task.id(),tool.id(),new Decision(UUID.randomUUID(),task.version(),tool.revision(),accept));
+        var queued=tasks.get(user,task.id()); runner.run(user,task.id(),queued.operationId(),""); return tasks.get(user,task.id());
+    }
+    private ToolView latest(UUID user,Task task) { return agent.list(user,task.id()).getFirst(); }
+
+    @Test void modelChoosesQueriesAndReceivesToolOnlyResultsWithoutPrefetch() {
+        UUID owner=user(); var task=create(owner);
+        respond(call("plan_list",Map.of("page",0,"size",10)),call("profile_get",Map.of()),answer());
+        var done=turn(owner,task,"看看我的计划和训练资料");
+        assertFalse(done.processing()); assertTrue(done.agent()); assertEquals(2,agent.list(owner,task.id()).size());
+        assertEquals("ANSWERED",tasks.list(owner,"ALL",0).items().getFirst().displayState());
+        verify(upstream,times(3)).agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+        verify(upstream,never()).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
+        var captor=org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream,times(3)).agentComplete(anyString(),anyString(),anyString(),captor.capture(),anyList(),anyLong());
+        String first=jsonMapper.writeValueAsString(captor.getAllValues().getFirst());
+        assertFalse(first.contains("\"profileConditions\"")); assertFalse(first.contains("\"confirmedMemories\""));
+        String last=jsonMapper.writeValueAsString(captor.getAllValues().getLast());
+        assertTrue(last.contains("\"tool_call_id\"")); assertTrue(last.contains("\"role\":\"tool\""));
+    }
+    @Test void accountDefaultsOnlyAffectNewConversationsAndOverridesAreIsolated() {
+        UUID owner=user(); var existing=create(owner);
+        var input=new PermissionInput(UUID.randomUUID(),0,Trust.TRUSTED);
+        assertEquals(Trust.TRUSTED,agent.defaults(owner,input).trustLevel());
+        assertEquals(1,agent.defaults(owner,input).version());
+        assertEquals(Trust.CONFIRM,tasks.get(owner,existing.id()).trustLevel());
+        assertEquals(Trust.TRUSTED,create(owner).trustLevel());
+        assertEquals(Trust.CONFIRM,create(user()).trustLevel());
+        var changed=permission(owner,existing,Trust.READ_ONLY);
+        assertEquals(Trust.READ_ONLY,changed.trustLevel());
+        assertEquals(Trust.TRUSTED,agent.defaults(owner).trustLevel());
+        assertThrows(ApiProblem.class,()->agent.permission(user(),existing.id(),new PermissionInput(UUID.randomUUID(),changed.version(),Trust.TRUSTED)));
+    }
+    @Test void confirmationIsExactIdempotentAndSurvivesRecovery() {
+        UUID owner=user(); var task=create(owner);
+        respond(call("profile_update",Map.of("field","weightKg","value","70","evidence","体重是70")),answer());
+        var waiting=turn(owner,task,"体重是70，请保存");
+        assertNull(profiles.trainingProfile(owner).weightKg()); assertFalse(waiting.processing());
+        var tool=latest(owner,waiting); assertEquals("WAITING",tool.state());
+        assertEquals(1,tasks.list(owner,"WAITING",0).totalElements());
+        runner.recover(); assertEquals("WAITING",latest(owner,waiting).state());
+        var decision=new Decision(UUID.randomUUID(),waiting.version(),tool.revision(),true);
+        agent.decision(owner,task.id(),tool.id(),decision);
+        agent.decision(owner,task.id(),tool.id(),decision);
+        var queued=tasks.get(owner,task.id()); runner.run(owner,task.id(),queued.operationId(),"");
+        assertEquals(0,new java.math.BigDecimal("70").compareTo(profiles.trainingProfile(owner).weightKg()));
+        assertEquals("SUCCEEDED",latest(owner,waiting).state());
+        agent.decision(owner,task.id(),tool.id(),decision);
+        assertEquals(1,agent.list(owner,task.id()).size());
+        assertThrows(ApiProblem.class,()->agent.decision(owner,task.id(),tool.id(),new Decision(UUID.randomUUID(),tasks.get(owner,task.id()).version(),tool.revision(),true)));
+    }
+    @Test void readonlyDoesNotWriteAndTrustedRunsWithoutAConfirmation() {
+        UUID owner=user(); var readonly=permission(owner,create(owner),Trust.READ_ONLY);
+        respond(call("profile_update",Map.of("field","weightKg","value","71","evidence","体重71")),answer());
+        var done=turn(owner,readonly,"体重71，请保存"); assertEquals("SUGGESTED",latest(owner,done).state()); assertNull(profiles.trainingProfile(owner).weightKg());
+        var trusted=permission(owner,create(owner),Trust.TRUSTED);
+        respond(call("profile_update",Map.of("field","weightKg","value","71","evidence","体重71")),answer());
+        done=turn(owner,trusted,"体重71，请保存"); assertEquals("SUCCEEDED",latest(owner,done).state()); assertNotNull(profiles.trainingProfile(owner).weightKg());
+    }
+    @Test void changingTrustNeverApprovesAnExistingPendingCall() {
+        UUID owner=user(); respond(call("profile_update",Map.of("field","weightKg","value","72","evidence","体重72")),answer());
+        var waiting=turn(owner,create(owner),"体重72，请保存"); var tool=latest(owner,waiting);
+        waiting=permission(owner,waiting,Trust.TRUSTED); runner.recover();
+        assertEquals("WAITING",latest(owner,waiting).state()); assertNull(profiles.trainingProfile(owner).weightKg());
+        waiting=permission(owner,waiting,Trust.READ_ONLY); var current=waiting;
+        assertThrows(ApiProblem.class,()->agent.decision(owner,current.id(),tool.id(),new Decision(UUID.randomUUID(),current.version(),tool.revision(),true)));
+        decide(owner,waiting,tool,false); assertNull(profiles.trainingProfile(owner).weightKg());
+    }
+    @Test void concurrentManualChangesMakeTheApprovedPreviewFailWithoutOverwrite() {
+        UUID owner=user(); respond(call("profile_update",Map.of("field","weightKg","value","73","evidence","体重73")),answer());
+        var waiting=turn(owner,create(owner),"体重73，请保存"); var tool=latest(owner,waiting);
+        profiles.patch(owner,Map.of("weightKg",75),validator,jsonMapper);
+        var done=decide(owner,waiting,tool,true);
+        assertEquals("FAILED",latest(owner,done).state()); assertEquals(0,new java.math.BigDecimal("75").compareTo(profiles.trainingProfile(owner).weightKg()));
+        assertTrue(jsonMapper.writeValueAsString(latest(owner,done).result()).contains("AI_PLANNING_CONFLICT"));
+    }
+    @Test void newMessageInvalidatesOldPendingCallsAndCompletesTheirProtocolGroup() {
+        UUID owner=user(); respond(call("memory_create",Map.of("version",0,"content","先练俯卧撑","evidence","以后先练俯卧撑")),answer());
+        var waiting=turn(owner,create(owner),"以后先练俯卧撑，请记住"); var pending=latest(owner,waiting);
+        respond(answer());
+        var done=turn(owner,waiting,"不用保存了");
+        assertTrue(memories.list(owner).isEmpty()); assertEquals("INVALIDATED",agent.list(owner,done.id()).stream().filter(t->t.id().equals(pending.id())).findFirst().orElseThrow().state());
+    }
+    @Test void unknownToolsAndCrossUserIdsReturnErrorsWithoutLeakingOrWriting() {
+        UUID owner=user(),other=user(); var otherExercise=exercise(other);
+        respond(call("permission_update",Map.of("trustLevel","TRUSTED")),call("exercise_get",Map.of("id",otherExercise.id())),answer());
+        var task=turn(owner,create(owner),"读取动作");
+        assertEquals(Trust.CONFIRM,task.trustLevel()); assertEquals(2,agent.list(owner,task.id()).size());
+        assertTrue(agent.list(owner,task.id()).stream().allMatch(t->t.state().equals("FAILED")));
+        assertThrows(ApiProblem.class,()->agent.list(other,task.id()));
+        assertFalse(jsonMapper.writeValueAsString(agent.list(owner,task.id())).contains("自重教学"));
+    }
+    @Test void navigationWaitsForClientAndHasNoArbitraryUrlOrCrossUserAccess() {
+        UUID owner=user(); respond(call("navigate",Map.of("page","PROFILE")),answer());
+        var waiting=turn(owner,create(owner),"打开资料"); var tool=latest(owner,waiting);
+        assertEquals("CLIENT",tool.state()); assertFalse(waiting.processing());
+        agent.clientResult(owner,waiting.id(),tool.id(),new ClientResult(UUID.randomUUID(),waiting.version(),tool.revision(),tool.operationId(),ClientStatus.CANCELLED));
+        var queued=tasks.get(owner,waiting.id()); runner.run(owner,queued.id(),queued.operationId(),"");
+        assertEquals("DENIED",latest(owner,queued).state());
+        assertThrows(ApiProblem.class,()->tools.decode("navigate","{\"page\":\"PROFILE\",\"url\":\"https://example.com\"}"));
+    }
+    @Test void interruptedModelDoesNotReplaySuccessfulWritesWhenResumed() {
+        UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
+        var call=call("memory_create",Map.of("version",0,"content","先练俯卧撑","evidence","以后先练俯卧撑"));
+        when(upstream.agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong())).thenReturn(call).thenThrow(new ApiProblem(504,"AI_UPSTREAM_TIMEOUT","problem.ai.AI_UPSTREAM_TIMEOUT"));
+        var failed=turn(owner,task,"以后先练俯卧撑，请记住"); assertEquals("FAILED",failed.displayState()); assertEquals(1,memories.list(owner).size());
+        respond(answer()); agent.resume(owner,failed.id(),new PlanningModels.Mutation(UUID.randomUUID(),failed.version()));
+        var queued=tasks.get(owner,failed.id()); runner.run(owner,failed.id(),queued.operationId(),"");
+        assertEquals(1,memories.list(owner).size()); assertEquals("SUCCEEDED",latest(owner,failed).state());
+    }
+    @Test void planningToolsValidateConditionsAndManualEditsAreVersionedBeforeConfirmation() {
+        UUID owner=user(); var e=exercise(owner); var d=draft(e.id(),3);
+        var facts=Map.of("goal",new Fact("增肌","增肌"),"experience",new Fact("初学者","初学者"),"time",new Fact("30分钟","30分钟"),"equipment",new Fact("家里","家里"),"limitations",new Fact("无","没有限制"));
+        var conditions=new Assessment(facts,List.of(),List.of(Muscle.CHEST),List.of(Equipment.BODYWEIGHT),List.of());
+        respond(call("plan_create",new AgentTools.PlanWrite(null,0,d,conditions)),answer());
+        var waiting=turn(owner,create(owner),"增肌，初学者，30分钟，家里自重，没有限制"); assertTrue(training.plans(owner).isEmpty());
+        var tool=latest(owner,waiting); assertEquals("WAITING",tool.state());
+        agent.draft(owner,waiting.id(),tool.id(),new ToolDraft(UUID.randomUUID(),waiting.version(),tool.revision(),draft(e.id(),2)));
+        var edited=tasks.get(owner,waiting.id()); var revised=latest(owner,edited);
+        assertTrue(revised.revision()>tool.revision()); assertEquals(1,tasks.artifacts(owner,edited.id(),0).totalElements());
+        var done=decide(owner,edited,revised,true); assertEquals(1,training.plans(owner).size()); assertEquals(2,training.plan(owner,done.savedPlanId()).exercises().getFirst().sets().size());
+    }
+    @Test void versionedWritesAndDecimalGuardsExecuteWithoutFalseConflicts() {
+        UUID owner=user(); var e=exercise(owner); var d=draft(e.id(),2);
+        var plan=training.createPlan(owner,new PlanInput(UUID.randomUUID(),Instant.now(),0,d.name(),d.notes(),d.exercises()));
+        var task=permission(owner,create(owner),Trust.TRUSTED);
+        respond(call("plan_copy",new AgentTools.VersionedId(plan.id(),plan.version())),answer());
+        task=turn(owner,task,"复制我的计划"); assertEquals("SUCCEEDED",latest(owner,task).state()); assertEquals(2,training.plans(owner).size());
+        respond(call("workout_start",new AgentTools.VersionedId(plan.id(),plan.version())),answer());
+        task=turn(owner,task,"开始训练"); assertEquals("SUCCEEDED",latest(owner,task).state());
+        var w=training.current(owner); var set=w.exercises().getFirst().sets().getFirst().id();
+        respond(call("workout_command",new AgentTools.WorkoutWrite(w.id(),w.version(),Action.START_SET,set,null,null,null,null,null,null,null)),answer());
+        task=turn(owner,task,"开始第一组"); assertEquals("SUCCEEDED",latest(owner,task).state());
+        w=training.current(owner);
+        respond(call("workout_command",new AgentTools.WorkoutWrite(w.id(),w.version(),Action.COMPLETE_SET,set,null,new Values(8,null,null,null),null,null,null,Map.of("reps",new Fact("8","做了8次")),null)),answer());
+        task=turn(owner,task,"这组做了8次"); assertEquals("SUCCEEDED",latest(owner,task).state());
+        assertEquals(8,training.current(owner).exercises().getFirst().sets().getFirst().actual().reps());
+        profiles.patch(owner,Map.of("weightKg",new java.math.BigDecimal("75.00")),validator,jsonMapper);
+        respond(call("profile_update",new AgentTools.ProfileChange(AgentTools.ProfileField.weightKg,"74","体重74")),answer());
+        task=turn(owner,task,"体重74，请保存"); assertEquals("SUCCEEDED",latest(owner,task).state());
+    }
+    @Test void multipleCallsStayOrderedAndRoundLimitsPreventUnboundedModelLoops() {
+        UUID owner=user();
+        var read=call("profile_get",Map.of()).toolCalls().getFirst();
+        var write=call("profile_update",new AgentTools.ProfileChange(AgentTools.ProfileField.weightKg,"76","体重76")).toolCalls().getFirst();
+        respond(new AiUpstream.AgentCompletion("",List.of(read,write),2L,2L),answer());
+        var waiting=turn(owner,create(owner),"体重76，请保存");
+        assertEquals(2,agent.list(owner,waiting.id()).size()); assertNull(profiles.trainingProfile(owner).weightKg());
+        var pending=agent.list(owner,waiting.id()).stream().filter(t->t.state().equals("WAITING")).findFirst().orElseThrow();
+        decide(owner,waiting,pending,true); assertNotNull(profiles.trainingProfile(owner).weightKg());
+        doAnswer(invocation->call("profile_get",Map.of())).when(upstream).agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong());
+        var loop=turn(owner,create(owner),"查询资料"); assertEquals("AI_AGENT_LIMIT",loop.errorCode()); assertEquals(8,agent.list(owner,loop.id()).size());
+    }
+    @Test void actualValuesCannotBeInventedEvenInTrustedMode() {
+        UUID owner=user(); var w=workout(owner,exercise(owner).id()); var set=w.exercises().getFirst().sets().getFirst().id();
+        w=training.command(owner,w.id(),new Command(UUID.randomUUID(),Instant.now(),w.version(),Action.START_SET,set,null,null,null,null,null));
+        var input=new AgentTools.WorkoutWrite(w.id(),w.version(),Action.COMPLETE_SET,set,null,new Values(8,null,null,null),null,null,null,Map.of(),null);
+        respond(call("workout_command",input),answer());
+        var task=turn(owner,permission(owner,create(owner),Trust.TRUSTED),"完成这一组");
+        assertEquals("FAILED",latest(owner,task).state()); assertEquals(SetStatus.RUNNING,training.session(owner,w.id()).exercises().getFirst().sets().getFirst().status());
+    }
+    @Test void cancellationAndDeletionPreventLateModelResultsFromRecreatingTasks() throws Exception {
+        UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
+        when(upstream.agentComplete(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong())).thenAnswer(call->{ entered.countDown(); assertTrue(release.await(10,TimeUnit.SECONDS)); return answer(); });
+        var turn=new TurnInput(UUID.randomUUID(),task.version(),"帮我查询"); var queued=tasks.submit(owner,task.id(),turn);
+        try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
+            var running=executor.submit(()->runner.run(owner,task.id(),turn.operationId(),turn.message()));
+            assertTrue(entered.await(10,TimeUnit.SECONDS)); tasks.delete(owner,task.id(),new TaskModels.Delete(UUID.randomUUID(),queued.version(),false));
+            release.countDown(); running.get(10,TimeUnit.SECONDS);
+        } finally { release.countDown(); }
+        assertThrows(ApiProblem.class,()->tasks.get(owner,task.id()));
+    }
+    @Test void expiredExecutionRequiresExplicitRetryWithoutAutomaticModelCalls() throws Exception {
+        UUID owner=user(); var task=create(owner); var turn=new TurnInput(UUID.randomUUID(),task.version(),"查询计划"); tasks.submit(owner,task.id(),turn);
+        try(var c=dataSource.getConnection();var update=c.prepareStatement("update ai_task set processing_until=? where id=?")) {
+            update.setObject(1,java.sql.Timestamp.from(Instant.now().minusSeconds(1))); update.setObject(2,task.id()); update.executeUpdate();
+        }
+        runner.recover(); var failed=tasks.get(owner,task.id()); assertEquals("FAILED",failed.displayState()); verifyNoInteractions(upstream);
+        respond(answer()); agent.resume(owner,failed.id(),new PlanningModels.Mutation(UUID.randomUUID(),failed.version()));
+        var queued=tasks.get(owner,failed.id()); runner.run(owner,task.id(),queued.operationId(),""); assertFalse(tasks.get(owner,task.id()).processing());
     }
 
     @Test void multipleTasksAreIndependentAndHistoryIsOwnerScopedAndKeptLongTerm() throws Exception {
@@ -94,54 +280,6 @@ class JioTaskTests extends InfrastructureTestSupport {
         verifyNoInteractions(upstream);
     }
 
-    @Test void asyncTurnIsNotReplayedAndManualDraftIsVersionedBeforeTheNextTurn() {
-        UUID owner=user(); var e=exercise(owner); var ready=generate(owner,create(owner),e.id(),List.of());
-        assertTrue(ready.canApply()); assertEquals(1,tasks.artifacts(owner,ready.id(),0).totalElements());
-        var manual=draft(e.id(),2);
-        var edit=new DraftUpdate(UUID.randomUUID(),ready.version(),manual,null);
-        var changed=tasks.draft(owner,ready.id(),edit);
-        assertEquals(changed.version(),tasks.draft(owner,ready.id(),edit).version());
-        assertEquals(2,tasks.artifacts(owner,ready.id(),0).totalElements());
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(assessment()),completion(new Proposal(List.of(),manual,"保留手动组数")));
-        var next=new TurnInput(UUID.randomUUID(),changed.version(),"保持我刚才手动修改的两组安排");
-        tasks.submit(owner,ready.id(),next); runner.run(owner,ready.id(),next.operationId(),next.message());
-        var done=tasks.get(owner,ready.id());
-        assertEquals(done.version(),tasks.submit(owner,ready.id(),next).version());
-        verify(upstream,times(4)).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
-        assertTrue(tasks.entries(owner,ready.id(),0).items().stream().anyMatch(entry->entry.kind().equals("EDIT")));
-        var apply=new Apply(UUID.randomUUID(),done.version(),done.artifactRevisionId());
-        var saved=tasks.apply(owner,done.id(),apply);
-        assertEquals(saved.savedPlanId(),tasks.apply(owner,done.id(),apply).savedPlanId());
-        assertEquals(1,training.plans(owner).size());
-        tasks.delete(owner,done.id(),new TaskModels.Delete(UUID.randomUUID(),saved.version(),false));
-        assertNotNull(training.plan(owner,saved.savedPlanId()));
-    }
-
-    @Test void memoryRequiresConfirmationAndCanonicalProfileIsUpdatedWithoutDuplicatingIt() {
-        UUID owner=user(); var e=exercise(owner);
-        var ready=generate(owner,create(owner),e.id(),List.of(
-            new MemoryProposal("goal","trainingGoal","增肌","以后主要目标改成增肌，请记住"),
-            new MemoryProposal("order","preference","先练俯卧撑","长期偏好先练俯卧撑")));
-        assertTrue(memories.list(owner).isEmpty()); assertNull(profiles.trainingProfile(owner).trainingGoal());
-        var entry=tasks.entries(owner,ready.id(),0).items().stream().filter(v->"ASSISTANT".equals(v.kind())).findFirst().orElseThrow();
-        var confirmed=tasks.memoryDecision(owner,ready.id(),new MemoryDecision(UUID.randomUUID(),ready.version(),entry.id(),"goal",true));
-        assertEquals("增肌",profiles.trainingProfile(owner).trainingGoal()); assertTrue(memories.list(owner).isEmpty());
-        confirmed=tasks.memoryDecision(owner,ready.id(),new MemoryDecision(UUID.randomUUID(),confirmed.version(),entry.id(),"order",true));
-        assertEquals("先练俯卧撑",memories.list(owner).getFirst().content()); assertTrue(memories.list(user()).isEmpty());
-        tasks.delete(owner,ready.id(),new TaskModels.Delete(UUID.randomUUID(),confirmed.version(),false));
-        assertNull(memories.list(owner).getFirst().sourceTaskId());
-        var memory=memories.list(owner).getFirst(); memories.delete(owner,memory.id(),new PlanningModels.Mutation(UUID.randomUUID(),memory.version()));
-        assertTrue(memories.list(owner).isEmpty());
-    }
-
-    @Test void conflictingProfileUpdateAndRejectedMemoryDoNotOverwriteUserData() {
-        UUID owner=user(); var e=exercise(owner); var ready=generate(owner,create(owner),e.id(),List.of(new MemoryProposal("goal","trainingGoal","增肌","以后主要目标改成增肌，请记住")));
-        var entry=tasks.entries(owner,ready.id(),0).items().stream().filter(v->"ASSISTANT".equals(v.kind())).findFirst().orElseThrow();
-        profiles.patch(owner,Map.of("trainingGoal","耐力"),validator,jsonMapper);
-        assertEquals(409,assertThrows(ApiProblem.class,()->tasks.memoryDecision(owner,ready.id(),new MemoryDecision(UUID.randomUUID(),ready.version(),entry.id(),"goal",true))).status);
-        tasks.memoryDecision(owner,ready.id(),new MemoryDecision(UUID.randomUUID(),ready.version(),entry.id(),"goal",false));
-        assertEquals("耐力",profiles.trainingProfile(owner).trainingGoal()); assertTrue(memories.list(owner).isEmpty());
-    }
 
     @Test void workoutAdjustmentPreservesCompletedSetsAndTemplateAndAppliesOnce() {
         UUID owner=user(); var e=exercise(owner); var w=workout(owner,e.id());
@@ -159,6 +297,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(409,assertThrows(ApiProblem.class,()->training.applyAdjustment(owner,applied.id(),UUID.randomUUID(),Instant.now(),proposal)).status);
     }
 
+
     @Test void invalidAdjustmentRollsBackAndFinishedWorkoutCannotBeModified() {
         UUID owner=user(); var e=exercise(owner); var w=workout(owner,e.id());
         UUID first=w.exercises().getFirst().sets().getFirst().id();
@@ -172,51 +311,6 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertThrows(ApiProblem.class,()->tasks.create(owner,new Create(UUID.randomUUID(),0,TaskType.WORKOUT_ADJUSTMENT,finished.id(),null,null)));
     }
 
-    @Test void cancellationAndDeletionPreventLateModelResultsFromRecreatingTasks() throws Exception {
-        UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenAnswer(call->{ entered.countDown(); assertTrue(release.await(10,TimeUnit.SECONDS)); return completion(new Assessment(Map.of(),List.of(),List.of(),List.of(),List.of())); });
-        var turn=new TurnInput(UUID.randomUUID(),task.version(),"帮我规划"); var queued=tasks.submit(owner,task.id(),turn);
-        try(var executor=Executors.newVirtualThreadPerTaskExecutor()) {
-            var running=executor.submit(()->runner.run(owner,task.id(),turn.operationId(),turn.message()));
-            assertTrue(entered.await(10,TimeUnit.SECONDS));
-            tasks.delete(owner,task.id(),new TaskModels.Delete(UUID.randomUUID(),queued.version(),false));
-            release.countDown(); running.get(10,TimeUnit.SECONDS);
-        } finally { release.countDown(); }
-        assertThrows(ApiProblem.class,()->tasks.get(owner,task.id()));
-    }
-
-    @Test void expiredExecutionRequiresExplicitRetryAndDoesNotCallTheModelAgain() throws Exception {
-        UUID owner=user(); var task=create(owner);
-        var turn=new TurnInput(UUID.randomUUID(),task.version(),"帮我规划"); tasks.submit(owner,task.id(),turn);
-        try(var c=dataSource.getConnection();var update=c.prepareStatement("update ai_task set processing_until=? where id=?")) {
-            update.setObject(1,java.sql.Timestamp.from(Instant.now().minusSeconds(1))); update.setObject(2,task.id()); update.executeUpdate();
-        }
-        runner.recover(); var failed=tasks.get(owner,task.id());
-        assertEquals("FAILED",failed.displayState()); assertFalse(failed.processing()); verifyNoInteractions(upstream);
-        assertThrows(ApiProblem.class,()->tasks.submit(owner,task.id(),turn));
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(new Assessment(Map.of(),List.of(),List.of(),List.of(),List.of())));
-        var retry=new TurnInput(UUID.randomUUID(),failed.version(),"帮我规划");
-        tasks.submit(owner,task.id(),retry); runner.run(owner,task.id(),retry.operationId(),retry.message());
-        verify(upstream,times(1)).complete(anyString(),anyString(),anyString(),anyList(),anyLong());
-    }
-
-    @Test void adjustmentTaskRequiresAFreshPreviewAfterWorkoutProgressChanges() {
-        UUID owner=user(); var e=exercise(owner); var w=workout(owner,e.id());
-        var task=tasks.create(owner,new Create(UUID.randomUUID(),0,TaskType.WORKOUT_ADJUSTMENT,w.id(),null,null));
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(new AdjustmentProposal(List.of(),adjustment(w),"缩短剩余训练",null,List.of())));
-        var turn=new TurnInput(UUID.randomUUID(),task.version(),"只剩20分钟，请减少一组");
-        tasks.submit(owner,task.id(),turn); runner.run(owner,task.id(),turn.operationId(),turn.message());
-        var ready=tasks.get(owner,task.id()); assertTrue(ready.canApply());
-        var progressed=training.command(owner,w.id(),new Command(UUID.randomUUID(),Instant.now(),w.version(),Action.START_SET,w.exercises().getFirst().sets().getFirst().id(),null,null,null,null,null));
-        assertEquals(409,assertThrows(ApiProblem.class,()->tasks.apply(owner,task.id(),new Apply(UUID.randomUUID(),ready.version(),ready.artifactRevisionId()))).status);
-        assertEquals("OPEN",tasks.get(owner,task.id()).status());
-        when(upstream.complete(anyString(),anyString(),anyString(),anyList(),anyLong())).thenReturn(completion(new AdjustmentProposal(List.of(),adjustment(progressed),"根据最新进度重新预览",null,List.of())));
-        var retry=new TurnInput(UUID.randomUUID(),ready.version(),"根据最新进度重新预览");
-        tasks.submit(owner,task.id(),retry); runner.run(owner,task.id(),retry.operationId(),retry.message());
-        var fresh=tasks.get(owner,task.id()); assertTrue(fresh.canApply());
-        assertEquals("COMPLETED",tasks.apply(owner,task.id(),new Apply(UUID.randomUUID(),fresh.version(),fresh.artifactRevisionId())).status());
-        assertEquals(SetStatus.RUNNING,training.session(owner,w.id()).exercises().getFirst().sets().getFirst().status());
-    }
 
     @Test void v23UpgradePreservesTaskAndOperationIdsAndOnlyImportsExistingSnapshots() throws Exception {
         String schema="jio_migration_"+UUID.randomUUID().toString().replace("-","");

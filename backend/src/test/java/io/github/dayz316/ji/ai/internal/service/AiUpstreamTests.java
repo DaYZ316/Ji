@@ -7,6 +7,16 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AiUpstreamTests {
+    @Test void toolOnlyCompletionsPreserveCorrelationAndUsageAndRejectMalformedCalls() {
+        var content="{\"choices\":[{\"finish_reason\":\"tool_calls\",\"message\":{\"content\":null,\"tool_calls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"profile_get\",\"arguments\":\"{}\"}}]}}],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":4}}";
+        var reply=AiUpstream.decodeAgent(200,content.getBytes(StandardCharsets.UTF_8));
+        assertEquals("",reply.content()); assertEquals("call-1",reply.toolCalls().getFirst().id()); assertEquals(11L,reply.input());
+        assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(200,content.replace("\\\"{}\\\"","\\\"[]\\\"").replace("\"arguments\":\"{}\"","\"arguments\":\"[]\"").getBytes(StandardCharsets.UTF_8)));
+        assertEquals("AI_TOOLS_UNSUPPORTED",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(400,"upstream secret".getBytes(StandardCharsets.UTF_8))).code);
+        assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(200,new byte[1_048_577]));
+        var text=AiUpstream.decodeAgent(200,"{\"choices\":[{\"message\":{\"content\":\"你好\",\"tool_calls\":null}}]}".getBytes(StandardCharsets.UTF_8));
+        assertTrue(text.toolCalls().isEmpty());
+    }
     @Test void planningRetainsContentAndRejectsTruncatedOrOversizedCompletions() {
         var reply=AiUpstream.decodeCompletion(200,"{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"questions\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}".getBytes(StandardCharsets.UTF_8));
         assertEquals("{\"questions\":[]}",reply.content()); assertEquals(7L,reply.input());

@@ -11,6 +11,7 @@ public class AiPlanSession {
     public Integer status;
     public Long version;
     public Integer taskType;
+    public Integer trustLevel;
     public String title;
     public UUID workoutId;
     public UUID contextPlanId;

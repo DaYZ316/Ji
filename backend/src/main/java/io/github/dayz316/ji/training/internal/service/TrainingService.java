@@ -22,7 +22,7 @@ import static io.github.dayz316.ji.training.api.TrainingAdjustments.*;
 
 @Service
 @Transactional
-public class TrainingService implements io.github.dayz316.ji.training.api.TrainingPlanning, io.github.dayz316.ji.training.api.TrainingAdjustments {
+public class TrainingService implements io.github.dayz316.ji.training.api.TrainingPlanning, io.github.dayz316.ji.training.api.TrainingAdjustments, io.github.dayz316.ji.training.api.TrainingAgentAccess {
     private final TrainingPlanMapper plans;
     private final TrainingPlanExerciseMapper planExercises;
     private final TrainingPlanSetMapper planSets;
@@ -255,6 +255,7 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
         var items=workoutItems(id); var grouped=actualSets(items);
         var all=items.stream().flatMap(e->grouped.getOrDefault(e.id,List.of()).stream()).toList();
         Instant at=input.occurredAt();
+        previewCommand(user,id,input);
         switch(input.action()) {
             case START_SET -> {
                 var s=findSet(all,input.setId());
@@ -336,6 +337,39 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
         w.version++; w.lastEventAt=at; w.receivedAt=clock.instant(); workouts.updateById(w);
         remember(user,input.operationId(),kind,input,id,at);
         return session(user,id);
+    }
+
+    @Override
+    @Transactional(readOnly=true)
+    public Object previewCommand(UUID user,UUID id,Command input) {
+        var w=ownedWorkout(user,id); version(w.version,input.version());
+        if(!w.status.open()) throw conflict("TRAINING_FINISHED","problem.trainingFinished");
+        if(w.status==WorkoutStatus.PAUSED && !Set.of(Action.RESUME,Action.END_EARLY,Action.ABANDON,Action.NOTES).contains(input.action()))
+            throw conflict("TRAINING_PAUSED","problem.trainingPaused");
+        var items=workoutItems(id); var grouped=actualSets(items);
+        var all=items.stream().flatMap(e->grouped.getOrDefault(e.id,List.of()).stream()).toList();
+        switch(input.action()) {
+            case START_SET -> {
+                var selected=findSet(all,input.setId());
+                if(selected.status!=SetStatus.PENDING||all.stream().anyMatch(s->s.status==SetStatus.RUNNING)
+                    ||!all.stream().filter(s->s.status==SetStatus.PENDING).findFirst().orElseThrow(TrainingService::invalid).id.equals(selected.id)) throw invalid();
+            }
+            case COMPLETE_SET -> {
+                var s=findSet(all,input.setId()); if(s.status!=SetStatus.RUNNING) throw invalid();
+                validateValues(findItem(items,s.workoutExerciseId).recordType,input.values(),true);
+            }
+            case SKIP_SET -> { var s=findSet(all,input.setId()); if(s.status!=SetStatus.PENDING&&s.status!=SetStatus.RUNNING) throw invalid(); }
+            case SKIP_EXERCISE -> findItem(items,input.exerciseId());
+            case REMOVE_SET -> { var s=findSet(all,input.setId()); if(s.status!=SetStatus.PENDING||grouped.get(s.workoutExerciseId).size()<=1) throw invalid(); }
+            case REMOVE_EXERCISE -> { var e=findItem(items,input.exerciseId()); if(grouped.getOrDefault(e.id,List.of()).stream().anyMatch(s->s.status!=SetStatus.PENDING)) throw invalid(); }
+            case ADD_SET -> { var e=findItem(items,input.exerciseId()); if(input.target()==null||grouped.getOrDefault(e.id,List.of()).size()>=30) throw invalid(); validateValues(e.recordType,input.target().values(),false); }
+            case ADD_EXERCISE -> { if(items.size()>=50||input.exercise()==null) throw invalid(); resolve(user,input.exercise(),null); }
+            case PAUSE -> { if(w.status!=WorkoutStatus.IN_PROGRESS) throw invalid(); }
+            case RESUME -> { if(w.status!=WorkoutStatus.PAUSED) throw invalid(); }
+            case FINISH -> { if(all.stream().anyMatch(s->s.status==SetStatus.PENDING||s.status==SetStatus.RUNNING)) throw conflict("TRAINING_INCOMPLETE","problem.trainingIncomplete"); }
+            default -> { }
+        }
+        return Map.of("before",session(user,id),"command",input);
     }
 
     @Override

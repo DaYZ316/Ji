@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { getLocale } from '@/shared/i18n/i18n'
 import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
 
 export function useJioTask(id: string, active = true) {
@@ -53,7 +54,16 @@ export function useJioTask(id: string, active = true) {
       accept(next)
       setEntries(timeline.items)
       setPages(timeline.totalPages)
-      if (next.errorCode) setError({ kind: 'local', key: 'unavailable' })
+      if (next.errorCode) {
+        if (next.errorMessage)
+          setError({
+            kind: 'server',
+            message: next.errorMessage,
+            locale: getLocale(),
+            code: next.errorCode,
+          })
+        else setError({ kind: 'local', key: 'unavailable' })
+      }
       return next
     },
     [id, page, accept],

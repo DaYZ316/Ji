@@ -1,0 +1,30 @@
+package io.github.dayz316.ji.ai.internal.service;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.*;
+
+public final class AgentModels {
+    private AgentModels() {}
+    public enum Trust { READ_ONLY, CONFIRM, TRUSTED;
+        public int code() { return switch(this) { case READ_ONLY->0; case CONFIRM->1; case TRUSTED->2; }; }
+        public static Trust from(int code) { return switch(code) { case 0->READ_ONLY; case 1->CONFIRM; case 2->TRUSTED; default->throw new IllegalArgumentException(); }; }
+    }
+    // Stored codes are explicit and remain stable across enum changes.
+    public static final int NEW=0, WAITING=1, SUCCEEDED=2, FAILED=3, DENIED=4, INVALIDATED=5, CLIENT=6, SUGGESTED=7;
+    public record Permission(Trust trustLevel,long version) {}
+    public record PermissionInput(@NotNull UUID operationId,@Min(0) long version,@NotNull Trust trustLevel) {}
+    public record Decision(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,boolean accept) {}
+    public record ToolDraft(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,
+        @NotNull @jakarta.validation.Valid io.github.dayz316.ji.training.api.TrainingPlanning.Draft draft) {}
+    public record ClientResult(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,
+        @NotNull UUID originOperationId,@NotNull ClientStatus status) {}
+    public enum ClientStatus { SUCCEEDED,CANCELLED,UNAVAILABLE }
+    public record ToolView(UUID id,UUID operationId,String name,Object arguments,Object preview,Object result,String state,long revision,Instant createdAt) {}
+    public record Context(UUID user,UUID task,UUID operation,List<String> userMessages) {}
+    public record Preview(Object before,Object after,Object guard) {}
+    public record RunState(List<Map<String,Object>> messages,int requests,int calls,long activeMillis) {}
+    public static String state(int value) { return switch(value) {
+        case NEW->"NEW"; case WAITING->"WAITING"; case SUCCEEDED->"SUCCEEDED"; case FAILED->"FAILED";
+        case DENIED->"DENIED"; case INVALIDATED->"INVALIDATED"; case CLIENT->"CLIENT"; case SUGGESTED->"SUGGESTED"; default->throw new IllegalArgumentException();
+    }; }
+}

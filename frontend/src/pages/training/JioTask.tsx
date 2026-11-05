@@ -13,6 +13,9 @@ import { usePageExitWarning } from './usePageExitWarning'
 import { useJioTask } from './useJioTask'
 import { JioArtifact } from './JioArtifact'
 import { JioAdjustmentEditor } from './JioAdjustmentEditor'
+import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
+import { AgentToolPanel } from './AgentToolPanel'
 import {
   mutation,
   taskPath,
@@ -101,7 +104,9 @@ export function JioTask({
     setWorking(true)
     try {
       const row = await flush()
-      if (row && (await run('turns', 'POST', { ...mutation(row.version), message: text }))) {
+      const input = row ? { ...mutation(row.version), message: text } : undefined
+      if (input) registerAgentOrigin(input.operationId)
+      if (input && (await run('turns', 'POST', input))) {
         setMessage('')
         setAnswers({})
       }
@@ -158,6 +163,23 @@ export function JioTask({
           )}
         </div>
       </header>
+      {task.status === 'OPEN' && (
+        <AgentTrustSelect
+          value={task.trustLevel ?? 'CONFIRM'}
+          disabled={data.busy || working}
+          onChange={(trustLevel) => {
+            void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+          }}
+        />
+      )}
+      {task.agent && (
+        <AgentToolPanel
+          task={task}
+          active={active}
+          disabled={data.busy || working || !!data.blocked}
+          run={run}
+        />
+      )}
       <ol className={styles.timeline}>
         {[...data.entries].reverse().map((entry) => (
           <li key={entry.id} data-kind={entry.kind}>
@@ -330,21 +352,24 @@ export function JioTask({
           )}
         </section>
       )}
-      {task.type === 'WORKOUT_ADJUSTMENT' && task.status === 'OPEN' && !data.blocked && (
-        <Button
-          disabled={busy}
-          onClick={() => {
-            draft.current = null
-            setDirty(false)
-            void run('turns', 'POST', {
-              ...mutation(task.version),
-              message: t(($) => $.repreviewMessage),
-            })
-          }}
-        >
-          {t(($) => $.repreview)}
-        </Button>
-      )}
+      {!task.agent &&
+        task.type === 'WORKOUT_ADJUSTMENT' &&
+        task.status === 'OPEN' &&
+        !data.blocked && (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              draft.current = null
+              setDirty(false)
+              void run('turns', 'POST', {
+                ...mutation(task.version),
+                message: t(($) => $.repreviewMessage),
+              })
+            }}
+          >
+            {t(($) => $.repreview)}
+          </Button>
+        )}
       {compact ? (
         <Link className={styles.detailLink} to={'/ai/tasks/' + id} onClick={jio.close}>
           {t(($) => $.openTask)} ↗

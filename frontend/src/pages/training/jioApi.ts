@@ -1,10 +1,19 @@
 import { requestJson } from '@/shared/api/client'
 import type { Plan, PlanItemInput, Target, Session } from './api'
 import type { PlanningQuestion } from './planningApi'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
 
-export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT'
+export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT' | 'AGENT'
 export type TaskState =
-  'NEW' | 'QUEUED' | 'GENERATING' | 'WAITING' | 'READY' | 'COMPLETED' | 'CANCELLED' | 'FAILED'
+  | 'ANSWERED'
+  | 'NEW'
+  | 'QUEUED'
+  | 'GENERATING'
+  | 'WAITING'
+  | 'READY'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'FAILED'
 export type Adjustment = {
   workoutVersion: number
   exercises: {
@@ -43,7 +52,22 @@ export type JioTask = {
   operationId: string | null
   lastTurnOperationId: string | null
   errorCode: string | null
+  errorMessage?: string | null
   updatedAt: string
+  trustLevel: AgentTrust
+  agent: boolean
+}
+export type AgentTool = {
+  id: string
+  operationId: string
+  name: string
+  arguments: unknown
+  preview: { before?: unknown; after?: unknown; destination?: string } | null
+  result: unknown
+  state:
+    'NEW' | 'WAITING' | 'SUCCEEDED' | 'FAILED' | 'DENIED' | 'INVALIDATED' | 'CLIENT' | 'SUGGESTED'
+  revision: number
+  createdAt: string
 }
 export type TaskCard = Pick<
   JioTask,

@@ -24,12 +24,16 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
     private final UserProfileMapper profiles;
     private final Clock clock;
     private final UserProfileCache cache;
+    private final jakarta.validation.Validator agentValidator;
+    private final tools.jackson.databind.json.JsonMapper agentMapper;
 
-    public UserProfileService(UserMapper users, UserProfileMapper profiles, Clock clock, UserProfileCache cache) {
+    public UserProfileService(UserMapper users, UserProfileMapper profiles, Clock clock, UserProfileCache cache,
+        jakarta.validation.Validator agentValidator,tools.jackson.databind.json.JsonMapper agentMapper) {
         this.users = users;
         this.profiles = profiles;
         this.clock = clock;
         this.cache = cache;
+        this.agentValidator=agentValidator; this.agentMapper=agentMapper;
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +151,46 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
         save(userId, request.nickname(), request.gender(), request.birthDate(), request.heightCm(), request.weightKg(), request.email(),
             request.trainingGoal(), request.trainingExperience(), request.trainingLocation(), request.trainingLimitations());
         return view(userId);
+    }
+
+    private Object agentValue(Profile profile,String field) {
+        return switch(field) {
+            case "gender" -> profile.gender()==null?null:profile.gender().name();
+            case "heightCm" -> profile.heightCm();
+            case "weightKg" -> profile.weightKg();
+            case "trainingGoal" -> profile.trainingGoal();
+            case "trainingExperience" -> profile.trainingExperience()==null?null:profile.trainingExperience().name();
+            case "trainingLocation" -> profile.trainingLocation();
+            case "trainingLimitations" -> profile.trainingLimitations();
+            default -> throw new ApiProblem(400,"AI_RESPONSE_INVALID","problem.ai.AI_RESPONSE_INVALID");
+        };
+    }
+    private Object agentInput(String field,String value) {
+        return value!=null && java.util.Set.of("heightCm","weightKg").contains(field)?new BigDecimal(value):value;
+    }
+    @Override @Transactional(readOnly=true)
+    public Object previewAgentChange(UUID userId,String field,String value) {
+        var current=view(userId);
+        var before=agentValue(current,field);
+        var changes=new java.util.HashMap<String,Object>(); changes.put(field,agentInput(field,value));
+        var request=agentMapper.convertValue(changes,io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest.class);
+        var violations=agentValidator.validate(request);
+        if(!violations.isEmpty()) throw new jakarta.validation.ConstraintViolationException(violations);
+        var preview=new java.util.LinkedHashMap<String,Object>();
+        preview.put("field",field); preview.put("before",before); preview.put("after",agentInput(field,value));
+        return preview;
+    }
+    @Override @Transactional
+    public void applyAgentChange(UUID userId,String field,String value,Object expected) {
+        var user=users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId,userId).last("FOR UPDATE"));
+        if(user==null||user.status!=UserStatus.ACTIVE) throw ApiProblem.unauthorized();
+        var current=view(user.nickname,user.avatarUrl,user.onboardingStep,profiles.selectById(userId));
+        var before=agentMapper.valueToTree(agentValue(current,field)); var previous=agentMapper.valueToTree(expected);
+        if(!(before.isNumber()&&previous.isNumber()?before.decimalValue().compareTo(previous.decimalValue())==0:before.equals(previous)))
+            throw new ApiProblem(409,"AI_PLANNING_CONFLICT","problem.ai.AI_PLANNING_CONFLICT");
+        previewAgentChange(userId,field,value);
+        var changes=new java.util.HashMap<String,Object>(); changes.put(field,agentInput(field,value));
+        patch(userId,changes,agentValidator,agentMapper);
     }
 
     @Transactional

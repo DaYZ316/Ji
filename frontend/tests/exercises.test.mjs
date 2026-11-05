@@ -10,6 +10,7 @@ let slots = [],
   shown = [],
   notices = []
 let responder = async () => ({ id: 'saved' })
+globalThis.window = new EventTarget()
 const toast = { show: (value) => shown.push(value) }
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: { useStartupTask: () => {} },

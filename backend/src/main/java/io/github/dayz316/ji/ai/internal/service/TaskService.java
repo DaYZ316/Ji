@@ -33,19 +33,21 @@ public class TaskService {
     private final Clock clock;
     private final JsonMapper json;
     private final TransactionTemplate tx;
+    private final AgentRuntime agent;
+    private final org.springframework.context.MessageSource messages;
 
     public TaskService(AiPlanSessionMapper tasks,AiPlanOperationMapper operations,PlanningService planning,TrainingPlanning training,
         TrainingAdjustments adjustments,TaskHistory history,AiMemoryService memories,UserDirectory users,AiService ai,ExerciseCatalog catalog,
-        io.github.dayz316.ji.identity.api.TrainingProfileQueries profiles,Clock clock,JsonMapper json,PlatformTransactionManager manager) {
+        io.github.dayz316.ji.identity.api.TrainingProfileQueries profiles,Clock clock,JsonMapper json,PlatformTransactionManager manager,AgentRuntime agent,org.springframework.context.MessageSource messages) {
         this.tasks=tasks; this.operations=operations; this.planning=planning; this.training=training; this.adjustments=adjustments;
         this.history=history; this.memories=memories; this.users=users; this.ai=ai; this.catalog=catalog; this.profiles=profiles;
-        this.clock=clock; this.json=json; this.tx=new TransactionTemplate(manager);
+        this.clock=clock; this.json=json; this.tx=new TransactionTemplate(manager); this.agent=agent; this.messages=messages;
     }
     public Slice<Card> list(UUID user,String filter,int page) {
         var query=new QueryWrapper<AiPlanSession>().eq("user_id",user);
         switch(filter) {
             case "OPEN" -> query.eq("status",0);
-            case "WAITING" -> query.eq("status",0).isNull("processing_operation_id").ne("questions","[]");
+            case "WAITING" -> query.eq("status",0).isNull("processing_operation_id").and(q->q.ne("questions","[]").or().inSql("last_turn_operation_id","select id from ai_task_operation where stage in ('WAITING','CLIENT')"));
             case "COMPLETED" -> query.eq("status",1);
             case "ALL" -> { }
             default -> throw problem(400,"AI_RESPONSE_INVALID");
@@ -53,7 +55,7 @@ public class TaskService {
         var found=tasks.selectPage(new Page<>(page+1,10),query.orderByDesc("updated_at","id"));
         var ids=found.getRecords().stream().map(t->t.lastTurnOperationId).filter(Objects::nonNull).toList();
         var latest=new HashMap<UUID,AiPlanOperation>();
-        if(!ids.isEmpty()) for(var op:operations.selectList(new QueryWrapper<AiPlanOperation>().select("id","session_id","status","stage").in("id",ids)))
+        if(!ids.isEmpty()) for(var op:operations.selectList(new QueryWrapper<AiPlanOperation>().select("id","session_id","status","stage","case when agent_state is null then null else '{}' end as agent_state").in("id",ids)))
             latest.putIfAbsent(op.sessionId,op);
         return new Slice<>(found.getRecords().stream().map(t->new Card(t.id,type(t),t.title,status(t),state(t,latest.get(t.id)),
             questions(t).isEmpty()?t.rationale:questions(t).getFirst().text(),t.updatedAt)).toList(),page,(int)found.getPages(),found.getTotal());
@@ -69,10 +71,12 @@ public class TaskService {
                 if(input.workoutId()==null) throw problem(400,"AI_RESPONSE_INVALID");
                 var workout=adjustments.adjustmentContext(user,input.workoutId());
                 if(!workout.status().open()) throw problem(409,"AI_TASK_WORKOUT_FINISHED");
-            } else if(input.workoutId()!=null) throw problem(400,"AI_RESPONSE_INVALID");
+            } else if(input.workoutId()!=null) adjustments.adjustmentContext(user,input.workoutId());
             if(input.planId()!=null) adjustments.planningContext(user,input.planId());
             var row=new AiPlanSession(); row.id=UUID.randomUUID(); row.userId=user; row.status=0; row.version=0L;
-            row.taskType=input.type()==TaskType.TRAINING_PLAN?0:1; row.title=row.taskType==0?"制定训练计划":"调整本次训练";
+            row.taskType=switch(input.type()) { case TRAINING_PLAN->0; case WORKOUT_ADJUSTMENT->1; case AGENT->2; };
+            row.trustLevel=agent.defaults(user).trustLevel().code();
+            row.title=switch(input.type()) { case TRAINING_PLAN->"制定训练计划"; case WORKOUT_ADJUSTMENT->"调整本次训练"; case AGENT->"和小迹对话"; };
             row.workoutId=input.workoutId(); row.contextPlanId=input.planId(); row.parentTaskId=input.parentTaskId();
             row.assessment="{\"facts\":{},\"questions\":[],\"muscles\":[],\"equipment\":[],\"exerciseNames\":[]}";
             row.questions="[]"; row.rationale=""; row.createdAt=clock.instant(); row.updatedAt=row.createdAt;
@@ -88,15 +92,18 @@ public class TaskService {
     public Task get(UUID user,UUID id) {
         var row=planning.owned(user,id); var last=latest(id);
         boolean running=row.processingOperationId!=null&&clock.instant().isBefore(row.processingUntil);
-        boolean ready=row.status==0&&!running&&row.processingOperationId==null&&row.currentArtifactId!=null&&questions(row).isEmpty()
+        boolean isAgent=row.taskType==2||(last!=null&&last.agentState!=null);
+        boolean ready=!isAgent&&row.status==0&&!running&&row.processingOperationId==null&&row.currentArtifactId!=null&&questions(row).isEmpty()
             &&last!=null&&last.status==1;
         return new Task(row.id,row.version,type(row),row.title,status(row),state(row,last),row.workoutId,row.contextPlanId,row.parentTaskId,
             row.savedPlanId,row.currentArtifactId,tree(row.draft),tree(row.preview),questions(row),row.rationale,running,ready,
-            row.processingOperationId,row.lastTurnOperationId,last!=null&&last.status==2?last.errorCode:null,row.updatedAt);
+            row.processingOperationId,row.lastTurnOperationId,last!=null&&last.status==2?last.errorCode:null,row.updatedAt,
+            AgentModels.Trust.from(row.trustLevel==null?1:row.trustLevel),isAgent,
+            last!=null&&last.status==2?messages.getMessage(last.errorMessageKey==null?"problem.ai.AI_UPSTREAM_FAILED":last.errorMessageKey,null,org.springframework.context.i18n.LocaleContextHolder.getLocale()):null);
     }
     public Slice<Entry> entries(UUID user,UUID id,int page) { planning.owned(user,id); return history.entries(id,page); }
     public Slice<Artifact> artifacts(UUID user,UUID id,int page) { planning.owned(user,id); return history.artifacts(id,page); }
-    public Task submit(UUID user,UUID id,TurnInput input) { planning.claim(user,id,input,true); return get(user,id); }
+    public Task submit(UUID user,UUID id,TurnInput input) { agent.submit(user,id,input); return get(user,id); }
     public Task draft(UUID user,UUID id,DraftUpdate input) {
         if(planning.owned(user,id).taskType==0) {
             if(input.plan()==null||input.adjustment()!=null) throw problem(400,"AI_RESPONSE_INVALID");
@@ -119,6 +126,7 @@ public class TaskService {
             if(history.replay(user,input.operationId(),id,"SAVE",input)!=null) return get(user,id);
             var row=planning.editable(user,id,input.version());
             if(!input.artifactRevisionId().equals(row.currentArtifactId)||!get(user,id).canApply()) throw problem(409,"AI_PLANNING_CONFLICT");
+            if(row.trustLevel==0) throw problem(403,"AI_TOOL_FORBIDDEN");
             Object result;
             if(row.taskType==0) {
                 var draft=json.readValue(row.draft,TrainingPlanning.Draft.class);
@@ -154,6 +162,7 @@ public class TaskService {
             if(history.replay(user,input.operationId(),id,"MEMORY",input)!=null) return get(user,id);
             var row=planning.owned(user,id);
             if(row.version!=input.version()||row.processingOperationId!=null) throw problem(409,"AI_PLANNING_CONFLICT");
+            if(input.accept()&&row.trustLevel==0) throw problem(403,"AI_TOOL_FORBIDDEN");
             var entry=history.ownedEntry(user,id,input.entryId());
             if(!"ASSISTANT".equals(entry.kind)||history.decided(id,entry.id,input.proposalId())) throw problem(409,"AI_PLANNING_CONFLICT");
             var reply=json.readValue(entry.content,Reply.class);
@@ -164,6 +173,7 @@ public class TaskService {
         });
     }
     void process(UUID user,UUID id,TurnInput input) {
+        if(operations.selectById(input.operationId()).agentState!=null) { agent.process(user,id,input.operationId()); return; }
         if(planning.owned(user,id).taskType==0) { planning.processTurn(user,id,input); return; }
         long deadline=System.nanoTime()+120_000_000_000L;
         try {
@@ -230,7 +240,7 @@ public class TaskService {
     }
     private Object tree(String value) { return value==null?null:json.readTree(value); }
     private List<Question> questions(AiPlanSession row) { return Arrays.asList(json.readValue(row.questions,Question[].class)); }
-    private TaskType type(AiPlanSession row) { return row.taskType==0?TaskType.TRAINING_PLAN:TaskType.WORKOUT_ADJUSTMENT; }
+    private TaskType type(AiPlanSession row) { return switch(row.taskType) { case 0->TaskType.TRAINING_PLAN; case 1->TaskType.WORKOUT_ADJUSTMENT; default->TaskType.AGENT; }; }
     private String status(AiPlanSession row) { return List.of("OPEN","COMPLETED","CANCELLED").get(row.status); }
     private AiPlanOperation latest(UUID id) {
         var task=tasks.selectById(id);
@@ -240,6 +250,8 @@ public class TaskService {
         if(row.status!=0) return status(row);
         if(row.processingOperationId!=null) return clock.instant().isBefore(row.processingUntil)?last!=null&&"QUEUED".equals(last.stage)?"QUEUED":"GENERATING":"FAILED";
         if(last!=null&&last.status==2) return "FAILED";
+        if(last!=null&&Set.of("WAITING","CLIENT").contains(last.stage)) return "WAITING";
+        if(last!=null&&last.agentState!=null) return "ANSWERED";
         if(!questions(row).isEmpty()) return "WAITING";
         return row.currentArtifactId==null?"NEW":"READY";
     }

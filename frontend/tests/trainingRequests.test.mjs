@@ -8,6 +8,7 @@ let slots = [],
   effects = [],
   calls = []
 let responder = async () => ({ id: 'saved' })
+globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
     ...React,
@@ -188,5 +189,17 @@ test('resource switching aborts stale reads and does not expose another session'
   resolvers[1]({ id: 'new' })
   await flush()
   assert.equal(render(() => useTrainingResource('/api/v1/workouts/new')).data.id, 'new')
+  unmount()
+})
+test('a successful agent write refreshes training resources and unregisters on unmount', async () => {
+  reset()
+  responder = async () => ({ version: calls.length })
+  render(() => useTrainingResource('/api/v1/training-plans'))
+  await flush()
+  globalThis.window.dispatchEvent(new Event('ji:agent-data-updated'))
+  render(() => useTrainingResource('/api/v1/training-plans'))
+  await flush()
+  assert.equal(calls.length, 2)
+  assert.equal(render(() => useTrainingResource('/api/v1/training-plans')).data.version, 2)
   unmount()
 })

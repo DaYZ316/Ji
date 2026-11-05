@@ -62,7 +62,7 @@ public class PlanningService {
             if(replay!=null) return view(owned(user,replay.sessionId));
             if(input.version()!=0) throw conflict();
             var row=new AiPlanSession(); row.id=UUID.randomUUID(); row.userId=user; row.status=0; row.version=0L;
-            row.taskType=0; row.title="制定训练计划";
+            row.taskType=0; row.trustLevel=1; row.title="制定训练计划";
             row.assessment=json.writeValueAsString(emptyAssessment()); row.questions="[]"; row.rationale="";
             row.createdAt=clock.instant(); row.updatedAt=row.createdAt; sessions.insert(row);
             var op=record(user,row.id,input.operationId(),"CREATE",input,""); done(op,null);
@@ -200,6 +200,7 @@ public class PlanningService {
             if(replay!=null) return json.readValue(replay.response,Plan.class);
             var row=editable(user,id,input.version());
             if(!view(row).canSave()) throw problem(400,"AI_PLANNING_NEEDS_ANSWERS");
+            if(row.trustLevel!=null&&row.trustLevel==0) throw problem(403,"AI_TOOL_FORBIDDEN");
             var draft=json.readValue(row.draft,TrainingPlanning.Draft.class);
             // Recheck active records immediately before the existing transactional plan write.
             training.previewPlan(user,draft);

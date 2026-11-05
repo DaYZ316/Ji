@@ -227,6 +227,19 @@ public class AiService {
             throw e;
         }
     }
+    public AiUpstream.AgentCompletion agentGenerate(UUID user,Target target,List<java.util.Map<String,Object>> messages,List<Object> tools,long deadline) {
+        var resolved=resolve(user,target);
+        upstream.validate(resolved.url,deadline);
+        var date=reserve(user,target.source());
+        AiUpstream.AgentCompletion reply=null;
+        try {
+            reply=upstream.agentComplete(resolved.url,resolved.key,resolved.model,messages,tools,deadline);
+            finish(user,target.source(),date,true,reply.input(),reply.output()); return reply;
+        } catch(RuntimeException ex) {
+            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output()); throw ex;
+        }
+    }
+
     public List<Usage> usage(UUID user) {
         var date=today(); var resets=date.plusDays(1).atStartOfDay(ZONE).toInstant();
         Long globalLimit=limit("AI_LIMIT_BUILTIN_GLOBAL");

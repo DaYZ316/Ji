@@ -11,7 +11,12 @@ export function useExerciseResource<T>(path: string | undefined, locale?: string
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1)
-    return subscribeFavorites(refresh)
+    const unsubscribe = subscribeFavorites(refresh)
+    window.addEventListener('ji:agent-data-updated', refresh)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('ji:agent-data-updated', refresh)
+    }
   }, [])
   const [value, setValue] = useState<{
     path: string

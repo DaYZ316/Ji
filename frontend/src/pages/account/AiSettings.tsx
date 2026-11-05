@@ -11,6 +11,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import styles from './AiSettings.module.css'
+import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 
 type Source = 'BUILTIN' | 'BYOK'
 type Selection = { source: Source; connectionId: string | null }
@@ -45,6 +46,11 @@ const empty = { name: '', baseUrl: '', apiKey: '', model: '' }
 
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
+  const { t: jioText } = useTranslation('jio')
+  const [agentPreference, setAgentPreference] = useState<{
+    trustLevel: AgentTrust
+    version: number
+  }>()
   const [settings, setSettings] = useState<Settings>()
   const [usage, setUsage] = useState<Usage[]>([])
   const [error, setError] = useState<ErrorDescription>()
@@ -65,11 +71,15 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     void Promise.all([
       requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal }),
       requestJson<Usage[]>('/api/v1/ai/usage', { signal: abort.signal }),
+      requestJson<{ trustLevel: AgentTrust; version: number }>('/api/v1/ai/agent-preferences', {
+        signal: abort.signal,
+      }),
     ])
-      .then(([data, counts]) => {
+      .then(([data, counts, preference]) => {
         if (!abort.signal.aborted) {
           setSettings(data)
           setUsage(counts)
+          setAgentPreference(preference)
         }
       })
       .catch((failure: unknown) => {
@@ -258,6 +268,33 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         <h2 id="ai-title">{t(($) => $.title)}</h2>
         <p>{t(($) => $.intro)}</p>
       </header>
+      {agentPreference && (
+        <fieldset className={styles.group} disabled={busy}>
+          <AgentTrustSelect
+            account
+            value={agentPreference.trustLevel}
+            disabled={busy}
+            onChange={(trustLevel) => {
+              void run(async (signal) => {
+                const updated = await requestJson<{ trustLevel: AgentTrust; version: number }>(
+                  '/api/v1/ai/agent-preferences',
+                  {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                      operationId: crypto.randomUUID(),
+                      version: agentPreference.version,
+                      trustLevel,
+                    }),
+                    signal,
+                  },
+                )
+                setAgentPreference(updated)
+              })
+            }}
+          />
+          <p>{jioText(($) => $.trustHelp)}</p>
+        </fieldset>
+      )}
       <fieldset className={styles.group} disabled={busy}>
         <legend>{t(($) => $.source)}</legend>
         <div className={styles.list}>

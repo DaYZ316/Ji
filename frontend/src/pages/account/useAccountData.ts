@@ -6,6 +6,12 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function useAccountData() {
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    const refresh = () => setRevision((value) => value + 1)
+    window.addEventListener('ji:agent-data-updated', refresh)
+    return () => window.removeEventListener('ji:agent-data-updated', refresh)
+  }, [])
   const [data, setData] = useState<{ user: User; membership: Membership } | null>(null)
   const [error, setError] = useState<ErrorDescription>()
   useStartupTask('account', !!data || !!error)
@@ -23,6 +29,6 @@ export function useAccountData() {
         if (!controller.signal.aborted) setError(describeError(error))
       })
     return () => controller.abort()
-  }, [])
+  }, [revision])
   return { data, error }
 }

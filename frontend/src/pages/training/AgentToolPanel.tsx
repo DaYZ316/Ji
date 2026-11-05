@@ -1,0 +1,311 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { requestJson, describeError } from '@/shared/api/client'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { Button } from '@/shared/ui/Button'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins'
+import { mutation, taskPath, taskWrite, type AgentTool, type JioTask } from './jioApi'
+import { JioArtifact } from './JioArtifact'
+import { PlanEditor } from './PlanEditor'
+import { planningDraft } from './planningApi'
+import { usePageExitWarning } from './usePageExitWarning'
+import type { Plan } from './api'
+import styles from './Jio.module.css'
+
+type Run = (action: string, method: string, body: unknown) => Promise<JioTask | undefined>
+export function AgentToolPanel({
+  task,
+  active,
+  disabled,
+  run,
+}: {
+  task: JioTask
+  active: boolean
+  disabled: boolean
+  run: Run
+}) {
+  const { t } = useTranslation('jio')
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [tools, setTools] = useState<AgentTool[]>([])
+  const [error, setError] = useState<ErrorDescription>()
+  const link = useRef<HTMLAnchorElement>(null)
+  const navigated = useRef(false)
+  const announced = useRef(new Set<string>())
+  useErrorNotification('agent-tools-' + task.id, error)
+  useEffect(() => {
+    if (!active) return
+    const abort = new AbortController()
+    void requestJson<AgentTool[]>(taskPath(task.id, 'tools'), { signal: abort.signal })
+      .then((items) => {
+        if (!abort.signal.aborted) setTools(items)
+      })
+      .catch((failure: unknown) => {
+        if (!abort.signal.aborted) setError(describeError(failure))
+      })
+    return () => abort.abort()
+  }, [task.id, task.version, active])
+  const client = tools.find(
+    (tool) => tool.state === 'CLIENT' && tool.operationId === task.lastTurnOperationId,
+  )
+  useEffect(() => {
+    const writes = tools.filter(
+      (tool) =>
+        tool.state === 'SUCCEEDED' &&
+        tool.preview &&
+        tool.name !== 'navigate' &&
+        tool.operationId === task.lastTurnOperationId &&
+        isAgentOrigin(tool.operationId) &&
+        !announced.current.has(tool.id),
+    )
+    if (!writes.length) return
+    writes.forEach((tool) => announced.current.add(tool.id))
+    window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+    if (writes.some((tool) => tool.name.startsWith('workout_')))
+      window.dispatchEvent(new CustomEvent('ji:workout-updated'))
+  }, [tools, task.lastTurnOperationId])
+  useEffect(() => {
+    if (
+      !active ||
+      disabled ||
+      task.processing ||
+      !client ||
+      !link.current ||
+      document.visibilityState !== 'visible'
+    )
+      return
+    const status = performAgentNavigation(
+      client.operationId,
+      client.id,
+      active,
+      document.visibilityState === 'visible',
+      () => {
+        navigated.current = false
+        link.current?.click()
+        return navigated.current
+      },
+    )
+    if (!status) return
+    // This acknowledgment must survive route unmount after a successful navigation.
+    void taskWrite<JioTask>(taskPath(task.id, 'tools/' + client.id + '/client-result'), 'POST', {
+      ...mutation(task.version),
+      previewVersion: client.revision,
+      originOperationId: client.operationId,
+      status,
+    })
+      .then(() => {
+        window.dispatchEvent(new CustomEvent('ji:jio-task-updated', { detail: task.id }))
+      })
+      .catch((failure: unknown) => {
+        toast.showError({ id: 'agent-client-result', error: describeError(failure) })
+      })
+  }, [active, disabled, task.processing, task.version, task.id, client, toast])
+  if (tools.length === 0 && task.displayState !== 'FAILED') return null
+  const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
+  return (
+    <section className={styles.agentTools} aria-label={t(($) => $.toolProgress)}>
+      <h3>{t(($) => $.toolProgress)}</h3>
+      {[...tools].reverse().map((tool) => (
+        <article key={tool.id} className={styles.agentTool}>
+          <div className={styles.row}>
+            <strong>{names[tool.name] ?? tool.name}</strong>
+            <span role="status">{t(($) => $.toolStates[tool.state])}</span>
+          </div>
+          {tool.preview &&
+            ['WAITING', 'SUGGESTED'].includes(tool.state) &&
+            tool.name !== 'navigate' && (
+              <div className={styles.comparison}>
+                <section>
+                  <h4>{t(($) => $.before)}</h4>
+                  <AgentValue value={tool.preview.before} />
+                </section>
+                <section>
+                  <h4>{t(($) => $.after)}</h4>
+                  <AgentValue value={tool.preview.after} />
+                </section>
+              </div>
+            )}
+          {tool.state === 'WAITING' && (
+            <div className={styles.actions}>
+              <Button
+                disabled={
+                  disabled ||
+                  task.processing ||
+                  task.status !== 'OPEN' ||
+                  task.trustLevel === 'READ_ONLY'
+                }
+                onClick={() => {
+                  void run('tools/' + tool.id + '/decision', 'POST', {
+                    ...mutation(task.version),
+                    previewVersion: tool.revision,
+                    accept: true,
+                  })
+                }}
+              >
+                {t(($) => $.toolConfirm)}
+              </Button>
+              <Button
+                disabled={disabled || task.processing || task.status !== 'OPEN'}
+                onClick={() => {
+                  void run('tools/' + tool.id + '/decision', 'POST', {
+                    ...mutation(task.version),
+                    previewVersion: tool.revision,
+                    accept: false,
+                  })
+                }}
+              >
+                {t(($) => $.toolReject)}
+              </Button>
+            </div>
+          )}
+          {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
+            <AgentPlanEditor
+              key={tool.id + ':' + tool.revision}
+              task={task}
+              tool={tool}
+              plan={tool.preview.after}
+              disabled={disabled || task.processing}
+              run={run}
+            />
+          )}
+          {tool.preview?.destination && (
+            <a
+              ref={tool.id === client?.id ? link : undefined}
+              href={tool.preview.destination}
+              onClick={(event) => {
+                if (event.defaultPrevented) return
+                event.preventDefault()
+                navigated.current = true
+                void navigate(tool.preview!.destination!)
+              }}
+            >
+              {t(($) => $.toolOpen)} ↗
+            </a>
+          )}
+          {tool.state === 'CLIENT' && (
+            <Button
+              disabled={disabled || task.processing}
+              onClick={() => {
+                void run('continue', 'POST', mutation(task.version))
+              }}
+            >
+              {t(($) => $.toolContinue)}
+            </Button>
+          )}
+          <details>
+            <summary>{t(($) => $.toolDetails)}</summary>
+            <p>{tool.name}</p>
+            <h4>{t(($) => $.toolArguments)}</h4>
+            <pre className={styles.agentJson}>{JSON.stringify(tool.arguments, null, 2)}</pre>
+            {tool.result != null && (
+              <>
+                <h4>{t(($) => $.toolResult)}</h4>
+                <pre className={styles.agentJson}>{JSON.stringify(tool.result, null, 2)}</pre>
+              </>
+            )}
+          </details>
+        </article>
+      ))}
+      {task.displayState === 'FAILED' && (
+        <Button
+          disabled={disabled || task.processing}
+          onClick={() => {
+            void run('continue', 'POST', mutation(task.version))
+          }}
+        >
+          {t(($) => $.toolContinue)}
+        </Button>
+      )}
+    </section>
+  )
+}
+function AgentPlanEditor({
+  task,
+  tool,
+  plan,
+  disabled,
+  run,
+}: {
+  task: JioTask
+  tool: AgentTool
+  plan: Plan
+  disabled: boolean
+  run: Run
+}) {
+  const { t } = useTranslation('jio')
+  const [draft, setDraft] = useState(plan)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(plan)
+  usePageExitWarning(
+    dirty,
+    t(($) => $.unsynced),
+  )
+  return (
+    <details>
+      <summary>{t(($) => $.editToolPlan)}</summary>
+      <PlanEditor
+        initial={plan}
+        planning={{
+          onChange: setDraft,
+          onSave: () => {
+            void run('tools/' + tool.id + '/draft', 'PUT', {
+              ...mutation(task.version),
+              previewVersion: tool.revision,
+              draft: planningDraft(draft),
+            })
+          },
+          disabled,
+          canSave: dirty && !disabled,
+        }}
+      />
+    </details>
+  )
+}
+function AgentValue({ value }: { value: unknown }) {
+  const { t } = useTranslation('jio')
+  const fields = t(($) => $.valueFields, { returnObjects: true }) as Record<string, string>
+  if (value == null) return <p>{t(($) => $.toolEmpty)}</p>
+  if (isPlan(value)) return <JioArtifact value={value} />
+  if (Array.isArray(value))
+    return (
+      <ol>
+        {value.map((item: unknown, index) => (
+          <li key={index}>
+            <AgentValue value={item} />
+          </li>
+        ))}
+      </ol>
+    )
+  if (typeof value === 'object')
+    return (
+      <dl className={styles.agentValues}>
+        {Object.entries(value as Record<string, unknown>).map(([key, item]) => (
+          <div key={key}>
+            <dt>{fields[key] ?? key}</dt>
+            <dd>
+              <AgentValue value={item} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  return (
+    <p>
+      {typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value)
+        : ''}
+    </p>
+  )
+}
+function isPlan(value: unknown): value is Plan {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'exercises' in value &&
+    'name' in value &&
+    'version' in value &&
+    !('status' in value)
+  )
+}

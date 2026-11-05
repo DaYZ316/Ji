@@ -15,7 +15,16 @@ import static io.github.dayz316.ji.ai.internal.service.PlanningModels.*;
 public class TaskController {
     private final TaskService tasks;
     private final AiMemoryService memories;
-    public TaskController(TaskService tasks,AiMemoryService memories) { this.tasks=tasks; this.memories=memories; }
+    private final AgentRuntime agent;
+    public TaskController(TaskService tasks,AiMemoryService memories,AgentRuntime agent) { this.tasks=tasks; this.memories=memories; this.agent=agent; }
+    @GetMapping("/agent-preferences") public AgentModels.Permission defaults(@AuthenticationPrincipal UUID user) { return agent.defaults(user); }
+    @PutMapping("/agent-preferences") public AgentModels.Permission defaults(@AuthenticationPrincipal UUID user,@Valid @RequestBody AgentModels.PermissionInput input) { return agent.defaults(user,input); }
+    @PutMapping("/tasks/{id}/permission") public Task permission(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody AgentModels.PermissionInput input) { agent.permission(user,id,input); return tasks.get(user,id); }
+    @GetMapping("/tasks/{id}/tools") public List<AgentModels.ToolView> tools(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return agent.list(user,id); }
+    @PutMapping("/tasks/{id}/tools/{call}/draft") public Task toolDraft(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.ToolDraft input) { agent.draft(user,id,call,input); return tasks.get(user,id); }
+    @PostMapping("/tasks/{id}/tools/{call}/decision") public Task decision(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.Decision input) { agent.decision(user,id,call,input); return tasks.get(user,id); }
+    @PostMapping("/tasks/{id}/tools/{call}/client-result") public Task clientResult(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.ClientResult input) { agent.clientResult(user,id,call,input); return tasks.get(user,id); }
+    @PostMapping("/tasks/{id}/continue") public Task resume(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Mutation input) { agent.resume(user,id,input); return tasks.get(user,id); }
     @GetMapping("/tasks") public Slice<Card> list(@AuthenticationPrincipal UUID user,@RequestParam(defaultValue="ALL") String filter,@RequestParam(defaultValue="0") @Min(0) @Max(100000) int page) { return tasks.list(user,filter,page); }
     @PostMapping("/tasks") @ResponseStatus(HttpStatus.CREATED)
     public Task create(@AuthenticationPrincipal UUID user,@Valid @RequestBody Create input) { return tasks.create(user,input); }

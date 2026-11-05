@@ -13,6 +13,7 @@ public class AiPlanOperation {
     public String requestHash;
     public Integer status;
     public String stage;
+    public String agentState;
     public String message;
     public String response;
     public String errorCode;

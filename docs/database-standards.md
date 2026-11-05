@@ -111,6 +111,12 @@ V11 前在已达到 V10 的库上运行[只读巡检 SQL](../scripts/database/ch
 
 V14 新增连接、选择、个人日用量、平台日计数。来源编码 BUILTIN=0、BYOK=1；加密、复合归属外键、短事务占额与 90 天清理规则见 [AI 接入](ai.md)。真实迁移未验证。
 
+## Agent 工具记录（V25）
+
+V25 增加 `ai_agent_preference`、`ai_tool_call`，在 `ai_task` 保存对话信任等级、在 `ai_task_operation` 保存模型协议消息与执行计数。任务类型增加 AGENT=2，旧编码不重排。信任等级 READ_ONLY=0 / CONFIRM=1 / TRUSTED=2；工具状态 NEW=0 / WAITING=1 / SUCCEEDED=2 / FAILED=3 / DENIED=4 / INVALIDATED=5 / CLIENT=6 / SUGGESTED=7，均显式编码。
+
+调用通过任务和操作的复合归属外键绑定用户，随任务删除；协议调用 ID 和调用顺序分别在操作内唯一。参数、预览、结果为经服务端校验的 JSON 文本，预览修订与目标前值保护并发，业务写入和成功记录同事务提交。等待确认不持锁，模型网络请求在事务外运行。沿用历史长期保留规则，不向应用日志写入工具正文或个人资料。执行限制与授权定义统一见 [AI 接入](ai.md#小迹-agent-与工具授权2026-11-05)。
+
 ## 动作来源和账号语言（V15）
 
 新增肌群 NECK=14，器械 EZ_BAR=23、OTHER=24、UNKNOWN=25，既有编码不重排；difficulty 为 BEGINNER=0、INTERMEDIATE=1、EXPERT=2，可缺省。`exercise_source` 对 `(source, source_id)` 主键去重，exercise_id 唯一并引用稳定动作，外键默认限制删除；JSONB 保留来源原始文本和细分类，不用其代替现有查询关系表。复用旧动作只添加来源与翻译，保留其用户引用、主表修订及分类。

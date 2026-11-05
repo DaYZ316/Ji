@@ -10,7 +10,7 @@ import static io.github.dayz316.ji.ai.internal.service.PlanningModels.*;
 
 public final class TaskModels {
     private TaskModels() {}
-    public enum TaskType { TRAINING_PLAN, WORKOUT_ADJUSTMENT }
+    public enum TaskType { TRAINING_PLAN, WORKOUT_ADJUSTMENT, AGENT }
     public record Create(@NotNull UUID operationId,@Min(0) long version,@NotNull TaskType type,
         UUID workoutId,UUID planId,UUID parentTaskId) {}
     public record Apply(@NotNull UUID operationId,@Min(0) long version,@NotNull UUID artifactRevisionId) {}
@@ -29,7 +29,7 @@ public final class TaskModels {
     public record Task(UUID id,long version,TaskType type,String title,String status,String displayState,
         UUID workoutId,UUID planId,UUID parentTaskId,UUID savedPlanId,UUID artifactRevisionId,
         Object draft,Object preview,List<Question> questions,String rationale,boolean processing,boolean canApply,
-        UUID operationId,UUID lastTurnOperationId,String errorCode,Instant updatedAt) {}
+        UUID operationId,UUID lastTurnOperationId,String errorCode,Instant updatedAt,AgentModels.Trust trustLevel,boolean agent,String errorMessage) {}
     public record Card(UUID id,TaskType type,String title,String status,String displayState,String summary,Instant updatedAt) {}
     public record Entry(UUID id,String kind,Object content,Instant createdAt) {}
     public record Artifact(UUID id,long revision,String source,Object payload,Instant createdAt) {}

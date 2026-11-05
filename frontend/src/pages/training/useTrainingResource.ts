@@ -7,6 +7,10 @@ import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 export function useTrainingResource<T>(path: string) {
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
+  useEffect(() => {
+    window.addEventListener('ji:agent-data-updated', refresh)
+    return () => window.removeEventListener('ji:agent-data-updated', refresh)
+  }, [refresh])
   const [result, setResult] = useState<{
     path: string
     data?: T
