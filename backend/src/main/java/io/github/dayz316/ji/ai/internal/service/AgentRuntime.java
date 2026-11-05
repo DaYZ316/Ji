@@ -292,9 +292,10 @@ public class AgentRuntime {
                 var pending=new ArrayList<>(operationCalls(operation));
                 pending.sort(Comparator.comparing(c->!c.name.equals("ask_user")));
                 for(var call:pending) {
+                    boolean asking=call.state==NEW&&call.name.equals("ask_user");
                     if(call.state==NEW) processCall(user,task,operation,call);
                     call=calls.selectById(call.id);
-                    if(call.name.equals("ask_user")&&call.state==SUCCEEDED) {
+                    if(asking&&call.state==SUCCEEDED) {
                         checkpoint(user,task,op,state,started); waitForUser(user,task,operation,"QUESTIONS"); return;
                     }
                     if(call.state==WAITING||call.state==CLIENT) {

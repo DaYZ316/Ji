@@ -247,27 +247,28 @@ export function JioTask({
             void send(event)
           }}
         >
-          {task.questions.map((question) => (
-            <fieldset key={question.id} disabled={locked} className={styles.question}>
-              <legend>{question.text}</legend>
-              <div className={styles.actions}>
-                {question.options.map((option) => (
-                  <Button
-                    key={option}
-                    aria-pressed={answers[question.id] === option}
-                    onClick={() =>
-                      setAnswers((old) => ({
-                        ...old,
-                        [question.id]: old[question.id] === option ? '' : option,
-                      }))
-                    }
-                  >
-                    {option}
-                  </Button>
-                ))}
-              </div>
-            </fieldset>
-          ))}
+          {!task.agent &&
+            task.questions.map((question) => (
+              <fieldset key={question.id} disabled={locked} className={styles.question}>
+                <legend>{question.text}</legend>
+                <div className={styles.actions}>
+                  {question.options.map((option) => (
+                    <Button
+                      key={option}
+                      aria-pressed={answers[question.id] === option}
+                      onClick={() =>
+                        setAnswers((old) => ({
+                          ...old,
+                          [question.id]: old[question.id] === option ? '' : option,
+                        }))
+                      }
+                    >
+                      {option}
+                    </Button>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
           <FloatingField label={t(($) => $.message)}>
             <textarea
               maxLength={4000}

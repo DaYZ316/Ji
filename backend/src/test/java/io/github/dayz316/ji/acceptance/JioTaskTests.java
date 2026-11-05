@@ -121,6 +121,10 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertTrue(agent.list(user,task.id()).stream().anyMatch(t->t.name().equals("memory_create")&&t.state().equals("INVALIDATED")));
         agent.stop(user,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),waiting.version()));
         var stopped=tasks.get(user,task.id()); assertEquals("STOPPED",stopped.displayState()); assertTrue(stopped.questions().isEmpty());
+        respond(answer());
+        agent.resume(user,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),stopped.version()));
+        var queued=tasks.get(user,task.id()); runner.run(user,task.id(),queued.operationId(),"");
+        assertEquals("ANSWERED",tasks.get(user,task.id()).displayState());
     }
     private void spentBudget(UUID operation,int requests,long activeMillis) throws Exception {
         try(var connection=dataSource.getConnection();var select=connection.prepareStatement("select agent_state from ai_task_operation where id=?")) {
