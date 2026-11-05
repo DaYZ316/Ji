@@ -75,6 +75,39 @@ export type TaskCard = Pick<
   JioTask,
   'id' | 'type' | 'title' | 'status' | 'displayState' | 'updatedAt'
 > & { summary: string }
+export type AgentQuestion = {
+  id: string
+  text: string
+  options: string[]
+  recommendedOption: string
+}
+
+// Tool arguments are external data; keep the narrowing at the API boundary.
+export function readAgentQuestions(value: unknown): AgentQuestion[] | undefined {
+  if (!value || typeof value !== 'object' || !('questions' in value)) return
+  const questions = value.questions
+  if (!Array.isArray(questions) || !questions.length || questions.length > 3) return
+  if (
+    questions.every(
+      (q: unknown): q is AgentQuestion =>
+        !!q &&
+        typeof q === 'object' &&
+        'id' in q &&
+        typeof q.id === 'string' &&
+        'text' in q &&
+        typeof q.text === 'string' &&
+        'options' in q &&
+        Array.isArray(q.options) &&
+        q.options.length >= 2 &&
+        q.options.length <= 5 &&
+        q.options.every((option: unknown) => typeof option === 'string') &&
+        'recommendedOption' in q &&
+        typeof q.recommendedOption === 'string' &&
+        q.options.includes(q.recommendedOption),
+    )
+  )
+    return questions
+}
 export type MemoryOffer = {
   id: string
   field: string

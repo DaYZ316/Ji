@@ -251,7 +251,7 @@ public class TaskService {
         if(row.processingOperationId!=null) return clock.instant().isBefore(row.processingUntil)?last!=null&&"QUEUED".equals(last.stage)?"QUEUED":"GENERATING":"FAILED";
         if(last!=null&&last.status==2) return "FAILED";
         if(last!=null&&"STOPPED".equals(last.stage)) return "STOPPED";
-        if(last!=null&&Set.of("WAITING","CLIENT").contains(last.stage)) return "WAITING";
+        if(last!=null&&Set.of("WAITING","CLIENT","QUESTIONS").contains(last.stage)) return "WAITING";
         if(last!=null&&last.agentState!=null) return "ANSWERED";
         if(!questions(row).isEmpty()) return "WAITING";
         return row.currentArtifactId==null?"NEW":"READY";

@@ -94,6 +94,34 @@ class JioTaskTests extends InfrastructureTestSupport {
         var queued=tasks.get(user,task.id()); runner.run(user,task.id(),queued.operationId(),""); return tasks.get(user,task.id());
     }
     private ToolView latest(UUID user,Task task) { return agent.list(user,task.id()).getFirst(); }
+    @Test void structuredQuestionsPauseRestoreAndAcceptFreeTextWithoutAssumingTheRecommendation() {
+        var user=user(); var task=create(user);
+        var question=Map.of("id","time","text","本次训练多久？","options",List.of("20分钟","40分钟"),"recommendedOption","20分钟");
+        respond(call("ask_user",Map.of("questions",List.of(question))),answer());
+        var waiting=turn(user,task,"帮我规划训练");
+        assertFalse(waiting.processing()); assertEquals("WAITING",waiting.displayState());
+        assertEquals(List.of("20分钟","40分钟"),waiting.questions().getFirst().options());
+        assertEquals("20分钟",jsonMapper.valueToTree(latest(user,waiting).arguments()).path("questions").get(0).path("recommendedOption").asString());
+        assertEquals(waiting.questions(),tasks.get(user,task.id()).questions());
+        assertEquals(0,training.plans(user).size());
+        assertThrows(ApiProblem.class,()->agent.resume(user,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),waiting.version())));
+        verify(upstream,times(1)).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+        var answered=turn(user,waiting,"本次训练多久？\n35分钟");
+        assertFalse(answered.processing()); assertTrue(answered.questions().isEmpty()); assertEquals("ANSWERED",answered.displayState());
+        verify(upstream,times(2)).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+    }
+
+    @Test void questionsBlockParallelWritesAndCanBeStoppedWithoutAnAnswer() {
+        var user=user(); var task=permission(user,create(user),Trust.TRUSTED);
+        var question=call("ask_user",Map.of("questions",List.of(Map.of("id","intent","text","怎么安排？","options",List.of("先讨论","先查看记录"),"recommendedOption","先讨论"))));
+        var write=call("memory_create",Map.of("version",0,"content","长期偏好轻量训练","evidence","以后记住我偏好轻量训练"));
+        respond(new AiUpstream.AgentCompletion("",List.of(write.toolCalls().getFirst(),question.toolCalls().getFirst()),10L,5L));
+        var waiting=turn(user,task,"以后记住我偏好轻量训练，但先讨论怎么安排");
+        assertEquals("WAITING",waiting.displayState()); assertTrue(memories.list(user).isEmpty());
+        assertTrue(agent.list(user,task.id()).stream().anyMatch(t->t.name().equals("memory_create")&&t.state().equals("INVALIDATED")));
+        agent.stop(user,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),waiting.version()));
+        var stopped=tasks.get(user,task.id()); assertEquals("STOPPED",stopped.displayState()); assertTrue(stopped.questions().isEmpty());
+    }
     private void spentBudget(UUID operation,int requests,long activeMillis) throws Exception {
         try(var connection=dataSource.getConnection();var select=connection.prepareStatement("select agent_state from ai_task_operation where id=?")) {
             select.setObject(1,operation);

@@ -26,6 +26,10 @@ public class AgentTools {
         }
     }
     public record Empty() {}
+    public record Question(@NotBlank @Size(max=80) String id,@NotBlank @Size(max=500) String text,
+        @NotNull @Size(min=2,max=5) List<@NotBlank @Size(max=200) String> options,
+        @NotBlank @Size(max=200) String recommendedOption) {}
+    public record AskUser(@NotNull @Size(min=1,max=3) List<@NotNull @Valid Question> questions) {}
     public record Id(@NotNull UUID id) {}
     public record DetailPage(@NotNull UUID id,@Min(0) @Max(100000) Integer page,@Min(1) @Max(10) Integer size) {}
     public record Page(@Min(0) @Max(100000) int page,@Min(1) @Max(30) int size) {}
@@ -59,6 +63,7 @@ public class AgentTools {
         TrainingProfileQueries profiles,TrainingProfileUpdates profileUpdates,AiMemoryService memories,jakarta.validation.Validator validator,JsonMapper json) {
         this.exercises=exercises; this.training=training; this.planning=planning; this.adjustments=adjustments;
         this.profiles=profiles; this.profileUpdates=profileUpdates; this.memories=memories; this.validator=validator; this.json=json;
+        add("ask_user","需要用户补充信息或选择时必须调用；每次1至3题，每题2至5个具体选项，recommendedOption 必须是其中一个。前端自动提供其他自定义回答，不要把其他写入选项。此工具暂停执行等待回答，不代表用户已同意推荐项；单独调用，不与业务操作并行",false,AskUser.class);
         add("profile_get","查询本人身体与长期训练资料；生日原值、邮箱和凭据不提供",false,Empty.class);
         add("profile_update","修改或清空本人一个资料字段；evidence 必须引用用户明确输入，不能推测",true,ProfileChange.class);
         add("exercise_search","分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES",false,Search.class);
@@ -100,6 +105,16 @@ public class AgentTools {
             if(value==null) throw new InvalidArguments(List.of("arguments: 必须是工具定义要求的对象"));
             var errors=validator.validate(value).stream().map(v->v.getPropertyPath()+": "+v.getMessage()).sorted().limit(10).toList();
             if(!errors.isEmpty()) throw new InvalidArguments(errors);
+            if(value instanceof AskUser ask) {
+                var ids=new HashSet<String>();
+                for(int i=0;i<ask.questions().size();i++) {
+                    var q=ask.questions().get(i);
+                    if(!ids.add(q.id())) throw new InvalidArguments(List.of("questions["+i+"].id: 问题编号不能重复"));
+                    if(new HashSet<>(q.options()).size()!=q.options().size()||q.options().stream().anyMatch(o->o.strip().startsWith("其他")))
+                        throw new InvalidArguments(List.of("questions["+i+"].options: 选项不能重复，其他自定义回答由页面提供"));
+                    if(!q.options().contains(q.recommendedOption())) throw new InvalidArguments(List.of("questions["+i+"].recommendedOption: 必须与某个选项完全一致"));
+                }
+            }
             return value;
         } catch(ApiProblem ex) { throw ex; }
         catch(tools.jackson.databind.DatabindException ex) {
@@ -110,6 +125,7 @@ public class AgentTools {
     }
     public Object read(Context ctx,String name,Object a) {
         return switch(name) {
+            case "ask_user" -> a;
             case "profile_get" -> Map.of("profile",profiles.trainingProfile(ctx.user()),"profileConditions",PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())));
             case "exercise_search" -> { var p=(Search)a; yield exercises.list(ctx.user(),p.query()==null?"":p.query(),p.view()==null?View.ALL:p.view(),p.archived(),p.muscle(),p.equipment(),p.category(),p.recordType(),p.page(),p.size()); }
             case "exercise_get" -> exercises.detail(ctx.user(),((Id)a).id());

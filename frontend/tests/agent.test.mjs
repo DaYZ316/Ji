@@ -1,10 +1,122 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
+import { registerHooks } from 'node:module'
+import * as React from 'react'
 import {
   isAgentOrigin,
   performAgentNavigation,
   registerAgentOrigin,
 } from '../src/shared/jio/agentOrigins.ts'
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.module.css'))
+      return { format: 'module', shortCircuit: true, source: 'export default {}' }
+    return nextLoad(url, context)
+  },
+})
+let slots = [],
+  cursor = 0
+mock.module('react', {
+  namedExports: {
+    ...React,
+    useState(initial) {
+      const index = cursor++
+      if (!Object.hasOwn(slots, index)) slots[index] = initial
+      return [
+        slots[index],
+        (next) => {
+          slots[index] = typeof next === 'function' ? next(slots[index]) : next
+        },
+      ]
+    },
+    useRef(initial) {
+      const index = cursor++
+      if (!Object.hasOwn(slots, index)) slots[index] = { current: initial }
+      return slots[index]
+    },
+  },
+})
+mock.module('react-i18next', {
+  namedExports: {
+    useTranslation: () => ({
+      t: (select) =>
+        select({
+          questionRecommended: '推荐',
+          questionOther: '其他',
+          questionCustom: '自定义',
+          questionSubmit: '发送回答',
+          questionHint: '可直接回复',
+        }),
+    }),
+  },
+})
+mock.module('../src/shared/api/client.ts', { namedExports: { requestJson() {} } })
+const { AgentQuestions } = await import('../src/pages/training/AgentQuestions.tsx')
+const { readAgentQuestions } = await import('../src/pages/training/jioApi.ts')
+function find(node, predicate) {
+  if (!React.isValidElement(node)) return
+  if (predicate(node)) return node
+  for (const child of React.Children.toArray(node.props.children)) {
+    const result = find(child, predicate)
+    if (result) return result
+  }
+}
+
+test('question choices keep recommendation optional, preserve custom input and submit explicit answers once', async () => {
+  slots = []
+  const requests = []
+  let finish
+  const props = {
+    task: { version: 3 },
+    current: true,
+    disabled: false,
+    questions: [
+      { id: 'time', text: '练多久？', options: ['20分钟', '40分钟'], recommendedOption: '20分钟' },
+    ],
+    run: (...args) => {
+      requests.push(args)
+      return new Promise((resolve) => {
+        finish = resolve
+      })
+    },
+  }
+  const render = (changes = {}) => {
+    cursor = 0
+    return AgentQuestions({ ...props, ...changes })
+  }
+  const submit = () => find(render(), (n) => n.props.type === 'submit')
+  const choose = (index) => {
+    const options = find(render(), (n) => n.type === 'fieldset').props.children[1].props.children
+    const buttons = React.Children.toArray(options)
+    buttons[index].props.onClick()
+  }
+  assert.equal(submit().props.disabled, true)
+  render().props.onSubmit({ preventDefault() {} })
+  assert.equal(requests.length, 0)
+  choose(2)
+  find(render(), (n) => n.type === 'textarea').props.onChange({ target: { value: '35分钟' } })
+  choose(0)
+  choose(2)
+  assert.equal(find(render(), (n) => n.type === 'textarea').props.value, '35分钟')
+  assert.equal(submit().props.disabled, false)
+  render().props.onSubmit({ preventDefault() {} })
+  render().props.onSubmit({ preventDefault() {} })
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0][2].message, '练多久？\n35分钟')
+  assert.equal(requests[0][2].pendingConfirmation, undefined)
+  finish(undefined)
+  await Promise.resolve()
+  assert.equal(find(render(), (n) => n.type === 'textarea').props.value, '35分钟')
+  render({ current: false }).props.onSubmit({ preventDefault() {} })
+  assert.equal(requests.length, 1)
+  assert.equal(find(render({ current: false }), (n) => n.type === 'fieldset').props.disabled, true)
+  assert.equal(readAgentQuestions({ questions: props.questions })?.length, 1)
+  assert.equal(
+    readAgentQuestions({ questions: [{ ...props.questions[0], recommendedOption: '未知选项' }] }),
+    undefined,
+  )
+})
 
 test('restored history cannot navigate without an in-memory originating request', () => {
   let opened = 0

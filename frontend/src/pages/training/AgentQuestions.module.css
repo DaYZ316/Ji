@@ -1,0 +1,78 @@
+.questions {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.questions fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.questions legend {
+  margin-block-end: var(--space-3);
+  padding: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.option {
+  --motion-button-background: var(--raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  background: var(--raised);
+  color: var(--ink);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.option[aria-pressed='true'] {
+  --motion-button-background: var(--button-background);
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+
+.recommended {
+  flex: none;
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.custom {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  font-size: var(--font-small);
+}
+
+.custom[hidden] {
+  display: none;
+}
+
+.custom textarea {
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.questions > button {
+  justify-self: start;
+}

@@ -9,6 +9,25 @@ import static org.junit.jupiter.api.Assertions.*;
 class AgentToolsTests {
     private final JsonMapper json=JsonMapper.builder().build();
 
+    @Test void questionsRequireChoicesAndARealRecommendationWithoutInventingAnAnswer() {
+        try(var factory=Validation.buildDefaultValidatorFactory()) {
+            var tools=new AgentTools(null,null,null,null,null,null,null,factory.getValidator(),json);
+            var question=Map.of("id","time","text","这次训练多久？","options",List.of("20分钟","40分钟"),"recommendedOption","20分钟");
+            var input=Map.of("questions",List.of(question));
+            var decoded=assertInstanceOf(AgentTools.AskUser.class,tools.decode("ask_user",json.writeValueAsString(input)));
+            assertFalse(tools.write("ask_user"));
+            assertEquals(decoded,tools.read(new AgentModels.Context(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),List.of()),"ask_user",decoded));
+            var invalid=new LinkedHashMap<String,Object>(question);
+            invalid.put("recommendedOption","60分钟");
+            assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("ask_user",json.writeValueAsString(Map.of("questions",List.of(invalid)))));
+            invalid.put("recommendedOption","20分钟");
+            invalid.put("options",List.of("20分钟"));
+            assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("ask_user",json.writeValueAsString(Map.of("questions",List.of(invalid)))));
+            assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("ask_user",json.writeValueAsString(Map.of("questions",List.of(question,question)))));
+            assertThrows(AgentTools.InvalidArguments.class,()->tools.decode("ask_user","{\"questions\":[]}"));
+        }
+    }
+
     @Test void extraPlanningFactReturnsTheNestedFieldAndAdvertisesTheActualContract() {
         try(var factory=Validation.buildDefaultValidatorFactory()) {
             var tools=new AgentTools(null,null,null,null,null,null,null,factory.getValidator(),json);

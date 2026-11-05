@@ -7,8 +7,16 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins'
-import { mutation, taskPath, taskWrite, type AgentTool, type JioTask } from './jioApi'
+import {
+  mutation,
+  readAgentQuestions,
+  taskPath,
+  taskWrite,
+  type AgentTool,
+  type JioTask,
+} from './jioApi'
 import { JioArtifact } from './JioArtifact'
+import { AgentQuestions } from './AgentQuestions'
 import { PlanEditor } from './PlanEditor'
 import { planningDraft } from './planningApi'
 import { usePageExitWarning } from './usePageExitWarning'
@@ -128,9 +136,33 @@ export function AgentToolPanel({
             <div className={styles.row}>
               <strong>{names[tool.name] ?? tool.name}</strong>
               <span className={styles.agentState} role="status">
-                {t(($) => $.toolStates[tool.state])}
+                {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
+                  ? t(($) =>
+                      tool.operationId === task.lastTurnOperationId &&
+                      task.questions.length > 0 &&
+                      task.displayState === 'WAITING'
+                        ? $.questionWaiting
+                        : $.questionClosed,
+                    )
+                  : t(($) => $.toolStates[tool.state])}
               </span>
             </div>
+            {tool.name === 'ask_user' &&
+              tool.state === 'SUCCEEDED' &&
+              readAgentQuestions(tool.arguments) && (
+                <AgentQuestions
+                  questions={readAgentQuestions(tool.arguments)!}
+                  task={task}
+                  current={
+                    tool.operationId === task.lastTurnOperationId &&
+                    task.questions.length > 0 &&
+                    task.displayState === 'WAITING' &&
+                    task.status === 'OPEN'
+                  }
+                  disabled={disabled || task.processing}
+                  run={run}
+                />
+              )}
             {tool.preview &&
               ['WAITING', 'SUGGESTED'].includes(tool.state) &&
               tool.name !== 'navigate' && (
