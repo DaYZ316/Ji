@@ -83,7 +83,16 @@ export function JioHistory({
                 >
                   <span className={styles.historyTitle}>{task.title}</span>
                   <span className={styles.historyMeta}>
-                    <span>{t(($) => $.states[task.displayState])}</span>
+                    <span
+                      className={styles.historyState}
+                      data-attention={
+                        task.displayState === 'WAITING' ||
+                        task.displayState === 'READY' ||
+                        undefined
+                      }
+                    >
+                      {t(($) => $.states[task.displayState])}
+                    </span>
                     <time dateTime={task.updatedAt}>
                       {formatDate(task.updatedAt, getLocale(), {
                         month: 'numeric',
