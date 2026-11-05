@@ -78,6 +78,10 @@ public class PlanningService {
     }
 
     boolean claim(UUID user,UUID id,TurnInput input,boolean queued) {
+        return claim(user,id,input,queued,Duration.ofSeconds(150));
+    }
+
+    boolean claim(UUID user,UUID id,TurnInput input,boolean queued,Duration lease) {
         var claim=tx.execute(s->{
             users.lockExisting(user);
             var old=replay(user,input.operationId(),id,"TURN",input);
@@ -91,7 +95,7 @@ public class PlanningService {
             expire(row);
             var op=record(user,id,input.operationId(),"TURN",input,input.message());
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("stage",queued?"QUEUED":"ASSESS"));
-            row.processingOperationId=op.id; row.processingUntil=clock.instant().plusSeconds(150);
+            row.processingOperationId=op.id; row.processingUntil=clock.instant().plus(lease);
             row.lastTurnOperationId=op.id;
             historyLog.entry(row,"USER",input.message());
             touch(row);

@@ -94,6 +94,18 @@ class JioTaskTests extends InfrastructureTestSupport {
         var queued=tasks.get(user,task.id()); runner.run(user,task.id(),queued.operationId(),""); return tasks.get(user,task.id());
     }
     private ToolView latest(UUID user,Task task) { return agent.list(user,task.id()).getFirst(); }
+    private void spentBudget(UUID operation,int requests,long activeMillis) throws Exception {
+        try(var connection=dataSource.getConnection();var select=connection.prepareStatement("select agent_state from ai_task_operation where id=?")) {
+            select.setObject(1,operation);
+            try(var rows=select.executeQuery()) {
+                assertTrue(rows.next()); var state=jsonMapper.readValue(rows.getString(1),RunState.class);
+                try(var update=connection.prepareStatement("update ai_task_operation set agent_state=? where id=?")) {
+                    update.setString(1,jsonMapper.writeValueAsString(new RunState(state.messages(),requests,state.calls(),activeMillis)));
+                    update.setObject(2,operation); assertEquals(1,update.executeUpdate());
+                }
+            }
+        }
+    }
 
     @Test void authenticatedIdentitySurvivesOnlyTheSameRequestsAsyncRedispatch() throws Exception {
         UUID owner=user(); String token=identity.issueSession(owner,false).accessToken();
@@ -352,13 +364,15 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("DENIED",latest(owner,queued).state());
         assertThrows(ApiProblem.class,()->tools.decode("navigate","{\"page\":\"PROFILE\",\"url\":\"https://example.com\"}"));
     }
-    @Test void interruptedModelDoesNotReplaySuccessfulWritesWhenResumed() {
+    @Test void interruptedModelDoesNotReplaySuccessfulWritesWhenResumed() throws Exception {
         UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
         var call=call("memory_create",Map.of("version",0,"content","先练俯卧撑","evidence","以后先练俯卧撑"));
         when(upstream.agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any())).thenReturn(call).thenThrow(new ApiProblem(504,"AI_UPSTREAM_TIMEOUT","problem.ai.AI_UPSTREAM_TIMEOUT"));
         var failed=turn(owner,task,"以后先练俯卧撑，请记住"); assertEquals("FAILED",failed.displayState()); assertEquals(1,memories.list(owner).size());
+        spentBudget(failed.lastTurnOperationId(),8,180000);
         respond(answer()); agent.resume(owner,failed.id(),new PlanningModels.Mutation(UUID.randomUUID(),failed.version()));
-        var queued=tasks.get(owner,failed.id()); runner.run(owner,failed.id(),queued.operationId(),"");
+        var queued=tasks.get(owner,failed.id()); assertTrue(planning.get(owner,queued.id()).processingUntil().isAfter(Instant.now().plusSeconds(600)));
+        runner.run(owner,failed.id(),queued.operationId(),"");
         assertEquals(1,memories.list(owner).size()); assertEquals("SUCCEEDED",latest(owner,failed).state());
     }
     @Test void invalidPlanningFactsAreReturnedToTheModelAndCorrectedBeforeConfirmation() {
@@ -415,7 +429,37 @@ class JioTaskTests extends InfrastructureTestSupport {
         var pending=agent.list(owner,waiting.id()).stream().filter(t->t.state().equals("WAITING")).findFirst().orElseThrow();
         decide(owner,waiting,pending,true); assertNotNull(profiles.trainingProfile(owner).weightKg());
         doAnswer(invocation->call("profile_get",Map.of())).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
-        var loop=turn(owner,create(owner),"查询资料"); assertEquals("AI_AGENT_LIMIT",loop.errorCode()); assertEquals(8,agent.list(owner,loop.id()).size());
+        var loop=turn(owner,create(owner),"查询资料"); assertEquals("AI_AGENT_LIMIT",loop.errorCode()); assertEquals(32,agent.list(owner,loop.id()).size());
+    }
+    @Test void longerBusinessFlowCanReadThirtyToolsThenConfirmAfterThreeMinutesOfActiveWork() throws Exception {
+        UUID owner=user(); var task=create(owner); var count=new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(invocation->{
+            if(count.incrementAndGet()>10) return call("profile_update",new AgentTools.ProfileChange(AgentTools.ProfileField.weightKg,"76","体重76"));
+            return new AiUpstream.AgentCompletion("",java.util.stream.IntStream.range(0,3).mapToObj(i->call("profile_get",Map.of()).toolCalls().getFirst()).toList(),2L,2L);
+        }).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+        var input=new TurnInput(UUID.randomUUID(),task.version(),"体重76，请保存");
+        var queued=tasks.submit(owner,task.id(),input); assertTrue(planning.get(owner,queued.id()).processingUntil().isAfter(Instant.now().plusSeconds(600)));
+        runner.run(owner,task.id(),input.operationId(),input.message());
+        var waiting=tasks.get(owner,task.id()); assertEquals("WAITING",waiting.displayState()); assertEquals(31,agent.list(owner,task.id()).size());
+        spentBudget(input.operationId(),11,180000);
+        respond(answer());
+        var done=chatDecision(owner,waiting,"同意当前方案",Consent.ACCEPT);
+        assertEquals("ANSWERED",done.displayState()); assertEquals("SUCCEEDED",latest(owner,done).state());
+        assertEquals(0,profiles.trainingProfile(owner).weightKg().compareTo(new java.math.BigDecimal("76")));
+    }
+    @Test void toolBudgetKeepsTheWholeRoundVisibleAndStillStopsAnUnboundedBatch() {
+        UUID owner=user();
+        respond(new AiUpstream.AgentCompletion("",java.util.stream.IntStream.range(0,128).mapToObj(i->call("profile_get",Map.of()).toolCalls().getFirst()).toList(),2L,2L));
+        var limited=turn(owner,create(owner),"读取资料"); assertEquals("AI_AGENT_LIMIT",limited.errorCode());
+        assertEquals(128,agent.list(owner,limited.id()).size());
+        assertTrue(agent.list(owner,limited.id()).stream().allMatch(t->t.state().equals("SUCCEEDED")));
+        verify(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+    }
+    @Test void cumulativeActiveBudgetStillStopsAtTenMinutesBeforeAnotherModelRequest() throws Exception {
+        UUID owner=user(); var task=create(owner); var input=new TurnInput(UUID.randomUUID(),task.version(),"读取资料");
+        tasks.submit(owner,task.id(),input); spentBudget(input.operationId(),0,600000);
+        runner.run(owner,task.id(),input.operationId(),input.message());
+        assertEquals("AI_AGENT_LIMIT",tasks.get(owner,task.id()).errorCode()); verifyNoInteractions(upstream);
     }
     @Test void actualValuesCannotBeInventedEvenInTrustedMode() {
         UUID owner=user(); var w=workout(owner,exercise(owner).id()); var set=w.exercises().getFirst().sets().getFirst().id();
