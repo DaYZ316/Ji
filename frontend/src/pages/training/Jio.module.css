@@ -396,9 +396,26 @@
 .chatHistory {
   flex: 1;
   min-height: 0;
-  padding: var(--space-3) var(--space-3) var(--space-5);
+  padding: 0 var(--space-3) var(--space-6);
   overflow-y: auto;
-  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.historyGroup + .historyGroup {
+  margin-block-start: var(--space-3);
+}
+
+/* Day labels stay pinned while their rows scroll, aligned with the row text. */
+.historyGroupTitle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  background: var(--ground);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
 }
 
 .chatHistory ol {
@@ -421,7 +438,8 @@
 }
 
 .historyEmpty {
-  padding: var(--space-8) var(--space-3);
+  margin: 0;
+  padding: var(--space-12) var(--space-3);
   color: var(--muted);
   font-size: var(--font-small);
   text-align: center;
@@ -446,8 +464,11 @@
 .historySkeleton > li > span:first-child {
   width: min(100%, 11rem);
 }
+.historySkeleton {
+  padding-block-start: var(--space-4);
+}
 .historySkeleton > li > span:last-child {
-  width: 8rem;
+  width: 7.5em;
   height: 0.85em;
 }
 .historySkeleton > li:nth-child(1) {
@@ -477,7 +498,7 @@
 
 .historyItem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: stretch;
   align-items: baseline;
   gap: var(--space-3);
@@ -515,21 +536,21 @@
 .historyItem[aria-current='true'] .historyTitle {
   color: var(--brand-ink);
 }
+
+/* Short states and times get fixed tracks so every row's title ends at the same edge. */
 .historyMeta {
-  display: flex;
+  display: grid;
+  grid-template-columns: 3.5em minmax(3em, max-content);
   align-items: baseline;
-  justify-content: flex-end;
   gap: var(--space-2);
-  min-width: 0;
-  max-width: 100%;
   color: var(--muted);
   font-size: var(--font-small);
+  white-space: nowrap;
 }
 .historyState {
   overflow: hidden;
-  min-width: 0;
+  text-align: end;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .historyState[data-attention] {
   color: var(--brand-ink);
@@ -545,8 +566,10 @@
   vertical-align: 0.1em;
 }
 .historyMeta time {
-  flex-shrink: 0;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
+  text-align: end;
+  text-overflow: ellipsis;
 }
 
 /* Delete sits over the meta column: hover or focus swaps state/time for the trash button. */

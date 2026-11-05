@@ -52,6 +52,10 @@ export function JioHistory({
       })
     return () => abort.abort()
   }, [page, active, toast])
+  const headingId = useId()
+  // The list remounts each time history opens, so its day boundaries are fixed per visit.
+  const [now] = useState(() => new Date())
+  const groups = groupByDay(data?.items ?? [], now)
   const loadingMore = data !== undefined && page > data.page
   const hasMore = data !== undefined && data.page + 1 < data.totalPages
   useEffect(() => {
@@ -83,60 +87,71 @@ export function JioHistory({
       ) : (
         <>
           {!data.items.length && <p className={styles.historyEmpty}>{t(($) => $.noTasks)}</p>}
-          <ol>
-            {data.items.map((task) => (
-              <li key={task.id} className={styles.historyRow}>
-                <button
-                  type="button"
-                  className={styles.historyItem}
-                  aria-current={task.id === current || undefined}
-                  onClick={() => onSelect(task.id)}
-                >
-                  <span className={styles.historyTitle}>{task.title}</span>
-                  <span className={styles.historyMeta}>
-                    <span
-                      className={styles.historyState}
-                      data-attention={
-                        task.displayState === 'WAITING' ||
-                        task.displayState === 'READY' ||
-                        undefined
-                      }
+          {groups.map((group) => (
+            <section
+              key={group.key}
+              className={styles.historyGroup}
+              aria-labelledby={headingId + group.key}
+            >
+              <h3 id={headingId + group.key} className={styles.historyGroupTitle}>
+                {t(($) => $.historyGroups[group.key])}
+              </h3>
+              <ol>
+                {group.items.map((task) => (
+                  <li key={task.id} className={styles.historyRow}>
+                    <button
+                      type="button"
+                      className={styles.historyItem}
+                      aria-current={task.id === current || undefined}
+                      title={task.title}
+                      onClick={() => onSelect(task.id)}
                     >
-                      {t(($) => $.states[task.displayState])}
-                    </span>
-                    <time dateTime={task.updatedAt}>
-                      {formatDate(task.updatedAt, getLocale(), {
-                        month: 'numeric',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: 'numeric',
-                      })}
-                    </time>
-                  </span>
-                </button>
-                <Tooltip content={t(($) => $.deleteConversation)}>
-                  <Button
-                    className={styles.historyDelete}
-                    aria-label={t(($) => $.deleteConversationNamed, { title: task.title })}
-                    onClick={() => {
-                      setRemoving(task)
-                      setConfirming(true)
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path
-                        d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </Button>
-                </Tooltip>
-              </li>
-            ))}
-          </ol>
+                      <span className={styles.historyTitle}>{task.title}</span>
+                      <span className={styles.historyMeta}>
+                        <span
+                          className={styles.historyState}
+                          data-attention={
+                            task.displayState === 'WAITING' ||
+                            task.displayState === 'READY' ||
+                            undefined
+                          }
+                        >
+                          {t(($) => $.historyStates[task.displayState])}
+                        </span>
+                        <time dateTime={task.updatedAt}>
+                          {formatDate(
+                            task.updatedAt,
+                            getLocale(),
+                            timeFormat(group.key, task, now),
+                          )}
+                        </time>
+                      </span>
+                    </button>
+                    <Tooltip content={t(($) => $.deleteConversation)}>
+                      <Button
+                        className={styles.historyDelete}
+                        aria-label={t(($) => $.deleteConversationNamed, { title: task.title })}
+                        onClick={() => {
+                          setRemoving(task)
+                          setConfirming(true)
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path
+                            d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </Button>
+                    </Tooltip>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
           {hasMore && (
             <div ref={sentinelRef} className={styles.historyMore}>
               {loadingMore && (
@@ -265,6 +280,38 @@ function DeleteDialog({
       </div>
     </dialog>
   )
+}
+
+type HistoryGroup = 'today' | 'yesterday' | 'week' | 'earlier'
+
+const dayMs = 24 * 60 * 60 * 1000
+
+function dayStart(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+// Groups keep a fixed order; within a group rows keep the server order.
+function groupByDay(items: TaskCard[], now: Date) {
+  const today = dayStart(now)
+  const groups = new Map<HistoryGroup, TaskCard[]>(
+    (['today', 'yesterday', 'week', 'earlier'] as const).map((key) => [key, []]),
+  )
+  for (const task of items) {
+    const days = Math.round((today - dayStart(new Date(task.updatedAt))) / dayMs)
+    const key: HistoryGroup =
+      days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? 'week' : 'earlier'
+    groups.get(key)!.push(task)
+  }
+  return [...groups].filter(([, list]) => list.length).map(([key, list]) => ({ key, items: list }))
+}
+
+// The group label already names the day, so rows only add what it leaves out.
+function timeFormat(group: HistoryGroup, task: TaskCard, now: Date): Intl.DateTimeFormatOptions {
+  if (group === 'today' || group === 'yesterday') return { hour: '2-digit', minute: '2-digit' }
+  if (group === 'week') return { weekday: 'short' }
+  return new Date(task.updatedAt).getFullYear() === now.getFullYear()
+    ? { month: 'numeric', day: 'numeric' }
+    : { year: 'numeric', month: 'numeric', day: 'numeric' }
 }
 
 // Mirrors one-line history rows: title on the left, state and time on the right.
