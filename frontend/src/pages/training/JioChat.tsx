@@ -303,6 +303,7 @@ export function JioChat({
                   }
                   options={
                     <AgentTrustSelect
+                      pill
                       value={task.trustLevel ?? 'CONFIRM'}
                       disabled={data.busy}
                       onChange={(trustLevel) => {

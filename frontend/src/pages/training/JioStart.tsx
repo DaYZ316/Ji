@@ -151,6 +151,7 @@ export function JioStart({
             onSubmit={submit}
             options={
               <AgentTrustSelect
+                pill
                 value={trust}
                 disabled={busy || uncertain || !trustReady}
                 onChange={setTrust}

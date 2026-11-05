@@ -38,12 +38,16 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
   })
 }
 
-type SearchSelectProps = ComponentProps<'select'> & { searchable?: boolean }
+type SearchSelectProps = ComponentProps<'select'> & {
+  searchable?: boolean
+  popupClassName?: string
+}
 
 /** One picker for both modes; the native select owns form data and validation. */
 export function SearchSelect({
   children,
   searchable = false,
+  popupClassName = '',
   id,
   className = '',
   autoFocus,
@@ -282,7 +286,7 @@ export function SearchSelect({
           <div
             ref={popup}
             popover="manual"
-            className={styles.popup}
+            className={styles.popup + ' ' + popupClassName}
             data-open={open}
             inert={!open}
             aria-hidden={!open}
