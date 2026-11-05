@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pagination } from '@/shared/ui/Pagination'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { requestJson, describeError } from '@/shared/api/client'
 import { formatDate } from '@/shared/i18n/format'
@@ -20,6 +19,8 @@ export function JioHistory({
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
+  const listRef = useRef<HTMLElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(0)
   const [data, setData] = useState<Slice<TaskCard>>()
   useEffect(() => {
@@ -27,7 +28,16 @@ export function JioHistory({
     const abort = new AbortController()
     void requestJson<Slice<TaskCard>>(taskPath() + '?page=' + page, { signal: abort.signal })
       .then((next) => {
-        if (!abort.signal.aborted) setData(next)
+        if (abort.signal.aborted) return
+        setData((previous) => {
+          if (!previous || next.page === 0) return next
+          // 翻页期间新建或更新的会话会让后续页出现重复项，按 ID 去重
+          const seen = new Set(previous.items.map((task) => task.id))
+          return {
+            ...next,
+            items: [...previous.items, ...next.items.filter((task) => !seen.has(task.id))],
+          }
+        })
       })
       .catch((failure: unknown) => {
         if (!abort.signal.aborted)
@@ -35,8 +45,28 @@ export function JioHistory({
       })
     return () => abort.abort()
   }, [page, active, toast])
+  const loadingMore = data !== undefined && page > data.page
+  const hasMore = data !== undefined && data.page + 1 < data.totalPages
+  useEffect(() => {
+    const root = listRef.current
+    const sentinel = sentinelRef.current
+    if (!active || !data || !hasMore || loadingMore || !root || !sentinel) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setPage(data.page + 1)
+      },
+      { root, rootMargin: '0px 0px 160px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [active, data, hasMore, loadingMore])
   return (
-    <section className={styles.chatHistory} aria-label={t(($) => $.chatHistory)}>
+    <section
+      ref={listRef}
+      className={styles.chatHistory}
+      aria-label={t(($) => $.chatHistory)}
+      aria-busy={!data || loadingMore}
+    >
       {!data ? (
         <LoadingState layout="block" label={t(($) => $.loadingChat)} />
       ) : (
@@ -67,14 +97,10 @@ export function JioHistory({
               </li>
             ))}
           </ol>
-          {data.totalPages > 1 && (
-            <Pagination
-              className={styles.historyPages}
-              page={page}
-              totalPages={data.totalPages}
-              onPageChange={setPage}
-              label={t(($) => $.chatHistory)}
-            />
+          {hasMore && (
+            <div ref={sentinelRef} className={styles.historyMore}>
+              {loadingMore && <LoadingState label={t(($) => $.loadingMoreTasks)} />}
+            </div>
           )}
         </>
       )}

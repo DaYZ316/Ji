@@ -192,6 +192,7 @@ export default {
   noTasks: '还没有对话，发一条消息就会出现在这里',
   loading: '正在读取小迹任务',
   loadingChat: '正在读取对话',
+  loadingMoreTasks: '正在加载更早的对话',
   loadingNotices: '正在读取通知',
   retained: '历史中的方案保留当时内容，当前计划和训练以业务页面为准',
   editAdjustment: '修改建议目标',

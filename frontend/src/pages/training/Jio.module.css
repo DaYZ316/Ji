@@ -340,8 +340,11 @@
   text-align: center;
 }
 
-.historyPages {
-  margin-block-start: var(--space-4);
+.historyMore {
+  display: flex;
+  justify-content: center;
+  min-height: var(--space-8);
+  padding-block: var(--space-3);
 }
 
 .historyItem {
