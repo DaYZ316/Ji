@@ -154,7 +154,7 @@
 }
 
 .composerHost {
-  padding: var(--space-2) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  padding: var(--space-2) var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
 }
 
 /* Compact pills in Back colors, filled from below like the other secondary actions. */
@@ -194,7 +194,7 @@
     padding-inline: var(--space-4);
   }
   .composerHost {
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-4);
   }
   .messages {
     padding-inline: var(--space-4);

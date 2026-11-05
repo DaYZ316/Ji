@@ -132,6 +132,7 @@ export function JioStart({
     return (
       <section className={styles.panelStart}>
         <div className={styles.panelIntro}>
+          <span className={styles.panelLane} aria-hidden="true" />
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>
               {context.workoutId ? t(($) => $.contextWorkout) : t(($) => $.contextPlan)}
@@ -158,6 +159,7 @@ export function JioStart({
               />
             }
           />
+          <p className={styles.panelHint}>{t(($) => $.composerHint)}</p>
           {uncertain && <p role="status">{t(($) => $.uncertain)}</p>}
           {uncertain && (
             <Button onClick={() => setUncertain(false)}>{t(($) => $.continueSubmission)}</Button>
