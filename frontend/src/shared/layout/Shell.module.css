@@ -189,6 +189,53 @@
   height: var(--header-control-size);
 }
 .publicActions {
+  --account-shove-step: calc(var(--header-control-size) + var(--space-3));
+  --account-shove-offset: 0px;
+  --account-shove-beat: 60ms;
+  --account-shove-throw: linear(
+    0,
+    0.113,
+    0.359,
+    0.629,
+    0.856,
+    1.013,
+    1.099,
+    1.126,
+    1.115,
+    1.086,
+    1.051,
+    1.022,
+    1,
+    0.989,
+    0.984,
+    0.985,
+    0.989,
+    0.993,
+    0.997,
+    1
+  );
+  --account-shove-land: linear(
+    0,
+    0.082,
+    0.261,
+    0.465,
+    0.653,
+    0.805,
+    0.914,
+    0.985,
+    1.025,
+    1.043,
+    1.046,
+    1.041,
+    1.032,
+    1.023,
+    1.014,
+    1.008,
+    1
+  );
+  --account-shove: translate 480ms var(--account-shove-land) 120ms;
+  --account-shove-next: translate 480ms var(--account-shove-land) 160ms;
+
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -282,6 +329,8 @@
   --account-exit-beat: 40ms;
   --account-connector-duration: var(--motion-resize);
   --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 6);
+  --jio-launcher-offset: var(--account-shove-offset);
+  --jio-launcher-shove: var(--account-shove);
 
   position: relative;
   display: flex;
@@ -289,8 +338,22 @@
   gap: var(--account-split-gap);
 }
 
-.accountMenu[data-open] {
-  --jio-launcher-offset: calc(-2 * var(--account-split-step));
+/*
+ * Knock-on: the budding tools need two slots, so they shove the controls on the
+ * avatar's left. Jio is hit first, the notification bell one beat later; each is
+ * thrown by a damped spring (ζ .55 ω 17) and overshoots before settling. Closing
+ * waits for the buds' outward lean, then pulls both back in the same order; they
+ * land with a small contact bump (ζ .7 ω 15). Transitions retarget mid-flight.
+ */
+.publicActions:has(.accountMenu[data-open]) {
+  --account-shove-offset: calc(-2 * var(--account-shove-step));
+  --account-shove: translate 620ms var(--account-shove-throw) 20ms;
+  --account-shove-next: translate 620ms var(--account-shove-throw)
+    calc(20ms + var(--account-shove-beat));
+}
+.publicActions > :not(.accountMenu) {
+  translate: var(--account-shove-offset) 0;
+  transition: var(--account-shove-next);
 }
 
 /*
@@ -1734,7 +1797,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .appBar .mainNav,
-  .appBar:has(.accountMenu[data-open]) .mainNav {
+  .appBar:has(.accountMenu[data-open]) .mainNav,
+  .publicActions > :not(.accountMenu) {
     transition: none;
   }
   .mainNav[data-moving] .mainNavLine,
