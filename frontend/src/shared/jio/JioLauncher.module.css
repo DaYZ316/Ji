@@ -1,14 +1,106 @@
 .launcher {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+  --button-hover-foreground: var(--ink);
+
   width: var(--header-control-size);
   min-width: var(--header-control-size);
   height: var(--header-control-size);
   padding: 0;
+  border-radius: var(--radius-circle);
   translate: var(--jio-launcher-offset, 0) 0;
-  transition: translate var(--motion-resize) var(--ease-out);
+  transition:
+    translate var(--motion-resize) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.icon {
+  display: block;
+  width: 80%;
+  height: 80%;
+  overflow: visible;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+.follow {
+  transform: translate(var(--jio-icon-x, 0), var(--jio-icon-y, 0));
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.press,
+.breathe,
+.petal {
+  transform-origin: 120px 120px;
+}
+
+.press {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.launcher:active .press {
+  transform: scale(0.86);
+}
+
+.breathe {
+  animation: breathe 4.2s ease-in-out infinite;
+}
+
+.petal {
+  transition: transform var(--motion-feedback) var(--ease-out);
+}
+
+.launcher:focus-visible .petal {
+  transform: translateY(-5px) rotate(5deg);
+}
+
+.accent {
+  fill: var(--primary);
+  transition: fill var(--motion-feedback) var(--ease-out);
+}
+
+.launcher:is(:hover, :focus-visible, :active) .accent {
+  fill: var(--surface);
+}
+
+.launcher[data-document-hidden] .breathe {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .launcher:hover .petal {
+    transform: translateY(-5px) rotate(5deg);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.975) rotate(-2deg);
+  }
+
+  50% {
+    transform: scale(1.025) rotate(2deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launcher {
+  .launcher,
+  .follow,
+  .press,
+  .petal,
+  .accent {
     transition: none;
+  }
+
+  .breathe {
+    animation: none;
+  }
+
+  .follow,
+  .launcher:active .press,
+  .launcher:is(:hover, :focus-visible) .petal {
+    transform: none;
   }
 }
