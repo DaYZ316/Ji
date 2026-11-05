@@ -40,39 +40,119 @@
   color: var(--ink);
 }
 
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
 .panel h2 {
-  margin: 0 0 var(--space-4);
+  margin: 0;
+  color: var(--ink);
   font-size: var(--font-section);
+}
+
+.count {
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
 }
 
 .panel ol {
   display: grid;
   gap: var(--space-4);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .panel li {
+  display: grid;
+  gap: var(--space-1);
   border-block-end: 1px solid var(--border);
   padding-block-end: var(--space-4);
 }
 
-.panel li[data-unread] {
-  border-inline-start: 2px solid var(--primary);
-  padding-inline-start: var(--space-3);
+.panel li:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
 }
 
 .panel p {
-  margin: 0 0 var(--space-2);
+  margin: 0;
+  color: var(--muted);
   font-size: var(--font-small);
+  overflow-wrap: anywhere;
 }
 
-.title {
-  font-weight: 600;
+.itemHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Unread items get a small brand dot before the title instead of a side rule. */
+.panel .title {
+  position: relative;
+  color: var(--ink);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+}
+
+.panel li[data-unread] .title {
+  padding-inline-start: var(--space-4);
+}
+
+.panel li[data-unread] .title::before {
+  content: '';
+  position: absolute;
+  top: 0.6em;
+  left: 0;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.time {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.action {
+  --motion-button-background: var(--raised);
+  min-height: var(--space-8);
+  border: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+
+.deleted,
+.empty {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.panel .empty {
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.pages {
+  margin-block-start: var(--space-4);
 }

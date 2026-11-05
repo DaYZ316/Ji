@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { requestJson, describeError } from '@/shared/api/client'
 import { Button } from '@/shared/ui/Button'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { Pagination } from '@/shared/ui/Pagination'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useJio } from './context'
 import { getNotices, readNotice, type NoticePage } from './chatApi'
@@ -100,19 +104,31 @@ export function JioNotifications() {
           id="jio-notifications"
           aria-label={t(($) => $.notifications)}
         >
-          <h2>
-            {t(($) => $.notifications)}
-            {unread > 0 && <span> {unread}</span>}
-          </h2>
+          <header className={styles.heading}>
+            <h2>{t(($) => $.notifications)}</h2>
+            {unread > 0 && (
+              <span className={styles.count}>{t(($) => $.unreadCount, { count: unread })}</span>
+            )}
+          </header>
           {!data ? (
-            <p>{t(($) => $.loading)}</p>
+            <LoadingState label={t(($) => $.loadingNotices)} />
           ) : (
             <>
-              {!data.items.length && <p>{t(($) => $.noNotifications)}</p>}
+              {!data.items.length && <p className={styles.empty}>{t(($) => $.noNotifications)}</p>}
               <ol>
                 {data.items.map((notice) => (
                   <li key={notice.id} data-unread={!notice.readAt || undefined}>
-                    <p className={styles.title}>{notice.content.title}</p>
+                    <div className={styles.itemHeading}>
+                      <p className={styles.title}>{notice.content.title}</p>
+                      <time className={styles.time} dateTime={notice.createdAt}>
+                        {formatDate(notice.createdAt, getLocale(), {
+                          month: 'numeric',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: 'numeric',
+                        })}
+                      </time>
+                    </div>
                     <p>{notice.content.summary}</p>
                     {notice.content.completed.length > 0 && (
                       <p>
@@ -124,6 +140,8 @@ export function JioNotifications() {
                     <div className={styles.actions}>
                       {notice.taskId ? (
                         <Button
+                          className={styles.action}
+                          motion="rise"
                           onClick={() => {
                             jio.openTask(notice.taskId!)
                             setOpen(false)
@@ -132,10 +150,12 @@ export function JioNotifications() {
                           {t(($) => $.openTask)}
                         </Button>
                       ) : (
-                        <span>{t(($) => $.deletedConversation)}</span>
+                        <span className={styles.deleted}>{t(($) => $.deletedConversation)}</span>
                       )}
                       {!notice.readAt && (
                         <Button
+                          className={styles.action}
+                          motion="rise"
                           onClick={() => {
                             void readNotice(notice.id)
                               .then(() => {
@@ -157,17 +177,13 @@ export function JioNotifications() {
                 ))}
               </ol>
               {data.totalPages > 1 && (
-                <div className={styles.actions}>
-                  <Button disabled={page === 0} onClick={() => setPage((old) => old - 1)}>
-                    {t(($) => $.previousPage)}
-                  </Button>
-                  <Button
-                    disabled={page + 1 >= data.totalPages}
-                    onClick={() => setPage((old) => old + 1)}
-                  >
-                    {t(($) => $.nextPage)}
-                  </Button>
-                </div>
+                <Pagination
+                  className={styles.pages}
+                  page={page}
+                  totalPages={data.totalPages}
+                  onPageChange={setPage}
+                  label={t(($) => $.notifications)}
+                />
               )}
             </>
           )}

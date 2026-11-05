@@ -38,10 +38,10 @@ export function JioHistory({
   return (
     <section className={styles.chatHistory} aria-label={t(($) => $.chatHistory)}>
       {!data ? (
-        <LoadingState label={t(($) => $.loading)} />
+        <LoadingState layout="block" label={t(($) => $.loadingChat)} />
       ) : (
         <>
-          {!data.items.length && <p className={styles.muted}>{t(($) => $.noTasks)}</p>}
+          {!data.items.length && <p className={styles.historyEmpty}>{t(($) => $.noTasks)}</p>}
           <ol>
             {data.items.map((task) => (
               <li key={task.id}>

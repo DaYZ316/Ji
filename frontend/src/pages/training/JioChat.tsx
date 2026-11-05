@@ -147,7 +147,8 @@ export function JioChat({
       sending.current = false
     }
   }
-  if (!task) return !data.loaded ? <LoadingState label={t(($) => $.loading)} /> : null
+  if (!task)
+    return !data.loaded ? <LoadingState layout="block" label={t(($) => $.loadingChat)} /> : null
   return (
     <AgentToolPanel task={task} active={active} disabled={data.busy || !!data.blocked} run={run}>
       {(renderTools, tools, toolsReady) => (
