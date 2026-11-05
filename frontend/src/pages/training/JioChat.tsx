@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { useJio } from '@/shared/jio/context'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
@@ -148,7 +148,12 @@ export function JioChat({
     }
   }
   if (!task)
-    return !data.loaded ? <LoadingState layout="block" label={t(($) => $.loadingChat)} /> : null
+    return !data.loaded ? (
+      <div className={styles.loading} role="status">
+        <PageTransitionDots size="md" />
+        <span className={styles.loadingLabel}>{t(($) => $.loadingChat)}</span>
+      </div>
+    ) : null
   return (
     <AgentToolPanel task={task} active={active} disabled={data.busy || !!data.blocked} run={run}>
       {(renderTools, tools, toolsReady) => (

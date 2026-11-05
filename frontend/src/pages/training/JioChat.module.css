@@ -6,6 +6,23 @@
   min-height: 0;
 }
 
+/* Opening a conversation shows the four bouncing logo dots in the middle of the sidebar. */
+.loading {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+}
+
+.loadingLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .messages {
   flex: 1;
   min-height: 0;
