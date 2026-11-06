@@ -39,6 +39,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
   const dirty = JSON.stringify(draft) !== baseline
   const formId = useId()
   const list = useRef<HTMLOListElement>(null)
+  const addPanel = useRef<HTMLDetailsElement>(null)
   const positions = useRef<{ moved: string; focused: boolean; tops: Map<string, number> }>(null)
   const [entering, setEntering] = useState<{ item?: string; set?: string }>({})
   const [addOpen, setAddOpen] = useState(initial.exercises.length === 0)
@@ -139,6 +140,15 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
     }
     setEntering({ item: item.id })
     setDraft((old) => ({ ...old, exercises: [...old.exercises, item] }))
+  }
+  function openPicker() {
+    const panel = addPanel.current
+    if (!panel) return
+    panel.open = true
+    setAddOpen(true)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    panel.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+    panel.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true })
   }
   function update(index: number, change: Partial<PlanItem>) {
     setDraft((old) => ({
@@ -396,6 +406,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
             </fieldset>
           </form>
           <details
+            ref={addPanel}
             className={styles.addPanel}
             open={addOpen}
             onToggle={(event) => setAddOpen(event.currentTarget.open)}
@@ -457,16 +468,29 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
             </ol>
           )}
           {notices}
-          <LoadingButton
-            form={formId}
-            type="submit"
-            className={styles.saveButton}
-            busy={busy}
-            busyLabel={t(($) => $.saving)}
-            disabled={planning ? !planning.canSave : false}
-          >
-            {pending ? t(($) => $.retrySave) : t(($) => $.save)}
-          </LoadingButton>
+          <div className={styles.editorActions}>
+            {!planning && (
+              <button
+                type="button"
+                className={styles.smallButton}
+                disabled={busy || !!pending || draft.exercises.length >= 50}
+                onClick={openPicker}
+              >
+                {t(($) => $.addExercise)}
+                <AddIcon />
+              </button>
+            )}
+            <LoadingButton
+              form={formId}
+              type="submit"
+              className={styles.saveButton}
+              busy={busy}
+              busyLabel={t(($) => $.saving)}
+              disabled={planning ? !planning.canSave : false}
+            >
+              {pending ? t(($) => $.retrySave) : t(($) => $.save)}
+            </LoadingButton>
+          </div>
         </aside>
       </div>
     </>
