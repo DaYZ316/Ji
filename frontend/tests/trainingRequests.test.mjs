@@ -11,6 +11,15 @@ let slots = [],
 let responder = async () => ({ id: 'saved' })
 registerHooks({
   load(url, context, nextLoad) {
+    if (url.endsWith('/shared/ui/Button.tsx'))
+      return { format: 'module', shortCircuit: true, source: 'export const Button = "button"' }
+    if (url.endsWith('/pages/training/ValuesFields.tsx'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source:
+          'export const ValuesFields = "value-fields"; export const ValuesText = "value-text"',
+      }
     if (url.endsWith('/WorkoutPage.module.css'))
       return {
         format: 'module',
@@ -76,13 +85,6 @@ mock.module('react-i18next', {
     useTranslation() {
       return { t: (select) => select({ setValues: { edit: '修改', close: '收起' } }) }
     },
-  },
-})
-mock.module('../src/shared/ui/Button.tsx', { namedExports: { Button: 'button' } })
-mock.module('../src/pages/training/ValuesFields.tsx', {
-  namedExports: {
-    ValuesFields: 'value-fields',
-    ValuesText: 'value-text',
   },
 })
 const { WorkoutSetValues } = await import('../src/pages/training/WorkoutSetValues.tsx')
