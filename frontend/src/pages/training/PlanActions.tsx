@@ -18,7 +18,7 @@ export function PlanActions({
   pending?: 'start' | 'copy' | 'delete'
   atCapacity: boolean
   onCopy: () => Promise<void>
-  onDelete: () => Promise<void>
+  onDelete: () => void
 }) {
   const { t } = useTranslation('training')
   const trigger = useRef<HTMLButtonElement>(null)
@@ -180,7 +180,9 @@ export function PlanActions({
           busyLabel={t(($) => $.deletingPlan)}
           disabled={busy}
           onClick={() => {
-            void act(onDelete)
+            menu.current?.hidePopover()
+            trigger.current?.focus()
+            onDelete()
           }}
         >
           {t(($) => $.delete)}

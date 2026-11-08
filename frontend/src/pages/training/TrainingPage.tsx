@@ -6,6 +6,9 @@ import { Shell } from '@/shared/layout/Shell'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -27,12 +30,17 @@ import styles from './TrainingPage.module.css'
 
 export function TrainingPage() {
   const { t } = useTranslation('training')
+  const { t: common } = useTranslation('common')
+  const toast = useToast()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const current = useTrainingResource<Session | undefined>(workoutPath('current'))
   const { busy, run } = useTrainingMutation()
   const [pending, setPending] = useState<{ id: string; action: 'start' | 'copy' | 'delete' }>()
+  const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const deleteDialog = useRef<HTMLDialogElement>(null)
   const urlPlanId = params.get('plan')
   const [selection, setSelection] = useState({ urlId: urlPlanId, id: urlPlanId })
   if (selection.urlId !== urlPlanId) setSelection({ urlId: urlPlanId, id: urlPlanId })
@@ -94,6 +102,20 @@ export function TrainingPage() {
       roster.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
     else document.getElementById('empty-plans-title')?.focus()
   }, [plans.data])
+
+  useEffect(() => {
+    const dialog = deleteDialog.current
+    if (!deleteOpen || !dialog) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      document.documentElement.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [deleteOpen])
 
   function select(id: string) {
     if (id === (planTransition.current?.id ?? selected?.id)) return
@@ -209,7 +231,7 @@ export function TrainingPage() {
     )
   }
   function remove(plan: PlanSummary) {
-    if (busy || !window.confirm(t(($) => $.deleteConfirm))) return Promise.resolve()
+    if (busy || !deleteOpen) return Promise.resolve()
     setPending({ id: plan.id, action: 'delete' })
     const key = 'delete:' + plan.id + ':' + plan.version
     const index = list.findIndex((item) => item.id === plan.id)
@@ -218,6 +240,16 @@ export function TrainingPage() {
       (signal) => write<void>(planPath(plan.id), 'DELETE', operation(key, plan.version), signal),
       () => {
         attempts.current.delete(key)
+        setDeleteOpen(false)
+        toast.show({
+          id: 'training-plan-deleted',
+          tone: 'success',
+          title: (
+            <LocalizedText ns="training">
+              {(translate) => translate(($) => $.deletedPlan, { name: plan.name })}
+            </LocalizedText>
+          ),
+        })
         refocus.current = true
         setSelection((current) => ({ ...current, id: neighbour?.id ?? null }))
         setParams(
@@ -416,7 +448,11 @@ export function TrainingPage() {
                     startReason={selected.exerciseCount === 0 ? undefined : startReason}
                     onStart={() => start(selected)}
                     onCopy={() => copy(selected)}
-                    onDelete={() => remove(selected)}
+                    onDelete={() => {
+                      if (busy) return
+                      setDeleteTarget(selected)
+                      setDeleteOpen(true)
+                    }}
                   />
                 </div>
               </section>
@@ -424,6 +460,45 @@ export function TrainingPage() {
           </div>
         </LoadingRegion>
       )}
+      <dialog
+        ref={deleteDialog}
+        className={styles.deleteDialog}
+        aria-labelledby="plan-delete-title"
+        aria-describedby="plan-delete-description plan-delete-name"
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!busy) setDeleteOpen(false)
+        }}
+      >
+        <h2 id="plan-delete-title">{t(($) => $.deletePlanTitle)}</h2>
+        <p id="plan-delete-name" className={styles.deletePlanName}>
+          {deleteTarget?.name}
+        </p>
+        <p id="plan-delete-description">{t(($) => $.deleteConfirm)}</p>
+        <div className={styles.deleteDialogActions}>
+          <Button
+            type="button"
+            className="secondary"
+            autoFocus
+            disabled={busy}
+            onClick={() => setDeleteOpen(false)}
+          >
+            {common(($) => $.picker.cancel)}
+          </Button>
+          <LoadingButton
+            type="button"
+            className={styles.deleteConfirm}
+            busy={busy && pending?.action === 'delete'}
+            busyLabel={t(($) => $.deletingPlan)}
+            disabled={busy}
+            onClick={() => {
+              if (deleteTarget) void remove(deleteTarget)
+            }}
+          >
+            {t(($) => $.delete)}
+          </LoadingButton>
+        </div>
+      </dialog>
     </Shell>
   )
 }

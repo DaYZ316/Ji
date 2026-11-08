@@ -35,7 +35,7 @@ export function PlanStage({
   startReason?: string
   onStart: () => void
   onCopy: () => Promise<void>
-  onDelete: () => Promise<void>
+  onDelete: () => void
 }) {
   const { t } = useTranslation('training')
   const [focused, setFocused] = useState<number>()

@@ -19,6 +19,8 @@ export default {
   startingWorkout: '正在开始训练',
   copyingPlan: '正在复制计划',
   deletingPlan: '正在删除计划',
+  deletePlanTitle: '删除计划？',
+  deletedPlan: '已删除计划「{{name}}」',
   editPlan: '编辑计划',
   name: '计划名称',
   notes: '备注',
