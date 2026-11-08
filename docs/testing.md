@@ -49,6 +49,7 @@ View Transition 的引用类型使用 `ReturnType<Document['startViewTransition'
 
 ## 认证、请求与受控测试排查
 
+- 新增 API 或 HTTP 方法时同步核对 `SecurityConfiguration` 的精确路由规则；控制器存在并不代表请求可达，默认 `denyAll` 会使遗漏的已登录路由返回 403。用真实认证及 CSRF 的集成请求区分安全拦截与业务校验，不通过放宽整个路径或绕过安全链修复。
 - Cookie / CSRF 使用遵守 Domain 和 Path 的 CookieManager，覆盖真实目标路径；不要手工拼 Cookie 掩盖路径问题。旧 Cookie 用模拟 Set-Cookie 响应加入，避免无 Domain 导致删除身份不匹配。
 - CSRF 路径断言放在认证写入之前，认证流程可能清除旧令牌。并发请求前获取令牌，并发阶段后重新获取；同时保留无令牌拒绝和合法请求成功的断言。
 - OAuth 管理写接口若需要刷新 Cookie，应位于其 /api/v1/auth 作用域，或明确设计其他会话证明。回调使用前端公开 origin，经同源代理访问后端。
