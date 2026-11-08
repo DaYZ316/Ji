@@ -135,6 +135,60 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         state=a.command(id,1,11,"ABANDON",Map.of()); assertEquals("ABANDONED",state.get("status").asString());
     }
 
+    @Test void deletingHistoryChecksOwnershipVersionAndStateAndCascadesOnlyTheWorkout() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        var plan=json(a.send("POST","/training-plans",planInput(a.exercise(),2),true));
+        String planId=plan.get("id").asString();
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version");
+        start.put("planId",planId); start.put("planVersion",0);
+        var state=json(a.send("POST","/workouts",start,true)); String id=state.get("id").asString();
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(0,2),true).statusCode());
+        state=a.command(id,0,3,"PAUSE",Map.of());
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(1,4),true).statusCode());
+        state=a.command(id,1,5,"RESUME",Map.of());
+        state=a.command(id,2,6,"START_SET",Map.of("setId",set(state,0).get("id").asString()));
+        state=a.command(id,3,7,"COMPLETE_SET",Map.of("setId",set(state,0).get("id").asString(),"values",Map.of("reps",8,"weight",20)));
+        state=a.command(id,4,8,"PAUSE",Map.of());
+        state=a.command(id,5,9,"END_EARLY",Map.of());
+        assertFalse(state.get("rests").isEmpty()); assertFalse(state.get("pauses").isEmpty());
+        String entry=state.get("exercises").get(0).get("id").asString();
+        assertEquals(403,a.send("DELETE","/workouts/"+id,stamp(6,10),false).statusCode());
+        assertEquals(404,b.send("DELETE","/workouts/"+id,stamp(6,10),true).statusCode());
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(5,10),true).statusCode());
+        var deletion=stamp(6,10);
+        var removed=a.send("DELETE","/workouts/"+id,deletion,true);
+        assertEquals(204,removed.statusCode(),removed.body());
+        assertEquals(204,a.send("DELETE","/workouts/"+id,deletion,true).statusCode());
+        var altered=new HashMap<>(deletion); altered.put("version",7);
+        assertEquals(409,a.send("DELETE","/workouts/"+id,altered,true).statusCode());
+        assertEquals(404,a.send("GET","/workouts/"+id,null,false).statusCode());
+        assertEquals(0,json(a.send("GET","/workouts",null,false)).get("totalElements").asInt());
+        assertEquals(200,a.send("GET","/training-plans/"+planId,null,false).statusCode());
+        try(var connection=dataSource.getConnection()) {
+            for(String table:List.of("workout_exercise","workout_rest","workout_pause")) {
+                try(var query=connection.prepareStatement("select count(*) from "+table+" where workout_id=?")) {
+                    query.setObject(1,UUID.fromString(id));
+                    try(var rows=query.executeQuery()) { rows.next(); assertEquals(0,rows.getInt(1),table); }
+                }
+            }
+            try(var query=connection.prepareStatement("select count(*) from workout_set where workout_exercise_id=?")) {
+                query.setObject(1,UUID.fromString(entry));
+                try(var rows=query.executeQuery()) { rows.next(); assertEquals(0,rows.getInt(1)); }
+            }
+        }
+        for(String action:List.of("FINISH","ABANDON")) {
+            start.put("operationId",UUID.randomUUID()); start.put("occurredAt",base.plusSeconds(20).toString());
+            state=json(a.send("POST","/workouts",start,true)); id=state.get("id").asString();
+            long version=0;
+            if(action.equals("FINISH")) {
+                state=a.command(id,0,21,"SKIP_EXERCISE",Map.of("exerciseId",state.get("exercises").get(0).get("id").asString()));
+                version=1;
+            }
+            state=a.command(id,version,22,action,Map.of());
+            assertEquals(204,a.send("DELETE","/workouts/"+id,stamp(state.get("version").asLong(),23),true).statusCode());
+        }
+    }
+
     private final Instant base=Instant.now().minusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
     private Map<String,Object> stamp(long version,long second) {
         var body=new HashMap<String,Object>(); body.put("operationId",UUID.randomUUID()); body.put("occurredAt",base.plusSeconds(second).toString()); body.put("version",version); return body;

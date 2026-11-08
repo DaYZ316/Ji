@@ -243,6 +243,18 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             totals.getOrDefault(w.id,0L).intValue(),allTotals.getOrDefault(w.id,0L).intValue())).toList(),page,size,found.getTotal(),(int)found.getPages());
     }
 
+    public void deleteWorkout(UUID user,UUID id,Mutation input) {
+        users.lockExisting(user);
+        String kind="DELETE_WORKOUT:"+id;
+        if(replay(user,input.operationId(),kind,input)!=null) return;
+        var w=ownedWorkout(user,id);
+        if(w.status.open()) throw conflict("TRAINING_DELETE_ACTIVE","problem.trainingDeleteActive");
+        version(w.version,input.version());
+        eventTime(input.occurredAt(),null);
+        workouts.deleteById(id);
+        remember(user,input.operationId(),kind,input,id,input.occurredAt());
+    }
+
     public Session command(UUID user,UUID id,Command input) {
         users.lockExisting(user);
         String kind="WORKOUT:"+id;

@@ -51,7 +51,10 @@ export function TrainingPage() {
   const [detailError, setDetailError] = useState<ErrorDescription>()
   const attempts = useRef(new Map<string, Stamp>())
   const roster = useRef<HTMLDivElement>(null)
-  const planTransition = useRef<{ id: string; transition: ViewTransition } | null>(null)
+  const planTransition = useRef<{
+    id: string
+    transition: ReturnType<Document['startViewTransition']>
+  } | null>(null)
   const refocus = useRef(false)
   const list = plans.data ?? []
   const hasNoPlans = plans.data?.length === 0

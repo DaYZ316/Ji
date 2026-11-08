@@ -70,7 +70,7 @@ function Workout({ initial }: { initial: Session }) {
   const [finishOpen, setFinishOpen] = useState(false)
   const finishDialog = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
-  const stepTransition = useRef<ViewTransition | null>(null)
+  const stepTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
   const request = useRef<AbortController | null>(null)
@@ -673,7 +673,7 @@ function Workout({ initial }: { initial: Session }) {
         <section className={styles.sessionOutline} aria-labelledby="workout-lineup-title">
           <div className={styles.sectionHeading}>
             <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
-            <span>{t(($) => $.exerciseCount, { count: session.exercises.length })}</span>
+            <span>{t(($) => $.workoutExerciseCount, { count: session.exercises.length })}</span>
           </div>
           <ol className={styles.exerciseList}>
             {session.exercises.map((exercise, index) => (

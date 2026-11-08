@@ -24,6 +24,8 @@ bash ./mvnw verify
 
 使用 Node 24、pnpm 与 Java 25 的项目声明版本；Windows 后端使用 mvnw.cmd。切换 Java 或移动包后清理旧 class。后端集成测试只连接独立 Docker 测试容器，不连接开发数据卷或真实云端缓存。CI 定义见[工作流](../.github/workflows/ci.yml)。
 
+View Transition 的引用类型使用 `ReturnType<Document['startViewTransition']>`：当前 React Router 对该方法的补充声明与 TypeScript DOM 的 `ViewTransition` 不完全一致，直接标注后者会因缺少 `types` 属性而构建失败；不要通过修改依赖声明、类型断言或关闭检查掩盖差异。
+
 ## 检查范围
 
 命令及测试名是回归入口，不表示已经执行通过。受控 Hook、时钟、DOM 或模型替身不能证明浏览器、真实供应方或生产数据库可用。

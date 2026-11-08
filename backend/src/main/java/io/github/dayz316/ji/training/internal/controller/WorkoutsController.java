@@ -21,6 +21,8 @@ public class WorkoutsController {
         return session==null?ResponseEntity.noContent().build():ResponseEntity.ok(session);
     }
     @GetMapping("/{id}") public Session detail(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return training.session(user,id); }
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Mutation input) { training.deleteWorkout(user,id,input); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Session start(@AuthenticationPrincipal UUID user,@Valid @RequestBody StartInput input) { return training.start(user,input); }
     @PostMapping("/{id}/commands")
