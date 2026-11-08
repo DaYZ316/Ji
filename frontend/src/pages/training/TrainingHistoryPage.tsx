@@ -8,6 +8,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { Shell } from '@/shared/layout/Shell'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
+import buttonMotion from '@/shared/ui/Button.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -156,7 +157,7 @@ export function TrainingHistoryPage() {
                 aria-label={t(($) => $.calendar.previousMonth)}
                 onClick={() => turnMonth(shiftMonth(month, -1))}
               >
-                ←
+                <HistoryIcon kind="previous" />
               </Button>
               <Button
                 className={styles.monthArrow}
@@ -164,7 +165,7 @@ export function TrainingHistoryPage() {
                 aria-label={t(($) => $.calendar.nextMonth)}
                 onClick={() => turnMonth(shiftMonth(month, 1))}
               >
-                →
+                <HistoryIcon kind="next" />
               </Button>
             </div>
           </div>
@@ -177,6 +178,7 @@ export function TrainingHistoryPage() {
               else turnMonth(today.slice(0, 7))
             }}
           >
+            <HistoryIcon kind="calendar" />
             {t(($) => $.calendar.thisMonth)}
           </Button>
           <LoadingRegion
@@ -385,13 +387,11 @@ function DayRecords({
         {history.data?.totalElements === 0 && (
           <div className={styles.empty}>
             <span className={styles.emptyMark} aria-hidden="true">
-              —
+              <HistoryIcon kind="calendar" />
             </span>
             <h3>{t(($) => $.calendar.noRecords)}</h3>
             <p>{t(($) => $.calendar.noRecordsHint)}</p>
-            <Link className={styles.detailLink} to="/training">
-              {t(($) => $.back)} ↗
-            </Link>
+            <BackLink className={styles.emptyBack} to="/training" label={t(($) => $.back)} />
           </div>
         )}
         <ol className={styles.records}>
@@ -452,7 +452,7 @@ function DayRecords({
                       <span>{t(($) => $.historySetsLabel)}</span>
                     </span>
                     <span className={styles.chevron} aria-hidden="true">
-                      ⌄
+                      <HistoryIcon kind="expand" />
                     </span>
                   </summary>
                   <div className={styles.recordBody}>
@@ -495,11 +495,15 @@ function DayRecords({
                 </details>
                 <div className={styles.recordActions}>
                   <Link
-                    className={styles.detailLink}
+                    className={'button ' + buttonMotion.button + ' ' + styles.detailLink}
+                    data-button-motion="rise"
                     to={'/training/workouts/' + item.id + '?' + returnTo.toString()}
                   >
                     {t(($) => $.historyDetail)}
-                    <span aria-hidden="true">↗</span>
+                    <span className={styles.actionArrow} aria-hidden="true">
+                      <HistoryIcon kind="open" />
+                      <HistoryIcon kind="open" />
+                    </span>
                   </Link>
                   <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
                     <Button
@@ -513,18 +517,7 @@ function DayRecords({
                         setDeleting(true)
                       }}
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path className={styles.binLid} d="M4 7h16M9 7V4h6v3" />
-                        <path d="m6 7 1 13h10l1-13M10 10v7m4-7v7" />
-                      </svg>
+                      <HistoryIcon kind="delete" />
                     </Button>
                   </Tooltip>
                 </div>
@@ -635,7 +628,13 @@ function HistoryDeleteDialog({
       </p>
       <p id="history-delete-description">{t(($) => $.deleteHistoryDescription)}</p>
       <div className={styles.dialogActions}>
-        <Button className="secondary" autoFocus disabled={busy} onClick={onClose}>
+        <Button
+          className={styles.quietButton}
+          motion="rise"
+          autoFocus
+          disabled={busy}
+          onClick={onClose}
+        >
           {common(($) => $.picker.cancel)}
         </Button>
         <LoadingButton
@@ -648,6 +647,53 @@ function HistoryDeleteDialog({
         </LoadingButton>
       </div>
     </dialog>
+  )
+}
+
+function HistoryIcon({
+  kind,
+}: {
+  kind: 'previous' | 'next' | 'calendar' | 'expand' | 'open' | 'delete'
+}) {
+  return (
+    <svg
+      className={styles.icon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {kind === 'previous' && <path d="m11.5 6-6 6 6 6M5.5 12h13" />}
+      {kind === 'next' && <path d="m12.5 6 6 6-6 6M18.5 12h-13" />}
+      {kind === 'calendar' && (
+        <>
+          <rect x="4" y="5.5" width="16" height="15" rx="4" />
+          <path d="M8 3.5v4M16 3.5v4M4.5 10.5h15" />
+          <rect
+            className={styles.iconAccent}
+            x="9.5"
+            y="13.5"
+            width="5"
+            height="4"
+            rx="1.5"
+            fill="currentColor"
+            stroke="none"
+          />
+        </>
+      )}
+      {kind === 'expand' && <path d="m7 9.5 5 5 5-5" />}
+      {kind === 'open' && <path d="M6.5 17.5 17 7M7.5 7H17v9.5" />}
+      {kind === 'delete' && (
+        <>
+          <path className={styles.binLid} d="M4.5 7h15M9 7V4.5h6V7" />
+          <path d="m6.5 7 .7 11a2 2 0 0 0 2 2h5.6a2 2 0 0 0 2-2l.7-11M14 11v5" />
+          <path className={styles.iconAccent} d="M10 11v5" />
+        </>
+      )}
+    </svg>
   )
 }
 
