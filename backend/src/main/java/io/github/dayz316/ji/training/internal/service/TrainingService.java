@@ -111,7 +111,7 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             if(detail.status()!=Status.ACTIVE) throw conflict("TRAINING_EXERCISE_UNAVAILABLE","problem.trainingExerciseUnavailable");
             if(detail.recordType()!=item.recordType()) throw conflict("TRAINING_TYPE_CHANGED","problem.trainingTypeChanged");
             if(item.sets().isEmpty() || item.sets().size()>30) throw invalid();
-            for(var target:item.sets()) validateValues(item.recordType(),target.values(),false);
+            for(var target:item.sets()) validateValues(item.recordType(),target.values());
             items.add(new PlanItem(UUID.randomUUID(),detail.id(),detail.name(),detail.recordType(),
                 item.restSeconds(),clean(item.notes()),detail,item.sets().stream()
                     .map(target->new Target(values(target.values()),target.restSeconds())).toList()));
@@ -309,9 +309,10 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             case COMPLETE_SET -> {
                 var s=findSet(all,input.setId()); if(s.status!=SetStatus.RUNNING) throw invalid();
                 var e=items.stream().filter(x->x.id.equals(s.workoutExerciseId)).findFirst().orElseThrow(TrainingService::invalid);
-                validateValues(e.recordType,input.values(),true);
-                s.reps=input.values().reps(); s.weight=input.values().weight(); s.durationSeconds=input.values().durationSeconds();
-                s.distanceMeters=input.values().distanceMeters(); s.status=SetStatus.COMPLETED; s.completedAt=at; workoutSets.updateById(s);
+                var actual=values(input.values());
+                validateValues(e.recordType,actual);
+                s.reps=actual.reps(); s.weight=actual.weight(); s.durationSeconds=actual.durationSeconds();
+                s.distanceMeters=actual.distanceMeters(); s.status=SetStatus.COMPLETED; s.completedAt=at; workoutSets.updateById(s);
                 if(all.stream().anyMatch(x->x.status==SetStatus.PENDING)) {
                     var r=new WorkoutRest(); r.id=UUID.randomUUID(); r.workoutId=id; r.afterSetId=s.id;
                     r.targetSeconds=s.restSeconds; r.startedAt=at; rests.insert(r);
@@ -339,7 +340,7 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             case ADD_SET -> {
                 var e=findItem(items,input.exerciseId()); var sets=grouped.getOrDefault(e.id,List.of());
                 if(sets.size()>=30||input.target()==null) throw invalid();
-                validateValues(e.recordType,input.target().values(),false);
+                validateValues(e.recordType,input.target().values());
                 addWorkoutSet(e,sets.size(),input.target());
             }
             case REMOVE_SET -> {
@@ -398,13 +399,13 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             }
             case COMPLETE_SET -> {
                 var s=findSet(all,input.setId()); if(s.status!=SetStatus.RUNNING) throw invalid();
-                validateValues(findItem(items,s.workoutExerciseId).recordType,input.values(),true);
+                validateValues(findItem(items,s.workoutExerciseId).recordType,input.values());
             }
             case SKIP_SET -> { var s=findSet(all,input.setId()); if(s.status!=SetStatus.PENDING&&s.status!=SetStatus.RUNNING) throw invalid(); }
             case SKIP_EXERCISE -> findItem(items,input.exerciseId());
             case REMOVE_SET -> { var s=findSet(all,input.setId()); if(s.status!=SetStatus.PENDING||grouped.get(s.workoutExerciseId).size()<=1) throw invalid(); }
             case REMOVE_EXERCISE -> { var e=findItem(items,input.exerciseId()); if(grouped.getOrDefault(e.id,List.of()).stream().anyMatch(s->s.status!=SetStatus.PENDING)) throw invalid(); }
-            case ADD_SET -> { var e=findItem(items,input.exerciseId()); if(input.target()==null||grouped.getOrDefault(e.id,List.of()).size()>=30) throw invalid(); validateValues(e.recordType,input.target().values(),false); }
+            case ADD_SET -> { var e=findItem(items,input.exerciseId()); if(input.target()==null||grouped.getOrDefault(e.id,List.of()).size()>=30) throw invalid(); validateValues(e.recordType,input.target().values()); }
             case ADD_EXERCISE -> { if(items.size()>=50||input.exercise()==null) throw invalid(); resolve(user,input.exercise(),null); }
             case PAUSE -> { if(w.status!=WorkoutStatus.IN_PROGRESS) throw invalid(); }
             case RESUME -> { if(w.status!=WorkoutStatus.PAUSED) throw invalid(); }
@@ -461,7 +462,7 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
                 var v=values(proposed.target().values());
                 int rest=proposed.target().restSeconds()==null?item.restSeconds():proposed.target().restSeconds();
                 if(rest<0||rest>3600) throw invalid();
-                validateValues(item.recordType(),v,false);
+                validateValues(item.recordType(),v);
                 if(existing!=null&&existing.status()!=SetStatus.PENDING) {
                     if(!sameValues(v,existing.target())||rest!=existing.restSeconds()) throw invalid();
                     sets.add(new SetView(existing.id(),sets.size(),existing.status(),existing.target(),existing.actual(),existing.restSeconds(),existing.startedAt(),existing.completedAt()));
@@ -565,7 +566,7 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
         var detail=current.orElseGet(()->snapshot(old.snapshot));
         if(detail.recordType()!=input.recordType()) throw conflict("TRAINING_TYPE_CHANGED","problem.trainingTypeChanged");
         if(input.sets().isEmpty()||input.sets().size()>30) throw invalid();
-        for(var target:input.sets()) validateValues(input.recordType(),target.values(),false);
+        for(var target:input.sets()) validateValues(input.recordType(),target.values());
         return detail;
     }
     private void requireActive(UUID user,UUID id,RecordType type) {
@@ -600,14 +601,13 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
             &&sameNumber(left.durationSeconds(),right.durationSeconds())&&sameNumber(left.distanceMeters(),right.distanceMeters());
     }
     private static boolean sameNumber(BigDecimal left,BigDecimal right) { return left==null?right==null:right!=null&&left.compareTo(right)==0; }
-    static void validateValues(RecordType type,Values input,boolean actual) {
+    static void validateValues(RecordType type,Values input) {
         var v=values(input);
         boolean reps=Set.of(RecordType.WEIGHT_REPS,RecordType.BODYWEIGHT_REPS,RecordType.ASSISTED_REPS).contains(type);
         boolean weight=Set.of(RecordType.WEIGHT_REPS,RecordType.ASSISTED_REPS,RecordType.WEIGHT_DURATION).contains(type);
         boolean duration=Set.of(RecordType.DURATION,RecordType.WEIGHT_DURATION,RecordType.DISTANCE_DURATION).contains(type);
         boolean distance=type==RecordType.DISTANCE_DURATION;
-        if((!reps&&v.reps()!=null)||(!weight&&v.weight()!=null)||(!duration&&v.durationSeconds()!=null)||(!distance&&v.distanceMeters()!=null)
-            ||(actual&&((reps&&v.reps()==null)||(weight&&v.weight()==null)||(duration&&v.durationSeconds()==null)||(distance&&v.distanceMeters()==null)))) throw invalid();
+        if((!reps&&v.reps()!=null)||(!weight&&v.weight()!=null)||(!duration&&v.durationSeconds()!=null)||(!distance&&v.distanceMeters()!=null)) throw invalid();
         if(v.reps()!=null&&(v.reps()<1||v.reps()>100000)) throw invalid();
         if(v.weight()!=null&&(v.weight().signum()<0||v.weight().compareTo(new BigDecimal("100000"))>0||v.weight().scale()>3)) throw invalid();
         if(v.durationSeconds()!=null&&(v.durationSeconds().signum()<=0||v.durationSeconds().compareTo(new BigDecimal("604800"))>0||v.durationSeconds().scale()>3)) throw invalid();

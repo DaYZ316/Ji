@@ -263,6 +263,50 @@
 .actualForm {
   margin-top: var(--space-2);
 }
+.actualReadout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.actualReadout > strong {
+  font-size: var(--font-section);
+  font-weight: var(--weight-semibold);
+}
+.editValuesButton {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  font-size: var(--font-small);
+}
+.actualEditor {
+  display: block;
+  block-size: auto;
+  overflow: clip;
+  opacity: 1;
+  interpolate-size: allow-keywords;
+  transition:
+    block-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    display var(--motion-resize) allow-discrete;
+}
+.actualEditor[hidden] {
+  display: none;
+  block-size: 0;
+  opacity: 0;
+}
+.actualEditorFields {
+  padding-top: var(--space-4);
+}
+@starting-style {
+  .actualEditor:not([hidden]) {
+    block-size: 0;
+    opacity: 0;
+  }
+}
 .primaryAction {
   width: 100%;
   margin-top: var(--space-5);
@@ -300,7 +344,29 @@
   gap: var(--space-3);
 }
 .secondaryActions {
-  margin-top: var(--space-4);
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+}
+.skipButton {
+  --button-background: transparent;
+  --button-foreground: var(--muted);
+  --button-hover-background: var(--raised);
+  --button-hover-foreground: var(--ink);
+
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.skipButton:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: -2px;
+}
+.skipButton:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--disabled-text);
 }
 .focusControls {
   justify-content: space-between;
@@ -794,6 +860,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .actualEditor,
   .phaseLabel::before,
   .timerBlock > strong,
   .setRail > li,

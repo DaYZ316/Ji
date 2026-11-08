@@ -15,7 +15,6 @@ import { useTrainingResource } from './useTrainingResource'
 import { usePageExitWarning } from './usePageExitWarning'
 import {
   defaultTarget,
-  emptyValues,
   stamp,
   workoutPath,
   write,
@@ -28,7 +27,8 @@ import {
 import { activeSeconds, timerLabel } from './timing'
 import { exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
-import { ValuesFields, ValuesText } from './ValuesFields'
+import { ValuesText } from './ValuesFields'
+import { WorkoutSetValues } from './WorkoutSetValues'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
 import { Button } from '@/shared/ui/Button'
@@ -112,12 +112,7 @@ function Workout({ initial }: { initial: Session }) {
   const frozen = busy || !!pending || paused
   const restExpired = restSeconds !== undefined && restSeconds <= 0
   const unsavedInput =
-    open &&
-    all.some(
-      ({ set }) =>
-        set.status === 'RUNNING' &&
-        Object.values(drafts[set.id] ?? emptyValues()).some((value) => value !== null),
-    )
+    open && all.some(({ set }) => set.status === 'RUNNING' && drafts[set.id] !== undefined)
   usePageExitWarning(
     !!pending || unsavedInput || (open && notes !== session.notes),
     t(($) => $.notSavedWarning),
@@ -359,7 +354,7 @@ function Workout({ initial }: { initial: Session }) {
   function submitSet(event: FormEvent<HTMLFormElement>, set: WorkoutSet) {
     event.preventDefault()
     if (event.currentTarget.reportValidity())
-      act({ action: 'COMPLETE_SET', setId: set.id, values: drafts[set.id] ?? emptyValues() })
+      act({ action: 'COMPLETE_SET', setId: set.id, values: drafts[set.id] ?? set.target })
   }
   const phaseLabel = !open
     ? t(($) => $.statuses[session.status])
@@ -565,10 +560,11 @@ function Workout({ initial }: { initial: Session }) {
                   >
                     <fieldset className={styles.formFields} disabled={frozen}>
                       <legend>{t(($) => $.actual)}</legend>
-                      <ValuesFields
+                      <WorkoutSetValues
+                        key={current.set.id}
                         type={current.exercise.recordType}
-                        value={drafts[current.set.id] ?? emptyValues()}
-                        required
+                        value={drafts[current.set.id] ?? current.set.target}
+                        disabled={frozen}
                         onChange={(values) =>
                           setDrafts((old) => ({ ...old, [current.set.id]: values }))
                         }
@@ -610,7 +606,7 @@ function Workout({ initial }: { initial: Session }) {
                 )}
                 <div className={styles.secondaryActions}>
                   <Button
-                    className={styles.quietButton}
+                    className={styles.skipButton}
                     motion="rise"
                     disabled={frozen}
                     onClick={() => act({ action: 'SKIP_SET', setId: current.set.id })}
@@ -618,7 +614,7 @@ function Workout({ initial }: { initial: Session }) {
                     {t(($) => $.skipSet)}
                   </Button>
                   <Button
-                    className={styles.quietButton}
+                    className={styles.skipButton}
                     motion="rise"
                     disabled={frozen}
                     onClick={() =>

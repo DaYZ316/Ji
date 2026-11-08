@@ -64,6 +64,46 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(2,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
     }
 
+    @Test void completingSetsAllowsEmptyActualsAndKeepsExplicitClearsAndPlanTargets() throws Exception {
+        var a=new Browser(); a.register();
+        String exercise=a.exercise();
+        var input=planInput(exercise,4);
+        input.put("exercises",List.of(Map.of("exerciseId",exercise,"recordType","WEIGHT_REPS","restSeconds",10,"notes","",
+            "sets",List.of(Map.of("values",Map.of("reps",8,"weight",20)),Map.of("values",Map.of()),
+                Map.of("values",Map.of("reps",8,"weight",20)),Map.of("values",Map.of("reps",8,"weight",20))))));
+        var plan=json(a.send("POST","/training-plans",input,true));
+        String planId=plan.get("id").asString();
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version");
+        start.put("planId",planId); start.put("planVersion",0);
+        var state=json(a.send("POST","/workouts",start,true)); String id=state.get("id").asString();
+        long second=2;
+        for(int i=0;i<4;i++) {
+            String setId=set(state,i).get("id").asString();
+            state=a.command(id,state.get("version").asLong(),second++,"START_SET",Map.of("setId",setId));
+            if(i==2) {
+                assertEquals(400,a.send("POST","/workouts/"+id+"/commands",commandInput(state.get("version").asLong(),second,"COMPLETE_SET",Map.of("setId",setId,"values",Map.of("reps",0))),true).statusCode());
+                assertEquals(400,a.send("POST","/workouts/"+id+"/commands",commandInput(state.get("version").asLong(),second,"COMPLETE_SET",Map.of("setId",setId,"values",Map.of("durationSeconds",30))),true).statusCode());
+            }
+            Map<String,Object> fields=new HashMap<>(); fields.put("setId",setId);
+            if(i==0) fields.put("values",Map.of("reps",8,"weight",20));
+            if(i==1) fields.put("values",Map.of());
+            if(i==2) fields.put("values",Map.of("reps",6));
+            var completion=commandInput(state.get("version").asLong(),second++,"COMPLETE_SET",fields);
+            state=a.commandBody(id,completion);
+            assertEquals(state.get("version").asLong(),a.commandBody(id,completion).get("version").asLong());
+            assertEquals("COMPLETED",set(state,i).get("status").asString());
+            if(i==1) assertTrue(set(state,i).get("target").get("weight").isNull());
+            else assertEquals(20,set(state,i).get("target").get("weight").asInt());
+            if(i>0) assertTrue(set(state,i).get("actual").get("weight").isNull());
+            if(i==1||i==3) assertTrue(set(state,i).get("actual").get("reps").isNull());
+        }
+        state=a.command(id,state.get("version").asLong(),second,"FINISH",Map.of());
+        assertEquals("COMPLETED",state.get("status").asString());
+        assertEquals(6,set(state,2).get("actual").get("reps").asInt());
+        assertEquals(4,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
+        assertEquals(20,json(a.send("GET","/training-plans/"+planId,null,false)).get("exercises").get(0).get("sets").get(0).get("values").get("weight").asInt());
+    }
+
     @Test void limitsAreEnforcedAcrossConcurrentRequestsAndCopies() throws Exception {
         var a=new Browser(); a.register(); String exercise=a.exercise();
         var over=planInput(exercise,31);

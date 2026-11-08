@@ -109,6 +109,10 @@ export default {
   times: '次',
   target: '目标',
   actual: '实际',
+  setValues: {
+    edit: '修改',
+    close: '收起',
+  },
   optional: '可不填',
   startSet: '开始本组',
   nextSet: '开始下一组',
