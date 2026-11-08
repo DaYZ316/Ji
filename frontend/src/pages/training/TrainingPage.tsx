@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
@@ -23,6 +23,12 @@ import {
 import emptyStyles from './Training.module.css'
 import styles from './TrainingPage.module.css'
 
+const PlanVolumes = lazy(() =>
+  import('./PlanVolumes').then((module) => ({ default: module.PlanVolumes })),
+)
+// 路由波浪转场时长，书卷入场等它结束后再播放
+const PAGE_WAVE = 720
+
 export function TrainingPage() {
   const { t } = useTranslation('training')
   const navigate = useNavigate()
@@ -32,6 +38,13 @@ export function TrainingPage() {
   const [pending, setPending] = useState<{ id: string; action: 'start' | 'copy' | 'delete' }>()
   const attempts = useRef(new Map<string, Stamp>())
   const deletedPlan = useRef<string | undefined>(undefined)
+  const [readyAt] = useState(() => performance.now() + PAGE_WAVE)
+  const [activeId, setActiveId] = useState<string>()
+  const activeIndex = Math.max(0, plans.data?.findIndex((plan) => plan.id === activeId) ?? 0)
+  const totalMoves = plans.data?.reduce((sum, plan) => sum + plan.exerciseCount, 0) ?? 0
+  const numerals = Array.from(t(($) => $.volumeNumerals))
+  const volumeName = (index: number) =>
+    t(($) => $.volumeNumber, { numeral: numerals[index] ?? String(index + 1) })
   const hasNoPlans = plans.data?.length === 0
   const atCapacity = (plans.data?.length ?? 0) >= 10
   const currentReady = !!current.loaded && !current.error
@@ -205,97 +218,139 @@ export function TrainingPage() {
       )}
       {(!plans.loaded || !!plans.data?.length) && (
         <section className={styles.library} aria-labelledby="plan-library-title">
-          <div className={styles.listHeading}>
-            <h2 id="plan-library-title" tabIndex={-1}>
-              {t(($) => $.savedPlans)}
-            </h2>
+          <div className={styles.volumes}>
+            <div className={styles.volumesStage}>
+              {plans.data?.length ? (
+                <Suspense fallback={null}>
+                  <PlanVolumes
+                    volumes={plans.data}
+                    active={activeIndex}
+                    readyAt={readyAt}
+                    numeral={volumeName}
+                    onActivate={(index) => setActiveId(plans.data?.[index]?.id)}
+                    onOpen={(index) => {
+                      const plan = plans.data?.[index]
+                      if (plan && !busy) void navigate('/training/plans/' + plan.id)
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <Skeleton shape="rectangle" />
+              )}
+            </div>
             {!!plans.data?.length && (
-              <p className={styles.capacity}>
-                <span>{plans.data.length}</span> / 10
-                <span className={styles.capacityLabel}>{t(($) => $.plansUnit)}</span>
+              <p className={styles.volumesCaption}>
+                {t(($) => $.totalMovesLabel)}
+                <span className={styles.figure}>{totalMoves}</span>
+                <span className={styles.unit}>{t(($) => $.planExerciseCountUnit)}</span>
               </p>
             )}
           </div>
-          {current.data && (
-            <p id="plan-start-reason" className={styles.notice}>
-              {t(($) => $.finishCurrentFirst)}
-            </p>
-          )}
-          {!currentReady && (
-            <p id="plan-current-reason" className={styles.notice}>
-              {current.error ? t(($) => $.currentUnavailable) : t(($) => $.checkingCurrent)}
-            </p>
-          )}
-          <LoadingRegion
-            pending={!plans.loaded}
-            label={t(($) => $.loadingPlans)}
-            fallback={<PlanListSkeleton />}
-          >
-            <ul className={styles.planList}>
-              {plans.data?.map((plan) => (
-                <li key={plan.id} className={styles.planRow}>
-                  <div className={styles.planInfo}>
-                    <h3>
-                      <Link className={styles.planName} to={'/training/plans/' + plan.id}>
-                        {plan.name}
-                      </Link>
-                    </h3>
-                    <p className={styles.exerciseCount}>
-                      <span>{plan.exerciseCount}</span> {t(($) => $.planExerciseCountUnit)}
-                    </p>
-                    {plan.notes && <p className={styles.notes}>{plan.notes}</p>}
-                    <p className={styles.updatedAt}>
-                      {t(($) => $.planUpdated)}{' '}
-                      <time dateTime={plan.updatedAt}>
-                        {formatDate(plan.updatedAt, 'zh-CN', {
-                          year: 'numeric',
-                          month: 'numeric',
-                          day: 'numeric',
-                        })}
-                      </time>
-                    </p>
-                  </div>
-                  <div className={styles.planControls}>
-                    {plan.exerciseCount === 0 && (
-                      <p id={'empty-plan-' + plan.id} className={styles.startHint}>
-                        {t(($) => $.addExercisesFirst)}
+          <div className={styles.catalog}>
+            <div className={styles.listHeading}>
+              <h2 id="plan-library-title" tabIndex={-1}>
+                {t(($) => $.savedPlans)}
+              </h2>
+              {!!plans.data?.length && (
+                <p className={styles.capacity}>
+                  <span>{plans.data.length}</span> / 10
+                  <span className={styles.capacityLabel}>{t(($) => $.plansUnit)}</span>
+                </p>
+              )}
+            </div>
+            {current.data && (
+              <p id="plan-start-reason" className={styles.notice}>
+                {t(($) => $.finishCurrentFirst)}
+              </p>
+            )}
+            {!currentReady && (
+              <p id="plan-current-reason" className={styles.notice}>
+                {current.error ? t(($) => $.currentUnavailable) : t(($) => $.checkingCurrent)}
+              </p>
+            )}
+            <LoadingRegion
+              pending={!plans.loaded}
+              label={t(($) => $.loadingPlans)}
+              fallback={<PlanListSkeleton />}
+            >
+              <ol className={styles.planList}>
+                {plans.data?.map((plan, index) => (
+                  <li
+                    key={plan.id}
+                    className={styles.planRow}
+                    data-active={index === activeIndex || undefined}
+                    onPointerEnter={() => setActiveId(plan.id)}
+                    onFocus={() => setActiveId(plan.id)}
+                  >
+                    <span className={styles.volumeNumber} aria-hidden="true">
+                      {volumeName(index)}
+                    </span>
+                    <div className={styles.planInfo}>
+                      <h3>
+                        <Link className={styles.planName} to={'/training/plans/' + plan.id}>
+                          {plan.name}
+                        </Link>
+                      </h3>
+                      <p className={styles.planMeta}>
+                        <span className={styles.moves}>
+                          <span className={styles.figure}>{plan.exerciseCount}</span>
+                          <span className={styles.unit}>{t(($) => $.planExerciseCountUnit)}</span>
+                        </span>
+                        <span className={styles.updatedAt}>
+                          {t(($) => $.planUpdated)}{' '}
+                          <time dateTime={plan.updatedAt}>
+                            {formatDate(plan.updatedAt, 'zh-CN', {
+                              year: 'numeric',
+                              month: 'numeric',
+                              day: 'numeric',
+                            })}
+                          </time>
+                        </span>
                       </p>
-                    )}
-                    <div className={styles.actions}>
-                      <LoadingButton
-                        type="button"
-                        busy={busy && pending?.id === plan.id && pending.action === 'start'}
-                        busyLabel={t(($) => $.startingWorkout)}
-                        disabled={
-                          busy || !!current.data || !currentReady || plan.exerciseCount === 0
-                        }
-                        aria-describedby={
-                          current.data
-                            ? 'plan-start-reason'
-                            : !currentReady
-                              ? 'plan-current-reason'
-                              : plan.exerciseCount === 0
-                                ? 'empty-plan-' + plan.id
-                                : undefined
-                        }
-                        onClick={() => start(plan)}
-                      >
-                        {t(($) => $.start)}
-                      </LoadingButton>
-                      <PlanActions
-                        plan={plan}
-                        busy={busy}
-                        pending={busy && pending?.id === plan.id ? pending.action : undefined}
-                        atCapacity={atCapacity}
-                        onCopy={() => copy(plan)}
-                        onDelete={() => remove(plan)}
-                      />
+                      {plan.notes && <p className={styles.notes}>{plan.notes}</p>}
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </LoadingRegion>
+                    <div className={styles.planControls}>
+                      {plan.exerciseCount === 0 && (
+                        <p id={'empty-plan-' + plan.id} className={styles.startHint}>
+                          {t(($) => $.addExercisesFirst)}
+                        </p>
+                      )}
+                      <div className={styles.actions}>
+                        <LoadingButton
+                          type="button"
+                          busy={busy && pending?.id === plan.id && pending.action === 'start'}
+                          busyLabel={t(($) => $.startingWorkout)}
+                          disabled={
+                            busy || !!current.data || !currentReady || plan.exerciseCount === 0
+                          }
+                          aria-describedby={
+                            current.data
+                              ? 'plan-start-reason'
+                              : !currentReady
+                                ? 'plan-current-reason'
+                                : plan.exerciseCount === 0
+                                  ? 'empty-plan-' + plan.id
+                                  : undefined
+                          }
+                          onClick={() => start(plan)}
+                        >
+                          {t(($) => $.start)}
+                        </LoadingButton>
+                        <PlanActions
+                          plan={plan}
+                          busy={busy}
+                          pending={busy && pending?.id === plan.id ? pending.action : undefined}
+                          atCapacity={atCapacity}
+                          onCopy={() => copy(plan)}
+                          onDelete={() => remove(plan)}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </LoadingRegion>
+          </div>
         </section>
       )}
     </Shell>
@@ -304,9 +359,12 @@ export function TrainingPage() {
 
 function PlanListSkeleton() {
   return (
-    <ul className={styles.planList} aria-hidden="true">
+    <ol className={styles.planList} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <li key={row} className={`${styles.planRow} ${styles.skeletonRow}`}>
+          <span className={styles.skeletonVolume}>
+            <Skeleton />
+          </span>
           <div className={styles.skeletonText}>
             <Skeleton />
             <Skeleton />
@@ -318,6 +376,6 @@ function PlanListSkeleton() {
           </div>
         </li>
       ))}
-    </ul>
+    </ol>
   )
 }
