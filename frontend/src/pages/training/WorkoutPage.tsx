@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -28,7 +29,7 @@ import { activeSeconds, timerLabel } from './timing'
 import { exerciseName } from './exerciseName'
 import { ValuesFields, ValuesText } from './ValuesFields'
 import { BackLink } from '@/shared/ui/BackLink'
-import styles from './Training.module.css'
+import styles from './WorkoutPage.module.css'
 import { Button } from '@/shared/ui/Button'
 import { useJio } from '@/shared/jio/context'
 
@@ -41,7 +42,7 @@ export function WorkoutPage() {
       {resource.data ? (
         <Workout key={id} initial={resource.data} />
       ) : !resource.loaded ? (
-        <LoadingState label={t(($) => $.saving)} />
+        <LoadingState label={t(($) => $.loadingWorkout)} />
       ) : null}
     </Shell>
   )
@@ -51,6 +52,7 @@ function Workout({ initial }: { initial: Session }) {
   const jio = useJio()
   const { t: jioText } = useTranslation('jio')
   const { t } = useTranslation('training')
+  const { t: common } = useTranslation('common')
   const toast = useToast()
   const [live, setLive] = useState(() => ({ session: initial, receivedAt: Date.now() }))
   const session = live.session
@@ -64,6 +66,11 @@ function Workout({ initial }: { initial: Session }) {
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
   const [notes, setNotes] = useState(initial.notes)
   const [sound, setSound] = useState(false)
+  const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
+  const [finishOpen, setFinishOpen] = useState(false)
+  const finishDialog = useRef<HTMLDialogElement>(null)
+  const focusPanel = useRef<HTMLElement>(null)
+  const stepTransition = useRef<ViewTransition | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
   const request = useRef<AbortController | null>(null)
@@ -93,6 +100,13 @@ function Workout({ initial }: { initial: Session }) {
     ? rest.targetSeconds - activeSeconds(rest.startedAt, effectiveNow, session.pauses)
     : undefined
   const completed = all.filter(({ set }) => set.status === 'COMPLETED').length
+  const settled = all.filter(({ set }) => !['PENDING', 'RUNNING'].includes(set.status)).length
+  const skipped = all.filter(({ set }) => set.status === 'SKIPPED').length
+  const elapsed = activeSeconds(
+    session.startedAt,
+    session.endedAt ? Date.parse(session.endedAt) : effectiveNow,
+    session.pauses,
+  )
   const frozen = busy || !!pending || paused
   const restExpired = restSeconds !== undefined && restSeconds <= 0
   const unsavedInput =
@@ -103,7 +117,7 @@ function Workout({ initial }: { initial: Session }) {
         Object.values(drafts[set.id] ?? emptyValues()).some((value) => value !== null),
     )
   usePageExitWarning(
-    !!pending || unsavedInput,
+    !!pending || unsavedInput || (open && notes !== session.notes),
     t(($) => $.notSavedWarning),
   )
 
@@ -153,12 +167,15 @@ function Workout({ initial }: { initial: Session }) {
   useEffect(
     () => () => {
       request.current?.abort()
+      stepTransition.current?.skipTransition()
+      stepTransition.current = null
+      document.documentElement.removeAttribute('data-workout-step')
       void audio.current?.close().catch(() => undefined)
     },
     [],
   )
   useEffect(() => {
-    if (!rest || !restExpired || paused || !open || alerted.current.has(rest.id)) return
+    if (!rest || !restExpired || paused || !open || pending || alerted.current.has(rest.id)) return
     alerted.current.add(rest.id)
     toast.show({ id: 'rest:' + rest.id, tone: 'info', title: t(($) => $.restReady) })
     const context = audio.current
@@ -177,7 +194,84 @@ function Workout({ initial }: { initial: Session }) {
       oscillator.start()
       oscillator.stop(context.currentTime + 0.35)
     }
-  }, [rest, restExpired, paused, open, sound, t, toast])
+  }, [rest, restExpired, paused, open, pending, sound, t, toast])
+
+  useEffect(() => {
+    const node = finishDialog.current
+    const panel = focusPanel.current
+    if (!finishOpen || !node) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+      else if (panel?.isConnected)
+        panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+    }
+  }, [finishOpen])
+
+  function showSession(next: Session, command: Command) {
+    const phaseChanged = [
+      'START_SET',
+      'COMPLETE_SET',
+      'SKIP_SET',
+      'SKIP_EXERCISE',
+      'PAUSE',
+      'RESUME',
+      'FINISH',
+      'END_EARLY',
+      'ABANDON',
+    ].includes(command.action)
+    const apply = () => {
+      flushSync(() => {
+        setLive({ session: next, receivedAt: Date.now() })
+        setNow(Date.now())
+        setPending(undefined)
+        setBusy(false)
+        if (['FINISH', 'END_EARLY', 'ABANDON'].includes(command.action)) setFinishOpen(false)
+      })
+      if (phaseChanged && !finishOpen) {
+        const heading = focusPanel.current?.querySelector<HTMLElement>('h2')
+        const field = focusPanel.current?.querySelector<HTMLInputElement>(
+          'form input:not(:disabled)',
+        )
+        const target =
+          command.action === 'START_SET' || command.action === 'RESUME'
+            ? (field ?? heading)
+            : heading
+        target?.focus({ preventScroll: true })
+      }
+    }
+    stepTransition.current?.skipTransition()
+    stepTransition.current = null
+    const root = document.documentElement
+    if (
+      !phaseChanged ||
+      finishOpen ||
+      !document.startViewTransition ||
+      root.hasAttribute('data-theme-transition') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      root.removeAttribute('data-workout-step')
+      apply()
+      return
+    }
+    root.setAttribute('data-workout-step', '')
+    const transition = document.startViewTransition(() => {
+      if (stepTransition.current === transition) apply()
+    })
+    stepTransition.current = transition
+    const cleanup = () => {
+      if (stepTransition.current !== transition) return
+      stepTransition.current = null
+      root.removeAttribute('data-workout-step')
+    }
+    void transition.ready.catch(() => transition.skipTransition())
+    void transition.finished.then(cleanup, cleanup)
+  }
 
   async function enableSound(enabled: boolean) {
     setSound(enabled)
@@ -197,6 +291,7 @@ function Workout({ initial }: { initial: Session }) {
     setBusy(true)
     setPending(command)
     setConflict(false)
+    let confirmed = false
     try {
       const next = await write<Session>(
         workoutPath(session.id) + '/commands',
@@ -205,9 +300,8 @@ function Workout({ initial }: { initial: Session }) {
         controller.signal,
       )
       if (!controller.signal.aborted) {
-        setLive({ session: next, receivedAt: Date.now() })
-        setNow(Date.now())
-        setPending(undefined)
+        showSession(next, command)
+        confirmed = true
       }
     } catch (error: unknown) {
       if (controller.signal.aborted) return
@@ -223,6 +317,7 @@ function Workout({ initial }: { initial: Session }) {
               setLive({ session: latest, receivedAt: Date.now() })
               setNow(Date.now())
               setConflict(true)
+              if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
             }
           } catch (loadError: unknown) {
             if (!controller.signal.aborted)
@@ -232,7 +327,7 @@ function Workout({ initial }: { initial: Session }) {
       }
     } finally {
       if (request.current === controller) request.current = null
-      if (!controller.signal.aborted) setBusy(false)
+      if (!controller.signal.aborted && !confirmed) setBusy(false)
     }
   }
   function act(fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>) {
@@ -243,13 +338,9 @@ function Workout({ initial }: { initial: Session }) {
     })
   }
   function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
-    const message =
-      action === 'FINISH'
-        ? t(($) => $.finishConfirm)
-        : action === 'ABANDON'
-          ? t(($) => $.abandonConfirm)
-          : t(($) => $.endConfirm)
-    if (window.confirm(message)) act({ action })
+    if (busy || pending) return
+    setFinishAction(action)
+    setFinishOpen(true)
   }
   function addExercise(choice: ExerciseChoice) {
     act({
@@ -268,37 +359,94 @@ function Workout({ initial }: { initial: Session }) {
     if (event.currentTarget.reportValidity())
       act({ action: 'COMPLETE_SET', setId: set.id, values: drafts[set.id] ?? emptyValues() })
   }
+  const phaseLabel = !open
+    ? t(($) => $.statuses[session.status])
+    : pendingRest
+      ? busy
+        ? t(($) => $.saving)
+        : t(($) => $.pendingLocked)
+      : paused
+        ? t(($) => $.paused)
+        : rest
+          ? restExpired
+            ? t(($) => $.overtime)
+            : t(($) => $.resting)
+          : current?.set.status === 'RUNNING'
+            ? t(($) => $.working)
+            : t(($) => $.readySet)
+  const finishLabel =
+    finishAction === 'FINISH'
+      ? t(($) => $.finish)
+      : finishAction === 'END_EARLY'
+        ? t(($) => $.endEarly)
+        : t(($) => $.abandon)
+
   return (
     <>
+      <div className={styles.topBack}>
+        <BackLink
+          to={open ? '/training' : '/training/history'}
+          label={open ? t(($) => $.back) : t(($) => $.history)}
+        />
+      </div>
       <header className={styles.heading}>
         <div>
           <h1>{session.name}</h1>
           <p>{t(($) => $.statuses[session.status])}</p>
         </div>
-        <BackLink
-          to={open ? '/training' : '/training/history'}
-          label={open ? t(($) => $.back) : t(($) => $.history)}
-        />
+        {open && (
+          <Button
+            className={styles.quietButton}
+            motion="rise"
+            disabled={busy || !!pending}
+            onClick={() => jio.newTask({ workoutId: session.id })}
+          >
+            {jioText(($) => $.adjust)}
+          </Button>
+        )}
       </header>
-      {open && (
-        <Button disabled={busy || !!pending} onClick={() => jio.newTask({ workoutId: session.id })}>
-          {jioText(($) => $.adjust)}
-        </Button>
-      )}
+
+      <section className={styles.overview} aria-label={t(($) => $.workoutProgress)}>
+        <dl>
+          <div>
+            <dt>{t(($) => $.elapsed)}</dt>
+            <dd>{timerLabel(elapsed)}</dd>
+          </div>
+          <div>
+            <dt>{t(($) => $.completedSets)}</dt>
+            <dd>
+              {completed}
+              <span> / {all.length}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t(($) => $.remainingSets)}</dt>
+            <dd>{all.length - settled}</dd>
+          </div>
+        </dl>
+        <progress
+          className={styles.sessionProgress}
+          max={all.length || 1}
+          value={settled}
+          aria-label={t(($) => $.processedSets, { count: settled, total: all.length })}
+        />
+        <p>
+          {t(($) => $.processedSets, { count: settled, total: all.length })}
+          {skipped > 0 && ' · ' + t(($) => $.skippedSets, { count: skipped })}
+        </p>
+      </section>
       {offline && open && (
         <p className={styles.notice} role="status">
           {t(($) => $.offline)}
         </p>
       )}
-      {pending && (
+      {pending && !busy && !finishOpen && (
         <div className={styles.notice} role="status">
           <p>{t(($) => $.unsaved)}</p>
           <LoadingButton
             busy={busy}
             busyLabel={t(($) => $.saving)}
-            onClick={() => {
-              void perform(pending)
-            }}
+            onClick={() => void perform(pending)}
           >
             {t(($) => $.retrySave)}
           </LoadingButton>
@@ -309,235 +457,332 @@ function Workout({ initial }: { initial: Session }) {
           {t(($) => $.conflict)}
         </p>
       )}
+
       <div className={styles.executionGrid}>
-        <section className={styles.execution}>
-          <div className={styles.trainingStats}>
-            <div>
-              <span>{t(($) => $.elapsed)}</span>
-              <strong>
-                {timerLabel(
-                  activeSeconds(
-                    session.startedAt,
-                    session.endedAt ? Date.parse(session.endedAt) : effectiveNow,
-                    session.pauses,
-                  ),
+        <section
+          ref={focusPanel}
+          className={styles.focusPanel}
+          aria-labelledby="workout-focus-title"
+          data-paused={paused || undefined}
+        >
+          <div className={styles.phaseHead}>
+            <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
+              {phaseLabel}
+            </span>
+            {current && open && (
+              <span>
+                {t(($) => $.setOf, {
+                  number: current.set.position + 1,
+                  total: current.exercise.sets.length,
+                })}
+              </span>
+            )}
+          </div>
+          <div className={styles.timerBlock} data-overtime={restExpired || undefined}>
+            <strong role="timer" aria-live="off">
+              {timerLabel(
+                !open
+                  ? elapsed
+                  : rest
+                    ? (restSeconds ?? 0)
+                    : current?.set.startedAt
+                      ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
+                      : 0,
+              )}
+            </strong>
+            <p>
+              {pendingRest
+                ? t(($) => $.restPreviewHint)
+                : !open
+                  ? t(($) => $.sessionRecorded)
+                  : paused
+                    ? t(($) => $.pausedHint)
+                    : rest
+                      ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
+                      : current?.set.status === 'RUNNING'
+                        ? t(($) => $.recordActualHint)
+                        : t(($) => $.readySetHint)}
+            </p>
+            {rest && open && (
+              <progress
+                className={styles.restProgress}
+                max={rest.targetSeconds || 1}
+                value={Math.max(0, Math.min(rest.targetSeconds, restSeconds ?? 0))}
+                aria-label={t(($) => $.plannedRest)}
+              />
+            )}
+          </div>
+
+          <div className={styles.currentSet}>
+            <h2 id="workout-focus-title" tabIndex={-1}>
+              {open && current
+                ? exerciseName(current.exercise, getLocale())
+                : open
+                  ? t(($) => $.allSetsHandled)
+                  : t(($) => $.statuses[session.status])}
+            </h2>
+            {open && paused && (
+              <LoadingButton
+                className={styles.primaryAction}
+                busy={busy && pending?.action === 'RESUME'}
+                busyLabel={t(($) => $.saving)}
+                disabled={busy || !!pending}
+                onClick={() => act({ action: 'RESUME' })}
+              >
+                {t(($) => $.resume)}
+              </LoadingButton>
+            )}
+            {open && current ? (
+              <>
+                <ol className={styles.setRail} aria-label={t(($) => $.exerciseSetProgress)}>
+                  {current.exercise.sets.map((set) => (
+                    <li
+                      key={set.id}
+                      data-state={set.status}
+                      aria-current={set.id === current.set.id ? 'step' : undefined}
+                      aria-label={
+                        t(($) => $.set, { number: set.position + 1 }) +
+                        '，' +
+                        t(($) => $.setStatuses[set.status])
+                      }
+                    >
+                      {String(set.position + 1).padStart(2, '0')}
+                    </li>
+                  ))}
+                </ol>
+                <div className={styles.targetReadout}>
+                  <span>{t(($) => $.target)}</span>
+                  <strong>
+                    <ValuesText type={current.exercise.recordType} value={current.set.target} />
+                  </strong>
+                </div>
+                {current.set.status === 'RUNNING' ? (
+                  <form
+                    className={styles.actualForm}
+                    onSubmit={(event) => submitSet(event, current.set)}
+                  >
+                    <fieldset className={styles.formFields} disabled={frozen}>
+                      <legend>{t(($) => $.actual)}</legend>
+                      <ValuesFields
+                        type={current.exercise.recordType}
+                        value={drafts[current.set.id] ?? emptyValues()}
+                        required
+                        onChange={(values) =>
+                          setDrafts((old) => ({ ...old, [current.set.id]: values }))
+                        }
+                      />
+                    </fieldset>
+                    {!paused && (
+                      <LoadingButton
+                        type="submit"
+                        className={styles.primaryAction}
+                        busy={busy && pending?.action === 'COMPLETE_SET'}
+                        busyLabel={t(($) => $.saving)}
+                        disabled={frozen}
+                      >
+                        {t(($) => $.completeSet)}
+                        <span className={styles.actionArrow} aria-hidden="true">
+                          <span>→</span>
+                          <span>→</span>
+                        </span>
+                      </LoadingButton>
+                    )}
+                  </form>
+                ) : (
+                  !paused && (
+                    <LoadingButton
+                      type="button"
+                      className={styles.primaryAction}
+                      busy={busy && pending?.action === 'START_SET'}
+                      busyLabel={t(($) => $.saving)}
+                      disabled={frozen}
+                      onClick={() => act({ action: 'START_SET', setId: current.set.id })}
+                    >
+                      {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
+                      <span className={styles.actionArrow} aria-hidden="true">
+                        <span>→</span>
+                        <span>→</span>
+                      </span>
+                    </LoadingButton>
+                  )
                 )}
-              </strong>
-            </div>
-            <p>{t(($) => $.completed, { count: completed, total: all.length })}</p>
+                <div className={styles.secondaryActions}>
+                  <Button
+                    className={styles.quietButton}
+                    motion="rise"
+                    disabled={frozen}
+                    onClick={() => act({ action: 'SKIP_SET', setId: current.set.id })}
+                  >
+                    {t(($) => $.skipSet)}
+                  </Button>
+                  <Button
+                    className={styles.quietButton}
+                    motion="rise"
+                    disabled={frozen}
+                    onClick={() =>
+                      act({ action: 'SKIP_EXERCISE', exerciseId: current.exercise.id })
+                    }
+                  >
+                    {t(($) => $.skipExercise)}
+                  </Button>
+                </div>
+                <Teaching exercise={current.exercise} />
+              </>
+            ) : (
+              <p className={styles.muted}>
+                {open ? t(($) => $.allSetsHandledHint) : t(($) => $.readOnlyHint)}
+              </p>
+            )}
+            {open && !current && !paused && (
+              <LoadingButton
+                className={styles.primaryAction}
+                busy={busy && pending?.action === 'FINISH'}
+                busyLabel={t(($) => $.saving)}
+                disabled={frozen}
+                onClick={() => finish('FINISH')}
+              >
+                {t(($) => $.finish)}
+              </LoadingButton>
+            )}
           </div>
           {open && (
-            <div className={styles.controls}>
-              <button
-                type="button"
-                className={styles.smallButton}
-                disabled={busy || !!pending}
-                onClick={() => act({ action: paused ? 'RESUME' : 'PAUSE' })}
-              >
-                {paused ? t(($) => $.resume) : t(($) => $.pause)}
-              </button>
+            <footer className={styles.focusControls}>
+              {!paused && (
+                <LoadingButton
+                  className={styles.quietButton}
+                  busy={busy && pending?.action === 'PAUSE'}
+                  busyLabel={t(($) => $.saving)}
+                  disabled={busy || !!pending}
+                  onClick={() => act({ action: 'PAUSE' })}
+                >
+                  {t(($) => $.pause)}
+                </LoadingButton>
+              )}
               <label className={styles.sound}>
                 <input
                   type="checkbox"
                   checked={sound}
-                  onChange={(event) => {
-                    void enableSound(event.target.checked)
-                  }}
+                  onChange={(event) => void enableSound(event.target.checked)}
                 />
                 {t(($) => $.sound)}
               </label>
-            </div>
-          )}
-          {rest && open && (
-            <div className={styles.restTimer} data-overtime={restExpired || undefined}>
-              <span>
-                {paused
-                  ? t(($) => $.paused)
-                  : restExpired
-                    ? t(($) => $.overtime)
-                    : t(($) => $.resting)}
-              </span>
-              <strong role="timer">{timerLabel(restSeconds ?? 0)}</strong>
-              <p>
-                {t(($) => $.plannedRest)} {rest.targetSeconds} {t(($) => $.seconds)}
-              </p>
-            </div>
-          )}
-          {open && current && (
-            <section className={styles.currentSet} key={current.set.id}>
-              <h2>{exerciseName(current.exercise, getLocale())}</h2>
-              <p>{t(($) => $.set, { number: current.set.position + 1 })}</p>
-              <p className={styles.targetReadout}>
-                {t(($) => $.target)}{' '}
-                <ValuesText type={current.exercise.recordType} value={current.set.target} />
-              </p>
-              {current.set.status === 'PENDING' ? (
-                <LoadingButton
-                  busy={busy}
-                  busyLabel={t(($) => $.saving)}
-                  disabled={frozen}
-                  onClick={() => act({ action: 'START_SET', setId: current.set.id })}
-                >
-                  {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
-                </LoadingButton>
-              ) : (
-                <form onSubmit={(event) => submitSet(event, current.set)}>
-                  <p className={styles.muted}>
-                    {t(($) => $.working)}{' '}
-                    {timerLabel(
-                      activeSeconds(
-                        current.set.startedAt ?? session.startedAt,
-                        effectiveNow,
-                        session.pauses,
-                      ),
-                    )}
-                  </p>
-                  <fieldset className={styles.formFields} disabled={frozen}>
-                    <ValuesFields
-                      type={current.exercise.recordType}
-                      value={drafts[current.set.id] ?? emptyValues()}
-                      required
-                      onChange={(values) =>
-                        setDrafts((old) => ({ ...old, [current.set.id]: values }))
-                      }
-                    />
-                  </fieldset>
-                  <LoadingButton
-                    type="submit"
-                    busy={busy}
-                    busyLabel={t(($) => $.saving)}
-                    disabled={frozen}
-                  >
-                    {t(($) => $.completeSet)}
-                  </LoadingButton>
-                </form>
-              )}
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  disabled={frozen}
-                  onClick={() => act({ action: 'SKIP_SET', setId: current.set.id })}
-                >
-                  {t(($) => $.skipSet)}
-                </button>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  disabled={frozen}
-                  onClick={() => act({ action: 'SKIP_EXERCISE', exerciseId: current.exercise.id })}
-                >
-                  {t(($) => $.skipExercise)}
-                </button>
-              </div>
-              <Teaching exercise={current.exercise} />
-            </section>
-          )}
-          {open && (
-            <div className={styles.finishActions}>
-              {!current && (
-                <LoadingButton
-                  busy={busy}
-                  busyLabel={t(($) => $.saving)}
-                  disabled={frozen}
-                  onClick={() => finish('FINISH')}
-                >
-                  {t(($) => $.finish)}
-                </LoadingButton>
-              )}
-              <button
-                type="button"
-                className={styles.smallButton}
-                disabled={busy || !!pending}
-                onClick={() => finish('END_EARLY')}
-              >
-                {t(($) => $.endEarly)}
-              </button>
-              <button
-                type="button"
-                className={styles.dangerButton}
-                disabled={busy || !!pending}
-                onClick={() => finish('ABANDON')}
-              >
-                {t(($) => $.abandon)}
-              </button>
-            </div>
+            </footer>
           )}
         </section>
-        <section className={styles.sessionOutline}>
+
+        <section className={styles.sessionOutline} aria-labelledby="workout-lineup-title">
+          <div className={styles.sectionHeading}>
+            <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
+            <span>{t(($) => $.exerciseCount, { count: session.exercises.length })}</span>
+          </div>
           <ol className={styles.exerciseList}>
-            {session.exercises.map((exercise) => (
-              <li key={exercise.id} className={styles.outlineItem}>
-                <header className={styles.itemHeading}>
-                  <h2>{exerciseName(exercise, getLocale())}</h2>
-                  {open && exercise.sets.every((set) => set.status === 'PENDING') && (
-                    <button
-                      type="button"
-                      className={styles.smallButton}
-                      disabled={frozen}
-                      onClick={() => act({ action: 'REMOVE_EXERCISE', exerciseId: exercise.id })}
-                    >
-                      {t(($) => $.remove)}
-                    </button>
-                  )}
-                </header>
-                {exercise.snapshot.provenance && (
-                  <Link to={'/exercises/' + exercise.exerciseId + '/source'}>
-                    {t(($) => $.copiedFrom, { name: exercise.snapshot.provenance.copiedFromName })}
-                  </Link>
-                )}
-                {exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
-                <ol className={styles.setList}>
-                  {exercise.sets.map((set) => (
-                    <li
-                      className={styles.logRow}
-                      key={set.id}
-                      data-current={current?.set.id === set.id || undefined}
-                    >
-                      <div>
-                        <strong>{t(($) => $.set, { number: set.position + 1 })}</strong>
-                        <span>{t(($) => $.setStatuses[set.status])}</span>
-                      </div>
-                      <div>
-                        <span>
-                          {t(($) => $.target)}{' '}
-                          <ValuesText type={exercise.recordType} value={set.target} />
-                        </span>
-                        <span>
-                          {t(($) => $.actual)}{' '}
-                          <ValuesText type={exercise.recordType} value={set.actual} />
-                        </span>
-                      </div>
-                      {open && set.status === 'PENDING' && (
-                        <button
-                          type="button"
-                          className={styles.smallButton}
-                          disabled={frozen || exercise.sets.length <= 1}
-                          onClick={() => act({ action: 'REMOVE_SET', setId: set.id })}
-                        >
-                          {t(($) => $.remove)}
-                        </button>
+            {session.exercises.map((exercise, index) => (
+              <li key={exercise.id}>
+                <details
+                  className={styles.exerciseBlock}
+                  open={current?.exercise.id === exercise.id || !open}
+                  data-active={(open && current?.exercise.id === exercise.id) || undefined}
+                >
+                  <summary className={styles.exerciseSummary}>
+                    <span className={styles.exerciseIndex} aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className={styles.exerciseName}>
+                      {exerciseName(exercise, getLocale())}
+                    </span>
+                    <span className={styles.exerciseCount}>
+                      {
+                        exercise.sets.filter((set) => !['PENDING', 'RUNNING'].includes(set.status))
+                          .length
+                      }{' '}
+                      / {exercise.sets.length}
+                    </span>
+                    <span className={styles.chevron} aria-hidden="true">
+                      ⌄
+                    </span>
+                  </summary>
+                  <div className={styles.exerciseBody}>
+                    <div className={styles.exerciseTools}>
+                      {exercise.snapshot.provenance && (
+                        <Link to={'/exercises/' + exercise.exerciseId + '/source'}>
+                          {t(($) => $.copiedFrom, {
+                            name: exercise.snapshot.provenance.copiedFromName,
+                          })}
+                        </Link>
                       )}
-                    </li>
-                  ))}
-                </ol>
-                {open && (
-                  <button
-                    type="button"
-                    className={styles.smallButton}
-                    disabled={frozen || exercise.sets.length >= 30}
-                    onClick={() =>
-                      act({ action: 'ADD_SET', exerciseId: exercise.id, target: defaultTarget() })
-                    }
-                  >
-                    {t(($) => $.addSet)}
-                  </button>
-                )}
+                      {open && exercise.sets.every((set) => set.status === 'PENDING') && (
+                        <Button
+                          className={styles.quietButton}
+                          motion="rise"
+                          disabled={frozen}
+                          onClick={() =>
+                            act({ action: 'REMOVE_EXERCISE', exerciseId: exercise.id })
+                          }
+                        >
+                          {t(($) => $.removeExercise)}
+                        </Button>
+                      )}
+                    </div>
+                    {exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
+                    <ol className={styles.setList}>
+                      {exercise.sets.map((set) => (
+                        <li
+                          className={styles.logRow}
+                          key={set.id}
+                          data-current={(open && current?.set.id === set.id) || undefined}
+                          data-state={set.status}
+                        >
+                          <div className={styles.setIdentity}>
+                            <strong>{t(($) => $.set, { number: set.position + 1 })}</strong>
+                            <span>{t(($) => $.setStatuses[set.status])}</span>
+                          </div>
+                          <div className={styles.setReadings}>
+                            <span>
+                              {t(($) => $.target)}{' '}
+                              <ValuesText type={exercise.recordType} value={set.target} />
+                            </span>
+                            <span>
+                              {t(($) => $.actual)}{' '}
+                              <ValuesText type={exercise.recordType} value={set.actual} />
+                            </span>
+                          </div>
+                          {open && set.status === 'PENDING' && (
+                            <Button
+                              className={styles.removeSet}
+                              motion="rise"
+                              disabled={frozen || exercise.sets.length <= 1}
+                              aria-label={t(($) => $.removeSetLabel, { number: set.position + 1 })}
+                              onClick={() => act({ action: 'REMOVE_SET', setId: set.id })}
+                            >
+                              −
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                    {open && (
+                      <Button
+                        className={styles.quietButton}
+                        motion="rise"
+                        disabled={frozen || exercise.sets.length >= 30}
+                        onClick={() =>
+                          act({
+                            action: 'ADD_SET',
+                            exerciseId: exercise.id,
+                            target: defaultTarget(),
+                          })
+                        }
+                      >
+                        {t(($) => $.addSet)}
+                      </Button>
+                    )}
+                  </div>
+                </details>
               </li>
             ))}
           </ol>
           {open && (
-            <details className={styles.addPanel}>
+            <details className={styles.disclosure}>
               <summary>{t(($) => $.addExercise)}</summary>
               <ExercisePicker
                 onSelect={addExercise}
@@ -545,68 +790,151 @@ function Workout({ initial }: { initial: Session }) {
               />
             </details>
           )}
+          {open && (
+            <details className={styles.disclosure}>
+              <summary>{t(($) => $.workoutOptions)}</summary>
+              <div className={styles.secondaryActions}>
+                <Button
+                  className={styles.quietButton}
+                  motion="rise"
+                  disabled={busy || !!pending}
+                  onClick={() => finish('END_EARLY')}
+                >
+                  {t(($) => $.endEarly)}
+                </Button>
+                <Button
+                  className={styles.dangerButton}
+                  motion="rise"
+                  disabled={busy || !!pending}
+                  onClick={() => finish('ABANDON')}
+                >
+                  {t(($) => $.abandon)}
+                </Button>
+              </div>
+            </details>
+          )}
         </section>
       </div>
-      <section className={styles.historySection}>
-        <h2>{t(($) => $.workoutNotes)}</h2>
-        {open ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              act({ action: 'NOTES', notes })
-            }}
+
+      <div className={styles.records}>
+        <details className={styles.disclosure}>
+          <summary>{t(($) => $.workoutNotes)}</summary>
+          {open ? (
+            <form
+              className={styles.notesForm}
+              onSubmit={(event) => {
+                event.preventDefault()
+                act({ action: 'NOTES', notes })
+              }}
+            >
+              <fieldset className={styles.formFields} disabled={busy || !!pending}>
+                <FloatingField label={t(($) => $.notes)}>
+                  <textarea
+                    value={notes}
+                    maxLength={2000}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </FloatingField>
+              </fieldset>
+              <LoadingButton
+                className={styles.quietButton}
+                busy={busy && pending?.action === 'NOTES'}
+                busyLabel={t(($) => $.saving)}
+                disabled={busy || !!pending}
+              >
+                {t(($) => $.saveNotes)}
+              </LoadingButton>
+            </form>
+          ) : (
+            <p>{session.notes || '—'}</p>
+          )}
+        </details>
+        <details className={styles.disclosure}>
+          <summary>
+            {t(($) => $.restLog)}
+            <span className={styles.recordCount}>{session.rests.length}</span>
+          </summary>
+          {!session.rests.length && <p className={styles.muted}>{t(($) => $.noRest)}</p>}
+          <ol className={styles.setList}>
+            {session.rests.map((item) => (
+              <li className={styles.recordRow} key={item.id}>
+                <time dateTime={item.startedAt}>
+                  {new Date(item.startedAt).toLocaleTimeString(getLocale())}
+                </time>
+                <span>
+                  {t(($) => $.plannedRest)} {item.targetSeconds} {t(($) => $.seconds)}
+                </span>
+                <span>
+                  {t(($) => $.actualRest)}{' '}
+                  {item.actualSeconds === null
+                    ? t(($) => $.ongoing)
+                    : item.actualSeconds + ' ' + t(($) => $.seconds)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
+        <details className={styles.disclosure}>
+          <summary>
+            {t(($) => $.pauseLog)}
+            <span className={styles.recordCount}>{session.pauses.length}</span>
+          </summary>
+          {!session.pauses.length && <p className={styles.muted}>{t(($) => $.noPause)}</p>}
+          <ol className={styles.setList}>
+            {session.pauses.map((item) => (
+              <li className={styles.recordRow} key={item.id}>
+                <time dateTime={item.startedAt}>
+                  {new Date(item.startedAt).toLocaleString(getLocale())}
+                </time>
+                <span>
+                  {item.endedAt
+                    ? new Date(item.endedAt).toLocaleString(getLocale())
+                    : t(($) => $.ongoing)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      </div>
+
+      <dialog
+        ref={finishDialog}
+        className={styles.finishDialog}
+        aria-labelledby="workout-finish-title"
+        aria-describedby="workout-finish-description"
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!busy && !pending) setFinishOpen(false)
+        }}
+      >
+        <h2 id="workout-finish-title">{finishLabel}</h2>
+        <p id="workout-finish-description">
+          {finishAction === 'FINISH'
+            ? t(($) => $.finishConfirm)
+            : finishAction === 'ABANDON'
+              ? t(($) => $.abandonConfirm)
+              : t(($) => $.endConfirm)}
+        </p>
+        {pending && !busy && <p role="status">{t(($) => $.unsaved)}</p>}
+        <div className={styles.dialogActions}>
+          <Button
+            className={styles.quietButton}
+            autoFocus
+            disabled={busy || !!pending}
+            onClick={() => setFinishOpen(false)}
           >
-            <fieldset className={styles.formFields} disabled={busy || !!pending}>
-              <FloatingField label={t(($) => $.notes)}>
-                <textarea
-                  value={notes}
-                  maxLength={2000}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </FloatingField>
-            </fieldset>
-            <button disabled={busy || !!pending} type="submit" className={styles.smallButton}>
-              {t(($) => $.saveNotes)}
-            </button>
-          </form>
-        ) : (
-          <p>{session.notes || '—'}</p>
-        )}
-      </section>
-      <section className={styles.historySection}>
-        <h2>{t(($) => $.restLog)}</h2>
-        {session.rests.length === 0 && <p className={styles.muted}>{t(($) => $.noRest)}</p>}
-        <ol className={styles.setList}>
-          {session.rests.map((item) => (
-            <li className={styles.logRow} key={item.id}>
-              <span>{new Date(item.startedAt).toLocaleTimeString()}</span>
-              <span>
-                {t(($) => $.plannedRest)} {item.targetSeconds} {t(($) => $.seconds)}
-              </span>
-              <span>
-                {t(($) => $.actualRest)}{' '}
-                {item.actualSeconds === null
-                  ? t(($) => $.ongoing)
-                  : item.actualSeconds + ' ' + t(($) => $.seconds)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className={styles.historySection}>
-        <h2>{t(($) => $.pauseLog)}</h2>
-        {session.pauses.length === 0 && <p className={styles.muted}>{t(($) => $.noPause)}</p>}
-        <ol className={styles.setList}>
-          {session.pauses.map((item) => (
-            <li className={styles.logRow} key={item.id}>
-              <span>{new Date(item.startedAt).toLocaleString()}</span>
-              <span>
-                {item.endedAt ? new Date(item.endedAt).toLocaleString() : t(($) => $.ongoing)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+            {common(($) => $.picker.cancel)}
+          </Button>
+          <LoadingButton
+            className={finishAction === 'ABANDON' ? styles.dangerConfirm : undefined}
+            busy={busy}
+            busyLabel={t(($) => $.saving)}
+            onClick={() => (pending ? void perform(pending) : act({ action: finishAction }))}
+          >
+            {pending && !busy ? t(($) => $.retrySave) : finishLabel}
+          </LoadingButton>
+        </div>
+      </dialog>
     </>
   )
 }
@@ -615,7 +943,7 @@ function Teaching({ exercise }: { exercise: WorkoutItem }) {
   const { t } = useTranslation('training')
   const snapshot = exercise.snapshot
   return (
-    <details className={styles.teaching}>
+    <details className={styles.disclosure}>
       <summary>{t(($) => $.teaching)}</summary>
       {!!snapshot.media?.length && (
         <div className={styles.media}>
