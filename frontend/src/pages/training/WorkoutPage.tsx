@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -783,7 +783,9 @@ function Workout({ initial }: { initial: Session }) {
           </ol>
           {open && (
             <details className={styles.disclosure}>
-              <summary>{t(($) => $.addExercise)}</summary>
+              <summary>
+                <DisclosureLabel>{t(($) => $.addExercise)}</DisclosureLabel>
+              </summary>
               <ExercisePicker
                 onSelect={addExercise}
                 disabled={frozen || session.exercises.length >= 50}
@@ -792,7 +794,9 @@ function Workout({ initial }: { initial: Session }) {
           )}
           {open && (
             <details className={styles.disclosure}>
-              <summary>{t(($) => $.workoutOptions)}</summary>
+              <summary>
+                <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
+              </summary>
               <div className={styles.secondaryActions}>
                 <Button
                   className={styles.quietButton}
@@ -818,7 +822,9 @@ function Workout({ initial }: { initial: Session }) {
 
       <div className={styles.records}>
         <details className={styles.disclosure}>
-          <summary>{t(($) => $.workoutNotes)}</summary>
+          <summary>
+            <DisclosureLabel>{t(($) => $.workoutNotes)}</DisclosureLabel>
+          </summary>
           {open ? (
             <form
               className={styles.notesForm}
@@ -851,8 +857,7 @@ function Workout({ initial }: { initial: Session }) {
         </details>
         <details className={styles.disclosure}>
           <summary>
-            {t(($) => $.restLog)}
-            <span className={styles.recordCount}>{session.rests.length}</span>
+            <DisclosureLabel count={session.rests.length}>{t(($) => $.restLog)}</DisclosureLabel>
           </summary>
           {!session.rests.length && <p className={styles.muted}>{t(($) => $.noRest)}</p>}
           <ol className={styles.setList}>
@@ -876,8 +881,7 @@ function Workout({ initial }: { initial: Session }) {
         </details>
         <details className={styles.disclosure}>
           <summary>
-            {t(($) => $.pauseLog)}
-            <span className={styles.recordCount}>{session.pauses.length}</span>
+            <DisclosureLabel count={session.pauses.length}>{t(($) => $.pauseLog)}</DisclosureLabel>
           </summary>
           {!session.pauses.length && <p className={styles.muted}>{t(($) => $.noPause)}</p>}
           <ol className={styles.setList}>
@@ -939,12 +943,27 @@ function Workout({ initial }: { initial: Session }) {
   )
 }
 
+function DisclosureLabel({ children, count }: { children: ReactNode; count?: number }) {
+  return (
+    <>
+      <span className={styles.disclosureTab} aria-hidden="true" />
+      <span className={styles.disclosureTitle}>
+        <span>{children}</span>
+      </span>
+      {count !== undefined && <span className={styles.recordCount}>{count}</span>}
+      <span className={styles.disclosureToggle} aria-hidden="true" />
+    </>
+  )
+}
+
 function Teaching({ exercise }: { exercise: WorkoutItem }) {
   const { t } = useTranslation('training')
   const snapshot = exercise.snapshot
   return (
     <details className={styles.disclosure}>
-      <summary>{t(($) => $.teaching)}</summary>
+      <summary>
+        <DisclosureLabel>{t(($) => $.teaching)}</DisclosureLabel>
+      </summary>
       {!!snapshot.media?.length && (
         <div className={styles.media}>
           {snapshot.media.map((image) => (

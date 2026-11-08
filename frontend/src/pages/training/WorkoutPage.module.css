@@ -447,33 +447,178 @@
   margin-top: var(--space-3);
 }
 .disclosure {
+  position: relative;
   padding-block: var(--space-2);
-  margin-top: var(--space-4);
-  border-top: 1px solid var(--border);
+  margin-top: var(--space-3);
+}
+.disclosure::before {
+  position: absolute;
+  inset: 64px auto var(--space-3) 9px;
+  width: 1px;
+  background: var(--border);
+  content: '';
+  pointer-events: none;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+.disclosure[open]::before {
+  transform: none;
 }
 .disclosure > summary {
-  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
   padding-block: var(--space-3);
   color: var(--ink);
   font-weight: var(--weight-semibold);
   cursor: pointer;
+  list-style: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosureTab {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
   transition: color var(--motion-feedback) var(--ease-out);
 }
-.disclosure > summary:is(:hover, :focus-visible) {
+.disclosureTab::before,
+.disclosureTab::after {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  width: 9px;
+  height: 14px;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  background: var(--ground);
+  content: '';
+  transform-origin: bottom center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+.disclosureTab::before {
+  transform: translateX(-2px) rotate(-6deg);
+}
+.disclosureTab::after {
+  transform: translateX(2px) rotate(6deg);
+}
+.focusPanel .disclosureTab::before,
+.focusPanel .disclosureTab::after {
+  background: var(--surface);
+}
+.disclosureTitle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.disclosureTitle > span {
+  overflow-wrap: anywhere;
+}
+.disclosureTitle::after {
+  flex: 1;
+  min-width: var(--space-3);
+  height: 1px;
+  background: var(--border);
+  content: '';
+  transform: scaleX(0.6);
+  transform-origin: left;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background var(--motion-feedback) var(--ease-out);
+}
+.disclosureToggle {
+  position: relative;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--ink);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+.disclosureToggle::before,
+.disclosureToggle::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 25%;
+  width: 50%;
+  height: 2px;
+  border-radius: var(--radius-button);
+  background: currentcolor;
+  content: '';
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+.disclosureToggle::after {
+  transform: rotate(90deg);
+}
+.disclosure[open] > summary .disclosureTab {
   color: var(--brand-ink);
 }
-.disclosure > summary:focus-visible {
+.disclosure[open] > summary .disclosureTab::before {
+  transform: translateX(-3px) rotate(-18deg);
+}
+.disclosure[open] > summary .disclosureTab::after {
+  transform: translateX(3px) rotate(18deg);
+}
+.disclosure[open] > summary .disclosureTitle::after {
+  background: var(--control);
+  transform: none;
+}
+.disclosure[open] > summary .disclosureToggle::after {
+  opacity: 0;
+  transform: rotate(0deg) scaleX(0);
+}
+.disclosure > summary:focus-visible .disclosureTitle > span {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
+.disclosure > summary:focus-visible .disclosureToggle {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.disclosure > summary:active .disclosureToggle {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  .disclosure > summary:hover .disclosureToggle {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .disclosure > summary:hover .disclosureTab {
+    color: var(--brand-ink);
+  }
+}
 .disclosure > :not(summary) {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
+  margin-inline-start: var(--space-8);
+}
+.disclosure > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .records {
   margin-top: var(--section-gap);
 }
 .recordCount {
-  margin-inline-start: var(--space-3);
+  flex: none;
+  min-width: var(--space-8);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  text-align: center;
 }
 .notesForm {
   display: grid;
@@ -656,7 +801,14 @@
   .chevron,
   .logRow,
   .exerciseSummary,
-  .disclosure > summary,
+  .disclosure::before,
+  .disclosureTab,
+  .disclosureTab::before,
+  .disclosureTab::after,
+  .disclosureTitle::after,
+  .disclosureToggle,
+  .disclosureToggle::before,
+  .disclosureToggle::after,
   .disclosure::details-content,
   .exerciseBlock::details-content {
     transition: none;
