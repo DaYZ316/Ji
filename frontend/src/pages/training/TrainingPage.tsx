@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
-import { formatDate } from '@/shared/i18n/format'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import buttonStyles from '@/shared/ui/Button.module.css'
-import { PlanActions } from './PlanActions'
+import { PlanStage } from './PlanStage'
 import { useTrainingResource, useTrainingMutation } from './useTrainingResource'
 import {
   planPath,
@@ -26,25 +28,135 @@ import styles from './TrainingPage.module.css'
 export function TrainingPage() {
   const { t } = useTranslation('training')
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const current = useTrainingResource<Session | undefined>(workoutPath('current'))
   const { busy, run } = useTrainingMutation()
   const [pending, setPending] = useState<{ id: string; action: 'start' | 'copy' | 'delete' }>()
+  const urlPlanId = params.get('plan')
+  const [selection, setSelection] = useState({ urlId: urlPlanId, id: urlPlanId })
+  if (selection.urlId !== urlPlanId) setSelection({ urlId: urlPlanId, id: urlPlanId })
+  const [verticalRoster, setVerticalRoster] = useState(
+    () => window.matchMedia('(min-width: 960px)').matches,
+  )
+  const [details, setDetails] = useState<Record<string, Plan | 'error'>>({})
+  const [detailError, setDetailError] = useState<ErrorDescription>()
   const attempts = useRef(new Map<string, Stamp>())
-  const deletedPlan = useRef<string | undefined>(undefined)
+  const roster = useRef<HTMLDivElement>(null)
+  const planTransition = useRef<{ id: string; transition: ViewTransition } | null>(null)
+  const refocus = useRef(false)
+  const list = plans.data ?? []
   const hasNoPlans = plans.data?.length === 0
-  const atCapacity = (plans.data?.length ?? 0) >= 10
+  const atCapacity = list.length >= 10
   const currentReady = !!current.loaded && !current.error
+  const selected = list.find((plan) => plan.id === selection.id) ?? list[0]
+  const detailKey = selected && selected.id + ':' + selected.version
+  useErrorNotification('training-plan-detail', detailError)
+
+  // 只读取当前选中计划的详情，按版本缓存；版本变化（编辑、小迹更新）后重新读取
+  useEffect(() => {
+    if (!selected || !detailKey || selected.exerciseCount === 0 || details[detailKey]) return
+    const controller = new AbortController()
+    requestJson<Plan>(planPath(selected.id), { signal: controller.signal })
+      .then((plan) => {
+        if (!controller.signal.aborted) setDetails((cache) => ({ ...cache, [detailKey]: plan }))
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        setDetailError(describeError(error))
+        setDetails((cache) => ({ ...cache, [detailKey]: 'error' }))
+      })
+    return () => controller.abort()
+  }, [selected, detailKey, details])
 
   useEffect(() => {
-    if (!deletedPlan.current || !plans.data) return
-    if (plans.data.some((plan) => plan.id === deletedPlan.current)) return
-    deletedPlan.current = undefined
-    if (document.activeElement === document.body)
-      document
-        .getElementById(plans.data.length ? 'plan-library-title' : 'empty-plans-title')
-        ?.focus()
+    const media = window.matchMedia('(min-width: 960px)')
+    const update = () => setVerticalRoster(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  useEffect(
+    () => () => {
+      const transition = planTransition.current
+      planTransition.current = null
+      transition?.transition.skipTransition()
+      document.documentElement.removeAttribute('data-plan-switch')
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!refocus.current || !plans.data) return
+    refocus.current = false
+    if (document.activeElement !== document.body) return
+    if (plans.data.length)
+      roster.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+    else document.getElementById('empty-plans-title')?.focus()
   }, [plans.data])
+
+  function select(id: string) {
+    if (id === (planTransition.current?.id ?? selected?.id)) return
+    planTransition.current?.transition.skipTransition()
+    planTransition.current = null
+    const from = list.findIndex((plan) => plan.id === selected?.id)
+    const to = list.findIndex((plan) => plan.id === id)
+    const apply = () => {
+      // BrowserRouter 延后提交 URL 更新，先同步选中项，保证转场捕获新面板。
+      flushSync(() => setSelection((current) => ({ ...current, id })))
+      setParams(
+        (next) => {
+          next.set('plan', id)
+          return next
+        },
+        { replace: true, preventScrollReset: true },
+      )
+    }
+    const root = document.documentElement
+    if (
+      !document.startViewTransition ||
+      root.hasAttribute('data-theme-transition') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      root.removeAttribute('data-plan-switch')
+      apply()
+      return
+    }
+    // 换卷：旧面板顺着选择方向让出，新面板从另一侧进入
+    root.setAttribute('data-plan-switch', to > from ? 'down' : 'up')
+    const transition = document.startViewTransition(() => {
+      if (planTransition.current?.transition === transition) apply()
+    })
+    planTransition.current = { id, transition }
+    const cleanup = () => {
+      if (planTransition.current?.transition !== transition) return
+      planTransition.current = null
+      root.removeAttribute('data-plan-switch')
+    }
+    void transition.ready.catch(() => transition.skipTransition())
+    void transition.finished.then(cleanup, cleanup)
+  }
+
+  function onRosterKey(event: KeyboardEvent<HTMLDivElement>) {
+    const keys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']
+    if (!keys.includes(event.key) || !list.length) return
+    event.preventDefault()
+    const focusedId = (event.target as HTMLElement)
+      .closest('[data-plan-id]')
+      ?.getAttribute('data-plan-id')
+    const index = list.findIndex((plan) => plan.id === (focusedId ?? selected?.id))
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? list.length - 1
+          : (index + step + list.length) % list.length
+    const plan = list[next]
+    if (!plan) return
+    select(plan.id)
+    roster.current?.querySelector<HTMLElement>(`[data-plan-id="${plan.id}"]`)?.focus()
+  }
 
   function operation(key: string, version: number) {
     const old = attempts.current.get(key)
@@ -80,8 +192,18 @@ export function TrainingPage() {
     return run(
       (signal) =>
         write<Plan>(planPath(plan.id) + '/copy', 'POST', operation(key, plan.version), signal),
-      () => {
+      (copied) => {
         attempts.current.delete(key)
+        refocus.current = true
+        setSelection((current) => ({ ...current, id: copied.id }))
+        setDetails((cache) => ({ ...cache, [copied.id + ':' + copied.version]: copied }))
+        setParams(
+          (next) => {
+            next.set('plan', copied.id)
+            return next
+          },
+          { replace: true, preventScrollReset: true },
+        )
         plans.refresh()
       },
     )
@@ -90,15 +212,35 @@ export function TrainingPage() {
     if (busy || !window.confirm(t(($) => $.deleteConfirm))) return Promise.resolve()
     setPending({ id: plan.id, action: 'delete' })
     const key = 'delete:' + plan.id + ':' + plan.version
+    const index = list.findIndex((item) => item.id === plan.id)
+    const neighbour = list[index + 1] ?? list[index - 1]
     return run(
       (signal) => write<void>(planPath(plan.id), 'DELETE', operation(key, plan.version), signal),
       () => {
         attempts.current.delete(key)
-        deletedPlan.current = plan.id
+        refocus.current = true
+        setSelection((current) => ({ ...current, id: neighbour?.id ?? null }))
+        setParams(
+          (next) => {
+            if (neighbour) next.set('plan', neighbour.id)
+            else next.delete('plan')
+            return next
+          },
+          { replace: true, preventScrollReset: true },
+        )
         plans.refresh()
       },
     )
   }
+
+  const startReason = current.data
+    ? t(($) => $.finishCurrentFirst)
+    : !currentReady
+      ? current.error
+        ? t(($) => $.currentUnavailable)
+        : t(($) => $.checkingCurrent)
+      : undefined
+
   return (
     <Shell wide contentLang="zh-CN">
       <header className={styles.heading}>
@@ -136,7 +278,11 @@ export function TrainingPage() {
         <section className={styles.resume} aria-labelledby="current-workout-title">
           <div>
             <div className={styles.resumeLabel}>
-              <span className={styles.statusDot} aria-hidden="true" />
+              <span
+                className={styles.statusDot}
+                data-paused={current.data.status === 'PAUSED' || undefined}
+                aria-hidden="true"
+              />
               <p>{t(($) => $.active)}</p>
               <span className={styles.status}>
                 {current.data.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
@@ -204,120 +350,103 @@ export function TrainingPage() {
         </section>
       )}
       {(!plans.loaded || !!plans.data?.length) && (
-        <section className={styles.library} aria-labelledby="plan-library-title">
-          <div className={styles.listHeading}>
-            <h2 id="plan-library-title" tabIndex={-1}>
-              {t(($) => $.savedPlans)}
-            </h2>
-            {!!plans.data?.length && (
-              <p className={styles.capacity}>
-                <span>{plans.data.length}</span> / 10
-                <span className={styles.capacityLabel}>{t(($) => $.plansUnit)}</span>
-              </p>
+        <LoadingRegion
+          pending={!plans.loaded}
+          label={t(($) => $.loadingPlans)}
+          fallback={<BoardSkeleton />}
+        >
+          <div className={styles.board}>
+            <section className={styles.roster} aria-labelledby="plan-library-title">
+              <div className={styles.rosterHeading}>
+                <h2 id="plan-library-title">{t(($) => $.savedPlans)}</h2>
+                <p className={styles.capacity}>
+                  <span>{list.length}</span> / 10
+                  <span className={styles.capacityLabel}>{t(($) => $.plansUnit)}</span>
+                </p>
+              </div>
+              <div
+                ref={roster}
+                className={styles.rosterList}
+                role="tablist"
+                aria-orientation={verticalRoster ? 'vertical' : 'horizontal'}
+                aria-labelledby="plan-library-title"
+                onKeyDown={onRosterKey}
+              >
+                {list.map((plan) => {
+                  const active = plan.id === selected?.id
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      role="tab"
+                      id={'plan-tab-' + plan.id}
+                      data-plan-id={plan.id}
+                      className={styles.rosterItem}
+                      aria-selected={active}
+                      aria-controls="plan-stage"
+                      tabIndex={active ? 0 : -1}
+                      onClick={() => select(plan.id)}
+                    >
+                      <span className={styles.rosterName}>{plan.name}</span>
+                      <span className={styles.rosterCount}>
+                        <span>{plan.exerciseCount}</span>
+                        {t(($) => $.itemsUnit)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+            {selected && (
+              <section
+                id="plan-stage"
+                className={styles.stage}
+                role="tabpanel"
+                tabIndex={0}
+                aria-labelledby={'plan-tab-' + selected.id}
+              >
+                <div key={selected.id}>
+                  <PlanStage
+                    summary={selected}
+                    detail={detailKey ? details[detailKey] : undefined}
+                    busy={busy}
+                    pending={busy && pending?.id === selected.id ? pending.action : undefined}
+                    atCapacity={atCapacity}
+                    startDisabled={!!current.data || !currentReady || selected.exerciseCount === 0}
+                    startReason={selected.exerciseCount === 0 ? undefined : startReason}
+                    onStart={() => start(selected)}
+                    onCopy={() => copy(selected)}
+                    onDelete={() => remove(selected)}
+                  />
+                </div>
+              </section>
             )}
           </div>
-          {current.data && (
-            <p id="plan-start-reason" className={styles.notice}>
-              {t(($) => $.finishCurrentFirst)}
-            </p>
-          )}
-          {!currentReady && (
-            <p id="plan-current-reason" className={styles.notice}>
-              {current.error ? t(($) => $.currentUnavailable) : t(($) => $.checkingCurrent)}
-            </p>
-          )}
-          <LoadingRegion
-            pending={!plans.loaded}
-            label={t(($) => $.loadingPlans)}
-            fallback={<PlanListSkeleton />}
-          >
-            <ul className={styles.planList}>
-              {plans.data?.map((plan) => (
-                <li key={plan.id} className={styles.planRow}>
-                  <div className={styles.planInfo}>
-                    <h3>
-                      <Link className={styles.planName} to={'/training/plans/' + plan.id}>
-                        {plan.name}
-                      </Link>
-                    </h3>
-                    <p className={styles.exerciseCount}>
-                      <span>{plan.exerciseCount}</span> {t(($) => $.planExerciseCountUnit)}
-                    </p>
-                    {plan.notes && <p className={styles.notes}>{plan.notes}</p>}
-                    <p className={styles.updatedAt}>
-                      {t(($) => $.planUpdated)}{' '}
-                      <time dateTime={plan.updatedAt}>
-                        {formatDate(plan.updatedAt, 'zh-CN', {
-                          year: 'numeric',
-                          month: 'numeric',
-                          day: 'numeric',
-                        })}
-                      </time>
-                    </p>
-                  </div>
-                  <div className={styles.planControls}>
-                    {plan.exerciseCount === 0 && (
-                      <p id={'empty-plan-' + plan.id} className={styles.startHint}>
-                        {t(($) => $.addExercisesFirst)}
-                      </p>
-                    )}
-                    <div className={styles.actions}>
-                      <LoadingButton
-                        type="button"
-                        busy={busy && pending?.id === plan.id && pending.action === 'start'}
-                        busyLabel={t(($) => $.startingWorkout)}
-                        disabled={
-                          busy || !!current.data || !currentReady || plan.exerciseCount === 0
-                        }
-                        aria-describedby={
-                          current.data
-                            ? 'plan-start-reason'
-                            : !currentReady
-                              ? 'plan-current-reason'
-                              : plan.exerciseCount === 0
-                                ? 'empty-plan-' + plan.id
-                                : undefined
-                        }
-                        onClick={() => start(plan)}
-                      >
-                        {t(($) => $.start)}
-                      </LoadingButton>
-                      <PlanActions
-                        plan={plan}
-                        busy={busy}
-                        pending={busy && pending?.id === plan.id ? pending.action : undefined}
-                        atCapacity={atCapacity}
-                        onCopy={() => copy(plan)}
-                        onDelete={() => remove(plan)}
-                      />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </LoadingRegion>
-        </section>
+        </LoadingRegion>
       )}
     </Shell>
   )
 }
 
-function PlanListSkeleton() {
+function BoardSkeleton() {
   return (
-    <ul className={styles.planList} aria-hidden="true">
-      {[0, 1, 2].map((row) => (
-        <li key={row} className={`${styles.planRow} ${styles.skeletonRow}`}>
-          <div className={styles.skeletonText}>
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-          </div>
-          <div className={`${styles.actions} ${styles.skeletonActions}`}>
-            <Skeleton />
-            <Skeleton />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className={`${styles.board} ${styles.boardSkeleton}`} aria-hidden="true">
+      <div className={styles.roster}>
+        <div className={styles.rosterList}>
+          {[0, 1, 2].map((row) => (
+            <span key={row} className={styles.rosterItem}>
+              <Skeleton />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className={styles.stage}>
+        <div className={styles.skeletonText}>
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </div>
+      </div>
+    </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -34,7 +33,12 @@ export function PlanActions({
     const onToggle = (event: Event) => {
       const next = (event as ToggleEvent).newState === 'open'
       setOpen(next)
-      if (next) panel.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+      if (next)
+        panel
+          .querySelector<HTMLElement>(
+            '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])',
+          )
+          ?.focus()
       else if (panel.contains(document.activeElement)) trigger.current?.focus()
     }
     panel.addEventListener('toggle', onToggle)
@@ -79,6 +83,11 @@ export function PlanActions({
   }
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Tab') {
+      menu.current?.hidePopover()
+      trigger.current?.focus()
+      return
+    }
     if (event.key === 'Escape') {
       event.preventDefault()
       menu.current?.hidePopover()
@@ -149,17 +158,6 @@ export function PlanActions({
             menu.current?.hidePopover()
         }}
       >
-        <Link
-          role="menuitem"
-          className={styles.menuItem}
-          aria-disabled={busy || undefined}
-          to={'/training/plans/' + plan.id}
-          onClick={(event) => {
-            if (busy) event.preventDefault()
-          }}
-        >
-          {t(($) => $.edit)}
-        </Link>
         <LoadingButton
           type="button"
           role="menuitem"
