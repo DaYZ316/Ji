@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { useJio } from './context'
@@ -7,7 +6,6 @@ import styles from './JioLauncher.module.css'
 
 export function JioLauncher() {
   const jio = useJio()
-  const rotation = useRef(0)
   const { t } = useTranslation('jio')
   return (
     <Button
@@ -15,12 +13,7 @@ export function JioLauncher() {
       aria-label={'AI · ' + t(($) => $.name)}
       aria-haspopup="dialog"
       aria-expanded={jio.open}
-      onClick={(event) => {
-        rotation.current += 360
-        event.currentTarget.style.setProperty('--jio-launcher-rotation', `${rotation.current}deg`)
-        if (jio.open) jio.close()
-        else jio.show()
-      }}
+      onClick={() => (jio.open ? jio.close() : jio.show())}
       onPointerMove={(event) => {
         if (event.pointerType === 'touch') return
         const rect = event.currentTarget.getBoundingClientRect()

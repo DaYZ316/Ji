@@ -15,8 +15,12 @@
 }
 
 .launcher [data-jio-icon] {
-  rotate: var(--jio-launcher-rotation, 0deg);
+  rotate: 0deg;
   transition: rotate var(--motion-resize) var(--ease-out);
+}
+
+.launcher[aria-expanded='true'] [data-jio-icon] {
+  rotate: 360deg;
 }
 
 .launcher:active {
@@ -44,7 +48,7 @@
     transition: none;
   }
 
-  .launcher [data-jio-icon] {
+  .launcher[aria-expanded] [data-jio-icon] {
     rotate: none;
     transition: none;
   }
