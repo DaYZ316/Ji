@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingState } from '@/shared/ui/LoadingState'
@@ -24,6 +25,7 @@ import {
   type WorkoutSet,
 } from './api'
 import { activeSeconds, timerLabel } from './timing'
+import { exerciseName } from './exerciseName'
 import { ValuesFields, ValuesText } from './ValuesFields'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './Training.module.css'
@@ -363,7 +365,7 @@ function Workout({ initial }: { initial: Session }) {
           )}
           {open && current && (
             <section className={styles.currentSet} key={current.set.id}>
-              <h2>{current.exercise.name}</h2>
+              <h2>{exerciseName(current.exercise, getLocale())}</h2>
               <p>{t(($) => $.set, { number: current.set.position + 1 })}</p>
               <p className={styles.targetReadout}>
                 {t(($) => $.target)}{' '}
@@ -467,7 +469,7 @@ function Workout({ initial }: { initial: Session }) {
             {session.exercises.map((exercise) => (
               <li key={exercise.id} className={styles.outlineItem}>
                 <header className={styles.itemHeading}>
-                  <h2>{exercise.name}</h2>
+                  <h2>{exerciseName(exercise, getLocale())}</h2>
                   {open && exercise.sets.every((set) => set.status === 'PENDING') && (
                     <button
                       type="button"
@@ -635,7 +637,7 @@ function Teaching({ exercise }: { exercise: WorkoutItem }) {
             ))}
         </ol>
       )}
-      <Link to={'/exercises/' + exercise.exerciseId}>{exercise.name}</Link>
+      <Link to={'/exercises/' + exercise.exerciseId}>{exerciseName(exercise, getLocale())}</Link>
     </details>
   )
 }

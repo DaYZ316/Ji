@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import buttonStyles from '@/shared/ui/Button.module.css'
 import { PlanActions } from './PlanActions'
 import { RecordLabel } from './ValuesFields'
+import { exerciseName } from './exerciseName'
 import type { Plan, PlanSummary } from './api'
 import styles from './TrainingPage.module.css'
 
@@ -218,7 +220,7 @@ function Lineup({
               <span className={styles.lineupThumb} aria-hidden="true" />
             )}
             <span className={styles.lineupName}>
-              <strong>{item.name}</strong>
+              <strong>{exerciseName(item, getLocale())}</strong>
               <span>
                 <RecordLabel type={item.recordType} />
               </span>
