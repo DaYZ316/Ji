@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
@@ -27,6 +27,7 @@ import {
 } from './api'
 import { activeSeconds, timerLabel } from './timing'
 import { exerciseName } from './exerciseName'
+import { historyReturnTo } from './historyCalendar'
 import { ValuesFields, ValuesText } from './ValuesFields'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
@@ -49,6 +50,7 @@ export function WorkoutPage() {
 }
 
 function Workout({ initial }: { initial: Session }) {
+  const [params] = useSearchParams()
   const jio = useJio()
   const { t: jioText } = useTranslation('jio')
   const { t } = useTranslation('training')
@@ -385,7 +387,7 @@ function Workout({ initial }: { initial: Session }) {
     <>
       <div className={styles.topBack}>
         <BackLink
-          to={open ? '/training' : '/training/history'}
+          to={open ? '/training' : historyReturnTo(params.get('returnTo'))}
           label={open ? t(($) => $.back) : t(($) => $.history)}
         />
       </div>

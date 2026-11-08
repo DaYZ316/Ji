@@ -2,6 +2,76 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { activeSeconds, timerLabel } from '../src/pages/training/timing.ts'
 import { exerciseName } from '../src/pages/training/exerciseName.ts'
+import {
+  initialHistoryDay,
+  monthCells,
+  monthTotals,
+  shiftMonth,
+  validDay,
+  validMonth,
+  historyLocation,
+  historyReturnTo,
+} from '../src/pages/training/historyCalendar.ts'
+
+test('history calendars start on Monday and preserve leap days and year boundaries', () => {
+  assert.equal(validMonth('2024-02'), true)
+  assert.equal(validMonth('0000-01'), false)
+  assert.equal(validMonth('2024-13'), false)
+  assert.equal(validDay('2024-02-29'), true)
+  assert.equal(validDay('2023-02-29'), false)
+  assert.equal(validDay('2024-04-31'), false)
+  assert.equal(validDay('2024-2-01'), false)
+  assert.equal(shiftMonth('2024-12', 1), '2025-01')
+  assert.equal(shiftMonth('2025-01', -1), '2024-12')
+  assert.equal(monthCells('2024-02').indexOf('2024-02-01'), 3)
+  assert.equal(monthCells('2024-02').filter(Boolean).length, 29)
+  assert.equal(monthCells('2024-02').includes('2024-03-01'), false)
+  assert.equal(monthCells('2026-11').length, 42)
+  assert.equal(monthCells('2021-02')[0], '2021-02-01')
+  assert.equal(monthCells('2021-02').length, 28)
+})
+
+test('initial history selection and monthly totals include all ended states without inventing completed sets', () => {
+  const days = [
+    {
+      date: '2026-11-06',
+      recordCount: 2,
+      completed: 1,
+      endedEarly: 1,
+      abandoned: 0,
+      completedSets: 5,
+    },
+    {
+      date: '2026-11-02',
+      recordCount: 1,
+      completed: 0,
+      endedEarly: 0,
+      abandoned: 1,
+      completedSets: 0,
+    },
+  ]
+  assert.equal(initialHistoryDay('2026-11', '2026-11-08', days), '2026-11-06')
+  assert.equal(initialHistoryDay('2026-11', '2026-11-08', []), '2026-11-08')
+  assert.equal(initialHistoryDay('2026-10', '2026-11-08', []), '2026-10-01')
+  assert.deepEqual(monthTotals(days), { days: 2, records: 3, sets: 5 })
+  assert.deepEqual(monthTotals([]), { days: 0, records: 0, sets: 0 })
+})
+
+test('workout detail returns to the same calendar date and page using a constrained local destination', () => {
+  const destination = historyLocation('2024-02', '2024-02-29', 1)
+  assert.equal(historyReturnTo(destination), destination)
+  for (const invalid of [
+    null,
+    '//example.com',
+    'https://example.com',
+    '/training',
+    '/training/history?month=2024-02&date=2024-03-01',
+    '/training/history?month=2024-02&date=2024-02-30',
+    '/training/history?month=2024-02&date=2024-02-29&page=-1',
+  ]) {
+    assert.equal(historyReturnTo(invalid), '/training/history')
+  }
+})
 
 test('saved exercise names follow the display language without changing the snapshot', () => {
   const item = {

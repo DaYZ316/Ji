@@ -189,6 +189,96 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         }
     }
 
+    @Test void calendarAggregatesWholeMonthsAndDayPagesWithoutLeakingOtherUsersOrOpenWorkouts() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        String month="/workouts/calendar?month=2024-02&timeZone=Asia%2FShanghai";
+        assertEquals(401,get("/api/v1"+month).statusCode());
+        assertEquals(0,json(a.send("GET",month,null,false)).get("days").size());
+        seedWorkout(a.id,"2024-01-31T15:59:59Z",2);
+        seedWorkout(a.id,"2024-01-31T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-28T15:59:59Z",2);
+        UUID completed=seedWorkout(a.id,"2024-02-28T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-29T10:00:00Z",3);
+        UUID abandoned=seedWorkout(a.id,"2024-02-29T15:59:59Z",4);
+        seedWorkout(a.id,"2024-02-29T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-29T12:00:00Z",1);
+        seedWorkout(b.id,"2024-02-29T10:00:00Z",2);
+        for(int i=0;i<12;i++) seedWorkout(a.id,"2024-02-29T03:00:"+String.format("%02d",i)+"Z",2);
+        try(var connection=dataSource.getConnection()) {
+            UUID entry=UUID.randomUUID();
+            try(var insert=connection.prepareStatement("insert into workout_exercise(id,workout_id,exercise_id,position,name,record_type,snapshot,rest_seconds) values(?,?,?,0,'历史动作',0,'{}',0)")) {
+                insert.setObject(1,entry); insert.setObject(2,completed); insert.setObject(3,UUID.fromString(a.exercise())); insert.executeUpdate();
+            }
+            for(int i=0;i<3;i++) try(var insert=connection.prepareStatement("insert into workout_set(id,workout_exercise_id,position,status,rest_seconds) values(?,?,?,?,0)")) {
+                insert.setObject(1,UUID.randomUUID()); insert.setObject(2,entry); insert.setInt(3,i); insert.setInt(4,new int[]{2,3,0}[i]); insert.executeUpdate();
+            }
+        }
+        var calendar=json(a.send("GET",month,null,false));
+        assertEquals("2024-02",calendar.get("month").asString());
+        assertEquals("Asia/Shanghai",calendar.get("timeZone").asString());
+        assertEquals(3,calendar.get("days").size());
+        assertEquals("2024-02-01",calendar.get("days").get(0).get("date").asString());
+        var day=calendar.get("days").get(2);
+        assertEquals("2024-02-29",day.get("date").asString());
+        assertEquals(15,day.get("recordCount").asInt());
+        assertEquals(13,day.get("completed").asInt());
+        assertEquals(1,day.get("endedEarly").asInt()); assertEquals(1,day.get("abandoned").asInt());
+        assertEquals(1,day.get("completedSets").asInt());
+        String query="/workouts?date=2024-02-29&timeZone=Asia%2FShanghai&size=10";
+        var first=json(a.send("GET",query,null,false)); var second=json(a.send("GET",query+"&page=1",null,false));
+        assertEquals(15,first.get("totalElements").asInt()); assertEquals(2,first.get("totalPages").asInt());
+        assertEquals(10,first.get("items").size()); assertEquals(5,second.get("items").size());
+        assertEquals(abandoned.toString(),first.get("items").get(0).get("id").asString());
+        assertEquals(19,json(a.send("GET","/workouts",null,false)).get("totalElements").asInt());
+        assertEquals(1,json(b.send("GET",query,null,false)).get("totalElements").asInt());
+        assertEquals(204,a.send("DELETE","/workouts/"+completed,stamp(0,1),true).statusCode());
+        day=json(a.send("GET",month,null,false)).get("days").get(2);
+        assertEquals(14,day.get("recordCount").asInt()); assertEquals(0,day.get("completedSets").asInt());
+        assertEquals(14,json(a.send("GET",query,null,false)).get("totalElements").asInt());
+        String emptyDay="/workouts?date=2024-02-01&timeZone=Asia%2FShanghai";
+        String only=json(a.send("GET",emptyDay,null,false)).get("items").get(0).get("id").asString();
+        assertEquals(204,a.send("DELETE","/workouts/"+only,stamp(0,2),true).statusCode());
+        assertEquals(0,json(a.send("GET",emptyDay,null,false)).get("totalElements").asInt());
+        assertEquals(2,json(a.send("GET",month,null,false)).get("days").size());
+    }
+
+    @Test void historyDateBoundariesHandleDstRepeatedHoursAndYearChanges() throws Exception {
+        var a=new Browser(); a.register();
+        for(String at:List.of("2024-03-10T04:59:59Z","2024-03-10T05:00:00Z","2024-03-11T03:59:59Z","2024-03-11T04:00:00Z",
+            "2024-11-03T03:59:59Z","2024-11-03T04:00:00Z","2024-11-03T05:30:00Z","2024-11-03T06:30:00Z","2024-11-04T04:59:59Z","2024-11-04T05:00:00Z")) seedWorkout(a.id,at,2);
+        assertEquals(2,json(a.send("GET","/workouts?date=2024-03-10&timeZone=America%2FNew_York",null,false)).get("totalElements").asInt());
+        assertEquals(4,json(a.send("GET","/workouts?date=2024-11-03&timeZone=America%2FNew_York",null,false)).get("totalElements").asInt());
+        for(String month:List.of("2024-03","2024-11")) {
+            var days=json(a.send("GET","/workouts/calendar?month="+month+"&timeZone=America%2FNew_York",null,false)).get("days");
+            assertEquals(3,days.size()); assertEquals(month.equals("2024-03")?2:4,days.get(1).get("recordCount").asInt());
+        }
+        seedWorkout(a.id,"2024-12-31T15:59:59Z",2); seedWorkout(a.id,"2024-12-31T16:00:00Z",2);
+        var january=json(a.send("GET","/workouts/calendar?month=2025-01&timeZone=Asia%2FShanghai",null,false)).get("days");
+        assertEquals(1,january.size()); assertEquals("2025-01-01",january.get(0).get("date").asString());
+    }
+
+    @Test void calendarAndDayFiltersRejectInvalidOrIncompleteParameters() throws Exception {
+        var a=new Browser(); a.register();
+        for(String query:List.of("/workouts/calendar", "/workouts/calendar?month=2024-13&timeZone=UTC",
+            "/workouts/calendar?month=2024-2&timeZone=UTC", "/workouts/calendar?month=0000-01&timeZone=UTC",
+            "/workouts/calendar?month=2024-02&timeZone=invalid", "/workouts/calendar?month=2024-02&timeZone=",
+            "/workouts?date=2024-02-29", "/workouts?timeZone=UTC", "/workouts?date=2023-02-29&timeZone=UTC",
+            "/workouts?date=2024-02-30&timeZone=UTC", "/workouts?date=2024-2-01&timeZone=UTC",
+            "/workouts?date=2024-02-29&timeZone=invalid", "/workouts?date=2024-02-29&timeZone=UTC&page=-1")) {
+            assertEquals(400,a.send("GET",query,null,false).statusCode(),query);
+        }
+    }
+
+    private UUID seedWorkout(UUID user,String at,int status) throws Exception {
+        UUID id=UUID.randomUUID(); var start=Instant.parse(at); var end=status<2?null:start.plusSeconds(7200);
+        try(var connection=dataSource.getConnection(); var insert=connection.prepareStatement("insert into workout(id,user_id,name,status,started_at,ended_at,last_event_at,received_at) values(?,?,'月历记录',?,?,?,?,?)")) {
+            insert.setObject(1,id); insert.setObject(2,user); insert.setInt(3,status);
+            insert.setObject(4,start.atOffset(ZoneOffset.UTC)); insert.setObject(5,end==null?null:end.atOffset(ZoneOffset.UTC));
+            insert.setObject(6,(end==null?start:end).atOffset(ZoneOffset.UTC)); insert.setObject(7,start.atOffset(ZoneOffset.UTC)); insert.executeUpdate();
+        }
+        return id;
+    }
+
     private final Instant base=Instant.now().minusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
     private Map<String,Object> stamp(long version,long second) {
         var body=new HashMap<String,Object>(); body.put("operationId",UUID.randomUUID()); body.put("occurredAt",base.plusSeconds(second).toString()); body.put("version",version); return body;

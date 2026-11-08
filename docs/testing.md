@@ -39,7 +39,7 @@ View Transition 的引用类型使用 `ReturnType<Document['startViewTransition'
 | 滚动与转场 | test:scrollbar、test:startup：显隐、拖动、键盘、边界、尺寸变化、真实启动阶段、取消 / 超时、连续跳转与卸载清理 |
 | 用户与 OAuth | test:users、UserProfileValidationTests、UserModuleTests、GithubOAuthClientTests、GoogleOAuthClientTests、OAuthFlowsTests、OAuthAccountFlowTests：资料白名单、权限隔离、账号绑定、注册引导、状态变化、会话撤销及并发 |
 | 动作与素材 | test:exercises、ExerciseLibraryTests、ExerciseLocalizationTests、ExerciseStorageMigrationTests：导入与许可、排序分页、收藏 / 个人数据隔离、翻译、稳定 ID、分库与升级保护 |
-| 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突 |
+| 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突；历史月历覆盖闰日、跨年、时区与夏令时、完整月份聚合、当天分页与删除同步，前端覆盖默认选日、安全回跳、缓存与过期请求隔离 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
 | 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
 | Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests，前端 chatTransport 随 test:users：跨片段文字 / 工具参数、真实流式首段、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |

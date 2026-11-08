@@ -219,11 +219,25 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
 
     @Transactional(readOnly=true)
     public History history(UUID user,int page,int size) {
+        return history(user,page,size,null,null);
+    }
+
+    @Transactional(readOnly=true)
+    public History history(UUID user,int page,int size,String date,String timeZone) {
         if(page<0||size<1||size>100||(long)page*size>Integer.MAX_VALUE) throw invalid();
+        if((date==null)!=(timeZone==null)) throw invalid();
+        var filter=Wrappers.lambdaQuery(Workout.class).eq(Workout::getUserId,user).in(Workout::getStatus,
+            WorkoutStatus.COMPLETED,WorkoutStatus.ENDED_EARLY,WorkoutStatus.ABANDONED);
+        if(date!=null) {
+            try {
+                if(!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")||date.startsWith("0000")) throw invalid();
+                var day=LocalDate.parse(date); var zone=historyZone(timeZone);
+                filter.ge(Workout::getStartedAt,day.atStartOfDay(zone).toInstant())
+                    .lt(Workout::getStartedAt,day.plusDays(1).atStartOfDay(zone).toInstant());
+            } catch(DateTimeException ex) { throw invalid(); }
+        }
         var found=workouts.selectPage(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<Workout>((long)page+1,size),
-            Wrappers.lambdaQuery(Workout.class).eq(Workout::getUserId,user).in(Workout::getStatus,
-                WorkoutStatus.COMPLETED,WorkoutStatus.ENDED_EARLY,WorkoutStatus.ABANDONED)
-                .orderByDesc(Workout::getStartedAt).orderByAsc(Workout::getId));
+            filter.orderByDesc(Workout::getStartedAt).orderByAsc(Workout::getId));
         var ids=found.getRecords().stream().map(w->w.id).toList();
         Map<UUID,Long> counts=new HashMap<>();
         Map<UUID,Long> setCounts=new HashMap<>();
@@ -241,6 +255,22 @@ public class TrainingService implements io.github.dayz316.ji.training.api.Traini
         var allTotals=setCounts;
         return new History(found.getRecords().stream().map(w->new WorkoutSummary(w.id,w.name,w.status,w.startedAt,w.endedAt,
             totals.getOrDefault(w.id,0L).intValue(),allTotals.getOrDefault(w.id,0L).intValue())).toList(),page,size,found.getTotal(),(int)found.getPages());
+    }
+
+    @Transactional(readOnly=true)
+    public HistoryCalendar calendar(UUID user,String month,String timeZone) {
+        try {
+            if(month==null||!month.matches("[0-9]{4}-[0-9]{2}")||month.startsWith("0000")) throw invalid();
+            var value=YearMonth.parse(month); var zone=historyZone(timeZone);
+            var start=value.atDay(1).atStartOfDay(zone).toInstant();
+            var end=value.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+            return new HistoryCalendar(month,timeZone,workouts.calendar(user,start,end,zone.getId()));
+        } catch(DateTimeException ex) { throw invalid(); }
+    }
+
+    private ZoneId historyZone(String value) {
+        if(value==null||!ZoneId.getAvailableZoneIds().contains(value)) throw invalid();
+        return ZoneId.of(value);
     }
 
     public void deleteWorkout(UUID user,UUID id,Mutation input) {
