@@ -61,71 +61,8 @@
   border-inline-start: 1px solid var(--border);
   color: var(--muted);
 }
-
-/* 秘籍阁：左侧三维书堆（装饰，aria-hidden），右侧卷目是唯一的操作与读屏入口 */
 .library {
-  --volume-stage-ratio: 5 / 4;
-
-  display: grid;
-  grid-template-columns: minmax(18rem, 5fr) minmax(0, 7fr);
-  align-items: start;
-  gap: var(--layout-gap);
   margin-top: var(--space-8);
-}
-.volumes {
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-4));
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.volumesStage {
-  position: relative;
-  aspect-ratio: var(--volume-stage-ratio);
-  min-height: 0;
-}
-.volumesStage > span {
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-panel);
-}
-.volumesCanvas {
-  position: absolute;
-  inset: 0;
-}
-.volumesCanvas > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: pan-y;
-}
-.volumesCanvas > canvas[data-hover='true'] {
-  cursor: pointer;
-}
-.volumesCaption {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-.figure {
-  display: inline-block;
-  color: var(--ink);
-  font-size: var(--font-section);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-display);
-  font-variant-numeric: tabular-nums;
-  transform: skewX(var(--figure-slant));
-}
-.unit {
-  color: var(--brand-ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-.catalog {
-  min-width: 0;
 }
 .listHeading {
   display: flex;
@@ -168,34 +105,13 @@
 }
 .planRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-6) var(--space-8);
-  padding-block: var(--space-7);
+  gap: var(--space-6) var(--space-10);
+  padding-block: var(--space-8);
 }
 .planRow + .planRow {
   border-top: 1px solid var(--border);
-}
-
-/* 竖排卷次与右侧一道界栏，取古籍乌丝栏；当前卷的界栏与卷次转为品牌橙 */
-.volumeNumber {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  padding-inline-end: var(--space-4);
-  border-inline-end: 1px solid var(--border-strong);
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  line-height: 1;
-  writing-mode: vertical-rl;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out);
-}
-.planRow[data-active] .volumeNumber {
-  border-color: var(--primary);
-  color: var(--brand-ink);
 }
 .planInfo {
   min-width: 0;
@@ -211,17 +127,15 @@
 .planName:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
-.planMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-5);
+.exerciseCount {
   margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-small);
 }
-.moves {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
+.exerciseCount > span {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 .notes {
   display: -webkit-box;
@@ -236,8 +150,7 @@
   -webkit-box-orient: vertical;
 }
 .updatedAt {
-  padding-inline-start: var(--space-5);
-  border-inline-start: 1px solid var(--border);
+  margin-top: var(--space-4);
   color: var(--muted);
   font-size: var(--font-small);
 }
@@ -369,15 +282,6 @@
 .skeletonRow:nth-child(3) {
   --skeleton-delay: calc(var(--skeleton-row-step) * 2);
 }
-.skeletonVolume {
-  align-self: stretch;
-  padding-inline-end: var(--space-4);
-  border-inline-end: 1px solid var(--border);
-}
-.skeletonVolume > span {
-  width: var(--font-small);
-  height: calc(var(--font-small) * 2);
-}
 .skeletonText {
   display: grid;
   gap: var(--space-4);
@@ -405,19 +309,6 @@
   height: var(--button-height);
   border-radius: var(--radius-circle);
 }
-@media (max-width: 959px) {
-  .library {
-    --volume-stage-ratio: 16 / 9;
-
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .volumes {
-    position: relative;
-    top: auto;
-    width: min(100%, 36rem);
-    justify-self: center;
-  }
-}
 @media (max-width: 767px) {
   .heading,
   .resume {
@@ -432,29 +323,19 @@
   .headerActions {
     gap: var(--space-3) var(--space-5);
   }
-  .library {
-    --volume-stage-ratio: 4 / 3;
-
-    margin-top: var(--space-6);
-  }
   .planRow {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
     padding-block: var(--space-6);
   }
   .planControls {
-    grid-column: 2;
     justify-items: start;
   }
-  .volumeNumber {
-    grid-row: span 2;
-  }
-  .skeletonActions {
-    grid-column: 2;
+  .library {
+    margin-top: var(--space-6);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .volumeNumber,
   .planName,
   .moreButton svg,
   .menu {
