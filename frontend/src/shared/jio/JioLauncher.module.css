@@ -14,6 +14,11 @@
     transform var(--motion-press) var(--ease-out);
 }
 
+.launcher [data-jio-icon] {
+  rotate: var(--jio-launcher-rotation, 0deg);
+  transition: rotate var(--motion-resize) var(--ease-out);
+}
+
 .launcher:active {
   --jio-icon-press: 0.86;
 }
@@ -36,6 +41,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .launcher {
+    transition: none;
+  }
+
+  .launcher [data-jio-icon] {
+    rotate: none;
     transition: none;
   }
 }
