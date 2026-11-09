@@ -20,7 +20,7 @@
     "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/fieldFeedback.test.mjs tests/feedbackPages.test.mjs",
     "test:scrollbar": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/scrollbar.test.mjs",
     "test:exercises": "node --test ../scripts/exercises/catalog.test.mjs ../scripts/exercises/import-free-exercise-db.test.mjs && node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/exercises.test.mjs",
-    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs tests/training.test.mjs tests/trainingRequests.test.mjs tests/aiPlanning.test.mjs tests/jio.test.mjs tests/agent.test.mjs tests/chatTransport.test.mjs",
+    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs tests/training.test.mjs tests/trainingRequests.test.mjs tests/aiPlanning.test.mjs tests/jio.test.mjs tests/agent.test.mjs tests/chatTransport.test.mjs tests/replyStreaming.test.mjs tests/replyHook.test.mjs",
     "test:session": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/sessionRecovery.test.mjs tests/homeSeparation.test.mjs",
     "test:i18n": "node --import ./tests/register.mjs --test tests/i18n.test.mjs"
   },

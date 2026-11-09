@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
-import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
-import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
-import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { requestJson, describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
-import { mutation, taskPath, type Entry, type Slice, type AgentTool } from './jioApi'
-import { JioComposer } from './JioComposer'
+import { mutation, taskPath, type Entry, type Slice } from './jioApi'
+import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
 import styles from './JioChat.module.css'
 
@@ -27,11 +24,9 @@ export function JioChat({
   onTitle: (title: string | undefined) => void
 }) {
   const { t } = useTranslation('jio')
-  const jio = useJio()
   const toast = useToast()
   const data = useJioTask(id, active, true)
   const { task, run } = data
-  const [message, setMessage] = useState(() => jio.getDraft(id))
   const [older, setOlder] = useState<Entry[]>([])
   const [olderPage, setOlderPage] = useState(0)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -39,16 +34,33 @@ export function JioChat({
   const scroller = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
   const anchor = useRef<{ height: number; top: number }>(undefined)
-  const sending = useRef(false)
   const olderLock = useRef(false)
   const controller = useRef<AbortController>(undefined)
-  const previous = useRef('')
+  const scrollFrame = useRef<number>(undefined)
   const followReply = useCallback(() => {
-    const node = scroller.current
-    if (!node) return
-    if (pinned.current) node.scrollTop = node.scrollHeight
-    else setHasNew(true)
+    if (scrollFrame.current !== undefined) return
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = undefined
+      const node = scroller.current
+      if (!node) return
+      if (anchor.current) {
+        node.scrollTop = anchor.current.top + node.scrollHeight - anchor.current.height
+        anchor.current = undefined
+      } else if (pinned.current) node.scrollTop = node.scrollHeight
+      else setHasNew(true)
+    })
   }, [])
+  const onSent = useCallback(() => {
+    pinned.current = true
+    setHasNew(false)
+    followReply()
+  }, [followReply])
+  useEffect(
+    () => () => {
+      if (scrollFrame.current !== undefined) cancelAnimationFrame(scrollFrame.current)
+    },
+    [],
+  )
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -58,26 +70,22 @@ export function JioChat({
   useEffect(() => {
     onTitle(title)
   }, [title, onTitle])
-  const entries = [
-    ...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values(),
-  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+  const entries = useMemo(
+    () =>
+      [...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values()].sort(
+        (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+      ),
+    [older, data.entries],
+  )
   const latestFailures = new Map(
     entries
       .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
       .map((entry) => [entry.operationId, entry.id]),
   )
   const latest = data.entries[0]
-  const signature = (latest?.id ?? '') + JSON.stringify(latest?.content) + task?.version
-  useLayoutEffect(() => {
-    const node = scroller.current
-    if (!node) return
-    if (anchor.current) {
-      node.scrollTop = anchor.current.top + node.scrollHeight - anchor.current.height
-      anchor.current = undefined
-    } else if (pinned.current) node.scrollTop = node.scrollHeight
-    else if (previous.current && previous.current !== signature) setHasNew(true)
-    previous.current = signature
-  }, [signature, older])
+  useEffect(() => {
+    followReply()
+  }, [latest, task?.version, older, followReply])
   useEffect(() => {
     if (
       !active ||
@@ -125,39 +133,6 @@ export function JioChat({
     } finally {
       olderLock.current = false
       if (!signal.aborted) setLoadingOlder(false)
-    }
-  }
-  async function send(event: FormEvent, tools: AgentTool[], ready: boolean) {
-    event.preventDefault()
-    if (
-      !task ||
-      !ready ||
-      sending.current ||
-      task.processing ||
-      data.busy ||
-      data.blocked ||
-      !message.trim()
-    )
-      return
-    sending.current = true
-    const waiting = tools.find((tool) => tool.state === 'WAITING')
-    const input = {
-      ...mutation(task.version),
-      message: message.trim(),
-      ...(waiting
-        ? { pendingConfirmation: { toolCallId: waiting.id, previewVersion: waiting.revision } }
-        : {}),
-    }
-    registerAgentOrigin(input.operationId)
-    try {
-      if (await run('turns', 'POST', input)) {
-        setMessage('')
-        jio.saveDraft(id, '')
-        pinned.current = true
-        setHasNew(false)
-      }
-    } finally {
-      sending.current = false
     }
   }
   if (!task)
@@ -217,40 +192,15 @@ export function JioChat({
                     latestFailures.get(entry.operationId) === entry.id,
                 )
                 .map((entry) => (
-                  <li key={entry.id} data-kind={entry.kind}>
-                    {entry.kind === 'USER' ? (
-                      <p className={styles.user}>
-                        {typeof entry.content === 'string' ? entry.content : ''}
-                      </p>
-                    ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
-                      <>
-                        {entry.content.rationale && (
-                          <JioReply
-                            text={entry.content.rationale}
-                            streaming={entry.content.streamState === 'STREAMING' && task.processing}
-                            active={active}
-                            interrupted={
-                              entry.content.streamState === 'INTERRUPTED' ||
-                              task.displayState === 'STOPPED'
-                            }
-                            onProgress={followReply}
-                          />
-                        )}
-                        {entry.content.streamState === 'INTERRUPTED' && (
-                          <span className={styles.caption}>{t(($) => $.partialReply)}</span>
-                        )}
-                        {renderTools(entry.id)}
-                      </>
-                    ) : entry.kind === 'TOOL' &&
-                      typeof entry.content !== 'string' &&
-                      entry.content.message ? (
-                      <p className={styles.caption}>{entry.content.message}</p>
-                    ) : entry.kind === 'ERROR' ? (
-                      <p className={styles.caption} data-tone="negative">
-                        {t(($) => $.chatFailed)}
-                      </p>
-                    ) : null}
-                  </li>
+                  <ChatEntry
+                    key={entry.id}
+                    entry={entry}
+                    active={active}
+                    processing={task.processing}
+                    stopped={task.displayState === 'STOPPED'}
+                    renderTools={renderTools}
+                    onProgress={followReply}
+                  />
                 ))}
             </ol>
             {tools.some((tool) => !tool.assistantEntryId) && renderTools(null)}
@@ -317,7 +267,7 @@ export function JioChat({
                 motion="rise"
                 onClick={() => {
                   pinned.current = true
-                  if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
+                  followReply()
                   setHasNew(false)
                 }}
               >
@@ -326,38 +276,15 @@ export function JioChat({
             )}
             {task.status === 'OPEN' && (
               <div className={styles.composerHost}>
-                <JioComposer
-                  id={'jio-message-' + id}
-                  value={message}
-                  disabled={data.busy || !!data.blocked}
-                  canSend={!data.busy && !data.blocked && toolsReady && !!message.trim()}
-                  onChange={(value) => {
-                    setMessage(value)
-                    jio.saveDraft(id, value)
-                  }}
-                  onSubmit={(event) => {
-                    void send(event, tools, toolsReady)
-                  }}
-                  stopping={
-                    task.processing
-                      ? {
-                          disabled: data.busy || !!data.blocked,
-                          onStop: () => {
-                            void run('stop', 'POST', mutation(task.version))
-                          },
-                        }
-                      : undefined
-                  }
-                  options={
-                    <AgentTrustSelect
-                      pill
-                      value={task.trustLevel ?? 'CONFIRM'}
-                      disabled={data.busy}
-                      onChange={(trustLevel) => {
-                        void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-                      }}
-                    />
-                  }
+                <JioChatComposer
+                  key={id}
+                  task={task}
+                  busy={data.busy}
+                  blocked={!!data.blocked}
+                  tools={tools}
+                  ready={toolsReady}
+                  run={run}
+                  onSent={onSent}
                 />
               </div>
             )}
@@ -367,3 +294,60 @@ export function JioChat({
     </AgentToolPanel>
   )
 }
+
+const ChatEntry = memo(function ChatEntry({
+  entry,
+  active,
+  processing,
+  stopped,
+  renderTools,
+  onProgress,
+}: {
+  entry: Entry
+  active: boolean
+  processing: boolean
+  stopped: boolean
+  renderTools: (id?: string | null) => ReactNode
+  onProgress: () => void
+}) {
+  const { t } = useTranslation('jio')
+  return (
+    <li data-kind={entry.kind}>
+      {entry.kind === 'USER' ? (
+        <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
+      ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
+        <>
+          {entry.content.rationale && (
+            <JioReply
+              text={entry.content.rationale}
+              streaming={entry.content.streamState === 'STREAMING' && processing}
+              active={active}
+              interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+              onProgress={onProgress}
+            />
+          )}
+          {entry.content.streamState === 'INTERRUPTED' && (
+            <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+          )}
+          <ChatTools entryId={entry.id} renderTools={renderTools} />
+        </>
+      ) : entry.kind === 'TOOL' && typeof entry.content !== 'string' && entry.content.message ? (
+        <p className={styles.caption}>{entry.content.message}</p>
+      ) : entry.kind === 'ERROR' ? (
+        <p className={styles.caption} data-tone="negative">
+          {t(($) => $.chatFailed)}
+        </p>
+      ) : null}
+    </li>
+  )
+})
+
+const ChatTools = memo(function ChatTools({
+  entryId,
+  renderTools,
+}: {
+  entryId: string
+  renderTools: (id?: string | null) => ReactNode
+}) {
+  return renderTools(entryId)
+})

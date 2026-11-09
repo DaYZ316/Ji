@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remend from 'remend'
@@ -36,6 +36,27 @@ const components: Components = {
     ),
 }
 
+const ReplyMarkdown = memo(function ReplyMarkdown({
+  content,
+  writing,
+}: {
+  content: string
+  writing: boolean
+}) {
+  return (
+    <ReplyWriting value={writing}>
+      <Markdown
+        remarkPlugins={plugins}
+        rehypePlugins={textPlugins}
+        components={components}
+        skipHtml
+      >
+        {content}
+      </Markdown>
+    </ReplyWriting>
+  )
+})
+
 export const JioReply = memo(function JioReply({
   text,
   streaming = false,
@@ -49,13 +70,18 @@ export const JioReply = memo(function JioReply({
   interrupted?: boolean
   onProgress?: () => void
 }) {
-  const visible = useStreamingReply(text, streaming, active, interrupted)
+  const { visible, animate } = useStreamingReply(text, streaming, active, interrupted)
   const previous = useRef(visible)
   const revealing = streaming || visible !== text
-  const content =
-    revealing && !interrupted ? remend(visible, { linkMode: 'text-only', katex: false }) : visible
+  const content = useMemo(
+    () =>
+      revealing && !interrupted
+        ? remend(visible, { linkMode: 'text-only', katex: false })
+        : visible,
+    [visible, revealing, interrupted],
+  )
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (previous.current !== visible) {
       previous.current = visible
       onProgress?.()
@@ -64,16 +90,7 @@ export const JioReply = memo(function JioReply({
 
   return (
     <div className={styles.reply}>
-      <ReplyWriting value={revealing && active && !interrupted}>
-        <Markdown
-          remarkPlugins={plugins}
-          rehypePlugins={textPlugins}
-          components={components}
-          skipHtml
-        >
-          {content}
-        </Markdown>
-      </ReplyWriting>
+      <ReplyMarkdown content={content} writing={animate} />
     </div>
   )
 })

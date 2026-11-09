@@ -1,25 +1,34 @@
-import { useContext, useState } from 'react'
+import { memo, useContext, useEffect, useState } from 'react'
 import { ReplyWriting } from './replyTextPlugin'
+import { expireTextRun, initialTextRun, replyFadeDuration, updateTextRun } from './replyTextRuns'
 import styles from './JioReply.module.css'
 
-const segmenter = new Intl.Segmenter('zh-CN', { granularity: 'grapheme' })
-
-export function JioReplyText({ text }: { text: string }) {
+export const JioReplyText = memo(function JioReplyText({ text }: { text: string }) {
   const writing = useContext(ReplyWriting)
-  const [initial] = useState(text.length)
-  if (!writing) return text
-
-  // Only the tail needs animated DOM. Stable offsets keep existing letters from replaying.
-  const tail = Array.from(segmenter.segment(text)).slice(-64)
-  const start = tail[0]?.index ?? text.length
+  const [run, setRun] = useState(() => initialTextRun(text, writing))
+  let current = run
+  if (run.text !== text || run.writing !== writing) {
+    current = updateTextRun(run, text, writing, performance.now())
+    setRun(current)
+  }
+  useEffect(() => {
+    const first = current.chunks[0]
+    if (!first) return
+    const timer = setTimeout(
+      () => setRun((old) => expireTextRun(old, performance.now())),
+      Math.max(1, first.at + replyFadeDuration - performance.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [current.chunks])
+  if (!current.chunks.length) return text
   return (
     <>
-      <span key="prefix">{text.slice(0, start)}</span>
-      {tail.map((part) => (
-        <span key={part.index} className={part.index >= initial ? styles.glyph : undefined}>
-          {part.segment}
+      <span key="prefix">{text.slice(0, current.chunks[0].start)}</span>
+      {current.chunks.map((chunk) => (
+        <span key={chunk.start} className={styles.glyph}>
+          {text.slice(chunk.start, chunk.end)}
         </span>
       ))}
     </>
   )
-}
+})

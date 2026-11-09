@@ -194,6 +194,10 @@ test('stream snapshots update text without a write and final recovery replaces a
       data: { entryId: 'reply', text: '今天', streamState: 'STREAMING', createdAt },
     },
   })
+  for (const [id, callback] of [...timers]) {
+    timers.delete(id)
+    callback()
+  }
   let hook = render()
   assert.equal(hook.entries[0].content.rationale, '今天')
   responder = async (path) =>

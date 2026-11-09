@@ -10,12 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.json.JsonMapper;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 /** Durable snapshots and a short event journal; subscriptions never own a model run or DB connection. */
@@ -35,6 +36,7 @@ public class ChatUpdates implements AutoCloseable {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final ExecutorService subscribers=Executors.newVirtualThreadPerTaskExecutor();
+    private final ChatSubscriptions subscriptions=new ChatSubscriptions();
     public ChatUpdates(AiChatEventMapper events,AiNotificationMapper notifications,AiTaskEntryMapper entries,AiPlanSessionMapper tasks,
         AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager) {
         this.events=events; this.notifications=notifications; this.entries=entries; this.tasks=tasks; this.calls=calls;
@@ -44,6 +46,12 @@ public class ChatUpdates implements AutoCloseable {
     public void event(UUID user,UUID task,UUID operation,String kind,Object data) {
         var row=new AiChatEvent(); row.userId=user; row.taskId=task; row.operationId=operation; row.kind=kind;
         row.payload=json.writeValueAsString(data); row.createdAt=clock.instant(); events.insert(row);
+        if(TransactionSynchronizationManager.isActualTransactionActive()) {
+            if(TransactionSynchronizationManager.isSynchronizationActive())
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void afterCommit() { subscriptions.signal(user); }
+                });
+        } else subscriptions.signal(user);
     }
     public void changed(AiPlanSession task,UUID operation) { event(task.userId,task.id,operation,"STATE",Map.of()); }
     public void text(UUID user,UUID task,UUID operation,UUID entryId,String text,String state) {
@@ -117,9 +125,11 @@ public class ChatUpdates implements AutoCloseable {
             .stream().map(e->new Event(e.id.toString(),e.kind,e.taskId,e.operationId,json.readTree(e.payload))).toList();
     }
     public SseEmitter subscribe(UUID user,Long after) {
-        var emitter=new SseEmitter(30_000L); var closed=new AtomicBoolean();
-        emitter.onCompletion(()->closed.set(true)); emitter.onTimeout(()->closed.set(true)); emitter.onError(e->closed.set(true));
-        subscribers.submit(()->{
+        var emitter=new SseEmitter(30_000L);
+        // Register before the initial cursor queries, so commits in that interval cannot miss us.
+        var subscription=subscriptions.register(user);
+        emitter.onCompletion(subscription::close); emitter.onTimeout(subscription::close); emitter.onError(e->subscription.close());
+        try { subscribers.submit(()->{
             try {
                 var newest=events.selectOne(new QueryWrapper<AiChatEvent>().eq("user_id",user).ge("created_at",clock.instant().minus(Duration.ofDays(1))).orderByDesc("id").last("LIMIT 1"));
                 long latest=newest==null?0:newest.id;
@@ -130,17 +140,19 @@ public class ChatUpdates implements AutoCloseable {
                     emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor),"RESET",null,null,Map.of())));
                 }
                 long end=System.nanoTime()+25_000_000_000L,heartbeat=System.nanoTime();
-                while(!closed.get()&&System.nanoTime()<end) {
+                while(!subscription.closed()&&System.nanoTime()<end) {
+                    long queriedAt=System.nanoTime();
                     for(var event:after(user,cursor)) {
                         emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event)); cursor=Long.parseLong(event.cursor());
                     }
                     if(System.nanoTime()-heartbeat>10_000_000_000L) { emitter.send(SseEmitter.event().comment("keepalive")); heartbeat=System.nanoTime(); }
-                    Thread.sleep(200);
+                    subscription.awaitNext(queriedAt);
                 }
                 emitter.complete();
             } catch(InterruptedException ex) { Thread.currentThread().interrupt(); emitter.complete(); }
-            catch(Exception ex) { if(!closed.get()) emitter.completeWithError(ex); }
-        });
+            catch(Exception ex) { if(!subscription.closed()) emitter.completeWithError(ex); }
+            finally { subscription.close(); }
+        }); } catch(RejectedExecutionException ex) { subscription.close(); emitter.completeWithError(ex); }
         return emitter;
     }
     @Scheduled(initialDelay=60000,fixedDelay=3600000)
@@ -152,5 +164,5 @@ public class ChatUpdates implements AutoCloseable {
         if(ids.size()<500) return;
         }
     }
-    @Override public void close() { subscribers.shutdownNow(); }
+    @Override public void close() { subscriptions.close(); subscribers.shutdownNow(); }
 }

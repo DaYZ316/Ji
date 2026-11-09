@@ -5,6 +5,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { getLocale } from '@/shared/i18n/i18n'
 import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
 import type { ChatEvent } from '@/shared/jio/chatApi'
+import { createChatTextBatch, replaceChatEntry } from './chatTextBatch'
 
 export function useJioTask(id: string, active = true, accumulate = false) {
   const [task, setTask] = useState<JioTask>()
@@ -119,9 +120,7 @@ export function useJioTask(id: string, active = true, accumulate = false) {
     const onFocus = () => {
       if (!lock.current) void poll()
     }
-    const onStream = (raw: Event) => {
-      const event = (raw as CustomEvent<ChatEvent>).detail
-      if (event.kind !== 'RESET' && event.taskId !== id) return
+    const batch = createChatTextBatch((event) => {
       if (event.kind === 'RESET') live.current.clear()
       if (event.kind === 'TEXT' && event.data.entryId && event.data.createdAt) {
         const entry: Entry = {
@@ -137,23 +136,29 @@ export function useJioTask(id: string, active = true, accumulate = false) {
           },
         }
         live.current.set(entry.id, entry)
-        if (page === 0)
-          setEntries((old) =>
-            [entry, ...old.filter((item) => item.id !== entry.id)].sort(
-              (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
-            ),
-          )
+        if (page === 0) setEntries((old) => replaceChatEntry(old, entry))
       } else if (!streamTimer)
         streamTimer = setTimeout(() => {
           streamTimer = undefined
           onFocus()
         }, 150)
+    })
+    const onStream = (raw: Event) => {
+      const event = (raw as CustomEvent<ChatEvent>).detail
+      if (event.kind !== 'RESET' && event.taskId !== id) return
+      batch.push(event)
     }
+    const onVisibility = () => {
+      if (document.hidden) batch.flush()
+    }
+    globalThis.document?.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
     window.addEventListener('ji:jio-task-updated', onFocus)
     window.addEventListener('ji:jio-stream', onStream)
     return () => {
       abort.abort()
+      batch.dispose()
+      globalThis.document?.removeEventListener('visibilitychange', onVisibility)
       clearTimeout(timer)
       clearTimeout(streamTimer)
       window.removeEventListener('focus', onFocus)
