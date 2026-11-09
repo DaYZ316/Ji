@@ -39,4 +39,6 @@ bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
 
 ## 待验收
 
+首轮推送 `45d6348` 的后端完整 CI 已通过，Vercel 向该提交回报部署成功，Render 已核对该提交 Live。前端 CI 在原有阅读页 `useReadingNavigation` 的 Ref 参数识别处失败；参数改名 `trackRef` 后定向 ESLint 通过。重跑完整前端检查另发现阅读页四处零值单位和已有动作页缺失的英文 `showResults` 键，一并最小修复后，本地完整 `pnpm check` 通过。工具检查另因推送范围内的旧提交标题失败，采用新增修复提交保留历史；后续核验以最新推送提交为准。
+
 推送后分别核对实际提交的 CI、Vercel 与 Render 状态；Ready / Live 不等于真实业务通过。用户本地体验短回复、长回复、表格 / 代码输出、输入响应、向上阅读及停止后最终内容。跨进程投递仍依赖 200ms 兜底查询，模型自身生成停顿未改变。

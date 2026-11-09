@@ -187,7 +187,7 @@ export function useReadingNavigation(plan: Plan) {
 }
 
 function useReadingThumb(
-  track: RefObject<HTMLDivElement | null>,
+  trackRef: RefObject<HTMLDivElement | null>,
   activeSection: string,
   plan: Plan,
 ) {
@@ -196,7 +196,7 @@ function useReadingThumb(
   const targetKey = useRef('')
 
   useLayoutEffect(() => {
-    const node = track.current
+    const node = trackRef.current
     const indicator = thumb.current
     const selected = node?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
     if (!node || !indicator || !selected) return
@@ -280,15 +280,15 @@ function useReadingThumb(
       observer.disconnect()
       reduced.removeEventListener('change', stop)
     }
-  }, [track, activeSection, plan])
+  }, [trackRef, activeSection, plan])
 
   useEffect(() => {
-    const node = track.current
+    const node = trackRef.current
     return () => {
       animation.current?.cancel()
       animation.current = null
       if (node) delete node.dataset.moving
     }
-  }, [track])
+  }, [trackRef])
   return thumb
 }

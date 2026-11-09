@@ -137,11 +137,11 @@
   position: absolute;
   z-index: -1;
   inset: 0 auto auto 0;
-  width: var(--reading-thumb-width, 0px);
-  height: var(--reading-thumb-height, 0px);
+  width: var(--reading-thumb-width, 0);
+  height: var(--reading-thumb-height, 0);
   border-radius: var(--radius-button);
   background: var(--primary);
-  transform: translate(var(--reading-thumb-x, 0px), var(--reading-thumb-y, 0px));
+  transform: translate(var(--reading-thumb-x, 0), var(--reading-thumb-y, 0));
   clip-path: inset(0 round 999px);
   visibility: hidden;
   pointer-events: none;

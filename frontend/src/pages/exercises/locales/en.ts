@@ -61,6 +61,7 @@ export default {
   query: 'Exercise name',
   searchPlaceholder: 'Search names or aliases in Chinese or English',
   search: 'Search',
+  showResults: 'View exercises',
   clear: 'Clear filters',
   filters: 'Filter exercises',
   filterToggle: 'Filters',
