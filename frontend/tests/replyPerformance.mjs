@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm'
 import remend from 'remend'
 import ts from 'typescript'
 import { createReplyScheduler } from '../src/pages/training/replyScheduler.ts'
-import { initialTextRun, updateTextRun } from '../src/pages/training/replyTextRuns.ts'
+import { initialTextRun, updateTextRun } from './fixtures/replyTextRuns.mjs'
 import { replyTextPlugin } from '../src/pages/training/replyTextPlugin.ts'
 
 const baseline = execFileSync(

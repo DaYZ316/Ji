@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm'
 import remend from 'remend'
 import { useStreamingReply } from './useStreamingReply'
 import { JioReplyText } from './JioReplyText'
-import { ReplyWriting, replyTextPlugin } from './replyTextPlugin'
+import { ReplyProgress, ReplyWriting, replyTextPlugin } from './replyTextPlugin'
 import styles from './JioReply.module.css'
 
 const plugins = [remarkGfm]
@@ -39,21 +39,25 @@ const components: Components = {
 const ReplyMarkdown = memo(function ReplyMarkdown({
   content,
   writing,
+  onProgress,
 }: {
   content: string
   writing: boolean
+  onProgress?: () => void
 }) {
   return (
-    <ReplyWriting value={writing}>
-      <Markdown
-        remarkPlugins={plugins}
-        rehypePlugins={textPlugins}
-        components={components}
-        skipHtml
-      >
-        {content}
-      </Markdown>
-    </ReplyWriting>
+    <ReplyProgress value={onProgress}>
+      <ReplyWriting value={writing}>
+        <Markdown
+          remarkPlugins={plugins}
+          rehypePlugins={textPlugins}
+          components={components}
+          skipHtml
+        >
+          {content}
+        </Markdown>
+      </ReplyWriting>
+    </ReplyProgress>
   )
 })
 
@@ -90,7 +94,7 @@ export const JioReply = memo(function JioReply({
 
   return (
     <div className={styles.reply}>
-      <ReplyMarkdown content={content} writing={animate} />
+      <ReplyMarkdown content={content} writing={animate} onProgress={onProgress} />
     </div>
   )
 })

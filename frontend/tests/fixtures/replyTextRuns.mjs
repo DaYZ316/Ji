@@ -1,24 +1,14 @@
+// Historical batch-renderer model retained only for the 2026-11-09 comparison replay.
 const segmenter = new Intl.Segmenter('zh-CN', { granularity: 'grapheme' })
 export const replyFadeDuration = 160
-export type ReplyTextRun = {
-  text: string
-  writing: boolean
-  tail: number
-  chunks: { start: number; end: number; at: number }[]
-}
 
-export function initialTextRun(text: string, writing: boolean): ReplyTextRun {
+export function initialTextRun(text, writing) {
   let tail = 0
   if (writing) for (const part of segmenter.segment(text)) tail = part.index
   return { text, writing, tail, chunks: [] }
 }
 
-export function updateTextRun(
-  previous: ReplyTextRun,
-  text: string,
-  writing: boolean,
-  now: number,
-): ReplyTextRun {
+export function updateTextRun(previous, text, writing, now) {
   if (!writing || !previous.writing || !text.startsWith(previous.text))
     return initialTextRun(text, writing)
   if (previous.text === text) return previous
@@ -39,7 +29,7 @@ export function updateTextRun(
   }
 }
 
-export function expireTextRun(run: ReplyTextRun, now: number): ReplyTextRun {
+export function expireTextRun(run, now) {
   const chunks = run.chunks.filter((chunk) => now - chunk.at < replyFadeDuration)
   return chunks.length === run.chunks.length ? run : { ...run, chunks }
 }

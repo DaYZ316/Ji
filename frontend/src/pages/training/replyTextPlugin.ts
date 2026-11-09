@@ -1,6 +1,7 @@
 import { createContext } from 'react'
 
 export const ReplyWriting = createContext(false)
+export const ReplyProgress = createContext<(() => void) | undefined>(undefined)
 
 type TextNode = {
   type: string

@@ -154,7 +154,7 @@
   accent-color: var(--primary);
 }
 
-.glyph {
+.incoming[data-painting] {
   animation: glyphArrive 160ms var(--ease-out) both;
 }
 
@@ -169,7 +169,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glyph {
+  .incoming[data-painting] {
     animation: none;
   }
 

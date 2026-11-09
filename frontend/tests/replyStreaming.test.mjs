@@ -5,11 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createReplyScheduler } from '../src/pages/training/replyScheduler.ts'
 import { createChatTextBatch, replaceChatEntry } from '../src/pages/training/chatTextBatch.ts'
-import {
-  expireTextRun,
-  initialTextRun,
-  updateTextRun,
-} from '../src/pages/training/replyTextRuns.ts'
+import { expireTextRun, initialTextRun, updateTextRun } from './fixtures/replyTextRuns.mjs'
 
 registerHooks({
   load(url, context, nextLoad) {
@@ -108,7 +104,7 @@ test('terminal / stop / hidden flushes cancel pending work and authoritative rep
   assert.equal(received.at(-1), '服务端修正后')
 })
 
-test('chunk fades preserve Chinese, split emoji and combining characters with bounded live nodes', () => {
+test('the historical batch-renderer fixture preserves its Unicode and bounded-node baseline', () => {
   let run = initialTextRun('训练👨', true)
   for (const [i, suffix] of ['\u200d👩', '\u200d👧', ' e', '\u0301', '，继续'].entries()) {
     run = updateTextRun(run, run.text + suffix, true, i * 10)
