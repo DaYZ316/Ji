@@ -44,7 +44,7 @@ Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使�
 | 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突；实际值覆盖默认只读、按需修改、隐藏禁用、零值及显式清空、部分 / 全空完成与仍保留的非法字段校验；历史月历覆盖闰日、跨年、时区与夏令时、完整月份聚合、当天分页与删除同步，前端覆盖默认选日、安全回跳、缓存与过期请求隔离 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
 | 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
-| Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests，前端 chatTransport 随 test:users：跨片段文字 / 工具参数、真实流式首段、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
+| Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests、BufferedChatTextTests、ChatSignalsTests、ChatStreamsIntegrationTests，前端 chatTransport 随 test:users：跨片段文字 / 工具参数、真实流式首段、慢保存不阻塞读流、按序完成及停止屏障、提交后唤醒 / 回滚隔离、隔离 Redis 的跨实例广播 / 降级恢复 / 数据库游标补读、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
 | 缓存 | UserProfileCacheTests、UserProfileCacheIntegrationTests：绝对截止时间、提交失效、旧读取回填、删除失败、慢查询、Mapper 查询次数与 Redis 故障降级 |
 | 数据库与认证清理 | DatabaseIntegrityTests、EnumMigrationTests、AuthCleanupTests、AuthCleanupJobTests、AuthCleanupConfigurationTests：新库 / 升级、约束、分批清理、锁跳过、回滚、调度与数据保留 |
 | 模块与事务 | ModularityTests、ModuleBoundaryTests：闭合边界、循环与显式依赖、包分层、事务内用户锁与会员批量查询 |

@@ -15,7 +15,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"spring.config.import=", "app.auth.cleanup.enabled=false", "app.ai.cleanup.enabled=false", "app.ai.tasks.enabled=false", "app.identity.profile-cache.enabled=false"})
+    properties = {"spring.config.import=", "app.auth.cleanup.enabled=false", "app.ai.cleanup.enabled=false", "app.ai.tasks.enabled=false", "app.identity.profile-cache.enabled=false", "AI_CHAT_STREAM_ENABLED=false"})
 public abstract class InfrastructureTestSupport {
 
     protected static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:18-alpine")

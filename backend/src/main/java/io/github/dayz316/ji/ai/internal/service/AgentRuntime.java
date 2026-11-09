@@ -53,11 +53,12 @@ public class AgentRuntime {
     private final JsonMapper json;
     private final TransactionTemplate tx;
     private final ChatUpdates chat;
+    private final BufferedChatText textBuffers;
     private final java.util.concurrent.ConcurrentHashMap<UUID,Thread> running=new java.util.concurrent.ConcurrentHashMap<>();
     public AgentRuntime(PlanningService planning,TaskHistory history,AiService ai,AgentTools tools,AiPlanOperationMapper operations,
-        AiToolCallMapper calls,AiAgentPreferenceMapper preferences,UserDirectory users,Clock clock,JsonMapper json,PlatformTransactionManager manager,ChatUpdates chat) {
+        AiToolCallMapper calls,AiAgentPreferenceMapper preferences,UserDirectory users,Clock clock,JsonMapper json,PlatformTransactionManager manager,ChatUpdates chat,BufferedChatText textBuffers) {
         this.planning=planning; this.history=history; this.ai=ai; this.tools=tools; this.operations=operations;
-        this.calls=calls; this.preferences=preferences; this.users=users; this.clock=clock; this.json=json; this.tx=new TransactionTemplate(manager); this.chat=chat;
+        this.calls=calls; this.preferences=preferences; this.users=users; this.clock=clock; this.json=json; this.tx=new TransactionTemplate(manager); this.chat=chat; this.textBuffers=textBuffers;
     }
     public Permission defaults(UUID user) {
         var row=preferences.selectById(user); return row==null?new Permission(Trust.CONFIRM,0):new Permission(Trust.from(row.trustLevel),row.version);
@@ -201,6 +202,7 @@ public class AgentRuntime {
         else { call.state=NEW; call.revision++; update(call); }
     }
     public void stop(UUID user,UUID task,PlanningModels.Mutation input) {
+        textBuffers.flush(user,task);
         var stopped=tx.execute(s->{
             users.lockExisting(user);
             if(history.replay(user,input.operationId(),task,"STOP",input)!=null) return List.<UUID>of();
@@ -311,13 +313,12 @@ public class AgentRuntime {
                 if(state.requests()>=MAX_REQUESTS||state.calls()>=MAX_TOOL_CALLS||System.nanoTime()>=deadline) throw problem(429,"AI_AGENT_LIMIT");
                 state=new RunState(state.messages(),state.requests()+1,state.calls(),state.activeMillis());
                 checkpoint(user,task,op,state,started);
-                UUID entryId=UUID.randomUUID(); var text=new StringBuilder(); var lastFlush=new long[]{0};
-                var reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),delta->{
-                    text.append(delta); long now=System.nanoTime();
-                    if(now-lastFlush[0]>=100_000_000L) { chat.text(user,task,operation,entryId,text.toString(),"STREAMING"); lastFlush[0]=now; }
-                });
-                if(reply==null) throw problem(502,"AI_TOOLS_UNSUPPORTED");
-                chat.text(user,task,operation,entryId,reply.content()==null?"":reply.content(),"COMPLETE");
+                UUID entryId=UUID.randomUUID(); AiUpstream.AgentCompletion reply;
+                try(var buffer=textBuffers.open(user,task,operation,entryId)) {
+                    reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),buffer);
+                    if(reply==null) throw problem(502,"AI_TOOLS_UNSUPPORTED");
+                    buffer.complete(reply.content());
+                }
                 var wire=new LinkedHashMap<String,Object>(); wire.put("role","assistant"); wire.put("content",reply.content());
                 if(!reply.toolCalls().isEmpty()) wire.put("tool_calls",reply.toolCalls());
                 if(state.calls()+reply.toolCalls().size()>MAX_TOOL_CALLS) throw problem(429,"AI_AGENT_LIMIT");

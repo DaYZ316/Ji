@@ -370,6 +370,21 @@ REDIS_URL=rediss://default:<密码>@<实例地址>:<端口>
 
 Render 以现有 `ji-backend` 服务环境变量为配置来源，仅合并上述三项，保留其他配置。变量保存不等于运行进程已使用；必须核对包含配置的新部署为 Live、确切提交及启动日志。回退设置 `USER_PROFILE_CACHE_ENABLED=false` 并部署，无需数据库迁移或删除缓存实例。部署后的资料保存、引导与页面体验由用户验收。
 
+## 云端 AI 流式通知
+
+AI 中转复用上述 Upstash Free 实例及 `REDIS_URL`，不新增数据库、不升级套餐；上线前核对账号命令余量与 Render 到实例的实际延迟。Redis 只承载短期唤醒通知，聊天正文、数字游标和历史恢复仍以 PostgreSQL 为准，具体流程见[AI 接入](ai.md)。
+
+~~~properties
+AI_CHAT_STREAM_ENABLED=true
+AI_CHAT_STREAM_NAMESPACE=ji:prod
+~~~
+
+默认关闭；本地 `backend/.env`、Docker 本地 `backend/.env.docker.local` 使用 `ji:dev`，Render 使用 `ji:prod`。开关启用时须显式配置非空 Redis URL 和只含字母、数字、冒号、下划线或连字符的命名空间；无效配置启动报错，连接故障只降级，不影响数据库保存或应用健康。
+
+AI 使用独立 Lettuce 客户端与命令 / 阻塞读取连接，不修改资料缓存的连接或超时。连接时限 500ms，普通命令 2 秒；`XREAD BLOCK 30000` 的读取连接时限为 35 秒，不复用缓存连接。失败每 5 秒尝试恢复，SSE 暂时回退原有 200ms 数据库补读，恢复后改为唤醒驱动及每 5 秒兜底补读。没有客户端订阅时不阻塞读取；空闲命令连接每 30 秒 PING，避免无业务时轮询 Stream 消耗命令额度。
+
+Render 仅合并上述两项非敏感变量，保留所有既有密钥和配置；通过新部署启用。启动日志 `AI chat stream connected; command round trip ...ms` 表示命令连接及 PING 成功，不等于真实模型或跨实例业务验收；`publisher/reader degraded` 表示已回退。日志只记录异常类型，不记录连接密码、聊天内容或用户值。回退时设置 `AI_CHAT_STREAM_ENABLED=false` 并重新部署，不删除 Redis 或 PostgreSQL 数据。受控回归使用隔离容器，不连接现有云端实例。
+
 ## AI 模型配置
 
 后端环境配置、加密密钥备份和内置服务启用见 [AI 接入](ai.md)。本轮没有配置真实密钥或执行云端迁移。
