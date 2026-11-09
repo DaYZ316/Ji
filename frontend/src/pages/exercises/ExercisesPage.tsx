@@ -37,6 +37,7 @@ export function ExercisesPage() {
   const query = params.get('query') || ''
   const [draft, setDraft] = useState({ query, value: query })
   const composing = useRef(false)
+  const mobileFilters = useRef<HTMLDetailsElement>(null)
   const view = views.includes(params.get('view') || '') ? params.get('view') || '' : 'OFFICIAL'
   const parsed = Number(params.get('page') || 0)
   const page = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1000000 ? parsed : 0
@@ -84,6 +85,7 @@ export function ExercisesPage() {
   useEffect(() => {
     if (pending === query || composing.current) return
     const timer = window.setTimeout(() => {
+      if (composing.current) return
       setParams(
         (current) => {
           const next = new URLSearchParams(current)
@@ -99,7 +101,10 @@ export function ExercisesPage() {
   }, [pending, query, draft, setParams])
   function search(event: FormEvent) {
     event.preventDefault()
+    if (composing.current) return
     change('query', pending)
+    if (window.matchMedia('(pointer: coarse)').matches)
+      event.currentTarget.querySelector('input')?.blur()
   }
   function clearConditions() {
     setDraft({ query: '', value: '' })
@@ -110,7 +115,10 @@ export function ExercisesPage() {
   function turnPage(next: number) {
     change('page', String(next))
     const top = heading.current?.getBoundingClientRect().top ?? 0
-    if (top < 0)
+    const offset = heading.current
+      ? parseFloat(getComputedStyle(heading.current).scrollMarginTop)
+      : 0
+    if (top < offset || top > window.innerHeight)
       heading.current?.scrollIntoView({
         block: 'start',
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -120,6 +128,29 @@ export function ExercisesPage() {
   const rareEquipment = Object.entries(meta?.equipment || {}).filter(
     ([code]) => !commonEquipment.includes(code),
   )
+  const filters = [
+    { key: 'muscle', label: t(($) => $.rails.muscle), value: muscle, options: meta?.muscles },
+    {
+      key: 'equipment',
+      label: t(($) => $.rails.equipment),
+      value: equipment,
+      options: meta?.equipment,
+    },
+    {
+      key: 'category',
+      label: t(($) => $.rails.category),
+      value: category,
+      options: meta?.categories,
+    },
+    {
+      key: 'recordType',
+      label: t(($) => $.recordType),
+      value: recordType,
+      options: meta?.recordTypes,
+    },
+  ]
+  const activeFilters = filters.filter((filter) => filter.value)
+  const filterCount = activeFilters.length + Number(archived)
   const emptyText =
     page > 0
       ? t(($) => $.outOfRange)
@@ -162,6 +193,7 @@ export function ExercisesPage() {
               <FloatingField label={t(($) => $.query)}>
                 <input
                   type="search"
+                  enterKeyHint="search"
                   maxLength={128}
                   value={draft.query === query ? draft.value : query}
                   placeholder={t(($) => $.searchPlaceholder)}
@@ -176,7 +208,7 @@ export function ExercisesPage() {
                 />
               </FloatingField>
             </div>
-            <button className={styles.searchButton}>
+            <button className={styles.searchButton} aria-label={t(($) => $.search)}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -187,85 +219,189 @@ export function ExercisesPage() {
                 <circle cx="10.5" cy="10.5" r="6.5" />
                 <path d="m16 16 4.5 4.5" />
               </svg>
-              {t(($) => $.search)}
+              <span>{t(($) => $.search)}</span>
             </button>
           </form>
 
-          <Rail
-            label={t(($) => $.rails.muscle)}
-            value={muscle}
-            options={Object.entries(meta?.muscles || {})}
-            loading={!meta}
-            any={t(($) => $.any)}
-            onChange={(value) => change('muscle', value)}
-          />
-          <Rail
-            label={t(($) => $.rails.equipment)}
-            value={equipment}
-            options={commonEquipment.flatMap((code) =>
-              meta?.equipment[code] ? [[code, meta.equipment[code]] as [string, string]] : [],
-            )}
-            loading={!meta}
-            any={t(($) => $.any)}
-            onChange={(value) => change('equipment', value)}
-          >
-            <div
-              className={styles.railSelect}
-              data-active={(!!equipment && !commonEquipment.includes(equipment)) || undefined}
+          <details className={styles.mobileFilters} ref={mobileFilters}>
+            <summary>
+              <span>{t(($) => $.filterToggle)}</span>
+              {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </summary>
+            <div className={styles.mobileFilterFields}>
+              {filters.map(({ key, label, value, options }) => (
+                <FloatingField label={label} key={key}>
+                  <SearchSelect
+                    searchable={key === 'muscle' || key === 'equipment'}
+                    disabled={!meta}
+                    value={value}
+                    onChange={(event) => change(key, event.target.value)}
+                  >
+                    <option value="">{t(($) => $.any)}</option>
+                    {Object.entries(options || {}).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                </FloatingField>
+              ))}
+              {view === 'MINE' && (
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={archived}
+                    onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                  />
+                  {t(($) => $.archived)}
+                </label>
+              )}
+              <Button
+                onClick={() => {
+                  const panel = mobileFilters.current
+                  if (panel) {
+                    panel.open = false
+                    panel.querySelector('summary')?.focus()
+                  }
+                }}
+              >
+                {t(($) => $.showResults)}
+              </Button>
+            </div>
+          </details>
+
+          <div className={styles.desktopFilters}>
+            <Rail
+              label={t(($) => $.rails.muscle)}
+              value={muscle}
+              options={Object.entries(meta?.muscles || {})}
+              loading={!meta}
+              any={t(($) => $.any)}
+              onChange={(value) => change('muscle', value)}
+            />
+            <Rail
+              label={t(($) => $.rails.equipment)}
+              value={equipment}
+              options={commonEquipment.flatMap((code) =>
+                meta?.equipment[code] ? [[code, meta.equipment[code]] as [string, string]] : [],
+              )}
+              loading={!meta}
+              any={t(($) => $.any)}
+              onChange={(value) => change('equipment', value)}
             >
-              <FloatingField label={t(($) => $.moreEquipment)}>
-                <SearchSelect
-                  searchable
-                  disabled={!meta}
-                  value={commonEquipment.includes(equipment) ? '' : equipment}
-                  onChange={(event) => change('equipment', event.target.value)}
-                >
-                  <option value="">{t(($) => $.any)}</option>
-                  {rareEquipment.map(([code, text]) => (
-                    <option key={code} value={code}>
-                      {text}
-                    </option>
-                  ))}
-                </SearchSelect>
-              </FloatingField>
-            </div>
-          </Rail>
-          <Rail
-            label={t(($) => $.rails.category)}
-            value={category}
-            options={Object.entries(meta?.categories || {})}
-            loading={!meta}
-            any={t(($) => $.any)}
-            onChange={(value) => change('category', value)}
-          >
-            <div className={styles.railSelect} data-active={!!recordType || undefined}>
-              <FloatingField label={t(($) => $.recordType)}>
-                <SearchSelect
-                  disabled={!meta}
-                  value={recordType}
-                  onChange={(event) => change('recordType', event.target.value)}
-                >
-                  <option value="">{t(($) => $.any)}</option>
-                  {Object.entries(meta?.recordTypes || {}).map(([code, text]) => (
-                    <option key={code} value={code}>
-                      {text}
-                    </option>
-                  ))}
-                </SearchSelect>
-              </FloatingField>
-            </div>
-            {view === 'MINE' && (
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={archived}
-                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-                />
-                {t(($) => $.archived)}
-              </label>
-            )}
-          </Rail>
+              <div
+                className={styles.railSelect}
+                data-active={(!!equipment && !commonEquipment.includes(equipment)) || undefined}
+              >
+                <FloatingField label={t(($) => $.moreEquipment)}>
+                  <SearchSelect
+                    searchable
+                    disabled={!meta}
+                    value={commonEquipment.includes(equipment) ? '' : equipment}
+                    onChange={(event) => change('equipment', event.target.value)}
+                  >
+                    <option value="">{t(($) => $.any)}</option>
+                    {rareEquipment.map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                </FloatingField>
+              </div>
+            </Rail>
+            <Rail
+              label={t(($) => $.rails.category)}
+              value={category}
+              options={Object.entries(meta?.categories || {})}
+              loading={!meta}
+              any={t(($) => $.any)}
+              onChange={(value) => change('category', value)}
+            >
+              <div className={styles.railSelect} data-active={!!recordType || undefined}>
+                <FloatingField label={t(($) => $.recordType)}>
+                  <SearchSelect
+                    disabled={!meta}
+                    value={recordType}
+                    onChange={(event) => change('recordType', event.target.value)}
+                  >
+                    <option value="">{t(($) => $.any)}</option>
+                    {Object.entries(meta?.recordTypes || {}).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                </FloatingField>
+              </div>
+              {view === 'MINE' && (
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={archived}
+                    onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                  />
+                  {t(($) => $.archived)}
+                </label>
+              )}
+            </Rail>
+          </div>
         </section>
+
+        {hasConditions && (
+          <div className={styles.activeFilters} aria-label={t(($) => $.filters)}>
+            {[
+              ...(query
+                ? [{ key: 'query', label: t(($) => $.query), value: query, text: query }]
+                : []),
+              ...activeFilters.map((filter) => ({
+                ...filter,
+                text: filter.options?.[filter.value] || filter.value,
+              })),
+              ...(archived
+                ? [
+                    {
+                      key: 'archived',
+                      label: t(($) => $.archived),
+                      value: 'true',
+                      text: t(($) => $.archived),
+                    },
+                  ]
+                : []),
+            ].map(({ key, label, text }) => (
+              <Button
+                key={key}
+                motion="rise"
+                className={styles.activeChip}
+                aria-label={t(($) => $.removeFilter, { label, value: text })}
+                onClick={() => {
+                  if (key === 'query') setDraft({ query: '', value: '' })
+                  change(key, '')
+                }}
+              >
+                <span>{text}</span>
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="m4 4 8 8M12 4l-8 8" />
+                </svg>
+              </Button>
+            ))}
+          </div>
+        )}
 
         <section className={styles.results} aria-label={t(($) => $.results)}>
           <div className={styles.resultBar}>
@@ -350,6 +486,7 @@ export function ExercisesPage() {
               label={t(($) => $.pagination)}
               page={page}
               totalPages={visible.totalPages}
+              disabled={!data}
               onPageChange={turnPage}
             />
           )}
