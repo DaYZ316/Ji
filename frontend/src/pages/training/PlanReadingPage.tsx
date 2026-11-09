@@ -33,7 +33,7 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
-  const { body, contents, activeSection } = useReadingNavigation(plan)
+  const { body, contents, track, thumb, activeSection } = useReadingNavigation(plan)
   const locale = getLocale()
   const totalSets = plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   const restSeconds = plan.exercises
@@ -66,35 +66,38 @@ function PlanReading({ plan }: { plan: Plan }) {
         <aside className={styles.sidebar}>
           <nav ref={contents} className={styles.contents} aria-labelledby="plan-reading-contents">
             <h2 id="plan-reading-contents">{t(($) => $.reading.contents)}</h2>
-            <a
-              className={styles.overviewLink}
-              href="#plan-reading-overview"
-              aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
-            >
-              {t(($) => $.overview)}
-            </a>
-            {plan.exercises.length > 0 && (
-              <ol>
-                {plan.exercises.map((exercise, index) => (
-                  <li key={exercise.id}>
-                    <a
-                      href={'#plan-reading-' + exercise.id}
-                      aria-current={
-                        activeSection === 'plan-reading-' + exercise.id ? 'location' : undefined
-                      }
-                    >
-                      <span className={styles.index} aria-hidden="true">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span>{exerciseName(exercise, locale)}</span>
-                      <span className={styles.count}>
-                        {t(($) => $.setCount, { count: exercise.sets.length })}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <div ref={track} className={styles.contentsTrack}>
+              <span ref={thumb} className={styles.contentsThumb} aria-hidden="true" />
+              <a
+                className={styles.overviewLink}
+                href="#plan-reading-overview"
+                aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
+              >
+                {t(($) => $.overview)}
+              </a>
+              {plan.exercises.length > 0 && (
+                <ol>
+                  {plan.exercises.map((exercise, index) => (
+                    <li key={exercise.id}>
+                      <a
+                        href={'#plan-reading-' + exercise.id}
+                        aria-current={
+                          activeSection === 'plan-reading-' + exercise.id ? 'location' : undefined
+                        }
+                      >
+                        <span className={styles.index} aria-hidden="true">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span>{exerciseName(exercise, locale)}</span>
+                        <span className={styles.count}>
+                          {t(($) => $.setCount, { count: exercise.sets.length })}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
           </nav>
         </aside>
         <div ref={body} className={styles.body}>
