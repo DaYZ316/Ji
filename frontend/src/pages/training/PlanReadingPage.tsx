@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
@@ -34,7 +34,8 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
-  const { body, contents, track, thumb, rail, activeSection } = useReadingNavigation(plan)
+  const { body, contents, track, thumb, rail, activeSection, selectSection } =
+    useReadingNavigation(plan)
   const [directoryOpen, setDirectoryOpen] = useState(false)
   const sidebar = useRef<HTMLElement>(null)
   const directoryToggle = useRef<HTMLButtonElement>(null)
@@ -58,6 +59,13 @@ function PlanReading({ plan }: { plan: Plan }) {
     document.addEventListener('pointerdown', dismiss, true)
     return () => document.removeEventListener('pointerdown', dismiss, true)
   }, [directoryOpen])
+  function selectReadingSection(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    event.preventDefault()
+    setDirectoryOpen(true)
+    selectSection(id)
+  }
   const locale = getLocale()
   const totalSets = plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   const restSeconds = plan.exercises
@@ -166,6 +174,7 @@ function PlanReading({ plan }: { plan: Plan }) {
               <a
                 className={styles.overviewLink}
                 href="#plan-reading-overview"
+                onClick={(event) => selectReadingSection(event, 'plan-reading-overview')}
                 aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
               >
                 {t(($) => $.overview)}
@@ -176,6 +185,9 @@ function PlanReading({ plan }: { plan: Plan }) {
                     <li key={exercise.id}>
                       <a
                         href={'#plan-reading-' + exercise.id}
+                        onClick={(event) =>
+                          selectReadingSection(event, 'plan-reading-' + exercise.id)
+                        }
                         aria-current={
                           activeSection === 'plan-reading-' + exercise.id ? 'location' : undefined
                         }

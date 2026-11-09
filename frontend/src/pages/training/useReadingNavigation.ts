@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Plan } from './api'
+
+type ReadingJump = { id: string }
 
 export function useReadingNavigation(plan: Plan) {
   const body = useRef<HTMLDivElement>(null)
@@ -7,7 +9,17 @@ export function useReadingNavigation(plan: Plan) {
   const track = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLSpanElement>(null)
   const [activeSection, setActiveSection] = useState('plan-reading-overview')
-  const thumb = useReadingThumb(track, activeSection, plan)
+  const [jump, setJump] = useState<ReadingJump>()
+  const requested = useRef<ReadingJump | undefined>(undefined)
+  const { thumb, animation: thumbAnimation } = useReadingThumb(track, activeSection, plan)
+  const selectSection = useCallback((id: string) => {
+    const section = document.getElementById(id)
+    if (!section || !body.current?.contains(section)) return
+    const next = { id }
+    requested.current = next
+    setActiveSection(id)
+    setJump(next)
+  }, [])
 
   useEffect(() => {
     const root = body.current
@@ -25,20 +37,23 @@ export function useReadingNavigation(plan: Plan) {
       frame = undefined
       // 以视口上方的阅读位置判定章节，长教程中途也保留当前动作。
       const readingLine = Math.min(120, window.innerHeight * 0.2)
-      let current = sections[0]
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top > readingLine) break
-        current = section
+      let current = sections.find((section) => section.id === requested.current?.id)
+      if (!current) {
+        current = sections[0]
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top > readingLine) break
+          current = section
+        }
+        const last = sections.at(-1)
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+        if (
+          last &&
+          maxScroll > 0 &&
+          window.scrollY >= maxScroll - 2 &&
+          last.getBoundingClientRect().top < window.innerHeight
+        )
+          current = last
       }
-      const last = sections.at(-1)
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
-      if (
-        last &&
-        maxScroll > 0 &&
-        window.scrollY >= maxScroll - 2 &&
-        last.getBoundingClientRect().top < window.innerHeight
-      )
-        current = last
       if (!current) return
       const nextId = current.id
       if (nextId !== activeId) {
@@ -75,9 +90,105 @@ export function useReadingNavigation(plan: Plan) {
       window.removeEventListener('resize', schedule)
       window.removeEventListener('hashchange', schedule)
     }
-  }, [plan])
+  }, [plan, jump])
 
-  return { body, contents, track, thumb, rail, activeSection }
+  useEffect(() => {
+    if (!jump) return
+    const section = document.getElementById(jump.id)
+    if (!section || !body.current?.contains(section)) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    let completed = false
+    let scrolling = false
+    let startedAt = 0
+    let goal = 0
+    const position = () => {
+      const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+      const maximum = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      return Math.min(
+        maximum,
+        Math.max(0, section.getBoundingClientRect().top + window.scrollY - margin),
+      )
+    }
+    const finish = (interrupted = false) => {
+      if (completed) return
+      completed = true
+      window.cancelAnimationFrame(frame)
+      if (interrupted && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
+      if (requested.current === jump) {
+        requested.current = undefined
+        setJump((current) => (current === jump ? undefined : current))
+      }
+    }
+    const tick = (time: number) => {
+      if (completed) return
+      if (!section.isConnected) {
+        finish(true)
+        return
+      }
+      if (!scrolling) {
+        // 等真实滑块动画结束再开始滚动，不用固定延时猜测动画完成时间。
+        const motion = thumbAnimation.current
+        if (motion && (motion.pending || motion.playState === 'running')) {
+          frame = window.requestAnimationFrame(tick)
+          return
+        }
+        scrolling = true
+        startedAt = time
+        goal = position()
+        window.history.replaceState(window.history.state, '', '#' + jump.id)
+        window.scrollTo({ top: goal, behavior: reduced.matches ? 'instant' : 'smooth' })
+      } else {
+        // 懒加载图片改变章节位置时，重新对齐真实节点。
+        const next = position()
+        if (Math.abs(next - goal) > 2) {
+          goal = next
+          window.scrollTo({ top: goal, behavior: reduced.matches ? 'instant' : 'smooth' })
+        }
+      }
+      if (Math.abs(window.scrollY - goal) < 2) finish()
+      else if (time - startedAt > 4000) finish(true)
+      else frame = window.requestAnimationFrame(tick)
+    }
+    const interrupt = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent &&
+        !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Escape'].includes(
+          event.key,
+        )
+      )
+        return
+      if (
+        event.target instanceof Node &&
+        contents.current?.contains(event.target) &&
+        !(event instanceof KeyboardEvent && event.key === 'Escape')
+      )
+        return
+      finish(true)
+    }
+    const reduceMotion = () => {
+      if (reduced.matches && scrolling && !completed) {
+        window.scrollTo({ top: position(), behavior: 'instant' })
+        finish()
+      }
+    }
+    frame = window.requestAnimationFrame(tick)
+    document.addEventListener('wheel', interrupt, { passive: true, capture: true })
+    document.addEventListener('pointerdown', interrupt, true)
+    document.addEventListener('keydown', interrupt, true)
+    reduced.addEventListener('change', reduceMotion)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      document.removeEventListener('wheel', interrupt, true)
+      document.removeEventListener('pointerdown', interrupt, true)
+      document.removeEventListener('keydown', interrupt, true)
+      reduced.removeEventListener('change', reduceMotion)
+      if (!completed && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
+      if (requested.current === jump) requested.current = undefined
+    }
+  }, [jump, thumbAnimation])
+
+  return { body, contents, track, thumb, rail, activeSection, selectSection }
 }
 
 function useReadingThumb(
@@ -184,5 +295,5 @@ function useReadingThumb(
       if (node) delete node.dataset.moving
     }
   }, [track])
-  return thumb
+  return { thumb, animation }
 }
