@@ -41,6 +41,11 @@ const JioMemoriesPage = lazy(() =>
 const PlanEditorPage = lazy(() =>
   import('@/pages/training/PlanEditorPage').then((module) => ({ default: module.PlanEditorPage })),
 )
+const PlanReadingPage = lazy(() =>
+  import('@/pages/training/PlanReadingPage').then((module) => ({
+    default: module.PlanReadingPage,
+  })),
+)
 const WorkoutPage = lazy(() =>
   import('@/pages/training/WorkoutPage').then((module) => ({ default: module.WorkoutPage })),
 )
@@ -224,6 +229,18 @@ export function App() {
                 <RouteErrorBoundary>
                   <Suspense fallback={<RouteLoading variant="editor" />}>
                     <PlanEditorPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/training/plans/:id/read"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <PlanReadingPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
