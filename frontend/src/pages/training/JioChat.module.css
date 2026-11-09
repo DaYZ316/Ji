@@ -91,13 +91,6 @@
   overflow-wrap: anywhere;
 }
 
-.reply {
-  margin: 0;
-  line-height: 1.8;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .caption,
 .status {
   margin: 0;

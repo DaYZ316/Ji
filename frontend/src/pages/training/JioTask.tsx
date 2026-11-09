@@ -12,6 +12,7 @@ import { planningDraft } from './planningApi'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useJioTask } from './useJioTask'
 import { JioArtifact } from './JioArtifact'
+import { JioReply } from './JioReply'
 import { JioAdjustmentEditor } from './JioAdjustmentEditor'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
@@ -214,6 +215,9 @@ export function JioTask({
             <EntryBody
               entry={entry}
               entries={data.entries}
+              active={active}
+              processing={task.processing}
+              stopped={task.displayState === 'STOPPED'}
               disabled={busy || !!data.blocked}
               onDecision={(proposalId, accept) => {
                 void run('memory-decisions', 'POST', {
@@ -468,11 +472,17 @@ export function JioTask({
 function EntryBody({
   entry,
   entries,
+  active,
+  processing,
+  stopped,
   disabled,
   onDecision,
 }: {
   entry: Entry
   entries: Entry[]
+  active: boolean
+  processing: boolean
+  stopped: boolean
   disabled: boolean
   onDecision: (id: string, accept: boolean) => void
 }) {
@@ -488,7 +498,14 @@ function EntryBody({
     return (
       <>
         <span className={styles.speaker}>{t(($) => $.assistant)}</span>
-        {entry.content.rationale && <p>{entry.content.rationale}</p>}
+        {entry.content.rationale && (
+          <JioReply
+            text={entry.content.rationale}
+            streaming={entry.content.streamState === 'STREAMING' && processing}
+            active={active}
+            interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+          />
+        )}
         {entry.content.questions?.map((question) => (
           <p key={question.id}>{question.text}</p>
         ))}

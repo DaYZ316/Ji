@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
@@ -14,6 +14,7 @@ import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
 import { mutation, taskPath, type Entry, type Slice, type AgentTool } from './jioApi'
 import { JioComposer } from './JioComposer'
+import { JioReply } from './JioReply'
 import styles from './JioChat.module.css'
 
 export function JioChat({
@@ -42,6 +43,12 @@ export function JioChat({
   const olderLock = useRef(false)
   const controller = useRef<AbortController>(undefined)
   const previous = useRef('')
+  const followReply = useCallback(() => {
+    const node = scroller.current
+    if (!node) return
+    if (pinned.current) node.scrollTop = node.scrollHeight
+    else setHasNew(true)
+  }, [])
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -218,7 +225,16 @@ export function JioChat({
                     ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
                       <>
                         {entry.content.rationale && (
-                          <p className={styles.reply}>{entry.content.rationale}</p>
+                          <JioReply
+                            text={entry.content.rationale}
+                            streaming={entry.content.streamState === 'STREAMING' && task.processing}
+                            active={active}
+                            interrupted={
+                              entry.content.streamState === 'INTERRUPTED' ||
+                              task.displayState === 'STOPPED'
+                            }
+                            onProgress={followReply}
+                          />
                         )}
                         {entry.content.streamState === 'INTERRUPTED' && (
                           <span className={styles.caption}>{t(($) => $.partialReply)}</span>
