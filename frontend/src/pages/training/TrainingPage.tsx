@@ -277,7 +277,7 @@ export function TrainingPage() {
       : undefined
 
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       <header className={styles.heading}>
         <div>
           <h1>{t(($) => $.plans)}</h1>

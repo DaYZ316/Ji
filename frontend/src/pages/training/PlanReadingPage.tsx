@@ -20,7 +20,7 @@ export function PlanReadingPage() {
   const { t } = useTranslation('training')
   const resource = useTrainingResource<Plan>(planPath(id))
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)} />
       {resource.data ? (
         <PlanReading key={id} plan={resource.data} />

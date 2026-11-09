@@ -54,7 +54,7 @@ export function PlanStage({
           <p className={styles.updatedAt}>
             {t(($) => $.planUpdated)}{' '}
             <time dateTime={summary.updatedAt}>
-              {formatDate(summary.updatedAt, 'zh-CN', {
+              {formatDate(summary.updatedAt, getLocale(), {
                 year: 'numeric',
                 month: 'numeric',
                 day: 'numeric',
