@@ -11,7 +11,7 @@ export function useReadingNavigation(plan: Plan) {
   const [activeSection, setActiveSection] = useState('plan-reading-overview')
   const [jump, setJump] = useState<ReadingJump>()
   const requested = useRef<ReadingJump | undefined>(undefined)
-  const { thumb, animation: thumbAnimation } = useReadingThumb(track, activeSection, plan)
+  const thumb = useReadingThumb(track, activeSection, plan)
   const selectSection = useCallback((id: string) => {
     const section = document.getElementById(id)
     if (!section || !body.current?.contains(section)) return
@@ -127,12 +127,7 @@ export function useReadingNavigation(plan: Plan) {
         return
       }
       if (!scrolling) {
-        // 等真实滑块动画结束再开始滚动，不用固定延时猜测动画完成时间。
-        const motion = thumbAnimation.current
-        if (motion && (motion.pending || motion.playState === 'running')) {
-          frame = window.requestAnimationFrame(tick)
-          return
-        }
+        // 点击后的首帧开始滚动，与滑块切换并行。
         scrolling = true
         startedAt = time
         goal = position()
@@ -186,7 +181,7 @@ export function useReadingNavigation(plan: Plan) {
       if (!completed && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
       if (requested.current === jump) requested.current = undefined
     }
-  }, [jump, thumbAnimation])
+  }, [jump])
 
   return { body, contents, track, thumb, rail, activeSection, selectSection }
 }
@@ -295,5 +290,5 @@ function useReadingThumb(
       if (node) delete node.dataset.moving
     }
   }, [track])
-  return { thumb, animation }
+  return thumb
 }
