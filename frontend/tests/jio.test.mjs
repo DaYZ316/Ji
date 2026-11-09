@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import * as React from 'react'
 import { ApiError, RequestFailure } from '../src/shared/api/errors.ts'
+import { replyChannel, replyKey, setReplyOwner } from '../src/shared/jio/replyMessages.ts'
 
 let slots = [],
   cursor = 0,
@@ -103,6 +104,7 @@ const flush = async () => {
 }
 async function setup() {
   unmount()
+  setReplyOwner('test-' + ++timerId)
   slots = []
   effects = []
   calls = []
@@ -222,7 +224,8 @@ test('stream snapshots update text without a write and final recovery replaces a
       : task({ version: 1, agent: true })
   await hook.reconcile()
   hook = render()
-  assert.equal(hook.entries[0].content.rationale, '今天轻松一点')
+  assert.equal(hook.entries[0].content.rationale, '今天')
+  assert.equal(replyChannel(replyKey('task', 'reply')).get().text, '今天轻松一点')
   assert.equal(hook.entries[0].content.streamState, 'COMPLETE')
   assert.equal(calls.filter((call) => call.options.method).length, 0)
   render(false)

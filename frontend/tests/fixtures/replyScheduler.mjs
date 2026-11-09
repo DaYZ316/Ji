@@ -1,25 +1,14 @@
-export type ReplyClock = {
-  now: () => number
-  set: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>
-  clear: (timer: ReturnType<typeof setTimeout>) => void
-}
-
-const clock: ReplyClock = {
+const clock = {
   now: () => performance.now(),
   set: (callback, delay) => setTimeout(callback, delay),
   clear: (timer) => clearTimeout(timer),
 }
-
 /** One pending snapshot, one timer, no per-character typing backlog. */
-export function createReplyScheduler(
-  initial: string,
-  publish: (text: string) => void,
-  time: ReplyClock = clock,
-) {
+export function createReplyScheduler(initial, publish, time = clock) {
   let visible = initial
   let target = initial
   let last = time.now()
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let timer
   let disposed = false
   const cancel = () => {
     if (timer !== undefined) time.clear(timer)
@@ -45,7 +34,7 @@ export function createReplyScheduler(
     )
   }
   return {
-    push(text: string, immediate = false) {
+    push(text, immediate = false) {
       if (disposed) return
       const replacement = !text.startsWith(target)
       target = text

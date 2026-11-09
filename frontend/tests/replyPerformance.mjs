@@ -1,4 +1,5 @@
 // Controlled Node replay, not a browser frame-rate or real-model benchmark.
+// Historical batching comparison; the current Worker path uses replyBrowserPerformance.mjs.
 import { execFileSync } from 'node:child_process'
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -6,9 +7,9 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remend from 'remend'
 import ts from 'typescript'
-import { createReplyScheduler } from '../src/pages/training/replyScheduler.ts'
+import { createReplyScheduler } from './fixtures/replyScheduler.mjs'
 import { initialTextRun, updateTextRun } from './fixtures/replyTextRuns.mjs'
-import { replyTextPlugin } from '../src/pages/training/replyTextPlugin.ts'
+import { replyTextPlugin } from './fixtures/replyTextPlugin.mjs'
 
 const baseline = execFileSync(
   'git',

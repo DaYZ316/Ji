@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { registerHooks } from 'node:module'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createReplyScheduler } from '../src/pages/training/replyScheduler.ts'
+import { createReplyScheduler } from './fixtures/replyScheduler.mjs'
 import { createChatTextBatch, replaceChatEntry } from '../src/pages/training/chatTextBatch.ts'
 import { expireTextRun, initialTextRun, updateTextRun } from './fixtures/replyTextRuns.mjs'
 
@@ -18,12 +18,27 @@ registerHooks({
     return nextLoad(url, context)
   },
 })
-const { JioReply } = await import('../src/pages/training/JioReply.tsx')
+const { ReplyTree } = await import('../src/pages/training/ReplyTree.tsx')
+const { ReplyDocument } = await import('../src/pages/training/replyDocument.ts')
+const { createReplyParser } = await import('../src/pages/training/replyMarkdownParser.ts')
 
 test('the production reply renders Markdown and final history without animation or unsafe HTML / URLs', () => {
   const text =
     '# 标题\n\n**重点**与`代码`\n\n- 第一项\n\n> 引用\n\n| 动作 | 组数 |\n| --- | --- |\n| 深蹲 | 3 |\n\n```js\nconst sets = 3\n```\n\n[危险](javascript:alert(1))\n\n<script>alert(1)</script>'
-  const html = renderToStaticMarkup(createElement(JioReply, { text }))
+  const document = new ReplyDocument('test')
+  document.apply(
+    createReplyParser().parse({
+      type: 'parse',
+      key: 'test',
+      scope: '',
+      revision: 1,
+      text,
+      streaming: false,
+    }),
+  )
+  const html = renderToStaticMarkup(
+    createElement(ReplyTree, { document, roots: document.get().roots }),
+  )
   for (const tag of ['h1', 'strong', 'code', 'ul', 'blockquote', 'table', 'pre'])
     assert.ok(html.includes('<' + tag))
   assert.ok(html.includes('const sets = 3'))

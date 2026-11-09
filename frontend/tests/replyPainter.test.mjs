@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createReplyPainter } from '../src/pages/training/replyPainter.ts'
-import { createReplyScheduler } from '../src/pages/training/replyScheduler.ts'
+import { createReplyScheduler } from './fixtures/replyScheduler.mjs'
 
 function fakeTime() {
   let now = 0,

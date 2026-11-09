@@ -6,6 +6,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
 import type { ChatEvent } from '@/shared/jio/chatApi'
 import { createChatTextBatch, replaceChatEntry } from './chatTextBatch'
+import { replyChannel, replyKey } from '@/shared/jio/replyMessages'
 
 export function useJioTask(id: string, active = true, accumulate = false) {
   const [task, setTask] = useState<JioTask>()
@@ -32,6 +33,14 @@ export function useJioTask(id: string, active = true, accumulate = false) {
     (next: JioTask) => {
       if (next.id !== id) return
       const before = current.current
+      if (
+        before &&
+        next.version === before.version &&
+        next.processing === before.processing &&
+        next.displayState === before.displayState &&
+        next.errorCode === before.errorCode
+      )
+        return
       if (!before || next.version >= before.version) {
         current.current = next
         setTask(next)
@@ -58,6 +67,11 @@ export function useJioTask(id: string, active = true, accumulate = false) {
         setBlocked('conflict')
       accept(next)
       for (const entry of timeline.items) {
+        if (entry.kind === 'ASSISTANT' && typeof entry.content !== 'string')
+          replyChannel(replyKey(id, entry.id)).publish(
+            entry.content.rationale ?? '',
+            entry.content.streamState,
+          )
         if (entry.kind === 'USER' && entry.operationId) seenTurns.current.add(entry.operationId)
         const local = live.current.get(entry.id)
         if (
@@ -71,16 +85,37 @@ export function useJioTask(id: string, active = true, accumulate = false) {
       }
       const merged = new Map(timeline.items.map((entry) => [entry.id, entry]))
       if (page === 0) live.current.forEach((entry) => merged.set(entry.id, entry))
-      setEntries((old) =>
-        [
+      setEntries((old) => {
+        const previousEntries = new Map(old.map((entry) => [entry.id, entry]))
+        const nextEntries = [
           ...new Map(
             [...(accumulate && page === 0 ? old : []), ...merged.values()].map((entry) => [
               entry.id,
               entry,
             ]),
           ).values(),
-        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
-      )
+        ]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+          .map((entry) => {
+            const before = previousEntries.get(entry.id)
+            if (
+              before?.kind === 'ASSISTANT' &&
+              entry.kind === 'ASSISTANT' &&
+              typeof before.content !== 'string' &&
+              typeof entry.content !== 'string'
+            ) {
+              const { rationale: beforeText, ...beforeMeta } = before.content
+              const { rationale: nextText, ...nextMeta } = entry.content
+              if (JSON.stringify(beforeMeta) === JSON.stringify(nextMeta)) return before
+              return { ...entry, content: { ...entry.content, rationale: beforeText ?? nextText } }
+            }
+            return before && JSON.stringify(before) === JSON.stringify(entry) ? before : entry
+          })
+        return nextEntries.length === old.length &&
+          nextEntries.every((entry, i) => entry === old[i])
+          ? old
+          : nextEntries
+      })
       setPages(timeline.totalPages)
       if (next.errorCode) {
         if (next.errorMessage)
@@ -123,6 +158,9 @@ export function useJioTask(id: string, active = true, accumulate = false) {
     const batch = createChatTextBatch((event) => {
       if (event.kind === 'RESET') live.current.clear()
       if (event.kind === 'TEXT' && event.data.entryId && event.data.createdAt) {
+        const channel = replyChannel(replyKey(id, event.data.entryId))
+        channel.publish(event.data.text ?? '', event.data.streamState, true)
+        if (channel.get()?.state !== (event.data.streamState ?? 'COMPLETE')) return
         const entry: Entry = {
           id: event.data.entryId,
           operationId: event.operationId,
@@ -136,7 +174,21 @@ export function useJioTask(id: string, active = true, accumulate = false) {
           },
         }
         live.current.set(entry.id, entry)
-        if (page === 0) setEntries((old) => replaceChatEntry(old, entry))
+        if (page === 0)
+          setEntries((old) => {
+            const before = old.find((item) => item.id === entry.id)
+            if (!before) return replaceChatEntry(old, entry)
+            if (
+              typeof before.content !== 'string' &&
+              typeof entry.content !== 'string' &&
+              before.content.streamState !== entry.content.streamState
+            )
+              return replaceChatEntry(old, {
+                ...entry,
+                content: { ...entry.content, rationale: before.content.rationale },
+              })
+            return old
+          })
       } else if (!streamTimer)
         streamTimer = setTimeout(() => {
           streamTimer = undefined

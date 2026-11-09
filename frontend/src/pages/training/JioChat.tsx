@@ -195,6 +195,7 @@ export function JioChat({
                   <ChatEntry
                     key={entry.id}
                     entry={entry}
+                    taskId={id}
                     active={active}
                     processing={task.processing}
                     stopped={task.displayState === 'STOPPED'}
@@ -297,6 +298,7 @@ export function JioChat({
 
 const ChatEntry = memo(function ChatEntry({
   entry,
+  taskId,
   active,
   processing,
   stopped,
@@ -304,6 +306,7 @@ const ChatEntry = memo(function ChatEntry({
   onProgress,
 }: {
   entry: Entry
+  taskId: string
   active: boolean
   processing: boolean
   stopped: boolean
@@ -317,15 +320,15 @@ const ChatEntry = memo(function ChatEntry({
         <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
       ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
         <>
-          {entry.content.rationale && (
-            <JioReply
-              text={entry.content.rationale}
-              streaming={entry.content.streamState === 'STREAMING' && processing}
-              active={active}
-              interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
-              onProgress={onProgress}
-            />
-          )}
+          <JioReply
+            text={entry.content.rationale ?? ''}
+            taskId={taskId}
+            entryId={entry.id}
+            streaming={entry.content.streamState === 'STREAMING' && processing}
+            active={active}
+            interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+            onProgress={onProgress}
+          />
           {entry.content.streamState === 'INTERRUPTED' && (
             <span className={styles.caption}>{t(($) => $.partialReply)}</span>
           )}

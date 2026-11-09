@@ -1,5 +1,6 @@
 .reply {
   min-width: 0;
+  contain: inline-size;
   color: var(--ink);
   font-size: var(--font-body);
   line-height: 1.8;
@@ -12,6 +13,14 @@
 
 .reply p {
   white-space: pre-wrap;
+}
+
+/* Bound shaping and line layout for pathological single text runs, keeping one semantic paragraph. */
+.textChunk {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  contain: layout style;
 }
 
 .reply :where(h1, h2, h3, h4, h5, h6) {
@@ -154,25 +163,7 @@
   accent-color: var(--primary);
 }
 
-.incoming[data-painting] {
-  animation: glyphArrive 160ms var(--ease-out) both;
-}
-
-@keyframes glyphArrive {
-  from {
-    opacity: 0.25;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .incoming[data-painting] {
-    animation: none;
-  }
-
   .reply a {
     transition: none;
   }
