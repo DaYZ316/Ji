@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
@@ -12,6 +12,7 @@ import { planningDraft } from './planningApi'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useJioTask } from './useJioTask'
 import { JioArtifact } from './JioArtifact'
+import { JioReply } from './JioReply'
 import { JioAdjustmentEditor } from './JioAdjustmentEditor'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
@@ -57,6 +58,29 @@ export function JioTask({
   const pipeline = useRef(false)
   const wasProcessing = useRef(false)
   const root = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  const scrollFrame = useRef<number>(undefined)
+  const followReply = useCallback(() => {
+    if (!compact || scrollFrame.current !== undefined) return
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = undefined
+      const scroller = root.current?.parentElement
+      if (scroller && pinned.current) scroller.scrollTop = scroller.scrollHeight
+    })
+  }, [compact])
+  useEffect(() => {
+    const scroller = compact ? root.current?.parentElement : undefined
+    const onScroll = () => {
+      if (scroller)
+        pinned.current = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 72
+    }
+    scroller?.addEventListener('scroll', onScroll)
+    return () => {
+      scroller?.removeEventListener('scroll', onScroll)
+      if (scrollFrame.current !== undefined) cancelAnimationFrame(scrollFrame.current)
+      scrollFrame.current = undefined
+    }
+  }, [compact, data.loaded])
   const busy = data.busy || working || !!task?.processing
   usePageExitWarning(
     dirty || !!message.trim() || Object.values(answers).some(Boolean),
@@ -72,10 +96,8 @@ export function JioTask({
   }, [task?.processing])
   const latestEntry = data.entries[0]?.id
   useEffect(() => {
-    // The sidebar reads like a chat: keep the newest message and the composer in view.
-    const scroller = compact ? root.current?.parentElement : undefined
-    scroller?.scrollTo({ top: scroller.scrollHeight })
-  }, [compact, latestEntry, task?.processing])
+    followReply()
+  }, [latestEntry, task?.processing, followReply])
   useEffect(() => {
     if (!dirty || !task || busy || data.blocked || !draft.current || compact) return
     const timer = setTimeout(() => {
@@ -209,11 +231,16 @@ export function JioTask({
         />
       )}
       <ol className={styles.timeline}>
-        {[...data.displayEntries].reverse().map((entry) => (
+        {[...data.entries].reverse().map((entry) => (
           <li key={entry.id} data-kind={entry.kind}>
             <EntryBody
               entry={entry}
+              taskId={id}
               entries={data.entries}
+              active={active}
+              processing={task.processing}
+              stopped={task.displayState === 'STOPPED'}
+              onProgress={followReply}
               disabled={busy || !!data.blocked}
               onDecision={(proposalId, accept) => {
                 void run('memory-decisions', 'POST', {
@@ -467,12 +494,22 @@ export function JioTask({
 
 function EntryBody({
   entry,
+  taskId,
   entries,
+  active,
+  processing,
+  stopped,
+  onProgress,
   disabled,
   onDecision,
 }: {
   entry: Entry
+  taskId: string
   entries: Entry[]
+  active: boolean
+  processing: boolean
+  stopped: boolean
+  onProgress: () => void
   disabled: boolean
   onDecision: (id: string, accept: boolean) => void
 }) {
@@ -488,7 +525,15 @@ function EntryBody({
     return (
       <>
         <span className={styles.speaker}>{t(($) => $.assistant)}</span>
-        {entry.content.rationale && <p>{entry.content.rationale}</p>}
+        <JioReply
+          text={entry.content.rationale ?? ''}
+          taskId={taskId}
+          entryId={entry.id}
+          streaming={entry.content.streamState === 'STREAMING' && processing}
+          active={active}
+          interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+          onProgress={onProgress}
+        />
         {entry.content.questions?.map((question) => (
           <p key={question.id}>{question.text}</p>
         ))}

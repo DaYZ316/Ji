@@ -47,7 +47,7 @@ export const resources = {
   },
   en: {
     training: trainingEn,
-    jio: { ...jioZh, name: 'Jio' },
+    jio: { ...jioZh, name: 'Jio', adjust: 'Adjust this workout' },
     account: accountEn,
     users: usersEn,
     startup: startupEn,

@@ -55,6 +55,7 @@ frontend/src/
 - 外部数据从 unknown 或明确 DTO 边界进入；不得用 any、双重断言或整文件规则豁免掩盖类型问题。现有 JSON 泛型请求是接口类型边界，不等同于运行时数据校验。
 - 账号表单的 FormData 字段由声明的文本/密码控件提供，字符串断言限于该边界；引入文件输入时必须重新缩窄类型。
 - 状态放在最近共同使用者处，派生值在渲染时计算。Effect 仅同步外部系统；取消过期请求，清理事件、计时器和动画帧，保持 StrictMode 下可清理、可重复执行。
+- 自定义 Hook 接收 DOM Ref 时，参数使用 `xxxRef` 或 `ref` 命名，保留明确的 `RefObject` 类型。当前 React Hooks 检查器按名称辅助识别 Ref；2026-11-09 阅读页的 `track` 参数在 Effect 中测量 DOM 时被误判为修改 Hook 入参，改为 `trackRef` 后定向 ESLint 通过，无需禁用不可变性规则或改变动画行为。
 - 分步表单以 `key` 按步骤重新挂载时，原触发按钮随旧表单卸载，焦点会落回页面开头；切步后应主动聚焦新步骤的首个字段。若导航发生在提交仍忙碌期间，`fieldset disabled` 会让聚焦静默失败，需等忙碌状态结束后再聚焦（2026-10-30 Welcome 资料步骤排查结论）。
 - Promise 使用 await 或明确的失败处理。只有被调用函数内部已经处理失败时才使用 void；不要用 void 作为忽略错误的修复手段。参考 [React Effect 清理](https://react.dev/reference/react/useEffect)。
 - 原生 fetch 仅允许出现在[请求内核](../frontend/src/shared/api/client.ts)。页面调用语义明确的 API 函数，传递 AbortSignal，不复制基础地址、授权、CSRF、刷新、超时和 ProblemDetail 解析。

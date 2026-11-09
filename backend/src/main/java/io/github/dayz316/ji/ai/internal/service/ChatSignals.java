@@ -17,7 +17,7 @@ import java.util.concurrent.*;
 public class ChatSignals implements AutoCloseable {
     private static final Logger LOG=LoggerFactory.getLogger(ChatSignals.class);
     private static final int MAX_PENDING=1024;
-    private final Map<UUID,Set<Subscription>> listeners=new HashMap<>();
+    private final ChatSubscriptions listeners=new ChatSubscriptions();
     private final LinkedHashMap<UUID,String> pending=new LinkedHashMap<>();
     private final ExecutorService workers=Executors.newVirtualThreadPerTaskExecutor();
     private final RedisClient client;
@@ -48,12 +48,11 @@ public class ChatSignals implements AutoCloseable {
         if(client!=null) { workers.submit(this::publishLoop); workers.submit(this::readLoop); }
     }
     public Subscription subscribe(UUID user) {
-        var subscription=new Subscription(user);
         synchronized(listeners) {
-            listeners.computeIfAbsent(user,id->new HashSet<>()).add(subscription);
+            var subscription=new Subscription(listeners.register(user));
             subscriptions++; listeners.notifyAll();
+            return subscription;
         }
-        return subscription;
     }
     public long pollMillis() { return client!=null&&publisherHealthy&&readerHealthy?5000:200; }
     public void committed(UUID user,String cursor) {
@@ -66,25 +65,20 @@ public class ChatSignals implements AutoCloseable {
         }
     }
     private void signal(UUID user) {
-        List<Subscription> copy;
-        synchronized(listeners) { copy=List.copyOf(listeners.getOrDefault(user,Set.of())); }
-        for(var subscription:copy) subscription.signal();
+        listeners.signal(user);
     }
     public final class Subscription implements AutoCloseable {
-        private final UUID user;
-        private long revision;
+        private final ChatSubscriptions.Subscription delegate;
         private boolean ended;
-        private Subscription(UUID user) { this.user=user; }
-        public synchronized long revision() { return revision; }
-        private synchronized void signal() { revision++; notifyAll(); }
-        public synchronized void await(long before,long millis) throws InterruptedException {
-            if(!ended&&revision==before) wait(millis);
-        }
+        private Subscription(ChatSubscriptions.Subscription delegate) { this.delegate=delegate; }
+        public long revision() { return delegate.revision(); }
+        public boolean closed() { return delegate.closed(); }
+        public void await(long before,long millis) throws InterruptedException { await(before,millis,System.nanoTime()); }
+        public void await(long before,long millis,long queriedAt) throws InterruptedException { delegate.awaitChange(before,millis,queriedAt); }
         @Override public void close() {
-            synchronized(this) { if(ended) return; ended=true; notifyAll(); }
+            synchronized(this) { if(ended) return; ended=true; }
+            delegate.close();
             synchronized(listeners) {
-                var group=listeners.get(user);
-                if(group!=null) { group.remove(this); if(group.isEmpty()) listeners.remove(user); }
                 subscriptions--; listeners.notifyAll();
                 if(subscriptions==0&&readerConnection!=null) readerConnection.closeAsync();
             }
@@ -167,7 +161,7 @@ public class ChatSignals implements AutoCloseable {
     }
     @Override public void close() {
         closed=true;
-        synchronized(listeners) { listeners.notifyAll(); listeners.values().forEach(group->group.forEach(Subscription::signal)); }
+        synchronized(listeners) { listeners.close(); listeners.notifyAll(); }
         synchronized(pending) { pending.notifyAll(); }
         if(readerConnection!=null) readerConnection.closeAsync();
         if(publisherConnection!=null) publisherConnection.closeAsync();

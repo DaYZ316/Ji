@@ -4,6 +4,7 @@
   --rep-flip: 160ms;
 
   display: grid;
+  min-width: 0;
   gap: var(--layout-gap);
 }
 
@@ -42,6 +43,43 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
+}
+.desktopFilters {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.mobileFilters {
+  display: none;
+}
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.activeChip {
+  --motion-button-background: var(--raised);
+
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+.activeChip > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.activeChip svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 .search {
   display: flex;
@@ -245,6 +283,7 @@
 }
 .cardLink {
   display: grid;
+  grid-template-rows: auto 1fr;
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -529,33 +568,122 @@
   }
 }
 @media (max-width: 767px) {
+  .page {
+    gap: var(--space-5);
+  }
   .heading {
     align-items: stretch;
     flex-direction: column;
   }
-  .rail {
-    grid-template-columns: minmax(0, 1fr);
+  .headingActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
   }
-  .railLabel {
-    min-height: 0;
+  .headingActions > div > div {
+    width: 100%;
+    min-width: 0;
   }
-
-  /* Chips slide sideways on phones instead of stacking into a wall of buttons. */
-  .railChips {
-    flex-wrap: nowrap;
-    margin-inline: calc(var(--panel-padding) * -1);
-    padding-inline: var(--panel-padding);
-    padding-bottom: var(--space-1);
-    overflow-x: auto;
-    scroll-padding-inline: var(--panel-padding);
-    overscroll-behavior-x: contain;
+  .headingActions > div button {
+    min-width: 0;
+    padding-inline: var(--space-2);
   }
-  .railSelect {
-    flex-shrink: 0;
+  .headingActions > a {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    font-size: var(--font-small);
+    white-space: nowrap;
   }
-  .check {
-    flex-shrink: 0;
+  .finder {
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4);
+  }
+  .search {
+    gap: var(--space-2);
+  }
+  .search input {
+    font-size: max(16px, var(--font-control));
+  }
+  .searchButton {
+    width: var(--control-height);
+    padding: 0;
+  }
+  .searchButton > span {
+    display: none;
+  }
+  .desktopFilters {
+    display: none;
+  }
+  .mobileFilters {
+    display: block;
+    min-width: 0;
+  }
+  .mobileFilters summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-button);
+    background: var(--raised);
+    color: var(--ink);
+    font-weight: var(--weight-semibold);
+    list-style: none;
+    cursor: pointer;
+  }
+  .mobileFilters summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobileFilters summary:focus-visible {
+    outline: var(--focus-width) solid var(--primary);
+    outline-offset: var(--focus-offset);
+  }
+  .mobileFilters summary > svg {
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    transition: transform var(--motion-move) var(--ease-out);
+  }
+  .mobileFilters[open] summary > svg {
+    transform: rotate(180deg);
+  }
+  .filterCount {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: var(--radius-circle);
+    background: var(--button-background);
+    color: var(--button-foreground);
+    font-size: var(--font-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .mobileFilterFields {
+    display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+  }
+  .mobileFilterFields > * {
+    min-width: 0;
+    margin: 0;
+  }
+  .mobileFilterFields input {
+    font-size: max(16px, var(--font-control));
+  }
+  .mobileFilters::details-content {
+    overflow: clip;
+    block-size: 0;
+    opacity: 0;
+    interpolate-size: allow-keywords;
+    transition:
+      block-size var(--motion-resize) var(--ease-out),
+      opacity var(--motion-feedback) var(--ease-out),
+      content-visibility var(--motion-resize) allow-discrete;
+  }
+  .mobileFilters[open]::details-content {
+    block-size: auto;
+    opacity: 1;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -563,6 +691,19 @@
   }
   .cardBody {
     padding: var(--space-3);
+  }
+  .photo img {
+    object-fit: contain;
+  }
+  .card .cardMenu {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    background: var(--surface);
+  }
+  .favoriteMark {
+    width: 28px;
+    height: 28px;
   }
   .cardName {
     font-size: var(--font-body);
@@ -588,19 +729,30 @@
     right: var(--space-2);
     bottom: var(--space-2);
   }
+  .frameRail > span {
+    width: 6px;
+  }
+  .card:not([data-frame='1']) .frameRail > span:first-child,
+  .card[data-frame='1'] .frameRail > span:last-child {
+    width: 10px;
+  }
 }
 @media (max-width: 399px) {
-  .search {
-    flex-wrap: wrap;
+  .headingActions {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .searchButton {
-    flex: 1;
+  .headingActions > a {
+    justify-self: end;
   }
   .poster {
     font-size: var(--font-section);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mobileFilters::details-content,
+  .mobileFilters summary > svg {
+    transition: none;
+  }
   .card {
     animation: none;
   }

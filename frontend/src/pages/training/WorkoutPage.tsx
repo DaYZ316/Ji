@@ -39,7 +39,7 @@ export function WorkoutPage() {
   const { t } = useTranslation('training')
   const resource = useTrainingResource<Session>(workoutPath(id))
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       {resource.data ? (
         <Workout key={id} initial={resource.data} />
       ) : !resource.loaded ? (

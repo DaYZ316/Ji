@@ -54,7 +54,7 @@ export function PlanStage({
           <p className={styles.updatedAt}>
             {t(($) => $.planUpdated)}{' '}
             <time dateTime={summary.updatedAt}>
-              {formatDate(summary.updatedAt, 'zh-CN', {
+              {formatDate(summary.updatedAt, getLocale(), {
                 year: 'numeric',
                 month: 'numeric',
                 day: 'numeric',
@@ -63,6 +63,32 @@ export function PlanStage({
           </p>
         </div>
         <div className={styles.stageTools}>
+          <Link
+            className={`button ${buttonStyles.button} ${styles.readingLink}`}
+            data-button-motion="rise"
+            aria-disabled={busy || undefined}
+            to={'/training/plans/' + summary.id + '/read'}
+            onClick={(event) => {
+              if (busy) event.preventDefault()
+            }}
+          >
+            {t(($) => $.reading.open)}
+            <span className={styles.readingArrow} aria-hidden="true">
+              {[0, 1].map((index) => (
+                <svg
+                  key={index}
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 12 12 4M4 4h8v8" />
+                </svg>
+              ))}
+            </span>
+          </Link>
           <Link
             className={`button ${buttonStyles.button} ${styles.editLink}`}
             data-button-motion="rise"

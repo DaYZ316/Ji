@@ -17,7 +17,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 /** Durable snapshots and a short event journal; subscriptions never own a model run or DB connection. */
@@ -47,10 +46,11 @@ public class ChatUpdates implements AutoCloseable {
     public void event(UUID user,UUID task,UUID operation,String kind,Object data) {
         var row=new AiChatEvent(); row.userId=user; row.taskId=task; row.operationId=operation; row.kind=kind;
         row.payload=json.writeValueAsString(data); row.createdAt=clock.instant(); events.insert(row);
-        if(TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { signals.committed(user,row.id.toString()); }
-            });
+        if(TransactionSynchronizationManager.isActualTransactionActive()) {
+            if(TransactionSynchronizationManager.isSynchronizationActive())
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void afterCommit() { signals.committed(user,row.id.toString()); }
+                });
         } else signals.committed(user,row.id.toString());
     }
     public void changed(AiPlanSession task,UUID operation) { event(task.userId,task.id,operation,"STATE",Map.of()); }
@@ -125,10 +125,11 @@ public class ChatUpdates implements AutoCloseable {
             .stream().map(e->new Event(e.id.toString(),e.kind,e.taskId,e.operationId,json.readTree(e.payload))).toList();
     }
     public SseEmitter subscribe(UUID user,Long after) {
-        var emitter=new SseEmitter(30_000L); var closed=new AtomicBoolean();
-        emitter.onCompletion(()->closed.set(true)); emitter.onTimeout(()->closed.set(true)); emitter.onError(e->closed.set(true));
-        subscribers.submit(()->{
-            try(var subscription=signals.subscribe(user)) {
+        var emitter=new SseEmitter(30_000L);
+        var subscription=signals.subscribe(user);
+        emitter.onCompletion(subscription::close); emitter.onTimeout(subscription::close); emitter.onError(e->subscription.close());
+        try { subscribers.submit(()->{
+            try {
                 var newest=events.selectOne(new QueryWrapper<AiChatEvent>().eq("user_id",user).ge("created_at",clock.instant().minus(Duration.ofDays(1))).orderByDesc("id").last("LIMIT 1"));
                 long latest=newest==null?0:newest.id;
                 var oldest=events.selectOne(new QueryWrapper<AiChatEvent>().eq("user_id",user).ge("created_at",clock.instant().minus(Duration.ofDays(1))).orderByAsc("id").last("LIMIT 1"));
@@ -138,22 +139,23 @@ public class ChatUpdates implements AutoCloseable {
                     emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor),"RESET",null,null,Map.of())));
                 }
                 long end=System.nanoTime()+25_000_000_000L,heartbeat=System.nanoTime();
-                while(!closed.get()&&System.nanoTime()<end) {
-                    long revision=subscription.revision(); List<Event> batch;
+                while(!subscription.closed()&&System.nanoTime()<end) {
+                    long queriedAt=System.nanoTime(),revision=subscription.revision(); List<Event> batch;
                     do {
                         batch=after(user,cursor);
                         for(var event:batch) {
                             emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event)); cursor=Long.parseLong(event.cursor());
                         }
-                    } while(batch.size()==100&&!closed.get());
+                    } while(batch.size()==100&&!subscription.closed());
                     if(System.nanoTime()-heartbeat>10_000_000_000L) { emitter.send(SseEmitter.event().comment("keepalive")); heartbeat=System.nanoTime(); }
                     long remaining=(end-System.nanoTime())/1_000_000;
-                    if(remaining>0) subscription.await(revision,Math.min(signals.pollMillis(),remaining));
+                    if(remaining>0) subscription.await(revision,Math.min(signals.pollMillis(),remaining),queriedAt);
                 }
                 emitter.complete();
             } catch(InterruptedException ex) { Thread.currentThread().interrupt(); emitter.complete(); }
-            catch(Exception ex) { if(!closed.get()) emitter.completeWithError(ex); }
-        });
+            catch(Exception ex) { if(!subscription.closed()) emitter.completeWithError(ex); }
+            finally { subscription.close(); }
+        }); } catch(RejectedExecutionException ex) { subscription.close(); emitter.completeWithError(ex); }
         return emitter;
     }
     @Scheduled(initialDelay=60000,fixedDelay=3600000)

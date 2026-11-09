@@ -1,4 +1,5 @@
 import { requestJson } from '@/shared/api/client'
+import type { Credit, ExerciseTranslation } from './api'
 
 export type RecordType =
   | 'WEIGHT_REPS'
@@ -23,11 +24,13 @@ export type ExerciseChoice = {
 }
 export type ExerciseSnapshot = ExerciseChoice & {
   englishName?: string
-  translations?: Partial<Record<'zh-CN' | 'en', { name?: string }>>
+  translations?: Partial<Record<'zh-CN' | 'en', Partial<ExerciseTranslation>>>
   instructions?: string
   tips?: string
   mistakes?: string
-  media?: { path: string; caption: string }[]
+  credit?: Credit
+  sourceCredit?: Credit | null
+  media?: { path: string; caption: string; credit?: Credit }[]
 }
 export type ChoicePage = {
   items: ExerciseChoice[]

@@ -72,6 +72,7 @@
 
 .timeline > li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -87,13 +88,6 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-panel) var(--radius-panel) var(--space-1) var(--radius-panel);
   background: var(--raised);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.reply {
-  margin: 0;
-  line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

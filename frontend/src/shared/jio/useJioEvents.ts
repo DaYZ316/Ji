@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { ApiError, describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { chatEvents } from './chatApi'
+import { setReplyOwner } from './replyMessages'
 
 export function useJioEvents(userId: string) {
   const toast = useToast()
   useEffect(() => {
+    setReplyOwner(userId)
     if (!userId) return
     let cursor: string | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -69,6 +71,7 @@ export function useJioEvents(userId: string) {
       disposed = true
       clearTimeout(timer)
       connection?.abort()
+      setReplyOwner('')
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('online', wake)
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { requestJson, describeError } from '@/shared/api/client'
@@ -123,163 +123,170 @@ export function AgentToolPanel({
         toast.showError({ id: 'agent-client-result', error: describeError(failure) })
       })
   }, [active, disabled, task.processing, task.version, task.id, client, toast])
-  if (!children && tools.length === 0 && task.displayState !== 'FAILED') return null
-  const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
-  const render = (entryId?: string | null) => {
-    const selected = [...tools]
-      .reverse()
-      .filter((tool) => entryId === undefined || (tool.assistantEntryId ?? null) === entryId)
-    if (children && !selected.length) return null
-    return (
-      <section className={styles.agentTools} aria-label={t(($) => $.toolProgress)}>
-        {!children && <h3>{t(($) => $.toolProgress)}</h3>}
-        {selected.map((tool) => (
-          <article key={tool.id} className={styles.agentTool} data-state={tool.state}>
-            <div className={styles.row}>
-              <strong>{names[tool.name] ?? tool.name}</strong>
-              <span className={styles.agentState} role="status">
-                {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
-                  ? t(($) =>
+  const embedded = !!children
+  const names = useMemo(
+    () => t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>,
+    [t],
+  )
+  const render = useCallback(
+    (entryId?: string | null) => {
+      const selected = [...tools]
+        .reverse()
+        .filter((tool) => entryId === undefined || (tool.assistantEntryId ?? null) === entryId)
+      if (embedded && !selected.length) return null
+      return (
+        <section className={styles.agentTools} aria-label={t(($) => $.toolProgress)}>
+          {!embedded && <h3>{t(($) => $.toolProgress)}</h3>}
+          {selected.map((tool) => (
+            <article key={tool.id} className={styles.agentTool} data-state={tool.state}>
+              <div className={styles.row}>
+                <strong>{names[tool.name] ?? tool.name}</strong>
+                <span className={styles.agentState} role="status">
+                  {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
+                    ? t(($) =>
+                        tool.operationId === task.lastTurnOperationId &&
+                        task.questions.length > 0 &&
+                        task.displayState === 'WAITING'
+                          ? $.questionWaiting
+                          : $.questionClosed,
+                      )
+                    : t(($) => $.toolStates[tool.state])}
+                </span>
+              </div>
+              {tool.name === 'ask_user' &&
+                tool.state === 'SUCCEEDED' &&
+                readAgentQuestions(tool.arguments) && (
+                  <AgentQuestions
+                    questions={readAgentQuestions(tool.arguments)!}
+                    task={task}
+                    current={
                       tool.operationId === task.lastTurnOperationId &&
                       task.questions.length > 0 &&
-                      task.displayState === 'WAITING'
-                        ? $.questionWaiting
-                        : $.questionClosed,
-                    )
-                  : t(($) => $.toolStates[tool.state])}
-              </span>
-            </div>
-            {tool.name === 'ask_user' &&
-              tool.state === 'SUCCEEDED' &&
-              readAgentQuestions(tool.arguments) && (
-                <AgentQuestions
-                  questions={readAgentQuestions(tool.arguments)!}
+                      task.displayState === 'WAITING' &&
+                      task.status === 'OPEN'
+                    }
+                    disabled={disabled || task.processing}
+                    run={run}
+                  />
+                )}
+              {tool.preview &&
+                ['WAITING', 'SUGGESTED'].includes(tool.state) &&
+                tool.name !== 'navigate' && (
+                  <div className={styles.comparison}>
+                    <section>
+                      <h4>{t(($) => $.before)}</h4>
+                      <AgentValue value={tool.preview.before} />
+                    </section>
+                    <section>
+                      <h4>{t(($) => $.after)}</h4>
+                      <AgentValue value={tool.preview.after} />
+                    </section>
+                  </div>
+                )}
+              {tool.state === 'WAITING' && (
+                <div className={styles.actions}>
+                  <Button
+                    disabled={
+                      disabled ||
+                      task.processing ||
+                      task.status !== 'OPEN' ||
+                      task.trustLevel === 'READ_ONLY'
+                    }
+                    onClick={() => {
+                      void run('tools/' + tool.id + '/decision', 'POST', {
+                        ...mutation(task.version),
+                        previewVersion: tool.revision,
+                        accept: true,
+                      })
+                    }}
+                  >
+                    {t(($) => $.toolConfirm)}
+                  </Button>
+                  <Button
+                    className={styles.agentReject}
+                    motion="rise"
+                    disabled={disabled || task.processing || task.status !== 'OPEN'}
+                    onClick={() => {
+                      void run('tools/' + tool.id + '/decision', 'POST', {
+                        ...mutation(task.version),
+                        previewVersion: tool.revision,
+                        accept: false,
+                      })
+                    }}
+                  >
+                    {t(($) => $.toolReject)}
+                  </Button>
+                </div>
+              )}
+              {tool.preview?.advice && <JioAdvice advice={tool.preview.advice} />}
+              {tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
+                <JioAdvice advice={readResearchAdvice(tool.result)} />
+              )}
+              {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
+                <AgentPlanEditor
+                  key={tool.id + ':' + tool.revision}
                   task={task}
-                  current={
-                    tool.operationId === task.lastTurnOperationId &&
-                    task.questions.length > 0 &&
-                    task.displayState === 'WAITING' &&
-                    task.status === 'OPEN'
-                  }
+                  tool={tool}
+                  plan={tool.preview.after}
                   disabled={disabled || task.processing}
                   run={run}
                 />
               )}
-            {tool.preview &&
-              ['WAITING', 'SUGGESTED'].includes(tool.state) &&
-              tool.name !== 'navigate' && (
-                <div className={styles.comparison}>
-                  <section>
-                    <h4>{t(($) => $.before)}</h4>
-                    <AgentValue value={tool.preview.before} />
-                  </section>
-                  <section>
-                    <h4>{t(($) => $.after)}</h4>
-                    <AgentValue value={tool.preview.after} />
-                  </section>
-                </div>
-              )}
-            {tool.state === 'WAITING' && (
-              <div className={styles.actions}>
-                <Button
-                  disabled={
-                    disabled ||
-                    task.processing ||
-                    task.status !== 'OPEN' ||
-                    task.trustLevel === 'READ_ONLY'
-                  }
-                  onClick={() => {
-                    void run('tools/' + tool.id + '/decision', 'POST', {
-                      ...mutation(task.version),
-                      previewVersion: tool.revision,
-                      accept: true,
-                    })
+              {tool.preview?.destination && (
+                <a
+                  ref={tool.id === client?.id ? link : undefined}
+                  href={tool.preview.destination}
+                  onClick={(event) => {
+                    if (event.defaultPrevented) return
+                    event.preventDefault()
+                    navigated.current = true
+                    void navigate(tool.preview!.destination!)
                   }}
                 >
-                  {t(($) => $.toolConfirm)}
-                </Button>
+                  {t(($) => $.toolOpen)} ↗
+                </a>
+              )}
+              {tool.state === 'CLIENT' && (
                 <Button
-                  className={styles.agentReject}
-                  motion="rise"
-                  disabled={disabled || task.processing || task.status !== 'OPEN'}
+                  disabled={disabled || task.processing}
                   onClick={() => {
-                    void run('tools/' + tool.id + '/decision', 'POST', {
-                      ...mutation(task.version),
-                      previewVersion: tool.revision,
-                      accept: false,
-                    })
+                    void run('continue', 'POST', mutation(task.version))
                   }}
                 >
-                  {t(($) => $.toolReject)}
+                  {t(($) => $.toolContinue)}
                 </Button>
-              </div>
-            )}
-            {tool.preview?.advice && <JioAdvice advice={tool.preview.advice} />}
-            {tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
-              <JioAdvice advice={readResearchAdvice(tool.result)} />
-            )}
-            {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
-              <AgentPlanEditor
-                key={tool.id + ':' + tool.revision}
-                task={task}
-                tool={tool}
-                plan={tool.preview.after}
-                disabled={disabled || task.processing}
-                run={run}
-              />
-            )}
-            {tool.preview?.destination && (
-              <a
-                ref={tool.id === client?.id ? link : undefined}
-                href={tool.preview.destination}
-                onClick={(event) => {
-                  if (event.defaultPrevented) return
-                  event.preventDefault()
-                  navigated.current = true
-                  void navigate(tool.preview!.destination!)
-                }}
-              >
-                {t(($) => $.toolOpen)} ↗
-              </a>
-            )}
-            {tool.state === 'CLIENT' && (
-              <Button
-                disabled={disabled || task.processing}
-                onClick={() => {
-                  void run('continue', 'POST', mutation(task.version))
-                }}
-              >
-                {t(($) => $.toolContinue)}
-              </Button>
-            )}
-            {toolResource(tool) && <Link to={toolResource(tool)!}>{t(($) => $.toolOpen)} ↗</Link>}
-            <details>
-              <summary>{t(($) => $.toolDetails)}</summary>
-              <p>{tool.name}</p>
-              <h4>{t(($) => $.toolArguments)}</h4>
-              <pre className={styles.agentJson}>{JSON.stringify(tool.arguments, null, 2)}</pre>
-              {tool.result != null && (
-                <>
-                  <h4>{t(($) => $.toolResult)}</h4>
-                  <pre className={styles.agentJson}>{JSON.stringify(tool.result, null, 2)}</pre>
-                </>
               )}
-            </details>
-          </article>
-        ))}
-        {!children && task.displayState === 'FAILED' && (
-          <Button
-            disabled={disabled || task.processing}
-            onClick={() => {
-              void run('continue', 'POST', mutation(task.version))
-            }}
-          >
-            {t(($) => $.toolContinue)}
-          </Button>
-        )}
-      </section>
-    )
-  }
+              {toolResource(tool) && <Link to={toolResource(tool)!}>{t(($) => $.toolOpen)} ↗</Link>}
+              <details>
+                <summary>{t(($) => $.toolDetails)}</summary>
+                <p>{tool.name}</p>
+                <h4>{t(($) => $.toolArguments)}</h4>
+                <pre className={styles.agentJson}>{JSON.stringify(tool.arguments, null, 2)}</pre>
+                {tool.result != null && (
+                  <>
+                    <h4>{t(($) => $.toolResult)}</h4>
+                    <pre className={styles.agentJson}>{JSON.stringify(tool.result, null, 2)}</pre>
+                  </>
+                )}
+              </details>
+            </article>
+          ))}
+          {!embedded && task.displayState === 'FAILED' && (
+            <Button
+              disabled={disabled || task.processing}
+              onClick={() => {
+                void run('continue', 'POST', mutation(task.version))
+              }}
+            >
+              {t(($) => $.toolContinue)}
+            </Button>
+          )}
+        </section>
+      )
+    },
+    [tools, task, disabled, run, t, names, embedded, client?.id, navigate],
+  )
+  if (!children && tools.length === 0 && task.displayState !== 'FAILED') return null
   return children ? children(render, tools, loadedVersion === task.version) : render()
 }
 function toolResource(tool: AgentTool): string | undefined {

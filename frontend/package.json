@@ -20,11 +20,12 @@
     "test:toast": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/toast.test.mjs tests/errorNotification.test.mjs tests/fieldFeedback.test.mjs tests/feedbackPages.test.mjs",
     "test:scrollbar": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/scrollbar.test.mjs",
     "test:exercises": "node --test ../scripts/exercises/catalog.test.mjs ../scripts/exercises/import-free-exercise-db.test.mjs && node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/exercises.test.mjs",
-    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs tests/training.test.mjs tests/trainingRequests.test.mjs tests/aiPlanning.test.mjs tests/jio.test.mjs tests/agent.test.mjs tests/chatTransport.test.mjs",
+    "test:users": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/userModule.test.mjs tests/oauth.test.mjs tests/training.test.mjs tests/trainingRequests.test.mjs tests/aiPlanning.test.mjs tests/jio.test.mjs tests/agent.test.mjs tests/chatTransport.test.mjs tests/replyStreaming.test.mjs tests/replyWorker.test.mjs tests/replyPainter.test.mjs tests/replyDocument.test.mjs",
     "test:session": "node --experimental-test-module-mocks --import ./tests/register.mjs --test tests/sessionRecovery.test.mjs tests/homeSeparation.test.mjs",
     "test:i18n": "node --import ./tests/register.mjs --test tests/i18n.test.mjs"
   },
   "dependencies": {
+    "decode-named-character-reference": "1.3.0",
     "@radix-ui/react-toast": "^1.3.1",
     "@radix-ui/react-tooltip": "^1.4.1",
     "@vercel/analytics": "^2.0.1",
@@ -33,11 +34,20 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "17.1.8",
-    "react-router": "^8.5.0"
+    "react-markdown": "^10.1.0",
+    "react-router": "^8.5.0",
+    "unified": "11.0.5",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "hast-util-to-jsx-runtime": "2.3.7",
+    "html-url-attributes": "3.0.1",
+    "remark-gfm": "^4.0.1",
+    "remend": "^1.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
+    "@types/hast": "3.0.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
