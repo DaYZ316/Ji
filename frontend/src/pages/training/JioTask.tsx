@@ -209,7 +209,7 @@ export function JioTask({
         />
       )}
       <ol className={styles.timeline}>
-        {[...data.entries].reverse().map((entry) => (
+        {[...data.displayEntries].reverse().map((entry) => (
           <li key={entry.id} data-kind={entry.kind}>
             <EntryBody
               entry={entry}

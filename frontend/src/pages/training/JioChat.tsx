@@ -52,14 +52,14 @@ export function JioChat({
     onTitle(title)
   }, [title, onTitle])
   const entries = [
-    ...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values(),
+    ...new Map([...older, ...data.displayEntries].map((entry) => [entry.id, entry])).values(),
   ].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
   const latestFailures = new Map(
     entries
       .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
       .map((entry) => [entry.operationId, entry.id]),
   )
-  const latest = data.entries[0]
+  const latest = data.displayEntries[0]
   const signature = (latest?.id ?? '') + JSON.stringify(latest?.content) + task?.version
   useLayoutEffect(() => {
     const node = scroller.current

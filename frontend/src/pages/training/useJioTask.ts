@@ -5,6 +5,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { getLocale } from '@/shared/i18n/i18n'
 import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
 import type { ChatEvent } from '@/shared/jio/chatApi'
+import { useSmoothedEntries } from './useSmoothedEntries'
 
 export function useJioTask(id: string, active = true, accumulate = false) {
   const [task, setTask] = useState<JioTask>()
@@ -21,6 +22,12 @@ export function useJioTask(id: string, active = true, accumulate = false) {
   const pending = useRef<{ path: string; method: string; body: unknown }>(undefined)
   const live = useRef(new Map<string, Entry>())
   const seenTurns = useRef(new Set<string>())
+  const { displayEntries, receive, reset } = useSmoothedEntries(
+    entries,
+    id + ':' + page,
+    active && page === 0 && loaded && task?.id === id,
+    !!task && ['STOPPED', 'FAILED', 'CANCELLED'].includes(task.displayState),
+  )
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -122,7 +129,10 @@ export function useJioTask(id: string, active = true, accumulate = false) {
     const onStream = (raw: Event) => {
       const event = (raw as CustomEvent<ChatEvent>).detail
       if (event.kind !== 'RESET' && event.taskId !== id) return
-      if (event.kind === 'RESET') live.current.clear()
+      if (event.kind === 'RESET') {
+        live.current.clear()
+        reset()
+      }
       if (event.kind === 'TEXT' && event.data.entryId && event.data.createdAt) {
         const entry: Entry = {
           id: event.data.entryId,
@@ -137,6 +147,7 @@ export function useJioTask(id: string, active = true, accumulate = false) {
           },
         }
         live.current.set(entry.id, entry)
+        if (page === 0) receive(entry)
         if (page === 0)
           setEntries((old) =>
             [entry, ...old.filter((item) => item.id !== entry.id)].sort(
@@ -160,12 +171,13 @@ export function useJioTask(id: string, active = true, accumulate = false) {
       window.removeEventListener('ji:jio-task-updated', onFocus)
       window.removeEventListener('ji:jio-stream', onStream)
     }
-  }, [refresh, task?.processing, active, id, page])
+  }, [refresh, task?.processing, active, id, page, receive, reset])
   const run = useCallback(
     async (action: string, method: string, body: unknown) => {
       const abort = controller.current
       if (!abort || abort.signal.aborted || lock.current || blocked) return undefined
       lock.current = true
+      if (action === 'stop' || action === 'cancel') reset()
       setBusy(true)
       setError(undefined)
       const request = pending.current ?? { path: taskPath(id, action), method, body }
@@ -205,7 +217,7 @@ export function useJioTask(id: string, active = true, accumulate = false) {
         if (!abort.signal.aborted) setBusy(false)
       }
     },
-    [accept, blocked, id, refresh],
+    [accept, blocked, id, refresh, reset],
   )
   const reconcile = async () => {
     const abort = controller.current
@@ -229,5 +241,17 @@ export function useJioTask(id: string, active = true, accumulate = false) {
       if (!abort.signal.aborted) setError(describeError(failure))
     }
   }
-  return { task, entries, loaded, busy, blocked, run, reconcile, page, pages, setPage }
+  return {
+    task,
+    entries,
+    displayEntries,
+    loaded,
+    busy,
+    blocked,
+    run,
+    reconcile,
+    page,
+    pages,
+    setPage,
+  }
 }
