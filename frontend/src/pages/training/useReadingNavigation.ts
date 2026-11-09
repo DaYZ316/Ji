@@ -5,6 +5,7 @@ export function useReadingNavigation(plan: Plan) {
   const body = useRef<HTMLDivElement>(null)
   const contents = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
+  const rail = useRef<HTMLSpanElement>(null)
   const [activeSection, setActiveSection] = useState('plan-reading-overview')
   const thumb = useReadingThumb(track, activeSection, plan)
 
@@ -15,7 +16,8 @@ export function useReadingNavigation(plan: Plan) {
     if (!root || !navigation || !directory) return
     const sections = [...root.querySelectorAll<HTMLElement>('[data-reading-section]')]
     const links = [...navigation.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
-    const narrow = window.matchMedia('(max-width: 959px)')
+    const compact = rail.current
+    const nodes = [...(compact?.querySelectorAll<HTMLElement>('[data-reading-target]') ?? [])]
     let frame: number | undefined
     let activeId: string | undefined
 
@@ -44,21 +46,18 @@ export function useReadingNavigation(plan: Plan) {
         setActiveSection(nextId)
       }
 
-      const link = links.find((item) => item.hash === '#' + nextId)
-      if (!link) return
-      const horizontal = narrow.matches
-      const scroller = horizontal ? directory : navigation
-      const bounds = scroller.getBoundingClientRect()
-      const item = link.getBoundingClientRect()
-      // 仅调整目录内部的滚动位置，不能让跟随高亮带动正文或抢走焦点。
-      if (horizontal) {
-        if (item.left < bounds.left + 8) scroller.scrollLeft += item.left - bounds.left - 8
-        else if (item.right > bounds.right - 8) scroller.scrollLeft += item.right - bounds.right + 8
-      } else {
-        if (item.top < bounds.top + 8) scroller.scrollTop += item.top - bounds.top - 8
-        else if (item.bottom > bounds.bottom - 8)
-          scroller.scrollTop += item.bottom - bounds.bottom + 8
+      // 两种目录只调整内部位置，不能让跟随高亮带动正文或抢走焦点。
+      const reveal = (scroller: HTMLElement, item: HTMLElement) => {
+        const bounds = scroller.getBoundingClientRect()
+        const rect = item.getBoundingClientRect()
+        if (rect.top < bounds.top + 8) scroller.scrollTop += rect.top - bounds.top - 8
+        else if (rect.bottom > bounds.bottom - 8)
+          scroller.scrollTop += rect.bottom - bounds.bottom + 8
       }
+      const link = links.find((item) => item.hash === '#' + nextId)
+      if (link) reveal(navigation, link)
+      const marker = nodes.find((item) => item.dataset.readingTarget === nextId)
+      if (compact && marker) reveal(compact, marker)
     }
     const schedule = () => {
       if (frame === undefined) frame = window.requestAnimationFrame(update)
@@ -78,7 +77,7 @@ export function useReadingNavigation(plan: Plan) {
     }
   }, [plan])
 
-  return { body, contents, track, thumb, activeSection }
+  return { body, contents, track, thumb, rail, activeSection }
 }
 
 function useReadingThumb(
@@ -96,7 +95,6 @@ function useReadingThumb(
     const selected = node?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
     if (!node || !indicator || !selected) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const narrow = window.matchMedia('(max-width: 959px)')
     const stop = () => {
       animation.current?.cancel()
       animation.current = null
@@ -111,7 +109,7 @@ function useReadingThumb(
         width: position.width,
         height: position.height,
       }
-      const key = Object.values(target).join(',') + ':' + narrow.matches
+      const key = Object.values(target).join(',')
       if (key === targetKey.current) return
       const ready = indicator.dataset.ready !== undefined
       // 先读取正在播放的姿态，再取消旧动画，快速反向时从当前帧衔接。
@@ -135,9 +133,7 @@ function useReadingThumb(
       targetKey.current = key
       if (!animate || !ready || reduced.matches || typeof indicator.animate !== 'function') return
       const full = 'inset(0 round 999px)'
-      const line = narrow.matches
-        ? 'inset(calc(100% - 5px) 33.333% 2px round 999px)'
-        : 'inset(0 calc(100% - 4px) 0 0 round 4px)'
+      const line = 'inset(0 calc(100% - 4px) 0 0 round 4px)'
       const frame = (box: typeof target, clipPath: string, offset: number) => ({
         transform: `translate(${box.x}px, ${box.y}px)`,
         width: box.width + 'px',

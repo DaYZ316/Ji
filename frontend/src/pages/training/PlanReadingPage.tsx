@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { BackLink } from '@/shared/ui/BackLink'
+import { Button } from '@/shared/ui/Button'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -33,7 +34,19 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
-  const { body, contents, track, thumb, activeSection } = useReadingNavigation(plan)
+  const { body, contents, track, thumb, rail, activeSection } = useReadingNavigation(plan)
+  const [directoryOpen, setDirectoryOpen] = useState(false)
+  const sidebar = useRef<HTMLElement>(null)
+  const directoryToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!directoryOpen) return
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sidebar.current?.contains(event.target))
+        setDirectoryOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [directoryOpen])
   const locale = getLocale()
   const totalSets = plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   const restSeconds = plan.exercises
@@ -55,16 +68,85 @@ function PlanReading({ plan }: { plan: Plan }) {
           <h1>{plan.name}</h1>
           <p>{t(($) => $.reading.description)}</p>
         </div>
-        <p className={styles.updated}>
-          {t(($) => $.planUpdated)}{' '}
-          <time dateTime={plan.updatedAt}>
-            {formatDate(plan.updatedAt, locale, { year: 'numeric', month: 'long', day: 'numeric' })}
-          </time>
-        </p>
       </header>
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <nav ref={contents} className={styles.contents} aria-labelledby="plan-reading-contents">
+        <aside
+          ref={sidebar}
+          className={styles.sidebar}
+          data-open={directoryOpen}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') setDirectoryOpen(true)
+          }}
+          onPointerLeave={(event) => {
+            const focused = document.activeElement
+            if (
+              event.pointerType === 'mouse' &&
+              !(
+                focused instanceof HTMLElement &&
+                event.currentTarget.contains(focused) &&
+                focused.matches(':focus-visible')
+              )
+            )
+              setDirectoryOpen(false)
+          }}
+          onFocus={(event) => {
+            if (
+              event.target instanceof HTMLElement &&
+              event.target.matches(':focus-visible') &&
+              !(
+                event.relatedTarget instanceof Node &&
+                event.currentTarget.contains(event.relatedTarget)
+              )
+            )
+              setDirectoryOpen(true)
+          }}
+          onBlur={(event) => {
+            if (!(
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            ))
+              setDirectoryOpen(false)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            event.stopPropagation()
+            setDirectoryOpen(false)
+            directoryToggle.current?.focus({ preventScroll: true })
+          }}
+        >
+          <Button
+            ref={directoryToggle}
+            className={styles.railToggle}
+            aria-label={t(($) => $.reading.contents)}
+            aria-expanded={directoryOpen}
+            aria-controls="plan-reading-contents-panel"
+            onClick={() => setDirectoryOpen((open) => !open)}
+          >
+            <span ref={rail} className={styles.railNodes} aria-hidden="true">
+              <span
+                className={styles.railNode}
+                data-reading-target="plan-reading-overview"
+                data-active={activeSection === 'plan-reading-overview'}
+              />
+              {plan.exercises.map((exercise) => (
+                <span
+                  key={exercise.id}
+                  className={styles.railNode}
+                  data-reading-target={'plan-reading-' + exercise.id}
+                  data-active={activeSection === 'plan-reading-' + exercise.id}
+                />
+              ))}
+            </span>
+          </Button>
+          <nav
+            ref={contents}
+            id="plan-reading-contents-panel"
+            className={styles.contents}
+            aria-labelledby="plan-reading-contents"
+            aria-hidden={!directoryOpen}
+            inert={!directoryOpen}
+          >
             <h2 id="plan-reading-contents">{t(($) => $.reading.contents)}</h2>
             <div ref={track} className={styles.contentsTrack}>
               <span ref={thumb} className={styles.contentsThumb} aria-hidden="true" />
@@ -108,7 +190,19 @@ function PlanReading({ plan }: { plan: Plan }) {
             aria-labelledby="plan-reading-overview-title"
             tabIndex={-1}
           >
-            <h2 id="plan-reading-overview-title">{t(($) => $.overview)}</h2>
+            <div className={styles.overviewHeading}>
+              <h2 id="plan-reading-overview-title">{t(($) => $.overview)}</h2>
+              <p className={styles.updated}>
+                {t(($) => $.planUpdated)}{' '}
+                <time dateTime={plan.updatedAt}>
+                  {formatDate(plan.updatedAt, locale, {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </time>
+              </p>
+            </div>
             <dl className={styles.readings}>
               {readings.map(({ label, value, unit }) => (
                 <div key={label}>
