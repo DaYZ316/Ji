@@ -22,6 +22,8 @@ export type ExerciseChoice = {
   provenance?: Provenance | null
 }
 export type ExerciseSnapshot = ExerciseChoice & {
+  englishName?: string
+  translations?: Partial<Record<'zh-CN' | 'en', { name?: string }>>
   instructions?: string
   tips?: string
   mistakes?: string

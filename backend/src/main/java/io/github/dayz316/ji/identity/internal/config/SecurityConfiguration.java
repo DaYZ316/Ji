@@ -79,10 +79,10 @@ public class SecurityConfiguration {
                 if (environment.acceptsProfiles(Profiles.of("dev")))
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
                 a.requestMatchers("/api/v1/ai/**").authenticated();
-                a.requestMatchers(HttpMethod.GET, "/api/v1/training-plans", "/api/v1/training-plans/{id}", "/api/v1/workouts", "/api/v1/workouts/current", "/api/v1/workouts/{id}").authenticated();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/training-plans", "/api/v1/training-plans/{id}", "/api/v1/workouts", "/api/v1/workouts/calendar", "/api/v1/workouts/current", "/api/v1/workouts/{id}").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/training-plans", "/api/v1/training-plans/{id}/copy", "/api/v1/workouts", "/api/v1/workouts/{id}/commands").authenticated();
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/training-plans/{id}").authenticated();
-                a.requestMatchers(HttpMethod.DELETE, "/api/v1/training-plans/{id}").authenticated();
+                a.requestMatchers(HttpMethod.DELETE, "/api/v1/training-plans/{id}", "/api/v1/workouts/{id}").authenticated();
                 a.anyRequest().denyAll();
             }).exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> problems.write(req, res, 401, "UNAUTHENTICATED", "problem.loginRequired"))

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, requestJson } from '@/shared/api/client'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { NumberField } from '@/shared/ui/NumberField'
@@ -13,6 +14,7 @@ import type { ExerciseChoice } from '@/shared/exercises/catalog'
 import { useTrainingMutation } from './useTrainingResource'
 import { planBody, planPath, defaultTarget, write, type Plan, type PlanItem } from './api'
 import { RecordLabel, ValuesFields } from './ValuesFields'
+import { exerciseName } from './exerciseName'
 import styles from './Training.module.css'
 
 const reorderMotion = { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
@@ -263,7 +265,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                           />
                         )}
                         <div className={styles.itemTitle}>
-                          <h3>{item.name}</h3>
+                          <h3>{exerciseName(item, getLocale())}</h3>
                           <p>
                             <RecordLabel type={item.recordType} />
                             {planning &&
@@ -458,7 +460,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                     <span className={styles.outlineIndex} aria-hidden="true">
                       {padded(index + 1)}
                     </span>
-                    <span className={styles.outlineName}>{item.name}</span>
+                    <span className={styles.outlineName}>{exerciseName(item, getLocale())}</span>
                     <span className={styles.outlineSets}>
                       {t(($) => $.setCount, { count: item.sets.length })}
                     </span>

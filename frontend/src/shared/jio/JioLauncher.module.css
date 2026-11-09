@@ -14,6 +14,15 @@
     transform var(--motion-press) var(--ease-out);
 }
 
+.launcher [data-jio-icon] {
+  rotate: 0deg;
+  transition: rotate var(--motion-resize) var(--ease-out);
+}
+
+.launcher[aria-expanded='true'] [data-jio-icon] {
+  rotate: 360deg;
+}
+
 .launcher:active {
   --jio-icon-press: 0.86;
 }
@@ -36,6 +45,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .launcher {
+    transition: none;
+  }
+
+  .launcher[aria-expanded] [data-jio-icon] {
+    rotate: none;
     transition: none;
   }
 }

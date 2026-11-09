@@ -64,6 +64,46 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(2,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
     }
 
+    @Test void completingSetsAllowsEmptyActualsAndKeepsExplicitClearsAndPlanTargets() throws Exception {
+        var a=new Browser(); a.register();
+        String exercise=a.exercise();
+        var input=planInput(exercise,4);
+        input.put("exercises",List.of(Map.of("exerciseId",exercise,"recordType","WEIGHT_REPS","restSeconds",10,"notes","",
+            "sets",List.of(Map.of("values",Map.of("reps",8,"weight",20)),Map.of("values",Map.of()),
+                Map.of("values",Map.of("reps",8,"weight",20)),Map.of("values",Map.of("reps",8,"weight",20))))));
+        var plan=json(a.send("POST","/training-plans",input,true));
+        String planId=plan.get("id").asString();
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version");
+        start.put("planId",planId); start.put("planVersion",0);
+        var state=json(a.send("POST","/workouts",start,true)); String id=state.get("id").asString();
+        long second=2;
+        for(int i=0;i<4;i++) {
+            String setId=set(state,i).get("id").asString();
+            state=a.command(id,state.get("version").asLong(),second++,"START_SET",Map.of("setId",setId));
+            if(i==2) {
+                assertEquals(400,a.send("POST","/workouts/"+id+"/commands",commandInput(state.get("version").asLong(),second,"COMPLETE_SET",Map.of("setId",setId,"values",Map.of("reps",0))),true).statusCode());
+                assertEquals(400,a.send("POST","/workouts/"+id+"/commands",commandInput(state.get("version").asLong(),second,"COMPLETE_SET",Map.of("setId",setId,"values",Map.of("durationSeconds",30))),true).statusCode());
+            }
+            Map<String,Object> fields=new HashMap<>(); fields.put("setId",setId);
+            if(i==0) fields.put("values",Map.of("reps",8,"weight",20));
+            if(i==1) fields.put("values",Map.of());
+            if(i==2) fields.put("values",Map.of("reps",6));
+            var completion=commandInput(state.get("version").asLong(),second++,"COMPLETE_SET",fields);
+            state=a.commandBody(id,completion);
+            assertEquals(state.get("version").asLong(),a.commandBody(id,completion).get("version").asLong());
+            assertEquals("COMPLETED",set(state,i).get("status").asString());
+            if(i==1) assertTrue(set(state,i).get("target").get("weight").isNull());
+            else assertEquals(20,set(state,i).get("target").get("weight").asInt());
+            if(i>0) assertTrue(set(state,i).get("actual").get("weight").isNull());
+            if(i==1||i==3) assertTrue(set(state,i).get("actual").get("reps").isNull());
+        }
+        state=a.command(id,state.get("version").asLong(),second,"FINISH",Map.of());
+        assertEquals("COMPLETED",state.get("status").asString());
+        assertEquals(6,set(state,2).get("actual").get("reps").asInt());
+        assertEquals(4,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
+        assertEquals(20,json(a.send("GET","/training-plans/"+planId,null,false)).get("exercises").get(0).get("sets").get(0).get("values").get("weight").asInt());
+    }
+
     @Test void limitsAreEnforcedAcrossConcurrentRequestsAndCopies() throws Exception {
         var a=new Browser(); a.register(); String exercise=a.exercise();
         var over=planInput(exercise,31);
@@ -133,6 +173,150 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         state=a.command(id,0,10,"SKIP_EXERCISE",Map.of("exerciseId",state.get("exercises").get(0).get("id").asString()));
         assertEquals("SKIPPED",set(state,0).get("status").asString());
         state=a.command(id,1,11,"ABANDON",Map.of()); assertEquals("ABANDONED",state.get("status").asString());
+    }
+
+    @Test void deletingHistoryChecksOwnershipVersionAndStateAndCascadesOnlyTheWorkout() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        var plan=json(a.send("POST","/training-plans",planInput(a.exercise(),2),true));
+        String planId=plan.get("id").asString();
+        var start=new HashMap<String,Object>(stamp(0,1)); start.remove("version");
+        start.put("planId",planId); start.put("planVersion",0);
+        var state=json(a.send("POST","/workouts",start,true)); String id=state.get("id").asString();
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(0,2),true).statusCode());
+        state=a.command(id,0,3,"PAUSE",Map.of());
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(1,4),true).statusCode());
+        state=a.command(id,1,5,"RESUME",Map.of());
+        state=a.command(id,2,6,"START_SET",Map.of("setId",set(state,0).get("id").asString()));
+        state=a.command(id,3,7,"COMPLETE_SET",Map.of("setId",set(state,0).get("id").asString(),"values",Map.of("reps",8,"weight",20)));
+        state=a.command(id,4,8,"PAUSE",Map.of());
+        state=a.command(id,5,9,"END_EARLY",Map.of());
+        assertFalse(state.get("rests").isEmpty()); assertFalse(state.get("pauses").isEmpty());
+        String entry=state.get("exercises").get(0).get("id").asString();
+        assertEquals(403,a.send("DELETE","/workouts/"+id,stamp(6,10),false).statusCode());
+        assertEquals(404,b.send("DELETE","/workouts/"+id,stamp(6,10),true).statusCode());
+        assertEquals(409,a.send("DELETE","/workouts/"+id,stamp(5,10),true).statusCode());
+        var deletion=stamp(6,10);
+        var removed=a.send("DELETE","/workouts/"+id,deletion,true);
+        assertEquals(204,removed.statusCode(),removed.body());
+        assertEquals(204,a.send("DELETE","/workouts/"+id,deletion,true).statusCode());
+        var altered=new HashMap<>(deletion); altered.put("version",7);
+        assertEquals(409,a.send("DELETE","/workouts/"+id,altered,true).statusCode());
+        assertEquals(404,a.send("GET","/workouts/"+id,null,false).statusCode());
+        assertEquals(0,json(a.send("GET","/workouts",null,false)).get("totalElements").asInt());
+        assertEquals(200,a.send("GET","/training-plans/"+planId,null,false).statusCode());
+        try(var connection=dataSource.getConnection()) {
+            for(String table:List.of("workout_exercise","workout_rest","workout_pause")) {
+                try(var query=connection.prepareStatement("select count(*) from "+table+" where workout_id=?")) {
+                    query.setObject(1,UUID.fromString(id));
+                    try(var rows=query.executeQuery()) { rows.next(); assertEquals(0,rows.getInt(1),table); }
+                }
+            }
+            try(var query=connection.prepareStatement("select count(*) from workout_set where workout_exercise_id=?")) {
+                query.setObject(1,UUID.fromString(entry));
+                try(var rows=query.executeQuery()) { rows.next(); assertEquals(0,rows.getInt(1)); }
+            }
+        }
+        for(String action:List.of("FINISH","ABANDON")) {
+            start.put("operationId",UUID.randomUUID()); start.put("occurredAt",base.plusSeconds(20).toString());
+            state=json(a.send("POST","/workouts",start,true)); id=state.get("id").asString();
+            long version=0;
+            if(action.equals("FINISH")) {
+                state=a.command(id,0,21,"SKIP_EXERCISE",Map.of("exerciseId",state.get("exercises").get(0).get("id").asString()));
+                version=1;
+            }
+            state=a.command(id,version,22,action,Map.of());
+            assertEquals(204,a.send("DELETE","/workouts/"+id,stamp(state.get("version").asLong(),23),true).statusCode());
+        }
+    }
+
+    @Test void calendarAggregatesWholeMonthsAndDayPagesWithoutLeakingOtherUsersOrOpenWorkouts() throws Exception {
+        var a=new Browser(); a.register(); var b=new Browser(); b.register();
+        String month="/workouts/calendar?month=2024-02&timeZone=Asia%2FShanghai";
+        assertEquals(401,get("/api/v1"+month).statusCode());
+        assertEquals(0,json(a.send("GET",month,null,false)).get("days").size());
+        seedWorkout(a.id,"2024-01-31T15:59:59Z",2);
+        seedWorkout(a.id,"2024-01-31T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-28T15:59:59Z",2);
+        UUID completed=seedWorkout(a.id,"2024-02-28T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-29T10:00:00Z",3);
+        UUID abandoned=seedWorkout(a.id,"2024-02-29T15:59:59Z",4);
+        seedWorkout(a.id,"2024-02-29T16:00:00Z",2);
+        seedWorkout(a.id,"2024-02-29T12:00:00Z",1);
+        seedWorkout(b.id,"2024-02-29T10:00:00Z",2);
+        for(int i=0;i<12;i++) seedWorkout(a.id,"2024-02-29T03:00:"+String.format("%02d",i)+"Z",2);
+        try(var connection=dataSource.getConnection()) {
+            UUID entry=UUID.randomUUID();
+            try(var insert=connection.prepareStatement("insert into workout_exercise(id,workout_id,exercise_id,position,name,record_type,snapshot,rest_seconds) values(?,?,?,0,'历史动作',0,'{}',0)")) {
+                insert.setObject(1,entry); insert.setObject(2,completed); insert.setObject(3,UUID.fromString(a.exercise())); insert.executeUpdate();
+            }
+            for(int i=0;i<3;i++) try(var insert=connection.prepareStatement("insert into workout_set(id,workout_exercise_id,position,status,rest_seconds) values(?,?,?,?,0)")) {
+                insert.setObject(1,UUID.randomUUID()); insert.setObject(2,entry); insert.setInt(3,i); insert.setInt(4,new int[]{2,3,0}[i]); insert.executeUpdate();
+            }
+        }
+        var calendar=json(a.send("GET",month,null,false));
+        assertEquals("2024-02",calendar.get("month").asString());
+        assertEquals("Asia/Shanghai",calendar.get("timeZone").asString());
+        assertEquals(3,calendar.get("days").size());
+        assertEquals("2024-02-01",calendar.get("days").get(0).get("date").asString());
+        var day=calendar.get("days").get(2);
+        assertEquals("2024-02-29",day.get("date").asString());
+        assertEquals(15,day.get("recordCount").asInt());
+        assertEquals(13,day.get("completed").asInt());
+        assertEquals(1,day.get("endedEarly").asInt()); assertEquals(1,day.get("abandoned").asInt());
+        assertEquals(1,day.get("completedSets").asInt());
+        String query="/workouts?date=2024-02-29&timeZone=Asia%2FShanghai&size=10";
+        var first=json(a.send("GET",query,null,false)); var second=json(a.send("GET",query+"&page=1",null,false));
+        assertEquals(15,first.get("totalElements").asInt()); assertEquals(2,first.get("totalPages").asInt());
+        assertEquals(10,first.get("items").size()); assertEquals(5,second.get("items").size());
+        assertEquals(abandoned.toString(),first.get("items").get(0).get("id").asString());
+        assertEquals(19,json(a.send("GET","/workouts",null,false)).get("totalElements").asInt());
+        assertEquals(1,json(b.send("GET",query,null,false)).get("totalElements").asInt());
+        assertEquals(204,a.send("DELETE","/workouts/"+completed,stamp(0,1),true).statusCode());
+        day=json(a.send("GET",month,null,false)).get("days").get(2);
+        assertEquals(14,day.get("recordCount").asInt()); assertEquals(0,day.get("completedSets").asInt());
+        assertEquals(14,json(a.send("GET",query,null,false)).get("totalElements").asInt());
+        String emptyDay="/workouts?date=2024-02-01&timeZone=Asia%2FShanghai";
+        String only=json(a.send("GET",emptyDay,null,false)).get("items").get(0).get("id").asString();
+        assertEquals(204,a.send("DELETE","/workouts/"+only,stamp(0,2),true).statusCode());
+        assertEquals(0,json(a.send("GET",emptyDay,null,false)).get("totalElements").asInt());
+        assertEquals(2,json(a.send("GET",month,null,false)).get("days").size());
+    }
+
+    @Test void historyDateBoundariesHandleDstRepeatedHoursAndYearChanges() throws Exception {
+        var a=new Browser(); a.register();
+        for(String at:List.of("2024-03-10T04:59:59Z","2024-03-10T05:00:00Z","2024-03-11T03:59:59Z","2024-03-11T04:00:00Z",
+            "2024-11-03T03:59:59Z","2024-11-03T04:00:00Z","2024-11-03T05:30:00Z","2024-11-03T06:30:00Z","2024-11-04T04:59:59Z","2024-11-04T05:00:00Z")) seedWorkout(a.id,at,2);
+        assertEquals(2,json(a.send("GET","/workouts?date=2024-03-10&timeZone=America%2FNew_York",null,false)).get("totalElements").asInt());
+        assertEquals(4,json(a.send("GET","/workouts?date=2024-11-03&timeZone=America%2FNew_York",null,false)).get("totalElements").asInt());
+        for(String month:List.of("2024-03","2024-11")) {
+            var days=json(a.send("GET","/workouts/calendar?month="+month+"&timeZone=America%2FNew_York",null,false)).get("days");
+            assertEquals(3,days.size()); assertEquals(month.equals("2024-03")?2:4,days.get(1).get("recordCount").asInt());
+        }
+        seedWorkout(a.id,"2024-12-31T15:59:59Z",2); seedWorkout(a.id,"2024-12-31T16:00:00Z",2);
+        var january=json(a.send("GET","/workouts/calendar?month=2025-01&timeZone=Asia%2FShanghai",null,false)).get("days");
+        assertEquals(1,january.size()); assertEquals("2025-01-01",january.get(0).get("date").asString());
+    }
+
+    @Test void calendarAndDayFiltersRejectInvalidOrIncompleteParameters() throws Exception {
+        var a=new Browser(); a.register();
+        for(String query:List.of("/workouts/calendar", "/workouts/calendar?month=2024-13&timeZone=UTC",
+            "/workouts/calendar?month=2024-2&timeZone=UTC", "/workouts/calendar?month=0000-01&timeZone=UTC",
+            "/workouts/calendar?month=2024-02&timeZone=invalid", "/workouts/calendar?month=2024-02&timeZone=",
+            "/workouts?date=2024-02-29", "/workouts?timeZone=UTC", "/workouts?date=2023-02-29&timeZone=UTC",
+            "/workouts?date=2024-02-30&timeZone=UTC", "/workouts?date=2024-2-01&timeZone=UTC",
+            "/workouts?date=2024-02-29&timeZone=invalid", "/workouts?date=2024-02-29&timeZone=UTC&page=-1")) {
+            assertEquals(400,a.send("GET",query,null,false).statusCode(),query);
+        }
+    }
+
+    private UUID seedWorkout(UUID user,String at,int status) throws Exception {
+        UUID id=UUID.randomUUID(); var start=Instant.parse(at); var end=status<2?null:start.plusSeconds(7200);
+        try(var connection=dataSource.getConnection(); var insert=connection.prepareStatement("insert into workout(id,user_id,name,status,started_at,ended_at,last_event_at,received_at) values(?,?,'月历记录',?,?,?,?,?)")) {
+            insert.setObject(1,id); insert.setObject(2,user); insert.setInt(3,status);
+            insert.setObject(4,start.atOffset(ZoneOffset.UTC)); insert.setObject(5,end==null?null:end.atOffset(ZoneOffset.UTC));
+            insert.setObject(6,(end==null?start:end).atOffset(ZoneOffset.UTC)); insert.setObject(7,start.atOffset(ZoneOffset.UTC)); insert.executeUpdate();
+        }
+        return id;
     }
 
     private final Instant base=Instant.now().minusSeconds(600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);

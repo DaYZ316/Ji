@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+import { registerHooks } from 'node:module'
 import * as React from 'react'
 import { describeError, ApiError } from '../src/shared/api/errors.ts'
 
@@ -8,6 +9,26 @@ let slots = [],
   effects = [],
   calls = []
 let responder = async () => ({ id: 'saved' })
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('/shared/ui/Button.tsx'))
+      return { format: 'module', shortCircuit: true, source: 'export const Button = "button"' }
+    if (url.endsWith('/pages/training/ValuesFields.tsx'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source:
+          'export const ValuesFields = "value-fields"; export const ValuesText = "value-text"',
+      }
+    if (url.endsWith('/WorkoutPage.module.css'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export default new Proxy({}, { get: (_, key) => key })',
+      }
+    return nextLoad(url, context)
+  },
+})
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -29,6 +50,9 @@ mock.module('react', {
     },
     useCallback(fn) {
       return fn
+    },
+    useId() {
+      return 'actual-values-editor'
     },
     useEffect(create, dependencies) {
       const i = cursor++,
@@ -56,9 +80,18 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification() {} },
 })
 mock.module('../src/shared/ui/startup/useStartupTask.ts', { namedExports: { useStartupTask() {} } })
+mock.module('react-i18next', {
+  namedExports: {
+    useTranslation() {
+      return { t: (select) => select({ setValues: { edit: '修改', close: '收起' } }) }
+    },
+  },
+})
+const { WorkoutSetValues } = await import('../src/pages/training/WorkoutSetValues.tsx')
 const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
 const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
+const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
 const reset = () => {
   slots = []
   cursor = 0
@@ -77,6 +110,72 @@ const flush = async () => {
   await Promise.resolve()
   await Promise.resolve()
 }
+
+function nodes(tree) {
+  if (!tree || typeof tree !== 'object') return []
+  return [tree, ...[tree.props?.children].flat().flatMap(nodes)]
+}
+
+test('actual values start as a readout, reveal optional inputs on demand and preserve edits when collapsed', () => {
+  reset()
+  const target = { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null }
+  let value = target
+  const draw = () =>
+    render(() =>
+      WorkoutSetValues({
+        type: 'WEIGHT_REPS',
+        value,
+        disabled: false,
+        onChange: (next) => {
+          value = next
+        },
+      }),
+    )
+  let tree = draw()
+  const find = (type) => nodes(tree).find((node) => node.type === type)
+  assert.equal(find('button').props['aria-expanded'], false)
+  assert.equal(
+    nodes(tree).find((node) => node.props?.id === 'actual-values-editor').props.hidden,
+    true,
+  )
+  assert.equal(find('value-fields').props.disabled, true)
+  assert.equal(find('value-text').props.value, target)
+  find('button').props.onClick()
+  tree = draw()
+  assert.equal(find('button').props['aria-expanded'], true)
+  assert.equal(find('value-fields').props.disabled, false)
+  assert.notEqual(find('value-fields').props.required, true)
+  find('value-fields').props.onChange({ ...value, weight: 0 })
+  tree = draw()
+  assert.equal(find('value-text').props.value.weight, 0)
+  find('value-fields').props.onChange({ ...value, weight: null, reps: null })
+  tree = draw()
+  find('button').props.onClick()
+  tree = draw()
+  assert.equal(find('button').props['aria-expanded'], false)
+  assert.equal(find('value-fields').props.disabled, true)
+  assert.equal(find('value-text').props.value.weight, null)
+  assert.equal(find('value-text').props.value.reps, null)
+  find('button').props.onClick()
+  tree = draw()
+  assert.equal(find('value-fields').props.value.weight, null)
+  assert.deepEqual(target, { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null })
+  unmount()
+})
+
+test('paused or pending training disables editing, while empty plan values remain optional', () => {
+  reset()
+  const value = { reps: null, weight: null, durationSeconds: null, distanceMeters: null }
+  const tree = render(() =>
+    WorkoutSetValues({ type: 'DISTANCE_DURATION', value, disabled: true, onChange() {} }),
+  )
+  assert.equal(nodes(tree).find((node) => node.type === 'button').props.disabled, true)
+  const fields = nodes(tree).find((node) => node.type === 'value-fields')
+  assert.equal(fields.props.disabled, true)
+  assert.notEqual(fields.props.required, true)
+  assert.deepEqual(fields.props.value, value)
+  unmount()
+})
 
 test('plan serialization sends only editable fields and preserves repeatable action identity', () => {
   const operation = stamp(4, Date.parse('2026-11-03T00:00:00Z'))
@@ -201,5 +300,90 @@ test('a successful agent write refreshes training resources and unregisters on u
   await flush()
   assert.equal(calls.length, 2)
   assert.equal(render(() => useTrainingResource('/api/v1/training-plans')).data.version, 2)
+  unmount()
+})
+
+test('calendar and day reads never expose stale results after rapid switches or revision changes', async () => {
+  reset()
+  const pending = []
+  responder = () => new Promise((resolve) => pending.push(resolve))
+  render(() => useHistoryResource('/workouts/calendar?month=2026-10', 0))
+  assert.equal(
+    render(() => useHistoryResource('/workouts/calendar?month=2026-11', 0)).loaded,
+    false,
+  )
+  assert.equal(calls[0].options.signal.aborted, true)
+  pending[1]({ month: '2026-11', days: [] })
+  await flush()
+  pending[0]({ month: '2026-10', days: [{ date: '2026-10-01' }] })
+  await flush()
+  assert.equal(
+    render(() => useHistoryResource('/workouts/calendar?month=2026-11', 0)).data.month,
+    '2026-11',
+  )
+  assert.equal(
+    render(() => useHistoryResource('/workouts/calendar?month=2026-11', 1)).data,
+    undefined,
+  )
+  pending[2]({ month: '2026-11', days: [{ date: '2026-11-08' }] })
+  await flush()
+  assert.equal(
+    render(() => useHistoryResource('/workouts/calendar?month=2026-11', 1)).data.days.length,
+    1,
+  )
+  unmount()
+
+  reset()
+  const days = []
+  responder = () => new Promise((resolve) => days.push(resolve))
+  render(() => useHistoryResource('/workouts?date=2026-11-07', 0))
+  assert.equal(render(() => useHistoryResource('/workouts?date=2026-11-08', 0)).data, undefined)
+  days[0]({ items: [{ id: 'wrong-day' }] })
+  days[1]({ items: [{ id: 'selected-day' }] })
+  await flush()
+  assert.equal(
+    render(() => useHistoryResource('/workouts?date=2026-11-08', 0)).data.items[0].id,
+    'selected-day',
+  )
+  unmount()
+})
+
+test('history detail loads only when expanded, caches completed reads and discards collapsed in-flight reads', async () => {
+  reset()
+  const cache = new Map()
+  const pending = []
+  responder = () => new Promise((resolve) => pending.push(resolve))
+  assert.equal(render(() => useHistoryResource(undefined, 0, cache)).loaded, true)
+  assert.equal(calls.length, 0)
+  render(() => useHistoryResource('/workouts/one', 0, cache))
+  pending[0]({ id: 'one', exercises: [] })
+  await flush()
+  render(() => useHistoryResource(undefined, 0, cache))
+  assert.equal(render(() => useHistoryResource('/workouts/one', 0, cache)).data.id, 'one')
+  assert.equal(calls.length, 1)
+  render(() => useHistoryResource('/workouts/two', 0, cache))
+  render(() => useHistoryResource(undefined, 0, cache))
+  pending[1]({ id: 'two' })
+  await flush()
+  assert.equal(cache.has('/workouts/two'), false)
+  cache.clear()
+  assert.equal(render(() => useHistoryResource('/workouts/one', 1, cache)).data, undefined)
+  assert.equal(calls.length, 3)
+  unmount()
+  pending[2]({ id: 'one' })
+  await flush()
+  assert.equal(cache.size, 0)
+})
+
+test('a failed calendar read is loaded without being reported as an empty history', async () => {
+  reset()
+  responder = async () => {
+    throw new TypeError('offline')
+  }
+  render(() => useHistoryResource('/workouts/calendar?month=2026-11', 0))
+  await flush()
+  const failed = render(() => useHistoryResource('/workouts/calendar?month=2026-11', 0))
+  assert.equal(failed.loaded, true)
+  assert.equal(failed.data, undefined)
   unmount()
 })

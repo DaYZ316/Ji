@@ -56,4 +56,6 @@ public final class TrainingModels {
         List<Rest> rests, List<Pause> pauses) {}
     public record WorkoutSummary(UUID id, String name, WorkoutStatus status, Instant startedAt, Instant endedAt, int completedSets, int totalSets) {}
     public record History(List<WorkoutSummary> items, int page, int size, long totalElements, int totalPages) {}
+    public record CalendarDay(String date, long recordCount, long completed, long endedEarly, long abandoned, long completedSets) {}
+    public record HistoryCalendar(String month, String timeZone, List<CalendarDay> days) {}
 }

@@ -3,16 +3,96 @@
 }
 
 .trigger {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+  --button-hover-foreground: var(--ink);
+  --notice-accent: var(--primary);
+
   position: relative;
   width: var(--header-control-size);
   min-width: var(--header-control-size);
   height: var(--header-control-size);
-  padding: var(--space-2);
+  padding: 0;
+  border-radius: var(--radius-circle);
 }
 
-.trigger svg {
-  width: 20px;
-  height: 20px;
+.icon {
+  width: 62.5%;
+  height: 62.5%;
+  overflow: visible;
+  pointer-events: none;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.bell {
+  transform-origin: 16px 6px;
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+
+.clapper {
+  stroke: var(--notice-accent);
+  transform-origin: 16px 24px;
+  transition:
+    transform var(--motion-resize) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.waves {
+  opacity: 0;
+  transform: scale(0.8);
+  transform-origin: 16px 16px;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-resize) var(--ease-out);
+}
+
+.trigger:focus-visible .bell {
+  transform: rotate(-12deg);
+}
+
+.trigger:focus-visible .clapper {
+  transform: translateX(1px) rotate(14deg);
+}
+
+.trigger:focus-visible .waves {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (hover: hover) {
+  .trigger:hover .bell {
+    transform: rotate(-12deg);
+  }
+
+  .trigger:hover .clapper {
+    transform: translateX(1px) rotate(14deg);
+  }
+
+  .trigger:hover .waves {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.trigger[aria-expanded='true'] .bell {
+  transform: rotate(8deg);
+}
+
+.trigger[aria-expanded='true'] .clapper {
+  transform: translateX(-1px) rotate(-10deg);
+}
+
+.trigger[aria-expanded='true'] .waves {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.trigger:active .icon {
+  transform: scale(0.9);
+}
+
+.trigger:is(:hover, :focus-visible, :active) {
+  --notice-accent: var(--surface);
 }
 
 .dot {
@@ -22,7 +102,18 @@
   width: var(--space-2);
   height: var(--space-2);
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--notice-accent);
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-resize) var(--ease-out);
+}
+
+.trigger[data-unread] .dot {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .panel {
@@ -38,6 +129,27 @@
   overflow-y: auto;
   background: var(--surface);
   color: var(--ink);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: top right;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete;
+}
+
+.panel[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+}
+
+@starting-style {
+  .panel:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
 }
 
 .heading {
@@ -155,4 +267,20 @@
 
 .pages {
   margin-block-start: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger :is(.icon, .bell, .clapper, .waves, .dot),
+  .panel {
+    transition: none;
+  }
+
+  .trigger[aria-expanded] :is(.icon, .bell, .clapper, .waves) {
+    transform: none;
+  }
+
+  .panel,
+  .panel[hidden] {
+    transform: none;
+  }
 }

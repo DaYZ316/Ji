@@ -15,12 +15,17 @@ public class WorkoutsController {
     private final TrainingService training;
     public WorkoutsController(TrainingService training) { this.training=training; }
     @GetMapping public History history(@AuthenticationPrincipal UUID user,@RequestParam(defaultValue="0") int page,
-        @RequestParam(defaultValue="10") int size) { return training.history(user,page,size); }
+        @RequestParam(defaultValue="10") int size,@RequestParam(required=false) String date,
+        @RequestParam(required=false) String timeZone) { return training.history(user,page,size,date,timeZone); }
+    @GetMapping("/calendar") public HistoryCalendar calendar(@AuthenticationPrincipal UUID user,
+        @RequestParam String month,@RequestParam String timeZone) { return training.calendar(user,month,timeZone); }
     @GetMapping("/current") public ResponseEntity<Session> current(@AuthenticationPrincipal UUID user) {
         var session=training.current(user);
         return session==null?ResponseEntity.noContent().build():ResponseEntity.ok(session);
     }
     @GetMapping("/{id}") public Session detail(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return training.session(user,id); }
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Mutation input) { training.deleteWorkout(user,id,input); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Session start(@AuthenticationPrincipal UUID user,@Valid @RequestBody StartInput input) { return training.start(user,input); }
     @PostMapping("/{id}/commands")

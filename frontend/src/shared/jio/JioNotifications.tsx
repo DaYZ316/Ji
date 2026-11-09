@@ -85,110 +85,121 @@ export function JioNotifications() {
         aria-label={unread ? t(($) => $.unreadCount, { count: unread }) : t(($) => $.notifications)}
         aria-expanded={open}
         aria-controls="jio-notifications"
+        data-unread={unread > 0 || undefined}
         onClick={() => setOpen((old) => !old)}
       >
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {unread > 0 && <span className={styles.dot} aria-hidden="true" />}
-      </Button>
-      {open && (
-        <section
-          className={styles.panel}
-          id="jio-notifications"
-          aria-label={t(($) => $.notifications)}
+        <svg
+          className={styles.icon}
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <header className={styles.heading}>
-            <h2>{t(($) => $.notifications)}</h2>
-            {unread > 0 && (
-              <span className={styles.count}>{t(($) => $.unreadCount, { count: unread })}</span>
-            )}
-          </header>
-          {!data ? (
-            <LoadingState label={t(($) => $.loadingNotices)} />
-          ) : (
-            <>
-              {!data.items.length && <p className={styles.empty}>{t(($) => $.noNotifications)}</p>}
-              <ol>
-                {data.items.map((notice) => (
-                  <li key={notice.id} data-unread={!notice.readAt || undefined}>
-                    <div className={styles.itemHeading}>
-                      <p className={styles.title}>{notice.content.title}</p>
-                      <time className={styles.time} dateTime={notice.createdAt}>
-                        {formatDate(notice.createdAt, getLocale(), {
-                          month: 'numeric',
-                          day: 'numeric',
-                          hour: 'numeric',
-                          minute: 'numeric',
-                        })}
-                      </time>
-                    </div>
-                    <p>{notice.content.summary}</p>
-                    {notice.content.completed.length > 0 && (
-                      <p>
-                        {notice.content.completed
-                          .map((name) => names[name] ?? t(($) => $.applied))
-                          .join('、')}
-                      </p>
-                    )}
-                    <div className={styles.actions}>
-                      {notice.taskId ? (
-                        <Button
-                          className={styles.action}
-                          motion="rise"
-                          onClick={() => {
-                            jio.openTask(notice.taskId!)
-                            setOpen(false)
-                          }}
-                        >
-                          {t(($) => $.openTask)}
-                        </Button>
-                      ) : (
-                        <span className={styles.deleted}>{t(($) => $.deletedConversation)}</span>
-                      )}
-                      {!notice.readAt && (
-                        <Button
-                          className={styles.action}
-                          motion="rise"
-                          onClick={() => {
-                            void readNotice(notice.id)
-                              .then(() => {
-                                window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
-                              })
-                              .catch((failure: unknown) =>
-                                toast.showError({
-                                  id: 'jio-read-notice',
-                                  error: describeError(failure),
-                                }),
-                              )
-                          }}
-                        >
-                          {t(($) => $.read)}
-                        </Button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              {data.totalPages > 1 && (
-                <Pagination
-                  className={styles.pages}
-                  page={page}
-                  totalPages={data.totalPages}
-                  onPageChange={setPage}
-                  label={t(($) => $.notifications)}
-                />
-              )}
-            </>
+          <g className={styles.waves}>
+            <path d="M5 10a13 13 0 0 0-1.5 6M27 10a13 13 0 0 1 1.5 6" />
+          </g>
+          <g className={styles.bell}>
+            <path d="M14 6V5a2 2 0 0 1 4 0v1" />
+            <path d="M8.5 13a7.5 7.5 0 0 1 15 0v4.5c0 2.5 1.5 3.5 2 5H6.5c.5-1.5 2-2.5 2-5Z" />
+            <path className={styles.clapper} d="M13 26a3.2 3.2 0 0 0 6 0" />
+          </g>
+        </svg>
+        <span className={styles.dot} aria-hidden="true" />
+      </Button>
+      <section
+        className={styles.panel}
+        id="jio-notifications"
+        aria-label={t(($) => $.notifications)}
+        hidden={!open}
+        inert={!open}
+      >
+        <header className={styles.heading}>
+          <h2>{t(($) => $.notifications)}</h2>
+          {unread > 0 && (
+            <span className={styles.count}>{t(($) => $.unreadCount, { count: unread })}</span>
           )}
-        </section>
-      )}
+        </header>
+        {!data ? (
+          <LoadingState label={t(($) => $.loadingNotices)} />
+        ) : (
+          <>
+            {!data.items.length && <p className={styles.empty}>{t(($) => $.noNotifications)}</p>}
+            <ol>
+              {data.items.map((notice) => (
+                <li key={notice.id} data-unread={!notice.readAt || undefined}>
+                  <div className={styles.itemHeading}>
+                    <p className={styles.title}>{notice.content.title}</p>
+                    <time className={styles.time} dateTime={notice.createdAt}>
+                      {formatDate(notice.createdAt, getLocale(), {
+                        month: 'numeric',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: 'numeric',
+                      })}
+                    </time>
+                  </div>
+                  <p>{notice.content.summary}</p>
+                  {notice.content.completed.length > 0 && (
+                    <p>
+                      {notice.content.completed
+                        .map((name) => names[name] ?? t(($) => $.applied))
+                        .join('、')}
+                    </p>
+                  )}
+                  <div className={styles.actions}>
+                    {notice.taskId ? (
+                      <Button
+                        className={styles.action}
+                        motion="rise"
+                        onClick={() => {
+                          jio.openTask(notice.taskId!)
+                          setOpen(false)
+                        }}
+                      >
+                        {t(($) => $.openTask)}
+                      </Button>
+                    ) : (
+                      <span className={styles.deleted}>{t(($) => $.deletedConversation)}</span>
+                    )}
+                    {!notice.readAt && (
+                      <Button
+                        className={styles.action}
+                        motion="rise"
+                        onClick={() => {
+                          void readNotice(notice.id)
+                            .then(() => {
+                              window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+                            })
+                            .catch((failure: unknown) =>
+                              toast.showError({
+                                id: 'jio-read-notice',
+                                error: describeError(failure),
+                              }),
+                            )
+                        }}
+                      >
+                        {t(($) => $.read)}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {data.totalPages > 1 && (
+              <Pagination
+                className={styles.pages}
+                page={page}
+                totalPages={data.totalPages}
+                onPageChange={setPage}
+                label={t(($) => $.notifications)}
+              />
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

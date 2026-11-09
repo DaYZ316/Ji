@@ -76,6 +76,15 @@ export type History = {
   totalPages: number
   totalElements: number
 }
+export type CalendarDay = {
+  date: string
+  recordCount: number
+  completed: number
+  endedEarly: number
+  abandoned: number
+  completedSets: number
+}
+export type HistoryCalendar = { month: string; timeZone: string; days: CalendarDay[] }
 export type Stamp = { operationId: string; occurredAt: string; version: number }
 export type Command = Stamp & {
   action:

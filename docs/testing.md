@@ -24,9 +24,13 @@ bash ./mvnw verify
 
 使用 Node 24、pnpm 与 Java 25 的项目声明版本；Windows 后端使用 mvnw.cmd。切换 Java 或移动包后清理旧 class。后端集成测试只连接独立 Docker 测试容器，不连接开发数据卷或真实云端缓存。CI 定义见[工作流](../.github/workflows/ci.yml)。
 
+View Transition 的引用类型使用 `ReturnType<Document['startViewTransition']>`：当前 React Router 对该方法的补充声明与 TypeScript DOM 的 `ViewTransition` 不完全一致，直接标注后者会因缺少 `types` 属性而构建失败；不要通过修改依赖声明、类型断言或关闭检查掩盖差异。
+
 ## 检查范围
 
 命令及测试名是回归入口，不表示已经执行通过。受控 Hook、时钟、DOM 或模型替身不能证明浏览器、真实供应方或生产数据库可用。
+
+Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使用 `registerHooks.load` 返回纯 ESM 源码；直接对 TSX 调用 `mock.module` 可能在替换前触发未知扩展名错误，导致整份测试未启动。训练实际值编辑测试沿用该加载适配，行为仍通过真实组件的状态与事件处理验证。
 
 | 范围 | 入口与重点 |
 | --- | --- |
@@ -37,7 +41,7 @@ bash ./mvnw verify
 | 滚动与转场 | test:scrollbar、test:startup：显隐、拖动、键盘、边界、尺寸变化、真实启动阶段、取消 / 超时、连续跳转与卸载清理 |
 | 用户与 OAuth | test:users、UserProfileValidationTests、UserModuleTests、GithubOAuthClientTests、GoogleOAuthClientTests、OAuthFlowsTests、OAuthAccountFlowTests：资料白名单、权限隔离、账号绑定、注册引导、状态变化、会话撤销及并发 |
 | 动作与素材 | test:exercises、ExerciseLibraryTests、ExerciseLocalizationTests、ExerciseStorageMigrationTests：导入与许可、排序分页、收藏 / 个人数据隔离、翻译、稳定 ID、分库与升级保护 |
-| 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突 |
+| 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突；实际值覆盖默认只读、按需修改、隐藏禁用、零值及显式清空、部分 / 全空完成与仍保留的非法字段校验；历史月历覆盖闰日、跨年、时区与夏令时、完整月份聚合、当天分页与删除同步，前端覆盖默认选日、安全回跳、缓存与过期请求隔离 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复 |
 | 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
 | Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests，前端 chatTransport 随 test:users：跨片段文字 / 工具参数、真实流式首段、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
@@ -47,6 +51,7 @@ bash ./mvnw verify
 
 ## 认证、请求与受控测试排查
 
+- 新增 API 或 HTTP 方法时同步核对 `SecurityConfiguration` 的精确路由规则；控制器存在并不代表请求可达，默认 `denyAll` 会使遗漏的已登录路由返回 403。用真实认证及 CSRF 的集成请求区分安全拦截与业务校验，不通过放宽整个路径或绕过安全链修复。
 - Cookie / CSRF 使用遵守 Domain 和 Path 的 CookieManager，覆盖真实目标路径；不要手工拼 Cookie 掩盖路径问题。旧 Cookie 用模拟 Set-Cookie 响应加入，避免无 Domain 导致删除身份不匹配。
 - CSRF 路径断言放在认证写入之前，认证流程可能清除旧令牌。并发请求前获取令牌，并发阶段后重新获取；同时保留无令牌拒绝和合法请求成功的断言。
 - OAuth 管理写接口若需要刷新 Cookie，应位于其 /api/v1/auth 作用域，或明确设计其他会话证明。回调使用前端公开 origin，经同源代理访问后端。
