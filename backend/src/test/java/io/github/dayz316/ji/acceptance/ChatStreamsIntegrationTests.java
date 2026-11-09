@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
@@ -18,6 +19,7 @@ import java.util.*;
 import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
 
+@DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
 class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
     private static final GenericContainer<?> REDIS=new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
     private static final String NAMESPACE="ji:streams-test:"+UUID.randomUUID();
@@ -27,6 +29,8 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
         properties.add("AI_CHAT_STREAM_ENABLED",()->true);
         properties.add("AI_CHAT_STREAM_NAMESPACE",()->NAMESPACE);
         properties.add("REDIS_URL",ChatStreamsIntegrationTests::url);
+        properties.add("spring.datasource.hikari.maximum-pool-size",()->2);
+        properties.add("spring.datasource.hikari.minimum-idle",()->0);
     }
     @Autowired ChatSignals source;
     @Autowired ChatUpdates chat;

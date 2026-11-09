@@ -28,6 +28,8 @@ View Transition 的引用类型使用 `ReturnType<Document['startViewTransition'
 
 ## 检查范围
 
+共用隔离 PostgreSQL 的测试新增独立 Spring 上下文时，按实际并发设置小连接池，并在仅本类使用的上下文结束后通过 `@DirtiesContext(AFTER_CLASS)` 释放资源。Spring 测试上下文缓存会保留各自的 Hikari 连接池；2026-11-09 新增 Streams 上下文后，CI 的后续测试曾因连接累积报 `too many clients already`。此类问题通过测试资源生命周期处理，不提高真实数据库连接上限。
+
 命令及测试名是回归入口，不表示已经执行通过。受控 Hook、时钟、DOM 或模型替身不能证明浏览器、真实供应方或生产数据库可用。
 
 Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使用 `registerHooks.load` 返回纯 ESM 源码；直接对 TSX 调用 `mock.module` 可能在替换前触发未知扩展名错误，导致整份测试未启动。训练实际值编辑测试沿用该加载适配，行为仍通过真实组件的状态与事件处理验证。
