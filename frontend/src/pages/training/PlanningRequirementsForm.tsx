@@ -5,6 +5,7 @@ import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { NumberField } from '@/shared/ui/NumberField'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { getTrainingProfile } from './planningApi'
@@ -184,7 +185,7 @@ export function PlanningRequirementsForm({
       <fieldset className={styles.fields} disabled={disabled}>
         <div className={styles.grid}>
           <FloatingField label={t(($) => $.ai.requirements.goal)}>
-            <select value={values.goal} onChange={(event) => set('goal')(event.target.value)}>
+            <SearchSelect value={values.goal} onChange={(event) => set('goal')(event.target.value)}>
               <option value="">{t(($) => $.ai.requirements.askAi)}</option>
               {goals.map((goal) => (
                 <option key={goal} value={goal}>
@@ -192,10 +193,10 @@ export function PlanningRequirementsForm({
                 </option>
               ))}
               <option value="other">{t(($) => $.ai.requirements.other)}</option>
-            </select>
+            </SearchSelect>
           </FloatingField>
           <FloatingField label={t(($) => $.ai.requirements.experience)}>
-            <select
+            <SearchSelect
               value={values.experience}
               onChange={(event) => set('experience')(event.target.value)}
             >
@@ -205,7 +206,7 @@ export function PlanningRequirementsForm({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </FloatingField>
           {values.goal === 'other' && (
             <FloatingField label={t(($) => $.ai.requirements.customGoal)}>
@@ -221,7 +222,7 @@ export function PlanningRequirementsForm({
         </div>
         <div className={styles.grid}>
           <FloatingField label={t(($) => $.ai.requirements.duration)}>
-            <select
+            <SearchSelect
               required
               value={values.duration}
               onChange={(event) => set('duration')(event.target.value)}
@@ -236,7 +237,7 @@ export function PlanningRequirementsForm({
               ))}
               <option value="custom">{t(($) => $.ai.requirements.customDuration)}</option>
               <option value="unknown">{t(($) => $.ai.requirements.unknown)}</option>
-            </select>
+            </SearchSelect>
           </FloatingField>
           {values.duration === 'custom' && (
             <NumberField
@@ -259,7 +260,7 @@ export function PlanningRequirementsForm({
             />
           </FloatingField>
           <FloatingField label={t(($) => $.ai.requirements.location)}>
-            <select
+            <SearchSelect
               value={values.location}
               onChange={(event) => set('location')(event.target.value)}
             >
@@ -269,7 +270,7 @@ export function PlanningRequirementsForm({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </FloatingField>
           {values.location === 'other' && (
             <FloatingField label={t(($) => $.ai.requirements.customLocation)}>
@@ -285,7 +286,7 @@ export function PlanningRequirementsForm({
         </div>
         <div className={styles.grid}>
           <FloatingField label={t(($) => $.ai.requirements.limitations)}>
-            <select
+            <SearchSelect
               value={values.limitations}
               onChange={(event) => set('limitations')(event.target.value)}
             >
@@ -295,10 +296,10 @@ export function PlanningRequirementsForm({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </FloatingField>
           <FloatingField label={t(($) => $.ai.requirements.load)}>
-            <select
+            <SearchSelect
               required
               value={values.load}
               onChange={(event) => set('load')(event.target.value)}
@@ -311,7 +312,7 @@ export function PlanningRequirementsForm({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </FloatingField>
           {values.limitations === 'some' && (
             <FloatingField label={t(($) => $.ai.requirements.limitationDetails)}>
