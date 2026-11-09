@@ -63,7 +63,7 @@ export const JioReply = memo(function JioReply({
   }, [visible, onProgress])
 
   return (
-    <div className={styles.reply} data-writing={revealing && active && !interrupted}>
+    <div className={styles.reply}>
       <ReplyWriting value={revealing && active && !interrupted}>
         <Markdown
           remarkPlugins={plugins}
@@ -74,7 +74,6 @@ export const JioReply = memo(function JioReply({
           {content}
         </Markdown>
       </ReplyWriting>
-      <span className={styles.cursor} aria-hidden="true" />
     </div>
   )
 })

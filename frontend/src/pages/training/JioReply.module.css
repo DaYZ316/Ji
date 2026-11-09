@@ -35,7 +35,7 @@
   margin-block-start: 0;
 }
 
-.reply > :nth-last-child(2) {
+.reply > :last-child {
   margin-block-end: 0;
 }
 
@@ -168,35 +168,9 @@
   }
 }
 
-/* A quiet writing beat settles in both directions; the existing Jio icon carries task status. */
-.cursor {
-  display: block;
-  width: var(--space-2);
-  height: var(--space-1);
-  margin-block-start: var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  opacity: 0;
-  transform: scaleX(0.5);
-  transform-origin: left;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
-}
-
-.reply[data-writing='true'] .cursor {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .glyph {
     animation: none;
-  }
-
-  .cursor {
-    display: none;
-    transition: none;
   }
 
   .reply a {
