@@ -9,6 +9,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import type { Credit } from '@/shared/exercises/api'
 import { sourceLink } from '@/shared/exercises/api'
 import { useTrainingResource } from './useTrainingResource'
+import { useReadingNavigation } from './useReadingNavigation'
 import { planPath, type Plan, type PlanItem } from './api'
 import { exerciseName } from './exerciseName'
 import { RecordLabel, ValuesText } from './ValuesFields'
@@ -32,6 +33,7 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
+  const { body, contents, activeSection } = useReadingNavigation(plan)
   const locale = getLocale()
   const totalSets = plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   const restSeconds = plan.exercises
@@ -62,16 +64,25 @@ function PlanReading({ plan }: { plan: Plan }) {
       </header>
       <div className={styles.layout}>
         <aside className={styles.sidebar}>
-          <nav className={styles.contents} aria-labelledby="plan-reading-contents">
+          <nav ref={contents} className={styles.contents} aria-labelledby="plan-reading-contents">
             <h2 id="plan-reading-contents">{t(($) => $.reading.contents)}</h2>
-            <a className={styles.overviewLink} href="#plan-reading-overview">
+            <a
+              className={styles.overviewLink}
+              href="#plan-reading-overview"
+              aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
+            >
               {t(($) => $.overview)}
             </a>
             {plan.exercises.length > 0 && (
               <ol>
                 {plan.exercises.map((exercise, index) => (
                   <li key={exercise.id}>
-                    <a href={'#plan-reading-' + exercise.id}>
+                    <a
+                      href={'#plan-reading-' + exercise.id}
+                      aria-current={
+                        activeSection === 'plan-reading-' + exercise.id ? 'location' : undefined
+                      }
+                    >
                       <span className={styles.index} aria-hidden="true">
                         {String(index + 1).padStart(2, '0')}
                       </span>
@@ -86,10 +97,11 @@ function PlanReading({ plan }: { plan: Plan }) {
             )}
           </nav>
         </aside>
-        <div className={styles.body}>
+        <div ref={body} className={styles.body}>
           <section
             className={styles.overview}
             id="plan-reading-overview"
+            data-reading-section
             aria-labelledby="plan-reading-overview-title"
             tabIndex={-1}
           >
@@ -172,6 +184,7 @@ function ReadingExercise({ exercise, index }: { exercise: PlanItem; index: numbe
     <article
       className={styles.exercise}
       id={sectionId}
+      data-reading-section
       aria-labelledby={sectionId + '-title'}
       tabIndex={-1}
     >
@@ -220,7 +233,9 @@ function ReadingExercise({ exercise, index }: { exercise: PlanItem; index: numbe
           <tbody>
             {exercise.sets.map((set, setIndex) => (
               <tr key={setIndex}>
-                <th scope="row">{t(($) => $.set, { number: setIndex + 1 })}</th>
+                <th scope="row" aria-label={t(($) => $.set, { number: setIndex + 1 })}>
+                  {String(setIndex + 1).padStart(2, '0')}
+                </th>
                 <td>
                   <ValuesText type={exercise.recordType} value={set.values} />
                 </td>
