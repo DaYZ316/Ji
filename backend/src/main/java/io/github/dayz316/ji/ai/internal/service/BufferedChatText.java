@@ -48,6 +48,7 @@ public class BufferedChatText implements AutoCloseable {
         public void complete(String finalText) {
             synchronized(this) {
                 check();
+                if(closing||done) throw problem(409,"AI_PLANNING_CONFLICT");
                 text.setLength(0); text.append(finalText==null?"":finalText);
                 revision++; complete=true; closing=true; force=revision; notifyAll();
             }

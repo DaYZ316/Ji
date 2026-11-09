@@ -34,6 +34,8 @@ class BufferedChatTextTests {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID());
             reply.accept("已收到的部分"); reply.close();
             verify(chat,atLeastOnce()).text(any(),any(),any(),any(),eq("已收到的部分"),eq("STREAMING"));
+            assertThrows(ApiProblem.class,()->reply.complete("关闭后迟到的完成回复"));
+            verify(chat,never()).text(any(),any(),any(),any(),anyString(),eq("COMPLETE"));
         }
         var failure=new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED");
         doThrow(failure).when(chat).text(any(),any(),any(),any(),anyString(),anyString());
