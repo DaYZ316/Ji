@@ -98,10 +98,11 @@
   width: min(20rem, calc(100vw - var(--space-6)));
   max-height: calc(100dvh - var(--space-12));
   overflow-y: auto;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
+  padding: var(--space-2);
+  border: 0;
   border-radius: var(--radius-panel);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(115%);
   scrollbar-width: thin;
   opacity: 0;
   visibility: hidden;
@@ -122,40 +123,10 @@
   transform: translate(0, -50%);
   transition-delay: 0s;
 }
-.directoryHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 0 var(--space-2) var(--space-3);
-  margin-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border);
-}
-.directoryHeading h2 {
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-.directoryClose {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
-  flex-shrink: 0;
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-}
-.directoryClose svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  transition: transform var(--motion-move) var(--ease-out);
-}
-.directoryClose:is(:hover, :focus-visible) svg {
-  transform: translateX(-2px);
-}
-.directoryClose:focus-visible {
-  outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: var(--focus-offset);
+@supports not (backdrop-filter: blur(1px)) {
+  .contents {
+    background: var(--surface);
+  }
 }
 .contentsTrack {
   position: relative;
@@ -666,10 +637,6 @@
   .sidebar {
     --rail-width: 44px;
   }
-  .directoryClose {
-    width: 44px;
-    min-height: 44px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .contentsTrack[data-moving] a[aria-current='location'] {
@@ -679,14 +646,10 @@
   .contents,
   .railToggle,
   .railNode,
-  .directoryClose svg,
   .index,
   .count,
   .credits summary,
   .credits::details-content {
     transition: none;
-  }
-  .directoryClose:is(:hover, :focus-visible) svg {
-    transform: none;
   }
 }

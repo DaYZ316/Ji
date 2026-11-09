@@ -38,16 +38,17 @@ function PlanReading({ plan }: { plan: Plan }) {
   const [directoryOpen, setDirectoryOpen] = useState(false)
   const sidebar = useRef<HTMLElement>(null)
   const directoryToggle = useRef<HTMLButtonElement>(null)
-  const directoryClose = useRef<HTMLButtonElement>(null)
   const returnDirectoryFocus = useRef(false)
   useEffect(() => {
     if (directoryOpen && document.activeElement === directoryToggle.current)
-      directoryClose.current?.focus({ preventScroll: true })
+      contents.current
+        ?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
+        ?.focus({ preventScroll: true })
     if (!directoryOpen && returnDirectoryFocus.current) {
       directoryToggle.current?.focus({ preventScroll: true })
       returnDirectoryFocus.current = false
     }
-  }, [directoryOpen])
+  }, [directoryOpen, contents])
   useEffect(() => {
     if (!directoryOpen) return
     const dismiss = (event: PointerEvent) => {
@@ -156,37 +157,10 @@ function PlanReading({ plan }: { plan: Plan }) {
             ref={contents}
             id="plan-reading-contents-panel"
             className={styles.contents}
-            aria-labelledby="plan-reading-contents"
+            aria-label={t(($) => $.reading.contents)}
             aria-hidden={!directoryOpen}
             inert={!directoryOpen}
           >
-            <div className={styles.directoryHeading}>
-              <h2 id="plan-reading-contents">{t(($) => $.reading.contents)}</h2>
-              <Button
-                ref={directoryClose}
-                className={styles.directoryClose}
-                motion="rise"
-                aria-label={t(($) => $.reading.contents)}
-                aria-expanded={directoryOpen}
-                aria-controls="plan-reading-contents-panel"
-                onClick={() => {
-                  returnDirectoryFocus.current = true
-                  setDirectoryOpen(false)
-                }}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m10 4-4 4 4 4" />
-                </svg>
-              </Button>
-            </div>
             <div ref={track} className={styles.contentsTrack}>
               <span ref={thumb} className={styles.contentsThumb} aria-hidden="true" />
               <a
