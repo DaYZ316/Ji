@@ -1,5 +1,4 @@
 import { Button } from '@/shared/ui/Button'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { BackLink } from '@/shared/ui/BackLink'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router'
@@ -50,7 +49,6 @@ function FlywayDetail() {
   const [loaded, setLoaded] = useState<{ id: string; migration: Migration }>()
   const [missingId, setMissingId] = useState<string>()
   const [loadFailure, setLoadFailure] = useState<{ id: string; error: ErrorDescription }>()
-  const [tab, setTab] = useState('sql')
   const [copiedId, setCopiedId] = useState<string>()
   const [copyError, setCopyError] = useState<ErrorDescription>()
   const cached = cachedFlywayMigration(id)
@@ -95,61 +93,71 @@ function FlywayDetail() {
           {error ? t(($) => $.migrationUnavailable) : t(($) => $.migrationNotFound)}
         </p>
       ) : (
-        <>
+        <div className={styles.page}>
           <header className={styles.heading}>
-            <p className={styles.eyebrow}>Flyway · {t(($) => $.migrationDetail)}</p>
-            <h1 id="migration-detail-title">
-              <span className={styles.version}>{detail.version || '—'}</span>
-              {detail.description}
-            </h1>
-            <p className={styles.script}>{detail.script}</p>
+            <div className={styles.identity}>
+              <p className={styles.eyebrow}>Flyway · {t(($) => $.migrationDetail)}</p>
+              <div className={styles.titleRow}>
+                <span className={styles.version}>
+                  <span className={styles.versionFigure}>
+                    {detail.version ? 'V' + detail.version : '—'}
+                  </span>
+                </span>
+                <h1 id="migration-detail-title">{detail.description}</h1>
+              </div>
+              <p className={styles.script}>{detail.script}</p>
+            </div>
+            <div className={styles.status}>
+              <span className={styles.statusLabel}>{t(($) => $.status)}</span>
+              <span className={styles.state} data-state={detail.state}>
+                {detail.state}
+              </span>
+            </div>
           </header>
-          <section className={styles.panel} aria-labelledby="migration-detail-title">
-            <SegmentedControl
-              label={t(($) => $.migrationDetail)}
-              value={tab}
-              options={[
-                { value: 'sql', label: 'SQL' },
-                { value: 'info', label: t(($) => $.executionInfo) },
-              ]}
-              onChange={setTab}
-            />
-            {tab === 'info' ? (
-              <dl className={styles.execution}>
-                {[
-                  [t(($) => $.version), detail.version],
-                  [t(($) => $.status), detail.state],
-                  [t(($) => $.script), detail.script],
-                  [
-                    t(($) => $.installedOn),
-                    detail.installedOn ? formatDate(detail.installedOn, getLocale()) : null,
-                  ],
-                  [t(($) => $.installedBy), detail.installedBy],
-                  [
-                    t(($) => $.duration),
-                    detail.executionTimeMs === null ? null : detail.executionTimeMs + ' ms',
-                  ],
-                  [t(($) => $.checksum), detail.checksum],
-                ].map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd>{value ?? '—'}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <div className={styles.editor}>
-                <div className={styles.sqlHeading}>
-                  <p>{t(($) => $.bundledSql)}</p>
-                  {detail.sql !== null && (
-                    <Button className={styles.copyButton} onClick={copySql}>
-                      {copiedId === detail.id ? t(($) => $.copied) : t(($) => $.copySql)}
-                    </Button>
-                  )}
+          <div className={styles.layout}>
+            <aside className={styles.facts} aria-labelledby="migration-facts-title">
+              <h2 id="migration-facts-title">{t(($) => $.executionInfo)}</h2>
+              <dl>
+                <div>
+                  <dt>{t(($) => $.installedOn)}</dt>
+                  <dd>{detail.installedOn ? formatDate(detail.installedOn, getLocale()) : '—'}</dd>
                 </div>
-                {detail.sql === null ? (
-                  <p className={styles.note}>{t(($) => $.missingSql)}</p>
-                ) : (
+                <div>
+                  <dt>{t(($) => $.duration)}</dt>
+                  <dd>
+                    {detail.executionTimeMs === null ? (
+                      '—'
+                    ) : (
+                      <span className={styles.duration}>
+                        <span className={styles.durationFigure}>{detail.executionTimeMs}</span>
+                        <span className={styles.unit}>MS</span>
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t(($) => $.installedBy)}</dt>
+                  <dd>{detail.installedBy || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t(($) => $.checksum)}</dt>
+                  <dd>{detail.checksum ?? '—'}</dd>
+                </div>
+              </dl>
+            </aside>
+            <section className={styles.codePanel} aria-labelledby="migration-sql-title">
+              <div className={styles.codeHeader}>
+                <h2 id="migration-sql-title">{t(($) => $.bundledSql)}</h2>
+                {detail.sql !== null && (
+                  <Button className={styles.copyButton} motion="rise" onClick={copySql}>
+                    {copiedId === detail.id ? t(($) => $.copied) : t(($) => $.copySql)}
+                  </Button>
+                )}
+              </div>
+              {detail.sql === null ? (
+                <p className={styles.note}>{t(($) => $.missingSql)}</p>
+              ) : (
+                <div className={styles.editor}>
                   <pre
                     className={styles.sql}
                     tabIndex={0}
@@ -174,11 +182,11 @@ function FlywayDetail() {
                       ))}
                     </code>
                   </pre>
-                )}
-              </div>
-            )}
-          </section>
-        </>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
       )}
     </>
   )
