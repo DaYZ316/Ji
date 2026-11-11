@@ -449,9 +449,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                         className={styles.tag}
                         data-tone={settings.builtin.enabled ? undefined : 'warning'}
                       >
-                        {settings.builtin.enabled
-                          ? settings.builtin.model
-                          : t(($) => $.notConfigured)}
+                        <OverflowText
+                          className={styles.modelName}
+                          text={
+                            settings.builtin.enabled
+                              ? settings.builtin.model
+                              : t(($) => $.notConfigured)
+                          }
+                        />
                       </span>
                     </div>
                   </div>
@@ -484,7 +489,9 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                       <div className={styles.details}>
                         <div className={styles.identity}>
                           <OverflowText className={styles.name} text={item.name} />
-                          <span className={styles.tag}>{item.model}</span>
+                          <span className={styles.tag}>
+                            <OverflowText className={styles.modelName} text={item.model} />
+                          </span>
                         </div>
                         <OverflowText className={styles.url} text={item.baseUrl} />
                       </div>
