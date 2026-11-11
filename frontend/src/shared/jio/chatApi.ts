@@ -5,7 +5,13 @@ export type ChatEvent = {
   kind: 'RESET' | 'TEXT' | 'TOOLS' | 'STATE' | 'NOTIFICATION'
   taskId: string | null
   operationId: string | null
-  data: { entryId?: string; text?: string; streamState?: string; createdAt?: string }
+  data: {
+    entryId?: string
+    text?: string
+    streamState?: string
+    createdAt?: string
+    live?: boolean
+  }
 }
 export type JioNotice = {
   id: string

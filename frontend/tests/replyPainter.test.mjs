@@ -72,6 +72,20 @@ test('100ms snapshot bursts paint between snapshots without extra Markdown / Rea
   }
 })
 
+test('token-sized arrivals show on the next frame instead of waiting for a large batch', () => {
+  const time = fakeTime(),
+    seen = []
+  const painter = createReplyPainter('', (value) => seen.push({ at: time.now(), value }), time)
+  for (let i = 1; i <= 6; i++) {
+    painter.push('字'.repeat(i))
+    assert.equal(seen.at(-1).value, '字'.repeat(i))
+    time.advance(16)
+  }
+  assert.equal(seen.at(-1).value, '字'.repeat(6))
+  assert.equal(time.size(), 0)
+  painter.dispose()
+})
+
 test('completion, hidden / reduced motion flush, replacement and unmount cancel pending paints', () => {
   const time = fakeTime(),
     seen = []

@@ -10,6 +10,7 @@ const frames: ReplyFrames = {
   cancel: (frame) => cancelAnimationFrame(frame),
 }
 const segmenter = new Intl.Segmenter('zh-CN', { granularity: 'grapheme' })
+const SMALL_UPDATE = 4
 
 /** Paint text between source snapshots without scheduling React or Markdown work. */
 export function createReplyPainter(
@@ -56,7 +57,7 @@ export function createReplyPainter(
     const elapsed = Math.max(0, Math.min(64, now - previous))
     previous = now
     // Ease towards the newest snapshot. New arrivals extend the target, never reset the clock.
-    credit += (pending.length - index) * (1 - Math.exp(-elapsed / 70))
+    credit += (pending.length - index) * (1 - Math.exp(-elapsed / 40))
     const step = Math.min(pending.length - index, Math.floor(credit))
     if (step > 0) {
       credit -= step
@@ -79,6 +80,13 @@ export function createReplyPainter(
       target = text
       arrived = time.now()
       if (immediate || replacement || text.length - visible.length > 2048) {
+        pending = []
+        index = 0
+        flush()
+        return
+      }
+      // A token-sized arrival is shown on the next frame instead of being spread over several.
+      if (text.length - visible.length <= SMALL_UPDATE) {
         pending = []
         index = 0
         flush()
