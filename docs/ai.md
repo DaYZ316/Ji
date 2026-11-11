@@ -1,5 +1,17 @@
 # AI 接入
 
+## 供应商预设、模型发现与三协议（2026-11-11）
+
+- 新增与编辑连接共用同一页：选择厂商后填充建议名称、接口前缀、默认协议与模型目录地址，随后填写密钥、获取模型、选择或手动输入模型并保存。地址、协议与模型目录收在“连接设置”展开区；获取模型由显式按钮触发，修改地址、密钥、协议或目录后清空旧候选，取消、切换厂商和离开页面会中止并忽略迟到结果。编辑时密钥留空可继续使用原密钥；保存只新增或更新连接，不强制切换默认来源，也不自动生成测试。
+- 内置预设由项目维护：OpenAI、Anthropic、DeepSeek、阿里百炼（北京 / 新加坡）、硅基流动、智谱、Kimi（国内 / 国际）、MiniMax（国内 / 国际）、OpenRouter、OpenCode Zen（按量）与 OpenCode Go（套餐），保留“自定义”。预设只提供建议，全部字段可修改。
+- OpenCode 的生成前缀与模型目录分离：Go 为 `https://opencode.ai/inference/go/openai/v1`（Chat Completions / Responses）和 `https://opencode.ai/inference/go/anthropic/v1`（Anthropic Messages），目录为 `https://opencode.ai/inference/go/v1/models`；Zen 对应 `https://opencode.ai/inference/openai/v1`、`https://opencode.ai/inference/anthropic/v1` 与 `https://opencode.ai/inference/v1/models`。Go 文档按模型列出了原生协议，选择已知模型时页面同步协议和对应前缀；未知模型保留用户当前选择，不按名称猜测，也不通过失败重试探测。
+- 连接新增供应商标识、协议与可空模型目录地址（V29）。协议编码固定 `CHAT_COMPLETIONS=0`、`RESPONSES=1`、`ANTHROPIC_MESSAGES=2`，旧连接默认保持 Chat Completions。模型目录默认是接口前缀下的 `/models`，可填写同源完整地址；目录与接口前缀共用现有 HTTPS / 本地开关、DNS 解析、禁止重定向、1 MiB 响应上限与超时限制。
+- 新增 `POST /api/v1/ai/models/preview`（登录、CSRF）：接收未保存的地址、协议、目录、密钥与可选的本人连接 ID，返回模型 ID、名称及预设可确定的协议 / 前缀。编辑时密钥留空只会在请求地址与原连接同源时复用已保存密钥；临时密钥不落库。预览同样计入当日 BYOK 次数。旧 `POST /models` 与模型 ID 列表保持兼容，按连接的协议和目录读取。
+- 连接测试、普通生成、小迹 Agent 的流式与非流式请求统一按协议编码和认证：OpenAI 兼容使用 Bearer；Anthropic 使用 `x-api-key` 与 `anthropic-version: 2023-06-01`。Chat Completions 与 Responses 使用 `/chat/completions`、`/responses`，Anthropic 使用 `/messages`。请求把内部对话转换为 Responses 的 `input` / `function_call_output` 或 Anthropic 的 `system`、`tool_use` / `tool_result` 内容块；流式解析覆盖文字、工具参数分片、结束状态与 Token 用量，工具结果按原生调用 ID 回传。Responses 使用 `store=false`，不使用服务端续接；内部推理不展示。
+- 上游错误按响应状态与结构化错误类型区分路径、认证、权限、模型、参数、流式与工具能力，不再把全部 400 / 422 归为“不支持”。新增 `AI_UPSTREAM_PERMISSION_DENIED` 与 `AI_REQUEST_INVALID`；反馈不包含密钥或原始响应正文。
+- 连接地址、密钥、模型、协议或目录变化会清除旧测试结果；测试回写同时核对保存时的密钥、地址、模型、协议与目录，防止迟到结果覆盖新配置。内置服务新增 `AI_BUILTIN_PROTOCOL`（默认 `CHAT_COMPLETIONS`）与可选的 `AI_BUILTIN_MODEL_CATALOG_URL`，默认行为不变。
+- OpenCode Go 官方定位为编程 Agent，是否允许健身用途的「迹」仍须平台确认；协议兼容不等于套餐可用于本产品。真实 OpenCode、Anthropic、OpenAI Responses 调用与页面效果仍待验收，不通过伪装客户端绕过用量监控或使用限制。定向检查与未验证边界见[三协议验收](verification/2026-11-11-ai-protocols.md)。
+
 ## 侧栏 Chat、流式恢复与通知（2026-11-05）
 
 - 侧栏布局（2026-11-05 用户提供参考图）：页头左侧为当前对话标题（新对话 / 历史会话），右侧为历史、新对话、放大和关闭四个带 Tooltip 的图标按钮，不设页脚；放大视图暂不开放（2026-11-05 用户要求），点击只弹出 info 通知。桌面侧栏从应用页头下方拉出（用户纠正）：页头保持通栏，仅正文让出 480px；侧栏顶部跟随页头底边，页面滚动使页头离开后贴到视口顶部；窄屏仍全屏。新对话居中显示标题，输入框紧随其后，不显示数据说明横幅（用户要求删除）；进入对话后输入框固定在底部，“有新消息”贴在输入区上方，关联训练 / 计划固定在侧栏页头下方。新对话与对话中共用 `JioComposer`，发送 / 停止为框内圆形图标按钮，提交中展开为三点胶囊，权限选择在左下，为共享 `SearchSelect` 的紧凑胶囊（AgentTrustSelect `pill`，2026-11-05 用户要求精细化），弹层至少 10rem、内缩圆角选项，不再使用原生下拉；资料页与旧任务页仍用原生 select。历史列表单行显示标题、状态和更新时间（2026-11-05 用户要求，标题过长时省略）；同日按今天 / 昨天 / 近 7 天 / 更早分组，组名吸顶。行内状态使用三字短标签（如已回复、待确认、已停止，完整说明仍在对话内），状态与时间为固定宽度列，所有标题右边界对齐；时间按组省略：今天与昨天为时:分，近 7 天为星期，更早为月/日（跨年加年份）（2026-11-05 用户反馈布局问题后重构），当前对话高亮；向下滚动接近底部时自动加载下一页并按 ID 去重（2026-11-05 用户要求滚动翻页），首次加载为 6 行单行骨架（左标题、右状态时间，流光逐行延后 80ms），滚动加载时底部追加 2 行骨架；当前对话标题用 brand-ink，“等待你回应 / 确认”状态加橙点，按下不沿用全局按钮橙底与缩放，新加载条目淡入（减少动态时关闭）。条目悬停或聚焦时右侧状态时间淡出、换为删除图标（触屏常显），点击弹出确认框（可勾选同时删除该对话确认的额外记忆），删除前先读取任务取得 version；删除当前对话后侧栏回到新对话。打开对话加载时，在侧栏正文居中显示共享 `PageTransitionDots` 四点跳动（md），读屏播报“正在加载对话”类文案（2026-11-05 用户要求）；侧栏内节奏放慢为单次 1200ms、逐点错开 140ms（页面过渡仍为 840ms / 100ms，2026-11-05 用户要求跳慢一点）。AI 模块暂无置顶 / 收藏，未添加（2026-11-05 用户确认“没有就算了”）。动画待后续细化。
@@ -159,7 +171,7 @@ V25 的记录和升级约束见[数据库规范](database-standards.md#agent-工
 
 V22 增加原规划会话与操作表，V24 的演进和长期保留规则见本文开头。正文按现有快照惯例使用受服务端结构校验的 JSON 文本，版本、归属、操作哈希、状态与处理期限分别保存。定时任务只回收超时处理标记，不再按 90 天删除规划；用量计数仍按原周期清理。模型正文和个人资料不写日志，页面说明发送范围和保留时间。
 
-支持 Bearer API key、GET /models、POST /chat/completions。Base URL 是完整接口前缀，不自动补充 /v1；其他原生协议暂不支持。内置服务默认未启用，不影响其他业务。
+旧接口继续支持 Bearer API key、GET /models、POST /chat/completions。Base URL 是完整接口前缀，不自动补充 /v1；新连接的协议、模型目录与 Anthropic / Responses 编码见上文。内置服务默认未启用，不影响其他业务。
 
 ## 后端配置
 
@@ -172,6 +184,8 @@ V22 增加原规划会话与操作表，V24 的演进和长期保留规则见本
 | AI_BUILTIN_BASE_URL | 公网 HTTPS 接口前缀 |
 | AI_BUILTIN_API_KEY | 平台密钥 |
 | AI_BUILTIN_MODEL | 精确模型 ID |
+| AI_BUILTIN_PROTOCOL | 未设置；`CHAT_COMPLETIONS`、`RESPONSES` 或 `ANTHROPIC_MESSAGES`，默认 Chat Completions |
+| AI_BUILTIN_MODEL_CATALOG_URL | 未设置；默认接口前缀下的 `/models`，设置时须为同源完整地址 |
 | AI_LIMIT_FREE_BYOK / AI_LIMIT_FREE_BUILTIN | 普通用户每日次数 |
 | AI_LIMIT_MEMBER_BYOK / AI_LIMIT_MEMBER_BUILTIN | 会员每日次数 |
 | AI_LIMIT_PREMIUM_BYOK / AI_LIMIT_PREMIUM_BUILTIN | 高级会员每日次数 |
@@ -195,11 +209,12 @@ V22 增加原规划会话与操作表，V24 的演进和长期保留规则见本
 | DELETE /connections/{id} | 删除本人配置 |
 | POST /connections/{id}/icon | 按站点补取当前配置的 logo；缺失时设置页加载后自动调用 |
 | PUT /selection | BUILTIN 或 BYOK + connectionId |
-| POST /models | 获取已保存来源的模型列表 |
+| POST /models | 获取已保存来源的模型 ID 列表 |
+| POST /models/preview | 按未保存的地址、协议与目录预览模型；编辑时可复用本人连接的同源密钥 |
 | POST /checks | 固定内容生成测试 |
 | GET /usage | 本人当日次数、成功 / 失败、额度、已知 Token 与重置时间 |
 
-保存配置不调用服务商。密钥留空保留，更换地址须重新提交密钥。地址、模型、密钥变更清除旧测试结果；删除选中配置恢复内置来源，不触发外部请求。已发出的请求不保证能因删除或关闭页面撤销；后续请求无法读取已删除配置。测试结果只在配置快照未变时回写。
+保存配置不调用服务商。密钥留空保留，更换地址须重新提交密钥。地址、模型、密钥、协议或模型目录变更清除旧测试结果；删除选中配置恢复内置来源，不触发外部请求。已发出的请求不保证能因删除或关闭页面撤销；后续请求无法读取已删除配置。测试结果只在配置快照未变时回写。
 
 连接图标（2026-11-11 用户要求自动提取）：新增配置或接口地址变化时，后端在保存事务提交后按该站点取回 logo，依次尝试 `origin/favicon.ico`、首页 `<link rel="icon">`，再对同站根域名重复这两步；API 域名没有独立站点时按域名别名转到品牌站点（当前 `aliyuncs.com` → `aliyun.com`）。沿用 `PublicEndpoint` 与 DNS 解析地址校验，最多跟随 3 次跳转且每一跳都重新校验，不读取其他路径。整个取回最多 3 秒，图片不超过 96KB，只接受 PNG、JPEG、WebP、GIF、ICO 并按文件头判断类型，转成 data URI 存入 `ai_connection.icon_data`（V28）后随设置接口返回。地址未变化时保留已有图标且不再取回；地址变化先清空旧图标，取回失败只回退到内置图形，不阻断保存，也不写日志。每次打开 AI 设置时，仍缺图标的配置各调用一次补取接口；补取成功后只更新对应来源行，失败的配置等下次打开再试。设置页不提供手工上传，也没有接入对象存储。
 

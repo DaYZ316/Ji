@@ -149,6 +149,84 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void previewRequiresCsrfReusesOnlyTheOwnersKeyAndReturnsProtocolHints() throws Exception {
+        UUID owner=user(); var stored=connection(owner);
+        var captured=new java.util.concurrent.atomic.AtomicReference<String>();
+        when(upstream.catalog(eq("https://example.com/v1/models"),anyString(),eq(Protocol.CHAT_COMPLETIONS),anyLong()))
+            .thenAnswer(invocation->{ captured.set(invocation.getArgument(1)); return List.of(new AiUpstream.ModelEntry("model-a","Model A")); });
+        when(upstream.catalog(eq("https://opencode.ai/inference/go/v1/models"),eq("go-key"),eq(Protocol.CHAT_COMPLETIONS),anyLong()))
+            .thenReturn(List.of(new AiUpstream.ModelEntry("deepseek-v4.1-flash","DeepSeek"),
+                new AiUpstream.ModelEntry("claude-haiku-5-5","Claude")));
+
+        String token=identity.issueSession(owner,false).accessToken();
+        var cookies=new java.net.CookieManager(null,java.net.CookiePolicy.ACCEPT_ALL);
+        var http=java.net.http.HttpClient.newBuilder().cookieHandler(cookies).build();
+        String origin="http://127.0.0.1:"+port+"/api/v1";
+        var preview=Map.of("baseUrl","https://example.com/v1","apiKey","","connectionId",stored.id().toString());
+        var rejected=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/models/preview"))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json")
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(preview))).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(403,rejected.statusCode());
+        var csrf=json(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/auth/csrf"))
+            .GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString()));
+        String csrfHeader=csrf.get("headerName").asString(), csrfToken=csrf.get("token").asString();
+        var accepted=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/models/preview"))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json")
+            .header(csrfHeader,csrfToken)
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(preview))).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,accepted.statusCode());
+        assertEquals("sk-user-secret",captured.get());
+        assertEquals("model-a",json(accepted).get("models").get(0).get("id").asString());
+        assertEquals(1,ai.settings(owner).connections().size());
+
+        // A blank key cannot be borrowed for a different origin, and another user's connection is invisible.
+        var moved=Map.of("baseUrl","https://other.example/v1","apiKey","","connectionId",stored.id().toString());
+        var refused=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/models/preview"))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json")
+            .header(csrfHeader,csrfToken)
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(moved))).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(400,refused.statusCode()); assertEquals("AI_KEY_REQUIRED",json(refused).get("code").asString());
+        UUID other=user();
+        var missing=assertThrows(ApiProblem.class,()->ai.preview(other,
+            new PreviewInput("https://example.com/v1","",null,null,stored.id())));
+        assertEquals(404,missing.status);
+
+        // Documented model hints travel with the previewed candidates; unrelated models keep the user's protocol.
+        var hints=Map.of("baseUrl","https://opencode.ai/inference/go/openai/v1","apiKey","go-key",
+            "protocol","CHAT_COMPLETIONS","modelCatalogUrl","https://opencode.ai/inference/go/v1/models");
+        var hinted=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/models/preview"))
+            .header("Authorization","Bearer "+identity.issueSession(other,false).accessToken())
+            .header("Content-Type","application/json").header(csrfHeader,csrfToken)
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(hints))).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,hinted.statusCode());
+        var models=json(hinted).get("models");
+        var deepseek=java.util.stream.StreamSupport.stream(models.spliterator(),false)
+            .filter(item->"deepseek-v4.1-flash".equals(item.get("id").asString())).findFirst().orElseThrow();
+        var claude=java.util.stream.StreamSupport.stream(models.spliterator(),false)
+            .filter(item->"claude-haiku-5-5".equals(item.get("id").asString())).findFirst().orElseThrow();
+        assertEquals("CHAT_COMPLETIONS",deepseek.get("protocol").asString());
+        assertEquals("ANTHROPIC_MESSAGES",claude.get("protocol").asString());
+        assertEquals("https://opencode.ai/inference/go/anthropic/v1",claude.get("baseUrl").asString());
+        assertTrue(ai.settings(other).connections().isEmpty());
+    }
+
+    @Test
+    void changingTheProtocolOrCatalogInvalidatesAnOldCheckResult() {
+        UUID user=user(); var c=connection(user);
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of(),3L,1L));
+        ai.check(user,new Target(Source.BYOK,c.id()));
+        assertNotNull(ai.settings(user).connections().getFirst().checkedAt());
+        ai.save(user,c.id(),new Input("Changed",c.baseUrl(),c.model(),"","deepseek",Protocol.RESPONSES,null));
+        var updated=ai.settings(user).connections().getFirst();
+        assertNull(updated.checkedAt()); assertEquals(Protocol.RESPONSES,updated.protocol()); assertEquals("deepseek",updated.provider());
+    }
+
+    @Test
     void builtinBudgetIsSharedAcrossUsers() throws Exception {
         // The shared test database may already contain reservations from planning tests.
         budgets.delete(new QueryWrapper<>());

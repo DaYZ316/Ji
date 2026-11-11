@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import java.net.URI;
 import java.time.*;
 import java.util.*;
 import static io.github.dayz316.ji.ai.internal.service.AiModels.*;
@@ -42,6 +43,7 @@ public class AiService {
         catch (IllegalStateException e) { throw problem(503,"AI_KEY_UNAVAILABLE"); }
     }
     private String value(String key) { return env.getProperty(key,"").strip(); }
+    private boolean allowLocal() { return env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false); }
     private boolean builtinEnabled() {
         return env.getProperty("AI_BUILTIN_ENABLED", Boolean.class, false)
             && !value("AI_BUILTIN_BASE_URL").isEmpty() && !value("AI_BUILTIN_API_KEY").isEmpty()
@@ -53,8 +55,13 @@ public class AiService {
         if(c==null) throw problem(404,"AI_CONNECTION_NOT_FOUND");
         return c;
     }
+    private static Protocol protocol(AiConnection c) {
+        if(c.protocol==null) return Protocol.CHAT_COMPLETIONS;
+        try { return Protocol.from(c.protocol); } catch(IllegalArgumentException e) { return Protocol.CHAT_COMPLETIONS; }
+    }
     private Connection view(AiConnection c) {
-        return new Connection(c.id,c.name,c.baseUrl,c.model,true,c.checkedAt,c.checkedModel,c.checkDurationMs,c.iconData);
+        return new Connection(c.id,c.name,c.baseUrl,c.model,true,c.checkedAt,c.checkedModel,c.checkDurationMs,c.iconData,
+            c.provider==null?"custom":c.provider,protocol(c),c.modelCatalogUrl);
     }
     public Settings settings(UUID user) {
         var s=selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id",user));
@@ -62,24 +69,56 @@ public class AiService {
             : new Selection(s.source==0 ? Source.BUILTIN : Source.BYOK,s.connectionId),
             new Builtin(builtinEnabled(),env.getProperty("AI_BUILTIN_NAME","迹内置 AI"),value("AI_BUILTIN_MODEL")),
             connections.selectList(new QueryWrapper<AiConnection>().eq("user_id",user).orderByAsc("created_at")).stream().map(this::view).toList(),
-            List.of(new Preset("deepseek","DeepSeek","https://api.deepseek.com"),new Preset("custom","自定义","")));
+            AiPresets.all().stream().map(p -> new Preset(p.id(),p.provider(),p.name(),p.baseUrl(),p.protocol(),p.catalogUrl())).toList());
+    }
+    private URI endpoint(String text) {
+        try { return PublicEndpoint.parse(text, allowLocal()); }
+        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+    }
+    private static String normalized(URI uri) { return uri.toString().replaceAll("/+$",""); }
+    private static int port(URI uri) {
+        if(uri.getPort()!=-1) return uri.getPort();
+        return "https".equalsIgnoreCase(uri.getScheme())?443:80;
+    }
+    private static boolean sameOrigin(URI left,URI right) {
+        return left.getScheme().equalsIgnoreCase(right.getScheme())
+            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left)==port(right);
+    }
+    /** The catalog is either the default sibling of the API prefix or an explicitly supplied same-origin URL. */
+    private String catalogUrl(URI base,String override) {
+        if(override==null||override.isBlank()) return normalized(base)+"/models";
+        var catalog=endpoint(override.strip());
+        if(!sameOrigin(base,catalog)) throw problem(400,"AI_ENDPOINT_INVALID");
+        return normalized(catalog);
+    }
+    private static String key(String apiKey) {
+        String text=apiKey==null?"":apiKey.strip();
+        if(text.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400,"AI_INVALID");
+        return text;
     }
     /** Saves the connection, then looks up the provider logo for a new or moved endpoint. */
     public Connection save(UUID user, UUID id, Input input) {
-        String url;
-        try { url=PublicEndpoint.parse(input.baseUrl().strip(), env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)).normalize().toString().replaceAll("/+$",""); }
-        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-        String key=input.apiKey()==null ? "" : input.apiKey().strip();
-        if(key.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400,"AI_INVALID");
+        var base=endpoint(input.baseUrl().strip());
+        String url=normalized(base);
+        String key=key(input.apiKey());
+        Protocol protocol=input.protocol()==null?Protocol.CHAT_COMPLETIONS:input.protocol();
+        String provider=AiPresets.provider(input.provider());
+        String requestedCatalog=input.modelCatalogUrl()==null||input.modelCatalogUrl().isBlank()
+            ? null : catalogUrl(base,input.modelCatalogUrl());
+        String catalog=requestedCatalog!=null&&requestedCatalog.equals(url+"/models")?null:requestedCatalog;
         var saved=tx.execute(status -> {
             users.lockExisting(user);
             var c=id==null ? new AiConnection() : owned(user,id);
             boolean addressChanged=id==null || !url.equals(c.baseUrl);
+            boolean protocolChanged=id!=null && protocol.code()!=protocol(c).code();
+            boolean catalogChanged=!Objects.equals(catalog,c.modelCatalogUrl);
             if(addressChanged && key.isEmpty()) throw problem(400,"AI_KEY_REQUIRED");
             var crypt=cipher();
             if(id==null) { c.id=UUID.randomUUID(); c.userId=user; c.createdAt=clock.instant(); }
-            boolean changed=addressChanged || !input.model().strip().equals(c.model) || !key.isEmpty();
+            boolean changed=addressChanged || !input.model().strip().equals(c.model) || !key.isEmpty()
+                || protocolChanged || catalogChanged;
             c.name=input.name().strip(); c.baseUrl=url; c.model=input.model().strip(); c.updatedAt=clock.instant();
+            c.provider=provider; c.protocol=protocol.code(); c.modelCatalogUrl=catalog;
             if(addressChanged) c.iconData=null;
             if(c.name.isEmpty() || c.model.isEmpty()) throw problem(400,"AI_INVALID");
             if(!key.isEmpty()) {
@@ -90,7 +129,7 @@ public class AiService {
             if(id==null) connections.insert(c);
             else connections.update(c,new UpdateWrapper<AiConnection>().eq("user_id",user).eq("id",id)
                 .set(changed,"checked_at",null).set(changed,"checked_model",null).set(changed,"check_duration_ms",null)
-                .set(addressChanged,"icon_data",null));
+                .set(addressChanged,"icon_data",null).set("model_catalog_url",catalog));
             return new Saved(c,addressChanged);
         });
         // The lookup stays outside the transaction and a failure only leaves the connection without a logo.
@@ -185,28 +224,73 @@ public class AiService {
             usage.update(null,update);
         });
     }
-    private record Resolved(String url,String key,String model,AiConnection connection) {
+    private record Resolved(String url,String key,String model,Protocol protocol,String catalogUrl,
+                            boolean catalogOverride,AiConnection connection) {
         @Override public String toString() { return "AI target [redacted]"; }
+    }
+    private Protocol builtinProtocol() {
+        String text=value("AI_BUILTIN_PROTOCOL");
+        if(text.isEmpty()) return Protocol.CHAT_COMPLETIONS;
+        for(var p:Protocol.values()) if(p.name().equalsIgnoreCase(text)||String.valueOf(p.code()).equals(text)) return p;
+        throw problem(503,"AI_NOT_CONFIGURED");
     }
     private Resolved resolve(UUID user,Target target) {
         if(target.source()==Source.BUILTIN) {
             if(target.connectionId()!=null) throw problem(400,"AI_INVALID");
             if(!builtinEnabled()) throw problem(503,"AI_NOT_CONFIGURED");
-            return new Resolved(value("AI_BUILTIN_BASE_URL").replaceAll("/+$",""),value("AI_BUILTIN_API_KEY"),value("AI_BUILTIN_MODEL"),null);
+            String base=value("AI_BUILTIN_BASE_URL").replaceAll("/+$","");
+            String override=value("AI_BUILTIN_MODEL_CATALOG_URL");
+            return new Resolved(base,value("AI_BUILTIN_API_KEY"),value("AI_BUILTIN_MODEL"),builtinProtocol(),
+                catalogUrl(endpoint(base),override),!override.isEmpty(),null);
         }
         var c=owned(user,target.connectionId());
-        try { return new Resolved(c.baseUrl,cipher().decrypt(user,c.id,new CredentialCipher.Encrypted(c.keyVersion,c.keyNonce,c.keyCiphertext)),c.model,c); }
+        try { return new Resolved(c.baseUrl,cipher().decrypt(user,c.id,new CredentialCipher.Encrypted(c.keyVersion,c.keyNonce,c.keyCiphertext)),
+            c.model,protocol(c),c.modelCatalogUrl==null?c.baseUrl+"/models":c.modelCatalogUrl,
+            c.modelCatalogUrl!=null,c); }
         catch(IllegalStateException e) { throw problem(503,"AI_KEY_UNAVAILABLE"); }
     }
     public List<String> models(UUID user,Target target) {
         long deadline=System.nanoTime()+6_000_000_000L;
         var resolved=resolve(user,target); upstream.validate(resolved.url,deadline);
+        if(resolved.catalogOverride()) upstream.validate(resolved.catalogUrl(),deadline);
         var date=reserve(user,target.source());
         AiUpstream.Result result;
-        try { result=upstream.call(resolved.url,resolved.key,resolved.model,false,deadline); }
+        try {
+            result=(!resolved.catalogOverride()&&resolved.protocol()==Protocol.CHAT_COMPLETIONS)
+                ? upstream.call(resolved.url,resolved.key,resolved.model,false,deadline)
+                : new AiUpstream.Result(upstream.catalog(resolved.catalogUrl,resolved.key,resolved.protocol,deadline)
+                    .stream().map(AiUpstream.ModelEntry::id).toList(),null,null);
+        }
         catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
         finish(user,target.source(),date,true,null,null);
         return result.models();
+    }
+    /** Discovers models for a configuration that has not been saved yet; temporary keys are never stored. */
+    public ModelPreview preview(UUID user,PreviewInput input) {
+        var base=endpoint(input.baseUrl().strip());
+        Protocol protocol=input.protocol()==null?Protocol.CHAT_COMPLETIONS:input.protocol();
+        String key=key(input.apiKey());
+        if(key.isEmpty()) {
+            if(input.connectionId()==null) throw problem(400,"AI_KEY_REQUIRED");
+            var saved=owned(user,input.connectionId());
+            if(!sameOrigin(endpoint(saved.baseUrl),base)) throw problem(400,"AI_KEY_REQUIRED");
+            try { key=cipher().decrypt(user,saved.id,new CredentialCipher.Encrypted(saved.keyVersion,saved.keyNonce,saved.keyCiphertext)); }
+            catch(IllegalStateException e) { throw problem(503,"AI_KEY_UNAVAILABLE"); }
+        }
+        String catalog=catalogUrl(base,input.modelCatalogUrl());
+        long deadline=System.nanoTime()+10_000_000_000L;
+        upstream.validate(base.toString(),deadline); upstream.validate(catalog,deadline);
+        var date=reserve(user,Source.BYOK);
+        List<AiUpstream.ModelEntry> entries;
+        try { entries=upstream.catalog(catalog,key,protocol,deadline); }
+        catch(RuntimeException e) { finish(user,Source.BYOK,date,false,null,null); throw e; }
+        finish(user,Source.BYOK,date,true,null,null);
+        return new ModelPreview(entries.stream().map(entry -> {
+            var hint=AiPresets.hint(base.toString(),entry.id());
+            return new ModelOption(entry.id(),entry.name(),
+                hint.map(AiPresets.ModelHint::protocol).orElse(null),
+                hint.map(AiPresets.ModelHint::baseUrl).orElse(null));
+        }).toList());
     }
     public Check check(UUID user,Target target) {
         var resolved=resolve(user,target);
@@ -214,15 +298,21 @@ public class AiService {
         upstream.validate(resolved.url,deadline);
         var date=reserve(user,target.source()); long start=System.nanoTime();
         AiUpstream.Result result;
-        try { result=upstream.call(resolved.url,resolved.key,resolved.model,true,deadline); }
+        try {
+            result=resolved.protocol()==Protocol.CHAT_COMPLETIONS
+                ? upstream.call(resolved.url,resolved.key,resolved.model,true,deadline)
+                : upstream.call(resolved.url,resolved.key,resolved.model,resolved.protocol,true,deadline);
+        }
         catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
         finish(user,target.source(),date,true,result.input(),result.output());
         long duration=(System.nanoTime()-start)/1_000_000; var now=clock.instant();
         if(resolved.connection!=null) tx.executeWithoutResult(s -> {
             users.lockExisting(user); var c=resolved.connection;
-            connections.update(null,new UpdateWrapper<AiConnection>().eq("id",c.id).eq("user_id",user)
+            var guard=new UpdateWrapper<AiConnection>().eq("id",c.id).eq("user_id",user)
                 .eq("key_nonce",c.keyNonce).eq("base_url",c.baseUrl).eq("model",c.model)
-                .set("checked_at",now).set("checked_model",c.model).set("check_duration_ms",duration));
+                .eq("protocol",c.protocol==null?0:c.protocol);
+            if(c.modelCatalogUrl==null) guard.isNull("model_catalog_url"); else guard.eq("model_catalog_url",c.modelCatalogUrl);
+            connections.update(null,guard.set("checked_at",now).set("checked_model",c.model).set("check_duration_ms",duration));
         });
         return new Check(resolved.model,duration,now);
     }
@@ -240,7 +330,9 @@ public class AiService {
         var date=reserve(user,target.source());
         AiUpstream.Completion reply=null;
         try {
-            reply=upstream.complete(resolved.url,resolved.key,resolved.model,messages,deadline);
+            reply=resolved.protocol()==Protocol.CHAT_COMPLETIONS
+                ? upstream.complete(resolved.url,resolved.key,resolved.model,messages,deadline)
+                : upstream.complete(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,deadline);
             T result=decode.apply(reply.content());
             finish(user,target.source(),date,true,reply.input(),reply.output());
             return result;
@@ -258,7 +350,13 @@ public class AiService {
         var date=reserve(user,target.source());
         AiUpstream.AgentCompletion reply=null;
         try {
-            reply=text==null?upstream.agentComplete(resolved.url,resolved.key,resolved.model,messages,tools,deadline):upstream.agentStream(resolved.url,resolved.key,resolved.model,messages,tools,deadline,text);
+            if(resolved.protocol()==Protocol.CHAT_COMPLETIONS) {
+                reply=text==null?upstream.agentComplete(resolved.url,resolved.key,resolved.model,messages,tools,deadline)
+                    :upstream.agentStream(resolved.url,resolved.key,resolved.model,messages,tools,deadline,text);
+            } else {
+                reply=text==null?upstream.agentComplete(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,tools,deadline)
+                    :upstream.agentStream(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,tools,deadline,text);
+            }
             finish(user,target.source(),date,true,reply.input(),reply.output()); return reply;
         } catch(RuntimeException ex) {
             finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output()); throw ex;

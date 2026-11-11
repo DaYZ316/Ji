@@ -10,6 +10,9 @@ public class AiConnection {
     public String baseUrl;
     public String model;
     public String iconData;
+    public String provider;
+    public Integer protocol;
+    public String modelCatalogUrl;
     public Integer keyVersion;
     public byte[] keyNonce;
     public byte[] keyCiphertext;

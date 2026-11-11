@@ -15,7 +15,10 @@ import tools.jackson.databind.JsonNode;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 import java.util.regex.*;
+import io.github.dayz316.ji.ai.internal.service.AiModels.Protocol;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 @Component
@@ -24,83 +27,82 @@ public class AiUpstream {
     public AiUpstream(Environment env) { this.env=env; }
     private static final JsonMapper JSON=JsonMapper.builder().build();
     private static final ExecutorService WORKERS=Executors.newVirtualThreadPerTaskExecutor();
+    private static final String ANTHROPIC_VERSION="2023-06-01";
     public record Result(List<String> models,Long input,Long output) {}
     public record Message(String role,String content) {}
     public record Completion(String content,Long input,Long output) {}
     public record FunctionCall(String name,String arguments) {}
     public record ToolCall(String id,String type,FunctionCall function) {}
     public record AgentCompletion(String content,List<ToolCall> toolCalls,Long input,Long output) {}
+    public record ModelEntry(String id,String name) {}
 
-    public AgentCompletion agentStream(String baseUrl,String key,String model,List<Map<String,Object>> messages,List<Object> tools,long deadline,java.util.function.Consumer<String> text) {
-        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
-        var future=WORKERS.submit(()->{
-            final URI uri;
-            try { uri=PublicEndpoint.parse(baseUrl+"/chat/completions",env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
-            catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-            var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
-                .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
-                    .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
-            var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds)).setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
-            try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
-                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
-                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
-                    .post().uri(uri).contentType(MediaType.APPLICATION_JSON).header("Authorization","Bearer "+key)
-                    .body(Map.of("model",model,"messages",messages,"tools",tools,"tool_choice","auto","stream",true,"max_tokens",8192))
-                    .exchange((req,response)->{
-                        int status=response.getStatusCode().value();
-                        if(status==400||status==422) throw problem(502,"AI_STREAM_UNSUPPORTED");
-                        if(status<200||status>=300) return decodeAgent(status,response.getBody().readNBytes(1_048_577));
-                        var type=response.getHeaders().getContentType();
-                        if(type==null||!MediaType.TEXT_EVENT_STREAM.isCompatibleWith(type)) throw problem(502,"AI_STREAM_UNSUPPORTED");
-                        return AgentStreamDecoder.read(response.getBody(),text);
-                    });
-            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
-            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
-        });
-        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
-        catch(TimeoutException ex) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
-        catch(InterruptedException ex) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
-        catch(ExecutionException ex) {
-            if(ex.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
-            throw problem(502,"AI_UPSTREAM_FAILED");
-        }
+    public AgentCompletion agentStream(String baseUrl,String key,String model,List<Map<String,Object>> messages,
+        List<Object> tools,long deadline,Consumer<String> text) {
+        return agentStream(baseUrl,key,model,Protocol.CHAT_COMPLETIONS,messages,tools,deadline,text);
     }
 
-    public AgentCompletion agentComplete(String baseUrl,String key,String model,List<Map<String,Object>> messages,List<Object> tools,long deadline) {
+    public AgentCompletion agentStream(String baseUrl,String key,String model,Protocol protocol,
+        List<Map<String,Object>> messages,List<Object> tools,long deadline,Consumer<String> text) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+        int seconds=seconds(deadline);
         var future=WORKERS.submit(()->{
-            final URI uri;
-            try { uri=PublicEndpoint.parse(baseUrl+"/chat/completions",env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
-            catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-            var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
-                .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
-                    .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
-            var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds)).setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
-            try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
-                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
-                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
-                    .post().uri(uri).contentType(MediaType.APPLICATION_JSON).header("Authorization","Bearer "+key)
-                    .body(Map.of("model",model,"messages",messages,"tools",tools,"tool_choice","auto","stream",false,"max_tokens",8192))
-                    .exchange((req,response)->decodeAgent(response.getStatusCode().value(),response.getBody().readNBytes(1_048_577)));
+            var uri=endpointUri(baseUrl,protocol);
+            var body=agentBody(protocol,model,messages,tools,true,8192);
+            try(var client=client(uri,seconds)) {
+                var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
+                request=authorize(request,protocol,key);
+                return request.body(body).exchange((req,response)->{
+                    int status=response.getStatusCode().value();
+                    if(status<200||status>=300) throw httpError(status,response.getBody().readNBytes(1_048_577));
+                    var type=response.getHeaders().getContentType();
+                    if(type==null||!MediaType.TEXT_EVENT_STREAM.isCompatibleWith(type)) throw problem(502,"AI_STREAM_UNSUPPORTED");
+                    return AiProtocolStreams.read(protocol,response.getBody(),text);
+                });
             } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
             catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
         });
-        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
-        catch(TimeoutException ex) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
-        catch(InterruptedException ex) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
-        catch(ExecutionException ex) {
-            if(ex.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
-            throw problem(502,"AI_UPSTREAM_FAILED");
-        }
+        return await(future,deadline);
+    }
+
+    public AgentCompletion agentComplete(String baseUrl,String key,String model,List<Map<String,Object>> messages,
+        List<Object> tools,long deadline) {
+        return agentComplete(baseUrl,key,model,Protocol.CHAT_COMPLETIONS,messages,tools,deadline);
+    }
+
+    public AgentCompletion agentComplete(String baseUrl,String key,String model,Protocol protocol,
+        List<Map<String,Object>> messages,List<Object> tools,long deadline) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        int seconds=seconds(deadline);
+        var future=WORKERS.submit(()->{
+            var uri=endpointUri(baseUrl,protocol);
+            var body=agentBody(protocol,model,messages,tools,false,8192);
+            try(var client=client(uri,seconds)) {
+                var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
+                request=authorize(request,protocol,key);
+                return request.body(body).accept(MediaType.APPLICATION_JSON)
+                    .exchange((req,response)->decodeAgent(protocol,response.getStatusCode().value(),
+                        response.getBody().readNBytes(1_048_577)));
+            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        });
+        return await(future,deadline);
     }
 
     static AgentCompletion decodeAgent(int status,byte[] bytes) {
-        if(status==400||status==422) throw problem(502,"AI_TOOLS_UNSUPPORTED");
-        // Reuse transport and body guards without requiring text for a tool-only completion.
-        if(status<200||status>=300) { decode(status,bytes,true); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        return decodeAgent(Protocol.CHAT_COMPLETIONS,status,bytes);
+    }
+
+    static AgentCompletion decodeAgent(Protocol protocol,int status,byte[] bytes) {
+        if(status<200||status>=300) throw httpError(status,bytes);
         if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+        return switch(protocol) {
+            case CHAT_COMPLETIONS -> decodeChatAgent(bytes);
+            case RESPONSES -> decodeResponsesAgent(bytes);
+            case ANTHROPIC_MESSAGES -> decodeAnthropicAgent(bytes);
+        };
+    }
+
+    private static AgentCompletion decodeChatAgent(byte[] bytes) {
         try {
             var root=JSON.readTree(bytes); var choices=root.path("choices");
             if(!choices.isArray()||choices.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
@@ -110,57 +112,105 @@ public class AiUpstream {
             if(message.has("tool_calls")&&!message.path("tool_calls").isNull()&&!message.path("tool_calls").isArray()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
             for(var node:message.path("tool_calls")) {
                 var call=JSON.treeToValue(node,ToolCall.class);
-                if(call.id()==null||call.id().isBlank()||call.id().length()>200||!ids.add(call.id())||!"function".equals(call.type())
-                    ||call.function()==null||call.function().name()==null||call.function().name().isBlank()||call.function().name().length()>80||call.function().arguments()==null
-                    ||!JSON.readTree(call.function().arguments()).isObject()) throw problem(502,"AI_RESPONSE_INVALID");
+                validateCall(call.id(),call.type(),call.function()==null?null:call.function().name(),
+                    call.function()==null?null:call.function().arguments(),ids);
                 calls.add(call);
             }
             var content=message.path("content").isString()?message.path("content").asString():"";
             if(content.isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
-            return new AgentCompletion(content,List.copyOf(calls),tokens(root.path("usage").path("prompt_tokens")),tokens(root.path("usage").path("completion_tokens")));
+            return new AgentCompletion(content,List.copyOf(calls),
+                tokens(root.path("usage").path("prompt_tokens")),tokens(root.path("usage").path("completion_tokens")));
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+        catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
+    }
+
+    private static AgentCompletion decodeResponsesAgent(byte[] bytes) {
+        try {
+            var root=JSON.readTree(bytes);
+            ensureCompletedResponse(root);
+            var calls=responseCalls(root); var text=responseText(root);
+            if(text.isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
+            var usage=root.path("usage");
+            return new AgentCompletion(text,List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+        catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
+    }
+
+    private static AgentCompletion decodeAnthropicAgent(byte[] bytes) {
+        try {
+            var root=JSON.readTree(bytes);
+            ensureAnthropicCompleted(root);
+            var calls=new ArrayList<ToolCall>(); var ids=new HashSet<String>(); var text=new StringBuilder();
+            for(var block:root.path("content")) {
+                var type=block.path("type").asString();
+                if("text".equals(type)&&block.path("text").isString()) text.append(block.path("text").asString());
+                else if("tool_use".equals(type)) {
+                    var id=block.path("id").asString(""); var name=block.path("name").asString("");
+                    var input=block.path("input");
+                    if(!input.isObject()) throw problem(502,"AI_RESPONSE_INVALID");
+                    var arguments=JSON.writeValueAsString(input);
+                    validateCall(id,"function",name,arguments,ids);
+                    calls.add(new ToolCall(id,"function",new FunctionCall(name,arguments)));
+                }
+            }
+            if(text.toString().isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
+            var usage=root.path("usage");
+            return new AgentCompletion(text.toString(),List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
         } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
         catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
 
     public Completion complete(String baseUrl,String key,String model,List<Message> messages,long deadline) {
-        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        int seconds=(int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
-        var future=WORKERS.submit(()->completionExchange(baseUrl,key,model,messages,seconds));
-        try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
-        catch(TimeoutException e) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
-        catch(InterruptedException e) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
-        catch(ExecutionException e) {
-            if(e.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
-            throw problem(502,"AI_UPSTREAM_FAILED");
-        }
+        return complete(baseUrl,key,model,Protocol.CHAT_COMPLETIONS,messages,deadline);
     }
 
-    private Completion completionExchange(String baseUrl,String key,String model,List<Message> messages,int seconds) {
-        final URI uri;
-        try { uri=PublicEndpoint.parse(baseUrl+"/chat/completions",env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
-        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
-            .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
-                .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
-        var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
-            .setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
-        try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
-                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
-            var http=RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build();
-            return http.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("model",model,"messages",messages,"stream",false,"max_tokens",8192))
-                .header("Authorization","Bearer "+key).accept(MediaType.APPLICATION_JSON)
-                .exchange((req,response)->decodeCompletion(response.getStatusCode().value(),response.getBody().readNBytes(1_048_577)));
-        } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }
-        catch(Exception e) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+    public Completion complete(String baseUrl,String key,String model,Protocol protocol,List<Message> messages,long deadline) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        int seconds=seconds(deadline);
+        var future=WORKERS.submit(()->{
+            var uri=endpointUri(baseUrl,protocol);
+            var body=agentBody(protocol,model,plainMessages(messages),null,false,8192);
+            try(var client=client(uri,seconds)) {
+                var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
+                request=authorize(request,protocol,key);
+                return request.body(body).accept(MediaType.APPLICATION_JSON)
+                    .exchange((req,response)->decodeCompletion(protocol,response.getStatusCode().value(),
+                        response.getBody().readNBytes(1_048_577)));
+            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        });
+        return await(future,deadline);
     }
 
     static Completion decodeCompletion(int status,byte[] bytes) {
-        var usage=decode(status,bytes,true);
-        var node=JSON.readTree(bytes);
-        if("length".equals(node.path("choices").get(0).path("finish_reason").asString()))
-            throw problem(502,"AI_RESPONSE_INVALID");
-        return new Completion(node.path("choices").get(0).path("message").path("content").asString(),usage.input(),usage.output());
+        return decodeCompletion(Protocol.CHAT_COMPLETIONS,status,bytes);
+    }
+
+    static Completion decodeCompletion(Protocol protocol,int status,byte[] bytes) {
+        if(status<200||status>=300) throw httpError(status,bytes);
+        if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+        try {
+            var root=JSON.readTree(bytes);
+            return switch(protocol) {
+                case CHAT_COMPLETIONS -> {
+                    if("length".equals(root.path("choices").path(0).path("finish_reason").asString()))
+                        throw problem(502,"AI_RESPONSE_INVALID");
+                    yield new Completion(root.path("choices").path(0).path("message").path("content").asString(),
+                        tokens(root.path("usage").path("prompt_tokens")),tokens(root.path("usage").path("completion_tokens")));
+                }
+                case RESPONSES -> {
+                    ensureCompletedResponse(root);
+                    var usage=root.path("usage");
+                    yield new Completion(responseText(root),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+                }
+                case ANTHROPIC_MESSAGES -> {
+                    ensureAnthropicCompleted(root);
+                    var usage=root.path("usage");
+                    yield new Completion(anthropicText(root),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+                }
+            };
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+        catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
 
     private static final int ICON_BYTES=98304;
@@ -324,63 +374,413 @@ public class AiUpstream {
         catch(InterruptedException e) { lookup.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
         catch(ExecutionException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
     }
+
+    public List<ModelEntry> catalog(String catalogUrl,String key,Protocol protocol,long deadline) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        int seconds=(int)Math.max(1,Math.min(10,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+        var future=WORKERS.submit(()->{
+            final URI uri;
+            try { uri=PublicEndpoint.parse(catalogUrl,env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+            catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+            try(var client=client(uri,seconds)) {
+                var request=http(client).get().uri(uri);
+                request=authorize(request,protocol,key);
+                return request.accept(MediaType.APPLICATION_JSON)
+                    .exchange((req,response)->decodeModels(protocol,response.getStatusCode().value(),
+                        response.getBody().readNBytes(1_048_577)));
+            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        });
+        return await(future,deadline);
+    }
+
+    static List<ModelEntry> decodeModels(Protocol protocol,int status,byte[] bytes) {
+        if(status<200||status>=300) throw httpError(status,bytes);
+        if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+        try {
+            var root=JSON.readTree(bytes); var data=root.path("data");
+            if(!data.isArray()) throw problem(502,"AI_PROTOCOL_UNSUPPORTED");
+            var models=new LinkedHashMap<String,ModelEntry>();
+            for(var item:data) {
+                var id=item.path("id");
+                if(!id.isString()||id.asString().isBlank()||id.asString().length()>255) continue;
+                String name=id.asString();
+                var label=protocol==Protocol.ANTHROPIC_MESSAGES ? item.path("display_name") : item.path("name");
+                if(label.isString()&&!label.asString().isBlank()&&label.asString().length()<=255) name=label.asString();
+                models.putIfAbsent(id.asString(),new ModelEntry(id.asString(),name));
+            }
+            return models.values().stream().sorted(Comparator.comparing(ModelEntry::id)).toList();
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+        catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
+    }
+
     public Result call(String baseUrl,String key,String model,boolean check,long deadline) {
+        return call(baseUrl,key,model,Protocol.CHAT_COMPLETIONS,check,deadline);
+    }
+
+    public Result call(String baseUrl,String key,String model,Protocol protocol,boolean check,long deadline) {
         int seconds=check?(baseUrl.regionMatches(true,0,"http://",0,7)?120:20):6;
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,check,seconds));
+        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,protocol,check,seconds));
+        return await(future,deadline);
+    }
+    private Result exchange(String baseUrl,String key,String model,Protocol protocol,boolean check,int seconds) {
+        final URI uri;
+        try { uri=PublicEndpoint.parse(check ? endpoint(baseUrl,protocol)
+            : baseUrl.replaceAll("/+$","")+"/models",env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
+        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+        try(var client=client(uri,seconds)) {
+            var http=http(client);
+            if(!check) {
+                var request=http.get().uri(uri);
+                request=authorize(request,protocol,key);
+                return request.accept(MediaType.APPLICATION_JSON)
+                    .exchange((req,response)->decode(protocol,response.getStatusCode().value(),
+                        response.getBody().readNBytes(1_048_577),false));
+            }
+            var messages=plainMessages(List.of(new Message("user","Reply with OK.")));
+            var body=agentBody(protocol,model,messages,null,false,"http".equalsIgnoreCase(uri.getScheme())?512:32);
+            var request=http.post().uri(uri).contentType(MediaType.APPLICATION_JSON);
+            request=authorize(request,protocol,key);
+            return request.body(body).accept(MediaType.APPLICATION_JSON)
+                .exchange((req,response)->decode(protocol,response.getStatusCode().value(),
+                    response.getBody().readNBytes(1_048_577),true));
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }
+        catch(Exception e) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+    }
+
+    static Result decode(int status,byte[] bytes,boolean check) {
+        return decode(Protocol.CHAT_COMPLETIONS,status,bytes,check);
+    }
+
+    static Result decode(Protocol protocol,int status,byte[] bytes,boolean check) {
+        if(!check) {
+            var entries=decodeModels(protocol,status,bytes);
+            return new Result(entries.stream().map(ModelEntry::id).toList(),null,null);
+        }
+        if(status<200||status>=300) throw httpError(status,bytes);
+        if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+        try {
+            var root=JSON.readTree(bytes);
+            return switch(protocol) {
+                case CHAT_COMPLETIONS -> {
+                    if(!root.path("choices").isArray() || root.path("choices").isEmpty()
+                        || !root.path("choices").get(0).path("message").isObject()) throw problem(502,"AI_RESPONSE_INVALID");
+                    var message=root.path("choices").get(0).path("message");
+                    if(!message.path("content").isString() || message.path("content").asString().isBlank())
+                        throw problem(502,"AI_MODEL_UNAVAILABLE");
+                    yield new Result(List.of(),tokens(root.path("usage").path("prompt_tokens")),
+                        tokens(root.path("usage").path("completion_tokens")));
+                }
+                case RESPONSES -> {
+                    ensureCompletedResponse(root);
+                    if(responseText(root).isBlank()) throw problem(502,"AI_MODEL_UNAVAILABLE");
+                    var usage=root.path("usage");
+                    yield new Result(List.of(),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+                }
+                case ANTHROPIC_MESSAGES -> {
+                    ensureAnthropicCompleted(root);
+                    if(anthropicText(root).isBlank()) throw problem(502,"AI_MODEL_UNAVAILABLE");
+                    var usage=root.path("usage");
+                    yield new Result(List.of(),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+                }
+            };
+        } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+        catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
+    }
+
+    static String endpoint(String baseUrl,Protocol protocol) {
+        String base=baseUrl.replaceAll("/+$","");
+        return base+switch(protocol) {
+            case CHAT_COMPLETIONS -> "/chat/completions";
+            case RESPONSES -> "/responses";
+            case ANTHROPIC_MESSAGES -> "/messages";
+        };
+    }
+    private URI endpointUri(String baseUrl,Protocol protocol) {
+        try { return PublicEndpoint.parse(endpoint(baseUrl,protocol),env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+        catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+    }
+
+    private static int seconds(long deadline) {
+        return (int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+    }
+    private static <T> T await(Future<T> future,long deadline) {
         try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
-        catch(TimeoutException e) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
-        catch(InterruptedException e) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
-        catch(ExecutionException e) {
-            if(e.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
+        catch(TimeoutException ex) { future.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
+        catch(InterruptedException ex) { future.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+        catch(ExecutionException ex) {
+            if(ex.getCause() instanceof io.github.dayz316.ji.shared.api.ApiProblem p) throw p;
             throw problem(502,"AI_UPSTREAM_FAILED");
         }
     }
-    private Result exchange(String baseUrl,String key,String model,boolean check,int seconds) {
-        final URI uri;
-        try { uri=PublicEndpoint.parse(baseUrl+(check?"/chat/completions":"/models"),env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
-        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+    private static RestClient http(org.apache.hc.client5.http.impl.classic.CloseableHttpClient client) {
+        return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build();
+    }
+    private org.apache.hc.client5.http.impl.classic.CloseableHttpClient client(URI uri,int seconds) {
         var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
             .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
                 .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
         var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
             .setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
-        try(var client=HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
-                .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build()) {
-            var factory=new HttpComponentsClientHttpRequestFactory(client);
-            var http=RestClient.builder().requestFactory(factory).build();
-            var request=check ? http.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("model",model,"messages",List.of(Map.of("role","user","content","Reply with OK.")),
-                    "stream",false,"max_tokens","http".equalsIgnoreCase(uri.getScheme())?512:32)) : http.get().uri(uri);
-            return request.header("Authorization","Bearer "+key).accept(MediaType.APPLICATION_JSON)
-                .exchange((req,response) -> decode(response.getStatusCode().value(), response.getBody().readNBytes(1_048_577), check));
-        } catch(io.github.dayz316.ji.shared.api.ApiProblem e) { throw e; }
-        catch(Exception e) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        return HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+            .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
     }
-    static Result decode(int status,byte[] bytes,boolean check) {
-        if(status==401 || status==403) throw problem(502,"AI_UPSTREAM_AUTH_FAILED");
-        if(status==404 || status==405) throw problem(502,"AI_PROTOCOL_UNSUPPORTED");
-        if(status==429) throw problem(502,"AI_UPSTREAM_RATE_LIMITED");
-        if(status<200 || status>=300) throw problem(502,"AI_UPSTREAM_FAILED");
-        if(bytes.length>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
-        JsonNode node;
-        try { node=JSON.readTree(bytes); } catch(RuntimeException e) { throw problem(502,"AI_RESPONSE_INVALID"); }
-        if(node==null) throw problem(502,"AI_RESPONSE_INVALID");
-        if(!check) {
-            if(!node.path("data").isArray()) throw problem(502,"AI_PROTOCOL_UNSUPPORTED");
-            var models=new ArrayList<String>();
-            for(var item:node.path("data")) {
-                var id=item.path("id");
-                if(id.isString() && !id.asString().isBlank() && id.asString().length()<=255) models.add(id.asString());
-            }
-            return new Result(models.stream().distinct().sorted().toList(),null,null);
+    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request,Protocol protocol,String key) {
+        return (RestClient.RequestBodySpec)(protocol==Protocol.ANTHROPIC_MESSAGES
+            ? request.header("x-api-key",key).header("anthropic-version",ANTHROPIC_VERSION)
+            : request.header("Authorization","Bearer "+key));
+    }
+    private static RestClient.RequestHeadersSpec<?> authorize(RestClient.RequestHeadersSpec<?> request,Protocol protocol,String key) {
+        return protocol==Protocol.ANTHROPIC_MESSAGES
+            ? request.header("x-api-key",key).header("anthropic-version",ANTHROPIC_VERSION)
+            : request.header("Authorization","Bearer "+key);
+    }
+
+    private static List<Map<String,Object>> plainMessages(List<Message> messages) {
+        var result=new ArrayList<Map<String,Object>>();
+        for(var message:messages) {
+            var row=new LinkedHashMap<String,Object>(); row.put("role",message.role()); row.put("content",message.content());
+            result.add(row);
         }
-        if(!node.path("choices").isArray() || node.path("choices").isEmpty()
-            || !node.path("choices").get(0).path("message").isObject()) throw problem(502,"AI_RESPONSE_INVALID");
-        var message=node.path("choices").get(0).path("message");
-        if(!message.path("content").isString() || message.path("content").asString().isBlank())
-            throw problem(502,"AI_MODEL_UNAVAILABLE");
-        return new Result(List.of(),tokens(node.path("usage").path("prompt_tokens")),tokens(node.path("usage").path("completion_tokens")));
+        return result;
     }
-    private static Long tokens(JsonNode node) { return node.isIntegralNumber() && node.canConvertToLong() && node.asLong()>=0 ? node.asLong() : null; }
+
+    private static Map<String,Object> agentBody(Protocol protocol,String model,List<Map<String,Object>> messages,
+        List<Object> tools,boolean stream,int maxTokens) {
+        return switch(protocol) {
+            case CHAT_COMPLETIONS -> {
+                var body=new LinkedHashMap<String,Object>();
+                body.put("model",model); body.put("messages",messages);
+                if(tools!=null&&!tools.isEmpty()) { body.put("tools",tools); body.put("tool_choice","auto"); }
+                body.put("stream",stream); body.put("max_tokens",maxTokens); yield body;
+            }
+            case RESPONSES -> {
+                var instructions=new StringBuilder(); var input=new ArrayList<Object>();
+                responsesInput(messages,instructions,input);
+                var body=new LinkedHashMap<String,Object>();
+                body.put("model",model); body.put("input",input); body.put("store",false);
+                if(!instructions.isEmpty()) body.put("instructions",instructions.toString());
+                if(tools!=null&&!tools.isEmpty()) { body.put("tools",responsesTools(tools)); body.put("tool_choice","auto"); }
+                body.put("stream",stream); body.put("max_output_tokens",maxTokens); yield body;
+            }
+            case ANTHROPIC_MESSAGES -> {
+                var system=new StringBuilder(); var converted=anthropicMessages(messages,system);
+                var body=new LinkedHashMap<String,Object>();
+                body.put("model",model); body.put("max_tokens",maxTokens);
+                if(!system.isEmpty()) body.put("system",system.toString());
+                body.put("messages",converted);
+                if(tools!=null&&!tools.isEmpty()) { body.put("tools",anthropicTools(tools)); body.put("tool_choice",Map.of("type","auto")); }
+                body.put("stream",stream); yield body;
+            }
+        };
+    }
+
+    /** Converts the stored chat transcript to Responses input items without relying on server-side state. */
+    static void responsesInput(List<Map<String,Object>> messages,StringBuilder instructions,List<Object> input) {
+        for(var message:messages) {
+            String role=Objects.toString(message.get("role"),"");
+            String content=Objects.toString(message.get("content"),"");
+            switch(role) {
+                case "system" -> { if(!content.isBlank()) { if(!instructions.isEmpty()) instructions.append("\n\n"); instructions.append(content); } }
+                case "user" -> input.add(Map.of("role","user","content",content));
+                case "assistant" -> {
+                    if(!content.isBlank()) input.add(Map.of("role","assistant","content",content));
+                    for(var call:toolCalls(message)) input.add(Map.of("type","function_call","call_id",call.id(),
+                        "name",call.function().name(),"arguments",call.function().arguments()));
+                }
+                case "tool" -> input.add(Map.of("type","function_call_output",
+                    "call_id",Objects.toString(message.get("tool_call_id"),""),"output",content));
+                default -> { }
+            }
+        }
+    }
+
+    /** Converts the stored chat transcript to alternating Anthropic Messages turns. */
+    static List<Object> anthropicMessages(List<Map<String,Object>> messages,StringBuilder system) {
+        var turns=new ArrayList<Object>();
+        var roles=new ArrayList<String>();
+        var blocks=new ArrayList<Object>();
+        for(var message:messages) {
+            String role=Objects.toString(message.get("role"),"");
+            String content=Objects.toString(message.get("content"),"");
+            if("system".equals(role)) {
+                if(!content.isBlank()) { if(!system.isEmpty()) system.append("\n\n"); system.append(content); }
+                continue;
+            }
+            String target="tool".equals(role)?"user":role;
+            if(!target.equals("user")&&!target.equals("assistant")) continue;
+            var converted=new ArrayList<Object>();
+            if("tool".equals(role)) converted.add(Map.of("type","tool_result",
+                "tool_use_id",Objects.toString(message.get("tool_call_id"),""),
+                "content",List.of(Map.of("type","text","text",content))));
+            else if(!content.isBlank()) converted.add(Map.of("type","text","text",content));
+            if("assistant".equals(role)) for(var call:toolCalls(message)) {
+                JsonNode parsed;
+                try { parsed=JSON.readTree(call.function().arguments()); }
+                catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
+                converted.add(Map.of("type","tool_use","id",call.id(),"name",call.function().name(),"input",parsed));
+            }
+            int last=roles.size()-1;
+            if(last>=0&&roles.get(last).equals(target)&&"assistant".equals(target)) {
+                @SuppressWarnings("unchecked") var existing=(List<Object>)blocks.get(last); existing.addAll(converted);
+            } else if(last>=0&&roles.get(last).equals(target)&&"user".equals(target)) {
+                // Tool results and follow-up text belong to the same user turn.
+                @SuppressWarnings("unchecked") var existing=(List<Object>)blocks.get(last); existing.addAll(converted);
+            } else {
+                roles.add(target); blocks.add(converted);
+            }
+        }
+        for(int i=0;i<roles.size();i++) turns.add(Map.of("role",roles.get(i),"content",blocks.get(i)));
+        return turns;
+    }
+
+    static List<Object> responsesTools(List<Object> tools) {
+        var result=new ArrayList<Object>();
+        for(var tool:tools) {
+            var mapped=functionTool(tool);
+            if(mapped==null) continue;
+            result.add(mapped);
+        }
+        return result;
+    }
+    static List<Object> anthropicTools(List<Object> tools) {
+        var result=new ArrayList<Object>();
+        for(var tool:tools) {
+            var mapped=functionTool(tool);
+            if(mapped==null) continue;
+            var item=new LinkedHashMap<String,Object>();
+            item.put("name",mapped.get("name"));
+            if(mapped.get("description")!=null) item.put("description",mapped.get("description"));
+            item.put("input_schema",mapped.get("parameters"));
+            result.add(item);
+        }
+        return result;
+    }
+    private static Map<String,Object> functionTool(Object tool) {
+        if(!(tool instanceof Map<?,?> outer)) return null;
+        if(!(outer.get("function") instanceof Map<?,?> function)) return null;
+        var mapped=new LinkedHashMap<String,Object>();
+        mapped.put("type","function");
+        mapped.put("name",function.get("name"));
+        if(function.get("description")!=null) mapped.put("description",function.get("description"));
+        mapped.put("parameters",function.get("parameters"));
+        return mapped;
+    }
+
+    private static List<ToolCall> toolCalls(Map<String,Object> message) {
+        if(!(message.get("tool_calls") instanceof List<?> list)) return List.of();
+        var calls=new ArrayList<ToolCall>();
+        for(var item:list) {
+            if(!(item instanceof Map<?,?> call)) continue;
+            var function=call.get("function");
+            if(!(function instanceof Map<?,?> body)) continue;
+            calls.add(new ToolCall(Objects.toString(call.get("id"),""),
+                Objects.toString(call.get("type"),"function"),
+                new FunctionCall(Objects.toString(body.get("name"),""),Objects.toString(body.get("arguments"),"{}"))));
+        }
+        return calls;
+    }
+
+    static void validateCall(String id,String type,String name,String arguments,Set<String> ids) {
+        if(id==null||id.isBlank()||id.length()>200||!ids.add(id)||!"function".equals(type)
+            ||name==null||name.isBlank()||name.length()>80||arguments==null
+            ||!JSON.readTree(arguments).isObject()) throw problem(502,"AI_RESPONSE_INVALID");
+    }
+
+    static boolean incomplete(JsonNode root) {
+        var details=root.path("incomplete_details");
+        return "incomplete".equals(root.path("status").asString())
+            || (!details.isMissingNode()&&!details.isNull());
+    }
+    static void ensureCompletedResponse(JsonNode root) {
+        if(!root.path("output").isArray()) throw problem(502,"AI_RESPONSE_INVALID");
+        var status=root.path("status").asString();
+        if(incomplete(root)||"max_output_tokens".equals(root.path("incomplete_details").path("reason").asString()))
+            throw problem(502,"AI_RESPONSE_INVALID");
+        if("failed".equals(status)||"cancelled".equals(status)) throw problem(502,"AI_UPSTREAM_FAILED");
+    }
+    static String responseText(JsonNode root) {
+        var text=new StringBuilder();
+        for(var item:root.path("output")) {
+            if(!"message".equals(item.path("type").asString())) continue;
+            for(var part:item.path("content"))
+                if("output_text".equals(part.path("type").asString())&&part.path("text").isString())
+                    text.append(part.path("text").asString());
+        }
+        return text.toString();
+    }
+    static List<ToolCall> responseCalls(JsonNode root) {
+        var calls=new ArrayList<ToolCall>(); var ids=new HashSet<String>();
+        for(var item:root.path("output")) {
+            if(!"function_call".equals(item.path("type").asString())) continue;
+            var id=item.path("call_id").asString(item.path("id").asString(""));
+            var name=item.path("name").asString(""); var arguments=item.path("arguments").asString("{}");
+            validateCall(id,"function",name,arguments,ids);
+            calls.add(new ToolCall(id,"function",new FunctionCall(name,arguments)));
+        }
+        return calls;
+    }
+    static void ensureAnthropicCompleted(JsonNode root) {
+        if("error".equals(root.path("type").asString())) throw problem(502,"AI_UPSTREAM_FAILED");
+        if("max_tokens".equals(root.path("stop_reason").asString())) throw problem(502,"AI_RESPONSE_INVALID");
+        if(!root.path("content").isArray()) throw problem(502,"AI_RESPONSE_INVALID");
+    }
+    static String anthropicText(JsonNode root) {
+        var text=new StringBuilder();
+        for(var block:root.path("content"))
+            if("text".equals(block.path("type").asString())&&block.path("text").isString())
+                text.append(block.path("text").asString());
+        return text.toString();
+    }
+
+    static Long tokens(JsonNode node) { return node.isIntegralNumber() && node.canConvertToLong() && node.asLong()>=0 ? node.asLong() : null; }
+
+    static ApiProblem httpError(int status,byte[] bytes) {
+        return switch(status) {
+            case 401 -> problem(502,"AI_UPSTREAM_AUTH_FAILED");
+            case 403 -> problem(502,"AI_UPSTREAM_PERMISSION_DENIED");
+            case 404,405 -> problem(502,"AI_PROTOCOL_UNSUPPORTED");
+            case 408,504 -> problem(504,"AI_UPSTREAM_TIMEOUT");
+            case 429,529 -> problem(502,"AI_UPSTREAM_RATE_LIMITED");
+            case 400,422 -> requestError(bytes);
+            default -> problem(502,"AI_UPSTREAM_FAILED");
+        };
+    }
+    private static ApiProblem requestError(byte[] bytes) {
+        String type="",code="",param="",message="";
+        try {
+            var root=JSON.readTree(bytes); var error=root.path("error");
+            if(error.isObject()) {
+                type=error.path("type").asString(""); code=error.path("code").asString("");
+                param=error.path("param").asString(""); message=error.path("message").asString("");
+            } else {
+                type=root.path("type").asString(""); code=root.path("code").asString("");
+                param=root.path("param").asString(""); message=root.path("message").asString("");
+            }
+        } catch(RuntimeException ignored) { /* A non-JSON error body only affects classification. */ }
+        return classify(type,code,param,message);
+    }
+    static ApiProblem classify(String type,String code,String param,String message) {
+        String all=(type+" "+code+" "+param+" "+message).toLowerCase(Locale.ROOT);
+        if(all.contains("authentication")||all.contains("invalid_api_key")||all.contains("unauthorized"))
+            return problem(502,"AI_UPSTREAM_AUTH_FAILED");
+        if(all.contains("permission")||all.contains("insufficient_quota")||all.contains("billing")
+            ||all.contains("credit balance")||all.contains("quota"))
+            return problem(502,"AI_UPSTREAM_PERMISSION_DENIED");
+        if(code.contains("model_not_found")||all.contains("model_not_found")||all.contains("model_not_supported")
+            ||(all.contains("model")&&(all.contains("not found")||all.contains("does not exist")
+                ||all.contains("not available")||all.contains("unsupported")||all.contains("invalid model"))))
+            return problem(502,"AI_MODEL_UNAVAILABLE");
+        if((all.contains("stream")||all.contains("sse"))&&(all.contains("unsupported")||all.contains("not supported")))
+            return problem(502,"AI_STREAM_UNSUPPORTED");
+        if((all.contains("tool")||all.contains("function"))&&(all.contains("unsupported")||all.contains("not supported")))
+            return problem(502,"AI_TOOLS_UNSUPPORTED");
+        return problem(502,"AI_REQUEST_INVALID");
+    }
+    static ApiProblem streamError(JsonNode error) {
+        if(error==null||!error.isObject()) return problem(502,"AI_UPSTREAM_FAILED");
+        return classify(error.path("type").asString(""),error.path("code").asString(""),
+            error.path("param").asString(""),error.path("message").asString(""));
+    }
 }

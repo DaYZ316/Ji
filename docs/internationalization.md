@@ -98,7 +98,7 @@ ApiError 保存服务端文本、code、fields 和响应语言；缺少 Content-
 
 i18next selector 的类型检查能拒绝未知键和 options 中缺失的插值，但当前库允许完全省略普通插值的 options。因此 CI 额外检查可静态解析的 `useTranslation('namespace')` + `t($ => $.key)` 调用。动态键须使用类型化映射并测试，不以该静态检查宣称覆盖任意表达式。
 
-新增资源键会改变 `app/i18n.ts` 汇总后的 selector 联合类型。2026-11-11 在 `ai` namespace 增加一个键后，未修改的 `LoginOptions.tsx` 报 TS2590「联合类型过于复杂」；移除该键后全量类型检查恢复通过。遇到无关文件突然出现 TS2590 时，先核对本次是否新增了资源键，不要为此放宽类型或改写无关组件；确实需要新键时，优先合并到已有键或减少一次性新增数量，并重新运行全量 `tsc` 确认。
+新增资源键会改变 `app/i18n.ts` 汇总后的 selector 联合类型。2026-11-11 在 `ai` namespace 增加资源键后，未修改的 `LoginOptions.tsx` 等文件报 TS2590「联合类型过于复杂」。根因是 `LocalizedText` 的泛型签名和 `<Trans t={t}>` 会让 TypeScript 为所有 namespace 实例化完整键联合。处理方式是：`LocalizedText` 为当前使用的 namespace 提供字面量重载、实现签名保持宽泛；`Trans` 使用 `ns="..."` 让模板自行取窄类型，而不是传入可能被推断为全部 namespace 的 `t`。不要删除选择器检查、放宽 `strictKeyChecks` 或改写业务文案来规避；遇到无关文件突然出现 TS2590 时先核对本次新增键，修复类型入口后重新运行全量 `tsc`。
 
 后端独立 MVC/Security 测试覆盖语言协商、双语业务错误、字段校验、CSRF、401、无效 JSON 与不支持媒体类型；完整集成测试由 GitHub CI 在隔离容器执行。通过 Git 推送触发云端部署并核对两个平台的确切提交。按用户本轮最新确认的[分工](ai-collaboration.md)，部署后由用户进行功能验收，不把本地构建、受控响应或平台状态写成用户已验收。
 

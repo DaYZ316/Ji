@@ -37,7 +37,7 @@ class AiUpstreamTests {
         var reply=AiUpstream.decodeAgent(200,content.getBytes(StandardCharsets.UTF_8));
         assertEquals("",reply.content()); assertEquals("call-1",reply.toolCalls().getFirst().id()); assertEquals(11L,reply.input());
         assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(200,content.replace("\\\"{}\\\"","\\\"[]\\\"").replace("\"arguments\":\"{}\"","\"arguments\":\"[]\"").getBytes(StandardCharsets.UTF_8)));
-        assertEquals("AI_TOOLS_UNSUPPORTED",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(400,"upstream secret".getBytes(StandardCharsets.UTF_8))).code);
+        assertEquals("AI_REQUEST_INVALID",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(400,"upstream secret".getBytes(StandardCharsets.UTF_8))).code);
         assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(200,new byte[1_048_577]));
         var text=AiUpstream.decodeAgent(200,"{\"choices\":[{\"message\":{\"content\":\"你好\",\"tool_calls\":null}}]}".getBytes(StandardCharsets.UTF_8));
         assertTrue(text.toolCalls().isEmpty());
@@ -169,5 +169,261 @@ class AiUpstreamTests {
         assertNull(AiUpstream.parentHost("127.0.0.1"));
         assertNull(AiUpstream.iconDataUri("not an image".getBytes(StandardCharsets.UTF_8)));
         assertEquals("data:image/png;base64,",AiUpstream.iconDataUri(new byte[]{(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0}).substring(0,22));
+    }
+
+    private static java.util.Map<String,Object> message(String role,String content) {
+        var row=new java.util.LinkedHashMap<String,Object>(); row.put("role",role); row.put("content",content); return row;
+    }
+    private static java.util.Map<String,Object> toolResult(String id,String content) {
+        var row=message("tool",content); row.put("tool_call_id",id); return row;
+    }
+    private static java.util.Map<String,Object> assistantCall(String id,String name,String arguments) {
+        var row=message("assistant","");
+        row.put("tool_calls",java.util.List.of(java.util.Map.of("id",id,"type","function",
+            "function",java.util.Map.of("name",name,"arguments",arguments))));
+        return row;
+    }
+    private static java.util.List<Object> tools() {
+        return java.util.List.of(java.util.Map.of("type","function","function",java.util.Map.of(
+            "name","profile_get","description","读取资料","parameters",java.util.Map.of("type","object"))));
+    }
+
+    @Test void responsesProtocolEncodesTheTranscriptAndParsesNativeToolCalls() throws Exception {
+        var body=new java.util.concurrent.atomic.AtomicReference<String>();
+        var authorization=new java.util.concurrent.atomic.AtomicReference<String>();
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/v1/responses",exchange->{
+            body.set(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] reply=("{\"status\":\"completed\",\"output\":["
+                +"{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"完成\"}]},"
+                +"{\"type\":\"function_call\",\"id\":\"fc_1\",\"call_id\":\"call-2\",\"name\":\"plan_get\",\"arguments\":\"{\\\"id\\\":\\\"x\\\"}\"}"
+                +"],\"usage\":{\"input_tokens\":12,\"output_tokens\":5}}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","application/json");
+            exchange.sendResponseHeaders(200,reply.length);
+            try(var out=exchange.getResponseBody()) { out.write(reply); }
+        }); server.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var messages=java.util.List.of(message("system","rules"),message("user","hello"),
+                assistantCall("call-1","profile_get","{}"),
+                toolResult("call-1","{\"ok\":true}"));
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            var result=upstream.agentComplete(url,"test-key","test-model",AiModels.Protocol.RESPONSES,messages,tools(),
+                System.nanoTime()+5_000_000_000L);
+            assertEquals("Bearer test-key",authorization.get());
+            assertTrue(body.get().contains("\"instructions\":\"rules\""));
+            assertTrue(body.get().contains("\"store\":false"));
+            assertTrue(body.get().contains("\"type\":\"function_call_output\""));
+            assertTrue(body.get().contains("\"call_id\":\"call-1\""));
+            assertTrue(body.get().contains("\"name\":\"profile_get\""));
+            assertFalse(body.get().contains("\"input_schema\""));
+            assertTrue(body.get().contains("\"max_output_tokens\":8192"));
+            assertEquals("完成",result.content());
+            assertEquals("call-2",result.toolCalls().getFirst().id());
+            assertEquals("plan_get",result.toolCalls().getFirst().function().name());
+            assertEquals(12L,result.input()); assertEquals(5L,result.output());
+        } finally { server.stop(0); }
+    }
+
+    @Test void responsesStreamingHandlesTextAndFragmentedToolArguments() throws Exception {
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/v1/responses",exchange->{
+            new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","text/event-stream"); exchange.sendResponseHeaders(200,0);
+            String events="""
+                event: response.output_item.added
+                data: {"type":"response.output_item.added","item":{"id":"item_1","type":"function_call","call_id":"call_9","name":"profile_get"}}
+
+                event: response.output_text.delta
+                data: {"type":"response.output_text.delta","delta":"你"}
+
+                event: response.function_call_arguments.delta
+                data: {"type":"response.function_call_arguments.delta","item_id":"item_1","delta":"{\\"a\\":"}
+
+                event: response.function_call_arguments.delta
+                data: {"type":"response.function_call_arguments.delta","item_id":"item_1","delta":"1}"}
+
+                event: response.output_item.done
+                data: {"type":"response.output_item.done","item":{"id":"item_1","type":"function_call","call_id":"call_9","name":"profile_get","arguments":"{\\"a\\":1}"}}
+
+                event: response.completed
+                data: {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":3,"output_tokens":2}}}
+
+                """;
+            try(var out=exchange.getResponseBody()) { out.write(events.getBytes(StandardCharsets.UTF_8)); }
+        }); server.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            var text=new StringBuilder();
+            var result=upstream.agentStream(url,"key","model",AiModels.Protocol.RESPONSES,
+                java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,text::append);
+            assertEquals("你",text.toString());
+            assertEquals("call_9",result.toolCalls().getFirst().id());
+            assertEquals("{\"a\":1}",result.toolCalls().getFirst().function().arguments());
+            assertEquals(3L,result.input()); assertEquals(2L,result.output());
+        } finally { server.stop(0); }
+    }
+
+    @Test void anthropicMessagesUseNativeHeadersBlocksAndTools() throws Exception {
+        var body=new java.util.concurrent.atomic.AtomicReference<String>();
+        var key=new java.util.concurrent.atomic.AtomicReference<String>();
+        var version=new java.util.concurrent.atomic.AtomicReference<String>();
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/v1/messages",exchange->{
+            body.set(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
+            key.set(exchange.getRequestHeaders().getFirst("x-api-key"));
+            version.set(exchange.getRequestHeaders().getFirst("anthropic-version"));
+            byte[] reply=("{\"type\":\"message\",\"role\":\"assistant\",\"content\":["
+                +"{\"type\":\"text\",\"text\":\"完成\"},"
+                +"{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"plan_get\",\"input\":{\"id\":\"x\"}}"
+                +"],\"stop_reason\":\"tool_use\",\"usage\":{\"input_tokens\":8,\"output_tokens\":4}}")
+                .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","application/json");
+            exchange.sendResponseHeaders(200,reply.length);
+            try(var out=exchange.getResponseBody()) { out.write(reply); }
+        }); server.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var messages=java.util.List.of(message("system","rules"),message("user","hello"),
+                assistantCall("call-1","profile_get","{}"),
+                toolResult("call-1","{\"ok\":true}"));
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            var result=upstream.agentComplete(url,"test-key","model",AiModels.Protocol.ANTHROPIC_MESSAGES,messages,tools(),
+                System.nanoTime()+5_000_000_000L);
+            assertEquals("test-key",key.get());
+            assertEquals("2023-06-01",version.get());
+            assertTrue(body.get().contains("\"system\":\"rules\""));
+            assertTrue(body.get().contains("\"type\":\"tool_result\""));
+            assertTrue(body.get().contains("\"tool_use_id\":\"call-1\""));
+            assertTrue(body.get().contains("\"input_schema\""));
+            assertTrue(body.get().contains("\"name\":\"profile_get\""));
+            assertEquals("完成",result.content());
+            assertEquals("toolu_1",result.toolCalls().getFirst().id());
+            assertEquals("{\"id\":\"x\"}",result.toolCalls().getFirst().function().arguments());
+            assertEquals(8L,result.input()); assertEquals(4L,result.output());
+        } finally { server.stop(0); }
+    }
+
+    @Test void anthropicStreamingHandlesToolInputFragmentsAndUsage() throws Exception {
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/v1/messages",exchange->{
+            exchange.getResponseHeaders().set("Content-Type","text/event-stream"); exchange.sendResponseHeaders(200,0);
+            String events="""
+                event: message_start
+                data: {"type":"message_start","message":{"usage":{"input_tokens":4}}}
+
+                event: content_block_start
+                data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_2","name":"plan_get"}}
+
+                event: content_block_delta
+                data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\\"id\\":"}}
+
+                event: content_block_delta
+                data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"\\"x\\"}"}}
+
+                event: content_block_stop
+                data: {"type":"content_block_stop","index":0}
+
+                event: message_delta
+                data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":6}}
+
+                event: message_stop
+                data: {"type":"message_stop"}
+
+                """;
+            try(var out=exchange.getResponseBody()) { out.write(events.getBytes(StandardCharsets.UTF_8)); }
+        }); server.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            var result=upstream.agentStream(url,"key","model",AiModels.Protocol.ANTHROPIC_MESSAGES,
+                java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,t->{});
+            assertEquals("toolu_2",result.toolCalls().getFirst().id());
+            assertEquals("{\"id\":\"x\"}",result.toolCalls().getFirst().function().arguments());
+            assertEquals(4L,result.input()); assertEquals(6L,result.output());
+        } finally { server.stop(0); }
+    }
+
+    @Test void catalogsUseASeparateAddressAndEachProtocolsAuthentication() throws Exception {
+        var chatCalls=new java.util.concurrent.atomic.AtomicInteger();
+        var authorization=new java.util.concurrent.atomic.AtomicReference<String>();
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/inference/go/openai/v1/chat/completions",exchange->{
+            chatCalls.incrementAndGet(); exchange.sendResponseHeaders(500,-1);
+        });
+        server.createContext("/inference/go/v1/models",exchange->{
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] reply="{\"data\":[{\"id\":\"deepseek-v4.1-flash\",\"name\":\"DeepSeek V4.1 Flash\"}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","application/json");
+            exchange.sendResponseHeaders(200,reply.length);
+            try(var out=exchange.getResponseBody()) { out.write(reply); }
+        }); server.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            String base="http://127.0.0.1:"+server.getAddress().getPort()+"/inference/go/openai/v1";
+            String catalog="http://127.0.0.1:"+server.getAddress().getPort()+"/inference/go/v1/models";
+            var models=upstream.catalog(catalog,"go-key",AiModels.Protocol.CHAT_COMPLETIONS,System.nanoTime()+5_000_000_000L);
+            assertEquals("Bearer go-key",authorization.get());
+            assertEquals("deepseek-v4.1-flash",models.getFirst().id());
+            assertEquals("DeepSeek V4.1 Flash",models.getFirst().name());
+            assertEquals(0,chatCalls.get());
+            assertTrue(AiUpstream.endpoint(base,AiModels.Protocol.CHAT_COMPLETIONS).endsWith("/chat/completions"));
+        } finally { server.stop(0); }
+
+        var key=new java.util.concurrent.atomic.AtomicReference<String>();
+        var version=new java.util.concurrent.atomic.AtomicReference<String>();
+        var anthropic=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        anthropic.createContext("/v1/models",exchange->{
+            key.set(exchange.getRequestHeaders().getFirst("x-api-key"));
+            version.set(exchange.getRequestHeaders().getFirst("anthropic-version"));
+            byte[] reply="{\"data\":[{\"id\":\"claude-x\",\"display_name\":\"Claude X\"}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","application/json");
+            exchange.sendResponseHeaders(200,reply.length);
+            try(var out=exchange.getResponseBody()) { out.write(reply); }
+        }); anthropic.start();
+        try {
+            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            String catalog="http://127.0.0.1:"+anthropic.getAddress().getPort()+"/v1/models";
+            var models=upstream.catalog(catalog,"anthropic-key",AiModels.Protocol.ANTHROPIC_MESSAGES,System.nanoTime()+5_000_000_000L);
+            assertEquals("anthropic-key",key.get()); assertEquals("2023-06-01",version.get());
+            assertEquals("Claude X",models.getFirst().name());
+        } finally { anthropic.stop(0); }
+    }
+
+    @Test void clientErrorsAreClassifiedWithoutReturningUpstreamText() {
+        assertEquals("AI_MODEL_UNAVAILABLE",AiUpstream.httpError(400,
+            "{\"error\":{\"message\":\"The model `x` does not exist\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}"
+                .getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_PERMISSION_DENIED",AiUpstream.httpError(403,"{}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_REQUEST_INVALID",AiUpstream.httpError(400,
+            "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"max_tokens is too large\"}}"
+                .getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_TOOLS_UNSUPPORTED",AiUpstream.httpError(400,
+            "{\"error\":{\"type\":\"invalid_request_error\",\"param\":\"tools\",\"message\":\"tools are not supported\"}}"
+                .getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_STREAM_UNSUPPORTED",AiUpstream.httpError(422,
+            "{\"error\":{\"message\":\"stream is not supported\"}}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_AUTH_FAILED",AiUpstream.httpError(400,
+            "{\"error\":{\"type\":\"authentication_error\",\"message\":\"bad key\"}}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_PROTOCOL_UNSUPPORTED",AiUpstream.httpError(404,"{}".getBytes(StandardCharsets.UTF_8)).code);
+        var problem=AiUpstream.httpError(400,"{\"error\":{\"message\":\"secret upstream text\"}}".getBytes(StandardCharsets.UTF_8));
+        assertFalse(problem.getMessage().contains("secret"));
+    }
+
+    @Test void truncationAndEmptyRepliesAreRejectedForEveryProtocol() {
+        assertEquals("AI_RESPONSE_INVALID",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(AiModels.Protocol.RESPONSES,200,
+            "{\"status\":\"incomplete\",\"incomplete_details\":{\"reason\":\"max_output_tokens\"},\"output\":[]}".getBytes(StandardCharsets.UTF_8))).code);
+        assertEquals("AI_RESPONSE_INVALID",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(AiModels.Protocol.ANTHROPIC_MESSAGES,200,
+            "{\"content\":[{\"type\":\"text\",\"text\":\"partial\"}],\"stop_reason\":\"max_tokens\"}".getBytes(StandardCharsets.UTF_8))).code);
+        assertEquals("AI_TOOLS_UNSUPPORTED",assertThrows(ApiProblem.class,()->AiUpstream.decodeAgent(AiModels.Protocol.ANTHROPIC_MESSAGES,200,
+            "{\"content\":[],\"stop_reason\":\"end_turn\"}".getBytes(StandardCharsets.UTF_8))).code);
+        assertEquals("AI_MODEL_UNAVAILABLE",assertThrows(ApiProblem.class,()->AiUpstream.decode(AiModels.Protocol.ANTHROPIC_MESSAGES,200,
+            "{\"content\":[{\"type\":\"text\",\"text\":\" \"}],\"stop_reason\":\"end_turn\"}".getBytes(StandardCharsets.UTF_8),true)).code);
+        var check=AiUpstream.decode(AiModels.Protocol.RESPONSES,200,
+            "{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"OK\"}]}],\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}"
+                .getBytes(StandardCharsets.UTF_8),true);
+        assertEquals(2L,check.input()); assertEquals(1L,check.output());
     }
 }

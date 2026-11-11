@@ -30,6 +30,7 @@ V12 将固定业务枚举保存为 smallint，接口仍使用英文枚举名称�
 | 动作状态 | DRAFT、ACTIVE、ARCHIVED |
 | 动作分类 | STRENGTH、CARDIO、WARMUP、MOBILITY、STRETCHING |
 | 记录类型 | WEIGHT_REPS、BODYWEIGHT_REPS、ASSISTED_REPS、DURATION、WEIGHT_DURATION、DISTANCE_DURATION |
+| AI 连接协议（V29） | CHAT_COMPLETIONS、RESPONSES、ANTHROPIC_MESSAGES |
 | 训练场次状态（V21） | IN_PROGRESS、PAUSED、COMPLETED、ENDED_EARLY、ABANDONED |
 | 训练组状态（V21） | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED |
 | 肌群 | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY、NECK |
@@ -132,6 +133,10 @@ V27 增加 ai_research_cache 和 ai_research_daily_usage，以及 ai_task_operat
 ## 模型连接图标（V28）
 
 V28 为 `ai_connection` 增加可空 `icon_data`，保存自动取回的站点 logo（data URI）。约束限定为 `data:image/%` 且不超过 200000 字符，通常约 5～20KB；不新增表或索引，旧配置保持 NULL 并回退到内置图形。图标与连接同生命周期，删除连接即删除；不保存原始地址或抓取响应。取回时机、大小与失败规则见[AI 接入](ai.md#接口与数据)。
+
+## 模型连接协议与目录（V29）
+
+V29 为 `ai_connection` 增加 `provider`（非空，默认 `custom`，1–40 字符）、`protocol`（smallint，默认 0，限定 0–2）与可空 `model_catalog_url`（1–2048 字符）。旧连接保留原地址、模型和加密密钥，按默认值继续使用 Chat Completions 且不设置目录覆盖；新列保留默认值，便于部署切换期间旧进程继续插入。协议编码见上文固定业务枚举；接口仍返回枚举名称。不新增表、索引或数据回填，模型目录的默认值由应用按接口前缀生成。
 
 ## 动作来源和账号语言（V15）
 

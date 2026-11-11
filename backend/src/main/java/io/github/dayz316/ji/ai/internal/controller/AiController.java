@@ -22,6 +22,7 @@ public class AiController {
     @PutMapping("/selection") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void select(@AuthenticationPrincipal UUID user,@Valid @RequestBody Selection input) { ai.select(user,input); }
     @PostMapping("/models") public List<String> models(@AuthenticationPrincipal UUID user,@Valid @RequestBody Target target) { return ai.models(user,target); }
+    @PostMapping("/models/preview") public ModelPreview preview(@AuthenticationPrincipal UUID user,@Valid @RequestBody PreviewInput input) { return ai.preview(user,input); }
     @PostMapping("/checks") public Check check(@AuthenticationPrincipal UUID user,@Valid @RequestBody Target target) { return ai.check(user,target); }
     @GetMapping("/usage") public List<Usage> usage(@AuthenticationPrincipal UUID user) { return ai.usage(user); }
 }
