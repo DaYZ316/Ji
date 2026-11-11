@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import styles from './AgentTrustSelect.module.css'
@@ -20,6 +21,7 @@ export function AgentTrustSelect({
   pill?: boolean
 }) {
   const { t } = useTranslation('jio')
+  const selectId = useId()
   const label = t(($) => (account ? $.defaultTrust : $.trust))
   const options = modes.map((mode) => (
     <option key={mode} value={mode}>
@@ -38,6 +40,23 @@ export function AgentTrustSelect({
       >
         {options}
       </SearchSelect>
+    )
+  if (account)
+    return (
+      <div className={styles.account}>
+        <label className={styles.accountLabel} htmlFor={selectId}>
+          {label}
+        </label>
+        <SearchSelect
+          id={selectId}
+          className={styles.accountSelect}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value as AgentTrust)}
+        >
+          {options}
+        </SearchSelect>
+      </div>
     )
   return (
     <label>

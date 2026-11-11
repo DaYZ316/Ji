@@ -36,6 +36,26 @@
   height: 6px;
 }
 
+/* Account settings: label left, shared picker right, same row height as other fields. */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  width: 100%;
+}
+
+.accountLabel {
+  font-weight: var(--weight-semibold);
+}
+
+.account .accountSelect {
+  flex: 0 1 12rem;
+  width: 12rem;
+  min-width: 0;
+}
+
 /* Popup may outgrow the short pill so option labels and checks stay on one line. */
 .popup[popover] {
   min-width: 10rem;

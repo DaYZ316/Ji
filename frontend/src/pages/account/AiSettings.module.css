@@ -44,26 +44,11 @@
   line-height: var(--leading-body);
 }
 
-/* 新对话默认权限：设置行，不单独占一节 */
+/* 新对话默认权限：设置块，不单独占一节 */
 .preference {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-}
-.preference > label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-}
-.preference > label > span {
-  font-weight: var(--weight-semibold);
-}
-.preference > label > select {
-  width: auto;
-  min-width: 12rem;
-  max-width: 100%;
 }
 .preference > p {
   max-width: 440px;
