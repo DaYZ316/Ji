@@ -20,6 +20,49 @@
 .root[data-searchable='false'] > input {
   cursor: pointer;
 }
+
+/* Non-searchable pickers can be a button: same surface as an input, no text caret. */
+.root > button[role='combobox'] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--control-height);
+  min-height: 0;
+  padding: 0 var(--space-8) 0 0.8em;
+  border: var(--input-border-width) solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-background);
+  color: var(--ink);
+  font: inherit;
+  line-height: normal;
+  text-align: start;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+.root > button[role='combobox'] > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.root > button[role='combobox']:is(:hover, :focus-visible) {
+  background: var(--input-background);
+  border-color: var(--primary);
+  color: var(--ink);
+}
+.root > button[role='combobox']:active {
+  background: var(--input-background);
+  transform: none;
+}
+.root > button[role='combobox']:disabled {
+  background: var(--disabled-bg);
+  border-color: var(--input-border);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
 .arrow {
   position: absolute;
   right: var(--space-5);
@@ -39,13 +82,13 @@
   rotate: 225deg;
   color: var(--primary);
 }
-.root:has(input:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) .arrow {
+.root:has([role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) .arrow {
   color: var(--primary);
 }
-.root:has(input[aria-invalid='true']) .arrow {
+.root:has([role='combobox'][aria-invalid='true']) .arrow {
   color: var(--negative);
 }
-.root:has(input:disabled) .arrow {
+.root:has([role='combobox']:disabled) .arrow {
   color: var(--disabled-text);
 }
 .popup {

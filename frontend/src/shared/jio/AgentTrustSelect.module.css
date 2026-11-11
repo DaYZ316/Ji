@@ -5,7 +5,7 @@
   max-width: 100%;
 }
 
-.pill > input[role='combobox'] {
+.pill > :is(input, button)[role='combobox'] {
   width: auto;
   height: var(--space-8);
   border: 1px solid var(--border-strong);
@@ -15,15 +15,14 @@
   color: var(--ink);
   font-size: var(--font-small);
   line-height: 1;
-  field-sizing: content;
 }
 
-.pill > input[role='combobox'][aria-expanded='true'] {
+.pill > :is(input, button)[role='combobox'][aria-expanded='true'] {
   border-color: var(--primary);
   background: var(--hover);
 }
 
-.pill > input[role='combobox']:disabled {
+.pill > :is(input, button)[role='combobox']:disabled {
   border-color: var(--border);
   background: transparent;
   color: var(--muted);
@@ -57,7 +56,7 @@
   min-width: 0;
 }
 
-.account .accountSelect > input[role='combobox'] {
+.account .accountSelect > :is(input, button)[role='combobox'] {
   padding-inline: var(--space-4) var(--space-10);
   border-color: var(--border-strong);
   background: var(--surface);
@@ -65,7 +64,7 @@
   font-weight: var(--weight-medium);
 }
 
-.account .accountSelect > input[role='combobox'][aria-expanded='true'] {
+.account .accountSelect > :is(input, button)[role='combobox'][aria-expanded='true'] {
   border-color: var(--primary);
   background: var(--hover);
 }

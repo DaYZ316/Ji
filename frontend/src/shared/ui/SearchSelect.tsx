@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -40,6 +42,8 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
 
 type SearchSelectProps = ComponentProps<'select'> & {
   searchable?: boolean
+  /** Non-searchable pickers can be a button instead of a read-only text input. */
+  trigger?: 'input' | 'button'
   popupClassName?: string
 }
 
@@ -47,6 +51,7 @@ type SearchSelectProps = ComponentProps<'select'> & {
 export function SearchSelect({
   children,
   searchable = false,
+  trigger = 'input',
   popupClassName = '',
   id,
   className = '',
@@ -60,6 +65,8 @@ export function SearchSelect({
   const listId = generatedId + '-options'
   const native = useRef<HTMLSelectElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const triggerButton = useRef<HTMLButtonElement>(null)
+  const asButton = trigger === 'button' && !searchable
   const popup = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -79,6 +86,12 @@ export function SearchSelect({
     .map((option, index) => (option.disabled ? -1 : index))
     .filter((index) => index >= 0)
   const activeOption = matches[active]
+  function control() {
+    return input.current ?? triggerButton.current
+  }
+  function focusControl() {
+    control()?.focus()
+  }
   function close() {
     setOpen(false)
   }
@@ -97,7 +110,7 @@ export function SearchSelect({
     select.dispatchEvent(new Event('input', { bubbles: true }))
     select.dispatchEvent(new Event('change', { bubbles: true }))
     close()
-    input.current?.focus()
+    focusControl()
   }
   useLayoutEffect(() => {
     const panel = popup.current
@@ -107,7 +120,7 @@ export function SearchSelect({
       return
     }
     const position = () => {
-      const rect = input.current?.getBoundingClientRect()
+      const rect = control()?.getBoundingClientRect()
       if (!rect) return
       const below = window.innerHeight - rect.bottom - 12
       const above = rect.top - 12
@@ -128,7 +141,8 @@ export function SearchSelect({
     if (panel.showPopover && !panel.matches(':popover-open')) panel.showPopover()
     position()
     const observer = new ResizeObserver(position)
-    if (input.current) observer.observe(input.current)
+    const triggerElement = control()
+    if (triggerElement) observer.observe(triggerElement)
     window.addEventListener('resize', position)
     window.addEventListener('scroll', position, true)
     return () => {
@@ -173,6 +187,48 @@ export function SearchSelect({
       form.removeEventListener('reset', reset)
     }
   }, [])
+  const handleClick = () => {
+    if (open && !searchable) close()
+    else if (!open) show()
+  }
+  const handleBlur = (event: ReactFocusEvent<HTMLInputElement | HTMLButtonElement>) => {
+    if (!(event.relatedTarget instanceof Node) || !popup.current?.contains(event.relatedTarget))
+      close()
+  }
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement | HTMLButtonElement>) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape') {
+      if (open) {
+        event.preventDefault()
+        event.stopPropagation()
+        close()
+      }
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) {
+        show()
+        return
+      }
+      const current = enabled.indexOf(active)
+      const next =
+        event.key === 'ArrowDown'
+          ? (current + 1) % enabled.length
+          : (current <= 0 ? enabled.length : current) - 1
+      setActive(enabled[next] ?? -1)
+    } else if (open && (event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault()
+      setActive((event.key === 'Home' ? enabled[0] : enabled.at(-1)) ?? -1)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      if (!open) show()
+      else if (activeOption) choose(activeOption)
+      else if (enabled.length === 1) choose(matches[enabled[0]])
+    } else if (event.key === ' ' && !searchable) {
+      event.preventDefault()
+      if (open && activeOption) choose(activeOption)
+      else show()
+    } else if (event.key === 'Tab') close()
+  }
   return (
     <div
       ref={root}
@@ -188,98 +244,84 @@ export function SearchSelect({
         aria-hidden="true"
         onFocus={(event) => {
           props.onFocus?.(event)
-          input.current?.focus()
+          focusControl()
         }}
         onClick={(event) => {
           props.onClick?.(event)
           if (event.defaultPrevented) return
           event.preventDefault()
-          input.current?.focus()
+          focusControl()
           if (!open) show()
         }}
         onInvalid={(event) => {
           props.onInvalid?.(event)
           event.preventDefault()
-          input.current?.focus()
+          focusControl()
         }}
       >
         {children}
       </select>
-      <input
-        ref={input}
-        id={inputId}
-        role="combobox"
-        readOnly={!searchable}
-        inputMode={searchable ? 'text' : 'none'}
-        autoFocus={autoFocus}
-        tabIndex={tabIndex}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-autocomplete={searchable ? 'list' : 'none'}
-        aria-activedescendant={
-          open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
-        }
-        aria-label={props['aria-label']}
-        aria-labelledby={props['aria-labelledby']}
-        aria-describedby={props['aria-describedby']}
-        aria-invalid={props['aria-invalid']}
-        aria-required={props.required}
-        disabled={props.disabled}
-        autoComplete="off"
-        value={open && searchable ? query : chosen?.label || ''}
-        placeholder={open && searchable ? t(($) => $.picker.searchOptions) : ' '}
-        onClick={() => {
-          if (open && !searchable) close()
-          else if (!open) show()
-        }}
-        onBlur={(event) => {
-          if (
-            !(event.relatedTarget instanceof Node) ||
-            !popup.current?.contains(event.relatedTarget)
-          )
-            close()
-        }}
-        onChange={(event) => {
-          if (!searchable) return
-          if (!open) show()
-          setQuery(event.target.value)
-          setActive(-1)
-        }}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
-          if (event.key === 'Escape') {
-            if (open) {
-              event.preventDefault()
-              event.stopPropagation()
-              close()
-            }
-          } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault()
-            if (!open) {
-              show()
-              return
-            }
-            const current = enabled.indexOf(active)
-            const next =
-              event.key === 'ArrowDown'
-                ? (current + 1) % enabled.length
-                : (current <= 0 ? enabled.length : current) - 1
-            setActive(enabled[next] ?? -1)
-          } else if (open && (event.key === 'Home' || event.key === 'End')) {
-            event.preventDefault()
-            setActive((event.key === 'Home' ? enabled[0] : enabled.at(-1)) ?? -1)
-          } else if (event.key === 'Enter') {
-            event.preventDefault()
+      {asButton ? (
+        <button
+          ref={triggerButton}
+          id={inputId}
+          type="button"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={
+            open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
+          }
+          aria-label={props['aria-label']}
+          aria-labelledby={props['aria-labelledby']}
+          aria-describedby={props['aria-describedby']}
+          aria-invalid={props['aria-invalid']}
+          aria-required={props.required || undefined}
+          autoFocus={autoFocus}
+          tabIndex={tabIndex}
+          disabled={props.disabled}
+          onClick={handleClick}
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
+        >
+          <span>{chosen?.label || '\u00a0'}</span>
+        </button>
+      ) : (
+        <input
+          ref={input}
+          id={inputId}
+          role="combobox"
+          readOnly={!searchable}
+          inputMode={searchable ? 'text' : 'none'}
+          autoFocus={autoFocus}
+          tabIndex={tabIndex}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete={searchable ? 'list' : 'none'}
+          aria-activedescendant={
+            open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
+          }
+          aria-label={props['aria-label']}
+          aria-labelledby={props['aria-labelledby']}
+          aria-describedby={props['aria-describedby']}
+          aria-invalid={props['aria-invalid']}
+          aria-required={props.required}
+          disabled={props.disabled}
+          autoComplete="off"
+          value={open && searchable ? query : chosen?.label || ''}
+          placeholder={open && searchable ? t(($) => $.picker.searchOptions) : ' '}
+          onClick={handleClick}
+          onBlur={handleBlur}
+          onChange={(event) => {
+            if (!searchable) return
             if (!open) show()
-            else if (activeOption) choose(activeOption)
-            else if (enabled.length === 1) choose(matches[enabled[0]])
-          } else if (event.key === ' ' && !searchable) {
-            event.preventDefault()
-            if (open && activeOption) choose(activeOption)
-            else show()
-          } else if (event.key === 'Tab') close()
-        }}
-      />
+            setQuery(event.target.value)
+            setActive(-1)
+          }}
+          onKeyDown={handleKeyDown}
+        />
+      )}
       <span className={styles.arrow} data-open={open} aria-hidden="true" />
       {portalHost &&
         createPortal(
@@ -292,7 +334,7 @@ export function SearchSelect({
             aria-hidden={!open}
             onPointerDown={(event) => event.preventDefault()}
             onBlur={(event) => {
-              if (event.relatedTarget === input.current) return
+              if (event.relatedTarget === control()) return
               if (
                 !(event.relatedTarget instanceof Node) ||
                 !event.currentTarget.contains(event.relatedTarget)
@@ -304,7 +346,7 @@ export function SearchSelect({
                 event.preventDefault()
                 event.stopPropagation()
                 close()
-                input.current?.focus()
+                focusControl()
               }
             }}
           >
