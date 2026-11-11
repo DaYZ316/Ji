@@ -1,37 +1,27 @@
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
-import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type FocusEvent,
-  type FormEvent,
-  type PointerEvent,
-} from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
-import authStyles from './Account.module.css'
+import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
 
 type Source = 'BUILTIN' | 'BYOK'
 type Selection = { source: Source; connectionId: string | null }
-type Connection = {
+export type Connection = {
   id: string
   name: string
   baseUrl: string
@@ -42,7 +32,7 @@ type Connection = {
   checkDurationMs: number | null
   icon: string | null
 }
-type Settings = {
+export type Settings = {
   selection: Selection
   builtin: { enabled: boolean; name: string; model: string }
   connections: Connection[]
@@ -61,26 +51,10 @@ type Usage = {
   resetsAt: string
 }
 type Check = { model: string; durationMs: number; checkedAt: string }
-type Action = 'save' | 'select' | 'fetch' | 'check' | 'delete' | 'trust'
-const empty = { name: '', baseUrl: '', apiKey: '', model: '' }
-const editorFields = ['name', 'model', 'baseUrl', 'apiKey'] as const
-const wideFields: readonly string[] = ['baseUrl', 'apiKey']
-const closeDuration = 500 // 与编辑面板、详情区收放使用的 --motion-resize 保持一致
+type Action = 'select' | 'fetch' | 'check' | 'delete' | 'trust'
+const closeDuration = 500 // 与详情区收放使用的 --motion-resize 保持一致
 
-// 复用 Welcome 主提交按钮的指针来源扩散与双箭头接替
-function setSubmitOrigin(event: PointerEvent<HTMLButtonElement>) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--submit-hover-x', `${event.clientX - rect.left}px`)
-  event.currentTarget.style.setProperty('--submit-hover-y', `${event.clientY - rect.top}px`)
-}
-
-function centerSubmitOrigin(event: FocusEvent<HTMLButtonElement>) {
-  if (!event.currentTarget.matches(':focus-visible')) return
-  event.currentTarget.style.setProperty('--submit-hover-x', '50%')
-  event.currentTarget.style.setProperty('--submit-hover-y', '50%')
-}
-
-function SubmitContent({ label }: { label: string }) {
+export function SubmitContent({ label }: { label: string }) {
   return (
     <span className={welcomeStyles.submitContent}>
       <span className={welcomeStyles.submitText}>{label}</span>
@@ -102,19 +76,6 @@ function SubmitContent({ label }: { label: string }) {
         </svg>
       ))}
     </span>
-  )
-}
-
-function BackArrow({ className }: { className: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
   )
 }
 
@@ -143,9 +104,31 @@ function LatencyReading({
   return <span className={styles.figure}>{formatNumber(reduced ? value : display, locale)}</span>
 }
 
+// 单行文字超出时省略，并只在真的被截断时用 Tooltip 展示完整内容
+function OverflowText({ text, className }: { text: string; className: string }) {
+  const node = useRef<HTMLSpanElement>(null)
+  const [truncated, setTruncated] = useState(false)
+  useEffect(() => {
+    const element = node.current
+    if (!element) return
+    const update = () => setTruncated(element.scrollWidth > element.clientWidth + 1)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text, truncated])
+  const content = (
+    <span ref={node} className={className}>
+      {text}
+    </span>
+  )
+  return truncated ? <Tooltip content={text}>{content}</Tooltip> : content
+}
+
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
   const { t: jioText } = useTranslation('jio')
+  const navigate = useNavigate()
   const locale = getLocale()
   const [agentPreference, setAgentPreference] = useState<{
     trustLevel: AgentTrust
@@ -155,10 +138,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const [usage, setUsage] = useState<Usage[]>([])
   const [error, setError] = useState<ErrorDescription>()
   const [pendingAction, setPendingAction] = useState<Action>()
-  const [editing, setEditing] = useState<string | null | undefined>()
-  const [editorClosing, setEditorClosing] = useState(false)
-  const [form, setForm] = useState(empty)
-  const [presetValue, setPresetValue] = useState('custom')
   const [models, setModels] = useState<string[]>([])
   const [modelsClosing, setModelsClosing] = useState(false)
   const [check, setCheck] = useState<Check>()
@@ -167,14 +146,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const pending = useRef(false)
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const clearResultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const nameInput = useRef<HTMLInputElement>(null)
-  const sourceList = useRef<HTMLDivElement>(null)
-  const sourceSignal = useRef<HTMLSpanElement>(null)
-  const signalAnimation = useRef<Animation | null>(null)
-  const signalTarget = useRef('')
-  const fields = useFieldErrors(editorFields)
   const endOperation = useEffectEvent(() => onBusyChange(false))
   const fillIcons = useEffectEvent(async (items: Connection[], signal: AbortSignal) => {
     await Promise.all(
@@ -236,9 +208,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
 
   useEffect(
     () => () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current)
       if (clearResultTimer.current) clearTimeout(clearResultTimer.current)
-      signalAnimation.current?.cancel()
     },
     [],
   )
@@ -247,79 +217,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     if (!deleting) return
     document.getElementById('ai-confirm-' + deleting)?.focus()
   }, [deleting])
-
-  const activeKey = settings
-    ? `${settings.selection.source}:${settings.selection.connectionId ?? 'builtin'}:${settings.connections.length}:${editing ?? ''}:${deleting ?? ''}`
-    : ''
-
-  // 标志动效「信号切轨」：当前来源指示点沿左侧信号轨在行与行之间拉伸滑移，落地后回弹收稳
-  useEffect(() => {
-    const list = sourceList.current
-    if (!list) return
-    function place(animate: boolean) {
-      const list = sourceList.current
-      const rail = sourceSignal.current
-      const row = list?.querySelector<HTMLElement>('[data-active]')
-      if (!list || !rail || !row) return
-      const listRect = list.getBoundingClientRect()
-      const rowRect = row.getBoundingClientRect()
-      const inset = 6
-      const top = rowRect.top - listRect.top + inset
-      const height = Math.max(24, rowRect.height - inset * 2)
-      const key = `${Math.round(top)},${Math.round(height)}`
-      if (signalTarget.current === key) return
-      const old = rail.getBoundingClientRect()
-      const oldTop = old.top - listRect.top
-      const oldHeight = old.height
-      const ready = rail.dataset.ready !== undefined
-      signalAnimation.current?.cancel()
-      signalAnimation.current = null
-      signalTarget.current = key
-      rail.dataset.ready = ''
-      function settle() {
-        rail?.style.setProperty('--signal-top', `${top}px`)
-        rail?.style.setProperty('--signal-height', `${height}px`)
-      }
-      rail.style.setProperty('--signal-top', `${ready ? oldTop : top}px`)
-      rail.style.setProperty('--signal-height', `${ready ? oldHeight : height}px`)
-      if (
-        !animate ||
-        !ready ||
-        Math.abs(top - oldTop) < 2 ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-        typeof rail.animate !== 'function'
-      ) {
-        settle()
-        return
-      }
-      // The rail travels to the new row, stretching on the way and settling with a light overshoot.
-      const animation = rail.animate(
-        [
-          { top: `${oldTop}px`, height: `${oldHeight}px`, offset: 0 },
-          {
-            top: `${(oldTop + top) / 2}px`,
-            height: `${(oldHeight + height) / 2 + Math.abs(top - oldTop) * 0.35}px`,
-            offset: 0.55,
-          },
-          { top: `${top}px`, height: `${height + 6}px`, offset: 0.82 },
-          { top: `${top}px`, height: `${height}px`, offset: 1 },
-        ],
-        {
-          duration: 520,
-          easing: 'cubic-bezier(0.22, 1.2, 0.36, 1)',
-        },
-      )
-      animation.onfinish = settle
-      animation.oncancel = settle
-      signalAnimation.current = animation
-    }
-    place(true)
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place(false))
-    observer?.observe(list)
-    for (const item of list.querySelectorAll('li')) observer?.observe(item)
-    return () => observer?.disconnect()
-  }, [activeKey])
 
   function dismissResults() {
     if (clearResultTimer.current) {
@@ -388,97 +285,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     }
   }
 
-  function resetEditor() {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current)
-      closeTimer.current = undefined
-    }
-    setEditing(undefined)
-    setEditorClosing(false)
-    setForm(empty)
-    setPresetValue('custom')
-    fields.clear()
-  }
-
-  function finishClose(wasAdding: boolean, id: string | null) {
-    closeTimer.current = undefined
-    resetEditor()
-    requestAnimationFrame(() => {
-      const active = document.activeElement
-      if (active && active !== document.body && active.isConnected) return
-      const trigger = document.getElementById(wasAdding ? 'ai-add' : 'ai-edit-' + id)
-      trigger?.focus()
-    })
-  }
-
-  function closeEditor() {
-    const wasAdding = editing === null
-    const id = editing ?? null
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current)
-      closeTimer.current = undefined
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finishClose(wasAdding, id)
-      return
-    }
-    setEditorClosing(true)
-    closeTimer.current = setTimeout(() => finishClose(wasAdding, id), closeDuration)
-  }
-
-  function edit(connection?: Connection) {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current)
-      closeTimer.current = undefined
-    }
-    setEditorClosing(false)
-    setDeleting(undefined)
-    const id = connection?.id ?? null
-    if (editing === id && !editorClosing) {
-      nameInput.current?.focus()
-      return
-    }
-    const matchedPreset =
-      connection &&
-      settings?.presets.find(
-        (preset) =>
-          preset.id !== 'custom' &&
-          preset.baseUrl.replace(/\/+$/, '') === connection.baseUrl.trim().replace(/\/+$/, ''),
-      )
-    setEditing(id)
-    setPresetValue(matchedPreset?.id ?? 'custom')
-    setForm(
-      connection
-        ? {
-            name: connection.name,
-            baseUrl: connection.baseUrl,
-            model: connection.model,
-            apiKey: '',
-          }
-        : empty,
-    )
-    fields.clear()
-    requestAnimationFrame(() => nameInput.current?.focus())
-  }
-
-  function save(event: FormEvent) {
-    event.preventDefault()
-    const affectsActive = editing !== null && editing === settings?.selection.connectionId
-    const body = form
-    void run('save', async (signal) => {
-      await requestJson<Connection>('/api/v1/ai/connections' + (editing ? '/' + editing : ''), {
-        method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify(body),
-        signal,
-      })
-      if (!signal.aborted) {
-        closeEditor()
-        if (affectsActive) dismissResults()
-      }
-      await reload(signal)
-    })
-  }
-
   function choose(selection: Selection) {
     void run('select', async (signal) => {
       await requestJson('/api/v1/ai/selection', {
@@ -496,7 +302,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
       setDeleting(undefined)
       dismissResults()
-      if (editing === id) resetEditor()
       await reload(signal)
       requestAnimationFrame(() => {
         const activeNode = document.activeElement
@@ -575,11 +380,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
 
   const active = settings?.selection
   const connection = settings?.connections.find((item) => item.id === active?.connectionId)
-  const original = settings?.connections.find((item) => item.id === editing)
-  const needsKey =
-    editing === null ||
-    (original !== undefined &&
-      original.baseUrl.replace(/\/+$/, '') !== form.baseUrl.trim().replace(/\/+$/, ''))
 
   function count(value: number | null) {
     return value === null ? '—' : formatNumber(value, locale)
@@ -601,140 +401,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     : (connection?.model ?? t(($) => $.notConfigured))
   const probeBusy = pendingAction === 'fetch' || pendingAction === 'check'
 
-  const editor = editing !== undefined && (
-    <div
-      id={editing === null ? 'ai-editor-new' : 'ai-editor-' + editing}
-      className={styles.editorReveal}
-      data-closing={editorClosing || undefined}
-      inert={editorClosing || undefined}
-      aria-hidden={editorClosing || undefined}
-    >
-      <div className={styles.editorBody}>
-        <form
-          className={styles.editor}
-          onSubmit={save}
-          onInvalidCapture={fields.onInvalid}
-          onInputCapture={fields.onInput}
-        >
-          <div className={styles.editorHead}>
-            <h4>{editing === null ? t(($) => $.add) : t(($) => $.edit)}</h4>
-            {original && <span className={styles.editorTarget}>{original.name}</span>}
-          </div>
-          <FloatingField label={t(($) => $.preset)}>
-            <SearchSelect
-              value={presetValue}
-              onChange={(event) => {
-                const value = event.target.value
-                setPresetValue(value)
-                const preset = settings.presets.find((item) => item.id === value)
-                if (preset) setForm((old) => ({ ...old, baseUrl: preset.baseUrl, apiKey: '' }))
-              }}
-            >
-              {settings.presets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.id === 'custom' ? t(($) => $.custom) : item.name}
-                </option>
-              ))}
-            </SearchSelect>
-          </FloatingField>
-          <div className={styles.fields}>
-            {editorFields.map((field) => (
-              <div
-                key={field}
-                className={`${styles.field}${wideFields.includes(field) ? ' ' + styles.wide : ''}`}
-              >
-                <FloatingField label={t(($) => $[field])}>
-                  <input
-                    ref={field === 'name' ? nameInput : undefined}
-                    {...fields.props(field)}
-                    type={field === 'apiKey' ? 'password' : field === 'baseUrl' ? 'url' : 'text'}
-                    autoComplete="off"
-                    value={form[field]}
-                    required={field !== 'apiKey' || needsKey}
-                    maxLength={
-                      field === 'apiKey'
-                        ? 8192
-                        : field === 'baseUrl'
-                          ? 2048
-                          : field === 'name'
-                            ? 100
-                            : 255
-                    }
-                    onChange={(event) => {
-                      const next = event.target.value
-                      setForm((old) => ({ ...old, [field]: next }))
-                      if (field === 'baseUrl') {
-                        const matched = settings.presets.find(
-                          (item) =>
-                            item.id !== 'custom' &&
-                            item.baseUrl.replace(/\/+$/, '') === next.trim().replace(/\/+$/, ''),
-                        )
-                        setPresetValue(matched?.id ?? 'custom')
-                      }
-                    }}
-                  />
-                </FloatingField>
-                <FieldFeedback name={field} error={fields.fields[field]} />
-              </div>
-            ))}
-          </div>
-          {!!models.length && (
-            <div className={styles.quickModels}>
-              <span className={styles.quickModelsLabel}>{t(($) => $.modelsFound)}</span>
-              <div className={styles.modelPills}>
-                {models.map((model) => {
-                  const chosen = form.model === model
-                  return (
-                    <button
-                      key={model}
-                      type="button"
-                      className={styles.modelPill}
-                      aria-pressed={chosen}
-                      disabled={busy}
-                      onClick={() => {
-                        setForm((old) => ({ ...old, model }))
-                        fields.clear('model')
-                      }}
-                    >
-                      {model}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-          <ul className={styles.notes}>
-            <li>{t(($) => $.keyNote)}</li>
-            <li>{t(($) => $.urlNote)}</li>
-          </ul>
-          <div className={styles.editorActions}>
-            <button
-              type="button"
-              className={`${authStyles.back} ${styles.inlineBack}`}
-              disabled={busy}
-              onClick={closeEditor}
-            >
-              <BackArrow className={authStyles.backArrow} />
-              <span className={authStyles.backText}>{t(($) => $.cancel)}</span>
-              <BackArrow className={authStyles.backArrowNext} />
-            </button>
-            <LoadingButton
-              type="submit"
-              className={welcomeStyles.submitButton}
-              busy={pendingAction === 'save'}
-              disabled={busy}
-              busyLabel={t(($) => $.saving)}
-              onPointerEnter={setSubmitOrigin}
-              onFocus={centerSubmitOrigin}
-            >
-              <SubmitContent label={t(($) => $.save)} />
-            </LoadingButton>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
-
   return (
     <section className={styles.section} aria-labelledby="ai-title">
       <header className={styles.heading}>
@@ -746,9 +412,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           id="ai-add"
           motion="sweep"
           disabled={busy}
-          aria-expanded={editing === null && !editorClosing}
-          aria-controls="ai-editor-new"
-          onClick={() => edit()}
+          onClick={() => void navigate('/account/ai/connections/new')}
         >
           {t(($) => $.add)}
           <AddIcon />
@@ -772,16 +436,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           {t(($) => $.source)}
         </h3>
         <fieldset className={styles.groupBody} disabled={busy} aria-labelledby="ai-source-title">
-          {editing === null && editor}
-          <div ref={sourceList} className={styles.listFrame}>
-            <span ref={sourceSignal} className={styles.signalRail} aria-hidden="true" />
+          <div className={styles.listFrame}>
             <ul className={styles.list}>
               <li className={styles.entry}>
                 <div className={styles.source} data-active={builtinActive || undefined}>
-                  <ConnectionMark name={builtinName} baseUrl="" builtin active={builtinActive} />
+                  <ConnectionMark name={builtinName} baseUrl="" builtin />
                   <div className={styles.details}>
                     <div className={styles.identity}>
-                      <strong>{builtinName}</strong>
+                      <OverflowText className={styles.name} text={builtinName} />
                       <span
                         className={styles.tag}
                         data-tone={settings.builtin.enabled ? undefined : 'warning'}
@@ -796,16 +458,26 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     {builtinActive ? (
                       <span className={styles.currentTag}>{t(($) => $.selected)}</span>
                     ) : (
-                      <Button
-                        type="button"
-                        className={styles.compact}
-                        motion="rise"
-                        disabled={!settings.builtin.enabled}
-                        aria-label={t(($) => $.useSource, { name: builtinName })}
-                        onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                      >
-                        {t(($) => $.select)}
-                      </Button>
+                      <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
+                        <Button
+                          type="button"
+                          className={styles.iconAction}
+                          disabled={!settings.builtin.enabled}
+                          aria-label={t(($) => $.useSource, { name: builtinName })}
+                          onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M8.5 5.8v12.4L19 12z" />
+                          </svg>
+                        </Button>
+                      </Tooltip>
                     )}
                   </div>
                 </div>
@@ -816,34 +488,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                 return (
                   <li key={item.id} className={styles.entry}>
                     <div className={styles.source} data-active={selected || undefined}>
-                      <ConnectionMark
-                        name={item.name}
-                        baseUrl={item.baseUrl}
-                        icon={item.icon}
-                        active={selected}
-                      />
+                      <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
                       <div className={styles.details}>
                         <div className={styles.identity}>
-                          <strong>{item.name}</strong>
+                          <OverflowText className={styles.name} text={item.name} />
                           <span className={styles.tag}>{item.model}</span>
-                          {item.keySaved && (
-                            <span className={styles.tag} data-tone="positive">
-                              {t(($) => $.keySaved)}
-                            </span>
-                          )}
                         </div>
-                        <p className={styles.url}>{item.baseUrl}</p>
-                        {item.checkedAt !== null &&
-                          item.checkedModel !== null &&
-                          item.checkDurationMs !== null && (
-                            <p className={styles.checked}>
-                              {t(($) => $.lastCheck, {
-                                model: item.checkedModel,
-                                duration: formatNumber(item.checkDurationMs, locale),
-                                time: date(item.checkedAt),
-                              })}
-                            </p>
-                          )}
+                        <OverflowText className={styles.url} text={item.baseUrl} />
                       </div>
                       <div
                         className={styles.actionStage}
@@ -857,40 +508,70 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                           {selected ? (
                             <span className={styles.currentTag}>{t(($) => $.selected)}</span>
                           ) : (
+                            <Tooltip content={t(($) => $.useSource, { name: item.name })}>
+                              <Button
+                                type="button"
+                                className={styles.iconAction}
+                                aria-label={t(($) => $.useSource, { name: item.name })}
+                                onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.7"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M8.5 5.8v12.4L19 12z" />
+                                </svg>
+                              </Button>
+                            </Tooltip>
+                          )}
+                          <Tooltip content={t(($) => $.editSource, { name: item.name })}>
                             <Button
                               type="button"
-                              className={styles.compact}
-                              motion="rise"
-                              aria-label={t(($) => $.useSource, { name: item.name })}
-                              onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                              className={styles.iconAction}
+                              aria-label={t(($) => $.editSource, { name: item.name })}
+                              onClick={() => void navigate('/account/ai/connections/' + item.id)}
                             >
-                              {t(($) => $.select)}
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M4.5 19.5l.8-3.5L16 5.3a2.1 2.1 0 0 1 3 3L8.3 18.7z" />
+                                <path d="M14.4 6.9l2.9 2.9" />
+                              </svg>
                             </Button>
-                          )}
-                          <Button
-                            id={'ai-edit-' + item.id}
-                            type="button"
-                            className={styles.compact}
-                            motion="rise"
-                            aria-expanded={editing === item.id && !editorClosing}
-                            aria-controls={'ai-editor-' + item.id}
-                            aria-label={t(($) => $.editSource, { name: item.name })}
-                            onClick={() =>
-                              editing === item.id && !editorClosing ? closeEditor() : edit(item)
-                            }
-                          >
-                            {t(($) => $.edit)}
-                          </Button>
-                          <Button
-                            id={'ai-delete-' + item.id}
-                            type="button"
-                            className={`${styles.compact} ${styles.deleteTrigger}`}
-                            motion="rise"
-                            aria-label={t(($) => $.deleteSource, { name: item.name })}
-                            onClick={() => setDeleting(item.id)}
-                          >
-                            {t(($) => $.delete)}
-                          </Button>
+                          </Tooltip>
+                          <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
+                            <Button
+                              id={'ai-delete-' + item.id}
+                              type="button"
+                              className={styles.iconAction}
+                              aria-label={t(($) => $.deleteSource, { name: item.name })}
+                              onClick={() => setDeleting(item.id)}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M5 7h14M10 11v5.5M14 11v5.5" />
+                                <path d="M6.8 7l.8 11.2a2 2 0 0 0 2 1.8h4.8a2 2 0 0 0 2-1.8L17.2 7" />
+                                <path d="M9.5 7V5.4c0-.8.6-1.4 1.4-1.4h2.2c.8 0 1.4.6 1.4 1.4V7" />
+                              </svg>
+                            </Button>
+                          </Tooltip>
                         </div>
                         <div
                           className={`${styles.actions} ${styles.confirmActions}`}
@@ -924,7 +605,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                         </div>
                       </div>
                     </div>
-                    {editing === item.id && editor}
                   </li>
                 )
               })}
@@ -1015,7 +695,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               </div>
             </div>
           )}
-          {!!models.length && editing === undefined && (
+          {!!models.length && (
             <div
               className={styles.panelReveal}
               data-closing={modelsClosing || undefined}
@@ -1170,7 +850,9 @@ export function AiLoading() {
                       </div>
                     </div>
                     <div className={styles.actions}>
-                      <Skeleton shape="rectangle" />
+                      <Skeleton shape="circle" />
+                      <Skeleton shape="circle" />
+                      <Skeleton shape="circle" />
                     </div>
                   </div>
                 </div>

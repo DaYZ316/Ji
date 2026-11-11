@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { usePreferences } from '@/shared/lib/preferences'
 import styles from './ConnectionMark.module.css'
 
@@ -32,6 +33,33 @@ function markLetter(name: string) {
 }
 
 /**
+ * A site icon that is fully transparent, white-on-white or otherwise indistinguishable from the
+ * light chip reads as an empty tile; fall back to the name initial when it has no visible pixels.
+ */
+function hasVisibleIcon(image: HTMLImageElement) {
+  const size = 48
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) return true
+  try {
+    context.drawImage(image, 0, 0, size, size)
+    const { data } = context.getImageData(0, 0, size, size)
+    let visible = 0
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index + 3] <= 24) continue
+      if (data[index] > 235 && data[index + 1] > 235 && data[index + 2] > 235) continue
+      visible += 1
+    }
+    return visible > size
+  } catch {
+    // An unreadable canvas must not hide an icon that may still render normally.
+    return true
+  }
+}
+
+/**
  * Provider identity for one source: the logo extracted from the endpoint at save time, the
  * built-in brand, a glyph for local endpoints, or the name initial. Decorative next to the
  * visible connection name.
@@ -41,26 +69,28 @@ export function ConnectionMark({
   baseUrl,
   icon,
   builtin = false,
-  active = false,
 }: {
   name: string
   baseUrl: string
   icon?: string | null
   builtin?: boolean
-  active?: boolean
 }) {
   const { theme } = usePreferences()
-  const local = !builtin && !icon && isLocalEndpoint(baseUrl)
-  const kind = icon ? 'custom' : builtin ? 'builtin' : local ? 'local' : 'letter'
+  const [blankIcon, setBlankIcon] = useState<string | null>(null)
+  const showIcon = Boolean(icon) && blankIcon !== icon
+  const local = !builtin && !showIcon && isLocalEndpoint(baseUrl)
+  const kind = showIcon ? 'custom' : builtin ? 'builtin' : local ? 'local' : 'letter'
   return (
-    <span
-      className={styles.mark}
-      data-kind={kind}
-      data-active={active || undefined}
-      aria-hidden="true"
-    >
-      {icon ? (
-        <img src={icon} alt="" />
+    <span className={styles.mark} data-kind={kind} aria-hidden="true">
+      {icon && showIcon ? (
+        <img
+          src={icon}
+          alt=""
+          onError={() => setBlankIcon(icon)}
+          onLoad={(event) => {
+            if (!hasVisibleIcon(event.currentTarget)) setBlankIcon(icon)
+          }}
+        />
       ) : builtin ? (
         <img className={styles.logo} src={`/brand/ji-logo-${theme}.svg`} alt="" />
       ) : local ? (
