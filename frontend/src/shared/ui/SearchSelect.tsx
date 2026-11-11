@@ -41,9 +41,8 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
 }
 
 type SearchSelectProps = ComponentProps<'select'> & {
+  /** Allows typing to match options; otherwise the picker is a button that only opens the list. */
   searchable?: boolean
-  /** Non-searchable pickers can be a button instead of a read-only text input. */
-  trigger?: 'input' | 'button'
   popupClassName?: string
 }
 
@@ -51,7 +50,6 @@ type SearchSelectProps = ComponentProps<'select'> & {
 export function SearchSelect({
   children,
   searchable = false,
-  trigger = 'input',
   popupClassName = '',
   id,
   className = '',
@@ -66,7 +64,7 @@ export function SearchSelect({
   const native = useRef<HTMLSelectElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const triggerButton = useRef<HTMLButtonElement>(null)
-  const asButton = trigger === 'button' && !searchable
+  const asButton = !searchable
   const popup = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -292,13 +290,11 @@ export function SearchSelect({
           ref={input}
           id={inputId}
           role="combobox"
-          readOnly={!searchable}
-          inputMode={searchable ? 'text' : 'none'}
           autoFocus={autoFocus}
           tabIndex={tabIndex}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-autocomplete={searchable ? 'list' : 'none'}
+          aria-autocomplete="list"
           aria-activedescendant={
             open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
           }
@@ -309,12 +305,11 @@ export function SearchSelect({
           aria-required={props.required}
           disabled={props.disabled}
           autoComplete="off"
-          value={open && searchable ? query : chosen?.label || ''}
-          placeholder={open && searchable ? t(($) => $.picker.searchOptions) : ' '}
+          value={open ? query : chosen?.label || ''}
+          placeholder={open ? t(($) => $.picker.searchOptions) : ' '}
           onClick={handleClick}
           onBlur={handleBlur}
           onChange={(event) => {
-            if (!searchable) return
             if (!open) show()
             setQuery(event.target.value)
             setActive(-1)

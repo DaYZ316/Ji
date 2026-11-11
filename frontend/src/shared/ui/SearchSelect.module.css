@@ -15,16 +15,15 @@
 }
 .root > input {
   padding-right: var(--space-8);
-  cursor: text;
-}
-.root[data-searchable='false'] > input {
-  cursor: pointer;
 }
 
-/* Non-searchable pickers can be a button: same surface as an input, no text caret. */
+/* Non-searchable pickers are a button: same surface as an input, no text caret. */
 .root > button[role='combobox'] {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
   min-width: 0;
   height: var(--control-height);
   min-height: 0;
@@ -37,6 +36,7 @@
   line-height: normal;
   text-align: start;
   text-transform: none;
+  appearance: none;
   cursor: pointer;
   transition:
     border-color var(--motion-feedback) var(--ease-out),

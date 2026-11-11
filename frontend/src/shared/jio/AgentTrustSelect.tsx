@@ -33,7 +33,6 @@ export function AgentTrustSelect({
       <SearchSelect
         className={styles.pill}
         popupClassName={styles.popup}
-        trigger="button"
         aria-label={label}
         value={value}
         disabled={disabled}
@@ -51,7 +50,6 @@ export function AgentTrustSelect({
         <SearchSelect
           id={selectId}
           className={styles.accountSelect}
-          trigger="button"
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value as AgentTrust)}

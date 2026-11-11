@@ -37,24 +37,29 @@
 .group:has(> [data-search-select]) > .outline > .notch {
   max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
 }
-.group > [data-search-select] > input {
+.group > [data-search-select] > [role='combobox'] {
   border: 0;
   padding-left: calc(0.8em + var(--input-border-width));
 }
-.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) {
+.group:has(
+  [data-search-select] > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true'])
+) {
   --field-border: var(--primary);
 }
-.group:has([data-search-select] > input:is(:hover, :focus):not(:disabled, [aria-invalid='true']))
+.group:has(
+    [data-search-select]
+      > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true'])
+  )
   > .label {
   color: var(--primary);
 }
-.group:has([data-search-select] > input[aria-invalid='true']) {
+.group:has([data-search-select] > [role='combobox'][aria-invalid='true']) {
   --field-border: var(--negative);
 }
-.group:has([data-search-select] > input[aria-invalid='true']) > .label {
+.group:has([data-search-select] > [role='combobox'][aria-invalid='true']) > .label {
   color: var(--negative);
 }
-.group:has([data-search-select] > input:disabled) > .label {
+.group:has([data-search-select] > [role='combobox']:disabled) > .label {
   color: var(--disabled-text);
 }
 .outline > .notch {
