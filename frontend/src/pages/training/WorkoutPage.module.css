@@ -422,9 +422,86 @@
 }
 .logFields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   align-items: start;
-  gap: 0 var(--space-3);
+  gap: var(--space-2) var(--space-3);
+}
+.valueTrigger {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--control-height) + 1em);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.valueTrigger:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: var(--raised);
+  color: var(--ink);
+}
+.valueTrigger:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 0;
+}
+.valueTrigger:active {
+  background: var(--selected);
+  transform: none;
+}
+.valueTrigger:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--disabled-text);
+  cursor: default;
+}
+.valueLabel {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.valueFigure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.valueFigure > strong {
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  transform: skewX(var(--figure-slant));
+}
+.valueUnit {
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+.valueTrigger[data-empty] .valueFigure > strong {
+  color: var(--muted);
+}
+.valueTrigger:disabled .valueLabel,
+.valueTrigger:disabled .valueFigure > strong,
+.valueTrigger:disabled .valueUnit {
+  color: var(--disabled-text);
+}
+.valueEditor {
+  min-width: 0;
 }
 .readValues {
   display: grid;
@@ -855,6 +932,7 @@
   .chevron,
   .exerciseSummary,
   .setRow,
+  .valueTrigger,
   .disclosure::before,
   .disclosureTab,
   .disclosureTab::before,

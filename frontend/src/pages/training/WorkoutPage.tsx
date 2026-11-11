@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +27,9 @@ import {
 import { activeSeconds, timerLabel } from './timing'
 import { exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
-import { ValuesFields, ValuesText } from './ValuesFields'
+import { ValuesText } from './ValuesFields'
+import { valueFields, valueFieldLimits } from './values'
+import { NumberField } from '@/shared/ui/NumberField'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
 import { Button } from '@/shared/ui/Button'
@@ -663,6 +665,21 @@ function Workout({ initial }: { initial: Session }) {
             const handled = exercise.sets.filter(
               (set) => !['PENDING', 'RUNNING'].includes(set.status),
             ).length
+            const valueLabels = {
+              reps: t(($) => $.reps),
+              weight:
+                exercise.recordType === 'ASSISTED_REPS'
+                  ? t(($) => $.assistance)
+                  : t(($) => $.weight),
+              durationSeconds: t(($) => $.duration),
+              distanceMeters: t(($) => $.distance),
+            }
+            const valueUnits = {
+              reps: t(($) => $.times),
+              weight: t(($) => $.kg),
+              durationSeconds: t(($) => $.seconds),
+              distanceMeters: t(($) => $.meters),
+            }
             return (
               <li key={exercise.id}>
                 <details
@@ -743,13 +760,26 @@ function Workout({ initial }: { initial: Session }) {
                                 {String(set.position + 1).padStart(2, '0')}
                               </span>
                               {editable ? (
-                                <ValuesFields
-                                  className={styles.logFields}
-                                  type={exercise.recordType}
-                                  value={value}
-                                  disabled={frozen}
-                                  onChange={(values) => setValue(set.id, values)}
-                                />
+                                <div className={styles.logFields}>
+                                  {valueFields(exercise.recordType).map((field) => {
+                                    const limits = valueFieldLimits(field)
+                                    return (
+                                      <WorkoutValueField
+                                        key={field}
+                                        label={valueLabels[field]}
+                                        unit={valueUnits[field]}
+                                        value={value[field]}
+                                        min={limits.min}
+                                        max={limits.max}
+                                        step={limits.step}
+                                        disabled={frozen}
+                                        onChange={(next) =>
+                                          setValue(set.id, { ...value, [field]: next })
+                                        }
+                                      />
+                                    )
+                                  })}
+                                </div>
                               ) : (
                                 <div className={styles.readValues}>
                                   <strong>
@@ -1014,6 +1044,76 @@ function DisclosureLabel({ children, count }: { children: ReactNode; count?: num
       {count !== undefined && <span className={styles.recordCount}>{count}</span>}
       <span className={styles.disclosureToggle} aria-hidden="true" />
     </>
+  )
+}
+
+function WorkoutValueField({
+  label,
+  unit,
+  value,
+  min,
+  max,
+  step,
+  disabled,
+  onChange,
+}: {
+  label: string
+  unit: string
+  value: number | null
+  min: number
+  max: number
+  step: number
+  disabled: boolean
+  onChange: (value: number | null) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
+  const restoreFocus = useRef(false)
+  useLayoutEffect(() => {
+    if (editing || !restoreFocus.current) return
+    restoreFocus.current = false
+    trigger.current?.focus({ preventScroll: true })
+  }, [editing])
+  if (!editing)
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.valueTrigger}
+        data-empty={value === null ? '' : undefined}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        onClick={() => setEditing(true)}
+      >
+        <span className={styles.valueLabel}>{label}</span>
+        <span className={styles.valueFigure}>
+          <strong>{value ?? '—'}</strong>
+          <span className={styles.valueUnit}>{unit}</span>
+        </span>
+      </button>
+    )
+  return (
+    <div ref={editor} className={styles.valueEditor}>
+      <NumberField
+        autoOpen
+        label={label}
+        unit={unit}
+        value={value ?? ''}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        onValueChange={(next) => onChange(next === '' ? null : Number(next))}
+        onOpenChange={(open) => {
+          if (open) return
+          const active = document.activeElement
+          restoreFocus.current =
+            !active || active === document.body || !!editor.current?.contains(active)
+          setEditing(false)
+        }}
+      />
+    </div>
   )
 }
 

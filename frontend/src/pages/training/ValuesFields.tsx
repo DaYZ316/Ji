@@ -2,24 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { NumberField } from '@/shared/ui/NumberField'
 import type { RecordType } from '@/shared/exercises/catalog'
 import type { Values } from './api'
+import { valueFieldLimits, valueFields } from './values'
 import styles from './Training.module.css'
-
-type Field = keyof Values
-const valueFields = (type: RecordType): Field[] => {
-  switch (type) {
-    case 'WEIGHT_REPS':
-    case 'ASSISTED_REPS':
-      return ['weight', 'reps']
-    case 'BODYWEIGHT_REPS':
-      return ['reps']
-    case 'DURATION':
-      return ['durationSeconds']
-    case 'WEIGHT_DURATION':
-      return ['weight', 'durationSeconds']
-    case 'DISTANCE_DURATION':
-      return ['distanceMeters', 'durationSeconds']
-  }
-}
 export function ValuesFields({
   type,
   value,
@@ -50,25 +34,26 @@ export function ValuesFields({
   }
   return (
     <div className={className ?? styles.values}>
-      {valueFields(type).map((field) => (
-        <NumberField
-          key={field}
-          picker={false}
-          label={labels[field]}
-          unit={units[field]}
-          value={value[field] ?? ''}
-          min={field === 'weight' ? 0 : field === 'reps' ? 1 : 0.001}
-          max={
-            field === 'distanceMeters' ? 10000000 : field === 'durationSeconds' ? 604800 : 100000
-          }
-          step={field === 'reps' ? 1 : 0.001}
-          required={required}
-          disabled={disabled}
-          onValueChange={(next) =>
-            onChange({ ...value, [field]: next === '' ? null : Number(next) })
-          }
-        />
-      ))}
+      {valueFields(type).map((field) => {
+        const limits = valueFieldLimits(field)
+        return (
+          <NumberField
+            key={field}
+            picker={false}
+            label={labels[field]}
+            unit={units[field]}
+            value={value[field] ?? ''}
+            min={limits.min}
+            max={limits.max}
+            step={limits.step}
+            required={required}
+            disabled={disabled}
+            onValueChange={(next) =>
+              onChange({ ...value, [field]: next === '' ? null : Number(next) })
+            }
+          />
+        )
+      })}
     </div>
   )
 }

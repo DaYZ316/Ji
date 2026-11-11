@@ -9,7 +9,9 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
   value: string | number
   pickerDefaultValue?: number
   picker?: boolean
+  autoOpen?: boolean
   onValueChange: (value: string) => void
+  onOpenChange?: (open: boolean) => void
 }
 
 export function NumberField({
@@ -18,7 +20,9 @@ export function NumberField({
   value,
   pickerDefaultValue,
   picker = true,
+  autoOpen = false,
   onValueChange,
+  onOpenChange,
   id,
   disabled,
   ...props
@@ -97,6 +101,17 @@ export function NumberField({
       window.visualViewport?.removeEventListener('scroll', position)
     }
   }, [open])
+  useEffect(() => {
+    if (!autoOpen || !picker) return
+    const node = input.current
+    if (!node) return
+    const frame = window.requestAnimationFrame(() => {
+      if (node.matches(':disabled') || node.readOnly) return
+      node.focus({ preventScroll: true })
+      node.click()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [autoOpen, picker])
 
   return (
     <div className={styles.field}>
@@ -134,7 +149,11 @@ export function NumberField({
         className={styles.popup}
         role="dialog"
         aria-label={t(($) => $.picker.selectValue, { label })}
-        onToggle={(event) => setOpen(event.currentTarget.matches(':popover-open'))}
+        onToggle={(event) => {
+          const next = event.currentTarget.matches(':popover-open')
+          setOpen(next)
+          onOpenChange?.(next)
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
