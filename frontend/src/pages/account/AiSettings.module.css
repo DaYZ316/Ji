@@ -85,13 +85,31 @@
 }
 .list {
   display: grid;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .entry {
+  display: grid;
+  grid-template-rows: 1fr;
   min-width: 0;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--motion-resize) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+.entryBody {
+  min-height: 0;
+  overflow: hidden;
+}
+.entryBody > .source {
+  margin-top: var(--space-2);
+}
+.entry[data-removing] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateX(var(--space-4));
 }
 .source {
   display: grid;
@@ -183,12 +201,18 @@
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
-.currentTag::before {
-  content: '';
-  width: var(--status-size);
-  height: var(--status-size);
-  border-radius: var(--radius-circle);
-  background: var(--primary);
+.currentTag svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.currentTag:focus-visible {
+  outline: var(--stroke-width) solid var(--primary);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-button);
 }
 
 /* 行内操作：删除确认与常规操作叠放在同一格，宽度不随切换跳动 */
@@ -232,6 +256,12 @@
     transform var(--motion-move) var(--ease-out),
     visibility 0s;
 }
+.actionStage:not([data-confirming]) > .actions:not(.confirmActions) {
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -264,33 +294,112 @@
   color: var(--ink);
 }
 
-/* 行内图标操作：透明底，悬停或键盘聚焦时浮出中性圆底 */
-.iconAction {
-  --motion-button-background: transparent;
-  --button-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
-  --button-hover-foreground: var(--ink);
-  --button-active-background: color-mix(in srgb, var(--ink) 16%, transparent);
-
+/* 使用 → 已选在同一格交接，服务端确认后才呈现勾选 */
+.choiceStage {
+  display: grid;
   flex: none;
-  width: var(--button-height);
-  min-width: var(--button-height);
-  height: var(--button-height);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: transparent;
-  color: var(--muted);
+  align-items: center;
+  justify-items: center;
 }
-.iconAction svg {
+.choiceStage > button,
+.choiceStage > .currentTag {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility var(--motion-feedback);
+}
+.choiceStage > .currentTag {
+  padding-inline: var(--space-2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(-1 * var(--space-2)));
+}
+.choiceStage[data-selected] > button {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(var(--space-2));
+}
+.choiceStage[data-selected] > .currentTag {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.useAction,
+.rowAction {
+  --motion-button-background: var(--raised);
+
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+.useAction {
+  --motion-button-background: var(--button-background);
+
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+.useAction.useAction[aria-busy='true']:disabled {
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+.actionContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.actionContent svg {
+  flex: none;
   width: var(--icon-size);
   height: var(--icon-size);
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--motion-move) var(--ease-out);
 }
-.iconAction:not(:disabled):is(:hover, :focus-visible) {
-  color: var(--ink);
+.binLid,
+.binBody {
+  transform-origin: 17px 7px;
+  transition: transform var(--motion-move) var(--ease-out);
 }
-.iconAction:disabled {
-  background: transparent;
-  color: var(--disabled-text);
+.deleteAction {
+  --button-hover-background: var(--negative);
+  --button-hover-foreground: var(--surface);
+  --button-active-background: var(--negative);
+
+  color: var(--negative);
+}
+@media (hover: hover) {
+  .useAction:not(:disabled):hover .actionContent svg {
+    transform: translateX(var(--space-1));
+  }
+  .editAction:not(:disabled):hover svg {
+    transform: translate(var(--space-0-5), calc(-1 * var(--space-0-5))) rotate(-8deg);
+  }
+  .deleteAction:not(:disabled):hover .binLid {
+    transform: translateY(-2px) rotate(12deg);
+  }
+  .deleteAction:not(:disabled):hover .binBody {
+    transform: translateY(1px);
+  }
+}
+.useAction:not(:disabled):focus-visible .actionContent svg {
+  transform: translateX(var(--space-1));
+}
+.editAction:not(:disabled):focus-visible svg {
+  transform: translate(var(--space-0-5), calc(-1 * var(--space-0-5))) rotate(-8deg);
+}
+.deleteAction:not(:disabled):focus-visible .binLid {
+  transform: translateY(-2px) rotate(12deg);
+}
+.deleteAction:not(:disabled):focus-visible .binBody {
+  transform: translateY(1px);
 }
 .danger {
   --button-hover-background: var(--negative);
@@ -716,6 +825,16 @@
   .panelReveal,
   .panelReveal[data-closing] {
     animation: none;
+  }
+  /* 减少动态时保留状态交接，取消行退场与图标位移 */
+  .entry,
+  .choiceStage > button,
+  .choiceStage > .currentTag,
+  .actionContent svg,
+  .binLid,
+  .binBody {
+    transition: none;
+    transform: none !important;
   }
 }
 

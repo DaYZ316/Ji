@@ -125,6 +125,55 @@ function OverflowText({ text, className }: { text: string; className: string }) 
   return truncated ? <Tooltip content={text}>{content}</Tooltip> : content
 }
 
+function SourceChoice({
+  name,
+  selected,
+  busy,
+  enabled = true,
+  onChoose,
+}: {
+  name: string
+  selected: boolean
+  busy: boolean
+  enabled?: boolean
+  onChoose: () => void
+}) {
+  const { t } = useTranslation('ai')
+  return (
+    <div className={styles.choiceStage} data-selected={selected || undefined}>
+      <LoadingButton
+        type="button"
+        className={styles.useAction}
+        busy={busy}
+        busyLabel={t(($) => $.selecting)}
+        disabled={!enabled || selected}
+        aria-label={t(($) => $.useSource, { name })}
+        aria-hidden={selected || undefined}
+        inert={selected || undefined}
+        onClick={onChoose}
+      >
+        <span className={styles.actionContent}>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+          {t(($) => $.use)}
+        </span>
+      </LoadingButton>
+      <span
+        id={selected ? 'ai-selected' : undefined}
+        className={styles.currentTag}
+        aria-hidden={!selected || undefined}
+        tabIndex={-1}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+        {t(($) => $.selected)}
+      </span>
+    </div>
+  )
+}
+
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
   const { t: jioText } = useTranslation('jio')
@@ -143,7 +192,10 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const [check, setCheck] = useState<Check>()
   const [checkClosing, setCheckClosing] = useState(false)
   const [deleting, setDeleting] = useState<string>()
+  const [removing, setRemoving] = useState<string>()
+  const [selectionTarget, setSelectionTarget] = useState<string>()
   const pending = useRef(false)
+  const focusAfterOperation = useRef<string | undefined>(undefined)
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
   const clearResultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -218,6 +270,12 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     document.getElementById('ai-confirm-' + deleting)?.focus()
   }, [deleting])
 
+  useEffect(() => {
+    if (busy || !focusAfterOperation.current) return
+    document.getElementById(focusAfterOperation.current)?.focus()
+    focusAfterOperation.current = undefined
+  }, [busy])
+
   function dismissResults() {
     if (clearResultTimer.current) {
       clearTimeout(clearResultTimer.current)
@@ -286,6 +344,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   }
 
   function choose(selection: Selection) {
+    if (pending.current) return
+    setSelectionTarget(selection.connectionId ?? 'builtin')
     void run('select', async (signal) => {
       await requestJson('/api/v1/ai/selection', {
         method: 'PUT',
@@ -294,20 +354,39 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       })
       if (!signal.aborted) dismissResults()
       await reload(signal)
+      if (!signal.aborted) focusAfterOperation.current = 'ai-selected'
     })
   }
 
   function remove(id: string) {
     void run('delete', async (signal) => {
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
+      if (signal.aborted) return
+      setRemoving(id)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await new Promise<void>((resolve) => {
+          const finish = () => {
+            clearTimeout(timer)
+            signal.removeEventListener('abort', finish)
+            resolve()
+          }
+          const timer = setTimeout(finish, closeDuration)
+          signal.addEventListener('abort', finish, { once: true })
+        })
+      }
+      if (signal.aborted) return
+      setSettings(
+        (current) =>
+          current && {
+            ...current,
+            connections: current.connections.filter((item) => item.id !== id),
+          },
+      )
+      setRemoving(undefined)
       setDeleting(undefined)
       dismissResults()
+      focusAfterOperation.current = 'ai-add'
       await reload(signal)
-      requestAnimationFrame(() => {
-        const activeNode = document.activeElement
-        if (activeNode && activeNode !== document.body && activeNode.isConnected) return
-        document.getElementById('ai-add')?.focus()
-      })
     })
   }
 
@@ -455,30 +534,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     </div>
                   </div>
                   <div className={styles.actions}>
-                    {builtinActive ? (
-                      <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                    ) : (
-                      <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
-                        <Button
-                          type="button"
-                          className={styles.iconAction}
-                          disabled={!settings.builtin.enabled}
-                          aria-label={t(($) => $.useSource, { name: builtinName })}
-                          onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="M8.5 5.8v12.4L19 12z" />
-                          </svg>
-                        </Button>
-                      </Tooltip>
-                    )}
+                    <SourceChoice
+                      name={builtinName}
+                      selected={builtinActive}
+                      enabled={settings.builtin.enabled}
+                      busy={pendingAction === 'select' && selectionTarget === 'builtin'}
+                      onChoose={() => choose({ source: 'BUILTIN', connectionId: null })}
+                    />
                   </div>
                 </div>
               </li>
@@ -486,122 +548,128 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                 const selected = active?.source === 'BYOK' && active.connectionId === item.id
                 const confirmingDelete = deleting === item.id
                 return (
-                  <li key={item.id} className={styles.entry}>
-                    <div className={styles.source} data-active={selected || undefined}>
-                      <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
-                      <div className={styles.details}>
-                        <div className={styles.identity}>
-                          <OverflowText className={styles.name} text={item.name} />
-                          <span className={styles.tag}>{item.model}</span>
+                  <li
+                    key={item.id}
+                    className={styles.entry}
+                    data-removing={removing === item.id || undefined}
+                    inert={removing === item.id || undefined}
+                  >
+                    <div className={styles.entryBody}>
+                      <div className={styles.source} data-active={selected || undefined}>
+                        <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
+                        <div className={styles.details}>
+                          <div className={styles.identity}>
+                            <OverflowText className={styles.name} text={item.name} />
+                            <span className={styles.tag}>{item.model}</span>
+                          </div>
+                          <OverflowText className={styles.url} text={item.baseUrl} />
                         </div>
-                        <OverflowText className={styles.url} text={item.baseUrl} />
-                      </div>
-                      <div
-                        className={styles.actionStage}
-                        data-confirming={confirmingDelete || undefined}
-                      >
                         <div
-                          className={styles.actions}
-                          aria-hidden={confirmingDelete || undefined}
-                          inert={confirmingDelete || undefined}
+                          className={styles.actionStage}
+                          data-confirming={confirmingDelete || undefined}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape' && confirmingDelete && !busy) {
+                              event.preventDefault()
+                              event.stopPropagation()
+                              cancelDelete(item.id)
+                            }
+                          }}
                         >
-                          {selected ? (
-                            <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                          ) : (
-                            <Tooltip content={t(($) => $.useSource, { name: item.name })}>
+                          <div
+                            className={styles.actions}
+                            aria-hidden={confirmingDelete || undefined}
+                            inert={confirmingDelete || undefined}
+                          >
+                            <SourceChoice
+                              name={item.name}
+                              selected={selected}
+                              busy={pendingAction === 'select' && selectionTarget === item.id}
+                              onChoose={() => choose({ source: 'BYOK', connectionId: item.id })}
+                            />
+                            <Tooltip content={t(($) => $.editSource, { name: item.name })}>
                               <Button
                                 type="button"
-                                className={styles.iconAction}
-                                aria-label={t(($) => $.useSource, { name: item.name })}
-                                onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                                className={`${styles.rowAction} ${styles.editAction}`}
+                                aria-label={t(($) => $.editSource, { name: item.name })}
+                                onClick={() => void navigate('/account/ai/connections/' + item.id)}
                               >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.7"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M8.5 5.8v12.4L19 12z" />
-                                </svg>
+                                <span className={styles.actionContent}>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.7"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M4.5 19.5l.8-3.5L16 5.3a2.1 2.1 0 0 1 3 3L8.3 18.7z" />
+                                    <path d="M14.4 6.9l2.9 2.9" />
+                                  </svg>
+                                  {t(($) => $.edit)}
+                                </span>
                               </Button>
                             </Tooltip>
-                          )}
-                          <Tooltip content={t(($) => $.editSource, { name: item.name })}>
+                            <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
+                              <Button
+                                id={'ai-delete-' + item.id}
+                                type="button"
+                                className={`${styles.rowAction} ${styles.deleteAction}`}
+                                aria-label={t(($) => $.deleteSource, { name: item.name })}
+                                onClick={() => setDeleting(item.id)}
+                              >
+                                <span className={styles.actionContent}>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.7"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <g className={styles.binLid}>
+                                      <path d="M5 7h14M9.5 7V5.4c0-.8.6-1.4 1.4-1.4h2.2c.8 0 1.4.6 1.4 1.4V7" />
+                                    </g>
+                                    <g className={styles.binBody}>
+                                      <path d="M10 11v5.5M14 11v5.5M6.8 7l.8 11.2a2 2 0 0 0 2 1.8h4.8a2 2 0 0 0 2-1.8L17.2 7" />
+                                    </g>
+                                  </svg>
+                                  {t(($) => $.delete)}
+                                </span>
+                              </Button>
+                            </Tooltip>
+                          </div>
+                          <div
+                            className={`${styles.actions} ${styles.confirmActions}`}
+                            role="group"
+                            aria-label={t(($) => $.deleteSource, { name: item.name })}
+                            aria-hidden={!confirmingDelete || undefined}
+                            inert={!confirmingDelete || undefined}
+                          >
+                            <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
+                            <LoadingButton
+                              id={'ai-confirm-' + item.id}
+                              type="button"
+                              className={`${styles.compact} ${styles.danger}`}
+                              motion="rise"
+                              busy={pendingAction === 'delete' && confirmingDelete}
+                              busyLabel={t(($) => $.deleting)}
+                              disabled={busy}
+                              onClick={() => remove(item.id)}
+                            >
+                              {t(($) => $.confirm)}
+                            </LoadingButton>
                             <Button
                               type="button"
-                              className={styles.iconAction}
-                              aria-label={t(($) => $.editSource, { name: item.name })}
-                              onClick={() => void navigate('/account/ai/connections/' + item.id)}
+                              className={styles.compact}
+                              motion="rise"
+                              disabled={busy}
+                              onClick={() => cancelDelete(item.id)}
                             >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.7"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M4.5 19.5l.8-3.5L16 5.3a2.1 2.1 0 0 1 3 3L8.3 18.7z" />
-                                <path d="M14.4 6.9l2.9 2.9" />
-                              </svg>
+                              {t(($) => $.cancel)}
                             </Button>
-                          </Tooltip>
-                          <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
-                            <Button
-                              id={'ai-delete-' + item.id}
-                              type="button"
-                              className={styles.iconAction}
-                              aria-label={t(($) => $.deleteSource, { name: item.name })}
-                              onClick={() => setDeleting(item.id)}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.7"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M5 7h14M10 11v5.5M14 11v5.5" />
-                                <path d="M6.8 7l.8 11.2a2 2 0 0 0 2 1.8h4.8a2 2 0 0 0 2-1.8L17.2 7" />
-                                <path d="M9.5 7V5.4c0-.8.6-1.4 1.4-1.4h2.2c.8 0 1.4.6 1.4 1.4V7" />
-                              </svg>
-                            </Button>
-                          </Tooltip>
-                        </div>
-                        <div
-                          className={`${styles.actions} ${styles.confirmActions}`}
-                          role="group"
-                          aria-label={item.name}
-                          aria-hidden={!confirmingDelete || undefined}
-                          inert={!confirmingDelete || undefined}
-                        >
-                          <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
-                          <LoadingButton
-                            id={'ai-confirm-' + item.id}
-                            type="button"
-                            className={`${styles.compact} ${styles.danger}`}
-                            motion="rise"
-                            busy={pendingAction === 'delete' && confirmingDelete}
-                            busyLabel={t(($) => $.deleting)}
-                            disabled={busy}
-                            onClick={() => remove(item.id)}
-                          >
-                            {t(($) => $.confirm)}
-                          </LoadingButton>
-                          <Button
-                            type="button"
-                            className={styles.compact}
-                            motion="rise"
-                            disabled={busy}
-                            onClick={() => cancelDelete(item.id)}
-                          >
-                            {t(($) => $.cancel)}
-                          </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
