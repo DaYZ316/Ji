@@ -143,7 +143,7 @@ public class ChatSignals implements AutoCloseable {
                         for(var record:records) {
                             cursor=record.getId();
                             if(origin.equals(record.getBody().get("origin"))) continue;
-                            try { signal(UUID.fromString(record.getBody().getOrDefault("user",""))); }
+                            try { listeners.signalDurable(UUID.fromString(record.getBody().getOrDefault("user",""))); }
                             catch(IllegalArgumentException ignored) { /* Malformed wakeups never affect durable events. */ }
                         }
                     }
