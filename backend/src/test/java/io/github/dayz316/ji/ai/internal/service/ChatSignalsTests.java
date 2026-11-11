@@ -26,13 +26,23 @@ class ChatSignalsTests {
             assertEquals(200,signals.pollMillis());
         }
     }
+    @Test void liveWakeupsReachOnlyLocalSubscribersAndNeverImpersonateCommits() {
+        var user=UUID.randomUUID();
+        try(var signals=new ChatSignals(false,"",""); var subscription=signals.subscribe(user)) {
+            long revision=subscription.revision(), durable=subscription.durableRevision();
+            signals.live(user);
+            assertEquals(revision+1,subscription.revision()); assertEquals(durable,subscription.durableRevision());
+            signals.committed(user,"1");
+            assertEquals(revision+2,subscription.revision()); assertEquals(durable+1,subscription.durableRevision());
+        }
+    }
     @Test void databaseRollbackNeverPublishesAndCommitWakesOnlyAfterTheTransaction() {
         var user=UUID.randomUUID(); var mapper=mock(AiChatEventMapper.class);
         doAnswer(call->{ AiChatEvent event=call.getArgument(0); event.id=1L; return 1; }).when(mapper).insert(any(AiChatEvent.class));
         var manager=new Transactions();
         try(var signals=new ChatSignals(false,"",""); var listener=signals.subscribe(user);
             var chat=new ChatUpdates(mapper,mock(AiNotificationMapper.class),mock(AiTaskEntryMapper.class),mock(AiPlanSessionMapper.class),
-                mock(AiToolCallMapper.class),mock(AgentTools.class),mock(UserDirectory.class),JsonMapper.builder().build(),Clock.systemUTC(),manager,signals)) {
+                mock(AiToolCallMapper.class),mock(AgentTools.class),mock(UserDirectory.class),JsonMapper.builder().build(),Clock.systemUTC(),manager,signals,new ChatLiveText(signals))) {
             var tx=new TransactionTemplate(manager);
             tx.executeWithoutResult(status->{
                 chat.event(user,null,null,"STATE",Map.of()); assertEquals(0,listener.revision()); status.setRollbackOnly();

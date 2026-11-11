@@ -22,6 +22,10 @@ class ChatSubscriptionsTests {
             now=System.nanoTime(); first.awaitNext(now); assertTrue(System.nanoTime()-now>=TimeUnit.MILLISECONDS.toNanos(180));
             now=System.nanoTime(); other.awaitNext(now); assertTrue(System.nanoTime()-now>=TimeUnit.MILLISECONDS.toNanos(180));
             assertEquals(3,registry.size());
+            assertEquals(0,first.durableRevision());
+            registry.signalDurable(user);
+            assertEquals(1,first.durableRevision());
+            assertEquals(0,other.durableRevision());
             first.close(); second.close(); other.close(); assertEquals(0,registry.size());
         }
     }
@@ -43,7 +47,7 @@ class ChatSubscriptionsTests {
         doAnswer(call->{ io.github.dayz316.ji.ai.internal.entity.AiChatEvent row=call.getArgument(0); row.id=1L; return 1; })
             .when(events).insert(any(io.github.dayz316.ji.ai.internal.entity.AiChatEvent.class));
         try(var signals=new ChatSignals(false,"","");
-            var chat=new ChatUpdates(events,null,null,null,null,null,null,JsonMapper.builder().build(),Clock.systemUTC(),mock(org.springframework.transaction.PlatformTransactionManager.class),signals)) {
+            var chat=new ChatUpdates(events,null,null,null,null,null,null,JsonMapper.builder().build(),Clock.systemUTC(),mock(org.springframework.transaction.PlatformTransactionManager.class),signals,new ChatLiveText(signals))) {
             var registry=(ChatSubscriptions)ReflectionTestUtils.getField(signals,"listeners");
             var user=UUID.randomUUID(); var subscription=registry.register(user);
             TransactionSynchronizationManager.setActualTransactionActive(true);

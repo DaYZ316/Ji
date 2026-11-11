@@ -238,6 +238,48 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(0,chat.unread(owner));
         respond(answer()); assertEquals("ANSWERED",turn(owner,stopped,"继续聊聊").displayState());
     }
+    @Test void liveTextReachesTheSseStreamBeforeTheUpstreamCompletes() throws Exception {
+        UUID owner=user(); var task=create(owner);
+        var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
+        doAnswer(invocation->{
+            java.util.function.Consumer<String> sink=invocation.getArgument(6);
+            sink.accept("你"); entered.countDown();
+            try { release.await(5,TimeUnit.SECONDS); }
+            catch(InterruptedException ex) { Thread.currentThread().interrupt(); throw new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED"); }
+            sink.accept("好");
+            return new AiUpstream.AgentCompletion("你好",List.of(),1L,1L);
+        }).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+        String token=identity.issueSession(owner,false).accessToken(); String origin="http://127.0.0.1:"+port+"/api/v1";
+        var http=java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(5)).build();
+        var response=http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin+"/ai/events"))
+            .header("Authorization","Bearer "+token).header("Accept","text/event-stream").GET().build(),java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200,response.statusCode());
+        var events=new java.util.concurrent.LinkedBlockingQueue<String>();
+        try(var executor=Executors.newVirtualThreadPerTaskExecutor();
+            var reader=new java.io.BufferedReader(new java.io.InputStreamReader(response.body(),java.nio.charset.StandardCharsets.UTF_8))) {
+            executor.submit(()->{
+                try { String line; while((line=reader.readLine())!=null) if(line.startsWith("data:")) events.offer(line.substring(5)); }
+                catch(java.io.IOException ignored) { /* The test closes the stream after collecting events. */ }
+                return null;
+            });
+            var input=new TurnInput(UUID.randomUUID(),task.version(),"你好");
+            tasks.submit(owner,task.id(),input);
+            var job=executor.submit(()->runner.run(owner,task.id(),input.operationId(),input.message()));
+            assertTrue(entered.await(5,TimeUnit.SECONDS));
+            boolean live=false; long deadline=System.nanoTime()+5_000_000_000L;
+            while(!live&&System.nanoTime()<deadline) {
+                String line=events.poll(200,TimeUnit.MILLISECONDS);
+                if(line==null) continue;
+                var event=jsonMapper.readTree(line);
+                live=event.path("kind").asString().equals("TEXT")&&event.path("data").path("live").asBoolean()
+                    &&event.path("data").path("text").asString().contains("你");
+            }
+            assertTrue(live,"逐字内容应通过 live 事件在上游完成前到达");
+            release.countDown(); job.get(5,TimeUnit.SECONDS);
+            assertTrue(tasks.entries(owner,task.id(),0).items().stream()
+                .anyMatch(e->jsonMapper.writeValueAsString(e.content()).contains("你好")));
+        } finally { release.countDown(); }
+    }
     @Test void terminalFailureReportsCompletedWritesAndReplayKeepsOneNotice() {
         UUID owner=user(); var task=permission(owner,create(owner),Trust.TRUSTED);
         when(upstream.agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any()))

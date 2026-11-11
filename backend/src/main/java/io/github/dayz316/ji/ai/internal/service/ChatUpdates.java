@@ -36,11 +36,12 @@ public class ChatUpdates implements AutoCloseable {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final ChatSignals signals;
+    private final ChatLiveText liveText;
     private final ExecutorService subscribers=Executors.newVirtualThreadPerTaskExecutor();
     public ChatUpdates(AiChatEventMapper events,AiNotificationMapper notifications,AiTaskEntryMapper entries,AiPlanSessionMapper tasks,
-        AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager,ChatSignals signals) {
+        AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager,ChatSignals signals,ChatLiveText liveText) {
         this.events=events; this.notifications=notifications; this.entries=entries; this.tasks=tasks; this.calls=calls;
-        this.tools=tools; this.users=users; this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager); this.signals=signals;
+        this.tools=tools; this.users=users; this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager); this.signals=signals; this.liveText=liveText;
     }
     // Callers hold the per-user transaction lock, making cursor allocation follow commit order for that user.
     public void event(UUID user,UUID task,UUID operation,String kind,Object data) {
@@ -54,7 +55,7 @@ public class ChatUpdates implements AutoCloseable {
         } else signals.committed(user,row.id.toString());
     }
     public void changed(AiPlanSession task,UUID operation) { event(task.userId,task.id,operation,"STATE",Map.of()); }
-    public void text(UUID user,UUID task,UUID operation,UUID entryId,String text,String state) {
+    public void text(UUID user,UUID task,UUID operation,UUID entryId,Instant createdAt,String text,String state) {
         tx.executeWithoutResult(s->{
             users.lockExisting(user);
             var current=tasks.selectById(task);
@@ -64,7 +65,7 @@ public class ChatUpdates implements AutoCloseable {
             var content=Map.of("rationale",text,"questions",List.of(),"memories",List.of(),"streamState",state);
             if(row==null) {
                 row=new AiTaskEntry(); row.id=entryId; row.userId=user; row.taskId=task; row.operationId=operation;
-                row.kind="ASSISTANT"; row.createdAt=clock.instant(); row.content=json.writeValueAsString(content); entries.insert(row);
+                row.kind="ASSISTANT"; row.createdAt=createdAt==null?clock.instant():createdAt; row.content=json.writeValueAsString(content); entries.insert(row);
             } else {
                 if(!user.equals(row.userId)||!task.equals(row.taskId)||!operation.equals(row.operationId)) throw problem(409,"AI_PLANNING_CONFLICT");
                 row.content=json.writeValueAsString(content); entries.updateById(row);
@@ -138,18 +139,25 @@ public class ChatUpdates implements AutoCloseable {
                     cursor=latest;
                     emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor),"RESET",null,null,Map.of())));
                 }
-                long end=System.nanoTime()+25_000_000_000L,heartbeat=System.nanoTime();
+                long end=System.nanoTime()+25_000_000_000L,heartbeat=System.nanoTime(),fallback=0,durable=Long.MIN_VALUE;
+                var sent=new HashMap<UUID,Long>();
                 while(!subscription.closed()&&System.nanoTime()<end) {
-                    long queriedAt=System.nanoTime(),revision=subscription.revision(); List<Event> batch;
-                    do {
-                        batch=after(user,cursor);
-                        for(var event:batch) {
-                            emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event)); cursor=Long.parseLong(event.cursor());
-                        }
-                    } while(batch.size()==100&&!subscription.closed());
+                    long queriedAt=System.nanoTime();
+                    sendLive(user,emitter,sent,cursor);
+                    long changed=subscription.durableRevision(), now=System.nanoTime();
+                    if(changed!=durable||now>=fallback) {
+                        durable=changed; List<Event> batch;
+                        do {
+                            batch=after(user,cursor);
+                            for(var event:batch) {
+                                emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event)); cursor=Long.parseLong(event.cursor());
+                            }
+                        } while(batch.size()==100&&!subscription.closed());
+                        fallback=System.nanoTime()+Math.max(1,signals.pollMillis())*1_000_000L;
+                    }
                     if(System.nanoTime()-heartbeat>10_000_000_000L) { emitter.send(SseEmitter.event().comment("keepalive")); heartbeat=System.nanoTime(); }
                     long remaining=(end-System.nanoTime())/1_000_000;
-                    if(remaining>0) subscription.await(revision,Math.min(signals.pollMillis(),remaining),queriedAt);
+                    if(remaining>0) subscription.await(subscription.revision(),Math.min(signals.pollMillis(),remaining),queriedAt);
                 }
                 emitter.complete();
             } catch(InterruptedException ex) { Thread.currentThread().interrupt(); emitter.complete(); }
@@ -157,6 +165,15 @@ public class ChatUpdates implements AutoCloseable {
             finally { subscription.close(); }
         }); } catch(RejectedExecutionException ex) { subscription.close(); emitter.completeWithError(ex); }
         return emitter;
+    }
+    private void sendLive(UUID user,SseEmitter emitter,Map<UUID,Long> sent,long cursor) throws java.io.IOException {
+        for(var view:liveText.active(user)) {
+            long revision=view.revision();
+            if(revision==0||sent.getOrDefault(view.entry(),-1L)>=revision) continue;
+            emitter.send(SseEmitter.event().name("TEXT").data(new Event(Long.toString(cursor),"TEXT",view.task(),view.operation(),
+                Map.of("entryId",view.entry(),"text",view.text(),"streamState",view.state(),"createdAt",view.createdAt().toString(),"live",true))));
+            sent.put(view.entry(),revision);
+        }
     }
     @Scheduled(initialDelay=60000,fixedDelay=3600000)
     public void cleanup() {

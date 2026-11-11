@@ -1,6 +1,8 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.springframework.stereotype.Service;
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -10,15 +12,18 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 @Service
 public class BufferedChatText implements AutoCloseable {
     private final ChatUpdates chat;
+    private final ChatLiveText live;
+    private final Clock clock;
     private final ExecutorService writers=Executors.newVirtualThreadPerTaskExecutor();
     private final ConcurrentMap<UUID,Reply> active=new ConcurrentHashMap<>();
-    public BufferedChatText(ChatUpdates chat) { this.chat=chat; }
+    public BufferedChatText(ChatUpdates chat,ChatLiveText live,Clock clock) { this.chat=chat; this.live=live; this.clock=clock; }
 
     public Reply open(UUID user,UUID task,UUID operation,UUID entry) {
-        var reply=new Reply(user,task,operation,entry);
+        var reply=new Reply(user,task,operation,entry,clock.instant());
         if(active.putIfAbsent(operation,reply)!=null) throw new IllegalStateException("回复保存尚未结束");
+        live.register(reply);
         try { writers.submit(reply::save); }
-        catch(RuntimeException ex) { active.remove(operation,reply); throw ex; }
+        catch(RuntimeException ex) { active.remove(operation,reply); live.remove(reply); throw ex; }
         return reply;
     }
     // Called before the stop transaction acquires the user's database lock.
@@ -30,20 +35,32 @@ public class BufferedChatText implements AutoCloseable {
         finally { writers.shutdownNow(); }
     }
 
-    public final class Reply implements Consumer<String>,AutoCloseable {
+    public final class Reply implements Consumer<String>,AutoCloseable,ChatLiveText.View {
         private final UUID user,task,operation,entry;
+        private final Instant createdAt;
         private final StringBuilder text=new StringBuilder();
         private long revision,saved,force;
         private boolean closing,complete,done;
         private RuntimeException failure;
-        private Reply(UUID user,UUID task,UUID operation,UUID entry) {
-            this.user=user; this.task=task; this.operation=operation; this.entry=entry;
+        private Reply(UUID user,UUID task,UUID operation,UUID entry,Instant createdAt) {
+            this.user=user; this.task=task; this.operation=operation; this.entry=entry; this.createdAt=createdAt;
         }
-        @Override public synchronized void accept(String delta) {
-            check();
-            if(closing) return;
-            if(text.length()+delta.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
-            text.append(delta); revision++; notifyAll();
+        @Override public UUID user() { return user; }
+        @Override public UUID task() { return task; }
+        @Override public UUID operation() { return operation; }
+        @Override public UUID entry() { return entry; }
+        @Override public Instant createdAt() { return createdAt; }
+        @Override public synchronized String text() { return text.toString(); }
+        @Override public synchronized long revision() { return revision; }
+        @Override public synchronized String state() { return complete&&saved>=revision?"COMPLETE":"STREAMING"; }
+        @Override public void accept(String delta) {
+            synchronized(this) {
+                check();
+                if(closing) return;
+                if(text.length()+delta.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+                text.append(delta); revision++; notifyAll();
+            }
+            live.touch(this);
         }
         public void complete(String finalText) {
             synchronized(this) {
@@ -83,7 +100,7 @@ public class BufferedChatText implements AutoCloseable {
                         }
                         snapshot=text.toString(); target=revision; state=complete?"COMPLETE":"STREAMING";
                     }
-                    chat.text(user,task,operation,entry,snapshot,state);
+                    persist(snapshot,state);
                     synchronized(this) { saved=target; last=System.nanoTime(); notifyAll(); }
                 }
             } catch(InterruptedException ex) {
@@ -92,7 +109,19 @@ public class BufferedChatText implements AutoCloseable {
             } catch(RuntimeException ex) { synchronized(this) { failure=ex; } }
             finally {
                 active.remove(operation,this);
+                live.remove(this);
                 synchronized(this) { done=true; notifyAll(); }
+            }
+        }
+        // The final snapshot must not disappear because of one transient database failure.
+        private void persist(String snapshot,String state) {
+            for(int attempt=0;;attempt++) {
+                try { chat.text(user,task,operation,entry,createdAt,snapshot,state); return; }
+                catch(RuntimeException ex) {
+                    if(attempt>0||ex instanceof ApiProblem conflict&&conflict.status<500) throw ex;
+                    try { Thread.sleep(50); }
+                    catch(InterruptedException interrupted) { Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
+                }
             }
         }
     }
