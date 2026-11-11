@@ -1311,7 +1311,7 @@
 
 /*
  * Switching pages from the menu: the new page mounts with the old page still lit,
- * then the highlight drains from the old station while it spreads on the new one.
+ * then the clicked row sweeps in from the row start while the old one drains to its station.
  */
 .accountPanel[data-swap] .accountLinks a[aria-current='page'] {
   color: var(--ink);
@@ -1321,7 +1321,7 @@
   background: var(--surface);
 }
 .accountPanel[data-swap] .accountLinks a[aria-current='page']::after {
-  clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
+  clip-path: circle(0 at var(--space-4) 50%);
 }
 .accountPanel[data-swap] .accountLinks a[data-previous] {
   color: var(--button-hover-foreground);
@@ -1332,6 +1332,10 @@
 }
 .accountPanel[data-swap] .accountLinks a[data-previous]::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
+}
+/* A click fills its row left to right; showing the panel still fills from the station. */
+.accountPanel[data-instant][data-handoff] .accountLinks a[aria-current='page']::after {
+  clip-path: circle(150% at var(--space-4) 50%);
 }
 .accountLinks a:is([aria-current='page'], [data-previous]) {
   transition: color var(--motion-resize) var(--ease-out);
