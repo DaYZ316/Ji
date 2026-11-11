@@ -47,8 +47,6 @@ public final class AiPresets {
             CHAT_COMPLETIONS,"https://opencode.ai/inference/v1/models",List.of()),
         new Preset("opencode-go","opencode","OpenCode Go（套餐）",OPENCODE_GO_OPENAI,
             CHAT_COMPLETIONS,"https://opencode.ai/inference/go/v1/models",List.copyOf(OPENCODE_GO)),
-        new Preset("opencode-go-anthropic","opencode","OpenCode Go（Claude Code 兼容）","https://opencode.ai/zen/go/v1",
-            ANTHROPIC_MESSAGES,"https://opencode.ai/zen/go/v1/models",List.of()),
         new Preset("custom","custom","自定义","",CHAT_COMPLETIONS,null,List.of())
     );
 
