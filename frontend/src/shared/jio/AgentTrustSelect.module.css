@@ -47,13 +47,34 @@
 }
 
 .accountLabel {
+  color: var(--ink);
   font-weight: var(--weight-semibold);
 }
 
 .account .accountSelect {
-  flex: 0 1 12rem;
-  width: 12rem;
+  flex: 0 1 13rem;
+  width: 13rem;
   min-width: 0;
+}
+
+.account .accountSelect > input[role='combobox'] {
+  padding-inline: var(--space-4) var(--space-10);
+  border-color: var(--border-strong);
+  background: var(--surface);
+  font-size: var(--font-control);
+  font-weight: var(--weight-medium);
+}
+
+.account .accountSelect > input[role='combobox'][aria-expanded='true'] {
+  border-color: var(--primary);
+  background: var(--hover);
+}
+
+@media (max-width: 639px) {
+  .account .accountSelect {
+    flex-basis: 100%;
+    width: 100%;
+  }
 }
 
 /* Popup may outgrow the short pill so option labels and checks stay on one line. */

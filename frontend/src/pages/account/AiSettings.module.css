@@ -1,4 +1,4 @@
-/* AI 服务：标题与新增 → 默认权限 → 来源跑道 → 连接测试 → 今日用量 */
+/* 大模型服务：标题与新增 → 默认权限 → 信号轨上的调用来源 → 连接测试 → 今日用量 */
 .section {
   display: grid;
   gap: var(--space-8);
@@ -44,11 +44,12 @@
   line-height: var(--leading-body);
 }
 
-/* 新对话默认权限：设置块，不单独占一节 */
+/* 新对话默认权限：一行紧凑设置，不单独占一节 */
 .preference {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
+  padding-bottom: var(--space-1);
 }
 .preference > p {
   max-width: 440px;
@@ -78,47 +79,67 @@
   letter-spacing: var(--tracking-heading);
 }
 
-/* 来源列表：行间跑道线，不套卡片 */
+/* 来源列表：左侧一条竖向信号轨，当前来源的指示点落在轨上 */
+.listFrame {
+  position: relative;
+  min-width: 0;
+}
+.listFrame::before {
+  content: '';
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: calc(var(--space-4) / 2 - var(--stroke-width) / 2);
+  width: var(--stroke-width);
+  background: var(--border-strong);
+  pointer-events: none;
+}
+.signalThumb {
+  position: absolute;
+  top: var(--signal-top, 0);
+  left: var(--signal-left, 0);
+  z-index: 1;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: center;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+.signalThumb[data-ready] {
+  opacity: 1;
+}
 .list {
   margin: 0;
   padding: 0;
-  border-top: var(--stroke-width) solid var(--border);
   list-style: none;
 }
 .entry {
   border-bottom: var(--stroke-width) solid var(--border);
 }
+.entry:first-child {
+  border-top: var(--stroke-width) solid var(--border);
+}
 .source {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-4);
   padding-block: var(--space-4);
 }
 .marker {
-  display: grid;
-  place-items: center;
-  align-self: start;
+  position: relative;
   width: var(--space-4);
   height: var(--space-4);
-  margin-top: 0.35em;
   border: var(--stroke-width) solid var(--control);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
+  background: var(--ground);
   transition: border-color var(--motion-feedback) var(--ease-out);
-}
-.marker::after {
-  content: '';
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  background: transparent;
-  transition: background-color var(--motion-feedback) var(--ease-out);
 }
 .source[data-active] .marker {
   border-color: var(--primary);
-}
-.source[data-active] .marker::after {
-  background: var(--primary);
 }
 .details {
   display: grid;
@@ -142,6 +163,9 @@
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
+.url {
+  font-variant-numeric: tabular-nums;
+}
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -164,6 +188,15 @@
   background: var(--warning-bg);
   color: var(--warning);
 }
+.tag[data-tone='positive'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+.tag[data-active] {
+  background: var(--selected);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
 .currentTag {
   display: inline-flex;
   align-items: center;
@@ -181,10 +214,51 @@
   content: '';
   width: var(--space-1);
   height: var(--space-1);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--primary);
 }
 
+/* 行内操作：删除确认与常规操作叠放在同一格，宽度不随切换跳动 */
+.actionStage {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+}
+.actionStage > .actions {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
+}
+.confirmActions {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(var(--space-2));
+  pointer-events: none;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
+}
+.actionStage[data-confirming] > .actions {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(-1 * var(--space-2)));
+  pointer-events: none;
+}
+.actionStage[data-confirming] > .confirmActions {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -195,6 +269,7 @@
 .confirmText {
   color: var(--negative);
   font-size: var(--font-small);
+  overflow-wrap: anywhere;
 }
 
 /* 页面内次要动作：紧凑胶囊，填充从底部升起 */
@@ -214,6 +289,9 @@
   border-color: transparent;
   background: var(--raised);
   color: var(--ink);
+}
+.deleteTrigger {
+  color: var(--muted);
 }
 .danger {
   --button-hover-background: var(--negative);
@@ -277,7 +355,7 @@
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
 }
-.editorHead span {
+.editorTarget {
   color: var(--muted);
   font-size: var(--font-small);
   overflow-wrap: anywhere;
@@ -294,6 +372,48 @@
 }
 .wide {
   grid-column: 1 / -1;
+}
+
+/* 已发现的模型在编辑时可直接点选为默认模型 */
+.quickModels {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+.quickModelsLabel {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.modelPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-height: 8rem;
+  overflow-y: auto;
+}
+.modelPill {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-label);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.modelPill:is(:hover, :focus-visible):not([aria-pressed='true']) {
+  border-color: var(--primary);
+  color: var(--brand-ink);
+}
+.modelPill[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--selected);
+  color: var(--brand-ink);
 }
 .notes {
   display: grid;
@@ -314,6 +434,28 @@
   gap: var(--space-3);
 }
 
+/* 认证页 Back 胶囊在行内复用；悬停时保持 raised 底色，橙色才能自下而上铺满 */
+button.inlineBack {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
+}
+button.inlineBack:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--raised);
+}
+button.inlineBack:disabled {
+  color: var(--disabled-text);
+}
+button.inlineBack:disabled::before {
+  transform: scaleY(0);
+}
+button.inlineBack:disabled > :not(:last-child) {
+  transform: none;
+}
+button.inlineBack:disabled > :last-child {
+  transform: translate3d(1em, 0, 0);
+}
+
 /* 连接测试：当前线路 + 实测耗时 */
 .bench {
   display: flex;
@@ -328,15 +470,22 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.liveDot {
+.benchOrb {
+  --jio-icon-size: var(--space-6);
+
+  display: grid;
+  place-items: center;
   flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  background: var(--primary);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
 }
-.liveDot[data-state='warning'] {
-  background: var(--warning);
+.benchOrb[data-state='warning'] .benchIcon {
+  color: var(--warning);
+}
+.benchOrb[data-state='warning'] {
+  background: var(--warning-bg);
 }
 .benchCopy {
   display: grid;
@@ -362,6 +511,21 @@
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
+}
+
+/* 测试结果与模型列表：成对收放，复用编辑面板的节奏 */
+.panelReveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+  animation: editorOpen var(--motion-resize) var(--ease-out) backwards;
+}
+.panelReveal[data-closing] {
+  animation: editorClose var(--motion-resize) var(--ease-out) forwards;
+}
+.panelRevealBody {
+  min-height: 0;
+  overflow: hidden;
 }
 .result {
   display: flex;
@@ -410,9 +574,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
   color: var(--muted);
   font-size: var(--font-small);
+}
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  padding-inline: var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 .models ul {
   display: flex;
@@ -423,6 +598,9 @@
   padding: 0;
   overflow-y: auto;
   list-style: none;
+}
+.models li {
+  display: flex;
 }
 
 /* 今日用量：桌面列间跑道线，手机行间横线 */
@@ -457,6 +635,9 @@
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
 }
+.usageItem[data-current] .usageHead h4 {
+  color: var(--brand-ink);
+}
 .usageActive {
   display: inline-flex;
   align-items: center;
@@ -470,7 +651,7 @@
   content: '';
   width: var(--space-1);
   height: var(--space-1);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--primary);
 }
 .usageReading {
@@ -486,6 +667,10 @@
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+.meterTrack {
+  position: relative;
+  width: 100%;
 }
 .meter {
   display: block;
@@ -536,6 +721,15 @@
   text-align: end;
   overflow-wrap: anywhere;
 }
+.factSlash {
+  color: var(--tertiary);
+}
+.outcomeSuccess {
+  color: var(--positive);
+}
+.outcomeFailure {
+  color: var(--negative);
+}
 
 @keyframes editorOpen {
   from {
@@ -560,8 +754,18 @@
   .source {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .source > .actions {
+  .source > .actions,
+  .source > .actionStage {
     grid-column: 2;
+  }
+  .source > .actions {
+    justify-content: flex-start;
+  }
+  .source > .actionStage {
+    justify-items: start;
+  }
+  .actionStage > .actions,
+  .confirmActions {
     justify-content: flex-start;
   }
   .fields {
@@ -599,15 +803,26 @@
   .editorActions > button {
     flex: 1;
   }
+  .bench {
+    align-items: flex-start;
+  }
+  .benchIdentity {
+    align-items: flex-start;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .editorReveal,
-  .editorReveal[data-closing] {
+  .editorReveal[data-closing],
+  .panelReveal,
+  .panelReveal[data-closing] {
     animation: none;
   }
 }
 
 /* 骨架：与实际布局同一骨架，只替换内容尺寸 */
+.loading {
+  min-width: 0;
+}
 .loadingHeading {
   display: flex;
   align-items: flex-start;
@@ -659,8 +874,7 @@
 .loading .source > :first-child {
   width: var(--space-4);
   height: var(--space-4);
-  margin-top: 0.35em;
-  align-self: start;
+  align-self: center;
 }
 .loading .details > :first-child {
   width: 8rem;
@@ -680,8 +894,8 @@
   border-radius: var(--radius-button);
 }
 .loading .benchIdentity > :first-child {
-  width: var(--space-2);
-  height: var(--space-2);
+  width: 44px;
+  height: 44px;
 }
 .loading .benchCopy > :first-child {
   width: 5rem;

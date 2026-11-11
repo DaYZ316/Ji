@@ -8,13 +8,24 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type PointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import { JioIcon } from '@/shared/jio/JioIcon'
+import authStyles from './Account.module.css'
+import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
 
 type Source = 'BUILTIN' | 'BYOK'
@@ -52,7 +63,83 @@ type Action = 'save' | 'select' | 'fetch' | 'check' | 'delete' | 'trust'
 const empty = { name: '', baseUrl: '', apiKey: '', model: '' }
 const editorFields = ['name', 'model', 'baseUrl', 'apiKey'] as const
 const wideFields: readonly string[] = ['baseUrl', 'apiKey']
-const closeDuration = 500 // 与编辑面板收放使用的 --motion-resize 保持一致
+const closeDuration = 500 // 与编辑面板、详情区收放使用的 --motion-resize 保持一致
+
+// 复用 Welcome 主提交按钮的指针来源扩散与双箭头接替
+function setSubmitOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.style.setProperty('--submit-hover-x', `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty('--submit-hover-y', `${event.clientY - rect.top}px`)
+}
+
+function centerSubmitOrigin(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  event.currentTarget.style.setProperty('--submit-hover-x', '50%')
+  event.currentTarget.style.setProperty('--submit-hover-y', '50%')
+}
+
+function SubmitContent({ label }: { label: string }) {
+  return (
+    <span className={welcomeStyles.submitContent}>
+      <span className={welcomeStyles.submitText}>{label}</span>
+      {[0, 1].map((index) => (
+        <svg
+          key={index}
+          className={index === 0 ? welcomeStyles.submitArrow : welcomeStyles.submitArrowIncoming}
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 12h14m-6-6 6 6-6 6"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+function BackArrow({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function LatencyReading({
+  value,
+  locale,
+}: {
+  value: number
+  locale: ReturnType<typeof getLocale>
+}) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [display, setDisplay] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    let start: number | undefined
+    function tick(now: number) {
+      start ??= now
+      const progress = Math.min(1, (now - start) / 640)
+      setDisplay(Math.round(value * (1 - (1 - progress) ** 3)))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [value])
+  return <span className={styles.figure}>{formatNumber(reduced ? value : display, locale)}</span>
+}
 
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
@@ -69,13 +156,21 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const [editing, setEditing] = useState<string | null | undefined>()
   const [editorClosing, setEditorClosing] = useState(false)
   const [form, setForm] = useState(empty)
+  const [presetValue, setPresetValue] = useState('custom')
   const [models, setModels] = useState<string[]>([])
+  const [modelsClosing, setModelsClosing] = useState(false)
   const [check, setCheck] = useState<Check>()
+  const [checkClosing, setCheckClosing] = useState(false)
   const [deleting, setDeleting] = useState<string>()
   const pending = useRef(false)
   const controller = useRef<AbortController | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const clearResultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const nameInput = useRef<HTMLInputElement>(null)
+  const sourceList = useRef<HTMLDivElement>(null)
+  const sourceSignal = useRef<HTMLSpanElement>(null)
+  const signalAnimation = useRef<Animation | null>(null)
+  const signalTarget = useRef('')
   const fields = useFieldErrors(editorFields)
   const endOperation = useEffectEvent(() => onBusyChange(false))
   const busy = pendingAction !== undefined
@@ -110,9 +205,121 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   useEffect(
     () => () => {
       if (closeTimer.current) clearTimeout(closeTimer.current)
+      if (clearResultTimer.current) clearTimeout(clearResultTimer.current)
+      signalAnimation.current?.cancel()
     },
     [],
   )
+
+  useEffect(() => {
+    if (!deleting) return
+    document.getElementById('ai-confirm-' + deleting)?.focus()
+  }, [deleting])
+
+  const activeKey = settings
+    ? `${settings.selection.source}:${settings.selection.connectionId ?? 'builtin'}:${settings.connections.length}:${editing ?? ''}:${deleting ?? ''}`
+    : ''
+
+  // 标志动效「信号切轨」：当前来源指示点沿左侧信号轨在行与行之间拉伸滑移，落地后回弹收稳
+  useEffect(() => {
+    const list = sourceList.current
+    if (!list) return
+    function place(animate: boolean) {
+      const list = sourceList.current
+      const signal = sourceSignal.current
+      const row = list?.querySelector<HTMLElement>('[data-active]')
+      const marker = row?.querySelector<HTMLElement>('[data-signal-marker]')
+      if (!list || !signal || !marker) return
+      const listRect = list.getBoundingClientRect()
+      const markerRect = marker.getBoundingClientRect()
+      const size = Number.parseFloat(window.getComputedStyle(signal).width) || 8
+      const top = markerRect.top - listRect.top + markerRect.height / 2 - size / 2
+      const left = markerRect.left - listRect.left + markerRect.width / 2 - size / 2
+      const key = `${Math.round(left)},${Math.round(top)}`
+      if (signalTarget.current === key) return
+      const old = signal.getBoundingClientRect()
+      const oldTop = old.top - listRect.top
+      const ready = signal.dataset.ready !== undefined
+      signalAnimation.current?.cancel()
+      signalAnimation.current = null
+      signal.style.setProperty('--signal-left', `${left}px`)
+      signal.style.setProperty('--signal-top', `${top}px`)
+      signalTarget.current = key
+      signal.dataset.ready = ''
+      if (
+        !animate ||
+        !ready ||
+        Math.abs(top - oldTop) < 2 ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof signal.animate !== 'function'
+      )
+        return
+      const span = Math.min(Math.abs(top - oldTop) * 0.45, 22)
+      const bridgeTop = top >= oldTop ? oldTop + (top - oldTop) * 0.28 : top + (oldTop - top) * 0.28
+      signalAnimation.current = signal.animate(
+        [
+          {
+            top: `${oldTop}px`,
+            height: `${size}px`,
+            transform: 'scale(1)',
+            offset: 0,
+          },
+          {
+            top: `${bridgeTop}px`,
+            height: `${size + span}px`,
+            transform: 'scaleX(0.76)',
+            offset: 0.44,
+          },
+          {
+            top: `${top}px`,
+            height: `${size}px`,
+            transform: 'scale(1.16)',
+            offset: 0.82,
+          },
+          {
+            top: `${top}px`,
+            height: `${size}px`,
+            transform: 'scale(1)',
+            offset: 1,
+          },
+        ],
+        {
+          duration: 520,
+          easing: 'cubic-bezier(0.22, 1.2, 0.36, 1)',
+        },
+      )
+    }
+    place(true)
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place(false))
+    observer?.observe(list)
+    for (const item of list.querySelectorAll('li')) observer?.observe(item)
+    return () => observer?.disconnect()
+  }, [activeKey])
+
+  function dismissResults() {
+    if (clearResultTimer.current) {
+      clearTimeout(clearResultTimer.current)
+      clearResultTimer.current = undefined
+    }
+    if (!check && !models.length) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCheck(undefined)
+      setCheckClosing(false)
+      setModels([])
+      setModelsClosing(false)
+      return
+    }
+    if (check) setCheckClosing(true)
+    if (models.length) setModelsClosing(true)
+    clearResultTimer.current = setTimeout(() => {
+      clearResultTimer.current = undefined
+      setCheck(undefined)
+      setCheckClosing(false)
+      setModels([])
+      setModelsClosing(false)
+    }, closeDuration)
+  }
 
   async function reload(signal: AbortSignal) {
     const [data, counts] = await Promise.all([
@@ -165,6 +372,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     setEditing(undefined)
     setEditorClosing(false)
     setForm(empty)
+    setPresetValue('custom')
     fields.clear()
   }
 
@@ -200,12 +408,21 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       closeTimer.current = undefined
     }
     setEditorClosing(false)
+    setDeleting(undefined)
     const id = connection?.id ?? null
     if (editing === id && !editorClosing) {
       nameInput.current?.focus()
       return
     }
+    const matchedPreset =
+      connection &&
+      settings?.presets.find(
+        (preset) =>
+          preset.id !== 'custom' &&
+          preset.baseUrl.replace(/\/+$/, '') === connection.baseUrl.trim().replace(/\/+$/, ''),
+      )
     setEditing(id)
+    setPresetValue(matchedPreset?.id ?? 'custom')
     setForm(
       connection
         ? {
@@ -231,10 +448,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       })
       if (!signal.aborted) {
         closeEditor()
-        if (affectsActive) {
-          setCheck(undefined)
-          setModels([])
-        }
+        if (affectsActive) dismissResults()
       }
       await reload(signal)
     })
@@ -247,10 +461,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         body: JSON.stringify(selection),
         signal,
       })
-      if (!signal.aborted) {
-        setCheck(undefined)
-        setModels([])
-      }
+      if (!signal.aborted) dismissResults()
       await reload(signal)
     })
   }
@@ -259,11 +470,21 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     void run('delete', async (signal) => {
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
       setDeleting(undefined)
-      setCheck(undefined)
-      setModels([])
+      dismissResults()
       if (editing === id) resetEditor()
       await reload(signal)
+      requestAnimationFrame(() => {
+        const activeNode = document.activeElement
+        if (activeNode && activeNode !== document.body && activeNode.isConnected) return
+        document.getElementById('ai-add')?.focus()
+      })
     })
+  }
+
+  // 确认删除时把焦点送进确认操作，取消后回到该行的删除入口
+  function cancelDelete(id: string) {
+    setDeleting(undefined)
+    requestAnimationFrame(() => document.getElementById('ai-delete-' + id)?.focus())
   }
 
   function discover() {
@@ -275,7 +496,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         signal,
         timeoutMs: 10000,
       })
-      if (!signal.aborted) setModels(result)
+      if (!signal.aborted) {
+        if (clearResultTimer.current) {
+          clearTimeout(clearResultTimer.current)
+          clearResultTimer.current = undefined
+        }
+        setModelsClosing(false)
+        setModels(result)
+      }
       await reload(signal)
     })
   }
@@ -283,14 +511,20 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   function runCheck() {
     const active = settings?.selection
     void run('check', async (signal) => {
-      setCheck(undefined)
       const result = await requestJson<Check>('/api/v1/ai/checks', {
         method: 'POST',
         body: JSON.stringify(active),
         signal,
         timeoutMs: 125000,
       })
-      if (!signal.aborted) setCheck(result)
+      if (!signal.aborted) {
+        if (clearResultTimer.current) {
+          clearTimeout(clearResultTimer.current)
+          clearResultTimer.current = undefined
+        }
+        setCheckClosing(false)
+        setCheck(result)
+      }
       await reload(signal)
     })
   }
@@ -340,9 +574,16 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       ? settings.builtin.model
       : t(($) => $.notConfigured)
     : (connection?.model ?? t(($) => $.notConfigured))
+  const probeBusy = pendingAction === 'fetch' || pendingAction === 'check'
 
   const editor = editing !== undefined && (
-    <div className={styles.editorReveal} data-closing={editorClosing || undefined}>
+    <div
+      id={editing === null ? 'ai-editor-new' : 'ai-editor-' + editing}
+      className={styles.editorReveal}
+      data-closing={editorClosing || undefined}
+      inert={editorClosing || undefined}
+      aria-hidden={editorClosing || undefined}
+    >
       <div className={styles.editorBody}>
         <form
           className={styles.editor}
@@ -352,13 +593,15 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         >
           <div className={styles.editorHead}>
             <h4>{editing === null ? t(($) => $.add) : t(($) => $.edit)}</h4>
-            {original && <span>{original.name}</span>}
+            {original && <span className={styles.editorTarget}>{original.name}</span>}
           </div>
           <FloatingField label={t(($) => $.preset)}>
             <SearchSelect
-              defaultValue="custom"
+              value={presetValue}
               onChange={(event) => {
-                const preset = settings.presets.find((item) => item.id === event.target.value)
+                const value = event.target.value
+                setPresetValue(value)
+                const preset = settings.presets.find((item) => item.id === value)
                 if (preset) setForm((old) => ({ ...old, baseUrl: preset.baseUrl, apiKey: '' }))
               }}
             >
@@ -392,43 +635,75 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                             ? 100
                             : 255
                     }
-                    list={field === 'model' ? 'ai-models' : undefined}
-                    onChange={(event) =>
-                      setForm((old) => ({ ...old, [field]: event.target.value }))
-                    }
+                    onChange={(event) => {
+                      const next = event.target.value
+                      setForm((old) => ({ ...old, [field]: next }))
+                      if (field === 'baseUrl') {
+                        const matched = settings.presets.find(
+                          (item) =>
+                            item.id !== 'custom' &&
+                            item.baseUrl.replace(/\/+$/, '') === next.trim().replace(/\/+$/, ''),
+                        )
+                        setPresetValue(matched?.id ?? 'custom')
+                      }
+                    }}
                   />
                 </FloatingField>
                 <FieldFeedback name={field} error={fields.fields[field]} />
               </div>
             ))}
           </div>
-          <datalist id="ai-models">
-            {models.map((model) => (
-              <option key={model} value={model} />
-            ))}
-          </datalist>
+          {!!models.length && (
+            <div className={styles.quickModels}>
+              <span className={styles.quickModelsLabel}>{t(($) => $.modelsFound)}</span>
+              <div className={styles.modelPills}>
+                {models.map((model) => {
+                  const chosen = form.model === model
+                  return (
+                    <button
+                      key={model}
+                      type="button"
+                      className={styles.modelPill}
+                      aria-pressed={chosen}
+                      disabled={busy}
+                      onClick={() => {
+                        setForm((old) => ({ ...old, model }))
+                        fields.clear('model')
+                      }}
+                    >
+                      {model}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           <ul className={styles.notes}>
             <li>{t(($) => $.keyNote)}</li>
             <li>{t(($) => $.urlNote)}</li>
           </ul>
           <div className={styles.editorActions}>
-            <LoadingButton
-              type="submit"
-              busy={pendingAction === 'save'}
-              disabled={busy}
-              busyLabel={t(($) => $.saving)}
-            >
-              {t(($) => $.save)}
-            </LoadingButton>
-            <Button
+            <button
               type="button"
-              className={styles.compact}
-              motion="rise"
+              className={`${authStyles.back} ${styles.inlineBack}`}
               disabled={busy}
               onClick={closeEditor}
             >
-              {t(($) => $.cancel)}
-            </Button>
+              <BackArrow className={authStyles.backArrow} />
+              <span className={authStyles.backText}>{t(($) => $.cancel)}</span>
+              <BackArrow className={authStyles.backArrowNext} />
+            </button>
+            <LoadingButton
+              type="submit"
+              className={welcomeStyles.submitButton}
+              busy={pendingAction === 'save'}
+              disabled={busy}
+              busyLabel={t(($) => $.saving)}
+              onPointerEnter={setSubmitOrigin}
+              onFocus={centerSubmitOrigin}
+            >
+              <SubmitContent label={t(($) => $.save)} />
+            </LoadingButton>
           </div>
         </form>
       </div>
@@ -442,12 +717,17 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           <h2 id="ai-title">{t(($) => $.title)}</h2>
           <p>{t(($) => $.intro)}</p>
         </div>
-        {editing === undefined && (
-          <Button id="ai-add" motion="sweep" disabled={busy} onClick={() => edit()}>
-            {t(($) => $.add)}
-            <AddIcon />
-          </Button>
-        )}
+        <Button
+          id="ai-add"
+          motion="sweep"
+          disabled={busy}
+          aria-expanded={editing === null && !editorClosing}
+          aria-controls="ai-editor-new"
+          onClick={() => edit()}
+        >
+          {t(($) => $.add)}
+          <AddIcon />
+        </Button>
       </header>
 
       {agentPreference && (
@@ -467,136 +747,160 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           {t(($) => $.source)}
         </h3>
         <fieldset className={styles.groupBody} disabled={busy} aria-labelledby="ai-source-title">
-          <ul className={styles.list}>
-            <li className={styles.entry}>
-              <div className={styles.source} data-active={builtinActive || undefined}>
-                <span className={styles.marker} aria-hidden="true" />
-                <div className={styles.details}>
-                  <div className={styles.identity}>
-                    <strong>{builtinName}</strong>
-                    <span
-                      className={styles.tag}
-                      data-tone={settings.builtin.enabled ? undefined : 'warning'}
-                    >
-                      {settings.builtin.enabled
-                        ? settings.builtin.model
-                        : t(($) => $.notConfigured)}
-                    </span>
+          {editing === null && editor}
+          <div ref={sourceList} className={styles.listFrame}>
+            <span ref={sourceSignal} className={styles.signalThumb} aria-hidden="true" />
+            <ul className={styles.list}>
+              <li className={styles.entry}>
+                <div className={styles.source} data-active={builtinActive || undefined}>
+                  <span className={styles.marker} data-signal-marker aria-hidden="true" />
+                  <div className={styles.details}>
+                    <div className={styles.identity}>
+                      <strong>{builtinName}</strong>
+                      <span
+                        className={styles.tag}
+                        data-tone={settings.builtin.enabled ? undefined : 'warning'}
+                      >
+                        {settings.builtin.enabled
+                          ? settings.builtin.model
+                          : t(($) => $.notConfigured)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.actions}>
+                    {builtinActive ? (
+                      <span className={styles.currentTag}>{t(($) => $.selected)}</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        className={styles.compact}
+                        motion="rise"
+                        disabled={!settings.builtin.enabled}
+                        aria-label={t(($) => $.useSource, { name: builtinName })}
+                        onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
+                      >
+                        {t(($) => $.select)}
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <div className={styles.actions}>
-                  {builtinActive ? (
-                    <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                  ) : (
-                    <Button
-                      type="button"
-                      className={styles.compact}
-                      motion="rise"
-                      disabled={!settings.builtin.enabled}
-                      aria-label={t(($) => $.useSource, { name: builtinName })}
-                      onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                    >
-                      {t(($) => $.select)}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </li>
-            {settings.connections.map((item) => {
-              const selected = active?.source === 'BYOK' && active.connectionId === item.id
-              return (
-                <li key={item.id} className={styles.entry}>
-                  <div className={styles.source} data-active={selected || undefined}>
-                    <span className={styles.marker} aria-hidden="true" />
-                    <div className={styles.details}>
-                      <div className={styles.identity}>
-                        <strong>{item.name}</strong>
-                        <span className={styles.tag}>{item.model}</span>
-                        {item.keySaved && (
-                          <span className={styles.tag}>{t(($) => $.keySaved)}</span>
-                        )}
+              </li>
+              {settings.connections.map((item) => {
+                const selected = active?.source === 'BYOK' && active.connectionId === item.id
+                const confirmingDelete = deleting === item.id
+                return (
+                  <li key={item.id} className={styles.entry}>
+                    <div className={styles.source} data-active={selected || undefined}>
+                      <span className={styles.marker} data-signal-marker aria-hidden="true" />
+                      <div className={styles.details}>
+                        <div className={styles.identity}>
+                          <strong>{item.name}</strong>
+                          <span className={styles.tag}>{item.model}</span>
+                          {item.keySaved && (
+                            <span className={styles.tag} data-tone="positive">
+                              {t(($) => $.keySaved)}
+                            </span>
+                          )}
+                        </div>
+                        <p className={styles.url}>{item.baseUrl}</p>
+                        {item.checkedAt !== null &&
+                          item.checkedModel !== null &&
+                          item.checkDurationMs !== null && (
+                            <p className={styles.checked}>
+                              {t(($) => $.lastCheck, {
+                                model: item.checkedModel,
+                                duration: formatNumber(item.checkDurationMs, locale),
+                                time: date(item.checkedAt),
+                              })}
+                            </p>
+                          )}
                       </div>
-                      <p className={styles.url}>{item.baseUrl}</p>
-                      {item.checkedAt !== null &&
-                        item.checkedModel !== null &&
-                        item.checkDurationMs !== null && (
-                          <p className={styles.checked}>
-                            {t(($) => $.lastCheck, {
-                              model: item.checkedModel,
-                              duration: formatNumber(item.checkDurationMs, locale),
-                              time: date(item.checkedAt),
-                            })}
-                          </p>
-                        )}
-                    </div>
-                    {deleting === item.id ? (
-                      <div className={styles.actions} role="group" aria-label={item.name}>
-                        <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
-                        <LoadingButton
-                          type="button"
-                          className={`${styles.compact} ${styles.danger}`}
-                          busy={pendingAction === 'delete'}
-                          busyLabel={t(($) => $.deleting)}
-                          disabled={busy}
-                          onClick={() => remove(item.id)}
+                      <div
+                        className={styles.actionStage}
+                        data-confirming={confirmingDelete || undefined}
+                      >
+                        <div
+                          className={styles.actions}
+                          aria-hidden={confirmingDelete || undefined}
+                          inert={confirmingDelete || undefined}
                         >
-                          {t(($) => $.confirm)}
-                        </LoadingButton>
-                        <Button
-                          type="button"
-                          className={styles.compact}
-                          motion="rise"
-                          disabled={busy}
-                          onClick={() => setDeleting(undefined)}
+                          {selected ? (
+                            <span className={styles.currentTag}>{t(($) => $.selected)}</span>
+                          ) : (
+                            <Button
+                              type="button"
+                              className={styles.compact}
+                              motion="rise"
+                              aria-label={t(($) => $.useSource, { name: item.name })}
+                              onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                            >
+                              {t(($) => $.select)}
+                            </Button>
+                          )}
+                          <Button
+                            id={'ai-edit-' + item.id}
+                            type="button"
+                            className={styles.compact}
+                            motion="rise"
+                            aria-expanded={editing === item.id && !editorClosing}
+                            aria-controls={'ai-editor-' + item.id}
+                            aria-label={t(($) => $.editSource, { name: item.name })}
+                            onClick={() =>
+                              editing === item.id && !editorClosing ? closeEditor() : edit(item)
+                            }
+                          >
+                            {t(($) => $.edit)}
+                          </Button>
+                          <Button
+                            id={'ai-delete-' + item.id}
+                            type="button"
+                            className={`${styles.compact} ${styles.deleteTrigger}`}
+                            motion="rise"
+                            aria-label={t(($) => $.deleteSource, { name: item.name })}
+                            onClick={() => setDeleting(item.id)}
+                          >
+                            {t(($) => $.delete)}
+                          </Button>
+                        </div>
+                        <div
+                          className={`${styles.actions} ${styles.confirmActions}`}
+                          role="group"
+                          aria-label={item.name}
+                          aria-hidden={!confirmingDelete || undefined}
+                          inert={!confirmingDelete || undefined}
                         >
-                          {t(($) => $.cancel)}
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className={styles.actions}>
-                        {selected ? (
-                          <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                        ) : (
+                          <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
+                          <LoadingButton
+                            id={'ai-confirm-' + item.id}
+                            type="button"
+                            className={`${styles.compact} ${styles.danger}`}
+                            motion="rise"
+                            busy={pendingAction === 'delete' && confirmingDelete}
+                            busyLabel={t(($) => $.deleting)}
+                            disabled={busy}
+                            onClick={() => remove(item.id)}
+                          >
+                            {t(($) => $.confirm)}
+                          </LoadingButton>
                           <Button
                             type="button"
                             className={styles.compact}
                             motion="rise"
-                            aria-label={t(($) => $.useSource, { name: item.name })}
-                            onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                            disabled={busy}
+                            onClick={() => cancelDelete(item.id)}
                           >
-                            {t(($) => $.select)}
+                            {t(($) => $.cancel)}
                           </Button>
-                        )}
-                        <Button
-                          id={'ai-edit-' + item.id}
-                          type="button"
-                          className={styles.compact}
-                          motion="rise"
-                          aria-expanded={editing === item.id}
-                          aria-label={t(($) => $.editSource, { name: item.name })}
-                          onClick={() => edit(item)}
-                        >
-                          {t(($) => $.edit)}
-                        </Button>
-                        <Button
-                          type="button"
-                          className={styles.compact}
-                          motion="rise"
-                          aria-label={t(($) => $.deleteSource, { name: item.name })}
-                          onClick={() => setDeleting(item.id)}
-                        >
-                          {t(($) => $.delete)}
-                        </Button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                  {editing === item.id && editor}
-                </li>
-              )
-            })}
-          </ul>
+                    </div>
+                    {editing === item.id && editor}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
           {!settings.connections.length && <p className={styles.empty}>{t(($) => $.empty)}</p>}
-          {editing === null && editor}
         </fieldset>
       </section>
 
@@ -609,18 +913,25 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           disabled={busy || !currentReady}
           aria-labelledby="ai-test-title"
         >
-          <div className={styles.bench}>
+          <div className={styles.bench} data-probing={probeBusy || undefined}>
             <div className={styles.benchIdentity}>
               <span
-                className={styles.liveDot}
+                className={styles.benchOrb}
                 data-state={currentReady ? undefined : 'warning'}
                 aria-hidden="true"
-              />
+              >
+                <JioIcon
+                  className={styles.benchIcon}
+                  state={probeBusy ? 'thinking' : check && !checkClosing ? 'success' : 'idle'}
+                />
+              </span>
               <div className={styles.benchCopy}>
                 <span className={styles.benchLabel}>{t(($) => $.currentSource)}</span>
                 <p className={styles.benchName}>
                   <strong>{currentName}</strong>
-                  <span className={styles.tag}>{currentModel}</span>
+                  <span className={styles.tag} data-tone={currentReady ? undefined : 'warning'}>
+                    {currentModel}
+                  </span>
                 </p>
               </div>
             </div>
@@ -628,6 +939,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               <LoadingButton
                 type="button"
                 className={styles.compact}
+                motion="rise"
                 busy={pendingAction === 'fetch'}
                 busyLabel={t(($) => $.fetching)}
                 onClick={discover}
@@ -636,40 +948,69 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               </LoadingButton>
               <LoadingButton
                 type="button"
+                className={welcomeStyles.submitButton}
                 busy={pendingAction === 'check'}
                 busyLabel={t(($) => $.testing)}
+                onPointerEnter={setSubmitOrigin}
+                onFocus={centerSubmitOrigin}
                 onClick={runCheck}
               >
-                {t(($) => $.check)}
+                <SubmitContent label={t(($) => $.check)} />
               </LoadingButton>
             </div>
           </div>
           <p className={styles.note}>{t(($) => $.testNote)}</p>
           {check && (
-            <div className={styles.result} role="status">
-              <p className={styles.reading}>
-                <span className={styles.figure}>{formatNumber(check.durationMs, locale)}</span>
-                <span className={styles.unit}>MS</span>
-              </p>
-              <div className={styles.resultMeta}>
-                <strong>{check.model}</strong>
-                <time dateTime={check.checkedAt}>{date(check.checkedAt)}</time>
+            <div
+              className={styles.panelReveal}
+              data-closing={checkClosing || undefined}
+              inert={checkClosing || undefined}
+              aria-hidden={checkClosing || undefined}
+            >
+              <div className={styles.panelRevealBody}>
+                <div className={styles.result} role="status">
+                  <p className={styles.reading}>
+                    <LatencyReading
+                      key={check.checkedAt}
+                      value={check.durationMs}
+                      locale={locale}
+                    />
+                    <span className={styles.unit}>MS</span>
+                  </p>
+                  <div className={styles.resultMeta}>
+                    <strong>{check.model}</strong>
+                    <time dateTime={check.checkedAt}>{date(check.checkedAt)}</time>
+                  </div>
+                </div>
               </div>
             </div>
           )}
-          {!!models.length && (
-            <div className={styles.models} role="status">
-              <div className={styles.modelsHead}>
-                <span>{t(($) => $.modelsFound)}</span>
-                <span className={styles.tag}>{formatNumber(models.length, locale)}</span>
+          {!!models.length && editing === undefined && (
+            <div
+              className={styles.panelReveal}
+              data-closing={modelsClosing || undefined}
+              inert={modelsClosing || undefined}
+              aria-hidden={modelsClosing || undefined}
+            >
+              <div className={styles.panelRevealBody}>
+                <div className={styles.models} role="status">
+                  <div className={styles.modelsHead}>
+                    <span>{t(($) => $.modelsFound)}</span>
+                    <span className={styles.countBadge}>{formatNumber(models.length, locale)}</span>
+                  </div>
+                  <ul>
+                    {models.map((model) => (
+                      <li
+                        key={model}
+                        className={styles.tag}
+                        data-active={currentModel === model || undefined}
+                      >
+                        {model}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <ul>
-                {models.map((model) => (
-                  <li key={model} className={styles.tag}>
-                    {model}
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
         </fieldset>
@@ -685,7 +1026,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               const current = item.source === active?.source
               const limit = item.limit
               return (
-                <div key={item.source} className={styles.usageItem}>
+                <div
+                  key={item.source}
+                  className={styles.usageItem}
+                  data-current={current || undefined}
+                >
                   <div className={styles.usageHead}>
                     <h4>{item.source === 'BUILTIN' ? t(($) => $.builtin) : t(($) => $.byok)}</h4>
                     {current && <span className={styles.usageActive}>{t(($) => $.current)}</span>}
@@ -701,32 +1046,41 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     </p>
                   </div>
                   {limit !== null && limit > 0 && (
-                    <progress
-                      className={styles.meter}
-                      max={limit}
-                      value={Math.min(item.attempts, limit)}
-                      aria-hidden="true"
-                    />
+                    <div className={styles.meterTrack}>
+                      <progress
+                        className={styles.meter}
+                        max={limit}
+                        value={Math.min(item.attempts, limit)}
+                        aria-hidden="true"
+                      />
+                    </div>
                   )}
                   <dl className={styles.usageFacts}>
                     <div>
                       <dt>{t(($) => $.outcomes)}</dt>
                       <dd>
-                        {formatNumber(item.successes, locale)} /{' '}
-                        {formatNumber(item.failures, locale)}
+                        <span className={styles.outcomeSuccess}>
+                          {formatNumber(item.successes, locale)}
+                        </span>
+                        <span className={styles.factSlash}>/</span>
+                        <span className={item.failures > 0 ? styles.outcomeFailure : undefined}>
+                          {formatNumber(item.failures, locale)}
+                        </span>
                       </dd>
                     </div>
                     <div>
                       <dt>{t(($) => $.tokens)}</dt>
                       <dd>
-                        {count(item.inputTokens)} / {count(item.outputTokens)}
+                        {count(item.inputTokens)} <span className={styles.factSlash}>/</span>{' '}
+                        {count(item.outputTokens)}
                       </dd>
                     </div>
                     {item.globalLimit !== null && (
                       <div>
                         <dt>{t(($) => $.globalBudget)}</dt>
                         <dd>
-                          {count(item.globalAttempts)} / {formatNumber(item.globalLimit, locale)}
+                          {count(item.globalAttempts)} <span className={styles.factSlash}>/</span>{' '}
+                          {formatNumber(item.globalLimit, locale)}
                         </dd>
                       </div>
                     )}
