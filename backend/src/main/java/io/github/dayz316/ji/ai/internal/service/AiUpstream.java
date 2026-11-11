@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.regex.*;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 @Component
@@ -161,6 +162,114 @@ public class AiUpstream {
             throw problem(502,"AI_RESPONSE_INVALID");
         return new Completion(node.path("choices").get(0).path("message").path("content").asString(),usage.input(),usage.output());
     }
+
+    private static final int ICON_BYTES=98304;
+    private static final int ICON_CHARS=200000;
+    private static final Pattern ICON_LINK=Pattern.compile(
+        "<link\\b[^>]*\\brel\\s*=\\s*['\"]?[^'\">]*\\bicon\\b[^'\">]*['\"]?[^>]*>",Pattern.CASE_INSENSITIVE);
+    private static final Pattern ICON_HREF=Pattern.compile("\\bhref\\s*=\\s*(['\"])(.*?)\\1",Pattern.CASE_INSENSITIVE);
+
+    /** Looks up the provider's own logo at save time; any failure leaves the connection without one. */
+    public String fetchIcon(String baseUrl) {
+        var future=WORKERS.submit(() -> extractIcon(baseUrl));
+        try { return future.get(3,TimeUnit.SECONDS); }
+        catch(Exception ex) { future.cancel(true); return null; }
+    }
+    private String extractIcon(String baseUrl) {
+        try {
+            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
+            var endpoint=PublicEndpoint.parse(baseUrl,allowLocal);
+            String origin=endpoint.getScheme()+"://"+endpoint.getAuthority();
+            String icon=readIcon(URI.create(origin+"/favicon.ico"));
+            if(icon==null) {
+                String href=iconHref(origin);
+                if(href!=null) {
+                    try { icon=readIcon(URI.create(origin+"/").resolve(href)); }
+                    catch(IllegalArgumentException ignored) { /* skip malformed link targets */ }
+                }
+            }
+            // Provider API hosts often have no favicon of their own; fall back to the site root.
+            String parent=endpoint.getHost()==null ? null : parentHost(endpoint.getHost());
+            if(icon==null && parent!=null) icon=readIcon(URI.create(endpoint.getScheme()+"://"+parent+"/favicon.ico"));
+            return icon;
+        } catch(Exception ex) { return null; }
+    }
+    private String readIcon(URI target) {
+        try {
+            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
+            var uri=PublicEndpoint.parse(target.toString(),allowLocal);
+            try(var client=smallClient(uri)) {
+                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
+                    .get().uri(uri)
+                    .header("Accept","image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon")
+                    .exchange((req,response)->{
+                        if(response.getStatusCode().value()!=200) return null;
+                        byte[] bytes=response.getBody().readNBytes(ICON_BYTES+1);
+                        return bytes.length>ICON_BYTES ? null : iconDataUri(bytes);
+                    });
+            }
+        } catch(Exception ex) { return null; }
+    }
+    private String iconHref(String origin) {
+        try {
+            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
+            var uri=PublicEndpoint.parse(origin+"/",allowLocal);
+            try(var client=smallClient(uri)) {
+                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
+                    .get().uri(uri).header("Accept","text/html")
+                    .exchange((req,response)->{
+                        if(response.getStatusCode().value()!=200) return null;
+                        var type=response.getHeaders().getContentType();
+                        if(type!=null && !MediaType.TEXT_HTML.isCompatibleWith(type)) return null;
+                        byte[] bytes=response.getBody().readNBytes(65537);
+                        if(bytes.length>65536) return null;
+                        var link=ICON_LINK.matcher(new String(bytes,java.nio.charset.StandardCharsets.UTF_8));
+                        if(!link.find()) return null;
+                        var href=ICON_HREF.matcher(link.group());
+                        return href.find() ? href.group(2) : null;
+                    });
+            }
+        } catch(Exception ex) { return null; }
+    }
+    private org.apache.hc.client5.http.impl.classic.CloseableHttpClient smallClient(URI uri) {
+        var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
+            .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofMilliseconds(800)).setSocketTimeout(Timeout.ofMilliseconds(1200)).build()).build();
+        var config=RequestConfig.custom().setResponseTimeout(Timeout.ofMilliseconds(1200))
+            .setConnectionRequestTimeout(Timeout.ofMilliseconds(800)).build();
+        return HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+            .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
+    }
+    static String iconDataUri(byte[] bytes) {
+        String mime;
+        if(bytes.length>8 && (bytes[0]&255)==0x89 && bytes[1]=='P' && bytes[2]=='N' && bytes[3]=='G') mime="image/png";
+        else if(bytes.length>3 && (bytes[0]&255)==0xFF && (bytes[1]&255)==0xD8 && (bytes[2]&255)==0xFF) mime="image/jpeg";
+        else if(bytes.length>6 && bytes[0]=='G' && bytes[1]=='I' && bytes[2]=='F' && bytes[3]=='8') mime="image/gif";
+        else if(bytes.length>12 && bytes[0]=='R' && bytes[1]=='I' && bytes[2]=='F' && bytes[3]=='F'
+            && bytes[8]=='W' && bytes[9]=='E' && bytes[10]=='B' && bytes[11]=='P') mime="image/webp";
+        else if(bytes.length>4 && bytes[0]==0 && bytes[1]==0 && bytes[2]==1 && bytes[3]==0) mime="image/x-icon";
+        else return null;
+        String data="data:"+mime+";base64,"+Base64.getEncoder().encodeToString(bytes);
+        return data.length()<=ICON_CHARS ? data : null;
+    }
+    static String parentHost(String host) {
+        String h=host.toLowerCase(Locale.ROOT);
+        if(h.contains(":") || localName(h)) return null;
+        String[] parts=h.split("\\.");
+        if(parts.length<3) return null;
+        boolean countryCode=parts[parts.length-1].length()==2;
+        boolean sharedSecond=countryCode && Set.of("com","net","org","gov","edu","co").contains(parts[parts.length-2]);
+        int keep=sharedSecond ? 3 : 2;
+        return parts.length==keep ? null : String.join(".",Arrays.copyOfRange(parts,parts.length-keep,parts.length));
+    }
+    private static boolean localName(String host) {
+        return host.equals("localhost") || host.endsWith(".localhost") || host.equals("0.0.0.0")
+            || host.equals("::1") || host.equals("host.docker.internal") || host.startsWith("127.")
+            || host.startsWith("10.") || host.startsWith("192.168.")
+            || host.matches("^172\\.(1[6-9]|2\\d|3[01])\\..*")
+            || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".internal");
+    }
+
     static final DnsResolver PUBLIC_DNS=new DnsResolver() {
         @Override public InetAddress[] resolve(String host) throws UnknownHostException {
             var addresses=InetAddress.getAllByName(host);

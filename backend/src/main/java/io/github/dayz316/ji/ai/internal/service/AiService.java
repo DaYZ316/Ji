@@ -54,7 +54,7 @@ public class AiService {
         return c;
     }
     private Connection view(AiConnection c) {
-        return new Connection(c.id,c.name,c.baseUrl,c.model,true,c.checkedAt,c.checkedModel,c.checkDurationMs);
+        return new Connection(c.id,c.name,c.baseUrl,c.model,true,c.checkedAt,c.checkedModel,c.checkDurationMs,c.iconData);
     }
     public Settings settings(UUID user) {
         var s=selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id",user));
@@ -64,21 +64,23 @@ public class AiService {
             connections.selectList(new QueryWrapper<AiConnection>().eq("user_id",user).orderByAsc("created_at")).stream().map(this::view).toList(),
             List.of(new Preset("deepseek","DeepSeek","https://api.deepseek.com"),new Preset("custom","自定义","")));
     }
+    /** Saves the connection, then looks up the provider logo for a new or moved endpoint. */
     public Connection save(UUID user, UUID id, Input input) {
-        return tx.execute(status -> {
+        String url;
+        try { url=PublicEndpoint.parse(input.baseUrl().strip(), env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)).normalize().toString().replaceAll("/+$",""); }
+        catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+        String key=input.apiKey()==null ? "" : input.apiKey().strip();
+        if(key.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400,"AI_INVALID");
+        var saved=tx.execute(status -> {
             users.lockExisting(user);
             var c=id==null ? new AiConnection() : owned(user,id);
-            String url;
-            try { url=PublicEndpoint.parse(input.baseUrl().strip(), env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)).normalize().toString().replaceAll("/+$",""); }
-            catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-            String key=input.apiKey()==null ? "" : input.apiKey().strip();
-            if(key.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400,"AI_INVALID");
-            boolean addressChanged=id!=null && !url.equals(c.baseUrl);
-            if((id==null || addressChanged) && key.isEmpty()) throw problem(400,"AI_KEY_REQUIRED");
+            boolean addressChanged=id==null || !url.equals(c.baseUrl);
+            if(addressChanged && key.isEmpty()) throw problem(400,"AI_KEY_REQUIRED");
             var crypt=cipher();
             if(id==null) { c.id=UUID.randomUUID(); c.userId=user; c.createdAt=clock.instant(); }
-            boolean changed=!url.equals(c.baseUrl) || !input.model().strip().equals(c.model) || !key.isEmpty();
+            boolean changed=addressChanged || !input.model().strip().equals(c.model) || !key.isEmpty();
             c.name=input.name().strip(); c.baseUrl=url; c.model=input.model().strip(); c.updatedAt=clock.instant();
+            if(addressChanged) c.iconData=null;
             if(c.name.isEmpty() || c.model.isEmpty()) throw problem(400,"AI_INVALID");
             if(!key.isEmpty()) {
                 var encrypted=crypt.encrypt(user,c.id,key);
@@ -87,9 +89,29 @@ public class AiService {
             if(changed) { c.checkedAt=null; c.checkedModel=null; c.checkDurationMs=null; }
             if(id==null) connections.insert(c);
             else connections.update(c,new UpdateWrapper<AiConnection>().eq("user_id",user).eq("id",id)
-                .set(changed,"checked_at",null).set(changed,"checked_model",null).set(changed,"check_duration_ms",null));
-            return view(c);
+                .set(changed,"checked_at",null).set(changed,"checked_model",null).set(changed,"check_duration_ms",null)
+                .set(addressChanged,"icon_data",null));
+            return new Saved(c,addressChanged);
         });
+        // The lookup stays outside the transaction and a failure only leaves the connection without a logo.
+        if(saved.refreshIcon()) {
+            String icon=upstream.fetchIcon(url);
+            if(icon!=null) {
+                tx.executeWithoutResult(status -> connections.update(null,new UpdateWrapper<AiConnection>()
+                    .eq("user_id",user).eq("id",saved.row().id).set("icon_data",icon)));
+                saved.row().iconData=icon;
+            }
+        }
+        return view(saved.row());
+    }
+    private record Saved(AiConnection row,boolean refreshIcon) {}
+    /** Fills a missing logo for an existing connection; the settings page calls this once per load. */
+    public Icon refreshIcon(UUID user,UUID id) {
+        var c=owned(user,id);
+        String icon=upstream.fetchIcon(c.baseUrl);
+        if(icon!=null) tx.executeWithoutResult(status -> connections.update(null,new UpdateWrapper<AiConnection>()
+            .eq("user_id",user).eq("id",id).set("icon_data",icon)));
+        return new Icon(icon);
     }
     public void delete(UUID user,UUID id) {
         tx.executeWithoutResult(status -> {

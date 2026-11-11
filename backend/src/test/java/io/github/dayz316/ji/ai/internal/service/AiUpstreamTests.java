@@ -105,4 +105,45 @@ class AiUpstreamTests {
             assertThrows(ApiProblem.class,()->upstream.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L));
         } finally { server.stop(0); }
     }
+
+    @Test void iconLookupUsesTheEndpointFaviconAndItsHtmlLink() throws Exception {
+        byte[] png={(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0};
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/favicon.ico",exchange->{ exchange.sendResponseHeaders(200,png.length);
+            try(var out=exchange.getResponseBody()) { out.write(png); } });
+        server.start();
+        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        try {
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            String icon=upstream.fetchIcon(url);
+            assertNotNull(icon); assertTrue(icon.startsWith("data:image/png;base64,"));
+            assertNull(new AiUpstream(new MockEnvironment()).fetchIcon(url));
+        } finally { server.stop(0); }
+
+        // Without favicon.ico the page's own icon link is followed.
+        var page=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        page.createContext("/favicon.ico",exchange->{ exchange.sendResponseHeaders(404,-1); });
+        page.createContext("/logo.png",exchange->{ exchange.sendResponseHeaders(200,png.length);
+            try(var out=exchange.getResponseBody()) { out.write(png); } });
+        page.createContext("/",exchange->{
+            byte[] html="<html><head><link rel=\"icon\" href=\"/logo.png\"></head></html>".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type","text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200,html.length);
+            try(var out=exchange.getResponseBody()) { out.write(html); } });
+        page.start();
+        try {
+            String url="http://127.0.0.1:"+page.getAddress().getPort()+"/v1";
+            String icon=upstream.fetchIcon(url);
+            assertNotNull(icon); assertTrue(icon.startsWith("data:image/png;base64,"));
+        } finally { page.stop(0); }
+    }
+    @Test void iconHostAndFormatHelpersStayWithinPNGSites() {
+        assertEquals("aliyuncs.com",AiUpstream.parentHost("llm-7epvehwcka8ijyxw-cn-beijing.maas.aliyuncs.com"));
+        assertEquals("openai.com",AiUpstream.parentHost("api.openai.com"));
+        assertEquals("example.com.cn",AiUpstream.parentHost("api.example.com.cn"));
+        assertNull(AiUpstream.parentHost("example.com"));
+        assertNull(AiUpstream.parentHost("127.0.0.1"));
+        assertNull(AiUpstream.iconDataUri("not an image".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("data:image/png;base64,",AiUpstream.iconDataUri(new byte[]{(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0}).substring(0,22));
+    }
 }

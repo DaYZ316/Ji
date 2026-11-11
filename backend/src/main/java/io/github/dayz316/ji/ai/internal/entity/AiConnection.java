@@ -9,6 +9,7 @@ public class AiConnection {
     public String name;
     public String baseUrl;
     public String model;
+    public String iconData;
     public Integer keyVersion;
     public byte[] keyNonce;
     public byte[] keyCiphertext;

@@ -24,6 +24,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { ConnectionMark } from './ConnectionMark'
 import authStyles from './Account.module.css'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
@@ -39,6 +40,7 @@ type Connection = {
   checkedAt: string | null
   checkedModel: string | null
   checkDurationMs: number | null
+  icon: string | null
 }
 type Settings = {
   selection: Selection
@@ -163,6 +165,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const [checkClosing, setCheckClosing] = useState(false)
   const [deleting, setDeleting] = useState<string>()
   const pending = useRef(false)
+  const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const clearResultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -173,6 +176,34 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const signalTarget = useRef('')
   const fields = useFieldErrors(editorFields)
   const endOperation = useEffectEvent(() => onBusyChange(false))
+  const fillIcons = useEffectEvent(async (items: Connection[], signal: AbortSignal) => {
+    await Promise.all(
+      items.map(async (item) => {
+        if (item.icon || iconAttempts.current.has(item.id)) return
+        iconAttempts.current.add(item.id)
+        try {
+          const result = await requestJson<{ icon: string | null }>(
+            '/api/v1/ai/connections/' + item.id + '/icon',
+            { method: 'POST', signal },
+          )
+          if (signal.aborted || !result.icon) return
+          setSettings(
+            (current) =>
+              current && {
+                ...current,
+                connections: current.connections.map((row) =>
+                  row.id === item.id && row.baseUrl === item.baseUrl
+                    ? { ...row, icon: result.icon }
+                    : row,
+                ),
+              },
+          )
+        } catch {
+          // 图标只是补充信息：失败不打扰用户，本次会话内不再重复尝试
+        }
+      }),
+    )
+  })
   const busy = pendingAction !== undefined
   useErrorNotification('ai-settings', error)
 
@@ -191,6 +222,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           setSettings(data)
           setUsage(counts)
           setAgentPreference(preference)
+          void fillIcons(data.connections, abort.signal)
         }
       })
       .catch((failure: unknown) => {
@@ -226,68 +258,60 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     if (!list) return
     function place(animate: boolean) {
       const list = sourceList.current
-      const signal = sourceSignal.current
+      const rail = sourceSignal.current
       const row = list?.querySelector<HTMLElement>('[data-active]')
-      const marker = row?.querySelector<HTMLElement>('[data-signal-marker]')
-      if (!list || !signal || !marker) return
+      if (!list || !rail || !row) return
       const listRect = list.getBoundingClientRect()
-      const markerRect = marker.getBoundingClientRect()
-      const size = Number.parseFloat(window.getComputedStyle(signal).width) || 8
-      const top = markerRect.top - listRect.top + markerRect.height / 2 - size / 2
-      const left = markerRect.left - listRect.left + markerRect.width / 2 - size / 2
-      const key = `${Math.round(left)},${Math.round(top)}`
+      const rowRect = row.getBoundingClientRect()
+      const inset = 6
+      const top = rowRect.top - listRect.top + inset
+      const height = Math.max(24, rowRect.height - inset * 2)
+      const key = `${Math.round(top)},${Math.round(height)}`
       if (signalTarget.current === key) return
-      const old = signal.getBoundingClientRect()
+      const old = rail.getBoundingClientRect()
       const oldTop = old.top - listRect.top
-      const ready = signal.dataset.ready !== undefined
+      const oldHeight = old.height
+      const ready = rail.dataset.ready !== undefined
       signalAnimation.current?.cancel()
       signalAnimation.current = null
-      signal.style.setProperty('--signal-left', `${left}px`)
-      signal.style.setProperty('--signal-top', `${top}px`)
       signalTarget.current = key
-      signal.dataset.ready = ''
+      rail.dataset.ready = ''
+      function settle() {
+        rail?.style.setProperty('--signal-top', `${top}px`)
+        rail?.style.setProperty('--signal-height', `${height}px`)
+      }
+      rail.style.setProperty('--signal-top', `${ready ? oldTop : top}px`)
+      rail.style.setProperty('--signal-height', `${ready ? oldHeight : height}px`)
       if (
         !animate ||
         !ready ||
         Math.abs(top - oldTop) < 2 ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-        typeof signal.animate !== 'function'
-      )
+        typeof rail.animate !== 'function'
+      ) {
+        settle()
         return
-      const span = Math.min(Math.abs(top - oldTop) * 0.45, 22)
-      const bridgeTop = top >= oldTop ? oldTop + (top - oldTop) * 0.28 : top + (oldTop - top) * 0.28
-      signalAnimation.current = signal.animate(
+      }
+      // The rail travels to the new row, stretching on the way and settling with a light overshoot.
+      const animation = rail.animate(
         [
+          { top: `${oldTop}px`, height: `${oldHeight}px`, offset: 0 },
           {
-            top: `${oldTop}px`,
-            height: `${size}px`,
-            transform: 'scale(1)',
-            offset: 0,
+            top: `${(oldTop + top) / 2}px`,
+            height: `${(oldHeight + height) / 2 + Math.abs(top - oldTop) * 0.35}px`,
+            offset: 0.55,
           },
-          {
-            top: `${bridgeTop}px`,
-            height: `${size + span}px`,
-            transform: 'scaleX(0.76)',
-            offset: 0.44,
-          },
-          {
-            top: `${top}px`,
-            height: `${size}px`,
-            transform: 'scale(1.16)',
-            offset: 0.82,
-          },
-          {
-            top: `${top}px`,
-            height: `${size}px`,
-            transform: 'scale(1)',
-            offset: 1,
-          },
+          { top: `${top}px`, height: `${height + 6}px`, offset: 0.82 },
+          { top: `${top}px`, height: `${height}px`, offset: 1 },
         ],
         {
           duration: 520,
           easing: 'cubic-bezier(0.22, 1.2, 0.36, 1)',
         },
       )
+      animation.onfinish = settle
+      animation.oncancel = settle
+      signalAnimation.current = animation
     }
     place(true)
     const observer =
@@ -440,10 +464,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   function save(event: FormEvent) {
     event.preventDefault()
     const affectsActive = editing !== null && editing === settings?.selection.connectionId
+    const body = form
     void run('save', async (signal) => {
       await requestJson<Connection>('/api/v1/ai/connections' + (editing ? '/' + editing : ''), {
         method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify(form),
+        body: JSON.stringify(body),
         signal,
       })
       if (!signal.aborted) {
@@ -749,11 +774,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         <fieldset className={styles.groupBody} disabled={busy} aria-labelledby="ai-source-title">
           {editing === null && editor}
           <div ref={sourceList} className={styles.listFrame}>
-            <span ref={sourceSignal} className={styles.signalThumb} aria-hidden="true" />
+            <span ref={sourceSignal} className={styles.signalRail} aria-hidden="true" />
             <ul className={styles.list}>
               <li className={styles.entry}>
                 <div className={styles.source} data-active={builtinActive || undefined}>
-                  <span className={styles.marker} data-signal-marker aria-hidden="true" />
+                  <ConnectionMark name={builtinName} baseUrl="" builtin active={builtinActive} />
                   <div className={styles.details}>
                     <div className={styles.identity}>
                       <strong>{builtinName}</strong>
@@ -791,7 +816,12 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                 return (
                   <li key={item.id} className={styles.entry}>
                     <div className={styles.source} data-active={selected || undefined}>
-                      <span className={styles.marker} data-signal-marker aria-hidden="true" />
+                      <ConnectionMark
+                        name={item.name}
+                        baseUrl={item.baseUrl}
+                        icon={item.icon}
+                        active={selected}
+                      />
                       <div className={styles.details}>
                         <div className={styles.identity}>
                           <strong>{item.name}</strong>

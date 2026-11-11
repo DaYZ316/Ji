@@ -193,12 +193,15 @@ V22 增加原规划会话与操作表，V24 的演进和长期保留规则见本
 | POST /connections | 保存配置 |
 | PUT /connections/{id} | 修改本人配置 |
 | DELETE /connections/{id} | 删除本人配置 |
+| POST /connections/{id}/icon | 按站点补取当前配置的 logo；缺失时设置页加载后自动调用 |
 | PUT /selection | BUILTIN 或 BYOK + connectionId |
 | POST /models | 获取已保存来源的模型列表 |
 | POST /checks | 固定内容生成测试 |
 | GET /usage | 本人当日次数、成功 / 失败、额度、已知 Token 与重置时间 |
 
 保存配置不调用服务商。密钥留空保留，更换地址须重新提交密钥。地址、模型、密钥变更清除旧测试结果；删除选中配置恢复内置来源，不触发外部请求。已发出的请求不保证能因删除或关闭页面撤销；后续请求无法读取已删除配置。测试结果只在配置快照未变时回写。
+
+连接图标（2026-11-11 用户要求自动提取）：新增配置或接口地址变化时，后端在保存事务提交后按该站点取回 logo，依次尝试 `origin/favicon.ico`、首页 `<link rel="icon">`、同站根域名的 favicon；沿用 `PublicEndpoint` 与 DNS 解析地址校验，不跟随重定向，不读取其他路径。整个取回最多 3 秒，图片不超过 96KB，只接受 PNG、JPEG、WebP、GIF、ICO 并按文件头判断类型，转成 data URI 存入 `ai_connection.icon_data`（V28）后随设置接口返回。地址未变化时保留已有图标且不再取回；地址变化先清空旧图标，取回失败只回退到内置图形，不阻断保存，也不写日志。设置页加载后会对仍缺图标的配置各调用一次补取接口，本次会话内不重复尝试；补取成功后只更新对应输入框的图标。设置页不提供手工上传，也没有接入对象存储。
 
 V14 新增 ai_connection、ai_selection、ai_daily_usage、ai_daily_budget。用户外键阻止意外删除账号，选择复合外键保证只能引用本人配置；先恢复选择再删连接。来源编码固定 BUILTIN=0、BYOK=1。密钥仅以带独立 nonce 的 AES-GCM 密文保存，附加认证数据绑定用户及配置 UUID。
 

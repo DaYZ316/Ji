@@ -18,6 +18,7 @@ public class AiController {
     public Connection update(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody Input input) { return ai.save(user,id,input); }
     @DeleteMapping("/connections/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { ai.delete(user,id); }
+    @PostMapping("/connections/{id}/icon") public Icon icon(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return ai.refreshIcon(user,id); }
     @PutMapping("/selection") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void select(@AuthenticationPrincipal UUID user,@Valid @RequestBody Selection input) { ai.select(user,input); }
     @PostMapping("/models") public List<String> models(@AuthenticationPrincipal UUID user,@Valid @RequestBody Target target) { return ai.models(user,target); }

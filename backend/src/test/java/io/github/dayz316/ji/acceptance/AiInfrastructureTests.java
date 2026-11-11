@@ -131,6 +131,24 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void extractsTheProviderLogoForNewOrMovedEndpoints() {
+        UUID user=user();
+        String logo="data:image/png;base64,"+Base64.getEncoder().encodeToString(
+            new byte[]{(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0});
+        when(upstream.fetchIcon("https://example.com/v1")).thenReturn(logo);
+        var c=connection(user);
+        assertEquals(logo,ai.settings(user).connections().getFirst().icon());
+        // Renaming or changing the model keeps the stored logo and does not look it up again.
+        ai.save(user,c.id(),new Input("Renamed",c.baseUrl(),"other-model",""));
+        assertEquals(logo,ai.settings(user).connections().getFirst().icon());
+        verify(upstream,times(1)).fetchIcon(anyString());
+        // Moving the endpoint drops the old logo; a failed lookup just leaves it empty.
+        when(upstream.fetchIcon("https://moved.example/v1")).thenReturn(null);
+        ai.save(user,c.id(),new Input("Moved","https://moved.example/v1","model","sk-moved-secret"));
+        assertNull(ai.settings(user).connections().getFirst().icon());
+    }
+
+    @Test
     void builtinBudgetIsSharedAcrossUsers() throws Exception {
         // The shared test database may already contain reservations from planning tests.
         budgets.delete(new QueryWrapper<>());

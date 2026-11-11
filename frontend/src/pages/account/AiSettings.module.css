@@ -84,31 +84,21 @@
   position: relative;
   min-width: 0;
 }
-.listFrame::before {
-  content: '';
-  position: absolute;
-  top: var(--space-4);
-  bottom: var(--space-4);
-  left: calc(var(--space-4) / 2 - var(--stroke-width) / 2);
-  width: var(--stroke-width);
-  background: var(--border-strong);
-  pointer-events: none;
-}
-.signalThumb {
+
+/* 当前来源的橙色信号轨贴近列表左缘，切换来源时在行与行之间滑移 */
+.signalRail {
   position: absolute;
   top: var(--signal-top, 0);
-  left: var(--signal-left, 0);
-  z-index: 1;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-circle);
+  left: 0;
+  width: 3px;
+  height: var(--signal-height, 0);
+  border-radius: var(--radius-label);
   background: var(--primary);
   opacity: 0;
   pointer-events: none;
-  transform-origin: center;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
-.signalThumb[data-ready] {
+.signalRail[data-ready] {
   opacity: 1;
 }
 .list {
@@ -128,18 +118,7 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding-block: var(--space-4);
-}
-.marker {
-  position: relative;
-  width: var(--space-4);
-  height: var(--space-4);
-  border: var(--stroke-width) solid var(--control);
-  border-radius: var(--radius-circle);
-  background: var(--ground);
-  transition: border-color var(--motion-feedback) var(--ease-out);
-}
-.source[data-active] .marker {
-  border-color: var(--primary);
+  padding-inline-start: calc(3px + var(--space-4));
 }
 .details {
   display: grid;
@@ -322,7 +301,7 @@
 .editorReveal {
   display: grid;
   grid-template-rows: 1fr;
-  margin-left: calc(var(--space-4) * 2);
+  margin-left: calc(3px + var(--space-4));
   overflow: hidden;
   animation: editorOpen var(--motion-resize) var(--ease-out) backwards;
 }
@@ -360,6 +339,7 @@
   font-size: var(--font-small);
   overflow-wrap: anywhere;
 }
+
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -872,9 +852,9 @@ button.inlineBack:disabled > :last-child {
   height: 100%;
 }
 .loading .source > :first-child {
-  width: var(--space-4);
-  height: var(--space-4);
-  align-self: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-group);
 }
 .loading .details > :first-child {
   width: 8rem;
