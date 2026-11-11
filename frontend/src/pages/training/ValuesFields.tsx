@@ -26,12 +26,14 @@ export function ValuesFields({
   onChange,
   required = false,
   disabled = false,
+  className,
 }: {
   type: RecordType
   value: Values
   onChange: (value: Values) => void
   required?: boolean
   disabled?: boolean
+  className?: string
 }) {
   const { t } = useTranslation('training')
   const labels = {
@@ -47,7 +49,7 @@ export function ValuesFields({
     distanceMeters: t(($) => $.meters),
   }
   return (
-    <div className={styles.values}>
+    <div className={className ?? styles.values}>
       {valueFields(type).map((field) => (
         <NumberField
           key={field}

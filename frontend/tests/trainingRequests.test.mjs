@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
-import { registerHooks } from 'node:module'
 import * as React from 'react'
 import { describeError, ApiError } from '../src/shared/api/errors.ts'
 
@@ -9,26 +8,6 @@ let slots = [],
   effects = [],
   calls = []
 let responder = async () => ({ id: 'saved' })
-registerHooks({
-  load(url, context, nextLoad) {
-    if (url.endsWith('/shared/ui/Button.tsx'))
-      return { format: 'module', shortCircuit: true, source: 'export const Button = "button"' }
-    if (url.endsWith('/pages/training/ValuesFields.tsx'))
-      return {
-        format: 'module',
-        shortCircuit: true,
-        source:
-          'export const ValuesFields = "value-fields"; export const ValuesText = "value-text"',
-      }
-    if (url.endsWith('/WorkoutPage.module.css'))
-      return {
-        format: 'module',
-        shortCircuit: true,
-        source: 'export default new Proxy({}, { get: (_, key) => key })',
-      }
-    return nextLoad(url, context)
-  },
-})
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -80,14 +59,6 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification() {} },
 })
 mock.module('../src/shared/ui/startup/useStartupTask.ts', { namedExports: { useStartupTask() {} } })
-mock.module('react-i18next', {
-  namedExports: {
-    useTranslation() {
-      return { t: (select) => select({ setValues: { edit: '修改', close: '收起' } }) }
-    },
-  },
-})
-const { WorkoutSetValues } = await import('../src/pages/training/WorkoutSetValues.tsx')
 const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
 const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
@@ -110,72 +81,6 @@ const flush = async () => {
   await Promise.resolve()
   await Promise.resolve()
 }
-
-function nodes(tree) {
-  if (!tree || typeof tree !== 'object') return []
-  return [tree, ...[tree.props?.children].flat().flatMap(nodes)]
-}
-
-test('actual values start as a readout, reveal optional inputs on demand and preserve edits when collapsed', () => {
-  reset()
-  const target = { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null }
-  let value = target
-  const draw = () =>
-    render(() =>
-      WorkoutSetValues({
-        type: 'WEIGHT_REPS',
-        value,
-        disabled: false,
-        onChange: (next) => {
-          value = next
-        },
-      }),
-    )
-  let tree = draw()
-  const find = (type) => nodes(tree).find((node) => node.type === type)
-  assert.equal(find('button').props['aria-expanded'], false)
-  assert.equal(
-    nodes(tree).find((node) => node.props?.id === 'actual-values-editor').props.hidden,
-    true,
-  )
-  assert.equal(find('value-fields').props.disabled, true)
-  assert.equal(find('value-text').props.value, target)
-  find('button').props.onClick()
-  tree = draw()
-  assert.equal(find('button').props['aria-expanded'], true)
-  assert.equal(find('value-fields').props.disabled, false)
-  assert.notEqual(find('value-fields').props.required, true)
-  find('value-fields').props.onChange({ ...value, weight: 0 })
-  tree = draw()
-  assert.equal(find('value-text').props.value.weight, 0)
-  find('value-fields').props.onChange({ ...value, weight: null, reps: null })
-  tree = draw()
-  find('button').props.onClick()
-  tree = draw()
-  assert.equal(find('button').props['aria-expanded'], false)
-  assert.equal(find('value-fields').props.disabled, true)
-  assert.equal(find('value-text').props.value.weight, null)
-  assert.equal(find('value-text').props.value.reps, null)
-  find('button').props.onClick()
-  tree = draw()
-  assert.equal(find('value-fields').props.value.weight, null)
-  assert.deepEqual(target, { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null })
-  unmount()
-})
-
-test('paused or pending training disables editing, while empty plan values remain optional', () => {
-  reset()
-  const value = { reps: null, weight: null, durationSeconds: null, distanceMeters: null }
-  const tree = render(() =>
-    WorkoutSetValues({ type: 'DISTANCE_DURATION', value, disabled: true, onChange() {} }),
-  )
-  assert.equal(nodes(tree).find((node) => node.type === 'button').props.disabled, true)
-  const fields = nodes(tree).find((node) => node.type === 'value-fields')
-  assert.equal(fields.props.disabled, true)
-  assert.notEqual(fields.props.required, true)
-  assert.deepEqual(fields.props.value, value)
-  unmount()
-})
 
 test('plan serialization sends only editable fields and preserves repeatable action identity', () => {
   const operation = stamp(4, Date.parse('2026-11-03T00:00:00Z'))

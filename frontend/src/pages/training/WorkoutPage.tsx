@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -27,12 +27,13 @@ import {
 import { activeSeconds, timerLabel } from './timing'
 import { exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
-import { ValuesText } from './ValuesFields'
-import { WorkoutSetValues } from './WorkoutSetValues'
+import { ValuesFields, ValuesText } from './ValuesFields'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
 import { Button } from '@/shared/ui/Button'
 import { useJio } from '@/shared/jio/context'
+
+const nowMs = () => Date.now()
 
 export function WorkoutPage() {
   const { id = '' } = useParams()
@@ -56,11 +57,11 @@ function Workout({ initial }: { initial: Session }) {
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
   const toast = useToast()
-  const [live, setLive] = useState(() => ({ session: initial, receivedAt: Date.now() }))
+  const [live, setLive] = useState(() => ({ session: initial, receivedAt: nowMs() }))
   const session = live.session
   const open = session.status === 'IN_PROGRESS' || session.status === 'PAUSED'
   const paused = session.status === 'PAUSED'
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => nowMs())
   const [offline, setOffline] = useState(() => !navigator.onLine)
   const [pending, setPending] = useState<Command>()
   const [busy, setBusy] = useState(false)
@@ -72,11 +73,13 @@ function Workout({ initial }: { initial: Session }) {
   const [finishOpen, setFinishOpen] = useState(false)
   const finishDialog = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
+  const lineup = useRef<HTMLElement>(null)
   const stepTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
   const request = useRef<AbortController | null>(null)
   const effectiveNow = Date.parse(session.serverNow) + now - live.receivedAt
+  const clock = () => Date.parse(session.serverNow) + nowMs() - live.receivedAt
   const all = session.exercises.flatMap((exercise) =>
     exercise.sets.map((set) => ({ exercise, set })),
   )
@@ -112,7 +115,11 @@ function Workout({ initial }: { initial: Session }) {
   const frozen = busy || !!pending || paused
   const restExpired = restSeconds !== undefined && restSeconds <= 0
   const unsavedInput =
-    open && all.some(({ set }) => set.status === 'RUNNING' && drafts[set.id] !== undefined)
+    open &&
+    all.some(
+      ({ set }) =>
+        (set.status === 'PENDING' || set.status === 'RUNNING') && drafts[set.id] !== undefined,
+    )
   usePageExitWarning(
     !!pending || unsavedInput || (open && notes !== session.notes),
     t(($) => $.notSavedWarning),
@@ -120,7 +127,7 @@ function Workout({ initial }: { initial: Session }) {
 
   useEffect(() => {
     if (!open) return
-    const interval = window.setInterval(() => setNow(Date.now()), 250)
+    const interval = window.setInterval(() => setNow(nowMs()), 250)
     return () => window.clearInterval(interval)
   }, [open])
   useEffect(() => {
@@ -141,9 +148,9 @@ function Workout({ initial }: { initial: Session }) {
         .then((next) => {
           if (!controller.signal.aborted) {
             setLive((old) =>
-              next.version >= old.session.version ? { session: next, receivedAt: Date.now() } : old,
+              next.version >= old.session.version ? { session: next, receivedAt: nowMs() } : old,
             )
-            setNow(Date.now())
+            setNow(nowMs())
           }
         })
         .catch((error: unknown) => {
@@ -224,16 +231,16 @@ function Workout({ initial }: { initial: Session }) {
     ].includes(command.action)
     const apply = () => {
       flushSync(() => {
-        setLive({ session: next, receivedAt: Date.now() })
-        setNow(Date.now())
+        setLive({ session: next, receivedAt: nowMs() })
+        setNow(nowMs())
         setPending(undefined)
         setBusy(false)
         if (['FINISH', 'END_EARLY', 'ABANDON'].includes(command.action)) setFinishOpen(false)
       })
       if (phaseChanged && !finishOpen) {
-        const heading = focusPanel.current?.querySelector<HTMLElement>('h2')
-        const field = focusPanel.current?.querySelector<HTMLInputElement>(
-          'form input:not(:disabled)',
+        const heading = focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
+        const field = lineup.current?.querySelector<HTMLInputElement>(
+          '[data-current] input:not(:disabled)',
         )
         const target =
           command.action === 'START_SET' || command.action === 'RESUME'
@@ -281,6 +288,22 @@ function Workout({ initial }: { initial: Session }) {
       toast.show({ tone: 'info', title: t(($) => $.soundUnavailable) })
     }
   }
+  async function refreshLatest(controller: AbortController) {
+    try {
+      const latest = await requestJson<Session>(workoutPath(session.id), {
+        signal: controller.signal,
+      })
+      if (!controller.signal.aborted) {
+        setLive({ session: latest, receivedAt: nowMs() })
+        setNow(nowMs())
+        setConflict(true)
+        if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
+      }
+    } catch (loadError: unknown) {
+      if (!controller.signal.aborted)
+        toast.showError({ id: 'training-sync', error: describeError(loadError) })
+    }
+  }
   async function perform(command: Command) {
     if (request.current) return
     const controller = new AbortController()
@@ -305,22 +328,68 @@ function Workout({ initial }: { initial: Session }) {
       toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
       if (error instanceof ApiError && error.status < 500) {
         setPending(undefined)
-        if (error.status === 409) {
-          try {
-            const latest = await requestJson<Session>(workoutPath(session.id), {
-              signal: controller.signal,
-            })
-            if (!controller.signal.aborted) {
-              setLive({ session: latest, receivedAt: Date.now() })
-              setNow(Date.now())
-              setConflict(true)
-              if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
-            }
-          } catch (loadError: unknown) {
-            if (!controller.signal.aborted)
-              toast.showError({ id: 'training-sync', error: describeError(loadError) })
-          }
+        if (error.status === 409) await refreshLatest(controller)
+      }
+    } finally {
+      if (request.current === controller) request.current = null
+      if (!controller.signal.aborted && !confirmed) setBusy(false)
+    }
+  }
+  async function performSet(set: WorkoutSet, values: Values) {
+    if (request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(true)
+    setConflict(false)
+    setDrafts((old) => ({ ...old, [set.id]: values }))
+    let started: Session | null = null
+    let pendingCommand: Command
+    let confirmed = false
+    try {
+      let base = session
+      if (set.status === 'PENDING') {
+        pendingCommand = {
+          ...stamp(session.version, clock()),
+          action: 'START_SET',
+          setId: set.id,
         }
+        setPending(pendingCommand)
+        base = await write<Session>(
+          workoutPath(session.id) + '/commands',
+          'POST',
+          pendingCommand,
+          controller.signal,
+        )
+        if (controller.signal.aborted) return
+        started = base
+      }
+      pendingCommand = {
+        ...stamp(base.version, clock()),
+        action: 'COMPLETE_SET',
+        setId: set.id,
+        values,
+      }
+      setPending(pendingCommand)
+      const next = await write<Session>(
+        workoutPath(session.id) + '/commands',
+        'POST',
+        pendingCommand,
+        controller.signal,
+      )
+      if (!controller.signal.aborted) {
+        showSession(next, pendingCommand)
+        confirmed = true
+      }
+    } catch (error: unknown) {
+      if (controller.signal.aborted) return
+      if (started) {
+        setLive({ session: started, receivedAt: nowMs() })
+        setNow(nowMs())
+      }
+      toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
+      if (error instanceof ApiError && error.status < 500) {
+        setPending(undefined)
+        if (error.status === 409) await refreshLatest(controller)
       }
     } finally {
       if (request.current === controller) request.current = null
@@ -330,9 +399,13 @@ function Workout({ initial }: { initial: Session }) {
   function act(fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>) {
     if (pending || request.current) return
     void perform({
-      ...stamp(session.version, Date.parse(session.serverNow) + Date.now() - live.receivedAt),
+      ...stamp(session.version, clock()),
       ...fields,
     })
+  }
+  function complete(set: WorkoutSet) {
+    if (busy || pending || paused || current?.set.id !== set.id) return
+    void performSet(set, drafts[set.id] ?? set.target)
   }
   function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
     if (busy || pending) return
@@ -351,10 +424,8 @@ function Workout({ initial }: { initial: Session }) {
       },
     })
   }
-  function submitSet(event: FormEvent<HTMLFormElement>, set: WorkoutSet) {
-    event.preventDefault()
-    if (event.currentTarget.reportValidity())
-      act({ action: 'COMPLETE_SET', setId: set.id, values: drafts[set.id] ?? set.target })
+  function setValue(setId: string, values: Values) {
+    setDrafts((old) => ({ ...old, [setId]: values }))
   }
   const phaseLabel = !open
     ? t(($) => $.statuses[session.status])
@@ -377,6 +448,13 @@ function Workout({ initial }: { initial: Session }) {
       : finishAction === 'END_EARLY'
         ? t(($) => $.endEarly)
         : t(($) => $.abandon)
+  const timer = !open
+    ? elapsed
+    : rest
+      ? (restSeconds ?? 0)
+      : current?.set.status === 'RUNNING' && current.set.startedAt
+        ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
+        : elapsed
 
   return (
     <>
@@ -403,89 +481,29 @@ function Workout({ initial }: { initial: Session }) {
         )}
       </header>
 
-      <section className={styles.overview} aria-label={t(($) => $.workoutProgress)}>
-        <dl>
-          <div>
-            <dt>{t(($) => $.elapsed)}</dt>
-            <dd>{timerLabel(elapsed)}</dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.completedSets)}</dt>
-            <dd>
-              {completed}
-              <span> / {all.length}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.remainingSets)}</dt>
-            <dd>{all.length - settled}</dd>
-          </div>
-        </dl>
-        <progress
-          className={styles.sessionProgress}
-          max={all.length || 1}
-          value={settled}
-          aria-label={t(($) => $.processedSets, { count: settled, total: all.length })}
-        />
-        <p>
-          {t(($) => $.processedSets, { count: settled, total: all.length })}
-          {skipped > 0 && ' · ' + t(($) => $.skippedSets, { count: skipped })}
-        </p>
-      </section>
-      {offline && open && (
-        <p className={styles.notice} role="status">
-          {t(($) => $.offline)}
-        </p>
-      )}
-      {pending && !busy && !finishOpen && (
-        <div className={styles.notice} role="status">
-          <p>{t(($) => $.unsaved)}</p>
-          <LoadingButton
-            busy={busy}
-            busyLabel={t(($) => $.saving)}
-            onClick={() => void perform(pending)}
-          >
-            {t(($) => $.retrySave)}
-          </LoadingButton>
-        </div>
-      )}
-      {conflict && (
-        <p className={styles.notice} role="status">
-          {t(($) => $.conflict)}
-        </p>
-      )}
-
-      <div className={styles.executionGrid}>
-        <section
-          ref={focusPanel}
-          className={styles.focusPanel}
-          aria-labelledby="workout-focus-title"
-          data-paused={paused || undefined}
-        >
-          <div className={styles.phaseHead}>
-            <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
-              {phaseLabel}
+      <section
+        ref={focusPanel}
+        className={styles.sessionBar}
+        aria-labelledby="workout-focus-title"
+        data-paused={paused || undefined}
+      >
+        <div className={styles.phaseHead}>
+          <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
+            {phaseLabel}
+          </span>
+          {current && open && (
+            <span>
+              {t(($) => $.setOf, {
+                number: current.set.position + 1,
+                total: current.exercise.sets.length,
+              })}
             </span>
-            {current && open && (
-              <span>
-                {t(($) => $.setOf, {
-                  number: current.set.position + 1,
-                  total: current.exercise.sets.length,
-                })}
-              </span>
-            )}
-          </div>
+          )}
+        </div>
+        <div className={styles.sessionMain}>
           <div className={styles.timerBlock} data-overtime={restExpired || undefined}>
             <strong role="timer" aria-live="off">
-              {timerLabel(
-                !open
-                  ? elapsed
-                  : rest
-                    ? (restSeconds ?? 0)
-                    : current?.set.startedAt
-                      ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
-                      : 0,
-              )}
+              {timerLabel(timer)}
             </strong>
             <p>
               {pendingRest
@@ -509,177 +527,148 @@ function Workout({ initial }: { initial: Session }) {
               />
             )}
           </div>
+          <section className={styles.overview} aria-label={t(($) => $.workoutProgress)}>
+            <dl>
+              <div>
+                <dt>{t(($) => $.elapsed)}</dt>
+                <dd>{timerLabel(elapsed)}</dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.completedSets)}</dt>
+                <dd>
+                  {completed}
+                  <span> / {all.length}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.remainingSets)}</dt>
+                <dd>{all.length - settled}</dd>
+              </div>
+            </dl>
+            <progress
+              className={styles.sessionProgress}
+              max={all.length || 1}
+              value={settled}
+              aria-label={t(($) => $.processedSets, { count: settled, total: all.length })}
+            />
+            <p>
+              {t(($) => $.processedSets, { count: settled, total: all.length })}
+              {skipped > 0 && ' · ' + t(($) => $.skippedSets, { count: skipped })}
+            </p>
+          </section>
+        </div>
 
-          <div className={styles.currentSet}>
-            <h2 id="workout-focus-title" tabIndex={-1}>
-              {open && current
-                ? exerciseName(current.exercise, getLocale())
-                : open
-                  ? t(($) => $.allSetsHandled)
-                  : t(($) => $.statuses[session.status])}
-            </h2>
-            {open && paused && (
+        <div className={styles.currentLine}>
+          <h2 id="workout-focus-title" tabIndex={-1}>
+            {open && current
+              ? exerciseName(current.exercise, getLocale())
+              : open
+                ? t(($) => $.allSetsHandled)
+                : t(($) => $.statuses[session.status])}
+          </h2>
+          {open && paused && (
+            <LoadingButton
+              className={styles.barAction}
+              busy={busy && pending?.action === 'RESUME'}
+              busyLabel={t(($) => $.saving)}
+              disabled={busy || !!pending}
+              onClick={() => act({ action: 'RESUME' })}
+            >
+              {t(($) => $.resume)}
+            </LoadingButton>
+          )}
+          {open && !paused && current?.set.status === 'PENDING' && (
+            <LoadingButton
+              className={styles.barAction}
+              busy={busy && pending?.action === 'START_SET'}
+              busyLabel={t(($) => $.saving)}
+              disabled={frozen}
+              onClick={() => act({ action: 'START_SET', setId: current.set.id })}
+            >
+              {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
+              <span className={styles.actionArrow} aria-hidden="true">
+                <span>→</span>
+                <span>→</span>
+              </span>
+            </LoadingButton>
+          )}
+          {open && !current && !paused && (
+            <LoadingButton
+              className={styles.barAction}
+              busy={busy && pending?.action === 'FINISH'}
+              busyLabel={t(($) => $.saving)}
+              disabled={frozen}
+              onClick={() => finish('FINISH')}
+            >
+              {t(($) => $.finish)}
+            </LoadingButton>
+          )}
+        </div>
+        {open && (
+          <footer className={styles.focusControls}>
+            {!paused && (
               <LoadingButton
-                className={styles.primaryAction}
-                busy={busy && pending?.action === 'RESUME'}
+                className={styles.quietButton}
+                busy={busy && pending?.action === 'PAUSE'}
                 busyLabel={t(($) => $.saving)}
                 disabled={busy || !!pending}
-                onClick={() => act({ action: 'RESUME' })}
+                onClick={() => act({ action: 'PAUSE' })}
               >
-                {t(($) => $.resume)}
+                {t(($) => $.pause)}
               </LoadingButton>
             )}
-            {open && current ? (
-              <>
-                <ol className={styles.setRail} aria-label={t(($) => $.exerciseSetProgress)}>
-                  {current.exercise.sets.map((set) => (
-                    <li
-                      key={set.id}
-                      data-state={set.status}
-                      aria-current={set.id === current.set.id ? 'step' : undefined}
-                      aria-label={
-                        t(($) => $.set, { number: set.position + 1 }) +
-                        '，' +
-                        t(($) => $.setStatuses[set.status])
-                      }
-                    >
-                      {String(set.position + 1).padStart(2, '0')}
-                    </li>
-                  ))}
-                </ol>
-                <div className={styles.targetReadout}>
-                  <span>{t(($) => $.target)}</span>
-                  <strong>
-                    <ValuesText type={current.exercise.recordType} value={current.set.target} />
-                  </strong>
-                </div>
-                {current.set.status === 'RUNNING' ? (
-                  <form
-                    className={styles.actualForm}
-                    onSubmit={(event) => submitSet(event, current.set)}
-                  >
-                    <fieldset className={styles.formFields} disabled={frozen}>
-                      <legend>{t(($) => $.actual)}</legend>
-                      <WorkoutSetValues
-                        key={current.set.id}
-                        type={current.exercise.recordType}
-                        value={drafts[current.set.id] ?? current.set.target}
-                        disabled={frozen}
-                        onChange={(values) =>
-                          setDrafts((old) => ({ ...old, [current.set.id]: values }))
-                        }
-                      />
-                    </fieldset>
-                    {!paused && (
-                      <LoadingButton
-                        type="submit"
-                        className={styles.primaryAction}
-                        busy={busy && pending?.action === 'COMPLETE_SET'}
-                        busyLabel={t(($) => $.saving)}
-                        disabled={frozen}
-                      >
-                        {t(($) => $.completeSet)}
-                        <span className={styles.actionArrow} aria-hidden="true">
-                          <span>→</span>
-                          <span>→</span>
-                        </span>
-                      </LoadingButton>
-                    )}
-                  </form>
-                ) : (
-                  !paused && (
-                    <LoadingButton
-                      type="button"
-                      className={styles.primaryAction}
-                      busy={busy && pending?.action === 'START_SET'}
-                      busyLabel={t(($) => $.saving)}
-                      disabled={frozen}
-                      onClick={() => act({ action: 'START_SET', setId: current.set.id })}
-                    >
-                      {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
-                      <span className={styles.actionArrow} aria-hidden="true">
-                        <span>→</span>
-                        <span>→</span>
-                      </span>
-                    </LoadingButton>
-                  )
-                )}
-                <div className={styles.secondaryActions}>
-                  <Button
-                    className={styles.skipButton}
-                    motion="rise"
-                    disabled={frozen}
-                    onClick={() => act({ action: 'SKIP_SET', setId: current.set.id })}
-                  >
-                    {t(($) => $.skipSet)}
-                  </Button>
-                  <Button
-                    className={styles.skipButton}
-                    motion="rise"
-                    disabled={frozen}
-                    onClick={() =>
-                      act({ action: 'SKIP_EXERCISE', exerciseId: current.exercise.id })
-                    }
-                  >
-                    {t(($) => $.skipExercise)}
-                  </Button>
-                </div>
-                <Teaching exercise={current.exercise} />
-              </>
-            ) : (
-              <p className={styles.muted}>
-                {open ? t(($) => $.allSetsHandledHint) : t(($) => $.readOnlyHint)}
-              </p>
-            )}
-            {open && !current && !paused && (
-              <LoadingButton
-                className={styles.primaryAction}
-                busy={busy && pending?.action === 'FINISH'}
-                busyLabel={t(($) => $.saving)}
-                disabled={frozen}
-                onClick={() => finish('FINISH')}
-              >
-                {t(($) => $.finish)}
-              </LoadingButton>
-            )}
-          </div>
-          {open && (
-            <footer className={styles.focusControls}>
-              {!paused && (
-                <LoadingButton
-                  className={styles.quietButton}
-                  busy={busy && pending?.action === 'PAUSE'}
-                  busyLabel={t(($) => $.saving)}
-                  disabled={busy || !!pending}
-                  onClick={() => act({ action: 'PAUSE' })}
-                >
-                  {t(($) => $.pause)}
-                </LoadingButton>
-              )}
-              <label className={styles.sound}>
-                <input
-                  type="checkbox"
-                  checked={sound}
-                  onChange={(event) => void enableSound(event.target.checked)}
-                />
-                {t(($) => $.sound)}
-              </label>
-            </footer>
-          )}
-        </section>
+            <label className={styles.sound}>
+              <input
+                type="checkbox"
+                checked={sound}
+                onChange={(event) => void enableSound(event.target.checked)}
+              />
+              {t(($) => $.sound)}
+            </label>
+          </footer>
+        )}
+      </section>
 
-        <section className={styles.sessionOutline} aria-labelledby="workout-lineup-title">
-          <div className={styles.sectionHeading}>
-            <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
-            <span>{t(($) => $.workoutExerciseCount, { count: session.exercises.length })}</span>
-          </div>
-          <ol className={styles.exerciseList}>
-            {session.exercises.map((exercise, index) => (
+      {offline && open && (
+        <p className={styles.notice} role="status">
+          {t(($) => $.offline)}
+        </p>
+      )}
+      {pending && !busy && !finishOpen && (
+        <div className={styles.notice} role="status">
+          <p>{t(($) => $.unsaved)}</p>
+          <LoadingButton
+            busy={busy}
+            busyLabel={t(($) => $.saving)}
+            onClick={() => void perform(pending)}
+          >
+            {t(($) => $.retrySave)}
+          </LoadingButton>
+        </div>
+      )}
+      {conflict && (
+        <p className={styles.notice} role="status">
+          {t(($) => $.conflict)}
+        </p>
+      )}
+
+      <section ref={lineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
+          <span>{t(($) => $.workoutExerciseCount, { count: session.exercises.length })}</span>
+        </div>
+        <ol className={styles.exerciseList}>
+          {session.exercises.map((exercise, index) => {
+            const isActive = open && current?.exercise.id === exercise.id
+            const handled = exercise.sets.filter(
+              (set) => !['PENDING', 'RUNNING'].includes(set.status),
+            ).length
+            return (
               <li key={exercise.id}>
                 <details
                   className={styles.exerciseBlock}
-                  open={current?.exercise.id === exercise.id || !open}
-                  data-active={(open && current?.exercise.id === exercise.id) || undefined}
+                  open={isActive || !open}
+                  data-active={isActive || undefined}
                 >
                   <summary className={styles.exerciseSummary}>
                     <span className={styles.exerciseIndex} aria-hidden="true">
@@ -689,15 +678,9 @@ function Workout({ initial }: { initial: Session }) {
                       {exerciseName(exercise, getLocale())}
                     </span>
                     <span className={styles.exerciseCount}>
-                      {
-                        exercise.sets.filter((set) => !['PENDING', 'RUNNING'].includes(set.status))
-                          .length
-                      }{' '}
-                      / {exercise.sets.length}
+                      {handled} / {exercise.sets.length}
                     </span>
-                    <span className={styles.chevron} aria-hidden="true">
-                      ⌄
-                    </span>
+                    <WorkoutIcon kind="chevron" className={styles.chevron} />
                   </summary>
                   <div className={styles.exerciseBody}>
                     <div className={styles.exerciseTools}>
@@ -707,6 +690,16 @@ function Workout({ initial }: { initial: Session }) {
                             name: exercise.snapshot.provenance.copiedFromName,
                           })}
                         </Link>
+                      )}
+                      {open && isActive && !paused && current && (
+                        <Button
+                          className={styles.skipButton}
+                          motion="rise"
+                          disabled={frozen}
+                          onClick={() => act({ action: 'SKIP_EXERCISE', exerciseId: exercise.id })}
+                        >
+                          {t(($) => $.skipExercise)}
+                        </Button>
                       )}
                       {open && exercise.sets.every((set) => set.status === 'PENDING') && (
                         <Button
@@ -722,41 +715,110 @@ function Workout({ initial }: { initial: Session }) {
                       )}
                     </div>
                     {exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
-                    <ol className={styles.setList}>
-                      {exercise.sets.map((set) => (
-                        <li
-                          className={styles.logRow}
-                          key={set.id}
-                          data-current={(open && current?.set.id === set.id) || undefined}
-                          data-state={set.status}
-                        >
-                          <div className={styles.setIdentity}>
-                            <strong>{t(($) => $.set, { number: set.position + 1 })}</strong>
-                            <span>{t(($) => $.setStatuses[set.status])}</span>
-                          </div>
-                          <div className={styles.setReadings}>
-                            <span>
-                              {t(($) => $.target)}{' '}
-                              <ValuesText type={exercise.recordType} value={set.target} />
-                            </span>
-                            <span>
-                              {t(($) => $.actual)}{' '}
-                              <ValuesText type={exercise.recordType} value={set.actual} />
-                            </span>
-                          </div>
-                          {open && set.status === 'PENDING' && (
-                            <Button
-                              className={styles.removeSet}
-                              motion="rise"
-                              disabled={frozen || exercise.sets.length <= 1}
-                              aria-label={t(($) => $.removeSetLabel, { number: set.position + 1 })}
-                              onClick={() => act({ action: 'REMOVE_SET', setId: set.id })}
+                    <ol className={styles.setRows}>
+                      {exercise.sets.map((set) => {
+                        const editable =
+                          open && (set.status === 'PENDING' || set.status === 'RUNNING')
+                        const isCurrent = open && current?.set.id === set.id
+                        const value =
+                          set.status === 'COMPLETED' ||
+                          set.status === 'SKIPPED' ||
+                          set.status === 'UNFINISHED'
+                            ? set.actual
+                            : (drafts[set.id] ?? set.target)
+                        return (
+                          <li key={set.id} className={styles.setItem}>
+                            <form
+                              className={styles.setRow}
+                              role="group"
+                              data-state={set.status}
+                              data-current={isCurrent || undefined}
+                              aria-label={t(($) => $.set, { number: set.position + 1 })}
+                              onSubmit={(event) => {
+                                event.preventDefault()
+                                if (event.currentTarget.reportValidity()) complete(set)
+                              }}
                             >
-                              −
-                            </Button>
-                          )}
-                        </li>
-                      ))}
+                              <span className={styles.setIndex} aria-hidden="true">
+                                {String(set.position + 1).padStart(2, '0')}
+                              </span>
+                              {editable ? (
+                                <ValuesFields
+                                  className={styles.logFields}
+                                  type={exercise.recordType}
+                                  value={value}
+                                  disabled={frozen}
+                                  onChange={(values) => setValue(set.id, values)}
+                                />
+                              ) : (
+                                <div className={styles.readValues}>
+                                  <strong>
+                                    <ValuesText type={exercise.recordType} value={set.actual} />
+                                  </strong>
+                                  <span>
+                                    {t(($) => $.target)}{' '}
+                                    <ValuesText type={exercise.recordType} value={set.target} />
+                                  </span>
+                                </div>
+                              )}
+                              <div className={styles.rowActions}>
+                                {set.status === 'COMPLETED' && (
+                                  <>
+                                    <span className={styles.doneMark} aria-hidden="true">
+                                      <WorkoutIcon kind="check" />
+                                    </span>
+                                    <span className={styles.srOnly}>
+                                      {t(($) => $.setStatuses[set.status])}
+                                    </span>
+                                  </>
+                                )}
+                                {(set.status === 'SKIPPED' || set.status === 'UNFINISHED') && (
+                                  <span className={styles.rowState} data-state={set.status}>
+                                    {t(($) => $.setStatuses[set.status])}
+                                  </span>
+                                )}
+                                {isCurrent && !paused && (
+                                  <Button
+                                    className={styles.skipButton}
+                                    motion="rise"
+                                    disabled={frozen}
+                                    onClick={() => act({ action: 'SKIP_SET', setId: set.id })}
+                                  >
+                                    {t(($) => $.skipSet)}
+                                  </Button>
+                                )}
+                                {isCurrent && !paused && (
+                                  <LoadingButton
+                                    className={styles.doneButton}
+                                    busy={busy && pending?.setId === set.id}
+                                    busyLabel={t(($) => $.saving)}
+                                    disabled={frozen}
+                                    aria-label={t(($) => $.completeSet)}
+                                  >
+                                    <WorkoutIcon kind="check" />
+                                    <span className={styles.doneLabel}>
+                                      {t(($) => $.completeSet)}
+                                    </span>
+                                  </LoadingButton>
+                                )}
+                                {open && set.status === 'PENDING' && (
+                                  <Button
+                                    className={styles.removeSet}
+                                    motion="rise"
+                                    disabled={frozen || exercise.sets.length <= 1}
+                                    aria-label={t(($) => $.removeSetLabel, {
+                                      number: set.position + 1,
+                                    })}
+                                    onClick={() => act({ action: 'REMOVE_SET', setId: set.id })}
+                                  >
+                                    <WorkoutIcon kind="minus" />
+                                  </Button>
+                                )}
+                              </div>
+                            </form>
+                          </li>
+                        )
+                      })}
                     </ol>
                     {open && (
                       <Button
@@ -774,49 +836,50 @@ function Workout({ initial }: { initial: Session }) {
                         {t(($) => $.addSet)}
                       </Button>
                     )}
+                    <Teaching exercise={exercise} />
                   </div>
                 </details>
               </li>
-            ))}
-          </ol>
-          {open && (
-            <details className={styles.disclosure}>
-              <summary>
-                <DisclosureLabel>{t(($) => $.addExercise)}</DisclosureLabel>
-              </summary>
-              <ExercisePicker
-                onSelect={addExercise}
-                disabled={frozen || session.exercises.length >= 50}
-              />
-            </details>
-          )}
-          {open && (
-            <details className={styles.disclosure}>
-              <summary>
-                <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
-              </summary>
-              <div className={styles.secondaryActions}>
-                <Button
-                  className={styles.quietButton}
-                  motion="rise"
-                  disabled={busy || !!pending}
-                  onClick={() => finish('END_EARLY')}
-                >
-                  {t(($) => $.endEarly)}
-                </Button>
-                <Button
-                  className={styles.dangerButton}
-                  motion="rise"
-                  disabled={busy || !!pending}
-                  onClick={() => finish('ABANDON')}
-                >
-                  {t(($) => $.abandon)}
-                </Button>
-              </div>
-            </details>
-          )}
-        </section>
-      </div>
+            )
+          })}
+        </ol>
+        {open && (
+          <details className={styles.disclosure}>
+            <summary>
+              <DisclosureLabel>{t(($) => $.addExercise)}</DisclosureLabel>
+            </summary>
+            <ExercisePicker
+              onSelect={addExercise}
+              disabled={frozen || session.exercises.length >= 50}
+            />
+          </details>
+        )}
+        {open && (
+          <details className={styles.disclosure}>
+            <summary>
+              <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
+            </summary>
+            <div className={styles.secondaryActions}>
+              <Button
+                className={styles.quietButton}
+                motion="rise"
+                disabled={busy || !!pending}
+                onClick={() => finish('END_EARLY')}
+              >
+                {t(($) => $.endEarly)}
+              </Button>
+              <Button
+                className={styles.dangerButton}
+                motion="rise"
+                disabled={busy || !!pending}
+                onClick={() => finish('ABANDON')}
+              >
+                {t(($) => $.abandon)}
+              </Button>
+            </div>
+          </details>
+        )}
+      </section>
 
       <div className={styles.records}>
         <details className={styles.disclosure}>
@@ -951,6 +1014,31 @@ function DisclosureLabel({ children, count }: { children: ReactNode; count?: num
       {count !== undefined && <span className={styles.recordCount}>{count}</span>}
       <span className={styles.disclosureToggle} aria-hidden="true" />
     </>
+  )
+}
+
+function WorkoutIcon({
+  kind,
+  className,
+}: {
+  kind: 'check' | 'minus' | 'chevron'
+  className?: string
+}) {
+  return (
+    <svg
+      className={`${styles.icon}${className ? ' ' + className : ''}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {kind === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
+      {kind === 'minus' && <path d="M6 12h12" />}
+      {kind === 'chevron' && <path d="m7 9.5 5 5 5-5" />}
+    </svg>
   )
 }
 
