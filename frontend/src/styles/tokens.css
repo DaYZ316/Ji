@@ -53,6 +53,7 @@
   --hover: #fff3ef;
   --disabled-bg: #eef1f4;
   --disabled-text: #a8b2bf;
+  --mark-chip: #fff;
   --positive: #15803d;
   --positive-bg: #dcfce7;
   --negative: #b91c1c;
@@ -172,6 +173,7 @@
   --hover: #1b2027;
   --disabled-bg: #191d23;
   --disabled-text: #6b7583;
+  --mark-chip: #edf1f6;
   --positive: #86efac;
   --positive-bg: #0e2a1a;
   --negative: #fca5a5;

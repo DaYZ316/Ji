@@ -165,9 +165,12 @@ public class AiUpstream {
 
     private static final int ICON_BYTES=98304;
     private static final int ICON_CHARS=200000;
+    private static final String ICON_ACCEPT="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon";
     private static final Pattern ICON_LINK=Pattern.compile(
         "<link\\b[^>]*\\brel\\s*=\\s*['\"]?[^'\">]*\\bicon\\b[^'\">]*['\"]?[^>]*>",Pattern.CASE_INSENSITIVE);
     private static final Pattern ICON_HREF=Pattern.compile("\\bhref\\s*=\\s*(['\"])(.*?)\\1",Pattern.CASE_INSENSITIVE);
+    /** API domains without a site of their own, resolved to the provider's brand domain. */
+    private static final Map<String,String> BRAND_ALIASES=Map.of("aliyuncs.com","aliyun.com");
 
     /** Looks up the provider's own logo at save time; any failure leaves the connection without one. */
     public String fetchIcon(String baseUrl) {
@@ -180,54 +183,66 @@ public class AiUpstream {
             boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
             var endpoint=PublicEndpoint.parse(baseUrl,allowLocal);
             String origin=endpoint.getScheme()+"://"+endpoint.getAuthority();
-            String icon=readIcon(URI.create(origin+"/favicon.ico"));
-            if(icon==null) {
-                String href=iconHref(origin);
-                if(href!=null) {
-                    try { icon=readIcon(URI.create(origin+"/").resolve(href)); }
-                    catch(IllegalArgumentException ignored) { /* skip malformed link targets */ }
+            String icon=siteIcon(origin);
+            String host=endpoint.getHost();
+            if(icon==null && host!=null) {
+                String parent=parentHost(host);
+                if(parent!=null) {
+                    parent=BRAND_ALIASES.getOrDefault(parent,parent);
+                    if(!parent.equalsIgnoreCase(host)) icon=siteIcon(endpoint.getScheme()+"://"+parent);
                 }
             }
-            // Provider API hosts often have no favicon of their own; fall back to the site root.
-            String parent=endpoint.getHost()==null ? null : parentHost(endpoint.getHost());
-            if(icon==null && parent!=null) icon=readIcon(URI.create(endpoint.getScheme()+"://"+parent+"/favicon.ico"));
             return icon;
         } catch(Exception ex) { return null; }
     }
+    /** The site's favicon, then the icon its home page links to. */
+    private String siteIcon(String origin) {
+        String icon=readIcon(URI.create(origin+"/favicon.ico"));
+        if(icon!=null) return icon;
+        String href=iconHref(origin);
+        if(href==null) return null;
+        try { return readIcon(URI.create(origin+"/").resolve(href)); }
+        catch(IllegalArgumentException ignored) { return null; }
+    }
+    private record Reply(int status,String location,byte[] body,MediaType type) {}
     private String readIcon(URI target) {
+        var reply=follow(target,ICON_ACCEPT,ICON_BYTES);
+        if(reply==null || reply.status()!=200 || reply.body().length>ICON_BYTES) return null;
+        return iconDataUri(reply.body());
+    }
+    private String iconHref(String origin) {
+        var reply=follow(URI.create(origin+"/"),"text/html",65536);
+        if(reply==null || reply.status()!=200) return null;
+        if(reply.type()!=null && !MediaType.TEXT_HTML.isCompatibleWith(reply.type())) return null;
+        var link=ICON_LINK.matcher(new String(reply.body(),java.nio.charset.StandardCharsets.UTF_8));
+        if(!link.find()) return null;
+        var href=ICON_HREF.matcher(link.group());
+        return href.find() ? href.group(2) : null;
+    }
+    /** Follows up to three redirects, re-validating every hop before it is requested. */
+    private Reply follow(URI start,String accept,int maxBytes) {
+        boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
+        URI uri=start;
+        for(int hop=0;hop<4;hop++) {
+            var reply=request(uri,accept,maxBytes);
+            if(reply==null) return null;
+            if(reply.status()<300 || reply.status()>=400 || reply.location()==null) return reply;
+            try { uri=PublicEndpoint.parse(uri.resolve(reply.location()).toString(),allowLocal); }
+            catch(IllegalArgumentException ex) { return null; }
+        }
+        return null;
+    }
+    private Reply request(URI target,String accept,int maxBytes) {
         try {
             boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
             var uri=PublicEndpoint.parse(target.toString(),allowLocal);
             try(var client=smallClient(uri)) {
                 return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
-                    .get().uri(uri)
-                    .header("Accept","image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon")
-                    .exchange((req,response)->{
-                        if(response.getStatusCode().value()!=200) return null;
-                        byte[] bytes=response.getBody().readNBytes(ICON_BYTES+1);
-                        return bytes.length>ICON_BYTES ? null : iconDataUri(bytes);
-                    });
-            }
-        } catch(Exception ex) { return null; }
-    }
-    private String iconHref(String origin) {
-        try {
-            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
-            var uri=PublicEndpoint.parse(origin+"/",allowLocal);
-            try(var client=smallClient(uri)) {
-                return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
-                    .get().uri(uri).header("Accept","text/html")
-                    .exchange((req,response)->{
-                        if(response.getStatusCode().value()!=200) return null;
-                        var type=response.getHeaders().getContentType();
-                        if(type!=null && !MediaType.TEXT_HTML.isCompatibleWith(type)) return null;
-                        byte[] bytes=response.getBody().readNBytes(65537);
-                        if(bytes.length>65536) return null;
-                        var link=ICON_LINK.matcher(new String(bytes,java.nio.charset.StandardCharsets.UTF_8));
-                        if(!link.find()) return null;
-                        var href=ICON_HREF.matcher(link.group());
-                        return href.find() ? href.group(2) : null;
-                    });
+                    .get().uri(uri).header("Accept",accept)
+                    .exchange((req,response)->new Reply(response.getStatusCode().value(),
+                        response.getHeaders().getFirst("Location"),
+                        response.getBody().readNBytes(maxBytes+1),
+                        response.getHeaders().getContentType()));
             }
         } catch(Exception ex) { return null; }
     }

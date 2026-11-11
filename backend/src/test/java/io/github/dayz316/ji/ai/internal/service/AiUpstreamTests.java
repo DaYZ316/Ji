@@ -137,6 +137,30 @@ class AiUpstreamTests {
             assertNotNull(icon); assertTrue(icon.startsWith("data:image/png;base64,"));
         } finally { page.stop(0); }
     }
+    @Test void iconLookupFollowsAllowlistedRedirectsOnly() throws Exception {
+        byte[] png={(byte)0x89,'P','N','G',13,10,26,10,0,0,0,0};
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/favicon.ico",exchange->{
+            exchange.getResponseHeaders().set("Location","/art/logo.png"); exchange.sendResponseHeaders(302,-1); });
+        server.createContext("/art/logo.png",exchange->{ exchange.sendResponseHeaders(200,png.length);
+            try(var out=exchange.getResponseBody()) { out.write(png); } });
+        server.start();
+        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        try {
+            String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
+            assertTrue(upstream.fetchIcon(url).startsWith("data:image/png;base64,"));
+        } finally { server.stop(0); }
+
+        // A redirect outside the allowed address policy is not followed.
+        var escape=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        escape.createContext("/favicon.ico",exchange->{
+            exchange.getResponseHeaders().set("Location","http://8.8.8.8/favicon.ico"); exchange.sendResponseHeaders(302,-1); });
+        escape.start();
+        try {
+            String url="http://127.0.0.1:"+escape.getAddress().getPort()+"/v1";
+            assertNull(upstream.fetchIcon(url));
+        } finally { escape.stop(0); }
+    }
     @Test void iconHostAndFormatHelpersStayWithinPNGSites() {
         assertEquals("aliyuncs.com",AiUpstream.parentHost("llm-7epvehwcka8ijyxw-cn-beijing.maas.aliyuncs.com"));
         assertEquals("openai.com",AiUpstream.parentHost("api.openai.com"));

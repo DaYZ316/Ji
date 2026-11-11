@@ -14,12 +14,20 @@
     color var(--motion-feedback) var(--ease-out),
     box-shadow var(--motion-feedback) var(--ease-out);
 }
-.mark > img {
+
+/* Extracted logos keep their own colors, so they sit on a light chip in both themes. */
+.mark[data-kind='custom'] {
+  padding: var(--space-1);
+  background: var(--mark-chip);
+}
+.mark[data-kind='custom'] > img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .mark[data-kind='builtin'] > img {
+  width: 24px;
+  height: 24px;
   object-fit: contain;
 }
 .mark > svg {
@@ -37,8 +45,8 @@
   color: var(--brand-ink);
   box-shadow: inset 0 0 0 1.5px var(--primary);
 }
-.mark[data-kind='builtin'][data-active] {
-  background: var(--brand-soft);
+.mark[data-kind='custom'][data-active] {
+  background: var(--mark-chip);
 }
 @media (max-width: 639px) {
   .mark {
@@ -48,5 +56,9 @@
   .mark > svg {
     width: 20px;
     height: 20px;
+  }
+  .mark[data-kind='builtin'] > img {
+    width: 22px;
+    height: 22px;
   }
 }
