@@ -211,7 +211,33 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
         assertEquals("CHAT_COMPLETIONS",deepseek.get("protocol").asString());
         assertEquals("ANTHROPIC_MESSAGES",claude.get("protocol").asString());
         assertEquals("https://opencode.ai/inference/go/anthropic/v1",claude.get("baseUrl").asString());
+        assertEquals("https://opencode.ai/inference/go/openai/v1",json(hinted).get("baseUrl").asString());
+        assertEquals("https://opencode.ai/inference/go/v1/models",json(hinted).get("modelCatalogUrl").asString());
         assertTrue(ai.settings(other).connections().isEmpty());
+    }
+
+    @Test
+    void openCodeGoPageIsNormalizedBeforePreviewAndUsesASessionForChecks() {
+        UUID user=user();
+        String base="https://opencode.ai/zen/go/v1";
+        String catalog=base+"/models";
+        when(upstream.catalog(eq(catalog),eq("go-key"),eq(Protocol.ANTHROPIC_MESSAGES),anyLong()))
+            .thenReturn(List.of(new AiUpstream.ModelEntry("deepseek-v4.1-flash","DeepSeek")));
+        var preview=ai.preview(user,new PreviewInput("https://opencode.ai/go","go-key",Protocol.ANTHROPIC_MESSAGES,null,null));
+        assertEquals(base,preview.baseUrl()); assertEquals(catalog,preview.modelCatalogUrl());
+        assertEquals(List.of("deepseek-v4.1-flash"),preview.models().stream().map(ModelOption::id).toList());
+
+        var saved=ai.save(user,null,new Input("OpenCode Go","https://opencode.ai/go","deepseek-v4.1-flash[1M]","go-key",
+            "opencode",Protocol.ANTHROPIC_MESSAGES,catalog));
+        assertEquals(base,saved.baseUrl()); assertEquals("deepseek-v4.1-flash",saved.model());
+
+        var session=new java.util.concurrent.atomic.AtomicReference<String>();
+        when(upstream.call(eq(base),eq("go-key"),eq("deepseek-v4.1-flash"),eq(Protocol.ANTHROPIC_MESSAGES),
+            eq(true),anyLong(),anyString())).thenAnswer(invocation->{
+                session.set(invocation.getArgument(6)); return new AiUpstream.Result(List.of(),2L,1L); });
+        ai.check(user,new Target(Source.BYOK,saved.id()));
+        assertTrue(session.get().matches("[0-9a-f-]{36}"));
+        assertNotNull(ai.settings(user).connections().getFirst().checkedAt());
     }
 
     @Test

@@ -47,10 +47,49 @@ public final class AiPresets {
             CHAT_COMPLETIONS,"https://opencode.ai/inference/v1/models",List.of()),
         new Preset("opencode-go","opencode","OpenCode Go（套餐）",OPENCODE_GO_OPENAI,
             CHAT_COMPLETIONS,"https://opencode.ai/inference/go/v1/models",List.copyOf(OPENCODE_GO)),
+        new Preset("opencode-go-anthropic","opencode","OpenCode Go（Claude Code 兼容）","https://opencode.ai/zen/go/v1",
+            ANTHROPIC_MESSAGES,"https://opencode.ai/zen/go/v1/models",List.of()),
         new Preset("custom","custom","自定义","",CHAT_COMPLETIONS,null,List.of())
     );
 
     public static List<Preset> all() { return ALL; }
+
+    static boolean isOpenCode(String baseUrl) {
+        try {
+            var uri=java.net.URI.create(baseUrl);
+            return "https".equalsIgnoreCase(uri.getScheme())&&"opencode.ai".equalsIgnoreCase(uri.getHost())
+                &&(uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null
+                &&uri.getQuery()==null&&uri.getFragment()==null;
+        } catch(IllegalArgumentException ex) { return false; }
+    }
+
+    /** Accept the known Go page and the base used by Claude Code, which appends /v1 itself. */
+    static String apiBaseUrl(String baseUrl) {
+        String base=baseUrl.strip().replaceAll("/+$","");
+        if(isOpenCode(base)) {
+            var uri=java.net.URI.create(base);
+            if(Set.of("/go","/zen/go").contains(uri.getPath())) return uri.resolve("/zen/go/v1").toString();
+        }
+        return base;
+    }
+
+    static String catalogUrl(String baseUrl) {
+        String base=apiBaseUrl(baseUrl);
+        if(isOpenCode(base)) {
+            var uri=java.net.URI.create(base);
+            if(Set.of("/inference/go/openai/v1","/inference/go/anthropic/v1").contains(uri.getPath()))
+                return uri.resolve("/inference/go/v1/models").toString();
+            if(Set.of("/inference/openai/v1","/inference/anthropic/v1").contains(uri.getPath()))
+                return uri.resolve("/inference/v1/models").toString();
+        }
+        return base+"/models";
+    }
+
+    /** [1M] is a Claude Code context annotation; the catalog's API model ID has no suffix. */
+    static String model(String baseUrl,String model) {
+        String value=model.strip();
+        return isOpenCode(baseUrl)?value.replaceFirst("(?i)\\[1m\\]$",""):value;
+    }
 
     /** A model hint applies only while the requested prefix is still the preset's own prefix. */
     public static Optional<ModelHint> hint(String baseUrl,String model) {

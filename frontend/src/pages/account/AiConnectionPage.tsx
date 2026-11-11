@@ -212,7 +212,11 @@ export function AiConnectionPage() {
     setFetching(true)
     setError(undefined)
     try {
-      const result = await requestJson<{ models: ModelOption[] }>('/api/v1/ai/models/preview', {
+      const result = await requestJson<{
+        models: ModelOption[]
+        baseUrl: string
+        modelCatalogUrl: string
+      }>('/api/v1/ai/models/preview', {
         method: 'POST',
         body: JSON.stringify({
           baseUrl: form.baseUrl,
@@ -228,6 +232,11 @@ export function AiConnectionPage() {
         timeoutMs: 15000,
       })
       if (abort.signal.aborted || current !== sequence.current) return
+      setForm((old) => ({
+        ...old,
+        baseUrl: result.baseUrl,
+        modelCatalogUrl: result.modelCatalogUrl,
+      }))
       setModels(result.models)
       setManual(!result.models.some((item) => item.id === form.model))
     } catch (failure) {

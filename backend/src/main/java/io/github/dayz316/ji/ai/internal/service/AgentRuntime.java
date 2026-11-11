@@ -245,7 +245,7 @@ public class AgentRuntime {
         final ConsentReply reply;
         try {
             reply=ai.generate(user,ai.selectedTarget(user),planning.prompt(rules,Map.of("tool",call.name,"preview",tree(call.preview),"message",op.message)),
-                System.nanoTime()+Math.max(1,Math.min(REQUEST_LIMIT.toMillis(),ACTIVE_LIMIT.toMillis()-original.activeMillis()))*1_000_000L,c->ConsentRules.grounded(planning.decode(c,ConsentReply.class),op.message));
+                System.nanoTime()+Math.max(1,Math.min(REQUEST_LIMIT.toMillis(),ACTIVE_LIMIT.toMillis()-original.activeMillis()))*1_000_000L,c->ConsentRules.grounded(planning.decode(c,ConsentReply.class),op.message),task);
         } finally {
             tx.executeWithoutResult(s->{
                 users.lockExisting(user); var current=planning.owned(user,task);
@@ -315,7 +315,7 @@ public class AgentRuntime {
                 checkpoint(user,task,op,state,started);
                 UUID entryId=UUID.randomUUID(); AiUpstream.AgentCompletion reply;
                 try(var buffer=textBuffers.open(user,task,operation,entryId)) {
-                    reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),buffer);
+                    reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),buffer,task);
                     if(reply==null) throw problem(502,"AI_TOOLS_UNSUPPORTED");
                     buffer.complete(reply.content());
                 }

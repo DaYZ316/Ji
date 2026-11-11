@@ -190,7 +190,7 @@ public class TaskService {
             context.put("currentDraft",tree(row.draft)); context.put("candidates",pool.items());
             planning.stage(input.operationId(),"GENERATE");
             var target=ai.selectedTarget(user);
-            var proposal=ai.generate(user,target,planning.prompt(AdjustmentPrompts.PROPOSE,context),deadline,c->planning.decode(c,AdjustmentProposal.class));
+            var proposal=ai.generate(user,target,planning.prompt(AdjustmentPrompts.PROPOSE,context),deadline,c->planning.decode(c,AdjustmentProposal.class),id);
             TrainingAdjustments.Preview preview=null;
             if(proposal.questions().isEmpty()) {
                 if(proposal.adjustment()==null||proposal.adjustment().workoutVersion()!=workout.version()) throw problem(502,"AI_RESPONSE_INVALID");

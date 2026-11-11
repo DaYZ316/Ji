@@ -39,7 +39,7 @@ public final class AiModels {
     public record Check(String model, long durationMs, Instant checkedAt) {}
     /** A discovered model; protocol and baseUrl are set only when a preset documents them. */
     public record ModelOption(String id, String name, Protocol protocol, String baseUrl) {}
-    public record ModelPreview(List<ModelOption> models) {}
+    public record ModelPreview(List<ModelOption> models, String baseUrl, String modelCatalogUrl) {}
     public record Usage(Source source, long attempts, long successes, long failures, Long inputTokens,
                         Long outputTokens, Long limit, Long globalLimit, Long globalAttempts, Instant resetsAt) {}
 }

@@ -43,14 +43,19 @@ public class AiUpstream {
 
     public AgentCompletion agentStream(String baseUrl,String key,String model,Protocol protocol,
         List<Map<String,Object>> messages,List<Object> tools,long deadline,Consumer<String> text) {
+        return agentStream(baseUrl,key,model,protocol,messages,tools,deadline,text,null);
+    }
+
+    public AgentCompletion agentStream(String baseUrl,String key,String model,Protocol protocol,
+        List<Map<String,Object>> messages,List<Object> tools,long deadline,Consumer<String> text,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
         var future=WORKERS.submit(()->{
             var uri=endpointUri(baseUrl,protocol);
-            var body=agentBody(protocol,model,messages,tools,true,8192);
+            var body=agentBody(protocol,AiPresets.model(baseUrl,model),messages,tools,true,8192);
             try(var client=client(uri,seconds)) {
                 var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
-                request=authorize(request,protocol,key);
+                request=authorize(request,protocol,key,sessionId);
                 return request.body(body).exchange((req,response)->{
                     int status=response.getStatusCode().value();
                     if(status<200||status>=300) throw httpError(status,response.getBody().readNBytes(1_048_577));
@@ -71,14 +76,19 @@ public class AiUpstream {
 
     public AgentCompletion agentComplete(String baseUrl,String key,String model,Protocol protocol,
         List<Map<String,Object>> messages,List<Object> tools,long deadline) {
+        return agentComplete(baseUrl,key,model,protocol,messages,tools,deadline,null);
+    }
+
+    public AgentCompletion agentComplete(String baseUrl,String key,String model,Protocol protocol,
+        List<Map<String,Object>> messages,List<Object> tools,long deadline,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
         var future=WORKERS.submit(()->{
             var uri=endpointUri(baseUrl,protocol);
-            var body=agentBody(protocol,model,messages,tools,false,8192);
+            var body=agentBody(protocol,AiPresets.model(baseUrl,model),messages,tools,false,8192);
             try(var client=client(uri,seconds)) {
                 var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
-                request=authorize(request,protocol,key);
+                request=authorize(request,protocol,key,sessionId);
                 return request.body(body).accept(MediaType.APPLICATION_JSON)
                     .exchange((req,response)->decodeAgent(protocol,response.getStatusCode().value(),
                         response.getBody().readNBytes(1_048_577)));
@@ -165,14 +175,18 @@ public class AiUpstream {
     }
 
     public Completion complete(String baseUrl,String key,String model,Protocol protocol,List<Message> messages,long deadline) {
+        return complete(baseUrl,key,model,protocol,messages,deadline,null);
+    }
+
+    public Completion complete(String baseUrl,String key,String model,Protocol protocol,List<Message> messages,long deadline,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
         var future=WORKERS.submit(()->{
             var uri=endpointUri(baseUrl,protocol);
-            var body=agentBody(protocol,model,plainMessages(messages),null,false,8192);
+            var body=agentBody(protocol,AiPresets.model(baseUrl,model),plainMessages(messages),null,false,8192);
             try(var client=client(uri,seconds)) {
                 var request=http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
-                request=authorize(request,protocol,key);
+                request=authorize(request,protocol,key,sessionId);
                 return request.body(body).accept(MediaType.APPLICATION_JSON)
                     .exchange((req,response)->decodeCompletion(protocol,response.getStatusCode().value(),
                         response.getBody().readNBytes(1_048_577)));
@@ -419,15 +433,19 @@ public class AiUpstream {
     }
 
     public Result call(String baseUrl,String key,String model,Protocol protocol,boolean check,long deadline) {
+        return call(baseUrl,key,model,protocol,check,deadline,null);
+    }
+
+    public Result call(String baseUrl,String key,String model,Protocol protocol,boolean check,long deadline,String sessionId) {
         int seconds=check?(baseUrl.regionMatches(true,0,"http://",0,7)?120:20):6;
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,protocol,check,seconds));
+        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,protocol,check,seconds,sessionId));
         return await(future,deadline);
     }
-    private Result exchange(String baseUrl,String key,String model,Protocol protocol,boolean check,int seconds) {
+    private Result exchange(String baseUrl,String key,String model,Protocol protocol,boolean check,int seconds,String sessionId) {
         final URI uri;
         try { uri=PublicEndpoint.parse(check ? endpoint(baseUrl,protocol)
-            : baseUrl.replaceAll("/+$","")+"/models",env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
+            : AiPresets.catalogUrl(baseUrl),env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
         catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
         try(var client=client(uri,seconds)) {
             var http=http(client);
@@ -439,9 +457,9 @@ public class AiUpstream {
                         response.getBody().readNBytes(1_048_577),false));
             }
             var messages=plainMessages(List.of(new Message("user","Reply with OK.")));
-            var body=agentBody(protocol,model,messages,null,false,"http".equalsIgnoreCase(uri.getScheme())?512:32);
+            var body=agentBody(protocol,AiPresets.model(baseUrl,model),messages,null,false,"http".equalsIgnoreCase(uri.getScheme())?512:32);
             var request=http.post().uri(uri).contentType(MediaType.APPLICATION_JSON);
-            request=authorize(request,protocol,key);
+            request=authorize(request,protocol,key,sessionId);
             return request.body(body).accept(MediaType.APPLICATION_JSON)
                 .exchange((req,response)->decode(protocol,response.getStatusCode().value(),
                     response.getBody().readNBytes(1_048_577),true));
@@ -490,7 +508,7 @@ public class AiUpstream {
     }
 
     static String endpoint(String baseUrl,Protocol protocol) {
-        String base=baseUrl.replaceAll("/+$","");
+        String base=AiPresets.apiBaseUrl(baseUrl);
         return base+switch(protocol) {
             case CHAT_COMPLETIONS -> "/chat/completions";
             case RESPONSES -> "/responses";
@@ -515,7 +533,8 @@ public class AiUpstream {
         }
     }
     private static RestClient http(org.apache.hc.client5.http.impl.classic.CloseableHttpClient client) {
-        return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build();
+        return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client))
+            .defaultHeader("User-Agent","Ji/1").build();
     }
     private org.apache.hc.client5.http.impl.classic.CloseableHttpClient client(URI uri,int seconds) {
         var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
@@ -530,6 +549,10 @@ public class AiUpstream {
         return (RestClient.RequestBodySpec)(protocol==Protocol.ANTHROPIC_MESSAGES
             ? request.header("x-api-key",key).header("anthropic-version",ANTHROPIC_VERSION)
             : request.header("Authorization","Bearer "+key));
+    }
+    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request,Protocol protocol,String key,String sessionId) {
+        request=authorize(request,protocol,key);
+        return sessionId==null?request:request.header("x-opencode-session",sessionId);
     }
     private static RestClient.RequestHeadersSpec<?> authorize(RestClient.RequestHeadersSpec<?> request,Protocol protocol,String key) {
         return protocol==Protocol.ANTHROPIC_MESSAGES

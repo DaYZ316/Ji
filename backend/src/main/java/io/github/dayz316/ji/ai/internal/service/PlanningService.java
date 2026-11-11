@@ -129,7 +129,7 @@ public class PlanningService {
             context.put("currentDraft",row.draft==null?null:json.readValue(row.draft,TrainingPlanning.Draft.class));
             var target=ai.selectedTarget(user);
             var assessment=ai.generate(user,target,prompt(PlanningPrompts.ASSESS,context),deadline,
-                content->PlanningRules.grounded(decode(content,Assessment.class),messages,profileFacts));
+                content->PlanningRules.grounded(decode(content,Assessment.class),messages,profileFacts),id);
             Proposal proposal;
             Plan preview=null;
             var questions=PlanningRules.questions(assessment);
@@ -144,7 +144,7 @@ public class PlanningService {
                 else {
                     context.put("assessment",assessment); context.put("candidates",pool.items());
                     stage(input.operationId(),"GENERATE");
-                    proposal=ai.generate(user,target,prompt(PlanningPrompts.PROPOSE,context),deadline,content->decode(content,Proposal.class));
+                    proposal=ai.generate(user,target,prompt(PlanningPrompts.PROPOSE,context),deadline,content->decode(content,Proposal.class),id);
                     if(proposal.questions().isEmpty()) {
                         if(proposal.draft()==null) throw problem(502,"AI_RESPONSE_INVALID");
                         var ids=pool.items().stream().map(ExerciseCatalog.PlanningCandidate::id).collect(java.util.stream.Collectors.toSet());
