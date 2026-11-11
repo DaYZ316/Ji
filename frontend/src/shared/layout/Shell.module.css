@@ -8,6 +8,8 @@
   gap: var(--space-10);
 }
 .main {
+  /* Keep page-local layers below the header and its account menu. */
+  isolation: isolate;
   max-width: var(--layout-width);
   margin-inline: auto;
   padding: var(--page-top) var(--page-gutter) var(--page-bottom);
