@@ -352,7 +352,7 @@ export function OAuthCompletePage() {
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
               <h2 className={styles.githubProvider}>
                 <Trans
-                  t={t}
+                  ns="welcome"
                   i18nKey={($) => $.welcome.googleIdentity}
                   components={{ provider: <span className={styles.githubProviderName} /> }}
                 />
@@ -383,7 +383,7 @@ export function OAuthCompletePage() {
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
               <h2 className={styles.githubProvider}>
                 <Trans
-                  t={t}
+                  ns="welcome"
                   i18nKey={($) => $.welcome.githubIdentity}
                   components={{ provider: <span className={styles.githubProviderName} /> }}
                 />

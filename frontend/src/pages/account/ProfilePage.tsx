@@ -70,7 +70,7 @@ function JoinedBoard({ createdAt }: { createdAt: string }) {
         <span className={styles.boardLabel}>{t(($) => $.center.joined)}</span>
         <span className={styles.count}>
           <Trans
-            t={t}
+            ns="account"
             i18nKey={($) => $.center.joinedDays}
             values={{ days }}
             components={{ value: <span className={styles.figure} /> }}

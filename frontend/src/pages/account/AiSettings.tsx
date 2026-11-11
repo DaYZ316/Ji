@@ -22,6 +22,7 @@ import styles from './AiSettings.module.css'
 
 type Source = 'BUILTIN' | 'BYOK'
 type Selection = { source: Source; connectionId: string | null }
+export type Protocol = 'CHAT_COMPLETIONS' | 'RESPONSES' | 'ANTHROPIC_MESSAGES'
 export type Connection = {
   id: string
   name: string
@@ -32,12 +33,29 @@ export type Connection = {
   checkedModel: string | null
   checkDurationMs: number | null
   icon: string | null
+  provider: string
+  protocol: Protocol
+  modelCatalogUrl: string | null
+}
+export type ModelOption = {
+  id: string
+  name: string
+  protocol: Protocol | null
+  baseUrl: string | null
+}
+export type Preset = {
+  id: string
+  provider: string
+  name: string
+  baseUrl: string
+  protocol: Protocol
+  modelCatalogUrl: string | null
 }
 export type Settings = {
   selection: Selection
   builtin: { enabled: boolean; name: string; model: string }
   connections: Connection[]
-  presets: { id: string; name: string; baseUrl: string }[]
+  presets: Preset[]
 }
 type Usage = {
   source: Source
