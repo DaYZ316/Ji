@@ -794,6 +794,7 @@
   .iconAction .binLid,
   .iconAction .binBody {
     transition: none;
+    /* stylelint-disable-next-line declaration-no-important -- 覆盖悬停与聚焦产生的变换，保留减少动态偏好。 */
     transform: none !important;
   }
   .iconAction .pencilStroke {
