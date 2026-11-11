@@ -266,6 +266,8 @@
 
 /* 行内图标操作：透明底，悬停或键盘聚焦时浮出中性圆底 */
 .iconAction {
+  --icon-intent: 0;
+  --icon-contact: 0;
   --motion-button-background: transparent;
   --button-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
   --button-hover-foreground: var(--ink);
@@ -279,70 +281,82 @@
   border: 0;
   border-radius: var(--radius-circle);
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
 }
 .iconAction svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
+  width: 28px;
+  height: 28px;
   overflow: visible;
 }
+.iconAccent {
+  color: var(--primary);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
 .useArrow,
-.usePort,
 .pencil,
 .binLid,
 .binBody {
   transition: transform var(--motion-move) var(--ease-out);
 }
+.useArrow {
+  transform: translateX(calc(var(--icon-intent) * 7px + var(--icon-contact) * 3px));
+}
 .pencil {
-  transform-origin: 12px 12px;
+  transform-origin: 18px 62px;
+  transform: translate(
+      calc(var(--icon-intent) * 3px),
+      calc(var(--icon-intent) * -4px + var(--icon-contact) * 5px)
+    )
+    rotate(calc(var(--icon-intent) * -7deg + var(--icon-contact) * 3deg));
+}
+.pencilStroke {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--motion-move) var(--ease-out);
 }
 .binLid {
-  transform-origin: 17px 7px;
+  transform-origin: 59px 25px;
+  transform: translateY(calc(var(--icon-intent) * -7px + var(--icon-contact) * -3px))
+    rotate(calc(var(--icon-intent) * 12deg + var(--icon-contact) * 6deg));
+}
+.binBody {
+  transform-origin: 40px 68px;
+  transform: translateY(calc(var(--icon-intent) * 2px)) rotate(calc(var(--icon-intent) * -2deg));
 }
 .deleteAction {
   --button-hover-background: var(--negative-bg);
   --button-hover-foreground: var(--negative);
   --button-active-background: var(--negative-bg);
 }
-.iconAction.deleteAction:not(:disabled):is(:hover, :focus-visible) {
+@media (hover: hover) {
+  .iconAction:not(:disabled):hover {
+    --icon-intent: 1;
+  }
+  .editAction:not(:disabled):hover .pencilStroke {
+    clip-path: inset(0);
+  }
+  .iconAction.deleteAction:not(:disabled):hover,
+  .deleteAction:not(:disabled):hover .iconAccent {
+    color: var(--negative);
+  }
+}
+.iconAction:not(:disabled):is(:focus-visible, :active) {
+  --icon-intent: 1;
+}
+.iconAction:not(:disabled):active {
+  --icon-contact: 1;
+}
+.iconAction:active :is(.useArrow, .pencil, .binLid, .binBody) {
+  transition-duration: var(--motion-press);
+}
+.editAction:not(:disabled):is(:focus-visible, :active) .pencilStroke {
+  clip-path: inset(0);
+}
+.iconAction.deleteAction:not(:disabled):is(:focus-visible, :active),
+.deleteAction:not(:disabled):is(:focus-visible, :active) .iconAccent {
   color: var(--negative);
 }
-@media (hover: hover) {
-  .useAction:not(:disabled):hover .useArrow {
-    transform: translateX(2px);
-  }
-  .useAction:not(:disabled):hover .usePort {
-    transform: translateX(1px);
-  }
-  .editAction:not(:disabled):hover .pencil {
-    transform: translate(1px, -1px) rotate(-8deg);
-  }
-  .deleteAction:not(:disabled):hover .binLid {
-    transform: translateY(-2px) rotate(12deg);
-  }
-  .deleteAction:not(:disabled):hover .binBody {
-    transform: translateY(1px);
-  }
-}
-.useAction:not(:disabled):focus-visible .useArrow {
-  transform: translateX(2px);
-}
-.useAction:not(:disabled):focus-visible .usePort {
-  transform: translateX(1px);
-}
-.editAction:not(:disabled):focus-visible .pencil {
-  transform: translate(1px, -1px) rotate(-8deg);
-}
-.deleteAction:not(:disabled):focus-visible .binLid {
-  transform: translateY(-2px) rotate(12deg);
-}
-.deleteAction:not(:disabled):focus-visible .binBody {
-  transform: translateY(1px);
-}
-.iconAction:not(:disabled):is(:hover, :focus-visible) {
-  color: var(--ink);
-}
-.iconAction:disabled {
+.iconAction:disabled,
+.iconAction:disabled .iconAccent {
   background: transparent;
   color: var(--disabled-text);
 }
@@ -769,12 +783,14 @@
 @media (prefers-reduced-motion: reduce) {
   /* 保留图标与状态色，关闭悬停和聚焦的部件运动 */
   .iconAction .useArrow,
-  .iconAction .usePort,
   .iconAction .pencil,
   .iconAction .binLid,
   .iconAction .binBody {
     transition: none;
     transform: none !important;
+  }
+  .iconAction .pencilStroke {
+    transition: none;
   }
   .panelReveal,
   .panelReveal[data-closing] {

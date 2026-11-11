@@ -15,6 +15,7 @@ import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
+import { AiSourceIcon } from './AiSourceIcon'
 import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
@@ -461,26 +462,12 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                       <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
                         <Button
                           type="button"
-                          className={`${styles.iconAction} ${styles.useAction}`}
+                          className={styles.iconAction}
                           disabled={!settings.builtin.enabled}
                           aria-label={t(($) => $.useSource, { name: builtinName })}
                           onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path
-                              className={styles.usePort}
-                              d="M14.5 5H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3.5"
-                            />
-                            <path className={styles.useArrow} d="M4 12h10m-4-4 4 4-4 4" />
-                          </svg>
+                          <AiSourceIcon action="use" />
                         </Button>
                       </Tooltip>
                     )}
@@ -516,25 +503,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                             <Tooltip content={t(($) => $.useSource, { name: item.name })}>
                               <Button
                                 type="button"
-                                className={`${styles.iconAction} ${styles.useAction}`}
+                                className={styles.iconAction}
                                 aria-label={t(($) => $.useSource, { name: item.name })}
                                 onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
                               >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path
-                                    className={styles.usePort}
-                                    d="M14.5 5H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3.5"
-                                  />
-                                  <path className={styles.useArrow} d="M4 12h10m-4-4 4 4-4 4" />
-                                </svg>
+                                <AiSourceIcon action="use" />
                               </Button>
                             </Tooltip>
                           )}
@@ -545,20 +518,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                               aria-label={t(($) => $.editSource, { name: item.name })}
                               onClick={() => void navigate('/account/ai/connections/' + item.id)}
                             >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <g className={styles.pencil}>
-                                  <path d="m5 15.5 10.7-10.7a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />
-                                  <path d="m14 6.5 3 3M5 15.5l3 3" />
-                                </g>
-                              </svg>
+                              <AiSourceIcon action="edit" />
                             </Button>
                           </Tooltip>
                           <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
@@ -569,22 +529,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                               aria-label={t(($) => $.deleteSource, { name: item.name })}
                               onClick={() => setDeleting(item.id)}
                             >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <g className={styles.binLid}>
-                                  <path d="M5 7h14M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" />
-                                </g>
-                                <g className={styles.binBody}>
-                                  <path d="m7 7 .8 11a2 2 0 0 0 2 2h4.4a2 2 0 0 0 2-2L17 7M10 11v5M14 11v5" />
-                                </g>
-                              </svg>
+                              <AiSourceIcon action="delete" />
                             </Button>
                           </Tooltip>
                         </div>
