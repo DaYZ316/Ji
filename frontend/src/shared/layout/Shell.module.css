@@ -1333,6 +1333,7 @@
 .accountPanel[data-swap] .accountLinks a[data-previous]::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
+
 /* A click fills its row left to right; showing the panel still fills from the station. */
 .accountPanel[data-instant][data-handoff] .accountLinks a[aria-current='page']::after {
   clip-path: circle(150% at var(--space-4) 50%);
@@ -1867,7 +1868,9 @@
 /* The arriving page's row carries its own entrance animation, which is more specific;
    without this it stays invisible through its stagger delay and the row never shows. */
 .accountPanel[data-instant][data-instant]:not([hidden]) .accountLinks a[aria-current='page'],
-.accountPanel[data-instant][data-instant]:not([hidden]) .accountLinks a[aria-current='page']::after {
+.accountPanel[data-instant][data-instant]:not([hidden])
+  .accountLinks
+  a[aria-current='page']::after {
   animation: none;
 }
 
