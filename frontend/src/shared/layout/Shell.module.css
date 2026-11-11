@@ -320,7 +320,7 @@
 
 /*
  * Trace line: the avatar ring keeps drawing downward into the panel. Each
- * menu item is a station on the line; the current page fills in from the start.
+ * menu item is a station on the line; the current page fills from its station.
  */
 .accountMenu {
   --account-split-gap: var(--space-3);
@@ -1111,7 +1111,7 @@
   font-weight: var(--button-font-weight-en);
 }
 
-/* Current page fill: sweeps in from the start of the row, like the logout hover. */
+/* Current page fill: spreads from the station across the whole row. */
 .accountLinks a::after {
   content: '';
   position: absolute;
@@ -1119,7 +1119,7 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--button-hover-background);
-  clip-path: circle(0 at var(--space-4) 50%);
+  clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
   transition: clip-path var(--motion-resize) var(--ease-out);
 }
 
@@ -1145,10 +1145,8 @@
   border-color: transparent;
   background: transparent;
 }
-
-/* Current page: the orange fill has swept across the row, text white. */
 .accountLinks a[aria-current='page']::after {
-  clip-path: circle(150% at var(--space-4) 50%);
+  clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
 
 /* Hover keeps the background unchanged and highlights text in brand orange. */
@@ -1298,7 +1296,7 @@
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
 }
 
-/* Current page highlight sweeps in from the row start as the row arrives, text turning with it.
+/* Current page highlight spreads from its station as the row arrives, text turning with it.
    Longhands keep the row's stagger delay from the rules above. */
 .accountPanel:not([hidden]) .accountLinks a[aria-current='page'] {
   animation-name: accountRowIn, accountCurrentText;
@@ -1313,7 +1311,7 @@
 
 /*
  * Switching pages from the menu: the new page mounts with the old page still lit,
- * then the highlight drains from the old row while it sweeps across the new one.
+ * then the highlight drains from the old station while it spreads on the new one.
  */
 .accountPanel[data-swap] .accountLinks a[aria-current='page'] {
   color: var(--ink);
@@ -1323,7 +1321,7 @@
   background: var(--surface);
 }
 .accountPanel[data-swap] .accountLinks a[aria-current='page']::after {
-  clip-path: circle(0 at var(--space-4) 50%);
+  clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
 }
 .accountPanel[data-swap] .accountLinks a[data-previous] {
   color: var(--button-hover-foreground);
@@ -1333,7 +1331,7 @@
   background: currentcolor;
 }
 .accountPanel[data-swap] .accountLinks a[data-previous]::after {
-  clip-path: circle(150% at var(--space-4) 50%);
+  clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
 .accountLinks a:is([aria-current='page'], [data-previous]) {
   transition: color var(--motion-resize) var(--ease-out);
@@ -1390,7 +1388,7 @@
 }
 @keyframes accountFillIn {
   from {
-    clip-path: circle(0 at var(--space-4) 50%);
+    clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
   }
 }
 @keyframes accountCurrentText {
@@ -1869,7 +1867,7 @@
   animation: none;
 }
 
-/* Hand-off after arriving: entrances stay off, only the highlight moves between rows. */
+/* Hand-off after arriving: entrances stay off, only the highlight moves between stations. */
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a {
   transition: color var(--motion-resize) var(--ease-out);
 }
