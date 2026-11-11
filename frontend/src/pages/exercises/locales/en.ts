@@ -23,7 +23,11 @@ export default {
   checksum: 'Checksum',
   script: 'Script',
   noMigrations: 'No migrations match your filters',
-  closeDetail: 'Back to migrations',
+  closeDetail: 'Close details',
+  actions: 'Actions',
+  viewDetail: 'View details',
+  viewDetailNamed: 'View migration {{version}} details',
+  migrationDetail: 'Migration details',
   executionInfo: 'Execution details',
   bundledSql: 'Script from the current deployment',
   missingSql:

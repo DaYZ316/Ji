@@ -40,8 +40,7 @@
 .overview > div + div {
   border-left: 1px solid var(--border);
 }
-.overview dt,
-.panel dt {
+.overview dt {
   color: var(--muted);
   font-size: var(--font-small);
 }
@@ -64,16 +63,7 @@
 .overview[data-validation='INVALID'] > div:nth-child(4) dd {
   color: var(--negative);
 }
-.workspace {
-  display: grid;
-  align-items: start;
-  gap: var(--space-6);
-}
-.workspace[data-detail='true'] {
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.6fr);
-}
 .list,
-.panel,
 .empty {
   min-width: 0;
   padding: var(--space-6);
@@ -138,8 +128,7 @@
   text-align: right;
 }
 .list td:first-child,
-.list td:nth-child(4),
-.list td:last-child {
+.list td:nth-child(4) {
   font-variant-numeric: tabular-nums;
 }
 .list small {
@@ -147,34 +136,21 @@
   color: var(--muted);
   font-size: var(--font-id);
 }
-.list td button {
-  display: inline-flex;
-  min-width: 44px;
+.rowAction {
+  --motion-button-background: var(--raised);
+
   min-height: 44px;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding-inline: var(--space-4);
+  border-color: transparent;
+  background: var(--raised);
   color: var(--ink);
   font-size: var(--font-small);
-  text-align: left;
-}
-.list td button:is(:hover, :focus-visible) {
-  background: transparent;
-  color: var(--brand-ink);
-  text-decoration: underline;
 }
 .list tbody tr {
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 .list tbody tr:has(button:is(:hover, :focus-visible)) {
   background: var(--subtle);
-}
-.list tr[aria-selected='true'] {
-  background: var(--selected);
-}
-.list tr[aria-selected='true'] button {
-  color: var(--brand-ink);
 }
 .status {
   display: inline-flex;
@@ -204,53 +180,128 @@
 .pagination {
   margin-top: var(--space-5);
 }
-.panel {
-  position: sticky;
-  top: var(--space-6);
-  max-height: calc(100dvh - var(--space-12));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.detailDialog {
+  /* Keep the column layout after [open] is removed, throughout the exit transition. */
+  flex-direction: column;
+  width: min(960px, calc(100% - var(--space-8)));
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
 }
-.panel h2 {
-  margin-block: var(--space-6);
-  font-size: var(--font-section);
+.detailDialog[open] {
+  display: flex;
+}
+.detailDialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.detailHeader {
+  display: flex;
+  flex-shrink: 0;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+.detailHeader h2 {
+  min-width: 0;
+  font-size: var(--font-lead);
   line-height: var(--leading-lead);
   overflow-wrap: anywhere;
 }
-.panel dl {
+.detailVersion {
+  margin-right: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.closeButton {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+  --motion-button-background: var(--raised);
+
+  flex: none;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  padding: 0;
+}
+.closeButton svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.detailTabs {
+  flex-shrink: 0;
+  padding: var(--space-6) var(--space-6) 0;
+}
+.detailBody {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-6) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.execution {
   margin: 0;
 }
-.panel dl > div {
+.execution > div {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--space-4);
   padding-block: var(--space-4);
   border-bottom: 1px solid var(--border);
 }
-.panel dl > div:first-child {
+.execution > div:first-child {
   padding-top: 0;
 }
-.panel dl > div:last-child {
-  border-bottom: 0;
+.execution > div:last-child {
   padding-bottom: 0;
+  border-bottom: 0;
 }
-.panel dd {
+.execution dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.execution dd {
   margin: 0;
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.panel > p {
+.sqlHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
+}
+.sqlHeading p {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.copyButton {
+  --motion-button-background: var(--raised);
+
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border-color: transparent;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+.note {
   color: var(--muted);
   font-size: var(--font-small);
 }
 .sql {
-  max-height: 55vh;
   overflow: auto;
-  margin: var(--space-4) 0 0;
-  background: var(--ground);
+  margin: 0;
   padding: var(--space-4);
+  background: var(--ground);
   border-radius: var(--radius-control);
   font-size: var(--font-id);
   line-height: var(--leading-comfortable);
@@ -285,17 +336,6 @@
   .overview > div:last-child dd {
     margin: 0;
   }
-  .workspace[data-detail='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .workspace[data-detail='true'] .list {
-    display: none;
-  }
-  .panel {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
 }
 @media (max-width: 639px) {
   .heading {
@@ -316,13 +356,29 @@
     border-left: 0;
   }
   .list,
-  .panel,
   .empty {
     padding: var(--space-4);
   }
   .filters {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+  }
+  .detailDialog {
+    width: calc(100% - var(--space-4));
+    max-height: calc(100dvh - var(--space-4));
+  }
+  .detailHeader {
+    padding: var(--space-4);
+  }
+  .detailTabs {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+  .detailBody {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .execution > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

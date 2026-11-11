@@ -4,7 +4,7 @@
 
 管理员入口为 /admin/flyway，GET /api/v1/admin/flyway 仅向管理员提供当前后端连接数据库的 Flyway 信息、校验结果及当前部署包中的 SQL；响应禁用缓存。匿名和普通用户分别返回 401、403。页面只读，不提供迁移执行、repair 或 clean。实际数据库及页面仍需部署后验收。
 
-响应包含 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID）、checkedAt（ISO 时间）、migrations 数组。每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum、sql；执行相关字段及 sql 可空。SQL 只从包内固定迁移目录按 Flyway 记录的文件名读取，脚本不存在时保留历史信息。前端支持筛选、选中详情、执行信息与带行号 SQL、复制和刷新。
+响应包含 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID）、checkedAt（ISO 时间）、migrations 数组。每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum、sql；执行相关字段及 sql 可空。SQL 只从包内固定迁移目录按 Flyway 记录的文件名读取，脚本不存在时保留历史信息。前端支持筛选、分页与刷新；每行“查看详情”打开原生对话框，默认展示带行号的部署包 SQL，可切换执行信息、复制全文，关闭后保留列表状态；脚本缺失时保留执行信息。
 
 ## 当前边界
 
