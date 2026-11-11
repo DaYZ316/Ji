@@ -3,7 +3,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
+import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { Shell } from '@/shared/layout/Shell'
@@ -12,9 +12,11 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { AdminOnly } from './AdminOnly'
-import { cachedFlywayMigration, getFlywaySnapshot, type Migration } from './api'
-import { highlightSql, type SqlTokenKind } from './sqlHighlight'
+import { getFlywayMigration, type MigrationDetail } from './api'
+import { highlightSql, type SqlLine, type SqlTokenKind } from './sqlHighlight'
 import styles from './FlywayDetailPage.module.css'
+
+const MAX_HIGHLIGHT_LENGTH = 128 * 1024
 
 const SYNTAX_CLASS: Record<SqlTokenKind, string> = {
   keyword: styles.syntaxKeyword,
@@ -46,30 +48,35 @@ function FlywayDetail() {
     typeof routeState?.from === 'string' && /^\/admin\/flyway(?:\?|$)/.test(routeState.from)
       ? routeState.from
       : '/admin/flyway'
-  const [loaded, setLoaded] = useState<{ id: string; migration: Migration }>()
+  const [loaded, setLoaded] = useState<{ id: string; migration: MigrationDetail }>()
   const [missingId, setMissingId] = useState<string>()
   const [loadFailure, setLoadFailure] = useState<{ id: string; error: ErrorDescription }>()
   const [copiedId, setCopiedId] = useState<string>()
   const [copyError, setCopyError] = useState<ErrorDescription>()
-  const cached = cachedFlywayMigration(id)
-  const detail = loaded?.id === id ? loaded.migration : cached
+  const detail = loaded?.id === id ? loaded.migration : undefined
   const error = loadFailure?.id === id ? loadFailure.error : undefined
   const missing = missingId === id
   useErrorNotification('flyway-detail', error)
   useErrorNotification('flyway-copy', copyError)
-  const sqlLines = useMemo(() => (detail?.sql ? highlightSql(detail.sql) : []), [detail])
+  const largeSql = (detail?.sql?.length ?? 0) > MAX_HIGHLIGHT_LENGTH
+  const sqlLines = useMemo<SqlLine[]>(() => {
+    if (!detail?.sql) return []
+    if (!largeSql) return highlightSql(detail.sql)
+    return detail.sql
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => (line ? [{ text: line }] : []))
+  }, [detail, largeSql])
   useEffect(() => {
-    if (cachedFlywayMigration(id)) return
     const controller = new AbortController()
-    getFlywaySnapshot(controller.signal)
-      .then((snapshot) => {
-        if (controller.signal.aborted) return
-        const found = snapshot.migrations.find((row) => row.id === id)
-        if (found) setLoaded({ id, migration: found })
-        else setMissingId(id)
+    getFlywayMigration(id, controller.signal)
+      .then((migration) => {
+        if (!controller.signal.aborted) setLoaded({ id, migration })
       })
       .catch((reason: unknown) => {
-        if (!controller.signal.aborted) setLoadFailure({ id, error: describeError(reason) })
+        if (controller.signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 404) setMissingId(id)
+        else setLoadFailure({ id, error: describeError(reason) })
       })
     return () => controller.abort()
   }, [id])

@@ -375,8 +375,10 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
     @Test
     void migrationBrowserRequiresAdminAndReturnsReadOnlyHistory() throws Exception {
         assertEquals(401, get("/api/v1/admin/flyway").statusCode());
+        assertEquals(401, get("/api/v1/admin/flyway/installed:1").statusCode());
         var user = new Browser(); user.register();
         assertEquals(403, user.send("GET", "/admin/flyway", null, false).statusCode());
+        assertEquals(403, user.send("GET", "/admin/flyway/installed:1", null, false).statusCode());
         var admin = new Browser(); admin.register(); administration.promote(admin.id);
         var response = admin.send("GET", "/admin/flyway", null, false);
         assertEquals(200, response.statusCode(), response.body());
@@ -385,8 +387,17 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertEquals("public", snapshot.get("schema").asString());
         assertEquals("VALID", snapshot.get("validation").asString());
         assertEquals(0, snapshot.get("pendingCount").asInt());
-        assertTrue(snapshot.get("migrations").size() >= 14);
+        assertTrue(snapshot.get("allCount").asInt() >= 14);
+        assertTrue(snapshot.get("totalElements").asInt() >= 14);
+        assertTrue(snapshot.get("states").size() > 0);
+        assertEquals(10, snapshot.get("migrations").size());
+        assertFalse(snapshot.get("migrations").get(0).has("sql"));
         assertTrue(snapshot.get("migrations").toString().contains("V1__初始化账号与会员.sql"));
+
+        var detail = admin.send("GET", "/admin/flyway/installed:1", null, false);
+        assertEquals(200, detail.statusCode(), detail.body());
+        assertTrue(json(detail).get("sql").asText().contains("create table app_user"));
+        assertEquals(404, admin.send("GET", "/admin/flyway/installed:999999", null, false).statusCode());
         assertEquals(403, admin.send("POST", "/admin/flyway", null, true).statusCode());
     }
 

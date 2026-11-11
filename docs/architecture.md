@@ -1,10 +1,12 @@
 # 架构约定
 
-## Flyway 前端浏览契约（2026-11-01）
+## Flyway 前端浏览契约（2026-11-01，2026-11-12 更新）
 
-管理员入口为 /admin/flyway，GET /api/v1/admin/flyway 仅向管理员提供当前后端连接数据库的 Flyway 信息、校验结果及当前部署包中的 SQL；响应禁用缓存。匿名和普通用户分别返回 401、403。页面只读，不提供迁移执行、repair 或 clean。实际数据库及页面仍需部署后验收。
+管理员入口为 /admin/flyway，仅管理员可访问；匿名和普通用户分别返回 401、403。页面只读，不提供迁移执行、repair 或 clean。实际数据库及页面仍需部署后验收。
 
-响应包含 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID）、checkedAt（ISO 时间）、migrations 数组。每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum、sql；执行相关字段及 sql 可空。SQL 只从包内固定迁移目录按 Flyway 记录的文件名读取，脚本不存在时保留历史信息。前端支持筛选、分页与刷新，筛选、状态和页码写入查询参数；每行“查看详情”进入 /admin/flyway/:id 只读详情页，默认展示带行号的部署包 SQL，可切换执行信息、复制全文，返回时保留筛选与页码；脚本缺失时保留执行信息。
+GET /api/v1/admin/flyway 接受 page、size、query、status、refresh 参数，只返回当前页的迁移元数据，不返回 SQL 正文。响应包含 schema、currentVersion（可空）、pendingCount、validation（VALID / INVALID）、checkedAt（ISO 时间）、states、allCount、page、size、totalElements、totalPages 和 migrations 数组；每项含稳定 id、可空 version、description、script、state、installedOn、installedBy、executionTimeMs、checksum，执行相关字段可空。服务端将 Flyway 元数据缓存 30 秒，refresh=true 时强制重新读取；响应继续禁用浏览器缓存。
+
+GET /api/v1/admin/flyway/{id} 返回单条迁移及 sql。SQL 只从包内固定迁移目录按 Flyway 记录的文件名读取，脚本不存在时返回 sql: null；其余执行信息仍保留。前端列表在服务端筛选和分页，筛选、状态和页码写入查询参数；每行“查看详情”进入 /admin/flyway/:id 只读详情页，进入后才请求该条 SQL，返回时保留筛选与页码。详情页对超过 128 KiB 的脚本关闭逐 token 语法高亮，避免大文本阻塞主线程；脚本缺失时仍保留执行信息。
 
 ## 当前边界
 

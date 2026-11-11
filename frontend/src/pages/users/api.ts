@@ -63,25 +63,43 @@ export type Migration = {
   installedBy: string | null
   executionTimeMs: number | null
   checksum: number | null
-  sql: string | null
 }
+export type MigrationDetail = Migration & { sql: string | null }
 export type FlywaySnapshot = {
   schema: string
   currentVersion: string | null
   pendingCount: number
   validation: 'VALID' | 'INVALID' | 'UNKNOWN'
   checkedAt: string
+  states: string[]
+  allCount: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
   migrations: Migration[]
 }
-
-let latestSnapshot: FlywaySnapshot | undefined
-
-export async function getFlywaySnapshot(signal?: AbortSignal) {
-  const snapshot = await requestJson<FlywaySnapshot>('/api/v1/admin/flyway', { signal })
-  latestSnapshot = snapshot
-  return snapshot
+type SnapshotQuery = {
+  page: number
+  query: string
+  status: string
+  refresh?: boolean
 }
 
-export function cachedFlywayMigration(id: string) {
-  return latestSnapshot?.migrations.find((migration) => migration.id === id)
+export async function getFlywaySnapshot(params: SnapshotQuery, signal?: AbortSignal) {
+  const search = new URLSearchParams({ page: String(params.page), size: '10' })
+  if (params.query.trim()) search.set('query', params.query.trim())
+  if (params.status) search.set('status', params.status)
+  if (params.refresh) search.set('refresh', 'true')
+  return requestJson<FlywaySnapshot>('/api/v1/admin/flyway?' + search.toString(), {
+    signal,
+    timeoutMs: 20000,
+  })
+}
+
+export function getFlywayMigration(id: string, signal?: AbortSignal) {
+  return requestJson<MigrationDetail>('/api/v1/admin/flyway/' + encodeURIComponent(id), {
+    signal,
+    timeoutMs: 20000,
+  })
 }

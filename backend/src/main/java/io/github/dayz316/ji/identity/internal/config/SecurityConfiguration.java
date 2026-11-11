@@ -60,7 +60,7 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/oauth-identities").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll();
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/users", "/api/v1/admin/users/{id}").hasRole("ADMIN");
-                a.requestMatchers(HttpMethod.GET, "/api/v1/admin/flyway").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.GET, "/api/v1/admin/flyway", "/api/v1/admin/flyway/{id}").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/profile").authenticated();
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/language").authenticated();

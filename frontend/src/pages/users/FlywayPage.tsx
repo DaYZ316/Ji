@@ -2,7 +2,7 @@ import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { Pagination } from '@/shared/ui/Pagination'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Button } from '@/shared/ui/Button'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
@@ -33,8 +33,9 @@ function Browser() {
   const [params, setParams] = useSearchParams()
   const [snapshot, setSnapshot] = useState<FlywaySnapshot>()
   const [error, setError] = useState<ErrorDescription>()
-  const [refresh, setRefresh] = useState(0)
+  const [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true)
+  const forceRefresh = useRef(false)
   const [queryDraft, setQueryDraft] = useState(() => params.get('query') || '')
   const query = params.get('query') || ''
   const status = params.get('status') || ''
@@ -44,9 +45,13 @@ function Browser() {
   useErrorNotification('flyway-read', error)
   useEffect(() => {
     const controller = new AbortController()
-    getFlywaySnapshot(controller.signal)
+    const refresh = forceRefresh.current
+    forceRefresh.current = false
+    getFlywaySnapshot({ page: requestedPage, query, status, refresh }, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setSnapshot(data)
+        if (controller.signal.aborted) return
+        setSnapshot(data)
+        setError(undefined)
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setError(describeError(failure))
@@ -55,11 +60,13 @@ function Browser() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [refresh])
+  }, [query, status, requestedPage, reload])
   // Keep typing local, then write the query into the URL so it survives the detail route.
   useEffect(() => {
     if (queryDraft === query) return
     const timer = window.setTimeout(() => {
+      setLoading(true)
+      setError(undefined)
       setParams(
         (current) => {
           const next = new URLSearchParams(current)
@@ -73,17 +80,10 @@ function Browser() {
     }, 300)
     return () => window.clearTimeout(timer)
   }, [queryDraft, query, setParams])
-  const rows =
-    snapshot?.migrations.filter(
-      (row) =>
-        (!status || row.state === status) &&
-        (row.version + ' ' + row.description + ' ' + row.script)
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-    ) || []
-  const totalPages = Math.ceil(rows.length / 10)
-  const page = Math.min(requestedPage, Math.max(0, totalPages - 1))
-  const pageRows = rows.slice(page * 10, (page + 1) * 10)
+  function beginRequest() {
+    setLoading(true)
+    setError(undefined)
+  }
   function updateParams(update: (next: URLSearchParams) => void) {
     setParams(
       (current) => {
@@ -95,10 +95,11 @@ function Browser() {
     )
   }
   function openDetail(row: Migration) {
+    if (!snapshot) return
     const from = new URLSearchParams()
-    if (queryDraft) from.set('query', queryDraft)
+    if (query) from.set('query', query)
     if (status) from.set('status', status)
-    if (page > 0) from.set('page', String(page))
+    if (snapshot.page > 0) from.set('page', String(snapshot.page))
     void navigate('/admin/flyway/' + encodeURIComponent(row.id), {
       state: { from: '/admin/flyway' + (from.size ? '?' + from.toString() : '') },
     })
@@ -113,10 +114,10 @@ function Browser() {
           disabled={loading}
           aria-busy={loading}
           onClick={() => {
-            setLoading(true)
-            setError(undefined)
+            forceRefresh.current = true
+            beginRequest()
             updateParams((next) => next.delete('page'))
-            setRefresh((value) => value + 1)
+            setReload((value) => value + 1)
           }}
         >
           {t(($) => $.refresh)}
@@ -151,7 +152,7 @@ function Browser() {
           <div className={styles.listHeading}>
             <h2>{t(($) => $.migrationHistory)}</h2>
             <span className={styles.count} aria-live="polite">
-              {rows.length} / {snapshot.migrations.length}
+              {snapshot.totalElements} / {snapshot.allCount}
             </span>
           </div>
           <div className={styles.filters}>
@@ -164,6 +165,7 @@ function Browser() {
                 value={status}
                 onChange={(event) => {
                   const value = event.target.value
+                  beginRequest()
                   updateParams((next) => {
                     if (value) next.set('status', value)
                     else next.delete('status')
@@ -172,7 +174,7 @@ function Browser() {
                 }}
               >
                 <option value="">{t(($) => $.any)}</option>
-                {Array.from(new Set(snapshot.migrations.map((row) => row.state))).map((value) => (
+                {snapshot.states.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
               </SearchSelect>
@@ -183,6 +185,7 @@ function Browser() {
             tabIndex={0}
             role="region"
             aria-label={t(($) => $.migrationHistory)}
+            aria-busy={loading}
           >
             <table>
               <thead>
@@ -202,7 +205,7 @@ function Browser() {
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((row) => (
+                {snapshot.migrations.map((row) => (
                   <tr key={row.id}>
                     <td>{row.version || '—'}</td>
                     <td>
@@ -232,18 +235,21 @@ function Browser() {
               </tbody>
             </table>
           </div>
-          {!rows.length && <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>}
+          {!snapshot.migrations.length && (
+            <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>
+          )}
           <Pagination
             className={styles.pagination}
             label={t(($) => $.migrationHistory)}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={(next) =>
+            page={snapshot.page}
+            totalPages={snapshot.totalPages}
+            onPageChange={(next) => {
+              beginRequest()
               updateParams((current) => {
                 if (next) current.set('page', String(next))
                 else current.delete('page')
               })
-            }
+            }}
           />
         </section>
       )}
