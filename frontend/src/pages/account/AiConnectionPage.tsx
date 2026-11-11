@@ -214,8 +214,8 @@ export function AiConnectionPage() {
     try {
       const result = await requestJson<{
         models: ModelOption[]
-        baseUrl: string
-        modelCatalogUrl: string
+        baseUrl?: string
+        modelCatalogUrl?: string
       }>('/api/v1/ai/models/preview', {
         method: 'POST',
         body: JSON.stringify({
@@ -234,8 +234,10 @@ export function AiConnectionPage() {
       if (abort.signal.aborted || current !== sequence.current) return
       setForm((old) => ({
         ...old,
-        baseUrl: result.baseUrl,
-        modelCatalogUrl: result.modelCatalogUrl,
+        ...(typeof result.baseUrl === 'string' ? { baseUrl: result.baseUrl } : {}),
+        ...(typeof result.modelCatalogUrl === 'string'
+          ? { modelCatalogUrl: result.modelCatalogUrl }
+          : {}),
       }))
       setModels(result.models)
       setManual(!result.models.some((item) => item.id === form.model))
