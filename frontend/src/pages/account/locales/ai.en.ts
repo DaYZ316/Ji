@@ -1,7 +1,4 @@
 export default {
-  use: 'Use',
-  selecting: 'Switching source',
-  delete: 'Delete',
   title: 'AI Services',
   intro: 'Manage connections and the default source. Save before discovering models or testing.',
   source: 'Source',
