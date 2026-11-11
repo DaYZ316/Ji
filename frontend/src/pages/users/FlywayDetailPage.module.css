@@ -1,0 +1,190 @@
+.back {
+  margin-bottom: var(--space-5);
+}
+.heading {
+  margin-bottom: var(--space-6);
+}
+.eyebrow {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.heading h1 {
+  margin-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.version {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--space-3);
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
+  vertical-align: middle;
+}
+.script {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-small);
+  overflow-wrap: anywhere;
+}
+.panel {
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.empty {
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--muted);
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: clamp(360px, 62vh, 900px);
+  overflow: hidden;
+  border: var(--stroke-width) solid var(--code-border);
+  border-radius: var(--radius-control);
+  background: var(--code-canvas);
+}
+.execution {
+  max-width: 860px;
+  margin: 0;
+}
+.execution > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.execution > div:first-child {
+  padding-top: 0;
+}
+.execution > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.execution dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.execution dd {
+  margin: 0;
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sqlHeading {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--stroke-width) solid var(--code-border);
+}
+.sqlHeading p {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.copyButton {
+  --motion-button-background: var(--raised);
+
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border-color: transparent;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+}
+.note {
+  padding: var(--space-6);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+.sql {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--font-small);
+  font-variant-ligatures: none;
+  line-height: var(--leading-body);
+  tab-size: 4;
+}
+.sql:focus-visible {
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.sql code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+.sqlLine {
+  display: block;
+  white-space: pre;
+}
+.sql i {
+  display: inline-block;
+  width: calc(4ch + var(--space-3));
+  margin-right: var(--space-3);
+  padding-right: var(--space-3);
+  color: var(--code-line-number);
+  font-size: var(--font-id);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+.syntaxKeyword {
+  color: var(--code-keyword);
+}
+.syntaxType {
+  color: var(--code-type);
+}
+.syntaxFunction {
+  color: var(--code-function);
+}
+.syntaxString {
+  color: var(--code-string);
+}
+.syntaxNumber {
+  color: var(--code-number);
+}
+.syntaxComment {
+  color: var(--code-comment);
+}
+.syntaxOperator {
+  color: var(--code-operator);
+}
+@media (max-width: 639px) {
+  .panel {
+    padding: var(--space-4);
+  }
+  .editor {
+    height: clamp(320px, 56vh, 640px);
+  }
+  .sqlHeading {
+    padding: var(--space-3);
+  }
+  .sql {
+    padding: var(--space-3);
+  }
+  .execution > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

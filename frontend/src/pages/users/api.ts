@@ -52,3 +52,36 @@ export const changeUserStatus = (
     body: JSON.stringify({ status, reason }),
     signal,
   })
+
+export type Migration = {
+  id: string
+  version: string | null
+  description: string
+  script: string
+  state: string
+  installedOn: string | null
+  installedBy: string | null
+  executionTimeMs: number | null
+  checksum: number | null
+  sql: string | null
+}
+export type FlywaySnapshot = {
+  schema: string
+  currentVersion: string | null
+  pendingCount: number
+  validation: 'VALID' | 'INVALID' | 'UNKNOWN'
+  checkedAt: string
+  migrations: Migration[]
+}
+
+let latestSnapshot: FlywaySnapshot | undefined
+
+export async function getFlywaySnapshot(signal?: AbortSignal) {
+  const snapshot = await requestJson<FlywaySnapshot>('/api/v1/admin/flyway', { signal })
+  latestSnapshot = snapshot
+  return snapshot
+}
+
+export function cachedFlywayMigration(id: string) {
+  return latestSnapshot?.migrations.find((migration) => migration.id === id)
+}

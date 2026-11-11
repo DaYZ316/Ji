@@ -14,6 +14,8 @@ export default {
   validationStates: { VALID: 'Valid', INVALID: 'Differences found', UNKNOWN: 'Not validated' },
   migrationLoading: 'Loading migration status…',
   migrationUnavailable: 'Could not load migration status',
+  migrationNotFound: 'Migration not found',
+  backToMigrations: 'Back to migration history',
   migrationHistory: 'Migration history',
   version: 'Version',
   migrationDescription: 'Description',

@@ -13,6 +13,8 @@ export default {
   validationStates: { VALID: '通过', INVALID: '存在差异', UNKNOWN: '未校验' },
   migrationLoading: '正在读取迁移状态…',
   migrationUnavailable: '无法读取迁移状态',
+  migrationNotFound: '没有找到这条迁移记录',
+  backToMigrations: '返回迁移历史',
   migrationHistory: '迁移历史',
   version: '版本',
   migrationDescription: '迁移描述',

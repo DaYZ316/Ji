@@ -12,6 +12,7 @@ import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
 import { UserDetailPage } from '@/pages/users/UserDetailPage'
 import { FlywayPage } from '@/pages/users/FlywayPage'
+import { FlywayDetailPage } from '@/pages/users/FlywayDetailPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
@@ -199,6 +200,14 @@ export function App() {
             element={
               <Protected>
                 <FlywayPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/flyway/:id"
+            element={
+              <Protected>
+                <FlywayDetailPage />
               </Protected>
             }
           />

@@ -64,6 +64,16 @@
   --info-bg: #dbeafe;
   --ai: #178999;
   --ai-bg: #d9f4f7;
+  --code-canvas: #fff;
+  --code-border: var(--border-strong);
+  --code-keyword: var(--brand-ink);
+  --code-type: color-mix(in srgb, var(--info) 72%, var(--ink));
+  --code-function: color-mix(in srgb, var(--ai) 76%, var(--ink));
+  --code-string: color-mix(in srgb, var(--positive) 72%, var(--ink));
+  --code-number: color-mix(in srgb, var(--warning) 72%, var(--ink));
+  --code-operator: color-mix(in srgb, var(--brand-ink) 78%, var(--muted));
+  --code-comment: var(--muted);
+  --code-line-number: color-mix(in srgb, var(--muted) 85%, var(--code-canvas));
   --radius-panel: 20px;
   --radius-control: 10px;
   --radius-button: 6.25em;
@@ -76,6 +86,7 @@
   --radius-tight: 10px;
   --radius-circle: 50%;
   --font-family: 'Manrope', 'MiSans', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Consolas', 'MiSans', monospace;
   --font-brand: 22px;
   --font-display: clamp(40px, 4.5vw, 64px);
   --font-statement: 32px;
@@ -184,6 +195,9 @@
   --info-bg: #10203a;
   --ai: #7be1ea;
   --ai-bg: #0d2830;
+  --code-canvas: #000;
+  --code-comment: var(--tertiary);
+  --code-line-number: color-mix(in srgb, var(--tertiary) 65%, var(--code-canvas));
 }
 @media (min-aspect-ratio: 21 / 9) {
   :root {
