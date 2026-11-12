@@ -351,10 +351,16 @@
   left: var(--space-3);
   padding: var(--space-1) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--button-background);
-  color: var(--button-foreground);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .category {
+    background: var(--surface);
+  }
 }
 .frameRail {
   position: absolute;
