@@ -30,7 +30,7 @@ public class AgentTools {
     public record Empty() {}
     public record Question(@NotBlank @Size(max=80) String id,@NotBlank @Size(max=500) String text,
         @NotNull @Size(min=2,max=5) List<@NotBlank @Size(max=200) String> options,
-        @NotBlank @Size(max=200) String recommendedOption) {}
+        @Size(min=1,max=200) String recommendedOption) {}
     public record AskUser(@NotNull @Size(min=1,max=3) List<@NotNull @Valid Question> questions) {}
     public record Id(@NotNull UUID id) {}
     public record DetailPage(@NotNull UUID id,@Min(0) @Max(100000) Integer page,@Min(1) @Max(10) Integer size) {}
@@ -88,7 +88,7 @@ public class AgentTools {
         add("research_search","按抽象训练主题搜索公开资料；不接受用户身份、聊天或训练流水。每轮最多3次；失败后使用适用的已有依据，不自动重试",false,ResearchModels.Search.class);
         add("research_read","读取本会话 research_search 返回的来源编号；每轮最多6篇。只按返回 scope/status 引用，视频简介不等于字幕或观看演示",false,ResearchModels.Read.class);
         add("research_advice","提交带依据的建议供页面展示；每项记录建议、适用条件、局限及已读来源编号、快照哈希与原文短摘录。仅校验引用对应关系，不代表自动确认科学结论",false,ResearchModels.Advice.class);
-        add("ask_user","需要用户补充信息或选择时必须调用；每次1至3题，每题2至5个具体选项，recommendedOption 必须是其中一个。前端自动提供其他自定义回答，不要把其他写入选项。此工具暂停执行等待回答，不代表用户已同意推荐项；单独调用，不与业务操作并行",false,AskUser.class);
+        add("ask_user","需要用户补充信息或选择时必须调用；每次1至3题，每题2至5个具体选项。recommendedOption 可省略，由你判断是否推荐；仅有明确依据时填写，且必须与某个选项完全一致，询问用户事实或偏好时不要强行推荐。前端自动提供其他自定义回答，不要把其他写入选项。此工具暂停执行等待回答，不代表用户已同意推荐项；单独调用，不与业务操作并行",false,AskUser.class);
         add("profile_get","查询本人身体与长期训练资料；生日原值、邮箱和凭据不提供",false,Empty.class);
         add("profile_update","修改或清空本人一个资料字段；evidence 必须引用用户明确输入，不能推测",true,ProfileChange.class);
         add("exercise_search","分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES",false,Search.class);
@@ -138,7 +138,7 @@ public class AgentTools {
                     if(!ids.add(q.id())) throw new InvalidArguments(List.of("questions["+i+"].id: 问题编号不能重复"));
                     if(new HashSet<>(q.options()).size()!=q.options().size()||q.options().stream().anyMatch(o->o.strip().startsWith("其他")))
                         throw new InvalidArguments(List.of("questions["+i+"].options: 选项不能重复，其他自定义回答由页面提供"));
-                    if(!q.options().contains(q.recommendedOption())) throw new InvalidArguments(List.of("questions["+i+"].recommendedOption: 必须与某个选项完全一致"));
+                    if(q.recommendedOption()!=null&&!q.options().contains(q.recommendedOption())) throw new InvalidArguments(List.of("questions["+i+"].recommendedOption: 提供时必须与某个选项完全一致"));
                 }
             }
             return value;

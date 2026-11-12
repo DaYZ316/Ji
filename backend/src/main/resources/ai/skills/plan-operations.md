@@ -27,6 +27,6 @@ loadPolicies 为可选逐动作数组，exerciseIndex 从0开始，对应 draft.
 
 ## 反馈与保存
 
-一次修正 issues 中所有可确定问题：SCHEMA/UNGROUNDED_EVIDENCE/LOAD_SOURCE 由模型修复；RECORD_TYPE_MISMATCH 读取动作后修复；VERSION_CONFLICT 读取最新资源重做预览。MISSING_USER_FACT 先核对已有回答，仍缺失才 ask_user（2至5选项、推荐一项，页面提供其他输入）。SKILL_REQUIRED 按 ID 补读。retryable=false / STOP 不再调用同一失败操作，说明已保存和未完成部分。
+一次修正 issues 中所有可确定问题：SCHEMA/UNGROUNDED_EVIDENCE/LOAD_SOURCE 由模型修复；RECORD_TYPE_MISMATCH 读取动作后修复；VERSION_CONFLICT 读取最新资源重做预览。MISSING_USER_FACT 先核对已有回答，仍缺失才 ask_user（2至5选项，推荐可省略，仅有明确依据时推荐一项，不用推荐推断用户事实或偏好，页面提供其他输入）。SKILL_REQUIRED 按 ID 补读。retryable=false / STOP 不再调用同一失败操作，说明已保存和未完成部分。
 
 工具自动生成精确预览，权限由服务器控制；WAITING/SUGGESTED 都不表示已保存。不要把创建计划当作开始训练或修改模板的授权。用户停止时保留已提交业务结果。实际训练 COMPLETE_SET 数值仍须逐字段 actualEvidence，计划目标和历史值不能代填实际完成值。

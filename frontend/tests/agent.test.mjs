@@ -120,6 +120,40 @@ test('question choices keep recommendation optional, preserve custom input and s
   )
 })
 
+test('questions without a recommendation render choices without a badge or an automatic answer', () => {
+  const question = { id: 'time', text: '练多久？', options: ['20分钟', '40分钟'] }
+  for (const extra of [{}, { recommendedOption: null }]) {
+    slots = []
+    cursor = 0
+    const questions = [{ ...question, ...extra }]
+    assert.deepEqual(readAgentQuestions({ questions }), questions)
+    const tree = AgentQuestions({
+      questions,
+      task: { version: 3 },
+      current: true,
+      disabled: false,
+      run: async () => assert.fail('an unanswered question must not submit'),
+    })
+    assert.equal(
+      find(tree, (n) => n.type === 'span' && n.props.children === '推荐'),
+      undefined,
+    )
+    assert.equal(
+      find(tree, (n) => n.props['aria-pressed'] === true),
+      undefined,
+    )
+    assert.equal(
+      find(tree, (n) => n.type === 'span' && n.props.children === '20分钟') != null,
+      true,
+    )
+    assert.equal(find(tree, (n) => n.props.type === 'submit').props.disabled, true)
+    tree.props.onSubmit({ preventDefault() {} })
+  }
+  for (const recommendedOption of ['', '未知选项', 20]) {
+    assert.equal(readAgentQuestions({ questions: [{ ...question, recommendedOption }] }), undefined)
+  }
+})
+
 test('restored history cannot navigate without an in-memory originating request', () => {
   let opened = 0
   assert.equal(isAgentOrigin('restored'), false)

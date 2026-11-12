@@ -93,7 +93,7 @@ export type AgentQuestion = {
   id: string
   text: string
   options: string[]
-  recommendedOption: string
+  recommendedOption?: string | null
 }
 
 // Tool arguments are external data; keep the narrowing at the API boundary.
@@ -115,9 +115,9 @@ export function readAgentQuestions(value: unknown): AgentQuestion[] | undefined 
         q.options.length >= 2 &&
         q.options.length <= 5 &&
         q.options.every((option: unknown) => typeof option === 'string') &&
-        'recommendedOption' in q &&
-        typeof q.recommendedOption === 'string' &&
-        q.options.includes(q.recommendedOption),
+        (!('recommendedOption' in q) ||
+          q.recommendedOption == null ||
+          (typeof q.recommendedOption === 'string' && q.options.includes(q.recommendedOption))),
     )
   )
     return questions
