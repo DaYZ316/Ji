@@ -3,7 +3,7 @@ import { AddIcon } from '@/shared/ui/AddIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { Pagination } from '@/shared/ui/Pagination'
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -11,6 +11,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ExerciseDetail } from './ExerciseDetail'
 import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
 import type { ExerciseChoice } from './catalog'
 import { ExerciseRowMenu } from './ExerciseRowMenu'
 import { useExerciseResource } from './useExerciseResource'
@@ -573,6 +574,7 @@ function ExerciseRow({
 }) {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
+  const navigate = useNavigate()
   return (
     <li className={styles.compactRow} data-selected={selected}>
       <Link
@@ -653,21 +655,14 @@ function ExerciseRow({
         </Button>
       ) : admin && item.origin === 'SYSTEM' ? (
         <Tooltip content={t(($) => $.edit)}>
-          <Link
-            className={styles.rowMenuButton}
+          <EditIconButton
             aria-label={t(($) => $.edit) + ' ' + item.name}
-            to={'/admin/exercises/' + item.id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              aria-hidden="true"
-            >
-              <path d="m15 4 5 5M4 20l4.5-1L20 7.5a2.1 2.1 0 0 0-3-3L5.5 16z" />
-            </svg>
-          </Link>
+            onClick={() =>
+              void navigate(
+                '/admin/exercises/' + item.id + '/edit?returnTo=' + encodeURIComponent(returnTo),
+              )
+            }
+          />
         </Tooltip>
       ) : (
         <ExerciseRowMenu item={item} returnTo={returnTo} />

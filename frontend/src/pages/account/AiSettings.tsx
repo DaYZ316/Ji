@@ -1,5 +1,6 @@
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { formatNumber } from '@/shared/i18n/format'
@@ -537,14 +538,10 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                             </Tooltip>
                           )}
                           <Tooltip content={t(($) => $.editSource, { name: item.name })}>
-                            <Button
-                              type="button"
-                              className={`${styles.iconAction} ${styles.editAction}`}
+                            <EditIconButton
                               aria-label={t(($) => $.editSource, { name: item.name })}
                               onClick={() => void navigate('/account/ai/connections/' + item.id)}
-                            >
-                              <AiSourceIcon action="edit" />
-                            </Button>
+                            />
                           </Tooltip>
                           <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
                             <Button

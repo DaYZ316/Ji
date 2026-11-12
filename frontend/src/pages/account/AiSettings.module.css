@@ -108,7 +108,6 @@
 }
 .source[data-active] {
   border-color: var(--primary);
-  background: var(--brand-soft);
 }
 .details {
   display: grid;
@@ -300,25 +299,12 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 .useArrow,
-.pencil,
 .binLid,
 .binBody {
   transition: transform var(--motion-move) var(--ease-out);
 }
 .useArrow {
   transform: translateX(calc(var(--icon-intent) * 7px + var(--icon-contact) * 3px));
-}
-.pencil {
-  transform-origin: 18px 62px;
-  transform: translate(
-      calc(var(--icon-intent) * 3px),
-      calc(var(--icon-intent) * -4px + var(--icon-contact) * 5px)
-    )
-    rotate(calc(var(--icon-intent) * -7deg + var(--icon-contact) * 3deg));
-}
-.pencilStroke {
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--motion-move) var(--ease-out);
 }
 .binLid {
   transform-origin: 59px 25px;
@@ -338,9 +324,6 @@
   .iconAction:not(:disabled):hover {
     --icon-intent: 1;
   }
-  .editAction:not(:disabled):hover .pencilStroke {
-    clip-path: inset(0);
-  }
   .iconAction.deleteAction:not(:disabled):hover,
   .deleteAction:not(:disabled):hover .iconAccent {
     color: var(--negative);
@@ -352,11 +335,8 @@
 .iconAction:not(:disabled):active {
   --icon-contact: 1;
 }
-.iconAction:active :is(.useArrow, .pencil, .binLid, .binBody) {
+.iconAction:active :is(.useArrow, .binLid, .binBody) {
   transition-duration: var(--motion-press);
-}
-.editAction:not(:disabled):is(:focus-visible, :active) .pencilStroke {
-  clip-path: inset(0);
 }
 .iconAction.deleteAction:not(:disabled):is(:focus-visible, :active),
 .deleteAction:not(:disabled):is(:focus-visible, :active) .iconAccent {
@@ -790,15 +770,11 @@
 @media (prefers-reduced-motion: reduce) {
   /* 保留图标与状态色，关闭悬停和聚焦的部件运动 */
   .iconAction .useArrow,
-  .iconAction .pencil,
   .iconAction .binLid,
   .iconAction .binBody {
     transition: none;
     /* stylelint-disable-next-line declaration-no-important -- 覆盖悬停与聚焦产生的变换，保留减少动态偏好。 */
     transform: none !important;
-  }
-  .iconAction .pencilStroke {
-    transition: none;
   }
   .panelReveal,
   .panelReveal[data-closing] {
