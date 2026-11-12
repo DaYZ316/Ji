@@ -61,19 +61,23 @@
 .\mvnw.cmd -q "-Dtest=AiQuotaServiceTests,AiQuotaServiceCacheTests,ConfigurationBindingTests,AiUpstreamTests,OpenCodeCompatibilityTests,AgentReasoningTests,AgentStreamDecoderTests,ChatLiveStreamTests,BufferedChatTextTests,ChatSignalsTests,ChatSubscriptionsTests,AiSseLimitsTests,AiTaskExecutionTests,RequestIdFilterTests,AuthCleanupJobTests,AuthCleanupConfigurationTests,TokenConfigurationTests,GithubOAuthClientTests,GoogleOAuthClientTests,UserProfileCacheTests,TrainingRulesTests,ModularityTests" test
 ~~~
 
-结果：编译、跳过测试打包和上述定向测试均通过。覆盖配置默认 / 覆盖 / 非法值、三协议编解码与传输、额度缓存、SSE 容量、任务拒绝恢复、请求关联、日志脱敏、缓存降级、训练规则和模块边界。`AiUpstream` 协议、图标和本地地址回归未改断言并通过。
+结果：编译、跳过测试打包和上述定向测试均通过；推送后 GitHub CI（提交 `2e546a4`，[运行 43289395388](https://github.com/DaYZ316/Ji/actions/runs/43289395388)）的提交 / 文档 / 版本、后端完整 `verify` 和前端 `pnpm check` 均通过。完整后端测试覆盖配置默认 / 覆盖 / 非法值、三协议编解码与传输、额度缓存、SSE 容量、任务拒绝恢复、请求关联、日志脱敏、缓存降级、训练规则、查询往返上限、数据库迁移和模块边界。`AiUpstream` 协议、图标和本地地址回归未改断言并通过。
 
-前端在 `frontend` 执行 `pnpm typecheck`、`pnpm build` 通过；`pnpm check` 的格式、ESLint、Stylelint、标准和多组页面 / 会话 / AI 测试通过，在既有 `test:exercises` 的生成 SQL 与实际 SQL 对比处因工作区 CRLF/LF 不一致失败（与本次代码无关），随后单独完成类型检查与构建。
+联调过程中修复了完整上下文的三类启动问题：带测试辅助构造器的 Bean 显式标注生产构造器、Spring 改为注入完整 `AiProperties` 而非嵌套记录、显式提供 OAuth `RestClient.Builder`；同时将历史 / 计划摘要的 SQL 断言计入两次认证查询，并将新库迁移版本断言更新为 V31。
+
+前端在 `frontend` 执行 `pnpm typecheck`、`pnpm build` 通过；`pnpm check` 的格式、ESLint、Stylelint、标准和多组页面 / 会话 / AI 测试通过，在既有 `test:exercises` 的生成 SQL 与实际 SQL 对比处因工作区 CRLF/LF 不一致失败（与本次代码无关），随后单独完成类型检查与构建。推送后 GitHub CI 的 Linux 前端检查已完整通过。
 
 ## 未执行 / 待验证
 
-- 本机 Docker 不可用，未运行 Testcontainers PostgreSQL / Redis 集成测试；CI 将运行完整 `verify`。
+- 本机 Docker 不可用，本地未运行 Testcontainers PostgreSQL / Redis 集成测试；同一提交的 CI 已运行完整 `verify` 并通过。
 - 未在隔离数据集执行 10 / 100 / 1000 次训练的 `EXPLAIN ANALYZE`、往返耗时或 P95 对照；查询次数由代码路径和集成测试断言约束，真实数据规模证据待 CI / 人工环境补齐。
-- 未验证真实模型、Tavily、渠道额度接口、真实 SSE 代理链路、关闭时网络取消、生产连接池和数据库迁移；Render / Vercel 部署需按最终提交核对。
-- `pnpm check` 未整体通过，原因和已通过项如上；浏览器交互仍由用户验收。
+- 未验证真实模型、Tavily、渠道额度接口、真实 SSE 代理链路、关闭时网络取消、生产连接池和数据库迁移内容；Render 健康与新版请求头已核对，但不能替代真实业务验收。
+- 本机 `pnpm check` 的练习导入检查受工作区 CRLF/LF 影响未整体通过；同一提交的 Linux CI 前端完整检查已通过。浏览器交互仍由用户验收。
 
 ## 提交与回退
 
-本分支提交：`eb5af02`（配置与资源）、`658a065`（AI 传输 / codec / 图标）、`9a19478`（AI 连接与额度）、`8e7c2ac`（训练拆分与聚合）、`43efa00`（请求关联、容量错误与指标）、`1425d43`（前端 Retry-After）、`209873d`（Boot 4.1.2）、`27185ab`（合并并行 AI 用量与 V31）。
+本分支提交：`eb5af02`（配置与资源）、`658a065`（AI 传输 / codec / 图标）、`9a19478`（AI 连接与额度）、`8e7c2ac`（训练拆分与聚合）、`43efa00`（请求关联、容量错误与指标）、`1425d43`（前端 Retry-After）、`209873d`（Boot 4.1.2）、`27185ab`（合并并行 AI 用量与 V31）、`2b1a951`（多构造器注入）、`11b4fff`（完整配置注入）、`44fea70`（OAuth RestClient.Builder）、`2e546a4`（测试断言对齐）。
+
+推送后 Render `ji-backend-1wzy` 的 `/actuator/health/liveness` 与 `/actuator/health` 均返回 HTTP 200 / UP，响应已带 `X-Request-ID`，可确认新版本已在运行；Render 控制台未提供 API 访问，未直接读取到确切部署 SHA，不能把健康检查等同于完整业务验收。GitHub 提交状态中的 Vercel 为 success；页面体验仍由用户验收。
 
 回退应用可回退到这些提交之前；V31 已随并行提交存在，应用回退不等于数据库回退。不要删除迁移、清理真实数据或使用 Flyway clean。环境变量回退时恢复上一组有效值并重新部署。
