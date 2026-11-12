@@ -14,6 +14,7 @@ import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { Button } from '@/shared/ui/Button'
+import { Avatar } from '@/shared/ui/Avatar'
 import { Table } from '@/shared/ui/Table'
 import styles from './UsersPage.module.css'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
@@ -179,13 +180,18 @@ function Results({
             {data.items.map((user) => (
               <tr key={user.id}>
                 <td>
-                  <span className={styles.user}>
-                    <Link to={'/users/' + user.id} className={styles.username}>
-                      {user.nickname || user.username}
-                    </Link>
-                    <small>
-                      {user.username} · {user.id}
-                    </small>
+                  <span className={styles.identity}>
+                    <span className={styles.avatar}>
+                      <Avatar seed={user.id} url={user.avatarUrl} />
+                    </span>
+                    <span className={styles.user}>
+                      <Link to={'/users/' + user.id} className={styles.username}>
+                        {user.nickname || user.username}
+                      </Link>
+                      <small>
+                        {user.username} · {user.id}
+                      </small>
+                    </span>
                   </span>
                 </td>
                 <td data-label={t(($) => $.role)}>

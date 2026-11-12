@@ -36,6 +36,20 @@
 .table {
   margin-top: var(--space-6);
 }
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+}
 .user {
   display: grid;
   gap: var(--space-1);
@@ -52,6 +66,10 @@
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.backLink {
+  text-decoration: none;
 }
 .username:is(:hover, :focus-visible),
 .backLink:is(:hover, :focus-visible) {
