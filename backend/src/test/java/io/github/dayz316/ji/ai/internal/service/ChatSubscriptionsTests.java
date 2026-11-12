@@ -45,9 +45,10 @@ class ChatSubscriptionsTests {
         var stream=io.github.dayz316.ji.support.TestConfig.stream(false,"","");
         try(var redisExecutor=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
             var sseExecutor=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
-            var signals=new ChatSignals(stream,redisExecutor);
+            var signals=new ChatSignals(io.github.dayz316.ji.support.TestConfig.properties(stream),redisExecutor);
             var chat=new ChatUpdates(events,null,null,null,null,null,null,JsonMapper.builder().build(),Clock.systemUTC(),
-                mock(org.springframework.transaction.PlatformTransactionManager.class),signals,stream,
+                mock(org.springframework.transaction.PlatformTransactionManager.class),signals,
+                io.github.dayz316.ji.support.TestConfig.properties(stream),
                 new io.github.dayz316.ji.ai.internal.config.AiSseLimits(io.github.dayz316.ji.support.TestConfig.properties(stream)),sseExecutor)) {
             var registry=(ChatSubscriptions)ReflectionTestUtils.getField(signals,"listeners");
             var user=UUID.randomUUID(); var subscription=registry.register(user);

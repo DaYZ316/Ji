@@ -53,7 +53,7 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
     }
     @Test void commitsWakeEveryRemoteSubscriberWhileRollbackAndOtherUsersStayIsolated() throws Exception {
         UUID user=user();
-        try(var replica=new ChatSignals(TestConfig.stream(true,NAMESPACE,url()),Executors.newVirtualThreadPerTaskExecutor()); var first=replica.subscribe(user);
+        try(var replica=new ChatSignals(TestConfig.properties(TestConfig.stream(true,NAMESPACE,url())),Executors.newVirtualThreadPerTaskExecutor()); var first=replica.subscribe(user);
             var second=replica.subscribe(user); var other=replica.subscribe(user())) {
             replica.start(); until(()->replica.pollMillis()==5000);
             event(user,true); assertTrue(chat.after(user,0).isEmpty());
@@ -82,7 +82,7 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
     }
     @Test void redisFailureDegradesAndRecoveryPreservesAllCommittedEvents() throws Exception {
         UUID user=user();
-        try(var replica=new ChatSignals(TestConfig.stream(true,NAMESPACE,url()),Executors.newVirtualThreadPerTaskExecutor()); var listener=replica.subscribe(user)) {
+        try(var replica=new ChatSignals(TestConfig.properties(TestConfig.stream(true,NAMESPACE,url())),Executors.newVirtualThreadPerTaskExecutor()); var listener=replica.subscribe(user)) {
             replica.start(); until(()->replica.pollMillis()==5000);
             REDIS.getDockerClient().pauseContainerCmd(REDIS.getContainerId()).exec();
             try {

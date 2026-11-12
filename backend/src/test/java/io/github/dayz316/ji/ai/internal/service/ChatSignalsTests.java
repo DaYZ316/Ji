@@ -18,7 +18,7 @@ import static org.mockito.ArgumentMatchers.*;
 class ChatSignalsTests {
     @Test void committedWakeupsReachEveryOwnedSubscriberWithoutLostWakeups() throws Exception {
         var user=UUID.randomUUID();
-        try(var signals=new ChatSignals(TestConfig.stream(false,"",""),Executors.newVirtualThreadPerTaskExecutor()); var first=signals.subscribe(user);
+        try(var signals=new ChatSignals(TestConfig.properties(TestConfig.stream(false,"","")),Executors.newVirtualThreadPerTaskExecutor()); var first=signals.subscribe(user);
             var second=signals.subscribe(user); var other=signals.subscribe(UUID.randomUUID());
             var executor=Executors.newVirtualThreadPerTaskExecutor()) {
             long before=first.revision(); signals.committed(user,"1");
@@ -34,10 +34,10 @@ class ChatSignalsTests {
         var stream=TestConfig.stream(false,"","");
         try(var redisExecutor=Executors.newVirtualThreadPerTaskExecutor();
             var sseExecutor=Executors.newVirtualThreadPerTaskExecutor();
-            var signals=new ChatSignals(stream,redisExecutor); var listener=signals.subscribe(user);
+            var signals=new ChatSignals(TestConfig.properties(stream),redisExecutor); var listener=signals.subscribe(user);
             var chat=new ChatUpdates(mapper,mock(AiNotificationMapper.class),mock(AiTaskEntryMapper.class),mock(AiPlanSessionMapper.class),
                 mock(AiToolCallMapper.class),mock(AgentTools.class),mock(UserDirectory.class),JsonMapper.builder().build(),Clock.systemUTC(),
-                manager,signals,stream,new io.github.dayz316.ji.ai.internal.config.AiSseLimits(TestConfig.properties(stream)),sseExecutor)) {
+                manager,signals,TestConfig.properties(stream),new io.github.dayz316.ji.ai.internal.config.AiSseLimits(TestConfig.properties(stream)),sseExecutor)) {
             var tx=new TransactionTemplate(manager);
             tx.executeWithoutResult(status->{
                 chat.event(user,null,null,"STATE",Map.of()); assertEquals(0,listener.revision()); status.setRollbackOnly();
@@ -48,8 +48,8 @@ class ChatSignalsTests {
         }
     }
     @Test void enabledTransportRequiresAnExplicitConnectionAndNamespace() {
-        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.stream(true,"ji:test",""),Executors.newVirtualThreadPerTaskExecutor()));
-        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.stream(true,"","redis://localhost:6379"),Executors.newVirtualThreadPerTaskExecutor()));
+        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.properties(TestConfig.stream(true,"ji:test","")),Executors.newVirtualThreadPerTaskExecutor()));
+        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.properties(TestConfig.stream(true,"","redis://localhost:6379")),Executors.newVirtualThreadPerTaskExecutor()));
     }
     private static class Transactions extends AbstractPlatformTransactionManager {
         @Override protected Object doGetTransaction() { return new Object(); }

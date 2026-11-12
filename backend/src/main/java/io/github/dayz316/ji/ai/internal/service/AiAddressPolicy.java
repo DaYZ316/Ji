@@ -33,8 +33,8 @@ public class AiAddressPolicy {
 
     private final boolean allowLocal;
 
-    public AiAddressPolicy(AiProperties.Upstream properties) {
-        this.allowLocal = properties.allowLocal();
+    public AiAddressPolicy(AiProperties properties) {
+        this.allowLocal = properties.upstream().allowLocal();
     }
 
     public boolean allowLocal() {

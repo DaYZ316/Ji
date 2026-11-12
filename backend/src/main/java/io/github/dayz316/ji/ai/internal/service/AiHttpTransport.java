@@ -50,18 +50,23 @@ public class AiHttpTransport {
 
     @org.springframework.beans.factory.annotation.Autowired
     public AiHttpTransport(@Qualifier("aiUpstreamExecutor") ExecutorService workers,
-                           AiProperties.Upstream properties, AiAddressPolicy addresses, MeterRegistry meters) {
+                           AiProperties properties, AiAddressPolicy addresses, MeterRegistry meters) {
         this.workers = workers;
-        this.capacity = new Semaphore(properties.maxConcurrency());
+        this.capacity = new Semaphore(properties.upstream().maxConcurrency());
         this.addresses = addresses;
-        this.connectTimeout = properties.connectTimeout();
-        this.requestTimeout = properties.requestTimeout();
+        this.connectTimeout = properties.upstream().connectTimeout();
+        this.requestTimeout = properties.upstream().requestTimeout();
         this.meters = meters;
     }
 
     /** Test/support constructor without a Spring meter registry. */
     public AiHttpTransport(ExecutorService workers, AiProperties.Upstream properties, AiAddressPolicy addresses) {
-        this(workers, properties, addresses, Metrics.globalRegistry);
+        this.workers = workers;
+        this.capacity = new Semaphore(properties.maxConcurrency());
+        this.addresses = addresses;
+        this.connectTimeout = properties.connectTimeout();
+        this.requestTimeout = properties.requestTimeout();
+        this.meters = Metrics.globalRegistry;
     }
 
     @FunctionalInterface

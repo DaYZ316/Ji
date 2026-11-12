@@ -28,7 +28,8 @@ public class ChatSignals implements AutoCloseable {
     private volatile int subscriptions;
     private volatile StatefulRedisConnection<String,String> readerConnection,publisherConnection;
 
-    public ChatSignals(AiProperties.Stream stream,@Qualifier("aiRedisExecutor") ExecutorService workers) {
+    public ChatSignals(AiProperties properties,@Qualifier("aiRedisExecutor") ExecutorService workers) {
+        var stream=properties.stream();
         stream.validate();
         this.workers=workers;
         key=stream.namespace()+":ai:chat-wakeups:v1";

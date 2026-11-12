@@ -54,7 +54,8 @@ public class AiUpstream {
 
     /** Test/support constructor: no hidden executor or HTTP client; the caller owns the executor. */
     public AiUpstream(AiProperties.Upstream properties, ExecutorService workers) {
-        this.addresses = new AiAddressPolicy(properties);
+        var full = new AiProperties(null, properties, null, null, null, null, null, null);
+        this.addresses = new AiAddressPolicy(full);
         this.transport = new AiHttpTransport(workers, properties, addresses);
         this.icons = new AiIconService(addresses, workers);
     }

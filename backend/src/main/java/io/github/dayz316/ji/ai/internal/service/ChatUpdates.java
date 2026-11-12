@@ -46,12 +46,12 @@ public class ChatUpdates implements AutoCloseable {
     private final Set<SseEmitter> active=ConcurrentHashMap.newKeySet();
     public ChatUpdates(AiChatEventMapper events,AiNotificationMapper notifications,AiTaskEntryMapper entries,AiPlanSessionMapper tasks,
         AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager,
-        ChatSignals signals,AiProperties.Stream stream,AiSseLimits limits,
+        ChatSignals signals,AiProperties properties,AiSseLimits limits,
         @Qualifier("aiSseExecutor") ExecutorService subscribers) {
         this.events=events; this.notifications=notifications; this.entries=entries; this.tasks=tasks; this.calls=calls;
         this.tools=tools; this.users=users; this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager);
         this.signals=signals; this.limits=limits; this.subscribers=subscribers;
-        this.heartbeatMillis=stream.heartbeatInterval().toMillis();
+        this.heartbeatMillis=properties.stream().heartbeatInterval().toMillis();
     }
     // Callers hold the per-user transaction lock, making cursor allocation follow commit order for that user.
     public void event(UUID user,UUID task,UUID operation,String kind,Object data) {
