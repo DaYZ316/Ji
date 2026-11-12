@@ -91,6 +91,13 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+.summaryEmpty {
+  max-width: 24ch;
+  padding-block: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
 .identity {
   display: flex;
   align-items: center;

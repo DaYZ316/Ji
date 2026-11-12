@@ -160,6 +160,11 @@ export function AiConnectionPage() {
     : needsKey
       ? text(($) => $.requiredKey)
       : text(($) => $.savedKey)
+  const draftName = form.name.trim()
+  const draftUrl = form.baseUrl.trim()
+  const draftModel = form.model.trim()
+  const hasDraftKey = !!form.apiKey.trim() || !needsKey
+  const hasDraftFacts = !!draftUrl || !!draftModel || hasDraftKey
 
   function stopPreview() {
     sequence.current++
@@ -381,32 +386,47 @@ export function AiConnectionPage() {
               </nav>
               <section className={styles.summary} aria-labelledby="connection-draft-title">
                 <h2 id="connection-draft-title">{text(($) => $.draft)}</h2>
-                <div className={styles.identity}>
-                  <ConnectionMark
-                    name={form.name || text(($) => $.unnamed)}
-                    baseUrl={form.baseUrl}
-                    icon={connection && !addressChanged ? connection.icon : null}
-                  />
-                  <strong>{form.name.trim() || text(($) => $.unnamed)}</strong>
-                </div>
-                <dl className={styles.facts}>
-                  <div>
-                    <dt>{t(($) => $.baseUrl)}</dt>
-                    <dd>{form.baseUrl || text(($) => $.noAddress)}</dd>
+                {!draftName && !hasDraftFacts && (
+                  <p className={styles.summaryEmpty}>{text(($) => $.emptyDraft)}</p>
+                )}
+                {draftName && (
+                  <div className={styles.identity}>
+                    <ConnectionMark
+                      name={draftName}
+                      baseUrl={draftUrl}
+                      icon={connection && !addressChanged ? connection.icon : null}
+                    />
+                    <strong>{draftName}</strong>
                   </div>
-                  <div>
-                    <dt>{t(($) => $.protocol)}</dt>
-                    <dd>{text(($) => $.protocols[form.protocol])}</dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.model)}</dt>
-                    <dd>{form.model || text(($) => $.noModel)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.apiKey)}</dt>
-                    <dd>{keyState}</dd>
-                  </div>
-                </dl>
+                )}
+                {hasDraftFacts && (
+                  <dl className={styles.facts}>
+                    {draftUrl && (
+                      <>
+                        <div>
+                          <dt>{t(($) => $.baseUrl)}</dt>
+                          <dd>{draftUrl}</dd>
+                        </div>
+                        <div>
+                          <dt>{t(($) => $.protocol)}</dt>
+                          <dd>{text(($) => $.protocols[form.protocol])}</dd>
+                        </div>
+                      </>
+                    )}
+                    {draftModel && (
+                      <div>
+                        <dt>{t(($) => $.model)}</dt>
+                        <dd>{draftModel}</dd>
+                      </div>
+                    )}
+                    {(draftUrl || hasDraftKey) && (
+                      <div>
+                        <dt>{t(($) => $.apiKey)}</dt>
+                        <dd>{keyState}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
                 {connection?.checkedAt != null &&
                   connection.checkedModel != null &&
                   connection.checkDurationMs != null && (
