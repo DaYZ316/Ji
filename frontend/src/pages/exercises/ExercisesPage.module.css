@@ -127,7 +127,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4) var(--space-2);
   min-width: 0;
 }
 
@@ -175,7 +175,7 @@
 }
 .railSelect {
   width: 12rem;
-  margin-left: var(--space-2);
+  max-width: 100%;
 }
 .railSelect[data-active] > * {
   --field-border: var(--primary);
