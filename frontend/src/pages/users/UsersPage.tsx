@@ -13,6 +13,7 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { Table } from '@/shared/ui/Table'
 import styles from './UsersPage.module.css'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
@@ -140,9 +141,8 @@ function Results({
   if (error) return null
   if (!data)
     return (
-      <div className={styles.list}>
-        <table>
-          <caption className={styles.caption}>{t(($) => $.caption)}</caption>
+      <div className={styles.loading}>
+        <Table label={t(($) => $.caption)}>
           <thead>
             <tr>
               <th scope="col">{t(($) => $.identity)}</th>
@@ -153,7 +153,7 @@ function Results({
               <th scope="col">{t(($) => $.actions)}</th>
             </tr>
           </thead>
-        </table>
+        </Table>
         <ContentSkeleton label={t(($) => $.loading)} variant="list" />
       </div>
     )
@@ -162,50 +162,47 @@ function Results({
       {data.items.length === 0 ? (
         <p className={styles.state}>{page > 0 ? t(($) => $.outOfRange) : t(($) => $.empty)}</p>
       ) : (
-        <div className={styles.list}>
-          <table>
-            <caption className={styles.caption}>{t(($) => $.caption)}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t(($) => $.identity)}</th>
-                <th scope="col">{t(($) => $.role)}</th>
-                <th scope="col">{t(($) => $.tier)}</th>
-                <th scope="col">{t(($) => $.createdAt)}</th>
-                <th scope="col">{t(($) => $.status)}</th>
-                <th scope="col">{t(($) => $.actions)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((user) => (
-                <tr key={user.id}>
-                  <td className={styles.user}>
+        <Table className={styles.table} label={t(($) => $.caption)}>
+          <thead>
+            <tr>
+              <th scope="col">{t(($) => $.identity)}</th>
+              <th scope="col">{t(($) => $.role)}</th>
+              <th scope="col">{t(($) => $.tier)}</th>
+              <th scope="col">{t(($) => $.createdAt)}</th>
+              <th scope="col">{t(($) => $.status)}</th>
+              <th scope="col">{t(($) => $.actions)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((user) => (
+              <tr key={user.id}>
+                <td>
+                  <span className={styles.user}>
                     <Link to={'/users/' + user.id} className={styles.username}>
                       {user.nickname || user.username}
                     </Link>
                     <small>
                       {user.username} · {user.id}
                     </small>
-                  </td>
-                  <td className={styles.role} data-label={t(($) => $.role)}>
-                    <span className="tag">{t(($) => $.roles[user.role])}</span>
-                  </td>
-                  <td data-label={t(($) => $.tier)}>
-                    <span className="tag">{tierName(user.tier)}</span>
-                  </td>
-                  <td className="numeric" data-label={t(($) => $.createdAt)}>
-                    {date(user.createdAt)}
-                  </td>
-                  <td className={styles.status} data-label={t(($) => $.status)}>
-                    {t(($) => $.statuses[user.status])}
-                  </td>
-                  <td className={styles.rowAction}>
-                    <Link to={'/users/' + user.id}>{t(($) => $.detail)}</Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                </td>
+                <td data-label={t(($) => $.role)}>
+                  <span className="tag">{t(($) => $.roles[user.role])}</span>
+                </td>
+                <td data-label={t(($) => $.tier)}>
+                  <span className="tag">{tierName(user.tier)}</span>
+                </td>
+                <td className="numeric" data-label={t(($) => $.createdAt)}>
+                  {date(user.createdAt)}
+                </td>
+                <td data-label={t(($) => $.status)}>{t(($) => $.statuses[user.status])}</td>
+                <td>
+                  <Link to={'/users/' + user.id}>{t(($) => $.detail)}</Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
       <Pagination
         className={styles.pagination}

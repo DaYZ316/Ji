@@ -13,6 +13,7 @@ import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { Table } from '@/shared/ui/Table'
 import { AdminOnly } from './AdminOnly'
 import { getFlywaySnapshot, type FlywaySnapshot, type Migration } from './api'
 import styles from './FlywayPage.module.css'
@@ -148,7 +149,11 @@ function Browser() {
       ) : !snapshot ? (
         <p className={styles.empty}>{t(($) => $.migrationUnavailable)}</p>
       ) : (
-        <section className={styles.list} aria-label={t(($) => $.migrationHistory)}>
+        <section
+          className={styles.list}
+          aria-label={t(($) => $.migrationHistory)}
+          aria-busy={loading}
+        >
           <div className={styles.listHeading}>
             <h2>{t(($) => $.migrationHistory)}</h2>
             <span className={styles.count} aria-live="polite">
@@ -180,61 +185,61 @@ function Browser() {
               </SearchSelect>
             </FloatingField>
           </div>
-          <div
-            className={styles.tableScroll}
-            tabIndex={0}
-            role="region"
-            aria-label={t(($) => $.migrationHistory)}
-            aria-busy={loading}
-          >
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    t(($) => $.version),
-                    t(($) => $.migrationDescription),
-                    t(($) => $.status),
-                    t(($) => $.installedOn),
-                    t(($) => $.duration),
-                  ].map((label) => (
-                    <th key={label} scope="col">
-                      {label}
-                    </th>
-                  ))}
-                  <th scope="col">{t(($) => $.actions)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {snapshot.migrations.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.version || '—'}</td>
-                    <td>
+          <Table label={t(($) => $.migrationHistory)}>
+            <thead>
+              <tr>
+                {[
+                  t(($) => $.version),
+                  t(($) => $.migrationDescription),
+                  t(($) => $.status),
+                  t(($) => $.installedOn),
+                  t(($) => $.duration),
+                ].map((label) => (
+                  <th key={label} scope="col">
+                    {label}
+                  </th>
+                ))}
+                <th scope="col">{t(($) => $.actions)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshot.migrations.map((row) => (
+                <tr key={row.id}>
+                  <td className="numeric" data-label={t(($) => $.version)}>
+                    {row.version || '—'}
+                  </td>
+                  <td data-label={t(($) => $.migrationDescription)}>
+                    <span className={styles.description}>
                       {row.description}
                       <small>{row.script}</small>
-                    </td>
-                    <td>
-                      <span className={styles.status} data-state={row.state}>
-                        {row.state}
-                      </span>
-                    </td>
-                    <td>{row.installedOn ? formatDate(row.installedOn, getLocale()) : '—'}</td>
-                    <td>{row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}</td>
-                    <td>
-                      <Button
-                        className={styles.rowAction}
-                        aria-label={t(($) => $.viewDetailNamed, {
-                          version: row.version || row.description,
-                        })}
-                        onClick={() => openDetail(row)}
-                      >
-                        {t(($) => $.viewDetail)}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                  </td>
+                  <td data-label={t(($) => $.status)}>
+                    <span className={styles.status} data-state={row.state}>
+                      {row.state}
+                    </span>
+                  </td>
+                  <td className="numeric" data-label={t(($) => $.installedOn)}>
+                    {row.installedOn ? formatDate(row.installedOn, getLocale()) : '—'}
+                  </td>
+                  <td className="numeric" data-label={t(($) => $.duration)}>
+                    {row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}
+                  </td>
+                  <td>
+                    <Button
+                      className={styles.rowAction}
+                      aria-label={t(($) => $.viewDetailNamed, {
+                        version: row.version || row.description,
+                      })}
+                      onClick={() => openDetail(row)}
+                    >
+                      {t(($) => $.viewDetail)}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
           {!snapshot.migrations.length && (
             <p className={styles.noResults}>{t(($) => $.noMigrations)}</p>
           )}

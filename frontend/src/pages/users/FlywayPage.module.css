@@ -63,7 +63,11 @@
 .overview[data-validation='INVALID'] > div:nth-child(4) dd {
   color: var(--negative);
 }
-.list,
+.list {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
 .empty {
   min-width: 0;
   padding: var(--space-6);
@@ -75,7 +79,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-3);
 }
 .listHeading h2 {
   font-size: var(--font-heading-small);
@@ -90,51 +93,20 @@
   grid-template-columns: minmax(0, 1fr) minmax(140px, 0.4fr);
   align-items: end;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
 }
-.tableScroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+.description {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
 }
-.tableScroll:focus-visible {
-  outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: var(--focus-offset);
-}
-.list table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-small);
-}
-.list th,
-.list td {
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-.list th {
-  padding-block: var(--space-3);
-  border-bottom-color: var(--border-strong);
-}
-.list th:first-child,
-.list td:first-child {
-  padding-left: 0;
-}
-.list th:last-child,
-.list td:last-child {
-  padding-right: 0;
-  text-align: right;
-}
-.list td:first-child,
-.list td:nth-child(4) {
-  font-variant-numeric: tabular-nums;
-}
-.list small {
-  margin-left: var(--space-3);
+.description small {
   color: var(--muted);
+  font-family: var(--font-mono);
   font-size: var(--font-id);
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .rowAction {
   --motion-button-background: var(--raised);
@@ -145,12 +117,6 @@
   background: var(--raised);
   color: var(--ink);
   font-size: var(--font-small);
-}
-.list tbody tr {
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-.list tbody tr:has(button:is(:hover, :focus-visible)) {
-  background: var(--subtle);
 }
 .status {
   display: inline-flex;
@@ -178,7 +144,7 @@
   text-align: center;
 }
 .pagination {
-  margin-top: var(--space-5);
+  margin-top: var(--space-1);
 }
 @media (max-width: 1279px) {
   .overview {
@@ -217,17 +183,11 @@
   .overview > div:nth-child(3) {
     border-left: 0;
   }
-  .list,
   .empty {
     padding: var(--space-4);
   }
   .filters {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .list tbody tr {
-    transition: none;
   }
 }
