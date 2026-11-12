@@ -32,8 +32,9 @@ export default {
   migrationDetail: 'Migration details',
   executionInfo: 'Execution details',
   bundledSql: 'Script from the current deployment',
+  missingSqlTitle: 'No script for this migration',
   missingSql:
-    'The script is not in the deployment package; the execution history is still available',
+    'The deployment does not include the SQL for this migration; its Flyway execution record is still intact',
   administration: 'Administration',
   userManagement: 'Manage users',
   migrations: 'Database migrations',

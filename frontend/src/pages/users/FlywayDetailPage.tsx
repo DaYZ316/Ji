@@ -142,7 +142,11 @@ function FlywayDetail() {
             </aside>
             <section className={styles.codePanel} aria-label={t(($) => $.bundledSql)}>
               {detail.sql === null ? (
-                <p className={styles.note}>{t(($) => $.missingSql)}</p>
+                <div className={styles.missing}>
+                  <span className={styles.missingRule} aria-hidden="true" />
+                  <p className={styles.missingTitle}>{t(($) => $.missingSqlTitle)}</p>
+                  <p className={styles.missingText}>{t(($) => $.missingSql)}</p>
+                </div>
               ) : (
                 <div className={styles.editor}>
                   <pre

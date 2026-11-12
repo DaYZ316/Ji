@@ -65,7 +65,6 @@
   --ai: #178999;
   --ai-bg: #d9f4f7;
   --code-canvas: #fff;
-  --code-border: var(--border-strong);
   --code-keyword: var(--brand-ink);
   --code-type: color-mix(in srgb, var(--info) 72%, var(--ink));
   --code-function: color-mix(in srgb, var(--ai) 76%, var(--ink));
