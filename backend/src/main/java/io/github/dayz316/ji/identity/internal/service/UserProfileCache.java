@@ -1,6 +1,9 @@
 package io.github.dayz316.ji.identity.internal.service;
 
 import io.github.dayz316.ji.identity.internal.config.ProfileCacheProperties;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -27,8 +30,10 @@ public class UserProfileCache {
     private final boolean enabled;
     private final Duration ttl;
     private final String prefix;
+    private final MeterRegistry meters;
 
-    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
+    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties,
+                            MeterRegistry meters) {
         properties.validate();
         this.redis = redis;
         this.json = json;
@@ -36,6 +41,16 @@ public class UserProfileCache {
         this.enabled = properties.enabled();
         this.ttl = properties.ttl();
         this.prefix = properties.prefix();
+        this.meters = meters;
+    }
+
+    /** Test/support constructor without a Spring meter registry. */
+    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
+        this(redis, json, clock, properties, Metrics.globalRegistry);
+    }
+
+    private void event(String event) {
+        Counter.builder("ji.identity.profile_cache").tag("event", event).register(meters).increment();
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -70,12 +85,17 @@ public class UserProfileCache {
                 var entry = json.readValue(value, Entry.class);
                 if (entry != null && userId.equals(entry.userId()) && entry.profile() != null
                     && entry.expiresAt() != null && clock.instant().isBefore(entry.expiresAt())
-                    && !entry.expiresAt().isAfter(clock.instant().plus(ttl))) return entry.profile();
+                    && !entry.expiresAt().isAfter(clock.instant().plus(ttl))) {
+                    event("hit");
+                    return entry.profile();
+                }
             } catch (RuntimeException ex) {
                 failure("decode", ex);
             }
         }
+        event("miss");
         var profile = load.get();
+        event("load");
         var expiresAt = startedAt.plus(ttl);
         try {
             if (profile != null && clock.instant().isBefore(expiresAt)) {
@@ -110,6 +130,7 @@ public class UserProfileCache {
     }
 
     private void failure(String operation, RuntimeException ex) {
+        event("error");
         Throwable cause = ex;
         while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
         LOG.warn("User profile cache {} failed: {} (cause: {})", operation,

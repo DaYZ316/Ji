@@ -8,6 +8,7 @@ import io.github.dayz316.ji.ai.internal.config.AiSseLimits;
 import io.github.dayz316.ji.ai.internal.entity.*;
 import io.github.dayz316.ji.ai.internal.mapper.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.shared.api.RequestIds;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -148,7 +149,7 @@ public class ChatUpdates implements AutoCloseable {
         Runnable release=()->{ if(closed.compareAndSet(false,true)) { active.remove(emitter); lease.close(); } };
         emitter.onCompletion(release); emitter.onTimeout(()->{ release.run(); emitter.complete(); }); emitter.onError(e->release.run());
         var subscription=signals.subscribe(user);
-        try { subscribers.submit(()->{
+        try { subscribers.submit(RequestIds.wrap(()->{
             try {
                 var newest=events.selectOne(new QueryWrapper<AiChatEvent>().eq("user_id",user).ge("created_at",clock.instant().minus(Duration.ofDays(1))).orderByDesc("id").last("LIMIT 1"));
                 long latest=newest==null?0:newest.id;
@@ -175,7 +176,7 @@ public class ChatUpdates implements AutoCloseable {
             } catch(InterruptedException ex) { Thread.currentThread().interrupt(); emitter.complete(); }
             catch(Exception ex) { if(!subscription.closed()) emitter.completeWithError(ex); }
             finally { subscription.close(); release.run(); }
-        }); } catch(RejectedExecutionException ex) { subscription.close(); release.run(); emitter.completeWithError(ex); }
+        })); } catch(RejectedExecutionException ex) { subscription.close(); release.run(); emitter.completeWithError(ex); }
         return emitter;
     }
     @Scheduled(initialDelay=60000,fixedDelay=3600000)

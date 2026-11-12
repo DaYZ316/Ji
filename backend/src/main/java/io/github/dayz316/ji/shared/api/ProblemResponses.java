@@ -38,6 +38,9 @@ public class ProblemResponses {
         problem.setTitle(messages.getMessage("http." + status, null,
             messages.getMessage("http.error", null, locale), locale));
         problem.setInstance(URI.create(request.getRequestURI()));
+        var requestId = (String) request.getAttribute(
+            io.github.dayz316.ji.shared.internal.filter.RequestIdFilter.ATTRIBUTE);
+        if (requestId != null) problem.setProperty("requestId", requestId);
         if (code != null) problem.setProperty("code", code);
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON)
             .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag()).body(problem);

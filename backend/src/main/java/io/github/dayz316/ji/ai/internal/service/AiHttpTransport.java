@@ -3,6 +3,10 @@ package io.github.dayz316.ji.ai.internal.service;
 import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Protocol;
 import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.Timer;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
@@ -42,14 +46,21 @@ public class AiHttpTransport {
     private final AiAddressPolicy addresses;
     private final Duration connectTimeout;
     private final Duration requestTimeout;
+    private final MeterRegistry meters;
 
     public AiHttpTransport(@Qualifier("aiUpstreamExecutor") ExecutorService workers,
-                           AiProperties.Upstream properties, AiAddressPolicy addresses) {
+                           AiProperties.Upstream properties, AiAddressPolicy addresses, MeterRegistry meters) {
         this.workers = workers;
         this.capacity = new Semaphore(properties.maxConcurrency());
         this.addresses = addresses;
         this.connectTimeout = properties.connectTimeout();
         this.requestTimeout = properties.requestTimeout();
+        this.meters = meters;
+    }
+
+    /** Test/support constructor without a Spring meter registry. */
+    public AiHttpTransport(ExecutorService workers, AiProperties.Upstream properties, AiAddressPolicy addresses) {
+        this(workers, properties, addresses, Metrics.globalRegistry);
     }
 
     @FunctionalInterface
@@ -59,6 +70,11 @@ public class AiHttpTransport {
 
     public <T> T get(URI uri, String key, Protocol protocol, long deadline, int maxBytes,
                      Function<byte[], T> decoder) {
+        return measure(protocol, () -> getUnmeasured(uri, key, protocol, deadline, maxBytes, decoder));
+    }
+
+    private <T> T getUnmeasured(URI uri, String key, Protocol protocol, long deadline, int maxBytes,
+                                Function<byte[], T> decoder) {
         return await(submit(() -> {
             try (var client = client(uri, seconds(deadline))) {
                 var request = http(client).get().uri(uri);
@@ -76,6 +92,11 @@ public class AiHttpTransport {
 
     public <T> T post(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
                       int maxBytes, Function<byte[], T> decoder) {
+        return measure(protocol, () -> postUnmeasured(uri, key, protocol, sessionId, body, deadline, maxBytes, decoder));
+    }
+
+    private <T> T postUnmeasured(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
+                                 int maxBytes, Function<byte[], T> decoder) {
         return await(submit(() -> {
             try (var client = client(uri, seconds(deadline))) {
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
@@ -93,6 +114,11 @@ public class AiHttpTransport {
 
     public <T> T stream(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
                         StreamDecoder<T> decoder) {
+        return measure(protocol, () -> streamUnmeasured(uri, key, protocol, sessionId, body, deadline, decoder));
+    }
+
+    private <T> T streamUnmeasured(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
+                                   StreamDecoder<T> decoder) {
         return await(submit(() -> {
             try (var client = client(uri, seconds(deadline))) {
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
@@ -137,6 +163,28 @@ public class AiHttpTransport {
         }
     }
 
+    private <T> T measure(Protocol protocol, java.util.function.Supplier<T> call) {
+        long started = System.nanoTime();
+        try {
+            T value = call.get();
+            record(protocol, "success", started);
+            return value;
+        } catch (ApiProblem ex) {
+            record(protocol, ex.code, started);
+            throw ex;
+        } catch (RuntimeException ex) {
+            record(protocol, "failed", started);
+            throw ex;
+        }
+    }
+
+    private void record(Protocol protocol, String result, long started) {
+        Timer.builder("ji.ai.upstream.duration")
+            .tag("protocol", protocol.name()).tag("result", result)
+            .register(meters)
+            .record(System.nanoTime() - started, TimeUnit.NANOSECONDS);
+    }
+
     private static <T> T decodeBytes(int status, byte[] bytes, Function<byte[], T> decoder) {
         if (status < 200 || status >= 300) throw AiHttpErrors.httpError(status, bytes);
         if (bytes.length > 1_048_576) throw problem(502, "AI_RESPONSE_INVALID");
@@ -144,7 +192,10 @@ public class AiHttpTransport {
     }
 
     private <T> Future<T> submit(Callable<T> task) {
-        if (!capacity.tryAcquire()) throw problem(503, "AI_UPSTREAM_BUSY").retryAfter(5);
+        if (!capacity.tryAcquire()) {
+            Counter.builder("ji.ai.upstream.busy").register(meters).increment();
+            throw problem(503, "AI_UPSTREAM_BUSY").retryAfter(5);
+        }
         try {
             return workers.submit(() -> {
                 try {
@@ -155,6 +206,7 @@ public class AiHttpTransport {
             });
         } catch (RejectedExecutionException ex) {
             capacity.release();
+            Counter.builder("ji.ai.upstream.busy").register(meters).increment();
             throw problem(503, "AI_UPSTREAM_BUSY").retryAfter(5);
         }
     }

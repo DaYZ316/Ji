@@ -31,6 +31,7 @@ J-redis 同样由本项目 Compose 管理，复用外部数据卷 docker_redisda
 
 - 后续业务接口统一置于 /api/v1；健康检查与 OpenAPI 文档采用框架标准路径。
 - JSON 为默认交互格式；后端错误使用 Spring ProblemDetail，校验错误由 Spring MVC 处理。接口按 Accept-Language 返回中英文错误并设置 Content-Language，保持 code、fields 及状态码；资源与边界统一见[国际化架构](internationalization.md)。
+- 每个 API 响应带 `X-Request-ID`；非法来访值被替换为服务端生成的 UUID，ProblemDetail 可选携带 `requestId`。SSE 连接超限返回 429 `AI_STREAM_LIMIT` 与 `Retry-After: 5`，上游容量拒绝返回 503 `AI_UPSTREAM_BUSY` 与 `Retry-After: 5`，两种拒绝都不自动重试。
 - 前端统一通过 frontend/src/shared/api/client.ts 请求，集中处理地址、超时、取消和 HTTP 错误；页面私有 API 随业务路由组放置，跨组 API 和 DTO 放共享层。
 - 网页默认同源访问。开发期使用 Vite 代理，生产期使用反向代理，当前不开放跨域白名单。
 - 云端目标为 Vercel 网页及同源代理、Render Docker 后端、Supabase Session pooler 数据库；配置与人工部署步骤见[开发环境](development.md)。Supabase 不承担应用身份认证，前端不直连数据库。
@@ -112,9 +113,17 @@ ModularityTests 在 verify 中检查实际生产模块无循环、无越界访�
 架构测试同时约束包名小写以及 Controller、Mapper、实体和配置类的分层位置。
 resources 中的 application 配置和 db/migration 保持标准路径，不移动或重写既有迁移。
 
+## 配置、资源与请求关联（2026-11-13）
+
+同一职责的运行参数集中在所属模块的 `internal.config`，使用 `@ConfigurationProperties` 记录和启动校验；环境变量在 `application.yml` 显式映射，业务服务通过构造器接收配置对象，不读取 `Environment`。动态配额覆盖键集中在 `AiLimits` 适配器。配置错误在启动时失败，错误信息只指出变量名，不输出密钥、密码或完整配置对象。
+
+AI 执行器按任务、上游请求、SSE、回复保存和 Redis 唤醒分别命名并由 Spring 管理，服务不自行创建静态线程池。任务容量、上游容量和两类 SSE 连接上限按实例保护：SSE 超限返回 429、`AI_STREAM_LIMIT` 和 `Retry-After: 5`；上游容量拒绝返回 503、`AI_UPSTREAM_BUSY` 和 `Retry-After: 5`。`AI_TASK_ACTIVE_TIMEOUT` 派生处理租约，不另开放容易矛盾的 lease 参数。
+
+每个 HTTP 响应带 `X-Request-ID`，只接受 1–64 位字母、数字、`._-`，否则生成新值；ProblemDetail 增加可选 `requestId`。异步和 SSE 任务从请求线程复制关联 ID，任务结束清除。指标只使用协议、结果、操作类别等有限标签，不以用户、任务、模型名或完整 URL 为标签。
+
 ## 数据访问约定
 
-使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；不编写 XML Mapper、注解业务 SQL或拼接用户输入。
+普通 CRUD 使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；涉及聚合、窗口或复杂关联的查询允许在所属 Mapper 内使用固定、参数化的 SQL。禁止拼接用户输入、动态表名和未审查的动态排序片段。已有 XML Mapper 保持原样，不新增第二套数据访问框架。
 实体位于所属模块 internal.entity，Mapper 位于 internal.mapper；使用 TableName 与 INPUT 类型的 TableId。固定业务枚举通过显式数字编码持久化，接口仍使用名称；编码表见[数据库规范](database-standards.md#固定业务枚举编码)。跨模块 API 不返回持久化实体。
 固定行锁通过 Wrapper.last("FOR UPDATE") 表达；只允许该类开发时确定的固定 SQL 片段，不能接收请求参数作为片段。
 用户名包含搜索先转义 PostgreSQL LIKE 的反斜杠、% 与 _，再交给 Wrapper 参数绑定；排序字段固定，分页沿用原有校验，HTTP 页码 0 起、MP 页码 1 起。

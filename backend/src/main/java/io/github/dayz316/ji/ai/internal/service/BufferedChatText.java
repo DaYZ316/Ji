@@ -3,6 +3,7 @@ package io.github.dayz316.ji.ai.internal.service;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.github.dayz316.ji.shared.api.RequestIds;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
@@ -23,7 +24,7 @@ public class BufferedChatText implements AutoCloseable {
         var reply=new Reply(user,task,operation,entry,createdAt);
         if(active.putIfAbsent(operation,reply)!=null) throw new IllegalStateException("回复保存尚未结束");
         live.open(user,task,operation,entry,createdAt);
-        try { writers.submit(reply::save); }
+        try { writers.submit(RequestIds.wrap(reply::save)); }
         catch(RuntimeException ex) { active.remove(operation,reply); live.close(operation); throw ex; }
         return reply;
     }

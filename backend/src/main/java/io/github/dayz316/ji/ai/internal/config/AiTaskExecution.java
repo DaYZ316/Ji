@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
 import io.github.dayz316.ji.ai.internal.service.TaskRunner;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +18,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Claims queued database rows and runs them on the dedicated task executor. The database remains
@@ -30,15 +34,25 @@ public class AiTaskExecution implements AutoCloseable {
     private final ExecutorService executor;
     private final Semaphore slots;
     private final int maxConcurrency;
+    private final MeterRegistry meters;
+    private final AtomicInteger running = new AtomicInteger();
     private volatile boolean accepting=true;
 
     public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner,AiProperties properties,
-                           @Qualifier("aiTaskExecutor") ExecutorService executor) {
+                           @Qualifier("aiTaskExecutor") ExecutorService executor, MeterRegistry meters) {
         this.operations=operations;
         this.runner=runner;
         this.executor=executor;
         this.maxConcurrency=properties.tasks().maxConcurrency();
         this.slots=new Semaphore(maxConcurrency);
+        this.meters=meters;
+        meters.gauge("ji.ai.tasks.running", running);
+    }
+
+    /** Test/support constructor without a Spring meter registry. */
+    public AiTaskExecution(AiPlanOperationMapper operations, TaskRunner runner, AiProperties properties,
+                           ExecutorService executor) {
+        this(operations, runner, properties, executor, Metrics.globalRegistry);
     }
 
     @Scheduled(initialDelay=1000,fixedDelayString="${app.ai.tasks.poll-interval:1s}")
@@ -52,11 +66,13 @@ public class AiTaskExecution implements AutoCloseable {
             if(!claim(op)) { slots.release(); continue; }
             try {
                 executor.submit(() -> {
+                    running.incrementAndGet();
                     try { runner.run(op.userId,op.sessionId,op.id,op.message); }
-                    finally { slots.release(); }
+                    finally { running.decrementAndGet(); slots.release(); }
                 });
             } catch(RejectedExecutionException rejected) {
                 slots.release();
+                Counter.builder("ji.ai.tasks.rejected").register(meters).increment();
                 restore(op);
             }
         }

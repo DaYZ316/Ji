@@ -14,7 +14,9 @@ class AuthCleanupConfigurationTests {
     final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withUserConfiguration(AuthCleanupConfiguration.class, AuthCleanupJob.class)
         .withBean(AuthCleanupService.class, () -> mock(AuthCleanupService.class))
-        .withBean(Clock.class, Clock::systemUTC);
+        .withBean(Clock.class, Clock::systemUTC)
+        .withBean(io.micrometer.core.instrument.MeterRegistry.class,
+            io.micrometer.core.instrument.simple.SimpleMeterRegistry::new);
 
     @Test
     void enabledByDefaultAndCanBeDisabled() {

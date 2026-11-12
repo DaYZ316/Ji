@@ -259,7 +259,7 @@ Windows Docker Desktop 后端访问宿主机 Ollama 时，Base URL 使用 `http:
 
 本机排查经验：先确认前端代理的 8080 端口由 Windows 进程还是 Docker 容器监听，再确认运行中的进程已载入新代码及开关。普通本地后端读取 `backend/.env`，Docker 本地后端通过 Compose 读取 `backend/.env.docker.local`；修改后需重新创建容器，步骤见[开发环境](development.md#2-后端)。Docker Desktop 容器如需访问宿主机 Ollama，可检查 `host.docker.internal:11434` 是否可达，并使用 `http://host.docker.internal:11434/v1`；访问能力取决于实际网络配置。
 
-错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。普通前端请求仍为 8 秒超时，模型获取为 10 秒，连接测试为 125 秒；本地 HTTP 模型的后端生成测试为 120 秒，其他来源仍为 20 秒。
+错误沿用 ProblemDetail 和中英文资源；上游认证错误映射为 502 + AI_UPSTREAM_AUTH_FAILED，不作为 Ji 的登录失效。额度耗尽返回 429，未配置返回 503，上游超时返回 504。每实例模型请求达到 `AI_UPSTREAM_MAX_CONCURRENCY` 时返回 503 + `AI_UPSTREAM_BUSY` 和 `Retry-After: 5`，不自动重试、不重放模型；任务 live 或账号事件流达到连接上限时返回 429 + `AI_STREAM_LIMIT` 和 `Retry-After: 5`，客户端至少等待该时长后重连并继续快照降级。普通前端请求仍为 8 秒超时，模型获取为 10 秒，连接测试为 125 秒；本地 HTTP 模型的后端生成测试为 120 秒，其他来源仍为 20 秒。
 
 ## 验证状态
 

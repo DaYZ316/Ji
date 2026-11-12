@@ -125,7 +125,7 @@ class AuthCleanupTests extends InfrastructureTestSupport {
             new io.github.dayz316.ji.identity.internal.config.AuthProperties("", false, null,
                 io.github.dayz316.ji.support.TestConfig.oauth("", "", ""),
                 io.github.dayz316.ji.support.TestConfig.oauth("", "", ""), null),
-            new MockEnvironment(), clock);
+            clock);
         String token = tokens.access(sessions.selectById(id));
         var filter = new AccessTokenFilter(tokens, sessions, users, clock);
         authenticate(filter, token);

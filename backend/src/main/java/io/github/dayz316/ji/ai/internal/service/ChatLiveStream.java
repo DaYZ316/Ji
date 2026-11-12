@@ -2,6 +2,7 @@ package io.github.dayz316.ji.ai.internal.service;
 
 import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.config.AiSseLimits;
+import io.github.dayz316.ji.shared.api.RequestIds;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -65,7 +66,7 @@ public class ChatLiveStream implements AutoCloseable {
             emitter.complete(); release.run();
             return emitter;
         }
-        try { workers.submit(()->pump(operation,new EmitterSink(emitter,closed),()->!closed.get(),WAIT_MILLIS)); }
+        try { workers.submit(RequestIds.wrap(()->pump(operation,new EmitterSink(emitter,closed),()->!closed.get(),WAIT_MILLIS))); }
         catch(RejectedExecutionException failure) { release.run(); emitter.completeWithError(failure); }
         return emitter;
     }

@@ -11,7 +11,8 @@ class AuthCleanupJobTests {
     final AuthCleanupService cleanup = mock(AuthCleanupService.class);
     final Instant now = Instant.parse("2026-10-29T00:00:00Z");
     final Instant cutoff = now.minus(Duration.ofDays(7));
-    final AuthCleanupJob job = new AuthCleanupJob(cleanup, Clock.fixed(now, ZoneOffset.UTC));
+    final AuthCleanupJob job = new AuthCleanupJob(cleanup, Clock.fixed(now, ZoneOffset.UTC),
+        new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
     @Test
     void capsWorkAndProcessesFlowsBeforeSessions() {

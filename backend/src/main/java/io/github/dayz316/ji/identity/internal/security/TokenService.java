@@ -3,8 +3,6 @@ package io.github.dayz316.ji.identity.internal.security;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.identity.internal.entity.LoginSession;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
@@ -26,16 +24,11 @@ public class TokenService {
     private final JwtDecoder decoder;
     private final Clock clock;
 
-    public TokenService(AuthProperties auth, Environment environment, Clock clock) {
+    public TokenService(AuthProperties auth, Clock clock) {
         this.clock = clock;
-        boolean production = environment.acceptsProfiles(Profiles.of("prod"));
-        if (production && !auth.cookieSecure())
-            throw new IllegalStateException("Production authentication cookies must be secure");
         String configured = auth.signingKey();
         byte[] bytes;
         if (configured.isBlank()) {
-            if (production)
-                throw new IllegalStateException("AUTH_SIGNING_KEY is required in prod");
             bytes = new byte[32];
             random.nextBytes(bytes);
         } else {

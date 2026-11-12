@@ -69,7 +69,12 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         // Let the security filter preserve its own 401/403 response handling.
         if (exception instanceof org.springframework.security.access.AccessDeniedException
                 || exception instanceof org.springframework.security.core.AuthenticationException) throw exception;
-        log.error("Unhandled API failure", exception);
+        // Never print an exception message: database and upstream messages may contain parameters.
+        var requestId = (String) request.getAttribute(
+            io.github.dayz316.ji.shared.internal.filter.RequestIdFilter.ATTRIBUTE);
+        var frame = exception.getStackTrace().length == 0 ? "unknown" : exception.getStackTrace()[0].toString();
+        log.error("Unhandled API failure requestId={} type={} at={}",
+            requestId == null ? "-" : requestId, exception.getClass().getSimpleName(), frame);
         return problems.response(request, 500, null, "problem.unexpected");
     }
 

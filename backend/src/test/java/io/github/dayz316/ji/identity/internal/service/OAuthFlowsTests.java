@@ -24,7 +24,7 @@ class OAuthFlowsTests {
         new io.github.dayz316.ji.identity.internal.config.AuthProperties("", false, null,
             io.github.dayz316.ji.support.TestConfig.oauth("", "", ""),
             io.github.dayz316.ji.support.TestConfig.oauth("", "", ""), null),
-        new MockEnvironment(), clock);
+        clock);
     final OAuthFlowMapper mapper = mock(OAuthFlowMapper.class);
     final IdentityService identity = mock(IdentityService.class);
     final OAuthFlows flows = new OAuthFlows(mapper, tokens, clock, identity);

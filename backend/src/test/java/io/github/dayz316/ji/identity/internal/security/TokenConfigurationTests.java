@@ -17,18 +17,15 @@ class TokenConfigurationTests {
 
     @Test
     void productionRequiresStrongKeyAndSecureCookies() {
-        var prod = new MockEnvironment();
-        prod.setActiveProfiles("prod");
-        assertThrows(IllegalStateException.class, () -> new TokenService(auth("", true), prod, Clock.systemUTC()));
-        assertThrows(IllegalStateException.class, () -> new TokenService(auth("c2hvcnQ=", true), prod, Clock.systemUTC()));
+        assertThrows(IllegalStateException.class, () -> auth("", true).validate(true));
         assertThrows(IllegalStateException.class,
-            () -> new TokenService(auth("dGVzdC1vbmx5LXJhbmRvbS1rZXktMzItYnl0ZXMtbG9uZyE=", false), prod, Clock.systemUTC()));
+            () -> auth("dGVzdC1vbmx5LXJhbmRvbS1rZXktMzItYnl0ZXMtbG9uZyE=", false).validate(true));
+        assertThrows(IllegalStateException.class,
+            () -> new TokenService(auth("c2hvcnQ=", true), Clock.systemUTC()));
     }
 
     @Test
     void developmentCanGenerateTemporaryKey() {
-        var dev = new MockEnvironment();
-        dev.setActiveProfiles("dev");
-        assertDoesNotThrow(() -> new TokenService(auth("", false), dev, Clock.systemUTC()));
+        assertDoesNotThrow(() -> new TokenService(auth("", false), Clock.systemUTC()));
     }
 }

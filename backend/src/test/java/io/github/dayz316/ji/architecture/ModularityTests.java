@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 class ModularityTests {
     @Test
@@ -28,6 +29,12 @@ class ModularityTests {
             .should().resideInAPackage("..internal.entity").check(types);
         classes().that().areAnnotatedWith(org.springframework.context.annotation.Configuration.class)
             .should().resideInAPackage("..internal.config").check(types);
+        noClasses().that().areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
+            .should().dependOnClassesThat().areAnnotatedWith(org.apache.ibatis.annotations.Mapper.class).check(types);
+        noClasses().that().resideInAPackage("..internal.service")
+            .should().accessClassesThat().haveFullyQualifiedName("java.util.concurrent.Executors").check(types);
+        noClasses().that().resideInAPackage("..internal.service")
+            .should().accessClassesThat().haveFullyQualifiedName("org.springframework.core.env.Environment").check(types);
     }
 
     @Test
