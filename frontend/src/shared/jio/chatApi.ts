@@ -11,6 +11,8 @@ export type ChatEvent = {
     streamState?: string
     createdAt?: string
     live?: boolean
+    unread?: number
+    read?: boolean
   }
 }
 export type JioNotice = {

@@ -3,11 +3,13 @@ import { ApiError, describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { chatEvents } from './chatApi'
 import { setReplyOwner } from './replyMessages'
+import { setUnread, setUnreadOwner } from './unread'
 
 export function useJioEvents(userId: string) {
   const toast = useToast()
   useEffect(() => {
     setReplyOwner(userId)
+    setUnreadOwner(userId)
     if (!userId) return
     let cursor: string | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -36,8 +38,10 @@ export function useJioEvents(userId: string) {
             }
             failures = 0
             window.dispatchEvent(new CustomEvent('ji:jio-stream', { detail: event }))
-            if (event.kind === 'NOTIFICATION' || event.kind === 'RESET')
+            if (event.kind === 'NOTIFICATION' || event.kind === 'RESET') {
+              if (typeof event.data.unread === 'number') setUnread(event.data.unread)
               window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+            }
             if (event.kind === 'TOOLS')
               window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
           },

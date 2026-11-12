@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { requestJson, describeError } from '@/shared/api/client'
+import { describeError } from '@/shared/api/client'
 import { Button } from '@/shared/ui/Button'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { Pagination } from '@/shared/ui/Pagination'
@@ -10,6 +10,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useJio } from './context'
 import { getNotices, readNotice, type NoticePage } from './chatApi'
+import { decrementUnread, useUnread } from './unread'
 import styles from './JioNotifications.module.css'
 
 export function JioNotifications() {
@@ -18,28 +19,18 @@ export function JioNotifications() {
   const jio = useJio()
   const toast = useToast()
   const [open, setOpen] = useState(false)
-  const [unread, setUnread] = useState(0)
+  const unread = useUnread()
   const [page, setPage] = useState(0)
   const [data, setData] = useState<NoticePage>()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (!user) return
+    if (!user || !open) return
     const abort = new AbortController()
     const load = async () => {
       try {
-        if (open) {
-          const next = await getNotices(page, abort.signal)
-          if (!abort.signal.aborted) {
-            setData(next)
-            setUnread(next.unread)
-          }
-        } else {
-          const next = await requestJson<{ unread: number }>('/api/v1/ai/notifications/unread', {
-            signal: abort.signal,
-          })
-          if (!abort.signal.aborted) setUnread(next.unread)
-        }
+        const next = await getNotices(page, abort.signal)
+        if (!abort.signal.aborted) setData(next)
       } catch (failure) {
         if (!abort.signal.aborted)
           toast.showError({ id: 'jio-notices', error: describeError(failure) })
@@ -50,11 +41,9 @@ export function JioNotifications() {
     }
     void load()
     window.addEventListener('ji:jio-notifications', refresh)
-    window.addEventListener('focus', refresh)
     return () => {
       abort.abort()
       window.removeEventListener('ji:jio-notifications', refresh)
-      window.removeEventListener('focus', refresh)
     }
   }, [user, open, page, toast])
   useEffect(() => {
@@ -171,7 +160,18 @@ export function JioNotifications() {
                         onClick={() => {
                           void readNotice(notice.id)
                             .then(() => {
-                              window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+                              setData(
+                                (old) =>
+                                  old && {
+                                    ...old,
+                                    items: old.items.map((item) =>
+                                      item.id === notice.id
+                                        ? { ...item, readAt: new Date().toISOString() }
+                                        : item,
+                                    ),
+                                  },
+                              )
+                              decrementUnread()
                             })
                             .catch((failure: unknown) =>
                               toast.showError({

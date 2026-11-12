@@ -103,7 +103,7 @@ public class ChatUpdates implements AutoCloseable {
             notifications.update(null,new UpdateWrapper<AiNotification>().eq("id",row.id).eq("user_id",task.userId)
                 .set("outcome",outcome).set("content",encoded).set("read_at",null).set("updated_at",clock.instant()));
         }
-        event(task.userId,task.id,operation,"NOTIFICATION",Map.of("id",row.id));
+        event(task.userId,task.id,operation,"NOTIFICATION",Map.of("id",row.id,"unread",unread(task.userId)));
     }
     public Notices notices(UUID user,int page) {
         var found=notifications.selectPage(new Page<>(page+1,20),new QueryWrapper<AiNotification>().eq("user_id",user).orderByDesc("created_at","id"));
@@ -118,7 +118,7 @@ public class ChatUpdates implements AutoCloseable {
             if(row==null) throw problem(404,"AI_PLANNING_NOT_FOUND");
             if(row.readAt!=null) return;
             notifications.update(null,new UpdateWrapper<AiNotification>().eq("id",id).eq("user_id",user).isNull("read_at").set("read_at",clock.instant()));
-            event(user,row.taskId,row.operationId,"NOTIFICATION",Map.of("id",id,"read",true));
+            event(user,row.taskId,row.operationId,"NOTIFICATION",Map.of("id",id,"read",true,"unread",unread(user)));
         });
     }
     public List<Event> after(UUID user,long cursor) {
@@ -137,7 +137,7 @@ public class ChatUpdates implements AutoCloseable {
                 long cursor=after==null?latest:after;
                 if(after==null||cursor>latest||(oldest!=null&&cursor<oldest.id-1)) {
                     cursor=latest;
-                    emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor),"RESET",null,null,Map.of())));
+                    emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor),"RESET",null,null,Map.of("unread",unread(user)))));
                 }
                 long end=System.nanoTime()+25_000_000_000L,heartbeat=System.nanoTime(),fallback=0,durable=Long.MIN_VALUE;
                 var sent=new HashMap<UUID,Long>();
