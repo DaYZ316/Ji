@@ -525,24 +525,26 @@ export function AiConnectionPage() {
                                 onChange={(event) => update('apiKey', event.target.value)}
                               />
                             </FloatingField>
-                            <Button
-                              className={styles.keyToggle}
-                              aria-label={
-                                keyVisible ? text(($) => $.hideKey) : text(($) => $.showKey)
-                              }
-                              aria-pressed={keyVisible}
-                              onClick={() => setKeyVisible((visible) => !visible)}
-                            >
-                              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                                <circle cx="12" cy="12" r="3" />
-                                <path
-                                  className={styles.eyeSlash}
-                                  data-visible={keyVisible || undefined}
-                                  d="m4 4 16 16"
-                                />
-                              </svg>
-                            </Button>
+                            <span className={styles.keyAction}>
+                              <Button
+                                className={styles.keyToggle}
+                                aria-label={
+                                  keyVisible ? text(($) => $.hideKey) : text(($) => $.showKey)
+                                }
+                                aria-pressed={keyVisible}
+                                onClick={() => setKeyVisible((visible) => !visible)}
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                  <circle cx="12" cy="12" r="3" />
+                                  <path
+                                    className={styles.eyeSlash}
+                                    data-visible={keyVisible || undefined}
+                                    d="m4 4 16 16"
+                                  />
+                                </svg>
+                              </Button>
+                            </span>
                           </div>
                           <FieldFeedback name="apiKey" error={fields.fields.apiKey} />
                           <p className={styles.hint} id="connection-key-help">

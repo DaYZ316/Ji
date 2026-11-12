@@ -228,12 +228,15 @@
 .keyField input {
   padding-right: var(--space-14);
 }
-.keyToggle {
-  --motion-button-background: var(--input-background);
-
+.keyAction {
   position: absolute;
   right: var(--space-1);
   bottom: var(--space-0-5);
+  display: flex;
+}
+.keyToggle {
+  --motion-button-background: var(--input-background);
+
   width: 44px;
   min-height: 44px;
   padding: 0;
