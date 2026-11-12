@@ -1,5 +1,6 @@
 import aiZh from '@/pages/account/locales/ai.zh-CN'
 import aiEn from '@/pages/account/locales/ai.en'
+import aiConnectionZh from '@/pages/account/locales/aiConnection.zh-CN'
 import accountFeedbackZh from '@/pages/account/locales/feedback.zh-CN'
 import accountFeedbackEn from '@/pages/account/locales/feedback.en'
 import usersFeedbackZh from '@/pages/users/locales/feedback.zh-CN'
@@ -32,6 +33,7 @@ export const resources = {
     jio: jioZh,
     training: trainingZh,
     ai: aiZh,
+    aiConnection: aiConnectionZh,
     common: commonZh,
     notFound: notFoundZh,
     home: homeZh,

@@ -26,9 +26,7 @@ import {
 } from './AiSettings'
 import { connectionName, normalizedBaseUrl, presetName } from './presetNames'
 import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
-import accountStyles from './AccountWorkspace.module.css'
 import welcomeStyles from './OAuth.module.css'
-import settingsStyles from './AiSettings.module.css'
 import styles from './AiConnectionPage.module.css'
 
 type Form = {
@@ -40,6 +38,7 @@ type Form = {
   protocol: Protocol
   modelCatalogUrl: string
 }
+type Step = 0 | 1
 const empty: Form = {
   provider: 'custom',
   name: '',
@@ -50,8 +49,7 @@ const empty: Form = {
   modelCatalogUrl: '',
 }
 const protocols: Protocol[] = ['CHAT_COMPLETIONS', 'RESPONSES', 'ANTHROPIC_MESSAGES']
-const editorFields = ['name', 'model', 'baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl'] as const
-const hiddenFields: readonly string[] = ['baseUrl', 'protocol', 'modelCatalogUrl']
+const editorFields = ['name', 'baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl', 'model'] as const
 const sourcesPath = '/account#ai'
 const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
@@ -60,7 +58,8 @@ export function AiConnectionPage() {
   const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
-  const { t } = useTranslation('ai')
+  const { t } = useTranslation('ai', { lng: 'zh-CN' })
+  const { t: text } = useTranslation('aiConnection')
   const localizedName = useEffectEvent((item: Connection, presets: Settings['presets']) =>
     connectionName(item, presets, t),
   )
@@ -70,16 +69,25 @@ export function AiConnectionPage() {
   const [form, setForm] = useState<Form>(empty)
   const [presetValue, setPresetValue] = useState('custom')
   const [models, setModels] = useState<ModelOption[]>([])
-  const [manual, setManual] = useState(false)
+  const [discovered, setDiscovered] = useState(false)
+  const [manual, setManual] = useState(true)
   const [fetching, setFetching] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [keyVisible, setKeyVisible] = useState(false)
+  const [step, setStep] = useState<Step>(0)
   const [saving, setSaving] = useState(false)
   const [ready, setReady] = useState(false)
   const fields = useFieldErrors(editorFields)
+  const editor = useRef<HTMLFormElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
+  const modelHeading = useRef<HTMLHeadingElement>(null)
+  const modelInput = useRef<HTMLInputElement>(null)
+  const invalidTarget = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
   const controller = useRef<AbortController | null>(null)
   const preview = useRef<AbortController | null>(null)
   const sequence = useRef(0)
+  const focusFrame = useRef(0)
+  const pending = useRef(false)
   useErrorNotification('ai-connection', error)
 
   useEffect(() => {
@@ -108,7 +116,6 @@ export function AiConnectionPage() {
             modelCatalogUrl: connection.modelCatalogUrl ?? '',
           })
           setPresetValue(matched?.id ?? 'custom')
-          setSettingsOpen(matched === undefined)
         }
         setReady(true)
       })
@@ -119,89 +126,86 @@ export function AiConnectionPage() {
   }, [id])
 
   useEffect(() => {
-    if (ready) requestAnimationFrame(() => nameInput.current?.focus())
-  }, [ready])
+    if (!ready) return
+    const frame = requestAnimationFrame(() => {
+      if (invalidTarget.current) invalidTarget.current.focus()
+      else if (step === 0) nameInput.current?.focus({ preventScroll: true })
+      else modelHeading.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [ready, step])
 
   useEffect(
     () => () => {
       controller.current?.abort()
       preview.current?.abort()
+      cancelAnimationFrame(focusFrame.current)
       sequence.current++
     },
     [],
   )
 
   const connection = settings?.connections.find((item) => item.id === id)
-  const displayName = connection
-    ? connectionName(connection, settings?.presets ?? [], t)
-    : undefined
   const missing = ready && !adding && connection === undefined
   useEffect(() => {
-    if (ready && !adding && connection === undefined) void navigate(sourcesPath, { replace: true })
-  }, [adding, connection, navigate, ready])
+    if (missing) void navigate(sourcesPath, { replace: true })
+  }, [missing, navigate])
 
-  const needsKey =
-    !connection || normalizedBaseUrl(connection.baseUrl) !== normalizedBaseUrl(form.baseUrl)
+  const addressChanged =
+    !!connection && normalizedBaseUrl(connection.baseUrl) !== normalizedBaseUrl(form.baseUrl)
+  const needsKey = !connection?.keySaved || addressChanged
+  const busy = saving || fetching
+  const keyState = form.apiKey.trim()
+    ? text(($) => $.newKey)
+    : needsKey
+      ? text(($) => $.requiredKey)
+      : text(($) => $.savedKey)
 
   function stopPreview() {
     sequence.current++
     preview.current?.abort()
     preview.current = null
-    setFetching((current) => (current ? false : current))
-    setModels((current) => (current.length ? [] : current))
-    setManual(false)
-  }
-
-  function reset(next: Form) {
-    stopPreview()
-    setForm(next)
+    setFetching(false)
+    setModels([])
+    setDiscovered(false)
+    setManual(true)
   }
 
   function choosePreset(value: string) {
-    setPresetValue(value)
+    if (value === presetValue) return
     const preset = settings?.presets.find((item) => item.id === value)
     if (!preset) return
+    const previous = settings?.presets.find((item) => item.id === presetValue)
+    setPresetValue(value)
+    fields.clear()
+    stopPreview()
+    setKeyVisible(false)
     if (preset.id === 'custom') {
-      reset({ ...empty })
+      setForm((old) => ({ ...old, provider: 'custom' }))
       setSettingsOpen(true)
       return
     }
-    reset({
+    setForm((old) => ({
       provider: preset.provider,
-      name: presetName(preset, t),
+      name:
+        !old.name.trim() || (previous && old.name === presetName(previous, t))
+          ? presetName(preset, t)
+          : old.name,
       baseUrl: preset.baseUrl,
-      apiKey: '',
+      apiKey:
+        normalizedBaseUrl(old.baseUrl) === normalizedBaseUrl(preset.baseUrl) ? old.apiKey : '',
       model: '',
       protocol: preset.protocol,
       modelCatalogUrl: preset.modelCatalogUrl ?? '',
-    })
+    }))
   }
 
   function update(field: keyof Form, value: string) {
     setForm((old) => ({ ...old, [field]: value }))
-    if (
-      field === 'baseUrl' ||
-      field === 'apiKey' ||
-      field === 'protocol' ||
-      field === 'modelCatalogUrl'
-    ) {
-      stopPreview()
-      if (field === 'baseUrl' && settings) {
-        const matched = settings.presets.find(
-          (preset) =>
-            preset.id !== 'custom' &&
-            normalizedBaseUrl(preset.baseUrl) === normalizedBaseUrl(value),
-        )
-        setPresetValue(matched?.id ?? 'custom')
-      }
-    }
+    if (['baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl'].includes(field)) stopPreview()
   }
 
   function chooseModel(value: string) {
-    if (value === '__manual__') {
-      setManual(true)
-      return
-    }
     const selected = models.find((item) => item.id === value)
     if (!selected) return
     setForm((old) => ({
@@ -212,8 +216,39 @@ export function AiConnectionPage() {
     }))
   }
 
+  // 先展开字段所在步骤，再把焦点交回控件；收起的字段仍参与完整表单校验
+  function revealField(target: HTMLInputElement | HTMLSelectElement) {
+    invalidTarget.current = target
+    setStep(target.name === 'model' ? 1 : 0)
+    if (target.name === 'protocol' || target.name === 'modelCatalogUrl') setSettingsOpen(true)
+    cancelAnimationFrame(focusFrame.current)
+    focusFrame.current = requestAnimationFrame(() => target.focus())
+  }
+
+  function validate(connectionOnly = false) {
+    const controls = editor.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      'input[name], select[name]',
+    )
+    const invalid = Array.from(controls ?? []).find(
+      (control) => (!connectionOnly || control.name !== 'model') && !control.validity.valid,
+    )
+    if (!invalid) return true
+    invalid.reportValidity()
+    revealField(invalid)
+    return false
+  }
+
+  function changeStep(next: Step) {
+    if (busy || next === step) return
+    if (next === 1 && !validate(true)) return
+    invalidTarget.current = null
+    cancelAnimationFrame(focusFrame.current)
+    setKeyVisible(false)
+    setStep(next)
+  }
+
   async function discover() {
-    if (fetching || saving || !form.baseUrl.trim()) return
+    if (busy || pending.current || !validate(true)) return
     const current = ++sequence.current
     preview.current?.abort()
     const abort = new AbortController()
@@ -247,7 +282,12 @@ export function AiConnectionPage() {
         modelCatalogUrl: result.modelCatalogUrl,
       }))
       setModels(result.models)
-      setManual(!result.models.some((item) => item.id === form.model))
+      setDiscovered(true)
+      setManual(
+        !result.models.length ||
+          (!!form.model && !result.models.some((item) => item.id === form.model)),
+      )
+      fields.clear('model')
     } catch (failure) {
       if (abort.signal.aborted || current !== sequence.current) return
       setError(describeError(failure))
@@ -258,8 +298,15 @@ export function AiConnectionPage() {
 
   function save(event: FormEvent) {
     event.preventDefault()
-    if (saving || missing) return
+    if (busy || pending.current || missing) return
+    if (step === 0) {
+      changeStep(1)
+      return
+    }
+    if (!validate()) return
+    pending.current = true
     setSaving(true)
+    setKeyVisible(false)
     setError(undefined)
     const abort = new AbortController()
     controller.current = abort
@@ -273,289 +320,493 @@ export function AiConnectionPage() {
       })
       .catch((failure: unknown) => {
         if (abort.signal.aborted) return
+        pending.current = false
         setSaving(false)
         setError(fields.accept(failure))
+        focusFrame.current = requestAnimationFrame(() => {
+          const target = editor.current?.querySelector<HTMLInputElement | HTMLSelectElement>(
+            'input[aria-invalid="true"], select[aria-invalid="true"]',
+          )
+          if (target) revealField(target)
+        })
       })
   }
 
-  function invalid(event: FormEvent<HTMLFormElement>) {
-    const target = event.target
-    if (
-      (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) &&
-      hiddenFields.includes(target.name)
-    ) {
-      setSettingsOpen(true)
-      requestAnimationFrame(() => target.focus())
-    }
-    fields.onInvalid(event)
-  }
-
-  const title = adding ? t(($) => $.add) : (displayName ?? t(($) => $.edit))
+  const steps = [
+    { title: text(($) => $.connectionStep), help: text(($) => $.connectionHelp) },
+    { title: text(($) => $.modelStep), help: text(($) => $.modelHelp) },
+  ]
+  const outsideList = !!form.model && !models.some((item) => item.id === form.model)
 
   return (
-    <Shell wide>
+    <Shell wide contentLang="zh-CN">
       <div className={styles.page}>
         <div className={styles.lead}>
-          <BackLink to={sourcesPath} label={t(($) => $.cancel)} />
+          <BackLink to={sourcesPath} label={t(($) => $.title)} />
           <header className={styles.heading}>
-            {connection && (
-              <ConnectionMark
-                name={displayName ?? connection.name}
-                baseUrl={connection.baseUrl}
-                icon={connection.icon}
-              />
-            )}
-            <div>
-              <h1>{title}</h1>
-            </div>
+            <h1>{adding ? text(($) => $.addTitle) : text(($) => $.editTitle)}</h1>
+            <p>{text(($) => $.intro)}</p>
           </header>
         </div>
 
-        {!settings ? (
+        {!settings || !ready ? (
           error ? (
-            <p className={styles.unavailable}>{t(($) => $.unavailable)}</p>
+            <p className={styles.hint}>{t(($) => $.unavailable)}</p>
           ) : (
             <LoadingState label={t(($) => $.loading)} layout="block" />
           )
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
         ) : (
-          <div className={styles.content}>
-            {connection && (
-              <div className={styles.details}>
-                <dl className={accountStyles.facts}>
+          <div className={styles.workspace}>
+            <aside className={styles.rail}>
+              <nav className={styles.steps} aria-label={text(($) => $.steps)}>
+                {steps.map((item, index) => (
+                  <Button
+                    key={item.title}
+                    className={styles.stepButton}
+                    aria-current={step === index ? 'step' : undefined}
+                    disabled={busy}
+                    onClick={() => changeStep(index === 0 ? 0 : 1)}
+                  >
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span className={styles.stepCopy}>
+                      <span>{item.title}</span>
+                      <small>{item.help}</small>
+                    </span>
+                  </Button>
+                ))}
+              </nav>
+              <section className={styles.summary} aria-labelledby="connection-draft-title">
+                <h2 id="connection-draft-title">{text(($) => $.draft)}</h2>
+                <div className={styles.identity}>
+                  <ConnectionMark
+                    name={form.name || text(($) => $.unnamed)}
+                    baseUrl={form.baseUrl}
+                    icon={connection && !addressChanged ? connection.icon : null}
+                  />
+                  <strong>{form.name.trim() || text(($) => $.unnamed)}</strong>
+                </div>
+                <dl className={styles.facts}>
                   <div>
                     <dt>{t(($) => $.baseUrl)}</dt>
-                    <dd>{connection.baseUrl}</dd>
+                    <dd>{form.baseUrl || text(($) => $.noAddress)}</dd>
                   </div>
                   <div>
                     <dt>{t(($) => $.protocol)}</dt>
-                    <dd>{connection.protocol}</dd>
+                    <dd>{text(($) => $.protocols[form.protocol])}</dd>
                   </div>
                   <div>
                     <dt>{t(($) => $.model)}</dt>
-                    <dd>{connection.model}</dd>
+                    <dd>{form.model || text(($) => $.noModel)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.apiKey)}</dt>
+                    <dd>{keyState}</dd>
                   </div>
                 </dl>
-                {connection.checkedAt !== null &&
-                  connection.checkedModel !== null &&
-                  connection.checkDurationMs !== null && (
-                    <p className={styles.lastCheck}>
-                      {t(($) => $.lastCheck, {
-                        model: connection.checkedModel,
-                        duration: formatNumber(connection.checkDurationMs, locale),
-                        time: date(connection.checkedAt),
-                      })}
-                    </p>
+                {connection?.checkedAt != null &&
+                  connection.checkedModel != null &&
+                  connection.checkDurationMs != null && (
+                    <div className={styles.lastCheck}>
+                      <h3>{text(($) => $.lastSavedCheck)}</h3>
+                      <p>
+                        {t(($) => $.lastCheck, {
+                          model: connection.checkedModel,
+                          duration: formatNumber(connection.checkDurationMs, locale),
+                          time: date(connection.checkedAt),
+                        })}
+                      </p>
+                    </div>
                   )}
-              </div>
-            )}
+              </section>
+            </aside>
 
             <form
-              className={settingsStyles.editor}
+              ref={editor}
+              className={styles.editor}
+              noValidate
               onSubmit={save}
-              onInvalidCapture={invalid}
+              onInvalidCapture={fields.onInvalid}
               onInputCapture={fields.onInput}
             >
-              <FloatingField label={t(($) => $.preset)}>
-                <SearchSelect
-                  value={presetValue}
-                  onChange={(event) => choosePreset(event.target.value)}
-                >
-                  {settings.presets.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.id === 'custom' ? t(($) => $.custom) : presetName(item, t)}
-                    </option>
-                  ))}
-                </SearchSelect>
-              </FloatingField>
-              <div className={settingsStyles.fields}>
-                <div className={settingsStyles.field}>
-                  <FloatingField label={t(($) => $.name)}>
-                    <input
-                      ref={nameInput}
-                      {...fields.props('name')}
-                      type="text"
-                      autoComplete="off"
-                      value={form.name}
-                      required
-                      maxLength={100}
-                      onChange={(event) => update('name', event.target.value)}
-                    />
-                  </FloatingField>
-                  <FieldFeedback name="name" error={fields.fields.name} />
-                </div>
-                <div className={`${settingsStyles.field} ${settingsStyles.wide}`}>
-                  <FloatingField label={t(($) => $.apiKey)}>
-                    <input
-                      {...fields.props('apiKey')}
-                      type="password"
-                      autoComplete="off"
-                      value={form.apiKey}
-                      required={needsKey}
-                      maxLength={8192}
-                      onChange={(event) => update('apiKey', event.target.value)}
-                    />
-                  </FloatingField>
-                  <FieldFeedback name="apiKey" error={fields.fields.apiKey} />
-                </div>
-                <div className={`${settingsStyles.field} ${settingsStyles.wide}`}>
-                  <FloatingField label={t(($) => $.model)}>
-                    {models.length && !manual ? (
-                      <SearchSelect
-                        searchable
-                        {...fields.props('model')}
-                        value={form.model}
-                        required
-                        onChange={(event) => chooseModel(event.target.value)}
-                      >
-                        {models.map((model) => (
-                          <option key={model.id} value={model.id}>
-                            {modelLabel(model)}
-                          </option>
-                        ))}
-                        <option value="__manual__">{t(($) => $.manualModel)}</option>
-                      </SearchSelect>
-                    ) : (
-                      <input
-                        {...fields.props('model')}
-                        type="text"
-                        autoComplete="off"
-                        value={form.model}
-                        required
-                        maxLength={255}
-                        onChange={(event) => update('model', event.target.value)}
-                      />
-                    )}
-                  </FloatingField>
-                  <FieldFeedback name="model" error={fields.fields.model} />
-                  <div className={styles.modelActions}>
-                    <LoadingButton
-                      type="button"
-                      className={settingsStyles.compact}
-                      motion="rise"
-                      busy={fetching}
-                      busyLabel={t(($) => $.fetching)}
-                      disabled={!form.baseUrl.trim() || saving}
-                      onClick={() => void discover()}
-                    >
-                      {t(($) => $.fetchModels)}
-                    </LoadingButton>
-                    {!!models.length && manual && (
-                      <Button
-                        type="button"
-                        className={settingsStyles.compact}
-                        motion="rise"
-                        onClick={() => setManual(false)}
-                      >
-                        {t(($) => $.chooseFromList)}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.disclosure} data-open={settingsOpen || undefined}>
-                <button
-                  type="button"
-                  className={styles.disclosureToggle}
-                  aria-expanded={settingsOpen}
-                  aria-controls="ai-connection-settings"
-                  onClick={() => setSettingsOpen((open) => !open)}
-                >
-                  <span>{t(($) => $.connectionSettings)}</span>
-                  <svg
-                    className={styles.chevron}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="m6 9 6 6 6-6"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+              <fieldset className={styles.formBody} disabled={busy} aria-label={steps[step].title}>
                 <div
-                  id="ai-connection-settings"
-                  className={styles.disclosureBody}
-                  inert={!settingsOpen || undefined}
-                  aria-hidden={!settingsOpen || undefined}
+                  className={styles.stage}
+                  data-active={step === 0 || undefined}
+                  inert={step !== 0 || undefined}
+                  aria-hidden={step !== 0 || undefined}
                 >
-                  <div className={styles.disclosureInner}>
-                    <div className={settingsStyles.fields}>
-                      <div className={`${settingsStyles.field} ${settingsStyles.wide}`}>
-                        <FloatingField label={t(($) => $.baseUrl)}>
-                          <input
-                            {...fields.props('baseUrl')}
-                            type="url"
-                            autoComplete="off"
-                            value={form.baseUrl}
-                            required
-                            maxLength={2048}
-                            onChange={(event) => update('baseUrl', event.target.value)}
-                          />
-                        </FloatingField>
-                        <FieldFeedback name="baseUrl" error={fields.fields.baseUrl} />
-                      </div>
-                      <div className={settingsStyles.field}>
-                        <FloatingField label={t(($) => $.protocol)}>
+                  <div className={styles.stageClip}>
+                    <section
+                      className={styles.stageContent}
+                      aria-labelledby="connection-step-title"
+                    >
+                      <header className={styles.stageHeading}>
+                        <span className={styles.stageCount} aria-hidden="true">
+                          1 / 2
+                        </span>
+                        <h2 id="connection-step-title">{text(($) => $.connectionStep)}</h2>
+                        <p>{text(($) => $.connectionHelp)}</p>
+                      </header>
+                      <div className={styles.fields}>
+                        <FloatingField label={t(($) => $.preset)}>
                           <SearchSelect
-                            {...fields.props('protocol')}
-                            value={form.protocol}
-                            required
-                            onChange={(event) => update('protocol', event.target.value)}
+                            searchable
+                            value={presetValue}
+                            onChange={(event) => choosePreset(event.target.value)}
                           >
-                            {protocols.map((protocol) => (
-                              <option key={protocol} value={protocol}>
-                                {protocol}
+                            {settings.presets.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.id === 'custom' ? t(($) => $.custom) : presetName(item, t)}
                               </option>
                             ))}
                           </SearchSelect>
                         </FloatingField>
-                        <FieldFeedback name="protocol" error={fields.fields.protocol} />
+                        <div className={styles.field}>
+                          <FloatingField label={t(($) => $.name)}>
+                            <input
+                              ref={nameInput}
+                              {...fields.props('name')}
+                              type="text"
+                              autoComplete="off"
+                              value={form.name}
+                              required
+                              maxLength={100}
+                              onChange={(event) => update('name', event.target.value)}
+                            />
+                          </FloatingField>
+                          <FieldFeedback name="name" error={fields.fields.name} />
+                        </div>
+                        <div className={styles.wideField}>
+                          <FloatingField label={t(($) => $.baseUrl)}>
+                            <input
+                              {...fields.props('baseUrl')}
+                              aria-describedby={[
+                                fields.props('baseUrl')['aria-describedby'],
+                                'connection-address-help',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                              type="url"
+                              autoComplete="off"
+                              spellCheck={false}
+                              value={form.baseUrl}
+                              required
+                              maxLength={2048}
+                              onChange={(event) => update('baseUrl', event.target.value)}
+                            />
+                          </FloatingField>
+                          <FieldFeedback name="baseUrl" error={fields.fields.baseUrl} />
+                          <p id="connection-address-help" className={styles.hint}>
+                            {text(($) => $.addressHelp)}
+                          </p>
+                        </div>
+                        <div className={styles.wideField}>
+                          <div className={styles.keyField}>
+                            <FloatingField label={t(($) => $.apiKey)}>
+                              <input
+                                {...fields.props('apiKey')}
+                                aria-describedby={[
+                                  fields.props('apiKey')['aria-describedby'],
+                                  'connection-key-help',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                type={keyVisible ? 'text' : 'password'}
+                                autoComplete="off"
+                                spellCheck={false}
+                                autoCapitalize="none"
+                                value={form.apiKey}
+                                required={needsKey}
+                                maxLength={8192}
+                                onChange={(event) => update('apiKey', event.target.value)}
+                              />
+                            </FloatingField>
+                            <Button
+                              className={styles.keyToggle}
+                              aria-label={
+                                keyVisible ? text(($) => $.hideKey) : text(($) => $.showKey)
+                              }
+                              aria-pressed={keyVisible}
+                              onClick={() => setKeyVisible((visible) => !visible)}
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                <circle cx="12" cy="12" r="3" />
+                                <path
+                                  className={styles.eyeSlash}
+                                  data-visible={keyVisible || undefined}
+                                  d="m4 4 16 16"
+                                />
+                              </svg>
+                            </Button>
+                          </div>
+                          <FieldFeedback name="apiKey" error={fields.fields.apiKey} />
+                          <p className={styles.hint} id="connection-key-help">
+                            {addressChanged
+                              ? text(($) => $.keyAddressChanged)
+                              : needsKey
+                                ? text(($) => $.keyRequired)
+                                : text(($) => $.keyKeep)}
+                          </p>
+                        </div>
                       </div>
-                      <div className={`${settingsStyles.field} ${settingsStyles.wide}`}>
-                        <FloatingField label={t(($) => $.modelCatalogUrl)}>
-                          <input
-                            {...fields.props('modelCatalogUrl')}
-                            type="url"
-                            autoComplete="off"
-                            value={form.modelCatalogUrl}
-                            maxLength={2048}
-                            onChange={(event) => update('modelCatalogUrl', event.target.value)}
-                          />
-                        </FloatingField>
-                        <FieldFeedback
-                          name="modelCatalogUrl"
-                          error={fields.fields.modelCatalogUrl}
-                        />
+                      <div className={styles.disclosure} data-open={settingsOpen || undefined}>
+                        <Button
+                          className={styles.disclosureToggle}
+                          motion="rise"
+                          aria-expanded={settingsOpen}
+                          aria-controls="ai-connection-settings"
+                          onClick={() => setSettingsOpen((open) => !open)}
+                        >
+                          <span>{text(($) => $.advanced)}</span>
+                          <svg
+                            className={styles.chevron}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="m6 9 6 6 6-6"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </Button>
+                        <div
+                          id="ai-connection-settings"
+                          className={styles.disclosureBody}
+                          inert={!settingsOpen || undefined}
+                          aria-hidden={!settingsOpen || undefined}
+                        >
+                          <div className={styles.stageClip}>
+                            <div className={styles.advancedFields}>
+                              <div className={styles.field}>
+                                <FloatingField label={t(($) => $.protocol)}>
+                                  <SearchSelect
+                                    {...fields.props('protocol')}
+                                    value={form.protocol}
+                                    required
+                                    onChange={(event) => update('protocol', event.target.value)}
+                                  >
+                                    {protocols.map((protocol) => (
+                                      <option key={protocol} value={protocol}>
+                                        {text(($) => $.protocols[protocol])}
+                                      </option>
+                                    ))}
+                                  </SearchSelect>
+                                </FloatingField>
+                                <FieldFeedback name="protocol" error={fields.fields.protocol} />
+                              </div>
+                              <div className={styles.field}>
+                                <FloatingField label={t(($) => $.modelCatalogUrl)}>
+                                  <input
+                                    {...fields.props('modelCatalogUrl')}
+                                    aria-describedby={[
+                                      fields.props('modelCatalogUrl')['aria-describedby'],
+                                      'connection-catalog-help',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ')}
+                                    type="url"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    value={form.modelCatalogUrl}
+                                    maxLength={2048}
+                                    onChange={(event) =>
+                                      update('modelCatalogUrl', event.target.value)
+                                    }
+                                  />
+                                </FloatingField>
+                                <FieldFeedback
+                                  name="modelCatalogUrl"
+                                  error={fields.fields.modelCatalogUrl}
+                                />
+                                <p className={styles.hint} id="connection-catalog-help">
+                                  {text(($) => $.catalogHelp)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    </section>
                   </div>
                 </div>
-              </div>
 
-              <ul className={settingsStyles.notes}>
-                <li>{t(($) => $.keyNote)}</li>
-                <li>{t(($) => $.urlNote)}</li>
-              </ul>
-              <div className={settingsStyles.editorActions}>
-                <LoadingButton
-                  type="submit"
-                  className={welcomeStyles.submitButton}
-                  busy={saving}
-                  disabled={saving}
-                  busyLabel={t(($) => $.saving)}
-                  onPointerEnter={setSubmitOrigin}
-                  onFocus={centerSubmitOrigin}
+                <div
+                  className={styles.stage}
+                  data-active={step === 1 || undefined}
+                  inert={step !== 1 || undefined}
+                  aria-hidden={step !== 1 || undefined}
                 >
-                  <SubmitContent label={t(($) => $.save)} />
-                </LoadingButton>
-              </div>
+                  <div className={styles.stageClip}>
+                    <section className={styles.stageContent} aria-labelledby="model-step-title">
+                      <header className={styles.stageHeading}>
+                        <span className={styles.stageCount} aria-hidden="true">
+                          2 / 2
+                        </span>
+                        <h2 ref={modelHeading} tabIndex={-1} id="model-step-title">
+                          {text(($) => $.modelStep)}
+                        </h2>
+                        <p>{text(($) => $.modelHelp)}</p>
+                      </header>
+                      <div className={styles.connectionContext}>
+                        <strong>{form.name}</strong>
+                        <span>{form.baseUrl}</span>
+                        <span>{text(($) => $.protocols[form.protocol])}</span>
+                      </div>
+                      <div className={styles.discovery}>
+                        <div>
+                          <h3>{t(($) => $.fetchModels)}</h3>
+                          <p className={styles.hint}>{text(($) => $.fetchHelp)}</p>
+                        </div>
+                        <LoadingButton
+                          type="button"
+                          className={styles.compact}
+                          motion="rise"
+                          busy={fetching}
+                          busyLabel={t(($) => $.fetching)}
+                          disabled={saving}
+                          onClick={() => void discover()}
+                        >
+                          {t(($) => $.fetchModels)}
+                        </LoadingButton>
+                      </div>
+                      <p className={styles.hint}>{text(($) => $.fetchNote)}</p>
+                      <div className={styles.modelStatus} role="status">
+                        {discovered &&
+                          (models.length ? (
+                            <>
+                              <span className={styles.statusDot} aria-hidden="true" />
+                              {text(($) => $.found, { count: models.length })}
+                            </>
+                          ) : (
+                            text(($) => $.emptyModels)
+                          ))}
+                      </div>
+                      <div className={styles.modelEditor}>
+                        {!!models.length && (
+                          <div
+                            className={styles.modelModes}
+                            role="group"
+                            aria-label={text(($) => $.modelModes)}
+                          >
+                            <Button
+                              className={styles.modeButton}
+                              aria-pressed={!manual}
+                              onClick={() => {
+                                fields.clear('model')
+                                setManual(false)
+                              }}
+                            >
+                              {text(($) => $.listMode)}
+                            </Button>
+                            <Button
+                              className={styles.modeButton}
+                              aria-pressed={manual}
+                              onClick={() => {
+                                fields.clear('model')
+                                setManual(true)
+                                focusFrame.current = requestAnimationFrame(() =>
+                                  modelInput.current?.focus(),
+                                )
+                              }}
+                            >
+                              {text(($) => $.manualMode)}
+                            </Button>
+                          </div>
+                        )}
+                        <div className={styles.field}>
+                          <FloatingField label={t(($) => $.model)}>
+                            {models.length && !manual ? (
+                              <SearchSelect
+                                searchable
+                                {...fields.props('model')}
+                                value={outsideList ? '' : form.model}
+                                required
+                                disabled={busy}
+                                onChange={(event) => chooseModel(event.target.value)}
+                              >
+                                <option value="" disabled>
+                                  {text(($) => $.modelPlaceholder)}
+                                </option>
+                                {models.map((model) => (
+                                  <option key={model.id} value={model.id}>
+                                    {modelLabel(model)}
+                                  </option>
+                                ))}
+                              </SearchSelect>
+                            ) : (
+                              <input
+                                ref={modelInput}
+                                {...fields.props('model')}
+                                type="text"
+                                autoComplete="off"
+                                spellCheck={false}
+                                autoCapitalize="none"
+                                value={form.model}
+                                required
+                                maxLength={255}
+                                onChange={(event) => update('model', event.target.value)}
+                              />
+                            )}
+                          </FloatingField>
+                          <FieldFeedback name="model" error={fields.fields.model} />
+                          <p className={styles.hint}>
+                            {manual
+                              ? discovered && models.length && outsideList
+                                ? text(($) => $.selectedOutsideList)
+                                : text(($) => $.modelHelpText)
+                              : text(($) => $.modelRouting, {
+                                  protocol: text(($) => $.protocols[form.protocol]),
+                                })}
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </fieldset>
+              <footer className={styles.footer}>
+                <p className={styles.hint}>{text(($) => $.saveNote)}</p>
+                <div className={styles.actions}>
+                  {step === 1 && (
+                    <Button
+                      className={styles.compact}
+                      motion="rise"
+                      disabled={busy}
+                      onClick={() => changeStep(0)}
+                    >
+                      {text(($) => $.previous)}
+                    </Button>
+                  )}
+                  <LoadingButton
+                    type="submit"
+                    className={welcomeStyles.submitButton}
+                    busy={saving}
+                    disabled={busy}
+                    busyLabel={t(($) => $.saving)}
+                    onPointerEnter={setSubmitOrigin}
+                    onFocus={centerSubmitOrigin}
+                  >
+                    <SubmitContent
+                      label={
+                        step === 0
+                          ? text(($) => $.next)
+                          : adding
+                            ? text(($) => $.saveAdd)
+                            : text(($) => $.saveEdit)
+                      }
+                    />
+                  </LoadingButton>
+                </div>
+              </footer>
             </form>
           </div>
         )}
