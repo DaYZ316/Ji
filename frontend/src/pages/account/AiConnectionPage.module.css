@@ -48,9 +48,17 @@
 }
 .stepButton[aria-current] {
   --motion-button-background: var(--button-background);
+  --button-hover-background: var(--button-background);
+  --button-hover-foreground: var(--button-foreground);
+  --button-active-background: var(--button-background);
+  --button-active-foreground: var(--button-foreground);
 
   background: var(--button-background);
   color: var(--button-foreground);
+}
+.stepButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
 }
 .stepNumber {
   flex: none;
@@ -58,6 +66,10 @@
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+.stepButton[aria-current] .stepNumber {
+  color: var(--primary);
 }
 .stepCopy {
   display: grid;
@@ -194,11 +206,14 @@
 .stageCount {
   grid-column: 2;
   grid-row: 1;
-  color: var(--brand-ink);
+  color: var(--ink);
   font-size: var(--font-section);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
+}
+.stageCurrent {
+  color: var(--brand-ink);
 }
 .fields {
   display: grid;

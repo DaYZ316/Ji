@@ -446,7 +446,7 @@ export function AiConnectionPage() {
                     >
                       <header className={styles.stageHeading}>
                         <span className={styles.stageCount} aria-hidden="true">
-                          1 / 2
+                          <span className={styles.stageCurrent}>1</span> / 2
                         </span>
                         <h2 id="connection-step-title">{text(($) => $.connectionStep)}</h2>
                         <p>{text(($) => $.connectionHelp)}</p>
@@ -651,7 +651,7 @@ export function AiConnectionPage() {
                     <section className={styles.stageContent} aria-labelledby="model-step-title">
                       <header className={styles.stageHeading}>
                         <span className={styles.stageCount} aria-hidden="true">
-                          2 / 2
+                          <span className={styles.stageCurrent}>2</span> / 2
                         </span>
                         <h2 ref={modelHeading} tabIndex={-1} id="model-step-title">
                           {text(($) => $.modelStep)}
