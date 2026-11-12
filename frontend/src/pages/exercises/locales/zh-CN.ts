@@ -32,8 +32,6 @@ export default {
   executionInfo: '执行信息',
   bundledSql: '当前部署包中的脚本',
   missingSql: '部署包中未找到脚本，历史执行信息仍保留',
-  copied: '已复制',
-  copySql: '复制 SQL',
   administration: '管理导航',
   userManagement: '用户管理',
   migrations: '数据库迁移',

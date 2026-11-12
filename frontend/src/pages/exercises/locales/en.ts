@@ -34,8 +34,6 @@ export default {
   bundledSql: 'Script from the current deployment',
   missingSql:
     'The script is not in the deployment package; the execution history is still available',
-  copied: 'Copied',
-  copySql: 'Copy SQL',
   administration: 'Administration',
   userManagement: 'Manage users',
   migrations: 'Database migrations',

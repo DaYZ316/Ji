@@ -172,44 +172,16 @@
   text-transform: uppercase;
 }
 .codePanel {
-  display: flex;
-  flex-direction: column;
   grid-area: code;
-  gap: var(--space-4);
   min-width: 0;
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-.codeHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-}
-.codeHeader h2 {
-  font-size: var(--font-heading-small);
-  letter-spacing: var(--tracking-heading);
-}
-.copyButton {
-  --motion-button-background: var(--raised);
-
-  min-height: 44px;
-  padding-inline: var(--space-4);
-  border-color: transparent;
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-small);
 }
 .editor {
   display: flex;
   flex-direction: column;
   height: clamp(420px, 64vh, 880px);
   overflow: hidden;
-  border: var(--stroke-width) solid var(--code-border);
   border-radius: var(--radius-control);
-  background: var(--ground);
+  background: var(--surface);
 }
 .note {
   display: grid;

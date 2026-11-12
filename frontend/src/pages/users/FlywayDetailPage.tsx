@@ -1,4 +1,3 @@
-import { Button } from '@/shared/ui/Button'
 import { BackLink } from '@/shared/ui/BackLink'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router'
@@ -51,13 +50,10 @@ function FlywayDetail() {
   const [loaded, setLoaded] = useState<{ id: string; migration: MigrationDetail }>()
   const [missingId, setMissingId] = useState<string>()
   const [loadFailure, setLoadFailure] = useState<{ id: string; error: ErrorDescription }>()
-  const [copiedId, setCopiedId] = useState<string>()
-  const [copyError, setCopyError] = useState<ErrorDescription>()
   const detail = loaded?.id === id ? loaded.migration : undefined
   const error = loadFailure?.id === id ? loadFailure.error : undefined
   const missing = missingId === id
   useErrorNotification('flyway-detail', error)
-  useErrorNotification('flyway-copy', copyError)
   const largeSql = (detail?.sql?.length ?? 0) > MAX_HIGHLIGHT_LENGTH
   const sqlLines = useMemo<SqlLine[]>(() => {
     if (!detail?.sql) return []
@@ -80,14 +76,6 @@ function FlywayDetail() {
       })
     return () => controller.abort()
   }, [id])
-  function copySql() {
-    if (!detail) return
-    const current = detail.id
-    void navigator.clipboard
-      .writeText(detail.sql || '')
-      .then(() => setCopiedId(current))
-      .catch((failure: unknown) => setCopyError(describeError(failure)))
-  }
   const loading = !detail && !error && !missing
   return (
     <>
@@ -152,15 +140,7 @@ function FlywayDetail() {
                 </div>
               </dl>
             </aside>
-            <section className={styles.codePanel} aria-labelledby="migration-sql-title">
-              <div className={styles.codeHeader}>
-                <h2 id="migration-sql-title">{t(($) => $.bundledSql)}</h2>
-                {detail.sql !== null && (
-                  <Button className={styles.copyButton} motion="rise" onClick={copySql}>
-                    {copiedId === detail.id ? t(($) => $.copied) : t(($) => $.copySql)}
-                  </Button>
-                )}
-              </div>
+            <section className={styles.codePanel} aria-label={t(($) => $.bundledSql)}>
               {detail.sql === null ? (
                 <p className={styles.note}>{t(($) => $.missingSql)}</p>
               ) : (
