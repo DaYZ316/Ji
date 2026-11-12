@@ -13,6 +13,11 @@ import org.springframework.web.client.RestTemplate;
 @Configuration(proxyBeanMethods = false)
 public class OAuthHttpConfiguration {
     @Bean
+    RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
+
+    @Bean
     @Qualifier("oauthRestClient")
     RestClient oauthRestClient(RestClient.Builder builder, AuthProperties auth) {
         return builder.requestFactory(factory(auth.oauthHttp())).build();
