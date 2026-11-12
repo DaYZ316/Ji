@@ -1,11 +1,10 @@
 package io.github.dayz316.ji.identity.internal.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.shared.api.ApiProblem;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -27,31 +26,15 @@ public class GithubOAuthClient implements OAuthProvider {
     private static final String LOCAL_CALLBACK = "http://127.0.0.1:5173/api/v1/auth/github/callback";
     private final RestClient http;
 
-    @Autowired
-    public GithubOAuthClient(Environment environment) {
-        this(environment, defaultClient());
+    public GithubOAuthClient(AuthProperties auth, @Qualifier("oauthRestClient") RestClient http) {
+        this(auth.github(), http);
     }
 
-    GithubOAuthClient(Environment environment, RestClient http) {
-        clientId = environment.getProperty("app.auth.github.client-id", "").strip();
-        clientSecret = environment.getProperty("app.auth.github.client-secret", "").strip();
-        callbackUrl = environment.getProperty("app.auth.github.callback-url", "").strip();
+    GithubOAuthClient(AuthProperties.OAuthProvider config, RestClient http) {
+        clientId = config.clientId();
+        clientSecret = config.clientSecret();
+        callbackUrl = config.callbackUrl();
         this.http = http;
-        if (!callbackUrl.isEmpty()) {
-            var uri = URI.create(callbackUrl);
-            boolean local = "http".equals(uri.getScheme()) && ("127.0.0.1".equals(uri.getHost()) || "localhost".equals(uri.getHost()));
-            if ((!"https".equals(uri.getScheme()) && !local) || uri.getHost() == null || uri.getUserInfo() != null
-                || uri.getQuery() != null || uri.getFragment() != null || !"/api/v1/auth/github/callback".equals(uri.getPath())
-                || (environment.matchesProfiles("prod") && local))
-                throw new IllegalStateException("GITHUB_OAUTH_CALLBACK_URL must be the public HTTPS callback (HTTP loopback allowed in dev)");
-        }
-    }
-
-    private static RestClient defaultClient() {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(10000);
-        return RestClient.builder().requestFactory(factory).build();
     }
 
     public void requireConfigured() {

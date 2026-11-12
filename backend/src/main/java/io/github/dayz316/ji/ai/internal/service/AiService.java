@@ -2,12 +2,13 @@ package io.github.dayz316.ji.ai.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import io.github.dayz316.ji.ai.internal.config.AiLimits;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.*;
 import io.github.dayz316.ji.ai.internal.mapper.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.shared.api.ApiProblem;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,29 +27,26 @@ public class AiService {
     private final AiDailyBudgetMapper budgets;
     private final UserDirectory users;
     private final MembershipQueries membership;
-    private final Environment env;
+    private final AiProperties properties;
+    private final AiLimits limits;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final AiUpstream upstream;
     public AiService(AiConnectionMapper connections, AiSelectionMapper selections, AiDailyUsageMapper usage,
-                     AiDailyBudgetMapper budgets, UserDirectory users, MembershipQueries membership, Environment env,
-                     Clock clock, PlatformTransactionManager manager, AiUpstream upstream) {
+                     AiDailyBudgetMapper budgets, UserDirectory users, MembershipQueries membership,
+                     AiProperties properties, AiLimits limits, Clock clock, PlatformTransactionManager manager,
+                     AiUpstream upstream) {
         this.connections=connections; this.selections=selections; this.usage=usage; this.budgets=budgets;
-        this.users=users; this.membership=membership; this.env=env; this.clock=clock;
-        this.tx=new TransactionTemplate(manager); this.upstream=upstream;
+        this.users=users; this.membership=membership; this.properties=properties; this.limits=limits;
+        this.clock=clock; this.tx=new TransactionTemplate(manager); this.upstream=upstream;
     }
     static ApiProblem problem(int status, String code) { return new ApiProblem(status, code, "problem.ai."+code); }
     private CredentialCipher cipher() {
-        try { return new CredentialCipher(env.getProperty("AI_ENCRYPTION_KEY", "")); }
+        try { return new CredentialCipher(properties.security().encryptionKey()); }
         catch (IllegalStateException e) { throw problem(503,"AI_KEY_UNAVAILABLE"); }
     }
-    private String value(String key) { return env.getProperty(key,"").strip(); }
-    private boolean allowLocal() { return env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false); }
-    private boolean builtinEnabled() {
-        return env.getProperty("AI_BUILTIN_ENABLED", Boolean.class, false)
-            && !value("AI_BUILTIN_BASE_URL").isEmpty() && !value("AI_BUILTIN_API_KEY").isEmpty()
-            && !value("AI_BUILTIN_MODEL").isEmpty();
-    }
+    private AiProperties.Builtin builtin() { return properties.builtin(); }
+    private boolean allowLocal() { return properties.upstream().allowLocal(); }
     private AiConnection owned(UUID user, UUID id) {
         if (id == null) throw problem(400,"AI_INVALID");
         var c=connections.selectOne(new QueryWrapper<AiConnection>().eq("user_id",user).eq("id",id));
@@ -67,7 +65,7 @@ public class AiService {
         var s=selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id",user));
         return new Settings(s==null ? new Selection(Source.BUILTIN,null)
             : new Selection(s.source==0 ? Source.BUILTIN : Source.BYOK,s.connectionId),
-            new Builtin(builtinEnabled(),env.getProperty("AI_BUILTIN_NAME","迹内置 AI"),value("AI_BUILTIN_MODEL")),
+            new Builtin(builtin().enabled(),builtin().name(),builtin().model()),
             connections.selectList(new QueryWrapper<AiConnection>().eq("user_id",user).orderByAsc("created_at")).stream().map(this::view).toList(),
             AiPresets.all().stream().map(p -> new Preset(p.id(),p.provider(),p.name(),p.baseUrl(),p.protocol(),p.catalogUrl())).toList());
     }
@@ -172,14 +170,8 @@ public class AiService {
                 .set("source",selection.source().code()).set("connection_id",selection.connectionId()));
         });
     }
-    private Long limit(String key) {
-        String text=value(key); if(text.isEmpty()) return null;
-        try { long n=Long.parseLong(text); if(n<0) throw new NumberFormatException(); return n; }
-        catch(NumberFormatException e) { throw problem(503,"AI_LIMIT_INVALID"); }
-    }
     private Long limit(UUID user,Source source) {
-        Long personal=limit("AI_LIMIT_USER_"+user.toString().replace('-','_').toUpperCase(Locale.ROOT)+"_"+source);
-        return personal!=null ? personal : limit("AI_LIMIT_"+membership.current(user).tier()+"_"+source);
+        return limits.limit(user,membership.current(user).tier(),source);
     }
     private LocalDate today() { return LocalDate.now(clock.withZone(ZONE)); }
     private QueryWrapper<AiDailyUsage> usageQuery(UUID user,Source source,LocalDate date) {
@@ -187,7 +179,7 @@ public class AiService {
     }
     private LocalDate reserve(UUID user,Source source) {
         LocalDate date=today(); Long userLimit=limit(user,source);
-        Long globalLimit=source==Source.BUILTIN ? limit("AI_LIMIT_BUILTIN_GLOBAL") : null;
+        Long globalLimit=source==Source.BUILTIN ? limits.builtinGlobal() : null;
         if(source==Source.BUILTIN) {
             try { tx.executeWithoutResult(s -> {
                 if(budgets.selectCount(new QueryWrapper<AiDailyBudget>().eq("usage_date",date))==0) {
@@ -230,18 +222,15 @@ public class AiService {
         @Override public String toString() { return "AI target [redacted]"; }
     }
     private Protocol builtinProtocol() {
-        String text=value("AI_BUILTIN_PROTOCOL");
-        if(text.isEmpty()) return Protocol.CHAT_COMPLETIONS;
-        for(var p:Protocol.values()) if(p.name().equalsIgnoreCase(text)||String.valueOf(p.code()).equals(text)) return p;
-        throw problem(503,"AI_NOT_CONFIGURED");
+        return builtin().protocol();
     }
     private Resolved resolve(UUID user,Target target) {
         if(target.source()==Source.BUILTIN) {
             if(target.connectionId()!=null) throw problem(400,"AI_INVALID");
-            if(!builtinEnabled()) throw problem(503,"AI_NOT_CONFIGURED");
-            String base=AiPresets.apiBaseUrl(value("AI_BUILTIN_BASE_URL"));
-            String override=value("AI_BUILTIN_MODEL_CATALOG_URL");
-            return new Resolved(base,value("AI_BUILTIN_API_KEY"),value("AI_BUILTIN_MODEL"),builtinProtocol(),
+            if(!builtin().enabled()) throw problem(503,"AI_NOT_CONFIGURED");
+            String base=AiPresets.apiBaseUrl(builtin().baseUrl());
+            String override=builtin().modelCatalogUrl();
+            return new Resolved(base,builtin().apiKey(),builtin().model(),builtinProtocol(),
                 catalogUrl(endpoint(base),override),!override.isEmpty(),null);
         }
         var c=owned(user,target.connectionId());
@@ -387,7 +376,7 @@ public class AiService {
 
     public List<Usage> usage(UUID user) {
         var date=today(); var resets=date.plusDays(1).atStartOfDay(ZONE).toInstant();
-        Long globalLimit=limit("AI_LIMIT_BUILTIN_GLOBAL");
+        Long globalLimit=limits.builtinGlobal();
         var budget=budgets.selectOne(new QueryWrapper<AiDailyBudget>().eq("usage_date",date));
         return Arrays.stream(Source.values()).map(source -> {
             var row=usage.selectOne(usageQuery(user,source,date));

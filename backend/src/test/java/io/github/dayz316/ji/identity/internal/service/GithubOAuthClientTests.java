@@ -1,10 +1,11 @@
 package io.github.dayz316.ji.identity.internal.service;
 
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -13,10 +14,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class GithubOAuthClientTests {
-    MockEnvironment configured() {
-        return new MockEnvironment().withProperty("app.auth.github.client-id", "test-client")
-            .withProperty("app.auth.github.client-secret", "test-secret")
-            .withProperty("app.auth.github.callback-url", "http://127.0.0.1:5173/api/v1/auth/github/callback");
+    AuthProperties.OAuthProvider configured() {
+        return TestConfig.oauth("test-client", "test-secret",
+            "http://127.0.0.1:5173/api/v1/auth/github/callback");
     }
 
     @Test
@@ -61,7 +61,8 @@ class GithubOAuthClientTests {
     void localCallbackIsUsedInBothAuthorizationAndTokenExchange() {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var env = configured().withProperty("app.auth.github.callback-url", "https://example.com/api/v1/auth/github/callback");
+        var env = TestConfig.oauth("test-client", "test-secret",
+            "https://example.com/api/v1/auth/github/callback");
         var client = new GithubOAuthClient(env, builder.build());
         assertTrue(client.authorizationUrl("state", "verifier", true).contains("127.0.0.1:5173"));
         assertTrue(client.authorizationUrl("state", "verifier", false).contains("example.com"));
@@ -91,15 +92,15 @@ class GithubOAuthClientTests {
 
     @Test
     void disabledConfigurationAndUnsafeCallbacksFailClosed() {
-        var absent = new GithubOAuthClient(new MockEnvironment(), RestClient.create());
+        var absent = new GithubOAuthClient(TestConfig.oauth("", "", ""), RestClient.create());
         assertEquals("GITHUB_NOT_CONFIGURED", assertThrows(ApiProblem.class, absent::requireConfigured).code);
         for (String url : new String[]{"http://example.com/api/v1/auth/github/callback", "https://example.com/other",
             "https://example.com/api/v1/auth/github/callback?next=evil", "https://user@example.com/api/v1/auth/github/callback"}) {
-            var env = configured().withProperty("app.auth.github.callback-url", url);
-            assertThrows(IllegalStateException.class, () -> new GithubOAuthClient(env, RestClient.create()));
+            var auth = TestConfig.auth(TestConfig.oauth("test-client", "test-secret", url), TestConfig.oauth("", "", ""));
+            assertThrows(IllegalStateException.class, () -> auth.validate(false));
         }
-        var prod = configured();
-        prod.setActiveProfiles("prod");
-        assertThrows(IllegalStateException.class, () -> new GithubOAuthClient(prod, RestClient.create()));
+        var prod = TestConfig.auth(TestConfig.oauth("test-client", "test-secret",
+            "http://127.0.0.1:5173/api/v1/auth/github/callback"), TestConfig.oauth("", "", ""));
+        assertThrows(IllegalStateException.class, () -> prod.validate(true));
     }
 }

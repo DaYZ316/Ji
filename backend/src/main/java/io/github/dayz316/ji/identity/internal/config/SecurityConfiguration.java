@@ -35,13 +35,14 @@ public class SecurityConfiguration {
 
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-    SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment, ProblemResponses problems,
-                                            TokenService tokens, SessionMapper sessions, UserMapper users, Clock clock) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AuthProperties auth, Environment environment,
+                                            ProblemResponses problems, TokenService tokens, SessionMapper sessions,
+                                            UserMapper users, Clock clock) throws Exception {
         var csrf = new CookieCsrfTokenRepository();
         csrf.setCookieName("ji_csrf");
         csrf.setCookiePath("/api/v1");
         csrf.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax")
-            .secure(environment.getProperty("app.auth.cookie-secure", Boolean.class, true)));
+            .secure(auth.cookieSecure()));
         http.formLogin(AbstractHttpConfigurer::disable).httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable).requestCache(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

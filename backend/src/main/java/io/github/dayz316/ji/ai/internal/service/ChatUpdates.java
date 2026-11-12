@@ -3,9 +3,12 @@ package io.github.dayz316.ji.ai.internal.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import io.github.dayz316.ji.ai.internal.config.AiSseLimits;
 import io.github.dayz316.ji.ai.internal.entity.*;
 import io.github.dayz316.ji.ai.internal.mapper.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -36,11 +39,18 @@ public class ChatUpdates implements AutoCloseable {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final ChatSignals signals;
-    private final ExecutorService subscribers=Executors.newVirtualThreadPerTaskExecutor();
+    private final AiSseLimits limits;
+    private final ExecutorService subscribers;
+    private final long heartbeatMillis;
+    private final Set<SseEmitter> active=ConcurrentHashMap.newKeySet();
     public ChatUpdates(AiChatEventMapper events,AiNotificationMapper notifications,AiTaskEntryMapper entries,AiPlanSessionMapper tasks,
-        AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager,ChatSignals signals) {
+        AiToolCallMapper calls,AgentTools tools,UserDirectory users,JsonMapper json,Clock clock,PlatformTransactionManager manager,
+        ChatSignals signals,AiProperties.Stream stream,AiSseLimits limits,
+        @Qualifier("aiSseExecutor") ExecutorService subscribers) {
         this.events=events; this.notifications=notifications; this.entries=entries; this.tasks=tasks; this.calls=calls;
-        this.tools=tools; this.users=users; this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager); this.signals=signals;
+        this.tools=tools; this.users=users; this.json=json; this.clock=clock; this.tx=new TransactionTemplate(manager);
+        this.signals=signals; this.limits=limits; this.subscribers=subscribers;
+        this.heartbeatMillis=stream.heartbeatInterval().toMillis();
     }
     // Callers hold the per-user transaction lock, making cursor allocation follow commit order for that user.
     public void event(UUID user,UUID task,UUID operation,String kind,Object data) {
@@ -131,9 +141,13 @@ public class ChatUpdates implements AutoCloseable {
             .stream().map(e->new Event(e.id.toString(),e.kind,e.taskId,e.operationId,json.readTree(e.payload))).toList();
     }
     public SseEmitter subscribe(UUID user,Long after) {
+        var lease=limits.acquire(user);
         var emitter=new SseEmitter(30_000L);
+        active.add(emitter);
+        var closed=new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable release=()->{ if(closed.compareAndSet(false,true)) { active.remove(emitter); lease.close(); } };
+        emitter.onCompletion(release); emitter.onTimeout(()->{ release.run(); emitter.complete(); }); emitter.onError(e->release.run());
         var subscription=signals.subscribe(user);
-        emitter.onCompletion(subscription::close); emitter.onTimeout(subscription::close); emitter.onError(e->subscription.close());
         try { subscribers.submit(()->{
             try {
                 var newest=events.selectOne(new QueryWrapper<AiChatEvent>().eq("user_id",user).ge("created_at",clock.instant().minus(Duration.ofDays(1))).orderByDesc("id").last("LIMIT 1"));
@@ -153,15 +167,15 @@ public class ChatUpdates implements AutoCloseable {
                             emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event)); cursor=Long.parseLong(event.cursor());
                         }
                     } while(batch.size()==100&&!subscription.closed());
-                    if(System.nanoTime()-heartbeat>10_000_000_000L) { emitter.send(SseEmitter.event().comment("keepalive")); heartbeat=System.nanoTime(); }
+                    if(System.nanoTime()-heartbeat>heartbeatMillis*1_000_000L) { emitter.send(SseEmitter.event().comment("keepalive")); heartbeat=System.nanoTime(); }
                     long remaining=(end-System.nanoTime())/1_000_000;
                     if(remaining>0) subscription.await(revision,Math.min(signals.pollMillis(),remaining),queriedAt);
                 }
                 emitter.complete();
             } catch(InterruptedException ex) { Thread.currentThread().interrupt(); emitter.complete(); }
             catch(Exception ex) { if(!subscription.closed()) emitter.completeWithError(ex); }
-            finally { subscription.close(); }
-        }); } catch(RejectedExecutionException ex) { subscription.close(); emitter.completeWithError(ex); }
+            finally { subscription.close(); release.run(); }
+        }); } catch(RejectedExecutionException ex) { subscription.close(); release.run(); emitter.completeWithError(ex); }
         return emitter;
     }
     @Scheduled(initialDelay=60000,fixedDelay=3600000)
@@ -173,5 +187,8 @@ public class ChatUpdates implements AutoCloseable {
         if(ids.size()<500) return;
         }
     }
-    @Override public void close() { subscribers.shutdownNow(); }
+    @Override public void close() {
+        for(var emitter:active) try { emitter.complete(); } catch(RuntimeException ignored) { /* already disconnected */ }
+        active.clear();
+    }
 }

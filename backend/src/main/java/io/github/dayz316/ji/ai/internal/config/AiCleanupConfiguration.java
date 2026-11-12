@@ -14,6 +14,6 @@ public class AiCleanupConfiguration {
     private final PlanningService planning;
     private final ResearchService research;
     public AiCleanupConfiguration(AiService ai,PlanningService planning,ResearchService research) { this.ai=ai; this.planning=planning; this.research=research; }
-    @Scheduled(initialDelay=60000,fixedDelay=3600000)
+    @Scheduled(initialDelay=60000,fixedDelayString="${app.ai.cleanup.interval:1h}")
     public void cleanup() { ai.cleanup(); planning.cleanup(); research.cleanup(); }
 }

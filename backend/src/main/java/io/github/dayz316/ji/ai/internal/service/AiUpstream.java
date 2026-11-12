@@ -1,7 +1,8 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.MediaType;
@@ -13,6 +14,7 @@ import org.apache.hc.core5.util.Timeout;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.JsonNode;
 import java.net.*;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -23,10 +25,32 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 @Component
 public class AiUpstream {
-    private final Environment env;
-    public AiUpstream(Environment env) { this.env=env; }
+    private final boolean allowLocal;
+    private final ExecutorService workers;
+    private final Semaphore capacity;
+    private final Duration connectTimeout;
+    private final Duration requestTimeout;
+    public AiUpstream(AiProperties.Upstream properties,
+                      @Qualifier("aiUpstreamExecutor") ExecutorService workers) {
+        this.allowLocal=properties.allowLocal();
+        this.workers=workers;
+        this.capacity=new Semaphore(properties.maxConcurrency());
+        this.connectTimeout=properties.connectTimeout();
+        this.requestTimeout=properties.requestTimeout();
+    }
     private static final JsonMapper JSON=JsonMapper.builder().build();
-    private static final ExecutorService WORKERS=Executors.newVirtualThreadPerTaskExecutor();
+    private <T> Future<T> submit(Callable<T> task) {
+        if(!capacity.tryAcquire()) throw problem(503,"AI_UPSTREAM_BUSY").retryAfter(5);
+        try {
+            return workers.submit(() -> {
+                try { return task.call(); }
+                finally { capacity.release(); }
+            });
+        } catch(RejectedExecutionException ex) {
+            capacity.release();
+            throw problem(503,"AI_UPSTREAM_BUSY").retryAfter(5);
+        }
+    }
     private static final String ANTHROPIC_VERSION="2023-06-01";
     public record Result(List<String> models,Long input,Long output) {}
     public record Message(String role,String content) {}
@@ -56,7 +80,7 @@ public class AiUpstream {
         List<Map<String,Object>> messages,List<Object> tools,long deadline,Consumer<String> text,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
-        var future=WORKERS.submit(()->{
+        var future=submit(()->{
             var uri=endpointUri(baseUrl,protocol);
             var body=agentBody(protocol,AiPresets.model(baseUrl,model),messages,tools,true,8192);
             try(var client=client(uri,seconds)) {
@@ -89,7 +113,7 @@ public class AiUpstream {
         List<Map<String,Object>> messages,List<Object> tools,long deadline,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
-        var future=WORKERS.submit(()->{
+        var future=submit(()->{
             var uri=endpointUri(baseUrl,protocol);
             var body=agentBody(protocol,AiPresets.model(baseUrl,model),messages,tools,false,8192);
             try(var client=client(uri,seconds)) {
@@ -196,7 +220,7 @@ public class AiUpstream {
     public Completion complete(String baseUrl,String key,String model,Protocol protocol,List<Message> messages,long deadline,String sessionId) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=seconds(deadline);
-        var future=WORKERS.submit(()->{
+        var future=submit(()->{
             var uri=endpointUri(baseUrl,protocol);
             var body=agentBody(protocol,AiPresets.model(baseUrl,model),plainMessages(messages),null,false,8192);
             try(var client=client(uri,seconds)) {
@@ -253,13 +277,14 @@ public class AiUpstream {
 
     /** Looks up the provider's own logo at save time; any failure leaves the connection without one. */
     public String fetchIcon(String baseUrl) {
-        var future=WORKERS.submit(() -> extractIcon(baseUrl));
+        Future<String> future;
+        try { future=submit(() -> extractIcon(baseUrl)); }
+        catch(RuntimeException ex) { return null; }
         try { return future.get(3,TimeUnit.SECONDS); }
         catch(Exception ex) { future.cancel(true); return null; }
     }
     private String extractIcon(String baseUrl) {
         try {
-            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
             var endpoint=PublicEndpoint.parse(baseUrl,allowLocal);
             String origin=endpoint.getScheme()+"://"+endpoint.getAuthority();
             String icon=siteIcon(origin);
@@ -300,7 +325,6 @@ public class AiUpstream {
     }
     /** Follows up to three redirects, re-validating every hop before it is requested. */
     private Reply follow(URI start,String accept,int maxBytes) {
-        boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
         URI uri=start;
         for(int hop=0;hop<4;hop++) {
             var reply=request(uri,accept,maxBytes);
@@ -313,7 +337,6 @@ public class AiUpstream {
     }
     private Reply request(URI target,String accept,int maxBytes) {
         try {
-            boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false);
             var uri=PublicEndpoint.parse(target.toString(),allowLocal);
             try(var client=smallClient(uri)) {
                 return RestClient.builder().requestFactory(new HttpComponentsClientHttpRequestFactory(client)).build()
@@ -376,7 +399,6 @@ public class AiUpstream {
         }
     };
     private DnsResolver resolver(URI uri) {
-        boolean allowLocal=env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false);
         if(!allowLocal) return PUBLIC_DNS;
         boolean localOnly="http".equalsIgnoreCase(uri.getScheme());
         return new DnsResolver() {
@@ -395,9 +417,9 @@ public class AiUpstream {
     }
     public void validate(String baseUrl,long deadline) {
         final URI uri;
-        try { uri=PublicEndpoint.parse(baseUrl,env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
+        try { uri=PublicEndpoint.parse(baseUrl,allowLocal); }
         catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
-        var lookup=WORKERS.submit(() -> resolver(uri).resolve(uri.getHost().replace("[","").replace("]","")));
+        var lookup=submit(() -> resolver(uri).resolve(uri.getHost().replace("[","").replace("]","")));
         try { lookup.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
         catch(TimeoutException e) { lookup.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
         catch(InterruptedException e) { lookup.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
@@ -407,9 +429,9 @@ public class AiUpstream {
     public List<ModelEntry> catalog(String catalogUrl,String key,Protocol protocol,long deadline) {
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
         int seconds=(int)Math.max(1,Math.min(10,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
-        var future=WORKERS.submit(()->{
+        var future=submit(()->{
             final URI uri;
-            try { uri=PublicEndpoint.parse(catalogUrl,env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+            try { uri=PublicEndpoint.parse(catalogUrl,allowLocal); }
             catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
             try(var client=client(uri,seconds)) {
                 var request=http(client).get().uri(uri);
@@ -454,13 +476,13 @@ public class AiUpstream {
     public Result call(String baseUrl,String key,String model,Protocol protocol,boolean check,long deadline,String sessionId) {
         int seconds=check?(baseUrl.regionMatches(true,0,"http://",0,7)?120:20):6;
         if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
-        var future=WORKERS.submit(() -> exchange(baseUrl,key,model,protocol,check,seconds,sessionId));
+        var future=submit(() -> exchange(baseUrl,key,model,protocol,check,seconds,sessionId));
         return await(future,deadline);
     }
     private Result exchange(String baseUrl,String key,String model,Protocol protocol,boolean check,int seconds,String sessionId) {
         final URI uri;
         try { uri=PublicEndpoint.parse(check ? endpoint(baseUrl,protocol)
-            : AiPresets.catalogUrl(baseUrl),env.getProperty("AI_ALLOW_LOCAL_API", Boolean.class, false)); }
+            : AiPresets.catalogUrl(baseUrl),allowLocal); }
         catch(IllegalArgumentException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
         try(var client=client(uri,seconds)) {
             var http=http(client);
@@ -531,12 +553,13 @@ public class AiUpstream {
         };
     }
     private URI endpointUri(String baseUrl,Protocol protocol) {
-        try { return PublicEndpoint.parse(endpoint(baseUrl,protocol),env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+        try { return PublicEndpoint.parse(endpoint(baseUrl,protocol),allowLocal); }
         catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
     }
 
-    private static int seconds(long deadline) {
-        return (int)Math.max(1,Math.min(120,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1));
+    private int seconds(long deadline) {
+        long remaining=Math.max(1,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())+1);
+        return (int)Math.max(1,Math.min(requestTimeout.toSeconds(),remaining));
     }
     private static <T> T await(Future<T> future,long deadline) {
         try { return future.get(Math.max(1,deadline-System.nanoTime()),TimeUnit.NANOSECONDS); }
@@ -554,9 +577,10 @@ public class AiUpstream {
     private org.apache.hc.client5.http.impl.classic.CloseableHttpClient client(URI uri,int seconds) {
         var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver(uri))
             .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
-                .setConnectTimeout(Timeout.ofSeconds(seconds)).setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
+                .setConnectTimeout(Timeout.ofMilliseconds(connectTimeout.toMillis()))
+                .setSocketTimeout(Timeout.ofSeconds(seconds)).build()).build();
         var config=RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(seconds))
-            .setConnectionRequestTimeout(Timeout.ofSeconds(seconds)).build();
+            .setConnectionRequestTimeout(Timeout.ofMilliseconds(connectTimeout.toMillis())).build();
         return HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
             .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
     }

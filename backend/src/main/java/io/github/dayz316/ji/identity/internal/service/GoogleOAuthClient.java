@@ -1,17 +1,14 @@
 package io.github.dayz316.ji.identity.internal.service;
 
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.shared.api.ApiProblem;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -26,33 +23,16 @@ public class GoogleOAuthClient implements OAuthProvider {
     private final RestClient http;
     private final JwtDecoder decoder;
 
-    @Autowired
-    public GoogleOAuthClient(Environment env) {
-        this(env, RestClient.builder().requestFactory(requestFactory()).build(),
-            NimbusJwtDecoder.withJwkSetUri("https://www.googleapis.com/oauth2/v3/certs")
-                .restOperations(new RestTemplate(requestFactory())).build());
+    public GoogleOAuthClient(AuthProperties auth, @Qualifier("oauthRestClient") RestClient http, JwtDecoder decoder) {
+        this(auth.google(), http, decoder);
     }
 
-    GoogleOAuthClient(Environment env, RestClient http, JwtDecoder decoder) {
-        this.clientId = env.getProperty("app.auth.google.client-id", "").strip();
-        this.clientSecret = env.getProperty("app.auth.google.client-secret", "").strip();
-        this.callbackUrl = env.getProperty("app.auth.google.callback-url", "").strip();
+    GoogleOAuthClient(AuthProperties.OAuthProvider config, RestClient http, JwtDecoder decoder) {
+        this.clientId = config.clientId();
+        this.clientSecret = config.clientSecret();
+        this.callbackUrl = config.callbackUrl();
         this.http = http;
         this.decoder = decoder;
-        if (!callbackUrl.isEmpty()) {
-            var uri = URI.create(callbackUrl);
-            boolean local = "http".equals(uri.getScheme()) && ("127.0.0.1".equals(uri.getHost()) || "localhost".equals(uri.getHost()));
-            if ((!"https".equals(uri.getScheme()) && !local) || uri.getHost() == null || uri.getUserInfo() != null
-                || uri.getQuery() != null || uri.getFragment() != null || !"/api/v1/auth/oauth/google/callback".equals(uri.getPath())
-                || (env.matchesProfiles("prod") && local)) throw new IllegalStateException("Invalid GOOGLE_OAUTH_CALLBACK_URL");
-        }
-    }
-
-    private static SimpleClientHttpRequestFactory requestFactory() {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(10000);
-        return factory;
     }
     @Override public String id() { return "google"; }
     @Override public String displayName() { return "Google"; }

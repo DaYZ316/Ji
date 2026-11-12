@@ -1,18 +1,22 @@
 package io.github.dayz316.ji.ai.internal.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import io.github.dayz316.ji.ai.internal.config.AiSseLimits;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
@@ -26,33 +30,43 @@ public class ChatLiveStream implements AutoCloseable {
         void comment(String text) throws IOException;
         void complete();
     }
-    static final long WAIT_MILLIS=1_000, HEARTBEAT_MILLIS=10_000, MAX_MILLIS=600_000;
+    static final long WAIT_MILLIS=1_000, MAX_MILLIS=600_000;
     private final ChatLiveText live;
     private final PlanningService planning;
     private final Clock clock;
-    private final ExecutorService workers=Executors.newVirtualThreadPerTaskExecutor();
-    @Autowired
-    public ChatLiveStream(ChatLiveText live,PlanningService planning,Clock clock) {
-        this.live=live; this.planning=planning; this.clock=clock;
+    private final ExecutorService workers;
+    private final AiSseLimits limits;
+    private final long heartbeatMillis;
+    private final Set<SseEmitter> active=ConcurrentHashMap.newKeySet();
+    public ChatLiveStream(ChatLiveText live,PlanningService planning,Clock clock,AiProperties.Stream stream,
+                          @Qualifier("aiSseExecutor") ExecutorService workers,AiSseLimits limits) {
+        this.live=live; this.planning=planning; this.clock=clock; this.workers=workers; this.limits=limits;
+        this.heartbeatMillis=stream.heartbeatInterval().toMillis();
     }
-    ChatLiveStream(ChatLiveText live) { this(live,null,Clock.systemUTC()); }
+    ChatLiveStream(ChatLiveText live,ExecutorService workers) {
+        this.live=live; this.planning=null; this.clock=Clock.systemUTC(); this.workers=workers; this.limits=null;
+        this.heartbeatMillis=Duration.ofSeconds(10).toMillis();
+    }
 
     public SseEmitter open(UUID user,UUID task) {
         var row=planning.owned(user,task);
+        var lease=limits.acquire(user);
         var emitter=new SseEmitter(0L);
+        active.add(emitter);
         var closed=new AtomicBoolean();
-        emitter.onCompletion(()->closed.set(true));
-        emitter.onTimeout(()->{ closed.set(true); emitter.complete(); });
-        emitter.onError(failure->closed.set(true));
+        Runnable release=()->{ if(closed.compareAndSet(false,true)) { active.remove(emitter); lease.close(); } };
+        emitter.onCompletion(release);
+        emitter.onTimeout(()->{ release.run(); emitter.complete(); });
+        emitter.onError(failure->release.run());
         UUID operation=row.processingOperationId;
         if(operation==null||row.processingUntil==null||!clock.instant().isBefore(row.processingUntil)) {
             try { emitter.send(SseEmitter.event().data(Map.of("type","idle","data",Map.of()))); }
             catch(IOException|IllegalStateException ignored) { /* The client already disconnected. */ }
-            emitter.complete();
+            emitter.complete(); release.run();
             return emitter;
         }
         try { workers.submit(()->pump(operation,new EmitterSink(emitter,closed),()->!closed.get(),WAIT_MILLIS)); }
-        catch(RejectedExecutionException failure) { closed.set(true); emitter.completeWithError(failure); }
+        catch(RejectedExecutionException failure) { release.run(); emitter.completeWithError(failure); }
         return emitter;
     }
 
@@ -85,7 +99,7 @@ public class ChatLiveStream implements AutoCloseable {
                     sink.send("reasoning",reasoning(next));
                     if(!"STREAMING".equals(next.state())) sink.send("done",snapshot(next));
                 }
-                if(System.nanoTime()-heartbeat>HEARTBEAT_MILLIS*1_000_000L) {
+                if(System.nanoTime()-heartbeat>heartbeatMillis*1_000_000L) {
                     sink.comment("keepalive"); heartbeat=System.nanoTime();
                 }
             }
@@ -132,5 +146,8 @@ public class ChatLiveStream implements AutoCloseable {
         }
         @Override public void complete() { emitter.complete(); }
     }
-    @Override public void close() { workers.shutdownNow(); }
+    @Override public void close() {
+        for(var emitter:active) try { emitter.complete(); } catch(RuntimeException ignored) { /* already disconnected */ }
+        active.clear();
+    }
 }

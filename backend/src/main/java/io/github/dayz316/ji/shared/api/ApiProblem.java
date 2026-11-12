@@ -5,6 +5,7 @@ public class ApiProblem extends RuntimeException {
     public final String code;
     public final String messageKey;
     public final Object[] arguments;
+    public int retryAfterSeconds;
 
     public ApiProblem(int status, String code, String messageKey, Object... arguments) {
         super(messageKey);
@@ -12,6 +13,11 @@ public class ApiProblem extends RuntimeException {
         this.code = code;
         this.messageKey = messageKey;
         this.arguments = arguments.clone();
+    }
+
+    public ApiProblem retryAfter(int seconds) {
+        this.retryAfterSeconds = seconds;
+        return this;
     }
 
     public static ApiProblem unauthorized() {

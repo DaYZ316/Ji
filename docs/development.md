@@ -378,7 +378,7 @@ USER_PROFILE_CACHE_NAMESPACE=ji:prod
 REDIS_URL=rediss://default:<密码>@<实例地址>:<端口>
 ~~~
 
-未配置时缓存默认关闭。URL 使用控制台 TCP 连接串并启用 TLS，密码按 URI 规则编码，不使用 REST endpoint 替代 Redis 协议。启用时要求显式 URL 和非空有效命名空间，避免误连默认本地服务。TCP 连接时限为 500ms，命令时限为 2 秒（用户于 2026-11-02 根据真实连接检查确认），不在请求内重试。Redis Repository 自动扫描与 Redis 健康贡献项关闭；应用本身继续依赖 PostgreSQL。
+未配置时缓存默认关闭。URL 使用控制台 TCP 连接串并启用 TLS，密码按 URI 规则编码，不使用 REST endpoint 替代 Redis 协议。启用时要求显式 URL 和非空有效命名空间，避免误连默认本地服务。`USER_PROFILE_CACHE_TTL` 默认 60s，范围 1s–5m，同时约束 Redis TTL、绝对过期时间和回填校验。TCP 连接时限为 500ms，命令时限为 2 秒（用户于 2026-11-02 根据真实连接检查确认），不在请求内重试。Redis Repository 自动扫描与 Redis 健康贡献项关闭；应用本身继续依赖 PostgreSQL。
 
 本地开发可在忽略的 `backend/.env` 和 `backend/.env.docker.local` 中填写同一云端 URL，但 namespace 使用 `ji:dev`，不能复用 `ji:prod`。不在前端 VITE 变量、仓库、日志、截图或聊天中保存连接密钥。测试连接独立 PostgreSQL / Redis 容器，既有非缓存测试显式关闭资料缓存，不读取本地 .env。
 

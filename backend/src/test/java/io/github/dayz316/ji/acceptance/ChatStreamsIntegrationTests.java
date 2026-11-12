@@ -5,6 +5,7 @@ import io.github.dayz316.ji.ai.internal.service.ChatUpdates;
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import io.github.dayz316.ji.support.TestConfig;
 import io.lettuce.core.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 import java.util.*;
+import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,7 +53,7 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
     }
     @Test void commitsWakeEveryRemoteSubscriberWhileRollbackAndOtherUsersStayIsolated() throws Exception {
         UUID user=user();
-        try(var replica=new ChatSignals(true,NAMESPACE,url()); var first=replica.subscribe(user);
+        try(var replica=new ChatSignals(TestConfig.stream(true,NAMESPACE,url()),Executors.newVirtualThreadPerTaskExecutor()); var first=replica.subscribe(user);
             var second=replica.subscribe(user); var other=replica.subscribe(user())) {
             replica.start(); until(()->replica.pollMillis()==5000);
             event(user,true); assertTrue(chat.after(user,0).isEmpty());
@@ -80,7 +82,7 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
     }
     @Test void redisFailureDegradesAndRecoveryPreservesAllCommittedEvents() throws Exception {
         UUID user=user();
-        try(var replica=new ChatSignals(true,NAMESPACE,url()); var listener=replica.subscribe(user)) {
+        try(var replica=new ChatSignals(TestConfig.stream(true,NAMESPACE,url()),Executors.newVirtualThreadPerTaskExecutor()); var listener=replica.subscribe(user)) {
             replica.start(); until(()->replica.pollMillis()==5000);
             REDIS.getDockerClient().pauseContainerCmd(REDIS.getContainerId()).exec();
             try {

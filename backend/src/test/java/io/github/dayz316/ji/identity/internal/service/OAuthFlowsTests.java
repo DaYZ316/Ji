@@ -20,7 +20,11 @@ class OAuthFlowsTests {
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, OAuthFlow.class);
     }
     final Clock clock = Clock.fixed(Instant.parse("2026-10-27T00:00:00Z"), ZoneOffset.UTC);
-    final TokenService tokens = new TokenService("", new MockEnvironment(), clock);
+    final TokenService tokens = new TokenService(
+        new io.github.dayz316.ji.identity.internal.config.AuthProperties("", false, null,
+            io.github.dayz316.ji.support.TestConfig.oauth("", "", ""),
+            io.github.dayz316.ji.support.TestConfig.oauth("", "", ""), null),
+        new MockEnvironment(), clock);
     final OAuthFlowMapper mapper = mock(OAuthFlowMapper.class);
     final IdentityService identity = mock(IdentityService.class);
     final OAuthFlows flows = new OAuthFlows(mapper, tokens, clock, identity);

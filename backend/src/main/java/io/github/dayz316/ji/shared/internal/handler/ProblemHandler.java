@@ -31,7 +31,10 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiProblem.class)
     ResponseEntity<ProblemDetail> problem(ApiProblem exception, HttpServletRequest request) {
-        return problems.response(request, exception.status, exception.code, exception.messageKey, exception.arguments);
+        var response = problems.response(request, exception.status, exception.code, exception.messageKey, exception.arguments);
+        if (exception.retryAfterSeconds > 0)
+            response.getHeaders().set(HttpHeaders.RETRY_AFTER, Integer.toString(exception.retryAfterSeconds));
+        return response;
     }
 
     @Override

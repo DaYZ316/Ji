@@ -9,11 +9,13 @@ spring:
     fallback-to-system-locale: false
   config:
     import: optional:file:./.env[.properties]
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
-      connect-timeout: 500ms
-      timeout: 2s
+      connect-timeout: ${SPRING_DATA_REDIS_CONNECT_TIMEOUT:500ms}
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:2s}
       repositories:
         enabled: false
   datasource:
@@ -21,8 +23,8 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:
-      connection-timeout: 3000
-      validation-timeout: 2000
+      connection-timeout: ${SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT:3000}
+      validation-timeout: ${SPRING_DATASOURCE_HIKARI_VALIDATION_TIMEOUT:2000}
   flyway:
     locations: classpath:db/migration
     fail-on-missing-locations: true
@@ -43,6 +45,7 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+  shutdown: graceful
 
 management:
   health:
@@ -74,15 +77,12 @@ logging:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} - %msg%n"
 
 app:
-  identity:
-    profile-cache:
-      enabled: ${USER_PROFILE_CACHE_ENABLED:false}
-      namespace: ${USER_PROFILE_CACHE_NAMESPACE:ji:dev}
   auth:
-    cleanup:
-      enabled: ${AUTH_CLEANUP_ENABLED:true}
     signing-key: ${AUTH_SIGNING_KEY:}
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    cleanup:
+      enabled: ${AUTH_CLEANUP_ENABLED:true}
+      interval: ${AUTH_CLEANUP_INTERVAL:1h}
     github:
       client-id: ${GITHUB_OAUTH_CLIENT_ID:}
       client-secret: ${GITHUB_OAUTH_CLIENT_SECRET:}
@@ -91,3 +91,63 @@ app:
       client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
       client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
       callback-url: ${GOOGLE_OAUTH_CALLBACK_URL:}
+    oauth-http:
+      connect-timeout: 5s
+      read-timeout: 10s
+  identity:
+    profile-cache:
+      enabled: ${USER_PROFILE_CACHE_ENABLED:false}
+      namespace: ${USER_PROFILE_CACHE_NAMESPACE:ji:dev}
+      ttl: ${USER_PROFILE_CACHE_TTL:60s}
+      redis-url: ${REDIS_URL:}
+  ai:
+    security:
+      encryption-key: ${AI_ENCRYPTION_KEY:}
+    upstream:
+      allow-local: ${AI_ALLOW_LOCAL_API:false}
+      max-concurrency: ${AI_UPSTREAM_MAX_CONCURRENCY:8}
+      connect-timeout: ${AI_UPSTREAM_CONNECT_TIMEOUT:10s}
+      request-timeout: ${AI_REQUEST_TIMEOUT:120s}
+    builtin:
+      enabled: ${AI_BUILTIN_ENABLED:false}
+      name: ${AI_BUILTIN_NAME:迹内置 AI}
+      base-url: ${AI_BUILTIN_BASE_URL:}
+      api-key: ${AI_BUILTIN_API_KEY:}
+      model: ${AI_BUILTIN_MODEL:}
+      protocol: ${AI_BUILTIN_PROTOCOL:CHAT_COMPLETIONS}
+      model-catalog-url: ${AI_BUILTIN_MODEL_CATALOG_URL:}
+    tasks:
+      enabled: ${AI_TASKS_ENABLED:true}
+      max-concurrency: ${AI_TASK_MAX_CONCURRENCY:4}
+      poll-interval: ${AI_TASK_POLL_INTERVAL:1s}
+      active-timeout: ${AI_TASK_ACTIVE_TIMEOUT:10m}
+    stream:
+      enabled: ${AI_CHAT_STREAM_ENABLED:false}
+      namespace: ${AI_CHAT_STREAM_NAMESPACE:}
+      redis-url: ${REDIS_URL:}
+      max-connections: ${AI_SSE_MAX_CONNECTIONS:64}
+      max-connections-per-user: ${AI_SSE_MAX_CONNECTIONS_PER_USER:4}
+      heartbeat-interval: ${AI_SSE_HEARTBEAT_INTERVAL:10s}
+    research:
+      enabled: ${AI_RESEARCH_ENABLED:false}
+      api-key: ${TAVILY_API_KEY:}
+      turn-searches: ${AI_RESEARCH_TURN_SEARCHES:3}
+      turn-documents: ${AI_RESEARCH_TURN_DOCUMENTS:6}
+      turn-seconds: ${AI_RESEARCH_TURN_SECONDS:90}
+      user-daily: ${AI_RESEARCH_USER_DAILY:30}
+      global-daily: ${AI_RESEARCH_GLOBAL_DAILY:300}
+      cache-days: ${AI_RESEARCH_CACHE_DAYS:7}
+    cleanup:
+      enabled: ${AI_CLEANUP_ENABLED:${APP_AI_CLEANUP_ENABLED:true}}
+      interval: ${AI_CLEANUP_INTERVAL:1h}
+    limits:
+      free:
+        byok: ${AI_LIMIT_FREE_BYOK:}
+        builtin: ${AI_LIMIT_FREE_BUILTIN:}
+      member:
+        byok: ${AI_LIMIT_MEMBER_BYOK:}
+        builtin: ${AI_LIMIT_MEMBER_BUILTIN:}
+      premium:
+        byok: ${AI_LIMIT_PREMIUM_BYOK:}
+        builtin: ${AI_LIMIT_PREMIUM_BUILTIN:}
+      builtin-global: ${AI_LIMIT_BUILTIN_GLOBAL:}

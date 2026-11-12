@@ -208,6 +208,16 @@ V22 增加原规划会话与操作表，V24 的演进和长期保留规则见本
 | AI_LIMIT_PREMIUM_BYOK / AI_LIMIT_PREMIUM_BUILTIN | 高级会员每日次数 |
 | AI_LIMIT_USER_UUID_BYOK / AI_LIMIT_USER_UUID_BUILTIN | UUID 替换为大写用户 UUID，短横线改下划线；覆盖等级默认值 |
 | AI_LIMIT_BUILTIN_GLOBAL | 内置服务所有用户共享的每日次数 |
+| AI_TASK_MAX_CONCURRENCY | 4；每实例数据库任务实际执行并发，范围 1–16 |
+| AI_TASK_POLL_INTERVAL | 1s；QUEUED 派发与租约恢复间隔，范围 200ms–30s |
+| AI_TASK_ACTIVE_TIMEOUT | 10m；Agent 单轮活动执行上限，不小于 AI_REQUEST_TIMEOUT，最大 10m |
+| AI_UPSTREAM_MAX_CONCURRENCY | 8；每实例模型与目录请求并发，范围 1–32 |
+| AI_UPSTREAM_CONNECT_TIMEOUT | 10s；不得大于 AI_REQUEST_TIMEOUT |
+| AI_REQUEST_TIMEOUT | 120s；单次上游请求上限，范围 1s–120s |
+| AI_SSE_MAX_CONNECTIONS | 64；任务 live 与账号事件流共用的每实例连接上限，范围 1–512 |
+| AI_SSE_MAX_CONNECTIONS_PER_USER | 4；不超过实例上限 |
+| AI_SSE_HEARTBEAT_INTERVAL | 10s；两类 SSE 心跳间隔，范围 1s–15s |
+| AI_CLEANUP_ENABLED / AI_CLEANUP_INTERVAL | true / 1h；`APP_AI_CLEANUP_ENABLED` 仅作为兼容别名 |
 | app.ai.cleanup.enabled | true；CLI profiles 不运行清理 |
 
 所有次数空值表示不限额，0 禁止，正整数限制；非法值拒绝出站调用。会员等级从当前订阅获取。全部秘密只放后端，不使用 VITE_*，不提交实际 .env。

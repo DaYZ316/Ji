@@ -22,7 +22,7 @@ class ChatLiveStreamTests {
 
     @Test void pumpReportsIdleThenAStartedEntrySnapshotAndAppend() throws Exception {
         var live=new ChatLiveText(); var operation=UUID.randomUUID(); var sink=new FakeSink();
-        var running=new AtomicBoolean(true); var stream=new ChatLiveStream(live);
+        var running=new AtomicBoolean(true); var stream=new ChatLiveStream(live,Executors.newVirtualThreadPerTaskExecutor());
         try(var workers=Executors.newVirtualThreadPerTaskExecutor()) {
             var pending=workers.submit(()->stream.pump(operation,sink,running::get,20));
             try {
@@ -49,7 +49,7 @@ class ChatLiveStreamTests {
 
     @Test void pumpResetsWhenAToolRoundOpensAnotherEntryAndEndsWithDone() throws Exception {
         var live=new ChatLiveText(); var operation=UUID.randomUUID(); var sink=new FakeSink();
-        var running=new AtomicBoolean(true); var stream=new ChatLiveStream(live);
+        var running=new AtomicBoolean(true); var stream=new ChatLiveStream(live,Executors.newVirtualThreadPerTaskExecutor());
         var first=UUID.randomUUID(); var second=UUID.randomUUID();
         live.open(UUID.randomUUID(),UUID.randomUUID(),operation,first,Instant.now());
         live.append(operation,"第一轮");

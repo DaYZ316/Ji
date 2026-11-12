@@ -1,8 +1,8 @@
 package io.github.dayz316.ji.identity.internal.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.identity.internal.entity.LoginSession;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -26,18 +26,24 @@ public class TokenService {
     private final JwtDecoder decoder;
     private final Clock clock;
 
-    public TokenService(@Value("${app.auth.signing-key:}") String configured, Environment environment, Clock clock) {
+    public TokenService(AuthProperties auth, Environment environment, Clock clock) {
         this.clock = clock;
-        if (environment.acceptsProfiles(Profiles.of("prod")) && !environment.getProperty("app.auth.cookie-secure", Boolean.class, true))
+        boolean production = environment.acceptsProfiles(Profiles.of("prod"));
+        if (production && !auth.cookieSecure())
             throw new IllegalStateException("Production authentication cookies must be secure");
+        String configured = auth.signingKey();
         byte[] bytes;
         if (configured.isBlank()) {
-            if (environment.acceptsProfiles(Profiles.of("prod")))
+            if (production)
                 throw new IllegalStateException("AUTH_SIGNING_KEY is required in prod");
             bytes = new byte[32];
             random.nextBytes(bytes);
         } else {
-            bytes = Base64.getDecoder().decode(configured);
+            try {
+                bytes = Base64.getDecoder().decode(configured);
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalStateException("AUTH_SIGNING_KEY must be Base64 of at least 32 random bytes");
+            }
             if (bytes.length < 32)
                 throw new IllegalStateException("AUTH_SIGNING_KEY must contain at least 32 random bytes (Base64)");
         }

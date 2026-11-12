@@ -24,7 +24,7 @@ public class AuthCleanupJob {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelay = 60_000, fixedDelay = 3_600_000)
+    @Scheduled(initialDelay = 60_000, fixedDelayString = "${app.auth.cleanup.interval:1h}")
     public void run() {
         var now = clock.instant();
         var cutoff = now.minus(Duration.ofDays(7));

@@ -121,7 +121,11 @@ class AuthCleanupTests extends InfrastructureTestSupport {
     void signedTokenCannotAuthenticateAfterItsRevokedSessionIsRemoved() throws Exception {
         UUID id = session(NOW.plusSeconds(60), null);
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        var tokens = new TokenService("", new MockEnvironment(), clock);
+        var tokens = new TokenService(
+            new io.github.dayz316.ji.identity.internal.config.AuthProperties("", false, null,
+                io.github.dayz316.ji.support.TestConfig.oauth("", "", ""),
+                io.github.dayz316.ji.support.TestConfig.oauth("", "", ""), null),
+            new MockEnvironment(), clock);
         String token = tokens.access(sessions.selectById(id));
         var filter = new AccessTokenFilter(tokens, sessions, users, clock);
         authenticate(filter, token);

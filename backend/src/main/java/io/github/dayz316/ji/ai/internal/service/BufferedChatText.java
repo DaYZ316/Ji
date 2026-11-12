@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import java.time.Instant;
@@ -12,9 +13,11 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class BufferedChatText implements AutoCloseable {
     private final ChatUpdates chat;
     private final ChatLiveText live;
-    private final ExecutorService writers=Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService writers;
     private final ConcurrentMap<UUID,Reply> active=new ConcurrentHashMap<>();
-    public BufferedChatText(ChatUpdates chat,ChatLiveText live) { this.chat=chat; this.live=live; }
+    public BufferedChatText(ChatUpdates chat,ChatLiveText live,@Qualifier("aiReplySaveExecutor") ExecutorService writers) {
+        this.chat=chat; this.live=live; this.writers=writers;
+    }
 
     public Reply open(UUID user,UUID task,UUID operation,UUID entry,Instant createdAt) {
         var reply=new Reply(user,task,operation,entry,createdAt);
@@ -29,8 +32,7 @@ public class BufferedChatText implements AutoCloseable {
         for(var reply:active.values()) if(reply.user.equals(user)&&reply.task.equals(task)) reply.flush();
     }
     @Override public void close() {
-        try { for(var reply:active.values()) try { reply.close(); } catch(RuntimeException ignored) { /* The owning turn reports its save failure. */ } }
-        finally { writers.shutdownNow(); }
+        for(var reply:active.values()) try { reply.close(); } catch(RuntimeException ignored) { /* The owning turn reports its save failure. */ }
     }
 
     public final class Reply implements AgentReasoning.Sink,AutoCloseable {

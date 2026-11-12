@@ -12,7 +12,7 @@ import static org.mockito.ArgumentMatchers.*;
 class BufferedChatTextTests {
     @Test void reasoningIsLiveBeforeSavingAndSurvivesAnInterruptedReply() {
         var chat=mock(ChatUpdates.class); var live=new ChatLiveText(); var operation=UUID.randomUUID();
-        try(var buffers=new BufferedChatText(chat,live)) {
+        try(var buffers=new BufferedChatText(chat,live,Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),operation,UUID.randomUUID(),Instant.now());
             reply.reasoning("先核对训练资料","SUMMARY");
             assertEquals("",live.current(operation).text());
@@ -30,7 +30,7 @@ class BufferedChatTextTests {
             if(attempts.incrementAndGet()==1) throw new IllegalStateException("transient");
             return null;
         }).when(chat).text(any(),any(),any(),any(),any(),anyString(),anyString(),anyLong(),nullable(AiUpstream.Reasoning.class));
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText())) {
+        try(var buffers=new BufferedChatText(chat,new ChatLiveText(),Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),Instant.now());
             reply.complete("最终正文"); assertEquals(2,attempts.get());
         }
@@ -42,7 +42,7 @@ class BufferedChatTextTests {
             entered.countDown(); assertTrue(release.await(5,TimeUnit.SECONDS));
             saved.add(call.getArgument(5)); states.add(call.getArgument(6)); return null;
         }).when(chat).text(any(),any(),any(),any(),any(Instant.class),anyString(),anyString(),anyLong(),nullable(AiUpstream.Reasoning.class));
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText()); var executor=Executors.newVirtualThreadPerTaskExecutor()) {
+        try(var executor=Executors.newVirtualThreadPerTaskExecutor(); var buffers=new BufferedChatText(chat,new ChatLiveText(),executor)) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),Instant.now());
             reply.accept("先"); assertTrue(entered.await(5,TimeUnit.SECONDS));
             executor.submit(()->{ for(int i=0;i<100;i++) reply.accept("后"); }).get(500,TimeUnit.MILLISECONDS);
@@ -56,7 +56,7 @@ class BufferedChatTextTests {
     }
     @Test void failureFlushesPartialTextAndSaveErrorsReachTheOwningTurn() {
         var chat=mock(ChatUpdates.class);
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText())) {
+        try(var buffers=new BufferedChatText(chat,new ChatLiveText(),Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),Instant.now());
             reply.accept("已收到的部分"); reply.close();
             verify(chat,atLeastOnce()).text(any(),any(),any(),any(),any(Instant.class),eq("已收到的部分"),eq("STREAMING"),anyLong(),nullable(AiUpstream.Reasoning.class));
@@ -65,7 +65,7 @@ class BufferedChatTextTests {
         }
         var failure=new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED");
         doThrow(failure).when(chat).text(any(),any(),any(),any(),any(Instant.class),anyString(),anyString(),anyLong(),nullable(AiUpstream.Reasoning.class));
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText())) {
+        try(var buffers=new BufferedChatText(chat,new ChatLiveText(),Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),Instant.now());
             reply.accept("保存失败");
             assertSame(failure,assertThrows(ApiProblem.class,()->reply.complete("保存失败")));
@@ -73,7 +73,7 @@ class BufferedChatTextTests {
     }
     @Test void stopFlushesTheLatestSnapshotAndTheBufferIsBounded() {
         var chat=mock(ChatUpdates.class); var user=UUID.randomUUID(); var task=UUID.randomUUID();
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText())) {
+        try(var buffers=new BufferedChatText(chat,new ChatLiveText(),Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(user,task,UUID.randomUUID(),UUID.randomUUID(),Instant.now());
             reply.accept("停止前最后收到的文字"); buffers.flush(user,task);
             verify(chat,atLeastOnce()).text(eq(user),eq(task),any(),any(),any(Instant.class),eq("停止前最后收到的文字"),eq("STREAMING"),anyLong(),nullable(AiUpstream.Reasoning.class));
@@ -83,7 +83,7 @@ class BufferedChatTextTests {
     }
     @Test void successiveToolRoundsCanOpenANewReplyAfterTheFinalSave() {
         var chat=mock(ChatUpdates.class); var operation=UUID.randomUUID();
-        try(var buffers=new BufferedChatText(chat,new ChatLiveText())) {
+        try(var buffers=new BufferedChatText(chat,new ChatLiveText(),Executors.newVirtualThreadPerTaskExecutor())) {
             for(int i=0;i<50;i++) try(var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),operation,UUID.randomUUID(),Instant.now())) {
                 reply.complete("第"+i+"轮");
             }
@@ -93,7 +93,7 @@ class BufferedChatTextTests {
     @Test void liveTextAppearsWithTheSameEntryAndCreationTimeBeforeTheNextSave() {
         var chat=mock(ChatUpdates.class); var live=new ChatLiveText(); var operation=UUID.randomUUID();
         var entry=UUID.randomUUID(); var createdAt=Instant.parse("2026-11-12T00:00:00Z");
-        try(var buffers=new BufferedChatText(chat,live)) {
+        try(var buffers=new BufferedChatText(chat,live,Executors.newVirtualThreadPerTaskExecutor())) {
             var reply=buffers.open(UUID.randomUUID(),UUID.randomUUID(),operation,entry,createdAt);
             reply.accept("逐字");
             var snapshot=live.current(operation);

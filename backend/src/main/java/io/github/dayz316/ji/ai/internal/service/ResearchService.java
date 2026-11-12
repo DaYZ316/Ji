@@ -2,10 +2,10 @@ package io.github.dayz316.ji.ai.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.*;
 import io.github.dayz316.ji.ai.internal.mapper.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -23,19 +23,25 @@ public class ResearchService {
     private final AiPlanOperationMapper operations;
     private final AiToolCallMapper calls;
     private final UserDirectory users;
-    private final Environment env;
+    private final AiProperties.Research research;
     private final Clock clock;
     private final JsonMapper json;
     private final TavilyClient tavily;
     private final TransactionTemplate tx;
     ResearchService(AiResearchCacheMapper cache,AiResearchUsageMapper usage,AiPlanOperationMapper operations,AiToolCallMapper calls,
-        UserDirectory users,Environment env,Clock clock,JsonMapper json,TavilyClient tavily,PlatformTransactionManager manager) {
-        this.cache=cache; this.usage=usage; this.operations=operations; this.calls=calls; this.users=users; this.env=env;
-        this.clock=clock; this.json=json; this.tavily=tavily; this.tx=new TransactionTemplate(manager);
+        UserDirectory users,AiProperties properties,Clock clock,JsonMapper json,TavilyClient tavily,PlatformTransactionManager manager) {
+        this.cache=cache; this.usage=usage; this.operations=operations; this.calls=calls; this.users=users;
+        this.research=properties.research(); this.clock=clock; this.json=json; this.tavily=tavily;
+        this.tx=new TransactionTemplate(manager);
     }
-    boolean enabled() { return env.getProperty("AI_RESEARCH_ENABLED",Boolean.class,false); }
-    private String key() { return env.getProperty("TAVILY_API_KEY","").strip(); }
-    private int limit(String key,int fallback) { return Math.max(0,env.getProperty(key,Integer.class,fallback)); }
+    boolean enabled() { return research.enabled(); }
+    private String key() { return research.apiKey(); }
+    private int turnSeconds() { return research.turnSeconds(); }
+    private int turnSearches() { return research.turnSearches(); }
+    private int userDaily() { return research.userDaily(); }
+    private int globalDaily() { return research.globalDaily(); }
+    private int turnDocuments() { return research.turnDocuments(); }
+    private int cacheDays() { return research.cacheDays(); }
     private <T> Outcome<T> failure(String code) {
         String message=switch(code) {
             case "RESEARCH_UNCONFIGURED"->"联网资料尚未配置；继续使用适用的项目基础依据，说明范围，不重复请求";
@@ -107,11 +113,11 @@ public class ResearchService {
         long reserved=Objects.requireNonNull(tx.execute(s->{
             var global=usage.selectOne(new QueryWrapper<AiResearchUsage>().eq("id",globalId).last("FOR UPDATE"));
             users.lockExisting(ctx.user()); var op=operation(ctx);
-            long remaining=limit("AI_RESEARCH_TURN_SECONDS",90)*1000L-op.researchMillis;
-            if(remaining<=0||search&&op.researchSearches>=limit("AI_RESEARCH_TURN_SEARCHES",3)) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
+            long remaining=turnSeconds()*1000L-op.researchMillis;
+            if(remaining<=0||search&&op.researchSearches>=turnSearches()) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
             var personal=usage.selectOne(new QueryWrapper<AiResearchUsage>().eq("user_id",ctx.user()).eq("usage_date",date));
             long attempts=personal==null?0:personal.attempts;
-            if(attempts>=limit("AI_RESEARCH_USER_DAILY",30)||global.attempts>=limit("AI_RESEARCH_GLOBAL_DAILY",300)) throw new TavilyClient.ProviderFailure("RESEARCH_QUOTA");
+            if(attempts>=userDaily()||global.attempts>=globalDaily()) throw new TavilyClient.ProviderFailure("RESEARCH_QUOTA");
             long reservation=Math.min(30000,remaining);
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("research_millis",op.researchMillis+reservation).set("research_searches",op.researchSearches+(search?1:0)));
             usage.update(null,new UpdateWrapper<AiResearchUsage>().eq("id",globalId).set("attempts",global.attempts+1));
@@ -136,14 +142,14 @@ public class ResearchService {
     }
     private void reserveDocuments(AgentModels.Context ctx,int count) {
         tx.executeWithoutResult(s->{ users.lockExisting(ctx.user()); var op=operation(ctx);
-            if(op.researchDocuments+count>limit("AI_RESEARCH_TURN_DOCUMENTS",6)) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
+            if(op.researchDocuments+count>turnDocuments()) throw new TavilyClient.ProviderFailure("RESEARCH_TURN_LIMIT");
             operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).set("research_documents",op.researchDocuments+count));
         });
     }
     private void saveCache(Source source) {
         try { tx.executeWithoutResult(s->{
             var row=new AiResearchCache(); row.urlHash=hash(source.url()); row.url=source.url(); row.snapshot=json.writeValueAsString(source);
-            row.contentHash=source.snapshotHash(); row.retrievedAt=Instant.parse(source.retrievedAt()); row.expiresAt=row.retrievedAt.plus(Duration.ofDays(Math.max(1,limit("AI_RESEARCH_CACHE_DAYS",7))));
+            row.contentHash=source.snapshotHash(); row.retrievedAt=Instant.parse(source.retrievedAt()); row.expiresAt=row.retrievedAt.plus(Duration.ofDays(cacheDays()));
             if(cache.selectById(row.urlHash)==null) cache.insert(row); else cache.updateById(row);
         }); } catch(DataIntegrityViolationException ignored) { /* Another reader cached the public page. */ }
     }

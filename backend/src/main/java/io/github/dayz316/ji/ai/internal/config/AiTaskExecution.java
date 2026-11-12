@@ -5,11 +5,21 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
 import io.github.dayz316.ji.ai.internal.service.TaskRunner;
-import org.springframework.context.annotation.*;
-import org.springframework.scheduling.annotation.*;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import java.util.concurrent.*;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.Semaphore;
+
+/**
+ * Claims queued database rows and runs them on the dedicated task executor. The database remains
+ * the queue; the local semaphore only limits this instance's actual work.
+ */
 @Configuration
 @EnableScheduling
 @Profile("!identity-cli & !membership-cli")
@@ -17,17 +27,54 @@ import java.util.concurrent.*;
 public class AiTaskExecution implements AutoCloseable {
     private final AiPlanOperationMapper operations;
     private final TaskRunner runner;
-    private final ExecutorService executor=Executors.newVirtualThreadPerTaskExecutor();
-    private final Semaphore slots=new Semaphore(4);
-    public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner) { this.operations=operations; this.runner=runner; }
-    @Scheduled(initialDelay=1000,fixedDelay=1000)
+    private final ExecutorService executor;
+    private final Semaphore slots;
+    private final int maxConcurrency;
+    private volatile boolean accepting=true;
+
+    public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner,AiProperties properties,
+                           @Qualifier("aiTaskExecutor") ExecutorService executor) {
+        this.operations=operations;
+        this.runner=runner;
+        this.executor=executor;
+        this.maxConcurrency=properties.tasks().maxConcurrency();
+        this.slots=new Semaphore(maxConcurrency);
+    }
+
+    @Scheduled(initialDelay=1000,fixedDelayString="${app.ai.tasks.poll-interval:1s}")
     public void dispatch() {
+        if(!accepting) return;
         runner.recover();
-        for(var op:operations.selectList(new QueryWrapper<AiPlanOperation>().eq("status",0).eq("stage","QUEUED").orderByAsc("created_at","id").last("LIMIT 4"))) {
-            if(!slots.tryAcquire()) break;
-            if(operations.update(null,new UpdateWrapper<AiPlanOperation>().eq("id",op.id).eq("status",0).eq("stage","QUEUED").set("stage","ASSESS"))!=1) { slots.release(); continue; }
-            executor.submit(()->{ try { runner.run(op.userId,op.sessionId,op.id,op.message); } finally { slots.release(); } });
+        var queued=operations.selectList(new QueryWrapper<AiPlanOperation>().eq("status",0).eq("stage","QUEUED")
+            .orderByAsc("created_at","id").last("LIMIT "+maxConcurrency));
+        for(var op:queued) {
+            if(!accepting||!slots.tryAcquire()) break;
+            if(!claim(op)) { slots.release(); continue; }
+            try {
+                executor.submit(() -> {
+                    try { runner.run(op.userId,op.sessionId,op.id,op.message); }
+                    finally { slots.release(); }
+                });
+            } catch(RejectedExecutionException rejected) {
+                slots.release();
+                restore(op);
+            }
         }
     }
-    @Override public void close() { executor.shutdownNow(); }
+
+    private boolean claim(AiPlanOperation op) {
+        return operations.update(null,new UpdateWrapper<AiPlanOperation>()
+            .eq("id",op.id).eq("status",0).eq("stage","QUEUED").set("stage","ASSESS"))==1;
+    }
+
+    /** Only the same still-queued operation may return to the database queue after a rejected submit. */
+    private void restore(AiPlanOperation op) {
+        operations.update(null,new UpdateWrapper<AiPlanOperation>()
+            .eq("id",op.id).eq("status",0).eq("stage","ASSESS").set("stage","QUEUED"));
+    }
+
+    @Override
+    public void close() {
+        accepting=false;
+    }
 }

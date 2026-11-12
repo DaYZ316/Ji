@@ -1,12 +1,18 @@
 package io.github.dayz316.ji.ai.internal.service;
 
 import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
 import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AiUpstreamTests {
+    private static AiUpstream upstream(boolean allowLocal) {
+        return new AiUpstream(TestConfig.upstream(allowLocal), Executors.newVirtualThreadPerTaskExecutor());
+    }
+
     @Test void streamingTextArrivesBeforeTheServerFinishesAndUnsupportedStreamsAreNotRetried() throws Exception {
         var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
         var received=new java.util.concurrent.CountDownLatch(1); var attempts=new java.util.concurrent.atomic.AtomicInteger();
@@ -20,7 +26,7 @@ class AiUpstreamTests {
                 out.write("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
             }
         }); server.start();
-        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        var upstream=upstream(true);
         try {
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             var result=upstream.agentStream(url,"test-key","test-model",java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,text->received.countDown());
@@ -73,19 +79,18 @@ class AiUpstreamTests {
     void rejectsPrivateDnsAndExpiredRequestWithoutDispatch() {
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("127.0.0.1"));
         assertThrows(java.net.UnknownHostException.class,()->AiUpstream.PUBLIC_DNS.resolve("::1"));
-        var upstream=new AiUpstream(new MockEnvironment());
+        var upstream=upstream(false);
         assertEquals("AI_ENDPOINT_INVALID",assertThrows(ApiProblem.class,()->upstream.validate("https://127.0.0.1",System.nanoTime()+1_000_000_000L)).code);
         assertEquals("AI_UPSTREAM_TIMEOUT",assertThrows(ApiProblem.class,()->upstream.call("https://example.com","secret","model",true,0)).code);
     }
 
     @Test
     void localAccessRequiresOptInAndExcludesPublicHttpAndMetadata() throws Exception {
-        var env=new MockEnvironment();
-        var upstream=new AiUpstream(env);
+        var denied=upstream(false);
+        var upstream=upstream(true);
         long deadline=System.nanoTime()+5_000_000_000L;
-        assertThrows(ApiProblem.class,()->upstream.validate("http://127.0.0.1:11434/v1",deadline));
-        assertThrows(ApiProblem.class,()->upstream.validate("https://127.0.0.1/v1",deadline));
-        env.setProperty("AI_ALLOW_LOCAL_API","true");
+        assertThrows(ApiProblem.class,()->denied.validate("http://127.0.0.1:11434/v1",deadline));
+        assertThrows(ApiProblem.class,()->denied.validate("https://127.0.0.1/v1",deadline));
         assertDoesNotThrow(()->upstream.validate("http://127.0.0.1:11434/v1",deadline));
         assertDoesNotThrow(()->upstream.validate("http://192.168.1.1/v1",deadline));
         assertThrows(ApiProblem.class,()->upstream.validate("http://8.8.8.8/v1",deadline));
@@ -101,8 +106,7 @@ class AiUpstreamTests {
         try {
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             assertEquals(java.util.List.of("local-model"),upstream.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L).models());
-            env.setProperty("AI_ALLOW_LOCAL_API","false");
-            assertThrows(ApiProblem.class,()->upstream.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L));
+            assertThrows(ApiProblem.class,()->denied.call(url,"ollama","local-model",false,System.nanoTime()+5_000_000_000L));
         } finally { server.stop(0); }
     }
 
@@ -112,12 +116,12 @@ class AiUpstreamTests {
         server.createContext("/favicon.ico",exchange->{ exchange.sendResponseHeaders(200,png.length);
             try(var out=exchange.getResponseBody()) { out.write(png); } });
         server.start();
-        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        var upstream=upstream(true);
         try {
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             String icon=upstream.fetchIcon(url);
             assertNotNull(icon); assertTrue(icon.startsWith("data:image/png;base64,"));
-            assertNull(new AiUpstream(new MockEnvironment()).fetchIcon(url));
+            assertNull(upstream(false).fetchIcon(url));
         } finally { server.stop(0); }
 
         // Without favicon.ico the page's own icon link is followed.
@@ -145,7 +149,7 @@ class AiUpstreamTests {
         server.createContext("/art/logo.png",exchange->{ exchange.sendResponseHeaders(200,png.length);
             try(var out=exchange.getResponseBody()) { out.write(png); } });
         server.start();
-        var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+        var upstream=upstream(true);
         try {
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             assertTrue(upstream.fetchIcon(url).startsWith("data:image/png;base64,"));
@@ -204,7 +208,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(reply); }
         }); server.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             var messages=java.util.List.of(message("system","rules"),message("user","hello"),
                 assistantCall("call-1","profile_get","{}"),
                 toolResult("call-1","{\"ok\":true}"));
@@ -254,7 +258,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(events.getBytes(StandardCharsets.UTF_8)); }
         }); server.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             var text=new StringBuilder();
             var result=upstream.agentStream(url,"key","model",AiModels.Protocol.RESPONSES,
@@ -285,7 +289,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(reply); }
         }); server.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             var messages=java.util.List.of(message("system","rules"),message("user","hello"),
                 assistantCall("call-1","profile_get","{}"),
                 toolResult("call-1","{\"ok\":true}"));
@@ -336,7 +340,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(events.getBytes(StandardCharsets.UTF_8)); }
         }); server.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             String url="http://127.0.0.1:"+server.getAddress().getPort()+"/v1";
             var result=upstream.agentStream(url,"key","model",AiModels.Protocol.ANTHROPIC_MESSAGES,
                 java.util.List.of(),java.util.List.of(),System.nanoTime()+5_000_000_000L,t->{});
@@ -361,7 +365,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(reply); }
         }); server.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             String base="http://127.0.0.1:"+server.getAddress().getPort()+"/inference/go/openai/v1";
             String catalog="http://127.0.0.1:"+server.getAddress().getPort()+"/inference/go/v1/models";
             var models=upstream.catalog(catalog,"go-key",AiModels.Protocol.CHAT_COMPLETIONS,System.nanoTime()+5_000_000_000L);
@@ -384,7 +388,7 @@ class AiUpstreamTests {
             try(var out=exchange.getResponseBody()) { out.write(reply); }
         }); anthropic.start();
         try {
-            var upstream=new AiUpstream(new MockEnvironment().withProperty("AI_ALLOW_LOCAL_API","true"));
+            var upstream=upstream(true);
             String catalog="http://127.0.0.1:"+anthropic.getAddress().getPort()+"/v1/models";
             var models=upstream.catalog(catalog,"anthropic-key",AiModels.Protocol.ANTHROPIC_MESSAGES,System.nanoTime()+5_000_000_000L);
             assertEquals("anthropic-key",key.get()); assertEquals("2023-06-01",version.get());

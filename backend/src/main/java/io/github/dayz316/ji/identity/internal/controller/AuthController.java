@@ -1,12 +1,12 @@
 package io.github.dayz316.ji.identity.internal.controller;
 
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -26,9 +26,9 @@ public class AuthController {
     private final boolean secure;
     private final Clock clock;
 
-    public AuthController(IdentityService identity, @Value("${app.auth.cookie-secure:true}") boolean secure, Clock clock) {
+    public AuthController(IdentityService identity, AuthProperties auth, Clock clock) {
         this.identity = identity;
-        this.secure = secure;
+        this.secure = auth.cookieSecure();
         this.clock = clock;
     }
 

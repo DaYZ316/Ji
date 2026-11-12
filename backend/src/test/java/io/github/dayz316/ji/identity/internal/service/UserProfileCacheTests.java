@@ -42,7 +42,8 @@ class UserProfileCacheTests {
     final UserProfileCache cache = cache(true, "ji:test");
 
     UserProfileCache cache(boolean enabled, String namespace) {
-        return new UserProfileCache(redis, json, clock, enabled, namespace, "redis://localhost:6379");
+        return new UserProfileCache(redis, json, clock,
+            io.github.dayz316.ji.support.TestConfig.profileCache(enabled, namespace, "redis://localhost:6379"));
     }
 
     @BeforeEach
@@ -144,8 +145,9 @@ class UserProfileCacheTests {
 
     @Test
     void enablingRequiresExplicitConnectionAndNamespace() {
-        assertThrows(IllegalArgumentException.class, () -> new UserProfileCache(redis, json, clock, true, "ji:test", ""));
-        assertThrows(IllegalArgumentException.class, () -> cache(true, ""));
+        assertThrows(IllegalStateException.class, () -> new UserProfileCache(redis, json, clock,
+            io.github.dayz316.ji.support.TestConfig.profileCache(true, "ji:test", "")));
+        assertThrows(IllegalStateException.class, () -> cache(true, ""));
     }
 
     @Test

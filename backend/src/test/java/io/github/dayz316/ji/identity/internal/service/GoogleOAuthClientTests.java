@@ -1,8 +1,9 @@
 package io.github.dayz316.ji.identity.internal.service;
 
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.shared.api.ApiProblem;
+import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -13,10 +14,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class GoogleOAuthClientTests {
-    private MockEnvironment configured() {
-        return new MockEnvironment().withProperty("app.auth.google.client-id", "client")
-            .withProperty("app.auth.google.client-secret", "secret")
-            .withProperty("app.auth.google.callback-url", "http://127.0.0.1:5173/api/v1/auth/oauth/google/callback");
+    private AuthProperties.OAuthProvider configured() {
+        return TestConfig.oauth("client", "secret",
+            "http://127.0.0.1:5173/api/v1/auth/oauth/google/callback");
     }
     private Jwt jwt(String nonce, boolean verified) {
         return Jwt.withTokenValue("id-token").header("alg", "RS256").issuer("https://accounts.google.com")

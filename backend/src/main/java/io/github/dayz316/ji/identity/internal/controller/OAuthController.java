@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.identity.internal.controller;
 
+import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.identity.internal.service.*;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import jakarta.servlet.http.HttpServletResponse;
@@ -7,7 +8,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -30,8 +30,9 @@ public class OAuthController {
     private final boolean secure;
     private final Clock clock;
     public OAuthController(OAuthFlows flows, OAuthProviders providers, OAuthAccounts accounts, IdentityService identity,
-                           @Value("${app.auth.cookie-secure:true}") boolean secure, Clock clock) {
-        this.flows = flows; this.providers = providers; this.accounts = accounts; this.identity = identity; this.secure = secure; this.clock = clock;
+                           AuthProperties auth, Clock clock) {
+        this.flows = flows; this.providers = providers; this.accounts = accounts; this.identity = identity;
+        this.secure = auth.cookieSecure(); this.clock = clock;
     }
 
     @GetMapping("/auth/oauth/providers")

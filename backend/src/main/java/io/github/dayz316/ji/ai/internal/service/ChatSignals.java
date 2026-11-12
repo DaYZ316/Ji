@@ -1,10 +1,11 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.lettuce.core.*;
 import io.lettuce.core.api.StatefulRedisConnection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class ChatSignals implements AutoCloseable {
     private static final int MAX_PENDING=1024;
     private final ChatSubscriptions listeners=new ChatSubscriptions();
     private final LinkedHashMap<UUID,String> pending=new LinkedHashMap<>();
-    private final ExecutorService workers=Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService workers;
     private final RedisClient client;
     private final String key;
     private final String origin=UUID.randomUUID().toString();
@@ -27,17 +28,16 @@ public class ChatSignals implements AutoCloseable {
     private volatile int subscriptions;
     private volatile StatefulRedisConnection<String,String> readerConnection,publisherConnection;
 
-    public ChatSignals(@Value("${AI_CHAT_STREAM_ENABLED:false}") boolean enabled,
-        @Value("${AI_CHAT_STREAM_NAMESPACE:}") String namespace,@Value("${REDIS_URL:}") String url) {
-        if(enabled&&(url.isBlank()||namespace.isBlank()||!namespace.matches("[a-zA-Z0-9:_-]+")))
-            throw new IllegalArgumentException("启用 AI 流式中转需要 Redis URL 和独立环境命名空间");
-        key=namespace+":ai:chat-wakeups:v1";
+    public ChatSignals(AiProperties.Stream stream,@Qualifier("aiRedisExecutor") ExecutorService workers) {
+        stream.validate();
+        this.workers=workers;
+        key=stream.namespace()+":ai:chat-wakeups:v1";
         RedisURI uri=null;
-        if(enabled) {
-            try { uri=RedisURI.create(url); uri.setTimeout(Duration.ofSeconds(2)); }
+        if(stream.enabled()) {
+            try { uri=RedisURI.create(stream.redisUrl()); uri.setTimeout(Duration.ofSeconds(2)); }
             catch(IllegalArgumentException ex) { throw new IllegalArgumentException("AI 流式中转 Redis URL 无效"); }
         }
-        client=enabled?RedisClient.create(uri):null;
+        client=stream.enabled()?RedisClient.create(uri):null;
         if(client!=null) {
             client.setOptions(ClientOptions.builder().autoReconnect(false)
                 .socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(500)).build()).build());
@@ -165,7 +165,6 @@ public class ChatSignals implements AutoCloseable {
         synchronized(pending) { pending.notifyAll(); }
         if(readerConnection!=null) readerConnection.closeAsync();
         if(publisherConnection!=null) publisherConnection.closeAsync();
-        workers.shutdownNow();
         if(client!=null) client.shutdown();
     }
 }

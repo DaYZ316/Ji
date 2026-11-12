@@ -3,6 +3,7 @@ package io.github.dayz316.ji.ai.internal.service;
 import io.github.dayz316.ji.ai.internal.entity.AiChatEvent;
 import io.github.dayz316.ji.ai.internal.mapper.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.*;
 import org.springframework.transaction.TransactionDefinition;
@@ -17,7 +18,7 @@ import static org.mockito.ArgumentMatchers.*;
 class ChatSignalsTests {
     @Test void committedWakeupsReachEveryOwnedSubscriberWithoutLostWakeups() throws Exception {
         var user=UUID.randomUUID();
-        try(var signals=new ChatSignals(false,"",""); var first=signals.subscribe(user);
+        try(var signals=new ChatSignals(TestConfig.stream(false,"",""),Executors.newVirtualThreadPerTaskExecutor()); var first=signals.subscribe(user);
             var second=signals.subscribe(user); var other=signals.subscribe(UUID.randomUUID());
             var executor=Executors.newVirtualThreadPerTaskExecutor()) {
             long before=first.revision(); signals.committed(user,"1");
@@ -30,9 +31,13 @@ class ChatSignalsTests {
         var user=UUID.randomUUID(); var mapper=mock(AiChatEventMapper.class);
         doAnswer(call->{ AiChatEvent event=call.getArgument(0); event.id=1L; return 1; }).when(mapper).insert(any(AiChatEvent.class));
         var manager=new Transactions();
-        try(var signals=new ChatSignals(false,"",""); var listener=signals.subscribe(user);
+        var stream=TestConfig.stream(false,"","");
+        try(var redisExecutor=Executors.newVirtualThreadPerTaskExecutor();
+            var sseExecutor=Executors.newVirtualThreadPerTaskExecutor();
+            var signals=new ChatSignals(stream,redisExecutor); var listener=signals.subscribe(user);
             var chat=new ChatUpdates(mapper,mock(AiNotificationMapper.class),mock(AiTaskEntryMapper.class),mock(AiPlanSessionMapper.class),
-                mock(AiToolCallMapper.class),mock(AgentTools.class),mock(UserDirectory.class),JsonMapper.builder().build(),Clock.systemUTC(),manager,signals)) {
+                mock(AiToolCallMapper.class),mock(AgentTools.class),mock(UserDirectory.class),JsonMapper.builder().build(),Clock.systemUTC(),
+                manager,signals,stream,new io.github.dayz316.ji.ai.internal.config.AiSseLimits(TestConfig.properties(stream)),sseExecutor)) {
             var tx=new TransactionTemplate(manager);
             tx.executeWithoutResult(status->{
                 chat.event(user,null,null,"STATE",Map.of()); assertEquals(0,listener.revision()); status.setRollbackOnly();
@@ -43,8 +48,8 @@ class ChatSignalsTests {
         }
     }
     @Test void enabledTransportRequiresAnExplicitConnectionAndNamespace() {
-        assertThrows(IllegalArgumentException.class,()->new ChatSignals(true,"ji:test",""));
-        assertThrows(IllegalArgumentException.class,()->new ChatSignals(true,"","redis://localhost:6379"));
+        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.stream(true,"ji:test",""),Executors.newVirtualThreadPerTaskExecutor()));
+        assertThrows(IllegalStateException.class,()->new ChatSignals(TestConfig.stream(true,"","redis://localhost:6379"),Executors.newVirtualThreadPerTaskExecutor()));
     }
     private static class Transactions extends AbstractPlatformTransactionManager {
         @Override protected Object doGetTransaction() { return new Object(); }

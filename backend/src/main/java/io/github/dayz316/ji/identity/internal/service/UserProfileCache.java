@@ -1,8 +1,8 @@
 package io.github.dayz316.ji.identity.internal.service;
 
+import io.github.dayz316.ji.identity.internal.config.ProfileCacheProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.RedisCallback;
@@ -21,24 +21,21 @@ import java.util.function.Supplier;
 @Service
 public class UserProfileCache {
     private static final Logger LOG = LoggerFactory.getLogger(UserProfileCache.class);
-    private static final Duration TTL = Duration.ofSeconds(60);
     private final StringRedisTemplate redis;
     private final JsonMapper json;
     private final Clock clock;
     private final boolean enabled;
+    private final Duration ttl;
     private final String prefix;
 
-    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock,
-        @Value("${app.identity.profile-cache.enabled:false}") boolean enabled,
-        @Value("${app.identity.profile-cache.namespace:ji:dev}") String namespace,
-        @Value("${REDIS_URL:}") String url) {
-        if (enabled && (url.isBlank() || !namespace.matches("[a-zA-Z0-9:_-]+")))
-            throw new IllegalArgumentException("启用资料缓存需要 Redis URL 和有效的环境命名空间");
+    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
+        properties.validate();
         this.redis = redis;
         this.json = json;
         this.clock = clock;
-        this.enabled = enabled;
-        this.prefix = namespace + ":user-profile:v1:";
+        this.enabled = properties.enabled();
+        this.ttl = properties.ttl();
+        this.prefix = properties.prefix();
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -73,13 +70,13 @@ public class UserProfileCache {
                 var entry = json.readValue(value, Entry.class);
                 if (entry != null && userId.equals(entry.userId()) && entry.profile() != null
                     && entry.expiresAt() != null && clock.instant().isBefore(entry.expiresAt())
-                    && !entry.expiresAt().isAfter(clock.instant().plus(TTL))) return entry.profile();
+                    && !entry.expiresAt().isAfter(clock.instant().plus(ttl))) return entry.profile();
             } catch (RuntimeException ex) {
                 failure("decode", ex);
             }
         }
         var profile = load.get();
-        var expiresAt = startedAt.plus(TTL);
+        var expiresAt = startedAt.plus(ttl);
         try {
             if (profile != null && clock.instant().isBefore(expiresAt)) {
                 var encoded = json.writeValueAsString(new Entry(userId, expiresAt, profile));
