@@ -61,7 +61,7 @@
 .\mvnw.cmd -q "-Dtest=AiQuotaServiceTests,AiQuotaServiceCacheTests,ConfigurationBindingTests,AiUpstreamTests,OpenCodeCompatibilityTests,AgentReasoningTests,AgentStreamDecoderTests,ChatLiveStreamTests,BufferedChatTextTests,ChatSignalsTests,ChatSubscriptionsTests,AiSseLimitsTests,AiTaskExecutionTests,RequestIdFilterTests,AuthCleanupJobTests,AuthCleanupConfigurationTests,TokenConfigurationTests,GithubOAuthClientTests,GoogleOAuthClientTests,UserProfileCacheTests,TrainingRulesTests,ModularityTests" test
 ~~~
 
-结果：编译、跳过测试打包和上述定向测试均通过；推送后 GitHub CI（提交 `2e546a4`，[运行 43289395388](https://github.com/DaYZ316/Ji/actions/runs/43289395388)）的提交 / 文档 / 版本、后端完整 `verify` 和前端 `pnpm check` 均通过。完整后端测试覆盖配置默认 / 覆盖 / 非法值、三协议编解码与传输、额度缓存、SSE 容量、任务拒绝恢复、请求关联、日志脱敏、缓存降级、训练规则、查询往返上限、数据库迁移和模块边界。`AiUpstream` 协议、图标和本地地址回归未改断言并通过。
+结果：编译、跳过测试打包和上述定向测试均通过；推送后 GitHub CI（最终提交 `26c1e40`，[运行 43292712208](https://github.com/DaYZ316/Ji/actions/runs/43292712208)）的提交 / 文档 / 版本、后端完整 `verify` 和前端 `pnpm check` 均通过。完整后端测试覆盖配置默认 / 覆盖 / 非法值、三协议编解码与传输、额度缓存、SSE 容量、任务拒绝恢复、请求关联、日志脱敏、缓存降级、训练规则、查询往返上限、数据库迁移和模块边界。`AiUpstream` 协议、图标和本地地址回归未改断言并通过。Java 25 构建已生成 `META-INF/spring-configuration-metadata.json`。
 
 联调过程中修复了完整上下文的三类启动问题：带测试辅助构造器的 Bean 显式标注生产构造器、Spring 改为注入完整 `AiProperties` 而非嵌套记录、显式提供 OAuth `RestClient.Builder`；同时将历史 / 计划摘要的 SQL 断言计入两次认证查询，并将新库迁移版本断言更新为 V31。
 
@@ -76,7 +76,7 @@
 
 ## 提交与回退
 
-本分支提交：`eb5af02`（配置与资源）、`658a065`（AI 传输 / codec / 图标）、`9a19478`（AI 连接与额度）、`8e7c2ac`（训练拆分与聚合）、`43efa00`（请求关联、容量错误与指标）、`1425d43`（前端 Retry-After）、`209873d`（Boot 4.1.2）、`27185ab`（合并并行 AI 用量与 V31）、`2b1a951`（多构造器注入）、`11b4fff`（完整配置注入）、`44fea70`（OAuth RestClient.Builder）、`2e546a4`（测试断言对齐）。
+本分支提交：`eb5af02`（配置与资源）、`658a065`（AI 传输 / codec / 图标）、`9a19478`（AI 连接与额度）、`8e7c2ac`（训练拆分与聚合）、`43efa00`（请求关联、容量错误与指标）、`1425d43`（前端 Retry-After）、`209873d`（Boot 4.1.2）、`27185ab`（合并并行 AI 用量与 V31）、`2b1a951`（多构造器注入）、`11b4fff`（完整配置注入）、`44fea70`（OAuth RestClient.Builder）、`2e546a4`（测试断言对齐）、`5ffbfdb`（部署记录）、`26c1e40`（配置元数据）。
 
 推送后 Render `ji-backend-1wzy` 的 `/actuator/health/liveness` 与 `/actuator/health` 均返回 HTTP 200 / UP，响应已带 `X-Request-ID`，可确认新版本已在运行；Render 控制台未提供 API 访问，未直接读取到确切部署 SHA，不能把健康检查等同于完整业务验收。GitHub 提交状态中的 Vercel 为 success；页面体验仍由用户验收。
 
