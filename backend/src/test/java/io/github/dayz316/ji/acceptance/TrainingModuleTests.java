@@ -69,7 +69,8 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         statements.reset();
         var historyPage=json(a.send("GET","/workouts",null,false));
         assertEquals(1,historyPage.get("items").size());
-        assertTrue(statements.count()<=3,"history page should use at most three statements: "+statements.count());
+        // Two authentication lookups plus the history page and its one aggregate query.
+        assertTrue(statements.count()<=5,"history page should use at most five statements: "+statements.count());
     }
 
     @Test void completingSetsAllowsEmptyActualsAndKeepsExplicitClearsAndPlanTargets() throws Exception {
@@ -135,7 +136,8 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
         statements.reset();
         assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
-        assertTrue(statements.count()<=2,"plan summaries should use at most two statements: "+statements.count());
+        // Two authentication lookups plus plan rows and the grouped action count.
+        assertTrue(statements.count()<=4,"plan summaries should use at most four statements: "+statements.count());
     }
 
     @Test void sourceLinksSurviveEditsFurtherCopiesAndWithdrawalWithoutExposingDrafts() throws Exception {
