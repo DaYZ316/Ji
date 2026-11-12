@@ -12,6 +12,20 @@ import io.github.dayz316.ji.training.api.TrainingModels.CalendarDay;
 
 @Mapper
 public interface WorkoutMapper extends BaseMapper<Workout> {
+    record SetCountRow(UUID workoutId,long completedSets,long totalSets) {}
+
+    /** One aggregate for the current history page; set COMPLETED=2. */
+    @Select("""
+        <script>
+        select e.workout_id, count(s.id) filter (where s.status=2) as completed_sets, count(s.id) as total_sets
+        from workout_exercise e join workout_set s on s.workout_exercise_id=e.id
+        where e.workout_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        group by e.workout_id
+        </script>
+        """)
+    List<SetCountRow> setCounts(@Param("ids") List<UUID> ids);
+
     // Fixed storage codes: workout COMPLETED=2, ENDED_EARLY=3, ABANDONED=4; set COMPLETED=2.
     @Select("""
         with entries as (
