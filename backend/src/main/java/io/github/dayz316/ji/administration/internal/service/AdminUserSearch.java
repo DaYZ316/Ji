@@ -31,7 +31,7 @@ public class AdminUserSearch {
         var found = users.search(query, page, size, status);
         var tiers = memberships.tiersFor(found.items().stream().map(UserDirectory.UserSummary::id).toList());
         var rows = found.items().stream()
-            .map(u -> new Row(u.id(), u.username(), u.role(), tiers.get(u.id()), u.createdAt(), u.nickname(), u.status())).toList();
+            .map(u -> new Row(u.id(), u.username(), u.role(), tiers.get(u.id()), u.createdAt(), u.nickname(), u.avatarUrl(), u.status())).toList();
         return new Result(rows, found.page(), found.size(), found.totalElements(), found.totalPages());
     }
 
@@ -48,7 +48,7 @@ public class AdminUserSearch {
 
     public record Detail(UserManagement.Detail user, MembershipView membership) {}
 
-    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt, String nickname, UserStatus status) {}
+    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt, String nickname, String avatarUrl, UserStatus status) {}
 
     public record Result(List<Row> items, int page, int size, long totalElements, int totalPages) {}
 }

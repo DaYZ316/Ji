@@ -29,12 +29,12 @@ public class DefaultUserDirectory implements UserDirectory {
             throw new ApiProblem(400, "INVALID_PAGINATION", "problem.invalidPagination");
         String escaped = query.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         var filter = Wrappers.lambdaQuery(UserAccount.class)
-            .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt, UserAccount::getNickname, UserAccount::getStatus)
+            .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt, UserAccount::getNickname, UserAccount::getAvatarUrl, UserAccount::getStatus)
             .eq(status != null, UserAccount::getStatus, status)
             .like(UserAccount::getNormalizedUsername, escaped)
             .orderByDesc(UserAccount::getCreatedAt, UserAccount::getId);
         var found = users.selectPage(new Page<UserAccount>((long) page + 1, size), filter);
-        var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt, u.nickname, u.status)).toList();
+        var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt, u.nickname, u.avatarUrl, u.status)).toList();
         return new UserPage(items, page, size, found.getTotal(), Math.toIntExact(found.getPages()));
     }
 

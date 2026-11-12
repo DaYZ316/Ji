@@ -5,18 +5,37 @@
   border-radius: inherit;
 }
 .fallback {
+  --avatar-color: var(--primary);
+
   display: block;
   width: 100%;
   height: 100%;
-  background: color-mix(in srgb, var(--primary) 10%, var(--raised));
+  background: color-mix(in srgb, var(--avatar-color) 10%, var(--raised));
   border-radius: inherit;
+}
+
+/* Each account keeps one tone; every tone is a system semantic color or a derived shade. */
+.fallback[data-tone='ai'] {
+  --avatar-color: var(--ai);
+}
+.fallback[data-tone='info'] {
+  --avatar-color: var(--info);
+}
+.fallback[data-tone='primary-deep'] {
+  --avatar-color: color-mix(in srgb, var(--primary) 68%, var(--ink));
+}
+.fallback[data-tone='ai-deep'] {
+  --avatar-color: color-mix(in srgb, var(--ai) 68%, var(--ink));
+}
+.fallback[data-tone='info-deep'] {
+  --avatar-color: color-mix(in srgb, var(--info) 68%, var(--ink));
 }
 .fallback::before {
   content: '';
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--primary);
+  background: var(--avatar-color);
   mask-image: var(--avatar-pattern);
   mask-size: contain;
   mask-position: center;

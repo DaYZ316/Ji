@@ -11,7 +11,7 @@ public interface UserDirectory {
     /** Requires an existing transaction; holds the user lock until it completes. */
     void lockExisting(UUID userId);
 
-    record UserSummary(UUID id, String username, UserRole role, Instant createdAt, String nickname, UserStatus status) {}
+    record UserSummary(UUID id, String username, UserRole role, Instant createdAt, String nickname, String avatarUrl, UserStatus status) {}
 
     record UserPage(List<UserSummary> items, int page, int size, long totalElements, int totalPages) {}
 }
