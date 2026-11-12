@@ -308,7 +308,7 @@ export function ExercisesPage() {
                       onChange={(event) => change('equipment', event.target.value)}
                     >
                       <option value="" disabled>
-                        {t(($) => $.moreEquipment)}
+                        {trainingText(($) => $.ai.requirements.select)}
                       </option>
                       {rareEquipment.map(([code, text]) => (
                         <option key={code} value={code}>
