@@ -36,6 +36,7 @@ public class AiTaskExecution implements AutoCloseable {
     private final int maxConcurrency;
     private final MeterRegistry meters;
     private final AtomicInteger running = new AtomicInteger();
+    private final io.micrometer.core.instrument.Gauge runningGauge;
     private volatile boolean accepting=true;
 
     public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner,AiProperties properties,
@@ -46,7 +47,8 @@ public class AiTaskExecution implements AutoCloseable {
         this.maxConcurrency=properties.tasks().maxConcurrency();
         this.slots=new Semaphore(maxConcurrency);
         this.meters=meters;
-        meters.gauge("ji.ai.tasks.running", running);
+        this.runningGauge=io.micrometer.core.instrument.Gauge.builder("ji.ai.tasks.running", running,
+            java.util.concurrent.atomic.AtomicInteger::get).register(meters);
     }
 
     /** Test/support constructor without a Spring meter registry. */
@@ -92,5 +94,6 @@ public class AiTaskExecution implements AutoCloseable {
     @Override
     public void close() {
         accepting=false;
+        meters.remove(runningGauge);
     }
 }

@@ -36,7 +36,8 @@ class AiSseLimitsTests {
     @Test
     void shutdownRejectsNewSubscriptionsWithoutReleasingOthers() {
         var limits = new AiSseLimits(new AiProperties(null, null, null, null,
-            new AiProperties.Stream(false, "", "", 2, 1, java.time.Duration.ofSeconds(10)), null, null, null));
+            new AiProperties.Stream(false, "", "", 2, 1, java.time.Duration.ofSeconds(10)), null, null, null),
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
         var lease = limits.acquire(UUID.randomUUID());
         limits.close();
         assertEquals(503, assertThrows(ApiProblem.class, () -> limits.acquire(UUID.randomUUID())).status);

@@ -31,7 +31,8 @@ class AiTaskExecutionTests {
         var properties = new AiProperties(null, null, null,
             new AiProperties.Tasks(true, 2, java.time.Duration.ofSeconds(1), java.time.Duration.ofMinutes(10)),
             null, null, null, null);
-        try(var execution = new AiTaskExecution(mapper, runner, properties, executor)) {
+        try(var execution = new AiTaskExecution(mapper, runner, properties, executor,
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry())) {
             execution.dispatch();
         }
         verify(runner).recover();
@@ -47,7 +48,8 @@ class AiTaskExecutionTests {
         var properties = new AiProperties(null, null, null,
             new AiProperties.Tasks(true, 1, java.time.Duration.ofSeconds(1), java.time.Duration.ofMinutes(10)),
             null, null, null, null);
-        try(var execution = new AiTaskExecution(mapper, runner, properties, executor)) {
+        try(var execution = new AiTaskExecution(mapper, runner, properties, executor,
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry())) {
             execution.close();
             execution.dispatch();
         }

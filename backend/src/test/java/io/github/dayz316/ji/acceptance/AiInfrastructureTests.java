@@ -2,8 +2,10 @@ package io.github.dayz316.ji.acceptance;
 
 import io.github.dayz316.ji.ai.internal.service.*;
 import io.github.dayz316.ji.ai.internal.entity.AiConnection;
+import io.github.dayz316.ji.ai.internal.entity.AiDailyUsage;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
@@ -29,8 +31,11 @@ import static org.mockito.ArgumentMatchers.*;
 })
 class AiInfrastructureTests extends InfrastructureTestSupport {
     @Autowired AiService ai;
+    @Autowired AiUsageService usageSummary;
+    @Autowired AiQuotaService quotas;
     @Autowired IdentityService identity;
     @Autowired AiConnectionMapper connections;
+    @Autowired AiDailyUsageMapper dailyUsage;
     @Autowired AiDailyBudgetMapper budgets;
     @MockitoBean AiUpstream upstream;
 
@@ -250,6 +255,94 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
         ai.save(user,c.id(),new Input("Changed",c.baseUrl(),c.model(),"","deepseek",Protocol.RESPONSES,null));
         var updated=ai.settings(user).connections().getFirst();
         assertNull(updated.checkedAt()); assertEquals(Protocol.RESPONSES,updated.protocol()); assertEquals("deepseek",updated.provider());
+    }
+
+    @Test
+    void summarizesConnectionUsageAndKeepsDeletedSnapshots() {
+        UUID user=user(); var c=connection(user);
+        when(upstream.call(anyString(),anyString(),anyString(),eq(true),anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of(),3L,1L));
+        ai.check(user,new Target(Source.BYOK,c.id()));
+        when(upstream.call(anyString(),anyString(),anyString(),eq(false),anyLong()))
+            .thenThrow(new ApiProblem(502,"TEST_FAILURE","problem.unexpected"));
+        assertThrows(ApiProblem.class,()->ai.models(user,new Target(Source.BYOK,c.id())));
+
+        var summary=usageSummary.summary(user,UsagePeriod.TODAY);
+        var source=summary.sources().stream().filter(item->item.source()==Source.BYOK).findFirst().orElseThrow();
+        assertEquals(2,source.attempts()); assertEquals(1,source.successes()); assertEquals(1,source.failures());
+        assertEquals(3L,source.inputTokens()); assertEquals(1L,source.outputTokens());
+        assertTrue(summary.tokensIncomplete());
+        var row=summary.connections().stream().filter(item->item.key().equals(c.id().toString()))
+            .findFirst().orElseThrow();
+        assertEquals(2,row.attempts()); assertEquals("Personal",row.name()); assertFalse(row.deleted());
+        assertEquals(2,row.models().size());
+
+        ai.delete(user,c.id());
+        var after=usageSummary.summary(user,UsagePeriod.TODAY).connections().stream()
+            .filter(item->item.key().equals(c.id().toString())).findFirst().orElseThrow();
+        assertTrue(after.deleted()); assertEquals("Personal",after.name());
+    }
+
+    @Test
+    void quotaUsesTheRecognizedEndpointAndCachesSuccessfulWindows() {
+        UUID user=user();
+        var c=ai.save(user,null,new Input("Kimi Code","https://api.kimi.com/v1","kimi-k3","sk-kimi"));
+        when(upstream.quota(eq("https://api.kimi.com/coding/v1/usages"),eq("sk-kimi"),
+            eq(AiUpstream.Auth.BEARER),anyLong())).thenReturn(new AiUpstream.QuotaResponse(200,
+            "{\"data\":{\"quota\":{\"usages\":{\"limit5h\":{\"usedRatio\":0.2,\"resetAt\":\"2026-11-12T08:00:00Z\"}}}}}"
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        var first=quotas.view(user,c.id(),false);
+        assertEquals(QuotaStatus.OK,first.status());
+        assertEquals(1,first.windows().size());
+        assertEquals(80,first.windows().getFirst().remainingPercent(),0.001);
+        var second=quotas.view(user,c.id(),false);
+        assertEquals(first.windows(),second.windows());
+        verify(upstream,times(1)).quota(anyString(),anyString(),any(),anyLong());
+    }
+
+    @Test
+    void agentRoundsAndUnsavedPreviewsKeepTheirOwnAttribution() {
+        UUID user=user(); var c=connection(user);
+        when(upstream.agentComplete(anyString(),anyString(),anyString(),any(),any(),anyLong()))
+            .thenReturn(new AiUpstream.AgentCompletion("ok",List.of(),2L,1L));
+        var target=new Target(Source.BYOK,c.id());
+        ai.agentGenerate(user,target,List.of(),List.of(),System.nanoTime()+5_000_000_000L);
+        ai.agentGenerate(user,target,List.of(),List.of(),System.nanoTime()+5_000_000_000L);
+        var row=usageSummary.summary(user,UsagePeriod.TODAY).connections().stream()
+            .filter(item->item.key().equals(c.id().toString())).findFirst().orElseThrow();
+        assertEquals(2,row.attempts()); assertEquals(1,row.models().size());
+        assertEquals(2,row.models().getFirst().attempts());
+        assertEquals(4L,row.inputTokens()); assertEquals(2L,row.outputTokens());
+
+        when(upstream.catalog(eq("https://example.com/v1/models"),eq("sk-temp"),
+            eq(Protocol.CHAT_COMPLETIONS),anyLong()))
+            .thenReturn(List.of(new AiUpstream.ModelEntry("model-a","Model A")));
+        UUID previewUser=user();
+        ai.preview(previewUser,new PreviewInput("https://example.com/v1","sk-temp",null,null,null));
+        var unsaved=usageSummary.summary(previewUser,UsagePeriod.TODAY).connections().stream()
+            .filter(item->item.key().equals("unsaved")).findFirst().orElseThrow();
+        assertEquals(1,unsaved.attempts()); assertEquals("*",unsaved.models().getFirst().model());
+    }
+
+    @Test
+    void oldSourceTotalsRemainVisibleWithoutConnectionDetail() {
+        UUID user=user();
+        var row=new AiDailyUsage(); row.userId=user; row.source=Source.BYOK.code();
+        row.usageDate=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+        row.attempts=3L; row.successes=2L; row.failures=1L; row.inputTokens=10L; row.outputTokens=5L;
+        dailyUsage.insert(row);
+        var summary=usageSummary.summary(user,UsagePeriod.TODAY);
+        var source=summary.sources().stream().filter(item->item.source()==Source.BYOK).findFirst().orElseThrow();
+        assertEquals(3,source.attempts()); assertEquals(10L,source.inputTokens());
+        assertNull(summary.detailFrom());
+        assertTrue(summary.connections().stream().allMatch(item->item.key().equals("builtin")));
+    }
+
+    @Test
+    void quotaRejectsAnotherUsersConnection() {
+        UUID owner=user(); var c=connection(owner); UUID other=user();
+        var missing=assertThrows(ApiProblem.class,()->quotas.view(other,c.id(),false));
+        assertEquals(404,missing.status);
     }
 
     @Test

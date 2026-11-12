@@ -21,6 +21,7 @@ public class AiSseLimits implements AutoCloseable {
     private final int max;
     private final int maxPerUser;
     private final MeterRegistry meters;
+    private final io.micrometer.core.instrument.Gauge connectionsGauge;
     private volatile boolean closed;
 
     public AiSseLimits(AiProperties properties, MeterRegistry meters) {
@@ -29,7 +30,8 @@ public class AiSseLimits implements AutoCloseable {
         this.instance = new Semaphore(max);
         this.maxPerUser = stream.maxConnectionsPerUser();
         this.meters = meters;
-        meters.gauge("ji.ai.sse.connections", this, AiSseLimits::active);
+        this.connectionsGauge = io.micrometer.core.instrument.Gauge.builder("ji.ai.sse.connections", this,
+            AiSseLimits::active).register(meters);
     }
 
     /** Test/support constructor without a Spring meter registry. */
@@ -64,6 +66,7 @@ public class AiSseLimits implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
+        meters.remove(connectionsGauge);
     }
 
     public final class Lease implements AutoCloseable {

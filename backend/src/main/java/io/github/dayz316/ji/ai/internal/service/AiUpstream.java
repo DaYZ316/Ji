@@ -26,6 +26,8 @@ public class AiUpstream {
     private static final int MAX_BODY = 1_048_576;
 
     public record Result(List<String> models, Long input, Long output) {}
+    public enum Auth { BEARER, RAW }
+    public record QuotaResponse(int status, byte[] body) {}
     public record Message(String role, String content) {}
     public record Completion(String content, Long input, Long output) {}
     public record FunctionCall(String name, String arguments) {}
@@ -118,6 +120,19 @@ public class AiUpstream {
         var uri = uri(catalogUrl);
         return transport.get(uri, key, protocol, deadline, MAX_BODY,
             bytes -> AiProtocolCodec.decodeModels(protocol, 200, bytes));
+    }
+
+    /** Fixed supplier quota endpoints; the caller has already matched the provider by host and path. */
+    public QuotaResponse quota(String url, String key, Auth auth, long deadline) {
+        var uri = uri(url);
+        String header = null;
+        String value = null;
+        if ("api.kimi.com".equalsIgnoreCase(uri.getHost()) || "api.kimi.ai".equalsIgnoreCase(uri.getHost())) {
+            header = "X-Msh-Platform";
+            value = "kimi_code_cli";
+        }
+        var response = transport.rawGet(uri, auth == Auth.RAW ? key : "Bearer " + key, header, value, deadline);
+        return new QuotaResponse(response.status(), response.body());
     }
 
     public Result call(String baseUrl, String key, String model, boolean check, long deadline) {

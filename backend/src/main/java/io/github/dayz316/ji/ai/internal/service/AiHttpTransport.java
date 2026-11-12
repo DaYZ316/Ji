@@ -68,6 +68,25 @@ public class AiHttpTransport {
         T decode(InputStream body) throws Exception;
     }
 
+    public record RawResponse(int status, byte[] body) {}
+
+    /** Fixed supplier quota endpoints need their own authorization shape but the same capacity and resolver. */
+    public RawResponse rawGet(URI uri, String authorization, String header, String value, long deadline) {
+        return await(submit(() -> {
+            try (var client = client(uri, seconds(deadline))) {
+                var request = http(client).get().uri(uri).header("Authorization", authorization)
+                    .accept(MediaType.APPLICATION_JSON);
+                if (header != null) request = request.header(header, value);
+                return request.exchange((req, response) -> new RawResponse(response.getStatusCode().value(),
+                    response.getBody().readNBytes(1_048_577)));
+            } catch (ApiProblem ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
+        }), deadline);
+    }
+
     public <T> T get(URI uri, String key, Protocol protocol, long deadline, int maxBytes,
                      Function<byte[], T> decoder) {
         return measure(protocol, () -> getUnmeasured(uri, key, protocol, deadline, maxBytes, decoder));

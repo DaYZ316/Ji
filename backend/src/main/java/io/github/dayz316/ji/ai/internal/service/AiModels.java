@@ -3,8 +3,43 @@ import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.util.*;
 public final class AiModels {
+    /** Model discovery has no single model; the aggregate uses a stable sentinel the UI can label. */
+    public static final String MODEL_QUERY="*";
     private AiModels() {}
     public enum Source { BUILTIN, BYOK; public int code() { return this == BUILTIN ? 0 : 1; } }
+    /** The kind of outbound request recorded in the connection-level daily aggregate. */
+    public enum RequestKind {
+        MODELS, CHECK, GENERATE, AGENT;
+        public int code() { return switch(this) { case MODELS->0; case CHECK->1; case GENERATE->2; case AGENT->3; }; }
+    }
+    public enum UsagePeriod {
+        TODAY, LAST_7_DAYS, LAST_30_DAYS;
+        public static UsagePeriod parse(String value) {
+            if(value==null||value.isBlank()) return TODAY;
+            for(var period:values()) if(period.name().equalsIgnoreCase(value.strip())) return period;
+            throw new IllegalArgumentException();
+        }
+        public java.time.LocalDate from(java.time.LocalDate to) {
+            return switch(this) { case TODAY->to; case LAST_7_DAYS->to.minusDays(6); case LAST_30_DAYS->to.minusDays(29); };
+        }
+    }
+    public enum QuotaStatus { OK, NO_SUBSCRIPTION, AUTH_FAILED, UNSUPPORTED, UNAVAILABLE, CONSOLE_AUTH_REQUIRED }
+    /** A provider window; percentages are always consumed/remaining percentages, never raw fractions. */
+    public record QuotaWindow(String key, String label, String model, Double remainingPercent,
+                              Double usedPercent, Instant resetsAt, boolean unlimited, boolean limited) {}
+    public record QuotaView(UUID connectionId, String provider, QuotaStatus status, String plan,
+                            List<QuotaWindow> windows, Instant checkedAt, Instant attemptedAt,
+                            boolean stale, String consoleUrl) {}
+    public record SourceUsage(Source source, long attempts, long successes, long failures,
+                              Long inputTokens, Long outputTokens, Long limit) {}
+    public record ModelUsage(String model, long attempts, long successes, long failures,
+                             Long inputTokens, Long outputTokens) {}
+    public record ConnectionUsage(String key, UUID connectionId, String name, String provider, Source source,
+                                  boolean deleted, boolean current, long attempts, long successes, long failures,
+                                  Long inputTokens, Long outputTokens, List<ModelUsage> models) {}
+    public record UsageSummary(UsagePeriod period, java.time.LocalDate from, java.time.LocalDate to,
+                               String timeZone, List<SourceUsage> sources, List<ConnectionUsage> connections,
+                               java.time.LocalDate detailFrom, boolean tokensIncomplete) {}
     /** Wire protocols are stored as explicit codes so later enum changes cannot reinterpret old rows. */
     public enum Protocol {
         CHAT_COMPLETIONS, RESPONSES, ANTHROPIC_MESSAGES;

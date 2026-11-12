@@ -1,6 +1,9 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import io.github.dayz316.ji.ai.internal.service.AiConnections.Resolved;
 import io.github.dayz316.ji.ai.internal.service.AiModels.*;
+import io.github.dayz316.ji.ai.internal.service.AiQuotaLedger.UsageTarget;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.springframework.stereotype.Service;
 
@@ -12,23 +15,28 @@ import java.util.UUID;
 import static io.github.dayz316.ji.ai.internal.service.AiModels.Target;
 
 /**
- * Generation facade. Connection/credential work lives in {@link AiConnections}, and daily quota
- * reservations live in {@link AiQuotaService}; network waits never hold a database transaction.
+ * Generation facade. Connection/credential work lives in {@link AiConnections}, daily quota
+ * reservations in {@link AiQuotaLedger}, and supplier plan quotas in {@link AiQuotaService}.
+ * Network waits never hold a database transaction.
  */
 @Service
 public class AiService {
     private final AiConnections connections;
-    private final AiQuotaService quotas;
+    private final AiQuotaLedger ledger;
+    private final AiQuotaService providerQuotas;
     private final AiUpstream upstream;
     private final AiAddressPolicy addresses;
+    private final AiProperties properties;
     private final Clock clock;
 
-    public AiService(AiConnections connections, AiQuotaService quotas, AiUpstream upstream,
-                     AiAddressPolicy addresses, Clock clock) {
+    public AiService(AiConnections connections, AiQuotaLedger ledger, AiQuotaService providerQuotas,
+                     AiUpstream upstream, AiAddressPolicy addresses, AiProperties properties, Clock clock) {
         this.connections = connections;
-        this.quotas = quotas;
+        this.ledger = ledger;
+        this.providerQuotas = providerQuotas;
         this.upstream = upstream;
         this.addresses = addresses;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -41,7 +49,9 @@ public class AiService {
     }
 
     public Connection save(UUID user, UUID id, Input input) {
-        return connections.save(user, id, input);
+        var saved = connections.save(user, id, input);
+        providerQuotas.invalidate(user, saved.id());
+        return saved;
     }
 
     public Icon refreshIcon(UUID user, UUID id) {
@@ -50,6 +60,7 @@ public class AiService {
 
     public void delete(UUID user, UUID id) {
         connections.delete(user, id);
+        providerQuotas.invalidate(user, id);
     }
 
     public void select(UUID user, Selection selection) {
@@ -65,7 +76,8 @@ public class AiService {
         var resolved = connections.resolve(user, target);
         upstream.validate(resolved.url(), deadline);
         if (resolved.catalogOverride()) upstream.validate(resolved.catalogUrl(), deadline);
-        var date = quotas.reserve(user, target.source());
+        var usageTarget = targetOf(resolved, RequestKind.MODELS);
+        var date = ledger.reserve(user, target.source(), usageTarget);
         AiUpstream.Result result;
         try {
             result = (!resolved.catalogOverride() && resolved.protocol() == Protocol.CHAT_COMPLETIONS)
@@ -73,10 +85,10 @@ public class AiService {
                 : new AiUpstream.Result(upstream.catalog(resolved.catalogUrl(), resolved.key(), resolved.protocol(), deadline)
                     .stream().map(AiUpstream.ModelEntry::id).toList(), null, null);
         } catch (RuntimeException e) {
-            quotas.finish(user, target.source(), date, false, null, null);
+            ledger.finish(user, target.source(), date, false, null, null, usageTarget);
             throw e;
         }
-        quotas.finish(user, target.source(), date, true, null, null);
+        ledger.finish(user, target.source(), date, true, null, null, usageTarget);
         return result.models();
     }
 
@@ -93,15 +105,16 @@ public class AiService {
         long deadline = System.nanoTime() + 10_000_000_000L;
         upstream.validate(base.toString(), deadline);
         upstream.validate(catalog, deadline);
-        var date = quotas.reserve(user, Source.BYOK);
+        var usageTarget = new UsageTarget("unsaved", null, "", "custom", AiModels.MODEL_QUERY, RequestKind.MODELS);
+        var date = ledger.reserve(user, Source.BYOK, usageTarget);
         List<AiUpstream.ModelEntry> found;
         try {
             found = upstream.catalog(catalog, key, protocol, deadline);
         } catch (RuntimeException e) {
-            quotas.finish(user, Source.BYOK, date, false, null, null);
+            ledger.finish(user, Source.BYOK, date, false, null, null, usageTarget);
             throw e;
         }
-        quotas.finish(user, Source.BYOK, date, true, null, null);
+        ledger.finish(user, Source.BYOK, date, true, null, null, usageTarget);
         return new ModelPreview(found.stream().map(entry -> {
             var hint = AiPresets.hint(base.toString(), entry.id());
             return new ModelOption(entry.id(), entry.name(),
@@ -114,7 +127,8 @@ public class AiService {
         var resolved = connections.resolve(user, target);
         long deadline = System.nanoTime() + (resolved.url().regionMatches(true, 0, "http://", 0, 7) ? 120_000_000_000L : 20_000_000_000L);
         upstream.validate(resolved.url(), deadline);
-        var date = quotas.reserve(user, target.source());
+        var usageTarget = targetOf(resolved, RequestKind.CHECK);
+        var date = ledger.reserve(user, target.source(), usageTarget);
         long start = System.nanoTime();
         AiUpstream.Result result;
         try {
@@ -124,10 +138,10 @@ public class AiService {
                 ? upstream.call(resolved.url(), resolved.key(), resolved.model(), true, deadline)
                 : upstream.call(resolved.url(), resolved.key(), resolved.model(), resolved.protocol(), true, deadline);
         } catch (RuntimeException e) {
-            quotas.finish(user, target.source(), date, false, null, null);
+            ledger.finish(user, target.source(), date, false, null, null, usageTarget);
             throw e;
         }
-        quotas.finish(user, target.source(), date, true, result.input(), result.output());
+        ledger.finish(user, target.source(), date, true, result.input(), result.output(), usageTarget);
         long duration = (System.nanoTime() - start) / 1_000_000;
         var now = clock.instant();
         if (resolved.connection() != null) connections.recordCheck(user, resolved.connection(), now, duration);
@@ -144,7 +158,8 @@ public class AiService {
                           java.util.function.Function<String, T> decode, UUID conversation) {
         var resolved = connections.resolve(user, target);
         upstream.validate(resolved.url(), deadline);
-        var date = quotas.reserve(user, target.source());
+        var usageTarget = targetOf(resolved, RequestKind.GENERATE);
+        var date = ledger.reserve(user, target.source(), usageTarget);
         AiUpstream.Completion reply = null;
         try {
             reply = AiPresets.isOpenCode(resolved.url())
@@ -153,10 +168,10 @@ public class AiService {
                 ? upstream.complete(resolved.url(), resolved.key(), resolved.model(), messages, deadline)
                 : upstream.complete(resolved.url(), resolved.key(), resolved.model(), resolved.protocol(), messages, deadline);
             T result = decode.apply(reply.content());
-            quotas.finish(user, target.source(), date, true, reply.input(), reply.output());
+            ledger.finish(user, target.source(), date, true, reply.input(), reply.output(), usageTarget);
             return result;
         } catch (RuntimeException e) {
-            quotas.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output());
+            ledger.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output(), usageTarget);
             throw e;
         }
     }
@@ -176,7 +191,8 @@ public class AiService {
                                                     UUID conversation) {
         var resolved = connections.resolve(user, target);
         upstream.validate(resolved.url(), deadline);
-        var date = quotas.reserve(user, target.source());
+        var usageTarget = targetOf(resolved, RequestKind.AGENT);
+        var date = ledger.reserve(user, target.source(), usageTarget);
         AiUpstream.AgentCompletion reply = null;
         try {
             if (AiPresets.isOpenCode(resolved.url())) {
@@ -193,20 +209,29 @@ public class AiService {
                     ? upstream.agentComplete(resolved.url(), resolved.key(), resolved.model(), resolved.protocol(), messages, tools, deadline)
                     : upstream.agentStream(resolved.url(), resolved.key(), resolved.model(), resolved.protocol(), messages, tools, deadline, text);
             }
-            quotas.finish(user, target.source(), date, true, reply.input(), reply.output());
+            ledger.finish(user, target.source(), date, true, reply.input(), reply.output(), usageTarget);
             return reply;
         } catch (RuntimeException ex) {
-            quotas.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output());
+            ledger.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output(), usageTarget);
             throw ex;
         }
     }
 
     public List<Usage> usage(UUID user) {
-        return quotas.usage(user);
+        return ledger.usage(user);
     }
 
     public void cleanup() {
-        quotas.cleanup();
+        ledger.cleanup();
+    }
+
+    private UsageTarget targetOf(Resolved resolved, RequestKind kind) {
+        var connection = resolved.connection();
+        String model = kind == RequestKind.MODELS ? AiModels.MODEL_QUERY : resolved.model();
+        if (connection != null)
+            return new UsageTarget(connection.id.toString(), connection.id, connection.name,
+                connection.provider == null ? "custom" : connection.provider, model, kind);
+        return new UsageTarget("builtin", null, properties.builtin().name(), "builtin", model, kind);
     }
 
     private URI endpoint(String text) {

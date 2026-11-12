@@ -1,8 +1,10 @@
 package io.github.dayz316.ji.acceptance;
 
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import io.github.dayz316.ji.support.SqlStatementCounter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import javax.sql.DataSource;
 import java.net.*;
@@ -14,8 +16,10 @@ import tools.jackson.databind.JsonNode;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles("dev")
+@Import(SqlStatementCounter.Configuration.class)
 class TrainingModuleTests extends InfrastructureTestSupport {
     @Autowired DataSource dataSource;
+    @Autowired SqlStatementCounter statements;
     @Autowired io.github.dayz316.ji.identity.internal.service.IdentityAdministration administration;
 
     @Test void completeTrainingPersistsActualRestPauseSnapshotsAndIdempotency() throws Exception {
@@ -62,6 +66,10 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(204,a.send("DELETE","/training-plans/"+planId,stamp(1,60),true).statusCode());
         assertTrue(json(a.send("GET","/workouts/"+id,null,false)).get("planId").isNull());
         assertEquals(2,json(a.send("GET","/workouts",null,false)).get("items").get(0).get("completedSets").asInt());
+        statements.reset();
+        var historyPage=json(a.send("GET","/workouts",null,false));
+        assertEquals(1,historyPage.get("items").size());
+        assertTrue(statements.count()<=3,"history page should use at most three statements: "+statements.count());
     }
 
     @Test void completingSetsAllowsEmptyActualsAndKeepsExplicitClearsAndPlanTargets() throws Exception {
@@ -125,6 +133,9 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         var copy=a.send("POST","/training-plans/"+planId+"/copy",stamp(0,70),true);
         assertEquals(409,copy.statusCode(),copy.body());
         assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
+        statements.reset();
+        assertEquals(10,json(a.send("GET","/training-plans",null,false)).size());
+        assertTrue(statements.count()<=2,"plan summaries should use at most two statements: "+statements.count());
     }
 
     @Test void sourceLinksSurviveEditsFurtherCopiesAndWithdrawalWithoutExposingDrafts() throws Exception {

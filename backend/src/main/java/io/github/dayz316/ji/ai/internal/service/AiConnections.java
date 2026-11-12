@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.AiConnection;
+import io.github.dayz316.ji.ai.internal.entity.AiConnectionUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiSelection;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiConnectionUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiSelectionMapper;
 import io.github.dayz316.ji.ai.internal.service.AiModels.*;
 import io.github.dayz316.ji.identity.api.UserDirectory;
@@ -27,6 +29,7 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AiConnections {
     private final AiConnectionMapper connections;
     private final AiSelectionMapper selections;
+    private final AiConnectionUsageMapper connectionUsage;
     private final UserDirectory users;
     private final AiProperties properties;
     private final AiAddressPolicy addresses;
@@ -34,11 +37,13 @@ public class AiConnections {
     private final TransactionTemplate tx;
     private final AiUpstream upstream;
 
-    public AiConnections(AiConnectionMapper connections, AiSelectionMapper selections, UserDirectory users,
+    public AiConnections(AiConnectionMapper connections, AiSelectionMapper selections,
+                         AiConnectionUsageMapper connectionUsage, UserDirectory users,
                          AiProperties properties, AiAddressPolicy addresses, Clock clock,
                          PlatformTransactionManager manager, AiUpstream upstream) {
         this.connections = connections;
         this.selections = selections;
+        this.connectionUsage = connectionUsage;
         this.users = users;
         this.properties = properties;
         this.addresses = addresses;
@@ -148,6 +153,8 @@ public class AiConnections {
             owned(user, id);
             selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("connection_id", id)
                 .set("source", 0).set("connection_id", null));
+            connectionUsage.update(null, new UpdateWrapper<AiConnectionUsage>()
+                .eq("user_id", user).eq("connection_id", id).set("deleted", true));
             connections.delete(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
         });
     }

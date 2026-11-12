@@ -445,14 +445,24 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </Button>
       </header>
 
-      <Button
-        motion="rise"
-        onClick={() => {
-          void navigate('/account/ai/output')
-        }}
-      >
-        {jioText(($) => $.outputSettings.entry)}
-      </Button>
+      <div className={styles.entries}>
+        <Button
+          motion="rise"
+          onClick={() => {
+            void navigate('/account/ai/output')
+          }}
+        >
+          {jioText(($) => $.outputSettings.entry)}
+        </Button>
+        <Button
+          motion="rise"
+          onClick={() => {
+            void navigate('/account/ai/usage')
+          }}
+        >
+          {t(($) => $.usageEntry)}
+        </Button>
+      </div>
       {agentPreference && (
         <div className={styles.preference}>
           <AgentTrustSelect
