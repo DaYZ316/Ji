@@ -198,11 +198,17 @@ export function ExerciseDetail({
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.7"
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
-                      <path d="M7 3.5h10v17l-5-3.8-5 3.8z" />
+                      <path
+                        className={styles.favoriteBody}
+                        d="M7.5 3.75h9A1.75 1.75 0 0 1 18.25 5.5v14.75L12 16.5l-6.25 3.75V5.5A1.75 1.75 0 0 1 7.5 3.75Z"
+                      />
+                      <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
+                      <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
                     </svg>
                   </button>
                 </Tooltip>
@@ -221,12 +227,20 @@ export function ExerciseDetail({
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.7"
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
-                      <rect x="8" y="8" width="12" height="12" rx="2.5" />
-                      <path d="M16 4.5H6.5a2 2 0 0 0-2 2V16" />
+                      <path
+                        className={styles.copyBack}
+                        d="M14.5 4.75V4A1.75 1.75 0 0 0 12.75 2.25h-7A1.75 1.75 0 0 0 4 4v11.25A1.75 1.75 0 0 0 5.75 17H6"
+                      />
+                      <g className={styles.copyFront}>
+                        <path d="M10.25 6.75h5L20 11.5v8.25a1.75 1.75 0 0 1-1.75 1.75h-8a1.75 1.75 0 0 1-1.75-1.75V8.5a1.75 1.75 0 0 1 1.75-1.75Z" />
+                        <path className={styles.copyFold} d="M15.25 6.75V11.5H20" />
+                        <path d="M12 15h4.5M12 18h3" />
+                      </g>
                     </svg>
                   </Link>
                 </Tooltip>

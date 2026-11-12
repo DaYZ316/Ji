@@ -310,11 +310,29 @@
     scale var(--motion-press) var(--ease-out);
 }
 .quickButton svg {
-  width: 20px;
-  height: 20px;
-  transition:
-    fill var(--motion-feedback) var(--ease-out),
-    translate var(--motion-move) var(--ease-out);
+  width: 24px;
+  height: 24px;
+  transition: translate var(--motion-move) var(--ease-out);
+}
+.favoriteBody {
+  fill: transparent;
+  transition: fill var(--motion-feedback) var(--ease-out);
+}
+.favoriteRibbon,
+.copyFold {
+  stroke: var(--primary);
+}
+.favoriteRibbon,
+.favoriteCheck {
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+.favoriteCheck {
+  opacity: 0;
+  stroke: var(--surface);
+}
+.copyBack,
+.copyFront {
+  transition: translate var(--motion-move) var(--ease-out);
 }
 .detail .quickButton:not(:disabled):is(:hover, :focus-visible) {
   background: var(--selected);
@@ -324,11 +342,23 @@
 .quickButton:not(:disabled):is(:hover, :focus-visible) svg {
   translate: 0 -1px;
 }
+.quickButton:is(:hover, :focus-visible) .copyBack {
+  translate: -0.5px -0.5px;
+}
+.quickButton:is(:hover, :focus-visible) .copyFront {
+  translate: 0.5px 0.5px;
+}
 .detail .quickButton[aria-pressed='true'] {
   color: var(--primary);
 }
-.quickButton[aria-pressed='true'] svg {
+.quickButton[aria-pressed='true'] .favoriteBody {
   fill: currentcolor;
+}
+.quickButton[aria-pressed='true'] .favoriteRibbon {
+  opacity: 0;
+}
+.quickButton[aria-pressed='true'] .favoriteCheck {
+  opacity: 1;
 }
 .quickButton:not(:disabled):active {
   scale: 0.92;
@@ -336,6 +366,9 @@
 .detail .quickButton:disabled {
   background: transparent;
   color: var(--disabled-text);
+}
+.quickButton:disabled .favoriteRibbon {
+  stroke: currentcolor;
 }
 .identity {
   display: grid;
@@ -1014,6 +1047,11 @@
   .viewerClose svg,
   .quickButton,
   .quickButton svg,
+  .favoriteBody,
+  .favoriteRibbon,
+  .favoriteCheck,
+  .copyBack,
+  .copyFront,
   .stageFrame,
   .stageFrame img,
   .detail .frameTab,
