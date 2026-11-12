@@ -104,7 +104,6 @@
   border-radius: var(--radius-panel);
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   backdrop-filter: blur(20px) saturate(115%);
-  scrollbar-width: thin;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

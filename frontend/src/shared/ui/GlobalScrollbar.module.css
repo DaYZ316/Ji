@@ -17,6 +17,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--scrollbar-track-radius, 0);
   overflow: hidden;
   background: transparent;
   pointer-events: none;
@@ -47,7 +48,7 @@
   content: '';
   position: absolute;
   top: 0;
-  right: 3px;
+  right: 0;
   width: 3px;
   height: 100%;
   border-radius: 0;
@@ -93,6 +94,11 @@
   position: absolute;
 }
 
+.nestedThumb[data-orientation='horizontal'] {
+  top: auto;
+  bottom: 0;
+}
+
 .thumb[data-orientation='horizontal'] {
   width: var(--scrollbar-height, 0);
   height: 16px;
@@ -102,7 +108,7 @@
 }
 
 .thumb[data-orientation='horizontal']::before {
-  inset: auto 0 3px;
+  inset: auto 0 0;
   width: 100%;
   height: 3px;
   transition:

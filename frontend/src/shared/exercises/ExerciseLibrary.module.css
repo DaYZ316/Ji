@@ -628,7 +628,6 @@
   padding: var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 .previewContent {
   min-width: 280px;

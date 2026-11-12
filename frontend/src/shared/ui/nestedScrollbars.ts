@@ -59,6 +59,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
   }
   const update = () => {
     const rect = scroller.getBoundingClientRect()
+    let borderRadius = getComputedStyle(scroller).borderRadius
     let left = Math.max(0, rect.left + scroller.clientLeft)
     let top = Math.max(0, rect.top + scroller.clientTop)
     let right = Math.min(
@@ -76,6 +77,17 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
     ) {
       const css = getComputedStyle(parent)
       const bounds = parent.getBoundingClientRect()
+      // A rounded frame often wraps a square scroll area (for example a select).
+      // Mirror its corners when both boxes share the same clipping boundary.
+      if (
+        css.overflowX !== 'visible' &&
+        css.overflowY !== 'visible' &&
+        Math.abs(bounds.left + parent.clientLeft - rect.left - scroller.clientLeft) < 1 &&
+        Math.abs(bounds.top + parent.clientTop - rect.top - scroller.clientTop) < 1 &&
+        Math.abs(parent.clientWidth - scroller.clientWidth) < 1 &&
+        Math.abs(parent.clientHeight - scroller.clientHeight) < 1
+      )
+        borderRadius = css.borderRadius
       if (css.overflowX !== 'visible') {
         left = Math.max(left, bounds.left + parent.clientLeft)
         right = Math.min(right, bounds.left + parent.clientLeft + parent.clientWidth)
@@ -85,17 +97,17 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
         bottom = Math.min(bottom, bounds.top + parent.clientTop + parent.clientHeight)
       }
     }
-    const trackLength = Math.max(0, viewport() - 16)
+    const trackLength = Math.max(0, viewport())
     const length = Math.min(
       trackLength,
       Math.max(32, (trackLength * viewport()) / Math.max(1, viewport() + range())),
     )
     travel = trackLength - length
     const progress = range() > 0 ? Math.max(0, Math.min(1, position() / range())) : 0
-    const x = rect.left + scroller.clientLeft + (horizontal ? 8 : scroller.clientWidth - 16)
-    const y = rect.top + scroller.clientTop + (horizontal ? scroller.clientHeight - 16 : 8)
-    const width = horizontal ? trackLength : 16
-    const height = horizontal ? 16 : trackLength
+    const x = rect.left + scroller.clientLeft
+    const y = rect.top + scroller.clientTop
+    const width = scroller.clientWidth
+    const height = scroller.clientHeight
     const scrollable =
       range() > 1 &&
       trackLength > 0 &&
@@ -103,7 +115,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       bottom > top &&
       getComputedStyle(scroller).visibility === 'visible' &&
       !scroller.closest('[inert], [aria-hidden="true"], [data-open="false"]') &&
-      (horizontal ? y >= top && y + height <= bottom : x >= left && x + width <= right)
+      (horizontal ? y + height <= bottom : x + width <= right)
     thumb.dataset.scrollable = String(scrollable)
     thumb.hidden = !scrollable
     thumb.tabIndex = scrollable ? 0 : -1
@@ -128,6 +140,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       track.style.setProperty(`--scrollbar-track-${key}`, `${value}px`)
     thumb.style.setProperty('--scrollbar-height', `${length}px`)
     thumb.style.setProperty('--scrollbar-offset', `${progress * travel}px`)
+    track.style.setProperty('--scrollbar-track-radius', borderRadius)
     thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
     track.hidden = false
     if (popup && !track.matches(':popover-open')) track.showPopover()
