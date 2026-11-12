@@ -109,7 +109,37 @@ function FlywayDetail() {
               </span>
             </div>
           </header>
-          <div className={styles.layout}>
+          <div className={styles.layout} data-missing={detail.sql === null ? '' : undefined}>
+            {detail.sql !== null && (
+              <section className={styles.codePanel} aria-label={t(($) => $.bundledSql)}>
+                <div className={styles.editor}>
+                  <pre
+                    className={styles.sql}
+                    tabIndex={0}
+                    role="region"
+                    aria-label={t(($) => $.bundledSql)}
+                  >
+                    <code>
+                      {sqlLines.map((line, lineIndex) => (
+                        <span className={styles.sqlLine} key={lineIndex}>
+                          <i aria-hidden="true">{lineIndex + 1}</i>
+                          {line.map((token, tokenIndex) =>
+                            token.kind ? (
+                              <span className={SYNTAX_CLASS[token.kind]} key={tokenIndex}>
+                                {token.text}
+                              </span>
+                            ) : (
+                              token.text
+                            ),
+                          )}
+                          {'\n'}
+                        </span>
+                      ))}
+                    </code>
+                  </pre>
+                </div>
+              </section>
+            )}
             <aside className={styles.facts} aria-labelledby="migration-facts-title">
               <h2 id="migration-facts-title">{t(($) => $.executionInfo)}</h2>
               <dl>
@@ -139,43 +169,10 @@ function FlywayDetail() {
                   <dd>{detail.checksum ?? '—'}</dd>
                 </div>
               </dl>
-            </aside>
-            <section className={styles.codePanel} aria-label={t(($) => $.bundledSql)}>
-              {detail.sql === null ? (
-                <div className={styles.missing}>
-                  <span className={styles.missingRule} aria-hidden="true" />
-                  <p className={styles.missingTitle}>{t(($) => $.missingSqlTitle)}</p>
-                  <p className={styles.missingText}>{t(($) => $.missingSql)}</p>
-                </div>
-              ) : (
-                <div className={styles.editor}>
-                  <pre
-                    className={styles.sql}
-                    tabIndex={0}
-                    role="region"
-                    aria-label={t(($) => $.bundledSql)}
-                  >
-                    <code>
-                      {sqlLines.map((line, lineIndex) => (
-                        <span className={styles.sqlLine} key={lineIndex}>
-                          <i aria-hidden="true">{lineIndex + 1}</i>
-                          {line.map((token, tokenIndex) =>
-                            token.kind ? (
-                              <span className={SYNTAX_CLASS[token.kind]} key={tokenIndex}>
-                                {token.text}
-                              </span>
-                            ) : (
-                              token.text
-                            ),
-                          )}
-                          {'\n'}
-                        </span>
-                      ))}
-                    </code>
-                  </pre>
-                </div>
+              {detail.sql === null && (
+                <p className={styles.scriptNone}>{t(($) => $.scriptMissing)}</p>
               )}
-            </section>
+            </aside>
           </div>
         </div>
       )}
