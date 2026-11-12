@@ -5,6 +5,7 @@ import { requestJson, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -56,14 +57,12 @@ export function JioMemoriesPage() {
   }
   return (
     <Shell wide contentLang="zh-CN">
-      <BackLink to="/ai" label={t(($) => $.back)} />
-      <header className={styles.heading}>
-        <div>
-          <h1>{t(($) => $.memories)}</h1>
-          <p>{t(($) => $.memoryDescription)}</p>
-        </div>
-        <Link to="/profile">{t(($) => $.profile)} ↗</Link>
-      </header>
+      <PageHeader
+        back={<BackLink to="/ai" label={t(($) => $.back)} />}
+        title={t(($) => $.memories)}
+        description={t(($) => $.memoryDescription)}
+        actions={<Link to="/profile">{t(($) => $.profile)} ↗</Link>}
+      />
       {memories === undefined ? (
         <LoadingState label={t(($) => $.loading)} />
       ) : !memories.length ? (

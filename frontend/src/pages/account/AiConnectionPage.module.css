@@ -1,24 +1,8 @@
 .page {
   display: grid;
-  gap: var(--space-10);
   max-width: 1160px;
   min-width: 0;
   margin-inline: auto;
-}
-.lead {
-  display: grid;
-  gap: var(--space-6);
-  justify-items: start;
-}
-.heading {
-  display: grid;
-  gap: var(--space-3);
-}
-.heading h1 {
-  font-weight: var(--weight-bold);
-}
-.heading p {
-  color: var(--muted);
 }
 .workspace {
   display: grid;
@@ -439,9 +423,6 @@
   }
 }
 @media (max-width: 639px) {
-  .page {
-    gap: var(--space-6);
-  }
   .editor {
     padding: var(--space-5) var(--space-4);
   }

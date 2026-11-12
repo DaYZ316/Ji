@@ -1,10 +1,8 @@
-.heading,
 .taskHeading,
 .panelHeading {
   margin-block: var(--space-6);
 }
 
-.heading,
 .panelHeading,
 .row,
 .actions {
@@ -14,11 +12,6 @@
   gap: var(--space-3);
 }
 
-.heading h1 {
-  margin: 0;
-  font-size: var(--font-title);
-}
-.heading p,
 .muted,
 .privacy,
 .context {

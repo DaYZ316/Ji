@@ -1,0 +1,95 @@
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: 'back title actions';
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+  min-width: 0;
+  margin-bottom: var(--section-gap);
+}
+.back {
+  grid-area: back;
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.back > a {
+  max-width: 100%;
+  white-space: normal;
+}
+.title {
+  grid-area: title;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: center;
+}
+.title h1 {
+  font-size: var(--font-title);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+.title p {
+  color: var(--muted);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.actions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.actions > a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.actions > a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.actions > a:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+@media (max-width: 1099px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'back actions'
+      'title title';
+    row-gap: var(--space-6);
+  }
+  .title {
+    width: min(100%, 44rem);
+    justify-self: center;
+  }
+}
+@media (max-width: 639px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'back'
+      'title';
+  }
+  .header[data-actions] {
+    grid-template-areas:
+      'back'
+      'title'
+      'actions';
+  }
+  .actions {
+    justify-content: center;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
@@ -22,12 +23,14 @@ export function PlanReadingPage() {
   const resource = useTrainingResource<Plan>(planPath(id))
   return (
     <Shell wide>
-      <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)} />
       {resource.data ? (
         <PlanReading key={id} plan={resource.data} />
-      ) : !resource.loaded ? (
-        <ContentSkeleton label={t(($) => $.loadingPlan)} />
-      ) : null}
+      ) : (
+        <>
+          <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)} />
+          {!resource.loaded && <ContentSkeleton label={t(($) => $.loadingPlan)} />}
+        </>
+      )}
     </Shell>
   )
 }
@@ -81,13 +84,14 @@ function PlanReading({ plan }: { plan: Plan }) {
     { label: t(($) => $.summarySets), value: totalSets, unit: t(($) => $.setsUnit) },
   ]
   return (
-    <div className={styles.reader}>
-      <header className={styles.heading}>
-        <div>
-          <h1>{plan.name}</h1>
-          <p>{t(($) => $.reading.description)}</p>
-        </div>
-      </header>
+    <>
+      <PageHeader
+        back={
+          <BackLink to={'/training?plan=' + encodeURIComponent(plan.id)} label={t(($) => $.back)} />
+        }
+        title={plan.name}
+        description={t(($) => $.reading.description)}
+      />
       <div className={styles.layout}>
         <aside
           ref={sidebar}
@@ -273,7 +277,7 @@ function PlanReading({ plan }: { plan: Plan }) {
           )}
         </div>
       </div>
-    </div>
+    </>
   )
 }
 

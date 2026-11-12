@@ -43,7 +43,7 @@
 - 字号阶梯只用 token：`font-display`（展示级大字与大号读数）、`font-title`（应用页标题）、`font-statement` / `font-lead` / `font-section` / `font-heading-small`（分区与卡片标题）、`font-body`、`font-control`、`font-small`、`font-id`；标题行高 `leading-heading` / `leading-display`，字距 `tracking-heading` / `tracking-display`。
 - 页面主标题的两种写法：
   - 登录、注册与 Welcome：约 32–44px 的流动字号、700、`tracking-display`、居中，上方为 48px 静态 Logo。
-  - 应用页面：`font-title`，左侧标题加 `muted` 说明，右侧放主要行动或分段切换。
+  - 应用页面：`font-title` 加 `muted` 说明；列表页标题与行动左右分区，带返回入口的普通编辑、阅读与详情页按[共享 PageHeader 构图](../../../docs/visual-design.md#登录后应用页面2026-10-29)安排，标题居中，不把返回、标题、说明全部堆在左侧。
 - **运动数字**是全站共享的排版词汇：重要读数与计数（如 Welcome 步骤计数的当前数字、个人主页读数）使用下列局部样式，标签保持正体 `muted`。
 
 ```css

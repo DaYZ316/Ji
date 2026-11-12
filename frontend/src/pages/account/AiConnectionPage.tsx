@@ -16,6 +16,7 @@ import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { ConnectionMark } from './ConnectionMark'
 import {
   SubmitContent,
@@ -346,13 +347,11 @@ export function AiConnectionPage() {
   return (
     <Shell wide contentLang="zh-CN">
       <div className={styles.page}>
-        <div className={styles.lead}>
-          <BackLink to={sourcesPath} label={t(($) => $.title)} />
-          <header className={styles.heading}>
-            <h1>{adding ? text(($) => $.addTitle) : text(($) => $.editTitle)}</h1>
-            <p>{text(($) => $.intro)}</p>
-          </header>
-        </div>
+        <PageHeader
+          back={<BackLink to={sourcesPath} label={t(($) => $.title)} />}
+          title={adding ? text(($) => $.addTitle) : text(($) => $.editTitle)}
+          description={text(($) => $.intro)}
+        />
 
         {!settings || !ready ? (
           error ? (

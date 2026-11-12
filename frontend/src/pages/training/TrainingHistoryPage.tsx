@@ -6,6 +6,7 @@ import { ApiError, requestJson } from '@/shared/api/client'
 import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import buttonMotion from '@/shared/ui/Button.module.css'
@@ -133,11 +134,11 @@ export function TrainingHistoryPage() {
 
   return (
     <Shell wide contentLang="zh-CN">
-      <BackLink className={styles.back} to="/training" label={t(($) => $.back)} />
-      <header className={styles.heading}>
-        <h1>{t(($) => $.history)}</h1>
-        <p>{t(($) => $.historyDescription)}</p>
-      </header>
+      <PageHeader
+        back={<BackLink to="/training" label={t(($) => $.back)} />}
+        title={t(($) => $.history)}
+        description={t(($) => $.historyDescription)}
+      />
       <div className={styles.workspace}>
         <section className={styles.calendarPanel} aria-label={t(($) => $.calendar.month)}>
           <div className={styles.monthHeading}>

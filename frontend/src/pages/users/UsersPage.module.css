@@ -68,11 +68,7 @@
   overflow-wrap: anywhere;
   text-decoration: none;
 }
-.backLink {
-  text-decoration: none;
-}
-.username:is(:hover, :focus-visible),
-.backLink:is(:hover, :focus-visible) {
+.username:is(:hover, :focus-visible) {
   text-decoration: none;
 }
 .search .reset {

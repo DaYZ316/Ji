@@ -1,26 +1,3 @@
-.heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 32px;
-}
-.heading h1 {
-  margin: 0;
-  font-size: 28px;
-  line-height: 1.3;
-}
-.heading h2 {
-  margin: 0;
-  font-size: var(--font-title);
-  line-height: var(--leading-heading);
-  letter-spacing: var(--tracking-heading);
-}
-.heading p {
-  margin: 10px 0 0;
-  color: var(--muted);
-  max-width: 600px;
-}
 .actions {
   display: flex;
   align-items: center;
@@ -160,11 +137,6 @@
   border-block: 1px solid var(--border);
   color: var(--muted);
 }
-.back {
-  display: inline-block;
-  margin-bottom: 28px;
-  color: var(--muted);
-}
 .editor h2 {
   font-size: 18px;
   margin: 0 0 20px;
@@ -268,21 +240,11 @@
   }
 }
 @media (max-width: 900px) {
-  .heading {
-    flex-direction: column;
-    gap: 20px;
-  }
   .filterGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 639px) {
-  .heading h1 {
-    font-size: 24px;
-  }
-  .heading {
-    margin-bottom: 24px;
-  }
   .search {
     flex-wrap: wrap;
     gap: 8px;

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -460,28 +461,28 @@ function Workout({ initial }: { initial: Session }) {
 
   return (
     <>
-      <div className={styles.topBack}>
-        <BackLink
-          to={open ? '/training' : historyReturnTo(params.get('returnTo'))}
-          label={open ? t(($) => $.back) : t(($) => $.history)}
-        />
-      </div>
-      <header className={styles.heading}>
-        <div>
-          <h1>{session.name}</h1>
-          <p>{t(($) => $.statuses[session.status])}</p>
-        </div>
-        {open && (
-          <Button
-            className={styles.quietButton}
-            motion="rise"
-            disabled={busy || !!pending}
-            onClick={() => jio.newTask({ workoutId: session.id })}
-          >
-            {jioText(($) => $.adjust)}
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        back={
+          <BackLink
+            to={open ? '/training' : historyReturnTo(params.get('returnTo'))}
+            label={open ? t(($) => $.back) : t(($) => $.history)}
+          />
+        }
+        title={session.name}
+        description={t(($) => $.statuses[session.status])}
+        actions={
+          open && (
+            <Button
+              className={styles.quietButton}
+              motion="rise"
+              disabled={busy || !!pending}
+              onClick={() => jio.newTask({ workoutId: session.id })}
+            >
+              {jioText(($) => $.adjust)}
+            </Button>
+          )
+        }
+      />
 
       <section
         ref={focusPanel}

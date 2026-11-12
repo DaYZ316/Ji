@@ -3,13 +3,15 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { tierName, statusName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { BackLink } from '@/shared/ui/BackLink'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -102,10 +104,10 @@ function Detail({ id }: { id: string }) {
   const change = user?.latestStatusChange
   return (
     <>
-      <Link className={styles.backLink} to="/users">
-        {t(($) => $.back)}
-      </Link>
-      <h1>{t(($) => $.detailTitle)}</h1>
+      <PageHeader
+        back={<BackLink to="/users" label={t(($) => $.back)} />}
+        title={t(($) => $.detailTitle)}
+      />
       {!data || !user ? (
         !error && <ContentSkeleton label={t(($) => $.loading)} />
       ) : (

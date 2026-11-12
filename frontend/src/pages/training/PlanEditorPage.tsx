@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTrainingResource } from './useTrainingResource'
@@ -20,31 +21,33 @@ export function PlanEditorPage() {
   const [aiOpened, setAiOpened] = useState(startsWithAi)
   return (
     <Shell wide contentLang="zh-CN">
-      <BackLink className={styles.topBack} to="/training" label={t(($) => $.back)} />
       {id ? (
         <ExistingEditor id={id} />
       ) : (
         <>
-          <header className={`${styles.heading} ${styles.editorHeading}`}>
-            <div>
-              <h1>{t(($) => $.newPlan)}</h1>
-              <p>{method === 'ai' ? t(($) => $.ai.description) : t(($) => $.manualDescription)}</p>
-            </div>
-            <div className={styles.methodSwitch}>
-              <SegmentedControl
-                label={t(($) => $.ai.method)}
-                value={method}
-                options={[
-                  { value: 'manual', label: t(($) => $.ai.manual) },
-                  { value: 'ai', label: t(($) => $.ai.title) },
-                ]}
-                onChange={(value) => {
-                  setMethod(value)
-                  if (value === 'ai') setAiOpened(true)
-                }}
-              />
-            </div>
-          </header>
+          <PageHeader
+            back={<BackLink to="/training" label={t(($) => $.back)} />}
+            title={t(($) => $.newPlan)}
+            description={
+              method === 'ai' ? t(($) => $.ai.description) : t(($) => $.manualDescription)
+            }
+            actions={
+              <div className={styles.methodSwitch}>
+                <SegmentedControl
+                  label={t(($) => $.ai.method)}
+                  value={method}
+                  options={[
+                    { value: 'manual', label: t(($) => $.ai.manual) },
+                    { value: 'ai', label: t(($) => $.ai.title) },
+                  ]}
+                  onChange={(value) => {
+                    setMethod(value)
+                    if (value === 'ai') setAiOpened(true)
+                  }}
+                />
+              </div>
+            }
+          />
           <section className={styles.methodPanel} data-method="manual" hidden={method !== 'manual'}>
             <PlanEditor
               initial={{ id: '', name: '', notes: '', version: 0, updatedAt: '', exercises: [] }}
@@ -65,12 +68,11 @@ function ExistingEditor({ id }: { id: string }) {
   const resource = useTrainingResource<Plan>(planPath(id))
   return (
     <>
-      <header className={`${styles.heading} ${styles.editorHeading}`}>
-        <div>
-          <h1>{t(($) => $.editPlan)}</h1>
-          <p>{t(($) => $.editDescription)}</p>
-        </div>
-      </header>
+      <PageHeader
+        back={<BackLink to="/training" label={t(($) => $.back)} />}
+        title={t(($) => $.editPlan)}
+        description={t(($) => $.editDescription)}
+      />
       {resource.data ? (
         <PlanEditor key={id} initial={resource.data} />
       ) : !resource.loaded ? (

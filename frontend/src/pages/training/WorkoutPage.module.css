@@ -1,24 +1,3 @@
-.topBack {
-  margin-bottom: var(--space-6);
-}
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-5);
-  margin-bottom: var(--layout-gap);
-}
-.heading > div {
-  min-width: 0;
-}
-.heading h1 {
-  overflow-wrap: anywhere;
-}
-.heading p {
-  margin-top: var(--space-2);
-  color: var(--muted);
-}
 .quietButton,
 .removeSet {
   --button-background: var(--raised);

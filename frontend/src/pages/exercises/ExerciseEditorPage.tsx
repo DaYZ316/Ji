@@ -9,6 +9,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { BackLink } from '@/shared/ui/BackLink'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -241,21 +243,13 @@ function Editor({
   ] as const
   return (
     <>
-      <Link className={styles.back} to={cancelTo}>
-        {t(($) => $.cancel)}
-      </Link>
-      <div className={styles.heading}>
-        <div>
-          <h1>
-            {id
-              ? t(($) => $.editTitle)
-              : admin
-                ? t(($) => $.createSystem)
-                : t(($) => $.createTitle)}
-          </h1>
-          <p>{admin ? t(($) => $.publishHelp) : t(($) => $.customHelp)}</p>
-        </div>
-      </div>
+      <PageHeader
+        back={<BackLink to={cancelTo} label={t(($) => $.cancel)} />}
+        title={
+          id ? t(($) => $.editTitle) : admin ? t(($) => $.createSystem) : t(($) => $.createTitle)
+        }
+        description={admin ? t(($) => $.publishHelp) : t(($) => $.customHelp)}
+      />
       <form
         className={styles.editor}
         onSubmit={submit}
