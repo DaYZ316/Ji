@@ -17,6 +17,7 @@ export default {
   backToMigrations: '返回迁移历史',
   migrationHistory: '迁移历史',
   version: '版本',
+  initialization: '初始化',
   migrationDescription: '迁移描述',
   installedOn: '执行时间',
   installedBy: '执行人',

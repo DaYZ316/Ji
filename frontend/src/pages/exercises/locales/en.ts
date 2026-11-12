@@ -18,6 +18,7 @@ export default {
   backToMigrations: 'Back to migration history',
   migrationHistory: 'Migration history',
   version: 'Version',
+  initialization: 'Initialization',
   migrationDescription: 'Description',
   installedOn: 'Installed at',
   installedBy: 'Installed by',

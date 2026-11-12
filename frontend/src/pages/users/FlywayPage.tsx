@@ -206,7 +206,7 @@ function Browser() {
               {snapshot.migrations.map((row) => (
                 <tr key={row.id}>
                   <td className="numeric" data-label={t(($) => $.version)}>
-                    {row.version || '—'}
+                    {row.version || t(($) => $.initialization)}
                   </td>
                   <td data-label={t(($) => $.migrationDescription)}>
                     <span className={styles.description}>
@@ -228,6 +228,7 @@ function Browser() {
                   <td>
                     <Button
                       className={styles.rowAction}
+                      disabled={!row.version}
                       aria-label={t(($) => $.viewDetailNamed, {
                         version: row.version || row.description,
                       })}
