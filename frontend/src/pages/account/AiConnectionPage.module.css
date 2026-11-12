@@ -55,6 +55,7 @@
 
   background: var(--button-background);
   color: var(--button-foreground);
+  cursor: default;
 }
 .stepButton:focus-visible {
   outline: var(--focus-width) solid var(--primary);
