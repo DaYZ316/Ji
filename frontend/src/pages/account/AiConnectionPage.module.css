@@ -76,7 +76,11 @@
   gap: var(--space-5);
   padding-inline: var(--space-4);
 }
-.summary h2,
+.summary h2 {
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+}
 .lastCheck h3 {
   color: var(--muted);
   font-size: var(--font-small);
@@ -88,8 +92,9 @@
   min-width: 0;
 }
 .identity strong {
-  font-size: var(--font-heading-small);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-lead);
   overflow-wrap: anywhere;
 }
 .facts {
@@ -101,16 +106,26 @@
 }
 .facts > div {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .facts dt {
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
 }
 .facts dd {
   margin: 0;
-  font-size: var(--font-small);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
+}
+.facts .endpointValue {
+  font-size: var(--font-small);
+  font-weight: normal;
+}
+.facts .modelValue {
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
 }
 .lastCheck {
   display: grid;

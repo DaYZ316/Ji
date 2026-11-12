@@ -402,7 +402,7 @@ export function AiConnectionPage() {
                         <>
                           <div>
                             <dt>{t(($) => $.baseUrl)}</dt>
-                            <dd>{draftUrl}</dd>
+                            <dd className={styles.endpointValue}>{draftUrl}</dd>
                           </div>
                           <div>
                             <dt>{t(($) => $.protocol)}</dt>
@@ -413,7 +413,7 @@ export function AiConnectionPage() {
                       {draftModel && (
                         <div>
                           <dt>{t(($) => $.model)}</dt>
-                          <dd>{draftModel}</dd>
+                          <dd className={styles.modelValue}>{draftModel}</dd>
                         </div>
                       )}
                       {(draftUrl || hasDraftKey) && (
