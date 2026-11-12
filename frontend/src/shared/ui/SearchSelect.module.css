@@ -13,16 +13,8 @@
   padding: 0;
   border: 0;
 }
-.root > input {
-  padding-right: var(--space-8);
-}
-
-/* Non-searchable pickers are a button: same surface as an input, no text caret. */
-.root > button[role='combobox'] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0;
+/* Both modes share one field surface; only searchable pickers accept text. */
+.root > [role='combobox'] {
   width: 100%;
   min-width: 0;
   height: var(--control-height);
@@ -37,10 +29,20 @@
   text-align: start;
   text-transform: none;
   appearance: none;
-  cursor: pointer;
+  text-overflow: ellipsis;
   transition:
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
+}
+.root > input[role='combobox'] {
+  cursor: text;
+}
+.root > button[role='combobox'] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  cursor: pointer;
 }
 .root > button[role='combobox'] > span {
   min-width: 0;
@@ -48,16 +50,19 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.root > button[role='combobox']:is(:hover, :focus-visible) {
+.root > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true']) {
   background: var(--input-background);
   border-color: var(--primary);
   color: var(--ink);
 }
-.root > button[role='combobox']:active {
+.root > [role='combobox']:active {
   background: var(--input-background);
   transform: none;
 }
-.root > button[role='combobox']:disabled {
+.root > [role='combobox'][aria-invalid='true'] {
+  border-color: var(--negative);
+}
+.root > [role='combobox']:disabled {
   background: var(--disabled-bg);
   border-color: var(--input-border);
   color: var(--disabled-text);

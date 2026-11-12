@@ -298,24 +298,25 @@ export function ExercisesPage() {
             >
               {rareEquipment.length > 0 && (
                 <div
-                  className={styles.equipmentPicker}
+                  className={styles.railSelect}
                   data-active={(!!equipment && !commonEquipment.includes(equipment)) || undefined}
                 >
-                  <SearchSelect
-                    searchable
-                    aria-label={t(($) => $.moreEquipment)}
-                    value={commonEquipment.includes(equipment) ? '' : equipment}
-                    onChange={(event) => change('equipment', event.target.value)}
-                  >
-                    <option value="" disabled>
-                      {t(($) => $.moreEquipment)}
-                    </option>
-                    {rareEquipment.map(([code, text]) => (
-                      <option key={code} value={code}>
-                        {text}
+                  <FloatingField label={t(($) => $.moreEquipment)}>
+                    <SearchSelect
+                      searchable
+                      value={commonEquipment.includes(equipment) ? '' : equipment}
+                      onChange={(event) => change('equipment', event.target.value)}
+                    >
+                      <option value="" disabled>
+                        {t(($) => $.moreEquipment)}
                       </option>
-                    ))}
-                  </SearchSelect>
+                      {rareEquipment.map(([code, text]) => (
+                        <option key={code} value={code}>
+                          {text}
+                        </option>
+                      ))}
+                    </SearchSelect>
+                  </FloatingField>
                 </div>
               )}
             </Rail>
