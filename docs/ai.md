@@ -3,7 +3,7 @@
 ## 供应商预设、模型发现与三协议（2026-11-11）
 
 - 新增与编辑连接共用同一页：选择厂商后填充建议名称、接口前缀、默认协议与模型目录地址，随后填写密钥、获取模型、选择或手动输入模型并保存。地址、协议与模型目录收在“连接设置”展开区；获取模型由显式按钮触发，修改地址、密钥、协议或目录后清空旧候选，取消、切换厂商和离开页面会中止并忽略迟到结果。编辑时密钥留空可继续使用原密钥；保存只新增或更新连接，不强制切换默认来源，也不自动生成测试。
-- 内置预设由项目维护：OpenAI、Anthropic、DeepSeek、阿里百炼（北京 / 新加坡）、硅基流动、智谱、Kimi（国内 / 国际）、MiniMax（国内 / 国际）、OpenRouter、OpenCode Zen（按量）与 OpenCode Go（套餐），保留“自定义”。预设只提供建议，全部字段可修改。
+- 内置预设由项目维护：OpenAI、Anthropic、DeepSeek、阿里百炼（北京 / 新加坡）、硅基流动、智谱、Kimi（国内 / 国际）、MiniMax（国内 / 国际）、OpenRouter、OpenCode Zen（按量）与 OpenCode Go（套餐），保留“自定义”。预设只提供建议，全部字段可修改。预设名称按界面语言显示：品牌名保留原文，括号中的地区与计费方式本地化；后端仍维护中文规范名称，前端按预设 ID 取本地化文案，未匹配的预设回退后端名称。新建连接时用当前语言的厂商名称作为建议配置名称，保存后以用户配置名称为准。
 - OpenCode 的生成前缀与模型目录分离：Go 为 `https://opencode.ai/inference/go/openai/v1`（Chat Completions / Responses）和 `https://opencode.ai/inference/go/anthropic/v1`（Anthropic Messages），目录为 `https://opencode.ai/inference/go/v1/models`；Zen 对应 `https://opencode.ai/inference/openai/v1`、`https://opencode.ai/inference/anthropic/v1` 与 `https://opencode.ai/inference/v1/models`。Go 文档按模型列出了原生协议，选择已知模型时页面同步协议和对应前缀；未知模型保留用户当前选择，不按名称猜测，也不通过失败重试探测。
 - OpenCode Go 另提供 Claude Code 使用的 `/zen/go` 前缀：`https://opencode.ai/zen/go`、套餐网页 `https://opencode.ai/go` 与已带版本的 `/zen/go/v1` 都归一到 `/zen/go/v1`，Anthropic Messages 发往 `/zen/go/v1/messages`，Chat Completions / Responses 也使用同一版本前缀；需要时在自定义地址中填写该前缀并选择 Anthropic 协议。`/zen/go` 的目录为 `/zen/go/v1/models`，官方 `/inference` 前缀的目录仍按上一条归一。生成请求携带文档要求的 `x-opencode-session`，值为按“用户 + 对话 / 连接”派生的稳定 UUID，不暴露用户标识；客户端标识使用 `User-Agent: Ji/1`。连接测试、规划与小迹对话共用该规则。
 - OpenCode 连接上的模型名末尾 `[1M]` 会在保存和请求时移除，与模型目录的 ID 对齐；其他供应商保留原样。模型预览同时返回归一化后的接口前缀与目录地址，页面用它们回填“连接设置”，保存仍把与 `<接口前缀>/models` 相同的目录视为默认值。

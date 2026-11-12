@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -21,6 +22,7 @@ import {
   SubmitContent,
   type Connection,
   type ModelOption,
+  type Preset,
   type Protocol,
   type Settings,
 } from './AiSettings'
@@ -55,6 +57,41 @@ const sourcesPath = '/account#ai'
 const normalized = (value: string) => value.trim().replace(/\/+$/, '')
 const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
+// 厂商名称按界面语言显示：品牌名保留原文，括号中的地区与计费方式本地化
+function presetName(preset: Preset, t: TFunction<'ai'>) {
+  switch (preset.id) {
+    case 'openai':
+      return t(($) => $.providerNames.openai)
+    case 'anthropic':
+      return t(($) => $.providerNames.anthropic)
+    case 'deepseek':
+      return t(($) => $.providerNames.deepseek)
+    case 'bailian':
+      return t(($) => $.providerNames.bailian)
+    case 'bailian-intl':
+      return t(($) => $.providerNames.bailianIntl)
+    case 'siliconflow':
+      return t(($) => $.providerNames.siliconflow)
+    case 'zhipu':
+      return t(($) => $.providerNames.zhipu)
+    case 'kimi':
+      return t(($) => $.providerNames.kimi)
+    case 'kimi-intl':
+      return t(($) => $.providerNames.kimiIntl)
+    case 'minimax':
+      return t(($) => $.providerNames.minimax)
+    case 'minimax-intl':
+      return t(($) => $.providerNames.minimaxIntl)
+    case 'openrouter':
+      return t(($) => $.providerNames.openrouter)
+    case 'opencode-zen':
+      return t(($) => $.providerNames.opencodeZen)
+    case 'opencode-go':
+      return t(($) => $.providerNames.opencodeGo)
+    default:
+      return preset.name
+  }
+}
 
 export function AiConnectionPage() {
   const { id } = useParams()
@@ -161,7 +198,7 @@ export function AiConnectionPage() {
     }
     reset({
       provider: preset.provider,
-      name: preset.name,
+      name: presetName(preset, t),
       baseUrl: preset.baseUrl,
       apiKey: '',
       model: '',
@@ -355,7 +392,7 @@ export function AiConnectionPage() {
                 >
                   {settings.presets.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.id === 'custom' ? t(($) => $.custom) : item.name}
+                      {item.id === 'custom' ? t(($) => $.custom) : presetName(item, t)}
                     </option>
                   ))}
                 </SearchSelect>
