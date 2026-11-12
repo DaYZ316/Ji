@@ -123,6 +123,7 @@ mock.module('react-router', {
     NavLink: 'a',
     useParams: () => ({ id: 'user-id' }),
     useLocation: () => ({ pathname: '/account' }),
+    useNavigate: () => () => {},
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })

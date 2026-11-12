@@ -35,6 +35,7 @@
     )
     rotate(calc(var(--icon-intent) * -7deg + var(--icon-contact) * 3deg));
 }
+
 /* 下划线随悬停或键盘聚焦从左向右写出，移出时原路收回。 */
 .pencilStroke {
   clip-path: inset(0 calc((1 - var(--icon-intent)) * 100%) 0 0);

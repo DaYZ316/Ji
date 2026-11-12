@@ -19,14 +19,7 @@ import styles from './ExercisesPage.module.css'
 const pageSize = 10
 const views = ['OFFICIAL', 'FAVORITES', 'MINE']
 // The rail keeps the everyday equipment one tap away; the rest stays searchable in one picker.
-const commonEquipment = [
-  'BARBELL',
-  'DUMBBELL',
-  'CABLE',
-  'SMITH',
-  'MACHINE',
-  'BODYWEIGHT',
-]
+const commonEquipment = ['BARBELL', 'DUMBBELL', 'CABLE', 'SMITH', 'MACHINE', 'BODYWEIGHT']
 
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')

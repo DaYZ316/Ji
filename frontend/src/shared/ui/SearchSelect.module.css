@@ -13,6 +13,7 @@
   padding: 0;
   border: 0;
 }
+
 /* Both modes share one field surface; only searchable pickers accept text. */
 .root > [role='combobox'] {
   width: 100%;

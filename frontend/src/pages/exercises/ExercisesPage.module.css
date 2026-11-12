@@ -367,7 +367,6 @@
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
-  -webkit-backdrop-filter: blur(4px) saturate(120%);
   backdrop-filter: blur(4px) saturate(120%);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
