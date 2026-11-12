@@ -17,6 +17,7 @@ import { JioIcon } from '@/shared/jio/JioIcon'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
 import { AiSourceIcon } from './AiSourceIcon'
+import { connectionName } from './presetNames'
 import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
@@ -413,7 +414,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const currentReady = builtinActive
     ? settings.builtin.enabled
     : active?.source === 'BYOK' && connection !== undefined
-  const currentName = builtinActive ? builtinName : (connection?.name ?? t(($) => $.notConfigured))
+  const currentName = builtinActive
+    ? builtinName
+    : connection
+      ? connectionName(connection, settings.presets, t)
+      : t(($) => $.notConfigured)
   const currentModel = builtinActive
     ? settings.builtin.enabled
       ? settings.builtin.model
@@ -501,13 +506,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               {settings.connections.map((item) => {
                 const selected = active?.source === 'BYOK' && active.connectionId === item.id
                 const confirmingDelete = deleting === item.id
+                const displayName = connectionName(item, settings.presets, t)
                 return (
                   <li key={item.id} className={styles.entry}>
                     <div className={styles.source} data-active={selected || undefined}>
-                      <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
+                      <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
                       <div className={styles.details}>
                         <div className={styles.identity}>
-                          <OverflowText className={styles.name} text={item.name} />
+                          <OverflowText className={styles.name} text={displayName} />
                           <span className={styles.tag}>
                             <OverflowText className={styles.modelName} text={item.model} />
                           </span>
@@ -526,29 +532,29 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                           {selected ? (
                             <span className={styles.currentTag}>{t(($) => $.selected)}</span>
                           ) : (
-                            <Tooltip content={t(($) => $.useSource, { name: item.name })}>
+                            <Tooltip content={t(($) => $.useSource, { name: displayName })}>
                               <Button
                                 type="button"
                                 className={styles.iconAction}
-                                aria-label={t(($) => $.useSource, { name: item.name })}
+                                aria-label={t(($) => $.useSource, { name: displayName })}
                                 onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
                               >
                                 <AiSourceIcon action="use" />
                               </Button>
                             </Tooltip>
                           )}
-                          <Tooltip content={t(($) => $.editSource, { name: item.name })}>
+                          <Tooltip content={t(($) => $.editSource, { name: displayName })}>
                             <EditIconButton
-                              aria-label={t(($) => $.editSource, { name: item.name })}
+                              aria-label={t(($) => $.editSource, { name: displayName })}
                               onClick={() => void navigate('/account/ai/connections/' + item.id)}
                             />
                           </Tooltip>
-                          <Tooltip content={t(($) => $.deleteSource, { name: item.name })}>
+                          <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
                             <Button
                               id={'ai-delete-' + item.id}
                               type="button"
                               className={`${styles.iconAction} ${styles.deleteAction}`}
-                              aria-label={t(($) => $.deleteSource, { name: item.name })}
+                              aria-label={t(($) => $.deleteSource, { name: displayName })}
                               onClick={() => setDeleting(item.id)}
                             >
                               <AiSourceIcon action="delete" />
@@ -558,7 +564,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                         <div
                           className={`${styles.actions} ${styles.confirmActions}`}
                           role="group"
-                          aria-label={item.name}
+                          aria-label={displayName}
                           aria-hidden={!confirmingDelete || undefined}
                           inert={!confirmingDelete || undefined}
                         >

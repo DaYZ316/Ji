@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -22,10 +21,10 @@ import {
   SubmitContent,
   type Connection,
   type ModelOption,
-  type Preset,
   type Protocol,
   type Settings,
 } from './AiSettings'
+import { connectionName, normalizedBaseUrl, presetName } from './presetNames'
 import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import accountStyles from './AccountWorkspace.module.css'
 import welcomeStyles from './OAuth.module.css'
@@ -54,50 +53,17 @@ const protocols: Protocol[] = ['CHAT_COMPLETIONS', 'RESPONSES', 'ANTHROPIC_MESSA
 const editorFields = ['name', 'model', 'baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl'] as const
 const hiddenFields: readonly string[] = ['baseUrl', 'protocol', 'modelCatalogUrl']
 const sourcesPath = '/account#ai'
-const normalized = (value: string) => value.trim().replace(/\/+$/, '')
 const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
-// 厂商名称按界面语言显示：品牌名保留原文，括号中的地区与计费方式本地化
-function presetName(preset: Preset, t: TFunction<'ai'>) {
-  switch (preset.id) {
-    case 'openai':
-      return t(($) => $.providerNames.openai)
-    case 'anthropic':
-      return t(($) => $.providerNames.anthropic)
-    case 'deepseek':
-      return t(($) => $.providerNames.deepseek)
-    case 'bailian':
-      return t(($) => $.providerNames.bailian)
-    case 'bailian-intl':
-      return t(($) => $.providerNames.bailianIntl)
-    case 'siliconflow':
-      return t(($) => $.providerNames.siliconflow)
-    case 'zhipu':
-      return t(($) => $.providerNames.zhipu)
-    case 'kimi':
-      return t(($) => $.providerNames.kimi)
-    case 'kimi-intl':
-      return t(($) => $.providerNames.kimiIntl)
-    case 'minimax':
-      return t(($) => $.providerNames.minimax)
-    case 'minimax-intl':
-      return t(($) => $.providerNames.minimaxIntl)
-    case 'openrouter':
-      return t(($) => $.providerNames.openrouter)
-    case 'opencode-zen':
-      return t(($) => $.providerNames.opencodeZen)
-    case 'opencode-go':
-      return t(($) => $.providerNames.opencodeGo)
-    default:
-      return preset.name
-  }
-}
 
 export function AiConnectionPage() {
   const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
   const { t } = useTranslation('ai')
+  const localizedName = useEffectEvent((item: Connection, presets: Settings['presets']) =>
+    connectionName(item, presets, t),
+  )
   const locale = getLocale()
   const [settings, setSettings] = useState<Settings>()
   const [error, setError] = useState<ErrorDescription>()
@@ -130,11 +96,11 @@ export function AiConnectionPage() {
               preset.id !== 'custom' &&
               preset.provider === connection.provider &&
               preset.protocol === connection.protocol &&
-              normalized(preset.baseUrl) === normalized(connection.baseUrl),
+              normalizedBaseUrl(preset.baseUrl) === normalizedBaseUrl(connection.baseUrl),
           )
           setForm({
             provider: connection.provider,
-            name: connection.name,
+            name: localizedName(connection, data.presets),
             baseUrl: connection.baseUrl,
             model: connection.model,
             apiKey: '',
@@ -166,12 +132,16 @@ export function AiConnectionPage() {
   )
 
   const connection = settings?.connections.find((item) => item.id === id)
+  const displayName = connection
+    ? connectionName(connection, settings?.presets ?? [], t)
+    : undefined
   const missing = ready && !adding && connection === undefined
   useEffect(() => {
     if (ready && !adding && connection === undefined) void navigate(sourcesPath, { replace: true })
   }, [adding, connection, navigate, ready])
 
-  const needsKey = !connection || normalized(connection.baseUrl) !== normalized(form.baseUrl)
+  const needsKey =
+    !connection || normalizedBaseUrl(connection.baseUrl) !== normalizedBaseUrl(form.baseUrl)
 
   function stopPreview() {
     sequence.current++
@@ -218,7 +188,9 @@ export function AiConnectionPage() {
       stopPreview()
       if (field === 'baseUrl' && settings) {
         const matched = settings.presets.find(
-          (preset) => preset.id !== 'custom' && normalized(preset.baseUrl) === normalized(value),
+          (preset) =>
+            preset.id !== 'custom' &&
+            normalizedBaseUrl(preset.baseUrl) === normalizedBaseUrl(value),
         )
         setPresetValue(matched?.id ?? 'custom')
       }
@@ -261,7 +233,7 @@ export function AiConnectionPage() {
           protocol: form.protocol,
           modelCatalogUrl: form.modelCatalogUrl || null,
           connectionId:
-            connection && normalized(connection.baseUrl) === normalized(form.baseUrl)
+            connection && normalizedBaseUrl(connection.baseUrl) === normalizedBaseUrl(form.baseUrl)
               ? connection.id
               : null,
         }),
@@ -318,7 +290,7 @@ export function AiConnectionPage() {
     fields.onInvalid(event)
   }
 
-  const title = adding ? t(($) => $.add) : (connection?.name ?? t(($) => $.edit))
+  const title = adding ? t(($) => $.add) : (displayName ?? t(($) => $.edit))
 
   return (
     <Shell wide>
@@ -328,7 +300,7 @@ export function AiConnectionPage() {
           <header className={styles.heading}>
             {connection && (
               <ConnectionMark
-                name={connection.name}
+                name={displayName ?? connection.name}
                 baseUrl={connection.baseUrl}
                 icon={connection.icon}
               />
