@@ -24,6 +24,7 @@ public class AiSseLimits implements AutoCloseable {
     private final io.micrometer.core.instrument.Gauge connectionsGauge;
     private volatile boolean closed;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AiSseLimits(AiProperties properties, MeterRegistry meters) {
         var stream = properties.stream();
         this.max = stream.maxConnections();

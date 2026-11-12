@@ -32,6 +32,7 @@ public class UserProfileCache {
     private final String prefix;
     private final MeterRegistry meters;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties,
                             MeterRegistry meters) {
         properties.validate();

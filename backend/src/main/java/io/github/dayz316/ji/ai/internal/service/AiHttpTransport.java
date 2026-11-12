@@ -48,6 +48,7 @@ public class AiHttpTransport {
     private final Duration requestTimeout;
     private final MeterRegistry meters;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AiHttpTransport(@Qualifier("aiUpstreamExecutor") ExecutorService workers,
                            AiProperties.Upstream properties, AiAddressPolicy addresses, MeterRegistry meters) {
         this.workers = workers;

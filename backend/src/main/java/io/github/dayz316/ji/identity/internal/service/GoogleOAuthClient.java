@@ -23,6 +23,7 @@ public class GoogleOAuthClient implements OAuthProvider {
     private final RestClient http;
     private final JwtDecoder decoder;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public GoogleOAuthClient(AuthProperties auth, @Qualifier("oauthRestClient") RestClient http, JwtDecoder decoder) {
         this(auth.google(), http, decoder);
     }

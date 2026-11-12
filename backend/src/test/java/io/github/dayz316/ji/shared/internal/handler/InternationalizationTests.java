@@ -190,6 +190,8 @@ class InternationalizationTests {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
+    @org.springframework.boot.context.properties.EnableConfigurationProperties(
+        io.github.dayz316.ji.identity.internal.config.AuthProperties.class)
     static class WebConfiguration implements WebMvcConfigurer {
         @Bean
         MessageSource messageSource() {

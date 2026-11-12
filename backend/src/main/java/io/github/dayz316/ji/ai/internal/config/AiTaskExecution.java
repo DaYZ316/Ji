@@ -39,6 +39,7 @@ public class AiTaskExecution implements AutoCloseable {
     private final io.micrometer.core.instrument.Gauge runningGauge;
     private volatile boolean accepting=true;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner,AiProperties properties,
                            @Qualifier("aiTaskExecutor") ExecutorService executor, MeterRegistry meters) {
         this.operations=operations;

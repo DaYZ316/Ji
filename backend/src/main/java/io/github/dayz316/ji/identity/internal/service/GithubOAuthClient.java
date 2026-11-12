@@ -26,6 +26,7 @@ public class GithubOAuthClient implements OAuthProvider {
     private static final String LOCAL_CALLBACK = "http://127.0.0.1:5173/api/v1/auth/github/callback";
     private final RestClient http;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public GithubOAuthClient(AuthProperties auth, @Qualifier("oauthRestClient") RestClient http) {
         this(auth.github(), http);
     }
