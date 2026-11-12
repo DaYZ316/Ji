@@ -22,18 +22,39 @@ function check(message, label) {
   if (errors.length) throw new Error(`${label}：${errors.join('；')}`);
 }
 
+function commitExists(sha) {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function checkCI() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  let revision = 'HEAD';
+  let revision;
+  let latestOnly = false;
   if (event.pull_request) {
     check(event.pull_request.title, 'PR 标题');
     revision = `${event.pull_request.base.sha}..${event.pull_request.head.sha}`;
-  } else if (event.after) {
-    revision = /^0+$/.test(event.before) ? event.after : `${event.before}..${event.after}`;
+  } else if (event.after && !/^0+$/.test(event.after)) {
+    if (!event.before || /^0+$/.test(event.before)) revision = event.after;
+    else if (!commitExists(event.before)) {
+      // 强推后旧的 head 不再被任何 ref 引用，CI 检出中没有该对象；只检查新的 head。
+      revision = event.after;
+      latestOnly = true;
+    } else revision = `${event.before}..${event.after}`;
+  } else {
+    console.log('中文提交检查通过：0 项');
+    return;
   }
-  const commits = git('rev-list', '--no-merges', revision).split('\n').filter(Boolean);
+  const args = ['rev-list', '--no-merges'];
+  if (latestOnly) args.push('--max-count=1');
+  args.push(revision);
+  const commits = git(...args).split('\n').filter(Boolean);
   for (const sha of commits) check(git('show', '-s', '--format=%B', sha), sha);
-  console.log(`中文提交检查通过：${commits.length} 项`);
+  console.log(`中文提交检查通过：${commits.length} 项${latestOnly ? '（强推，仅检查新 head）' : ''}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
