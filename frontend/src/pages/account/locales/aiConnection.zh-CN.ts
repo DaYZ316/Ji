@@ -8,7 +8,6 @@ export default {
   modelStep: '选择模型',
   modelHelp: '获取模型列表，或直接填写模型 ID',
   draft: '当前配置',
-  emptyDraft: '选择供应商或填写连接信息后，这里会显示配置摘要',
   savedKey: '已保存密钥',
   newKey: '使用新密钥',
   requiredKey: '需要填写密钥',
