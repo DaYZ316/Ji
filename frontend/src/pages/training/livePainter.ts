@@ -3,7 +3,6 @@ export type LiveFrames = {
   cancel: (frame: number) => void
 }
 type PainterOptions = {
-  reduced?: boolean
   characterClass: string
   onGrow?: () => void
   frames?: LiveFrames
@@ -27,7 +26,7 @@ export function createLivePainter(host: HTMLElement, options: PainterOptions) {
   let nextAt: number | undefined
   let previousAt: number | undefined
   let interval = 25
-  let reduced = !!options.reduced
+  let reduced = false
   let disposed = false
   let finished: (() => void) | undefined
   host.replaceChildren(solid)

@@ -3,7 +3,6 @@ import { mock, test } from 'node:test'
 import { registerHooks } from 'node:module'
 import * as React from 'react'
 import { replyChannel, replyKey, setReplyOwner } from '../src/shared/jio/replyMessages.ts'
-import { createChatTextBatch } from '../src/pages/training/chatTextBatch.ts'
 
 registerHooks({
   load(url, context, nextLoad) {
@@ -103,12 +102,10 @@ test('reasoning growth and stale replay use source revisions even with an empty 
   const channel = replyChannel(replyKey('task', 'entry'))
   const reasoning = { text: '先核对', kind: 'SUMMARY', state: 'STREAMING' }
   channel.publish('', 'STREAMING', true, { revision: 2, reasoning })
-  const body = channel.getText()
   channel.publish('', 'STREAMING', true, {
     revision: 3,
     reasoning: { ...reasoning, text: '先核对历史' },
   })
-  assert.equal(channel.getText(), body)
   channel.publish('', 'STREAMING', false, { revision: 1, reasoning })
   assert.equal(channel.get().reasoning.text, '先核对历史')
   channel.publish('答案', 'COMPLETE', false, {
@@ -119,19 +116,6 @@ test('reasoning growth and stale replay use source revisions even with an empty 
   assert.equal(channel.get().text, '答案')
   setReplyOwner('other-owner')
   assert.equal(channel.get(), undefined)
-  const delivered = []
-  const batch = createChatTextBatch((event) => delivered.push(event))
-  batch.push({
-    kind: 'TEXT',
-    data: { entryId: 'entry', streamState: 'STREAMING', revision: 3, reasoning },
-  })
-  batch.push({
-    kind: 'TEXT',
-    data: { entryId: 'entry', streamState: 'STREAMING', revision: 2, reasoning },
-  })
-  batch.flush()
-  assert.equal(delivered[0].data.revision, 3)
-  batch.dispose()
 })
 
 test('saved output preferences send only output and ignore late responses after account changes', async () => {

@@ -1,15 +1,13 @@
 export type Reasoning = { text: string; kind: 'THINKING' | 'SUMMARY'; state: string }
-export type ReplyMetadata = { reasoning?: Reasoning; revision?: number }
-export type ReplySnapshot = {
+type ReplyMetadata = { reasoning?: Reasoning; revision?: number }
+type ReplySnapshot = {
   text: string
   state: string
-  revision: number
   reasoning?: Reasoning
   sourceRevision?: number
 }
 type Channel = {
   snapshot?: ReplySnapshot
-  textSnapshot?: ReplySnapshot
   listeners: Set<() => void>
 }
 let owner = ''
@@ -29,7 +27,6 @@ export function setReplyOwner(userId: string) {
   generation++
   channels.forEach((channel) => {
     channel.snapshot = undefined
-    channel.textSnapshot = undefined
     channel.listeners.forEach((fn) => fn())
   })
   channels.clear()
@@ -48,7 +45,6 @@ export function replyChannel(key: string) {
   const scope = replyScope()
   return {
     get: () => current.snapshot,
-    getText: () => current.textSnapshot,
     subscribe: (listener: () => void) => {
       current.listeners.add(listener)
       return () => {
@@ -79,16 +75,9 @@ export function replyChannel(key: string) {
       current.snapshot = {
         text,
         state,
-        revision: (before?.revision ?? 0) + 1,
         reasoning: metadata?.reasoning ?? before?.reasoning,
         sourceRevision: metadata?.revision ?? before?.sourceRevision,
       }
-      if (
-        !current.textSnapshot ||
-        current.textSnapshot.text !== text ||
-        current.textSnapshot.state !== state
-      )
-        current.textSnapshot = { text, state, revision: (current.textSnapshot?.revision ?? 0) + 1 }
       current.listeners.forEach((fn) => fn())
     },
   }

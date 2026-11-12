@@ -7,12 +7,7 @@ export const JioReply = memo(function JioReply({
   interrupted = false,
 }: {
   text: string
-  taskId?: string
-  entryId?: string
-  streaming?: boolean
-  active?: boolean
   interrupted?: boolean
-  onProgress?: () => void
 }) {
   return (
     <div className={styles.reply} data-interrupted={interrupted || undefined}>

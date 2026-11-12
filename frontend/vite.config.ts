@@ -1,6 +1,5 @@
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
-import { createRequire } from 'node:module'
 import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
@@ -17,10 +16,6 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        // Its browser export uses document; the default decoder also works in Workers.
-        'decode-named-character-reference': createRequire(import.meta.url).resolve(
-          'decode-named-character-reference',
-        ),
       },
     },
     server: {
