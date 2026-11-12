@@ -47,7 +47,20 @@ export const resources = {
   },
   en: {
     training: trainingEn,
-    jio: { ...jioZh, name: 'Jio', adjust: 'Adjust this workout' },
+    jio: {
+      ...jioZh,
+      name: 'Jio',
+      adjust: 'Adjust this workout',
+      trust: 'Permission for this chat',
+      defaultTrust: 'Default permission for new chats',
+      trustLevels: {
+        READ_ONLY: 'Read-only suggestions',
+        CONFIRM: 'Confirm each step',
+        TRUSTED: 'Full trust',
+      },
+      trustHelp:
+        'Read-only suggestions never write data; confirm each step previews changes first; full trust runs personal actions automatically and still applies permissions and business checks',
+    },
     account: accountEn,
     users: usersEn,
     startup: startupEn,
