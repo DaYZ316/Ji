@@ -1,0 +1,285 @@
+package io.github.dayz316.ji.ai.internal.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import io.github.dayz316.ji.ai.internal.entity.AiConnection;
+import io.github.dayz316.ji.ai.internal.entity.AiSelection;
+import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiSelectionMapper;
+import io.github.dayz316.ji.ai.internal.service.AiModels.*;
+import io.github.dayz316.ji.identity.api.UserDirectory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.net.URI;
+import java.time.Clock;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+
+import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
+
+/** Connection CRUD, credential decryption and provider selection. */
+@Service
+public class AiConnections {
+    private final AiConnectionMapper connections;
+    private final AiSelectionMapper selections;
+    private final UserDirectory users;
+    private final AiProperties properties;
+    private final AiAddressPolicy addresses;
+    private final Clock clock;
+    private final TransactionTemplate tx;
+    private final AiUpstream upstream;
+
+    public AiConnections(AiConnectionMapper connections, AiSelectionMapper selections, UserDirectory users,
+                         AiProperties properties, AiAddressPolicy addresses, Clock clock,
+                         PlatformTransactionManager manager, AiUpstream upstream) {
+        this.connections = connections;
+        this.selections = selections;
+        this.users = users;
+        this.properties = properties;
+        this.addresses = addresses;
+        this.clock = clock;
+        this.tx = new TransactionTemplate(manager);
+        this.upstream = upstream;
+    }
+
+    public record Resolved(String url, String key, String model, Protocol protocol, String catalogUrl,
+                           boolean catalogOverride, AiConnection connection) {
+        @Override public String toString() { return "AI target [redacted]"; }
+    }
+
+    private record Saved(AiConnection row, boolean refreshIcon) {}
+
+    public Settings settings(UUID user) {
+        var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
+        var builtin = properties.builtin();
+        return new Settings(s == null ? new Selection(Source.BUILTIN, null)
+            : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId),
+            new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
+            connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user).orderByAsc("created_at"))
+                .stream().map(this::view).toList(),
+            AiPresets.all().stream().map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList());
+    }
+
+    public Target selectedTarget(UUID user) {
+        var s = settings(user).selection();
+        return new Target(s.source(), s.connectionId());
+    }
+
+    public Connection save(UUID user, UUID id, Input input) {
+        var base = endpoint(AiPresets.apiBaseUrl(input.baseUrl()));
+        String url = normalized(base);
+        String key = key(input.apiKey());
+        Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
+        String provider = AiPresets.provider(input.provider());
+        String requestedCatalog = input.modelCatalogUrl() == null || input.modelCatalogUrl().isBlank()
+            ? null : catalogUrl(base, input.modelCatalogUrl());
+        String catalog = requestedCatalog != null && requestedCatalog.equals(url + "/models") ? null : requestedCatalog;
+        var saved = tx.execute(status -> {
+            users.lockExisting(user);
+            var c = id == null ? new AiConnection() : owned(user, id);
+            boolean addressChanged = id == null || !url.equals(c.baseUrl);
+            boolean protocolChanged = id != null && protocol.code() != protocol(c).code();
+            boolean catalogChanged = !Objects.equals(catalog, c.modelCatalogUrl);
+            if (addressChanged && key.isEmpty()) throw problem(400, "AI_KEY_REQUIRED");
+            var crypt = cipher();
+            if (id == null) {
+                c.id = UUID.randomUUID();
+                c.userId = user;
+                c.createdAt = clock.instant();
+            }
+            String model = AiPresets.model(url, input.model());
+            boolean changed = addressChanged || !model.equals(c.model) || !key.isEmpty()
+                || protocolChanged || catalogChanged;
+            c.name = input.name().strip();
+            c.baseUrl = url;
+            c.model = model;
+            c.updatedAt = clock.instant();
+            c.provider = provider;
+            c.protocol = protocol.code();
+            c.modelCatalogUrl = catalog;
+            if (addressChanged) c.iconData = null;
+            if (c.name.isEmpty() || c.model.isEmpty()) throw problem(400, "AI_INVALID");
+            if (!key.isEmpty()) {
+                var encrypted = crypt.encrypt(user, c.id, key);
+                c.keyVersion = encrypted.version();
+                c.keyNonce = encrypted.nonce();
+                c.keyCiphertext = encrypted.ciphertext();
+            }
+            if (changed) {
+                c.checkedAt = null;
+                c.checkedModel = null;
+                c.checkDurationMs = null;
+            }
+            if (id == null) connections.insert(c);
+            else connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id)
+                .set(changed, "checked_at", null).set(changed, "checked_model", null).set(changed, "check_duration_ms", null)
+                .set(addressChanged, "icon_data", null).set("model_catalog_url", catalog));
+            return new Saved(c, addressChanged);
+        });
+        // The icon lookup stays outside the transaction and a failure only leaves the connection without a logo.
+        if (saved.refreshIcon()) {
+            String icon = upstream.fetchIcon(url);
+            if (icon != null) {
+                tx.executeWithoutResult(status -> connections.update(null, new UpdateWrapper<AiConnection>()
+                    .eq("user_id", user).eq("id", saved.row().id).set("icon_data", icon)));
+                saved.row().iconData = icon;
+            }
+        }
+        return view(saved.row());
+    }
+
+    /** Fills a missing logo for an existing connection; the settings page calls this once per load. */
+    public Icon refreshIcon(UUID user, UUID id) {
+        var c = owned(user, id);
+        String icon = upstream.fetchIcon(c.baseUrl);
+        if (icon != null) tx.executeWithoutResult(status -> connections.update(null, new UpdateWrapper<AiConnection>()
+            .eq("user_id", user).eq("id", id).set("icon_data", icon)));
+        return new Icon(icon);
+    }
+
+    public void delete(UUID user, UUID id) {
+        tx.executeWithoutResult(status -> {
+            users.lockExisting(user);
+            owned(user, id);
+            selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("connection_id", id)
+                .set("source", 0).set("connection_id", null));
+            connections.delete(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
+        });
+    }
+
+    public void select(UUID user, Selection selection) {
+        tx.executeWithoutResult(status -> {
+            users.lockExisting(user);
+            if (selection.source() == Source.BYOK) owned(user, selection.connectionId());
+            else if (selection.connectionId() != null) throw problem(400, "AI_INVALID");
+            var row = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
+            if (row == null) {
+                row = new AiSelection();
+                row.userId = user;
+                row.source = selection.source().code();
+                row.connectionId = selection.connectionId();
+                selections.insert(row);
+            } else selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
+                .set("source", selection.source().code()).set("connection_id", selection.connectionId()));
+        });
+    }
+
+    public Resolved resolve(UUID user, Target target) {
+        if (target.source() == Source.BUILTIN) {
+            if (target.connectionId() != null) throw problem(400, "AI_INVALID");
+            var builtin = properties.builtin();
+            if (!builtin.enabled()) throw problem(503, "AI_NOT_CONFIGURED");
+            String base = AiPresets.apiBaseUrl(builtin.baseUrl());
+            String override = builtin.modelCatalogUrl();
+            return new Resolved(base, builtin.apiKey(), builtin.model(), builtin.protocol(),
+                catalogUrl(endpoint(base), override), !override.isEmpty(), null);
+        }
+        var c = owned(user, target.connectionId());
+        try {
+            return new Resolved(AiPresets.apiBaseUrl(c.baseUrl),
+                cipher().decrypt(user, c.id, new CredentialCipher.Encrypted(c.keyVersion, c.keyNonce, c.keyCiphertext)),
+                c.model, protocol(c), c.modelCatalogUrl == null ? AiPresets.catalogUrl(c.baseUrl) : c.modelCatalogUrl,
+                c.modelCatalogUrl != null, c);
+        } catch (IllegalStateException e) {
+            throw problem(503, "AI_KEY_UNAVAILABLE");
+        }
+    }
+
+    private CredentialCipher cipher() {
+        try {
+            return new CredentialCipher(properties.security().encryptionKey());
+        } catch (IllegalStateException e) {
+            throw problem(503, "AI_KEY_UNAVAILABLE");
+        }
+    }
+
+    public AiConnection connection(UUID user, UUID id) {
+        return owned(user, id);
+    }
+
+    /** Editing may reuse only a saved key for the same origin; a temporary key is never stored. */
+    public String keyForPreview(UUID user, UUID id, URI base) {
+        var saved = owned(user, id);
+        if (!sameOrigin(endpoint(saved.baseUrl), base)) throw problem(400, "AI_KEY_REQUIRED");
+        try {
+            return cipher().decrypt(user, saved.id,
+                new CredentialCipher.Encrypted(saved.keyVersion, saved.keyNonce, saved.keyCiphertext));
+        } catch (IllegalStateException e) {
+            throw problem(503, "AI_KEY_UNAVAILABLE");
+        }
+    }
+
+    public void recordCheck(UUID user, AiConnection c, java.time.Instant now, long duration) {
+        tx.executeWithoutResult(s -> {
+            users.lockExisting(user);
+            var guard = new UpdateWrapper<AiConnection>().eq("id", c.id).eq("user_id", user)
+                .eq("key_nonce", c.keyNonce).eq("base_url", c.baseUrl).eq("model", c.model)
+                .eq("protocol", c.protocol == null ? 0 : c.protocol);
+            if (c.modelCatalogUrl == null) guard.isNull("model_catalog_url");
+            else guard.eq("model_catalog_url", c.modelCatalogUrl);
+            connections.update(null, guard.set("checked_at", now).set("checked_model", c.model).set("check_duration_ms", duration));
+        });
+    }
+
+    private AiConnection owned(UUID user, UUID id) {
+        if (id == null) throw problem(400, "AI_INVALID");
+        var c = connections.selectOne(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
+        if (c == null) throw problem(404, "AI_CONNECTION_NOT_FOUND");
+        return c;
+    }
+
+    private static Protocol protocol(AiConnection c) {
+        if (c.protocol == null) return Protocol.CHAT_COMPLETIONS;
+        try {
+            return Protocol.from(c.protocol);
+        } catch (IllegalArgumentException e) {
+            return Protocol.CHAT_COMPLETIONS;
+        }
+    }
+
+    private Connection view(AiConnection c) {
+        return new Connection(c.id, c.name, c.baseUrl, c.model, true, c.checkedAt, c.checkedModel, c.checkDurationMs,
+            c.iconData, c.provider == null ? "custom" : c.provider, protocol(c), c.modelCatalogUrl);
+    }
+
+    private URI endpoint(String text) {
+        try {
+            return addresses.parse(text);
+        } catch (IllegalArgumentException e) {
+            throw problem(400, "AI_ENDPOINT_INVALID");
+        }
+    }
+
+    private static String normalized(URI uri) {
+        return uri.toString().replaceAll("/+$", "");
+    }
+
+    private static int port(URI uri) {
+        if (uri.getPort() != -1) return uri.getPort();
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    private static boolean sameOrigin(URI left, URI right) {
+        return left.getScheme().equalsIgnoreCase(right.getScheme())
+            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left) == port(right);
+    }
+
+    /** The catalog is either the default sibling of the API prefix or an explicitly supplied same-origin URL. */
+    private String catalogUrl(URI base, String override) {
+        if (override == null || override.isBlank()) return AiPresets.catalogUrl(normalized(base));
+        var catalog = endpoint(override.strip());
+        if (!sameOrigin(base, catalog)) throw problem(400, "AI_ENDPOINT_INVALID");
+        return normalized(catalog);
+    }
+
+    private static String key(String apiKey) {
+        String text = apiKey == null ? "" : apiKey.strip();
+        if (text.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400, "AI_INVALID");
+        return text;
+    }
+}
