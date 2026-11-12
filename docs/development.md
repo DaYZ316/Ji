@@ -86,6 +86,8 @@ pnpm dev
 
 两个指定后端的指令优先于 `API_PROXY_TARGET`；`VITE_API_BASE_URL` 应留空，以便浏览器请求经过同源代理。切换后端需停止当前 Vite 进程并重新运行对应指令。Render 地址变更时，同时更新 `frontend/vite.config.ts` 和 `frontend/vercel.json`。
 
+合并或批量替换源码后，若页面报 Hook 返回值类型不匹配（如 `live.map is not a function`），先比较 5173 服务返回的 `/src/...` 模块与磁盘源码。已遇到 Vite 仍返回旧调用方、新 Hook 已返回对象的混用；确认响应陈旧后，保留原端口与 `--mode` 重启现有 Vite 实例，再核对实际模块响应，避免给正确源码添加数组兜底或重复启动服务。
+
 ## 检查与验收
 
 检查命令、覆盖范围及验收要求统一见[测试说明](testing.md)，接口访问策略见[架构约定](architecture.md)。
