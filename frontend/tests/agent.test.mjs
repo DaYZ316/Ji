@@ -51,7 +51,9 @@ mock.module('react-i18next', {
     }),
   },
 })
-mock.module('../src/shared/api/client.ts', { namedExports: { requestJson() {} } })
+mock.module('../src/shared/api/client.ts', {
+  namedExports: { requestJson() {}, requestEvents() {} },
+})
 const { AgentQuestions } = await import('../src/pages/training/AgentQuestions.tsx')
 const { readAgentQuestions } = await import('../src/pages/training/jioApi.ts')
 function find(node, predicate) {

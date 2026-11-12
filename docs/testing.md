@@ -34,6 +34,8 @@ View Transition 的引用类型使用 `ReturnType<Document['startViewTransition'
 
 Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使用 `registerHooks.load` 返回纯 ESM 源码；直接对 TSX 调用 `mock.module` 可能在替换前触发未知扩展名错误，导致整份测试未启动。训练实际值编辑测试沿用该加载适配，行为仍通过真实组件的状态与事件处理验证。
 
+`jioApi` 同时导入 `requestJson` 与 `requestEvents`；替换请求模块的测试即使只验证工具参数解析，也必须提供这两个导出，否则 ESM 在加载测试文件时就会失败，业务断言不会运行。
+
 | 范围 | 入口与重点 |
 | --- | --- |
 | 工具与规范 | tooling.test.mjs、test:standards：提交格式、版本、文档链接、导入边界、请求入口、Promise 与样式规则 |
