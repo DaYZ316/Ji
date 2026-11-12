@@ -95,9 +95,9 @@ const task = (changes = {}) => ({
   ...changes,
 })
 const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
-const render = (active = true, accumulate = false) => {
+const render = (active = true, accumulate = false, onSnapshot) => {
   cursor = 0
-  const hook = useJioTask('task', active, accumulate)
+  const hook = useJioTask('task', active, accumulate, onSnapshot)
   for (const effect of effects.splice(0)) effect.cleanup = effect.create()
   return hook
 }
@@ -273,6 +273,41 @@ test('uncertain chat consent is recognized from its durable user entry after the
   assert.equal((await hook.reconcile()).turnAccepted, true)
   assert.equal(calls.filter((call) => call.options.method === 'POST').length, 1)
   unmount()
+})
+
+test('the sidebar receives saved content before rendering and aborted reads cannot create ghost replies', async () => {
+  await setup()
+  const observed = []
+  const observe = (row, entries) => observed.push({ row, entries })
+  const saved = {
+    id: 'reply',
+    kind: 'ASSISTANT',
+    content: { rationale: '轮询补读', streamState: 'COMPLETE' },
+    createdAt: '',
+  }
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [saved], totalPages: 2 }
+      : task({ agent: true, version: 1 })
+  render(true, true, observe)
+  await flush()
+  const hook = render(true, true, observe)
+  assert.equal(observed[0].entries[0], saved)
+  assert.equal(hook.entries[0], saved)
+  const before = observed.length
+  let finish
+  responder = async (path) =>
+    path.includes('/entries')
+      ? new Promise((resolve) => {
+          finish = resolve
+        })
+      : task({ agent: true, version: 2 })
+  hook.setPage(1)
+  render(true, true, observe)
+  unmount()
+  finish({ items: [{ ...saved, id: 'late' }], totalPages: 2 })
+  await flush()
+  assert.equal(observed.length, before)
 })
 
 test.after(() => {

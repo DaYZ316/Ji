@@ -6,3 +6,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.character {
+  opacity: var(--reply-character-opacity, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character {
+    opacity: 1;
+  }
+}

@@ -10,7 +10,7 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
 import { useJioLive } from './useJioLive'
-import { releaseLive } from './liveReplies'
+import { flushLiveOperation } from './liveReplies'
 import { LiveReply } from './LiveReply'
 import { mutation, taskPath, type Entry, type Slice } from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
@@ -29,9 +29,16 @@ export function JioChat({
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
-  const data = useJioTask(id, active, true)
-  const { task, run } = data
-  const live = useJioLive(id, active && !!task?.processing, task?.operationId)
+  const { entries: live, acceptSaved } = useJioLive(id, active)
+  const data = useJioTask(id, active, true, acceptSaved)
+  const { task, run: writeTask } = data
+  const run = useCallback(
+    (action: string, method: string, body: unknown) => {
+      if (action === 'stop') flushLiveOperation(task?.operationId)
+      return writeTask(action, method, body)
+    },
+    [writeTask, task?.operationId],
+  )
   const [older, setOlder] = useState<Entry[]>([])
   const [olderPage, setOlderPage] = useState(0)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -95,19 +102,6 @@ export function JioChat({
     [older, data.entries, live],
   )
   const liveIds = useMemo(() => new Set(live.map((reply) => reply.entryId)), [live])
-  useEffect(() => {
-    for (const reply of live)
-      if (
-        data.entries.some(
-          (entry) =>
-            entry.id === reply.entryId &&
-            entry.kind === 'ASSISTANT' &&
-            typeof entry.content !== 'string' &&
-            entry.content.streamState !== 'STREAMING',
-        )
-      )
-        releaseLive(reply.entryId)
-  }, [live, data.entries])
   const latestFailures = new Map(
     entries
       .filter((entry) => entry.kind === 'ERROR' && entry.operationId)

@@ -1,18 +1,62 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/shared/api/client'
 import { replyChannel, replyKey } from '@/shared/jio/replyMessages'
-import { taskLive } from './jioApi'
-import { applyLive, clearLive, liveReplies, subscribeLiveMeta, type LiveReply } from './liveReplies'
+import { isAgentOrigin } from '@/shared/jio/agentOrigins'
+import { taskLive, type Entry, type JioTask } from './jioApi'
+import {
+  applyLive,
+  clearLive,
+  liveReplies,
+  subscribeLiveMeta,
+  syncSavedReplies,
+  type LiveReply,
+} from './liveReplies'
+
+const seenOperations = new Set<string>()
 
 /** Keeps one task live stream while the turn runs; saved entries remain the fallback. */
-export function useJioLive(id: string, active: boolean, operation: string | null | undefined) {
+export function useJioLive(id: string, active: boolean) {
+  const [connection, setConnection] = useState<{ operation: string | null }>()
   const [entries, setEntries] = useState<LiveReply[]>(() => liveReplies())
+  const initialized = useRef(false)
+  const recovered = useRef<string | null>(null)
   useEffect(() => subscribeLiveMeta(() => setEntries(liveReplies())), [])
   useEffect(() => {
-    return () => clearLive()
-  }, [id])
+    return () => {
+      initialized.current = false
+      recovered.current = null
+      clearLive()
+    }
+  }, [id, active])
+  const acceptSaved = useCallback(
+    (task: JioTask, saved: Entry[]) => {
+      if (!active || task.id !== id) return
+      const operation = task.processing ? task.operationId : null
+      const initial = !initialized.current
+      const currentOperation = task.operationId ?? task.lastTurnOperationId
+      const freshOperation =
+        initial &&
+        currentOperation &&
+        isAgentOrigin(currentOperation) &&
+        !seenOperations.has(currentOperation)
+          ? currentOperation
+          : undefined
+      if (initial) recovered.current = freshOperation ? null : (operation ?? null)
+      initialized.current = true
+      if (currentOperation) {
+        seenOperations.add(currentOperation)
+        if (seenOperations.size > 200) seenOperations.delete(seenOperations.values().next().value!)
+      }
+      syncSavedReplies(saved, initial, freshOperation)
+      setConnection((before) =>
+        !initial && before?.operation === operation ? before : { operation },
+      )
+    },
+    [id, active],
+  )
   useEffect(() => {
-    if (!active || !operation) return
+    const operation = connection?.operation
+    if (!active || !operation || !initialized.current) return
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
@@ -23,7 +67,9 @@ export function useJioLive(id: string, active: boolean, operation: string | null
           id,
           (event) => {
             if (abort.signal.aborted) return
-            applyLive(event)
+            const snap = event.type === 'snapshot' && recovered.current === operation
+            applyLive(event, snap)
+            if (snap) recovered.current = null
             if (event.type === 'reasoning' || event.type === 'snapshot' || event.type === 'done') {
               const channel = replyChannel(replyKey(id, event.entryId))
               channel.publish(
@@ -59,6 +105,6 @@ export function useJioLive(id: string, active: boolean, operation: string | null
       abort.abort()
       clearTimeout(timer)
     }
-  }, [id, active, operation])
-  return entries
+  }, [id, active, connection])
+  return { entries, acceptSaved }
 }

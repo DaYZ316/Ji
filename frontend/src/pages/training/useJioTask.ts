@@ -8,7 +8,12 @@ import type { ChatEvent } from '@/shared/jio/chatApi'
 import { replyChannel, replyKey } from '@/shared/jio/replyMessages'
 
 /** Loads the task and its saved entries; no reply streaming or animation state lives here. */
-export function useJioTask(id: string, active = true, accumulate = false) {
+export function useJioTask(
+  id: string,
+  active = true,
+  accumulate = false,
+  onSnapshot?: (task: JioTask, entries: Entry[]) => void,
+) {
   const [task, setTask] = useState<JioTask>()
   const [entries, setEntries] = useState<Entry[]>([])
   const [page, setPage] = useState(0)
@@ -54,6 +59,7 @@ export function useJioTask(id: string, active = true, accumulate = false) {
         requestJson<Slice<Entry>>(taskPath(id, 'entries') + '?page=' + page, { signal }),
       ])
       if (signal.aborted) return
+      onSnapshot?.(next, timeline.items)
       const previous = current.current
       if (
         previous &&
@@ -105,7 +111,7 @@ export function useJioTask(id: string, active = true, accumulate = false) {
       }
       return next
     },
-    [id, page, accept, accumulate],
+    [id, page, accept, accumulate, onSnapshot],
   )
   useEffect(() => {
     if (!active) return
