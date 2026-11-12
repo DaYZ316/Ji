@@ -91,11 +91,13 @@ export class ApiError extends Error {
   readonly fields?: Record<string, string>
   readonly locale: Locale
   readonly outcomeUnknown: boolean
+  readonly retryAfterSeconds?: number
   constructor(
     status: number,
     problem: ProblemDetail,
     locale: string = 'zh-CN',
     outcomeUnknown = false,
+    retryAfterSeconds?: number,
   ) {
     super(problem.detail?.trim() || problem.title?.trim() || '')
     this.name = 'ApiError'
@@ -104,6 +106,10 @@ export class ApiError extends Error {
     this.fields = problem.fields
     this.locale = normalizeLocale(locale)
     this.outcomeUnknown = outcomeUnknown
+    this.retryAfterSeconds =
+      retryAfterSeconds !== undefined && Number.isFinite(retryAfterSeconds)
+        ? Math.max(0, Math.min(300, Math.floor(retryAfterSeconds)))
+        : undefined
   }
 }
 

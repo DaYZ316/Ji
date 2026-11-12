@@ -99,11 +99,13 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
     const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim()
     const problem =
       mediaType === 'application/problem+json' ? parseProblem(body, response.status) : undefined
+    const retryAfter = Number(response.headers.get('Retry-After'))
     throw new ApiError(
       response.status,
       problem || {},
       response.headers.get('Content-Language') || locale,
       !problem && write && response.status >= 500,
+      Number.isFinite(retryAfter) ? retryAfter : undefined,
     )
   }
   return response.status === 204 ? (undefined as T) : (body as T)

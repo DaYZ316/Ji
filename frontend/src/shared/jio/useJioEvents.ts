@@ -17,9 +17,11 @@ export function useJioEvents(userId: string) {
     let disposed = false
     let running = false
     let failures = 0
+    let retryAfterMs = 0
     const connect = async () => {
       if (disposed || running || document.visibilityState === 'hidden' || !navigator.onLine) return
       running = true
+      retryAfterMs = 0
       connection = new AbortController()
       try {
         await chatEvents(
@@ -47,6 +49,8 @@ export function useJioEvents(userId: string) {
       } catch (failure) {
         if (failure instanceof ApiError && failure.status === 401) disposed = true
         else if (!connection.signal.aborted) {
+          if (failure instanceof ApiError && (failure.status === 429 || failure.status === 503))
+            retryAfterMs = (failure.retryAfterSeconds ?? 5) * 1000
           if (failures === 0) toast.showError({ id: 'jio-stream', error: describeError(failure) })
           failures++
         }
@@ -57,7 +61,7 @@ export function useJioEvents(userId: string) {
             () => {
               void connect()
             },
-            Math.min(10000, 500 * 2 ** Math.min(failures, 4)),
+            Math.max(retryAfterMs, Math.min(10000, 500 * 2 ** Math.min(failures, 4))),
           )
       }
     }

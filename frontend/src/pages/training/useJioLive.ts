@@ -61,7 +61,9 @@ export function useJioLive(id: string, active: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
     let failures = 0
+    let retryAfterMs = 0
     const connect = async () => {
+      retryAfterMs = 0
       try {
         await taskLive(
           id,
@@ -89,6 +91,8 @@ export function useJioLive(id: string, active: boolean) {
           stopped = true
           return
         }
+        if (failure instanceof ApiError && (failure.status === 429 || failure.status === 503))
+          retryAfterMs = (failure.retryAfterSeconds ?? 5) * 1000
         failures++
       }
       if (stopped || abort.signal.aborted) return
@@ -96,7 +100,7 @@ export function useJioLive(id: string, active: boolean) {
         () => {
           void connect()
         },
-        Math.min(5000, 400 * 2 ** Math.min(failures, 4)),
+        Math.max(retryAfterMs, Math.min(5000, 400 * 2 ** Math.min(failures, 4))),
       )
     }
     void connect()
