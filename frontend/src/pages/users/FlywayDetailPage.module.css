@@ -207,7 +207,6 @@
   flex-direction: column;
   height: clamp(420px, 64vh, 880px);
   overflow: hidden;
-  border: var(--stroke-width) solid var(--code-border);
   border-radius: var(--radius-control);
   background: var(--code-canvas);
 }
