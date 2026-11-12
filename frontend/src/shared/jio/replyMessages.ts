@@ -1,9 +1,17 @@
+export type Reasoning = { text: string; kind: 'THINKING' | 'SUMMARY'; state: string }
+export type ReplyMetadata = { reasoning?: Reasoning; revision?: number }
 export type ReplySnapshot = {
   text: string
   state: string
   revision: number
+  reasoning?: Reasoning
+  sourceRevision?: number
 }
-type Channel = { snapshot?: ReplySnapshot; listeners: Set<() => void> }
+type Channel = {
+  snapshot?: ReplySnapshot
+  textSnapshot?: ReplySnapshot
+  listeners: Set<() => void>
+}
 let owner = ''
 let generation = 0
 const channels = new Map<string, Channel>()
@@ -21,6 +29,7 @@ export function setReplyOwner(userId: string) {
   generation++
   channels.forEach((channel) => {
     channel.snapshot = undefined
+    channel.textSnapshot = undefined
     channel.listeners.forEach((fn) => fn())
   })
   channels.clear()
@@ -39,21 +48,47 @@ export function replyChannel(key: string) {
   const scope = replyScope()
   return {
     get: () => current.snapshot,
+    getText: () => current.textSnapshot,
     subscribe: (listener: () => void) => {
       current.listeners.add(listener)
       return () => {
         current.listeners.delete(listener)
       }
     },
-    publish: (text: string, state = 'COMPLETE', live = false) => {
+    publish: (text: string, state = 'COMPLETE', live = false, metadata?: ReplyMetadata) => {
       if (scope !== replyScope()) return
       const before = current.snapshot
       if (before) {
-        if (before.text === text && before.state === state) return
+        if (
+          metadata?.revision !== undefined &&
+          before.sourceRevision !== undefined &&
+          metadata.revision < before.sourceRevision
+        )
+          return
+        if (
+          before.text === text &&
+          before.state === state &&
+          JSON.stringify(before.reasoning) ===
+            JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
+          (metadata?.revision === undefined || metadata.revision === before.sourceRevision)
+        )
+          return
         if (before.state !== 'STREAMING' && state === 'STREAMING') return
         if (!live && state === 'STREAMING' && before.text.length > text.length) return
       }
-      current.snapshot = { text, state, revision: (before?.revision ?? 0) + 1 }
+      current.snapshot = {
+        text,
+        state,
+        revision: (before?.revision ?? 0) + 1,
+        reasoning: metadata?.reasoning ?? before?.reasoning,
+        sourceRevision: metadata?.revision ?? before?.sourceRevision,
+      }
+      if (
+        !current.textSnapshot ||
+        current.textSnapshot.text !== text ||
+        current.textSnapshot.state !== state
+      )
+        current.textSnapshot = { text, state, revision: (current.textSnapshot?.revision ?? 0) + 1 }
       current.listeners.forEach((fn) => fn())
     },
   }

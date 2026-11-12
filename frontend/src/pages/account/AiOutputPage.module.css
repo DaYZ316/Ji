@@ -1,0 +1,78 @@
+.form {
+  width: min(100%, 720px);
+  margin: 24px auto;
+  display: grid;
+  gap: 28px;
+  justify-items: start;
+}
+.fields {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.copy {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.copy strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.copy > span {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.switch {
+  appearance: none;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: 24px;
+  padding: 4px;
+  margin: 6px 0;
+  background: var(--control);
+  cursor: pointer;
+  transition: background var(--motion-feedback) var(--ease-out);
+}
+.switch::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background var(--motion-feedback) var(--ease-out);
+}
+.switch:checked {
+  background: var(--button-background);
+}
+.switch:checked::before {
+  transform: translateX(20px);
+  background: var(--button-foreground);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.switch:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

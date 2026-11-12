@@ -56,13 +56,18 @@ public class ChatUpdates implements AutoCloseable {
     }
     public void changed(AiPlanSession task,UUID operation) { event(task.userId,task.id,operation,"STATE",Map.of()); }
     public void text(UUID user,UUID task,UUID operation,UUID entryId,Instant createdAt,String text,String state) {
+        text(user,task,operation,entryId,createdAt,text,state,0,null);
+    }
+    public void text(UUID user,UUID task,UUID operation,UUID entryId,Instant createdAt,String text,String state,long revision,AiUpstream.Reasoning reasoning) {
         tx.executeWithoutResult(s->{
             users.lockExisting(user);
             var current=tasks.selectById(task);
             if(current==null||!user.equals(current.userId)||!operation.equals(current.processingOperationId)
                 ||current.processingUntil==null||!clock.instant().isBefore(current.processingUntil)) throw problem(409,"AI_PLANNING_CONFLICT");
             var row=entries.selectById(entryId);
-            var content=Map.of("rationale",text,"questions",List.of(),"memories",List.of(),"streamState",state);
+            var content=new LinkedHashMap<String,Object>();
+            content.put("rationale",text); content.put("questions",List.of()); content.put("memories",List.of());
+            content.put("streamState",state); content.put("revision",revision); if(reasoning!=null) content.put("reasoning",reasoning);
             if(row==null) {
                 row=new AiTaskEntry(); row.id=entryId; row.userId=user; row.taskId=task; row.operationId=operation;
                 row.kind="ASSISTANT"; row.createdAt=createdAt==null?clock.instant():createdAt; row.content=json.writeValueAsString(content); entries.insert(row);
@@ -70,7 +75,9 @@ public class ChatUpdates implements AutoCloseable {
                 if(!user.equals(row.userId)||!task.equals(row.taskId)||!operation.equals(row.operationId)) throw problem(409,"AI_PLANNING_CONFLICT");
                 row.content=json.writeValueAsString(content); entries.updateById(row);
             }
-            event(user,task,operation,"TEXT",Map.of("entryId",entryId,"text",text,"streamState",state,"createdAt",row.createdAt));
+            var payload=new ChatLiveText.Snapshot(text,state,revision,reasoning).data();
+            payload.put("entryId",entryId); payload.put("createdAt",row.createdAt);
+            event(user,task,operation,"TEXT",payload);
         });
     }
     public void interrupt(AiPlanSession task,UUID operation) {
@@ -78,9 +85,16 @@ public class ChatUpdates implements AutoCloseable {
             var content=json.readTree(row.content);
             if(!"STREAMING".equals(content.path("streamState").asString())) continue;
             String text=content.path("rationale").asString("");
-            row.content=json.writeValueAsString(Map.of("rationale",text,"questions",List.of(),"memories",List.of(),"streamState","INTERRUPTED"));
+            var object=(tools.jackson.databind.node.ObjectNode)content;
+            object.put("streamState","INTERRUPTED");
+            long revision=content.path("revision").asLong(0)+1; object.put("revision",revision);
+            if(content.path("reasoning") instanceof tools.jackson.databind.node.ObjectNode reasoning&&"STREAMING".equals(reasoning.path("state").asString())) reasoning.put("state","INTERRUPTED");
+            row.content=json.writeValueAsString(object);
             entries.updateById(row);
-            event(task.userId,task.id,operation,"TEXT",Map.of("entryId",row.id,"text",text,"streamState","INTERRUPTED","createdAt",row.createdAt));
+            var payload=new LinkedHashMap<String,Object>(); payload.put("entryId",row.id); payload.put("text",text);
+            payload.put("streamState","INTERRUPTED"); payload.put("createdAt",row.createdAt); payload.put("revision",revision);
+            if(content.has("reasoning")) payload.put("reasoning",content.path("reasoning"));
+            event(task.userId,task.id,operation,"TEXT",payload);
         }
     }
     public void terminal(AiPlanSession task,UUID operation,boolean interrupted) {
@@ -168,10 +182,10 @@ public class ChatUpdates implements AutoCloseable {
     }
     private void sendLive(UUID user,SseEmitter emitter,Map<UUID,Long> sent,long cursor) throws java.io.IOException {
         for(var view:liveText.active(user)) {
-            long revision=view.revision();
+            var snapshot=view.snapshot(); long revision=snapshot.revision();
             if(revision==0||sent.getOrDefault(view.entry(),-1L)>=revision) continue;
-            emitter.send(SseEmitter.event().name("TEXT").data(new Event(Long.toString(cursor),"TEXT",view.task(),view.operation(),
-                Map.of("entryId",view.entry(),"text",view.text(),"streamState",view.state(),"createdAt",view.createdAt().toString(),"live",true))));
+            var payload=snapshot.data(); payload.put("entryId",view.entry()); payload.put("createdAt",view.createdAt().toString()); payload.put("live",true);
+            emitter.send(SseEmitter.event().name("TEXT").data(new Event(Long.toString(cursor),"TEXT",view.task(),view.operation(),payload)));
             sent.put(view.entry(),revision);
         }
     }

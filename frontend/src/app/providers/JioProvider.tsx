@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { JioContext, type JioContextRef } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
+import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
 import styles from './JioProvider.module.css'
 const JioPanel = lazy(() =>
   import('@/pages/training/JioPanel').then((module) => ({ default: module.JioPanel })),
@@ -11,6 +12,7 @@ const JioPanel = lazy(() =>
 
 function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
   useJioEvents(userId)
+  useAgentPreferencesSession(userId)
   const drafts = useRef(new Map<string, string>())
   const location = useLocation()
   const [open, setOpen] = useState(false)

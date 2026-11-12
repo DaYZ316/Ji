@@ -33,7 +33,13 @@ public class AiUpstream {
     public record Completion(String content,Long input,Long output) {}
     public record FunctionCall(String name,String arguments) {}
     public record ToolCall(String id,String type,FunctionCall function) {}
-    public record AgentCompletion(String content,List<ToolCall> toolCalls,Long input,Long output) {}
+    public record Reasoning(String text,String kind,String state) {}
+    public record AgentCompletion(String content,List<ToolCall> toolCalls,Long input,Long output,
+        Reasoning reasoning,Map<String,Object> continuation) {
+        public AgentCompletion(String content,List<ToolCall> toolCalls,Long input,Long output) {
+            this(content,toolCalls,input,output,null,Map.of());
+        }
+    }
     public record ModelEntry(String id,String name) {}
 
     public AgentCompletion agentStream(String baseUrl,String key,String model,List<Map<String,Object>> messages,
@@ -129,7 +135,9 @@ public class AiUpstream {
             var content=message.path("content").isString()?message.path("content").asString():"";
             if(content.isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
             return new AgentCompletion(content,List.copyOf(calls),
-                tokens(root.path("usage").path("prompt_tokens")),tokens(root.path("usage").path("completion_tokens")));
+                tokens(root.path("usage").path("prompt_tokens")),tokens(root.path("usage").path("completion_tokens")),
+                message.path("reasoning_content").asString("").isEmpty()?null:new Reasoning(message.path("reasoning_content").asString(),"THINKING","COMPLETE"),
+                message.path("reasoning_content").isString()?Map.of("reasoning_content",message.path("reasoning_content").asString()):Map.of());
         } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
         catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
@@ -141,7 +149,11 @@ public class AiUpstream {
             var calls=responseCalls(root); var text=responseText(root);
             if(text.isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
             var usage=root.path("usage");
-            return new AgentCompletion(text,List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+            var trace=new AgentReasoning.Trace(null);
+            for(var item:root.path("output")) if("reasoning".equals(item.path("type").asString()))
+                for(var part:item.path("summary")) trace.append(part.path("text").asString(""),"SUMMARY");
+            return new AgentCompletion(text,List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")),
+                trace.value(),Map.of("responses_output",root.path("output")));
         } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
         catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
@@ -165,7 +177,10 @@ public class AiUpstream {
             }
             if(text.toString().isBlank()&&calls.isEmpty()) throw problem(502,"AI_TOOLS_UNSUPPORTED");
             var usage=root.path("usage");
-            return new AgentCompletion(text.toString(),List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")));
+            var trace=new AgentReasoning.Trace(null);
+            for(var block:root.path("content")) if("thinking".equals(block.path("type").asString())) trace.append(block.path("thinking").asString(""),"THINKING");
+            return new AgentCompletion(text.toString(),List.copyOf(calls),tokens(usage.path("input_tokens")),tokens(usage.path("output_tokens")),
+                trace.value(),Map.of("anthropic_content",root.path("content")));
         } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
         catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
     }
@@ -574,7 +589,12 @@ public class AiUpstream {
         return switch(protocol) {
             case CHAT_COMPLETIONS -> {
                 var body=new LinkedHashMap<String,Object>();
-                body.put("model",model); body.put("messages",messages);
+                body.put("model",model); body.put("messages",messages.stream().map(message->{
+                    var filtered=new LinkedHashMap<String,Object>();
+                    for(String field:List.of("role","content","tool_calls","tool_call_id","reasoning_content"))
+                        if(message.containsKey(field)) filtered.put(field,message.get(field));
+                    return filtered;
+                }).toList());
                 if(tools!=null&&!tools.isEmpty()) { body.put("tools",tools); body.put("tool_choice","auto"); }
                 body.put("stream",stream); body.put("max_tokens",maxTokens); yield body;
             }
@@ -608,6 +628,11 @@ public class AiUpstream {
                 case "system" -> { if(!content.isBlank()) { if(!instructions.isEmpty()) instructions.append("\n\n"); instructions.append(content); } }
                 case "user" -> input.add(Map.of("role","user","content",content));
                 case "assistant" -> {
+                    if(message.containsKey("responses_output")) {
+                        var nativeItems=JSON.valueToTree(message.get("responses_output"));
+                        for(var item:nativeItems) input.add(item);
+                        break;
+                    }
                     if(!content.isBlank()) input.add(Map.of("role","assistant","content",content));
                     for(var call:toolCalls(message)) input.add(Map.of("type","function_call","call_id",call.id(),
                         "name",call.function().name(),"arguments",call.function().arguments()));
@@ -643,6 +668,10 @@ public class AiUpstream {
                 try { parsed=JSON.readTree(call.function().arguments()); }
                 catch(RuntimeException ex) { throw problem(502,"AI_RESPONSE_INVALID"); }
                 converted.add(Map.of("type","tool_use","id",call.id(),"name",call.function().name(),"input",parsed));
+            }
+            if("assistant".equals(role)&&message.containsKey("anthropic_content")) {
+                converted.clear();
+                for(var block:JSON.valueToTree(message.get("anthropic_content"))) converted.add(block);
             }
             int last=roles.size()-1;
             if(last>=0&&roles.get(last).equals(target)&&"assistant".equals(target)) {

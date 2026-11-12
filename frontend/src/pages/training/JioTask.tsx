@@ -13,6 +13,7 @@ import { usePageExitWarning } from './usePageExitWarning'
 import { useJioTask } from './useJioTask'
 import { JioArtifact } from './JioArtifact'
 import { JioReply } from './JioReply'
+import { JioReasoning } from './JioReasoning'
 import { JioAdjustmentEditor } from './JioAdjustmentEditor'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
@@ -525,6 +526,13 @@ function EntryBody({
     return (
       <>
         <span className={styles.speaker}>{t(($) => $.assistant)}</span>
+        <JioReasoning
+          taskId={taskId}
+          entryId={entry.id}
+          reasoning={entry.content.reasoning}
+          interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+          onProgress={onProgress}
+        />
         <JioReply
           text={entry.content.rationale ?? ''}
           taskId={taskId}

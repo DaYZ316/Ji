@@ -35,10 +35,12 @@ public class BufferedChatText implements AutoCloseable {
         finally { writers.shutdownNow(); }
     }
 
-    public final class Reply implements Consumer<String>,AutoCloseable,ChatLiveText.View {
+    public final class Reply implements AgentReasoning.Sink,AutoCloseable,ChatLiveText.View {
         private final UUID user,task,operation,entry;
         private final Instant createdAt;
         private final StringBuilder text=new StringBuilder();
+        private final StringBuilder thinking=new StringBuilder();
+        private String reasoningKind="THINKING",reasoningState="STREAMING";
         private long revision,saved,force;
         private boolean closing,complete,done;
         private RuntimeException failure;
@@ -53,11 +55,30 @@ public class BufferedChatText implements AutoCloseable {
         @Override public synchronized String text() { return text.toString(); }
         @Override public synchronized long revision() { return revision; }
         @Override public synchronized String state() { return complete&&saved>=revision?"COMPLETE":"STREAMING"; }
+        private AiUpstream.Reasoning reasoningValue() {
+            return thinking.isEmpty()?null:new AiUpstream.Reasoning(thinking.toString(),reasoningKind,reasoningState);
+        }
+        @Override public synchronized ChatLiveText.Snapshot snapshot() { return new ChatLiveText.Snapshot(text.toString(),state(),revision,reasoningValue()); }
+        @Override public void reasoning(String delta,String kind) {
+            synchronized(this) {
+                check(); if(closing||delta.isEmpty()) return;
+                if(text.length()+thinking.length()+delta.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+                thinking.append(delta); reasoningKind=kind; reasoningState="STREAMING"; revision++; notifyAll();
+            }
+            live.touch(this);
+        }
+        @Override public void reasoningComplete() {
+            synchronized(this) {
+                if(closing||thinking.isEmpty()||!"STREAMING".equals(reasoningState)) return;
+                reasoningState="COMPLETE"; revision++; notifyAll();
+            }
+            live.touch(this);
+        }
         @Override public void accept(String delta) {
             synchronized(this) {
                 check();
                 if(closing) return;
-                if(text.length()+delta.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
+                if(text.length()+thinking.length()+delta.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
                 text.append(delta); revision++; notifyAll();
             }
             live.touch(this);
@@ -66,10 +87,19 @@ public class BufferedChatText implements AutoCloseable {
             synchronized(this) {
                 check();
                 if(closing||done) throw problem(409,"AI_PLANNING_CONFLICT");
+                if((finalText==null?0:finalText.length())+thinking.length()>1_048_576) throw problem(502,"AI_RESPONSE_INVALID");
                 text.setLength(0); text.append(finalText==null?"":finalText);
-                revision++; complete=true; closing=true; force=revision; notifyAll();
+                reasoningState="COMPLETE"; revision++; complete=true; closing=true; force=revision; notifyAll();
             }
             await(true);
+        }
+        public void complete(AiUpstream.AgentCompletion reply) {
+            synchronized(this) {
+                if(reply.reasoning()!=null) {
+                    thinking.setLength(0); thinking.append(reply.reasoning().text()); reasoningKind=reply.reasoning().kind();
+                }
+            }
+            complete(reply.content());
         }
         public void flush() {
             synchronized(this) { force=revision; notifyAll(); }
@@ -90,7 +120,7 @@ public class BufferedChatText implements AutoCloseable {
             long last=0;
             try {
                 while(true) {
-                    String snapshot,state; long target;
+                    String snapshot,state; long target; AiUpstream.Reasoning reasoning;
                     synchronized(this) {
                         while(saved==revision&&!closing) wait();
                         if(saved==revision&&closing) return;
@@ -98,9 +128,9 @@ public class BufferedChatText implements AutoCloseable {
                         if(last!=0&&remaining>0&&!closing&&force<=saved) {
                             TimeUnit.NANOSECONDS.timedWait(this,remaining); continue;
                         }
-                        snapshot=text.toString(); target=revision; state=complete?"COMPLETE":"STREAMING";
+                        snapshot=text.toString(); target=revision; state=complete?"COMPLETE":"STREAMING"; reasoning=reasoningValue();
                     }
-                    persist(snapshot,state);
+                    persist(snapshot,state,target,reasoning);
                     synchronized(this) { saved=target; last=System.nanoTime(); notifyAll(); }
                 }
             } catch(InterruptedException ex) {
@@ -114,9 +144,9 @@ public class BufferedChatText implements AutoCloseable {
             }
         }
         // The final snapshot must not disappear because of one transient database failure.
-        private void persist(String snapshot,String state) {
+        private void persist(String snapshot,String state,long target,AiUpstream.Reasoning reasoning) {
             for(int attempt=0;;attempt++) {
-                try { chat.text(user,task,operation,entry,createdAt,snapshot,state); return; }
+                try { chat.text(user,task,operation,entry,createdAt,snapshot,state,target,reasoning); return; }
                 catch(RuntimeException ex) {
                     if(attempt>0||ex instanceof ApiProblem conflict&&conflict.status<500) throw ex;
                     try { Thread.sleep(50); }

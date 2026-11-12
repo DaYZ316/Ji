@@ -12,6 +12,7 @@ import { useJioTask } from './useJioTask'
 import { mutation, taskPath, type Entry, type Slice } from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
+import { JioReasoning } from './JioReasoning'
 import styles from './JioChat.module.css'
 
 export function JioChat({
@@ -320,6 +321,13 @@ const ChatEntry = memo(function ChatEntry({
         <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
       ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
         <>
+          <JioReasoning
+            taskId={taskId}
+            entryId={entry.id}
+            reasoning={entry.content.reasoning}
+            interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+            onProgress={onProgress}
+          />
           <JioReply
             text={entry.content.rationale ?? ''}
             taskId={taskId}

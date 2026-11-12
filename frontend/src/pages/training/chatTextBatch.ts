@@ -16,6 +16,12 @@ export function createChatTextBatch(deliver: (event: ChatEvent) => void) {
     push(event: ChatEvent) {
       if (event.kind === 'TEXT' && event.data.streamState === 'STREAMING') {
         if (pending && pending.data.entryId !== event.data.entryId) flush()
+        if (
+          pending?.data.revision !== undefined &&
+          event.data.revision !== undefined &&
+          event.data.revision < pending.data.revision
+        )
+          return
         pending = event
         timer ??= setTimeout(flush, 0)
       } else {
@@ -39,7 +45,9 @@ export function replaceChatEntry(entries: Entry[], entry: Entry): Entry[] {
       typeof before.content !== 'string' &&
       typeof entry.content !== 'string' &&
       before.content.rationale === entry.content.rationale &&
-      before.content.streamState === entry.content.streamState
+      before.content.streamState === entry.content.streamState &&
+      before.content.revision === entry.content.revision &&
+      JSON.stringify(before.content.reasoning) === JSON.stringify(entry.content.reasoning)
     )
       return entries
     const next = entries.slice()

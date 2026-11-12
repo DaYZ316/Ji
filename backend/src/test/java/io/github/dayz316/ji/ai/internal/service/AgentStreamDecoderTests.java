@@ -18,12 +18,14 @@ class AgentStreamDecoderTests {
     private AiUpstream.AgentCompletion decode(String wire,List<String> text) throws IOException {
         return AgentStreamDecoder.read(new ByteArrayInputStream(wire.getBytes(StandardCharsets.UTF_8)),text::add);
     }
-    @Test void textAndArgumentsAreAssembledWithoutExposingReasoningAndUsageIsOptional() throws Exception {
+    @Test void textAndArgumentsAreAssembledSeparatelyFromVisibleReasoningAndUsageIsOptional() throws Exception {
         String wire=chunk(Map.of("content","今天","reasoning_content","不应展示的内部推理"),null)
             +chunk(Map.of("content","轻松一点","tool_calls",List.of(Map.of("index",0,"id","call-","type","function","function",Map.of("name","plan_","arguments","{\"pa")))),null)
             +chunk(Map.of("tool_calls",List.of(Map.of("index",0,"id","1","function",Map.of("name","list","arguments","ge\":0,\"size\":3}")))),"tool_calls")+"data: [DONE]\n\n";
         var deltas=new ArrayList<String>(); var result=decode(wire,deltas);
         assertEquals(List.of("今天","轻松一点"),deltas); assertEquals("今天轻松一点",result.content());
+        assertEquals("不应展示的内部推理",result.reasoning().text());
+        assertEquals(result.reasoning().text(),result.continuation().get("reasoning_content"));
         assertEquals("call-1",result.toolCalls().getFirst().id()); assertEquals("plan_list",result.toolCalls().getFirst().function().name());
         assertEquals("{\"page\":0,\"size\":3}",result.toolCalls().getFirst().function().arguments()); assertNull(result.input());
     }

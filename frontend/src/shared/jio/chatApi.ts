@@ -1,4 +1,5 @@
 import { requestEvents, requestJson } from '@/shared/api/client'
+import type { Reasoning } from './replyMessages'
 
 export type ChatEvent = {
   cursor: string
@@ -11,6 +12,8 @@ export type ChatEvent = {
     streamState?: string
     createdAt?: string
     live?: boolean
+    reasoning?: Reasoning
+    revision?: number
     unread?: number
     read?: boolean
   }

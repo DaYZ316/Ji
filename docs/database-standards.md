@@ -134,6 +134,10 @@ V27 增加 ai_research_cache 和 ai_research_daily_usage，以及 ai_task_operat
 
 V28 为 `ai_connection` 增加可空 `icon_data`，保存自动取回的站点 logo（data URI）。约束限定为 `data:image/%` 且不超过 200000 字符，通常约 5～20KB；不新增表或索引，旧配置保持 NULL 并回退到内置图形。图标与连接同生命周期，删除连接即删除；不保存原始地址或抓取响应。取回时机、大小与失败规则见[AI 接入](ai.md#接口与数据)。
 
+## AI 输出显示偏好（V30）
+
+V30 在 `ai_agent_preference` 增加 `expand_reasoning`、`expand_tools`、`auto_collapse` 三个 boolean NOT NULL 列，默认分别为 false、false、true。历史行和新行使用相同默认值，保留原 trust_level、version 和账号归属；不新增表或索引。更新输出偏好与默认授权共用现有用户锁、版本检查和操作幂等，未传部分不变。助手消息思考和修订号存入原 content JSON，不新增消息种类或 SSE 事件种类。接口及显示语义见[AI 接入](ai.md#思考展示与输出设置2026-11-12)。
+
 ## 模型连接协议与目录（V29）
 
 V29 为 `ai_connection` 增加 `provider`（非空，默认 `custom`，1–40 字符）、`protocol`（smallint，默认 0，限定 0–2）与可空 `model_catalog_url`（1–2048 字符）。旧连接保留原地址、模型和加密密钥，按默认值继续使用 Chat Completions 且不设置目录覆盖；新列保留默认值，便于部署切换期间旧进程继续插入。协议编码见上文固定业务枚举；接口仍返回枚举名称。不新增表、索引或数据回填，模型目录的默认值由应用按接口前缀生成。

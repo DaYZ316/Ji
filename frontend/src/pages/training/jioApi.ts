@@ -2,6 +2,7 @@ import { requestJson } from '@/shared/api/client'
 import type { Plan, PlanItemInput, Target, Session } from './api'
 import type { PlanningQuestion } from './planningApi'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import type { Reasoning } from '@/shared/jio/replyMessages'
 import type { TrainingAdvice } from './JioAdvice'
 export function readResearchAdvice(result: unknown): TrainingAdvice | undefined {
   if (!result || typeof result !== 'object' || !('data' in result)) return undefined
@@ -143,6 +144,8 @@ export type Entry = {
         proposalId?: string
         accepted?: boolean
         streamState?: string
+        reasoning?: Reasoning
+        revision?: number
         message?: string
       }
   createdAt: string

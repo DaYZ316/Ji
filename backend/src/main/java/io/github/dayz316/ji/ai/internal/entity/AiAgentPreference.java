@@ -6,4 +6,7 @@ public class AiAgentPreference {
     @TableId(type=IdType.INPUT) public UUID userId;
     public Integer trustLevel;
     public Long version;
+    public Boolean expandReasoning;
+    public Boolean expandTools;
+    public Boolean autoCollapse;
 }

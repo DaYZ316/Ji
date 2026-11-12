@@ -14,6 +14,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
 import { AiSourceIcon } from './AiSourceIcon'
@@ -383,19 +384,19 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   function changeTrust(trustLevel: AgentTrust) {
     if (!agentPreference) return
     void run('trust', async (signal) => {
-      const updated = await requestJson<{ trustLevel: AgentTrust; version: number }>(
-        '/api/v1/ai/agent-preferences',
-        {
-          method: 'PUT',
-          body: JSON.stringify({
-            operationId: crypto.randomUUID(),
-            version: agentPreference.version,
-            trustLevel,
-          }),
-          signal,
-        },
-      )
-      if (!signal.aborted) setAgentPreference(updated)
+      const updated = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', {
+        method: 'PUT',
+        body: JSON.stringify({
+          operationId: crypto.randomUUID(),
+          version: agentPreference.version,
+          trustLevel,
+        }),
+        signal,
+      })
+      if (!signal.aborted) {
+        setAgentPreference(updated)
+        acceptAgentPreferences(updated)
+      }
     })
   }
 
@@ -444,6 +445,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </Button>
       </header>
 
+      <Button
+        motion="rise"
+        onClick={() => {
+          void navigate('/account/ai/output')
+        }}
+      >
+        {jioText(($) => $.outputSettings.entry)}
+      </Button>
       {agentPreference && (
         <div className={styles.preference}>
           <AgentTrustSelect

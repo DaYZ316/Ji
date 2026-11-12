@@ -7,6 +7,7 @@ import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
 import { ProfilePage } from '@/pages/account/ProfilePage'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AiConnectionPage } from '@/pages/account/AiConnectionPage'
+import { AiOutputPage } from '@/pages/account/AiOutputPage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
@@ -425,6 +426,14 @@ export function App() {
             element={
               <Protected>
                 <AiConnectionPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/account/ai/output"
+            element={
+              <Protected>
+                <AiOutputPage />
               </Protected>
             }
           />

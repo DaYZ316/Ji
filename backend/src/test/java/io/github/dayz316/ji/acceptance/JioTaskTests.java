@@ -40,6 +40,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired AgentRuntime agent;
     @Autowired AgentTools tools;
     @Autowired ChatUpdates chat;
+    @Autowired BufferedChatText textBuffers;
     @Autowired io.github.dayz316.ji.identity.internal.security.TokenService tokens;
     @Autowired io.github.dayz316.ji.identity.internal.mapper.SessionMapper sessions;
     @Autowired io.github.dayz316.ji.identity.internal.mapper.UserMapper userRows;
@@ -217,6 +218,37 @@ class JioTaskTests extends InfrastructureTestSupport {
         var refused=chatDecision(owner,lowered,"同意",Consent.ACCEPT);
         assertEquals("FAILED",refused.displayState()); assertEquals("WAITING",latest(owner,refused).state()); assertNull(profiles.trainingProfile(owner).weightKg());
     }
+    @Test void reasoningArrivesBeforeUpstreamCompletionAndSurvivesStopAndHistoryRecovery() throws Exception {
+        UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
+        doAnswer(invocation->{
+            BufferedChatText.Reply sink=invocation.getArgument(6);
+            sink.reasoning("先核对今天的训练资料","SUMMARY"); entered.countDown();
+            try { if(!release.await(5,TimeUnit.SECONDS)) throw new IllegalStateException("upstream gate timed out"); }
+            catch(InterruptedException ex) { Thread.currentThread().interrupt(); throw new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED"); }
+            throw new ApiProblem(502,"AI_UPSTREAM_FAILED","problem.ai.AI_UPSTREAM_FAILED");
+        }).when(upstream).agentStream(anyString(),anyString(),anyString(),anyList(),anyList(),anyLong(),any());
+        var input=new TurnInput(UUID.randomUUID(),task.version(),"看看今天适合怎么练"); tasks.submit(owner,task.id(),input);
+        try(var executor=Executors.newSingleThreadExecutor()) {
+            var job=executor.submit(()->runner.run(owner,task.id(),input.operationId(),input.message()));
+            try {
+                assertTrue(entered.await(5,TimeUnit.SECONDS)); textBuffers.flush(owner,task.id());
+                var event=chat.after(owner,0).stream().filter(e->e.kind().equals("TEXT")).findFirst().orElseThrow();
+                var payload=jsonMapper.valueToTree(event.data());
+                assertEquals("先核对今天的训练资料",payload.path("reasoning").path("text").asString());
+                assertEquals("",payload.path("text").asString()); assertTrue(payload.path("revision").asLong()>0);
+                assertTrue(chat.after(user(),0).isEmpty()); assertFalse(job.isDone());
+                var current=tasks.get(owner,task.id()); agent.stop(owner,task.id(),new PlanningModels.Mutation(UUID.randomUUID(),current.version()));
+            } finally { release.countDown(); }
+            job.get(5,TimeUnit.SECONDS);
+        }
+        var entry=tasks.entries(owner,task.id(),0).items().stream().filter(e->e.kind().equals("ASSISTANT")).findFirst().orElseThrow();
+        var content=jsonMapper.valueToTree(entry.content());
+        assertEquals("先核对今天的训练资料",content.path("reasoning").path("text").asString());
+        assertEquals("INTERRUPTED",content.path("reasoning").path("state").asString());
+        assertEquals("INTERRUPTED",content.path("streamState").asString());
+        var last=chat.after(owner,0).stream().filter(e->e.kind().equals("TEXT")).toList().getLast();
+        assertEquals(content.path("revision").asLong(),jsonMapper.valueToTree(last.data()).path("revision").asLong());
+    }
     @Test void stoppingPersistsPartialTextAndRejectsLateChunksWithoutClosingTheConversation() throws Exception {
         UUID owner=user(); var task=create(owner); var entered=new CountDownLatch(1); var release=new CountDownLatch(1);
         doAnswer(invocation->{
@@ -375,6 +407,21 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(Trust.READ_ONLY,changed.trustLevel());
         assertEquals(Trust.TRUSTED,agent.defaults(owner).trustLevel());
         assertThrows(ApiProblem.class,()->agent.permission(user(),existing.id(),new PermissionInput(UUID.randomUUID(),changed.version(),Trust.TRUSTED)));
+    }
+    @Test void outputPreferencesAreAccountScopedVersionedAndDoNotChangeTrust() {
+        UUID owner=user(), other=user();
+        assertEquals(OutputPreferences.defaults(),agent.defaults(owner).output());
+        var output=new OutputPreferences(true,true,false);
+        var input=new DefaultsInput(UUID.randomUUID(),0,null,output);
+        var saved=agent.defaults(owner,input);
+        assertEquals(output,saved.output()); assertEquals(Trust.CONFIRM,saved.trustLevel());
+        assertEquals(saved,agent.defaults(owner,input));
+        assertEquals(OutputPreferences.defaults(),agent.defaults(other).output());
+        assertThrows(ApiProblem.class,()->agent.defaults(owner,new DefaultsInput(UUID.randomUUID(),0,null,OutputPreferences.defaults())));
+        var changed=agent.defaults(owner,new PermissionInput(UUID.randomUUID(),saved.version(),Trust.READ_ONLY));
+        assertEquals(output,changed.output()); assertEquals(Trust.READ_ONLY,changed.trustLevel());
+        var reset=agent.defaults(owner,new DefaultsInput(UUID.randomUUID(),changed.version(),null,OutputPreferences.defaults()));
+        assertEquals(Trust.READ_ONLY,reset.trustLevel()); assertEquals(OutputPreferences.defaults(),reset.output());
     }
     @Test void confirmationIsExactIdempotentAndSurvivesRecovery() {
         UUID owner=user(); var task=create(owner);

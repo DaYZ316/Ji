@@ -13,6 +13,14 @@ public final class AgentModels {
     public static final int NEW=0, WAITING=1, SUCCEEDED=2, FAILED=3, DENIED=4, INVALIDATED=5, CLIENT=6, SUGGESTED=7;
     public record Permission(Trust trustLevel,long version) {}
     public record PermissionInput(@NotNull UUID operationId,@Min(0) long version,@NotNull Trust trustLevel) {}
+    public record OutputPreferences(@NotNull Boolean expandReasoning,@NotNull Boolean expandTools,@NotNull Boolean autoCollapse) {
+        public static OutputPreferences defaults() { return new OutputPreferences(false,false,true); }
+    }
+    public record Defaults(Trust trustLevel,long version,OutputPreferences output) {}
+    public record DefaultsInput(@NotNull UUID operationId,@Min(0) long version,Trust trustLevel,
+        @jakarta.validation.Valid OutputPreferences output) {
+        @AssertTrue public boolean isChangePresent() { return trustLevel!=null||output!=null; }
+    }
     public record Decision(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,boolean accept) {}
     public record ToolDraft(@NotNull UUID operationId,@Min(0) long version,@Min(0) long previewVersion,
         @NotNull @jakarta.validation.Valid io.github.dayz316.ji.training.api.TrainingPlanning.Draft draft) {}

@@ -1,0 +1,70 @@
+.process {
+  min-width: 0;
+  color: var(--muted);
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  background: var(--raised);
+  color: var(--muted);
+  border: 0;
+  border-radius: 24px;
+  text-align: left;
+  font-size: 14px;
+}
+.trigger span {
+  overflow-wrap: anywhere;
+}
+.chevron {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+.chevron[data-open='true'] {
+  rotate: 90deg;
+}
+.dot {
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility var(--motion-resize);
+}
+.disclosure[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.content {
+  padding: 12px 0 12px 14px;
+  margin-left: 20px;
+  border-left: 1px solid var(--border);
+}
+.reasoning {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}

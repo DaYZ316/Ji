@@ -60,18 +60,31 @@ public class AgentRuntime {
         this.planning=planning; this.history=history; this.ai=ai; this.tools=tools; this.operations=operations;
         this.calls=calls; this.preferences=preferences; this.users=users; this.clock=clock; this.json=json; this.tx=new TransactionTemplate(manager); this.chat=chat; this.textBuffers=textBuffers;
     }
-    public Permission defaults(UUID user) {
-        var row=preferences.selectById(user); return row==null?new Permission(Trust.CONFIRM,0):new Permission(Trust.from(row.trustLevel),row.version);
+    public Defaults defaults(UUID user) {
+        var row=preferences.selectById(user);
+        return row==null?new Defaults(Trust.CONFIRM,0,OutputPreferences.defaults()):new Defaults(Trust.from(row.trustLevel),row.version,
+            new OutputPreferences(Boolean.TRUE.equals(row.expandReasoning),Boolean.TRUE.equals(row.expandTools),!Boolean.FALSE.equals(row.autoCollapse)));
     }
-    public Permission defaults(UUID user,PermissionInput input) {
+    public Defaults defaults(UUID user,PermissionInput input) {
+        return defaults(user,new DefaultsInput(input.operationId(),input.version(),input.trustLevel(),null));
+    }
+    public Defaults defaults(UUID user,DefaultsInput input) {
         return tx.execute(s->{
             users.lockExisting(user);
-            if(history.replay(user,input.operationId(),null,"AGENT_DEFAULT",input)!=null) return defaults(user);
+            if(!input.isChangePresent()) throw problem(400,"AI_REQUEST_INVALID");
+            Object replayInput=input.output()==null?new PermissionInput(input.operationId(),input.version(),input.trustLevel()):input;
+            if(history.replay(user,input.operationId(),null,"AGENT_DEFAULT",replayInput)!=null) return defaults(user);
             var current=defaults(user); if(current.version()!=input.version()) throw conflict();
             var row=preferences.selectById(user);
-            if(row==null) { row=new AiAgentPreference(); row.userId=user; row.trustLevel=input.trustLevel().code(); row.version=1L; preferences.insert(row); }
-            else { row.trustLevel=input.trustLevel().code(); row.version++; preferences.updateById(row); }
-            history.done(user,input.operationId(),null,"AGENT_DEFAULT",input,null); return defaults(user);
+            boolean creating=row==null;
+            if(creating) { row=new AiAgentPreference(); row.userId=user; row.trustLevel=Trust.CONFIRM.code(); row.version=0L;
+                row.expandReasoning=false; row.expandTools=false; row.autoCollapse=true; }
+            if(input.trustLevel()!=null) row.trustLevel=input.trustLevel().code();
+            if(input.output()!=null) {
+                row.expandReasoning=input.output().expandReasoning(); row.expandTools=input.output().expandTools(); row.autoCollapse=input.output().autoCollapse();
+            }
+            row.version++; if(creating) preferences.insert(row); else preferences.updateById(row);
+            history.done(user,input.operationId(),null,"AGENT_DEFAULT",replayInput,null); return defaults(user);
         });
     }
     public void permission(UUID user,UUID task,PermissionInput input) {
@@ -317,9 +330,10 @@ public class AgentRuntime {
                 try(var buffer=textBuffers.open(user,task,operation,entryId)) {
                     reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),buffer,task);
                     if(reply==null) throw problem(502,"AI_TOOLS_UNSUPPORTED");
-                    buffer.complete(reply.content());
+                    buffer.complete(reply);
                 }
                 var wire=new LinkedHashMap<String,Object>(); wire.put("role","assistant"); wire.put("content",reply.content());
+                wire.putAll(reply.continuation());
                 if(!reply.toolCalls().isEmpty()) wire.put("tool_calls",reply.toolCalls());
                 if(state.calls()+reply.toolCalls().size()>MAX_TOOL_CALLS) throw problem(429,"AI_AGENT_LIMIT");
                 state.messages().add(wire);

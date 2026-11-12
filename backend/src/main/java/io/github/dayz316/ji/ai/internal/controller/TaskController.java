@@ -17,8 +17,8 @@ public class TaskController {
     private final AiMemoryService memories;
     private final AgentRuntime agent;
     public TaskController(TaskService tasks,AiMemoryService memories,AgentRuntime agent) { this.tasks=tasks; this.memories=memories; this.agent=agent; }
-    @GetMapping("/agent-preferences") public AgentModels.Permission defaults(@AuthenticationPrincipal UUID user) { return agent.defaults(user); }
-    @PutMapping("/agent-preferences") public AgentModels.Permission defaults(@AuthenticationPrincipal UUID user,@Valid @RequestBody AgentModels.PermissionInput input) { return agent.defaults(user,input); }
+    @GetMapping("/agent-preferences") public AgentModels.Defaults defaults(@AuthenticationPrincipal UUID user) { return agent.defaults(user); }
+    @PutMapping("/agent-preferences") public AgentModels.Defaults defaults(@AuthenticationPrincipal UUID user,@Valid @RequestBody AgentModels.DefaultsInput input) { return agent.defaults(user,input); }
     @PutMapping("/tasks/{id}/permission") public Task permission(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody AgentModels.PermissionInput input) { agent.permission(user,id,input); return tasks.get(user,id); }
     @GetMapping("/tasks/{id}/tools") public List<AgentModels.ToolView> tools(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return agent.list(user,id); }
     @PutMapping("/tasks/{id}/tools/{call}/draft") public Task toolDraft(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@PathVariable UUID call,@Valid @RequestBody AgentModels.ToolDraft input) { agent.draft(user,id,call,input); return tasks.get(user,id); }

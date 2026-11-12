@@ -71,6 +71,8 @@ export function useJioTask(id: string, active = true, accumulate = false) {
           replyChannel(replyKey(id, entry.id)).publish(
             entry.content.rationale ?? '',
             entry.content.streamState,
+            false,
+            entry.content,
           )
         if (entry.kind === 'USER' && entry.operationId) seenTurns.current.add(entry.operationId)
         const local = live.current.get(entry.id)
@@ -78,8 +80,10 @@ export function useJioTask(id: string, active = true, accumulate = false) {
           local &&
           typeof entry.content !== 'string' &&
           typeof local.content !== 'string' &&
-          (entry.content.streamState !== 'STREAMING' ||
-            (entry.content.rationale?.length ?? 0) >= (local.content.rationale?.length ?? 0))
+          (entry.content.revision !== undefined && local.content.revision !== undefined
+            ? entry.content.revision >= local.content.revision
+            : entry.content.streamState !== 'STREAMING' ||
+              (entry.content.rationale?.length ?? 0) >= (local.content.rationale?.length ?? 0))
         )
           live.current.delete(entry.id)
       }
@@ -104,8 +108,20 @@ export function useJioTask(id: string, active = true, accumulate = false) {
               typeof before.content !== 'string' &&
               typeof entry.content !== 'string'
             ) {
-              const { rationale: beforeText, ...beforeMeta } = before.content
-              const { rationale: nextText, ...nextMeta } = entry.content
+              const beforeText = before.content.rationale
+              const nextText = entry.content.rationale
+              const beforeMeta = {
+                ...before.content,
+                rationale: undefined,
+                reasoning: undefined,
+                revision: undefined,
+              }
+              const nextMeta = {
+                ...entry.content,
+                rationale: undefined,
+                reasoning: undefined,
+                revision: undefined,
+              }
               if (JSON.stringify(beforeMeta) === JSON.stringify(nextMeta)) return before
               return { ...entry, content: { ...entry.content, rationale: beforeText ?? nextText } }
             }
@@ -159,8 +175,13 @@ export function useJioTask(id: string, active = true, accumulate = false) {
       if (event.kind === 'RESET') live.current.clear()
       if (event.kind === 'TEXT' && event.data.entryId && event.data.createdAt) {
         const channel = replyChannel(replyKey(id, event.data.entryId))
-        channel.publish(event.data.text ?? '', event.data.streamState, true)
+        channel.publish(event.data.text ?? '', event.data.streamState, true, event.data)
         if (channel.get()?.state !== (event.data.streamState ?? 'COMPLETE')) return
+        if (
+          event.data.revision !== undefined &&
+          channel.get()?.sourceRevision !== event.data.revision
+        )
+          return
         const entry: Entry = {
           id: event.data.entryId,
           operationId: event.operationId,
@@ -171,6 +192,8 @@ export function useJioTask(id: string, active = true, accumulate = false) {
             questions: [],
             memories: [],
             streamState: event.data.streamState,
+            reasoning: event.data.reasoning,
+            revision: event.data.revision,
           },
         }
         live.current.set(entry.id, entry)

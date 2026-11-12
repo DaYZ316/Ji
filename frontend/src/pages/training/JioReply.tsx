@@ -30,7 +30,7 @@ export const JioReply = memo(function JioReply({
   const scope = useSyncExternalStore(subscribeReplyScope, replyScope, replyScope)
   const key = useMemo(() => replyKey(taskId, entryId, scope), [scope, taskId, entryId])
   const channel = useMemo(() => replyChannel(key), [key])
-  const live = useSyncExternalStore(channel.subscribe, channel.get, channel.get)
+  const live = useSyncExternalStore(channel.subscribe, channel.getText, channel.getText)
   const fallback = useMemo<ReplySnapshot>(
     () => ({
       text,

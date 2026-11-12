@@ -23,6 +23,7 @@ final class AgentStreamDecoder {
         };
         var reader=new BufferedReader(new InputStreamReader(bounded,StandardCharsets.UTF_8));
         var calls=new TreeMap<Integer,Call>(); var content=new StringBuilder(); var data=new StringBuilder();
+        var reasoning=new AgentReasoning.Trace(text);
         Long input=null,output=null; boolean done=false,finished=false;
         String line;
         while((line=reader.readLine())!=null) {
@@ -45,10 +46,13 @@ final class AgentStreamDecoder {
                 var choice=choices.get(0); var delta=choice.path("delta");
                 if(finished) throw problem(502,"AI_RESPONSE_INVALID");
                 if(!delta.isObject()||(delta.has("tool_calls")&&!delta.path("tool_calls").isNull()&&!delta.path("tool_calls").isArray())) throw problem(502,"AI_RESPONSE_INVALID");
+                if(delta.path("reasoning_content").isString()) reasoning.append(delta.path("reasoning_content").asString(),"THINKING");
                 if(delta.path("content").isString()) {
+                    if(!delta.path("content").asString().isEmpty()) reasoning.finish();
                     String value=delta.path("content").asString(); content.append(value); if(!value.isEmpty()) text.accept(value);
                 }
                 for(var part:delta.path("tool_calls")) {
+                    reasoning.finish();
                     var index=part.path("index");
                     if(!index.isIntegralNumber()||index.asInt()<0||index.asInt()>=24) throw problem(502,"AI_RESPONSE_INVALID");
                     var call=calls.computeIfAbsent(index.asInt(),i->new Call());
@@ -72,6 +76,9 @@ final class AgentStreamDecoder {
             item.put("function",Map.of("name",call.name.toString(),"arguments",call.arguments.toString())); wire.add(item);
         }
         var usage=new LinkedHashMap<String,Object>(); usage.put("prompt_tokens",input); usage.put("completion_tokens",output);
-        return AiUpstream.decodeAgent(200,JSON.writeValueAsBytes(Map.of("choices",List.of(Map.of("message",Map.of("content",content.toString(),"tool_calls",wire))),"usage",usage)));
+        var result=AiUpstream.decodeAgent(200,JSON.writeValueAsBytes(Map.of("choices",List.of(Map.of("message",Map.of("content",content.toString(),"tool_calls",wire))),"usage",usage)));
+        reasoning.finish();
+        return new AiUpstream.AgentCompletion(result.content(),result.toolCalls(),result.input(),result.output(),reasoning.value(),
+            reasoning.value()==null?Map.of():Map.of("reasoning_content",reasoning.value().text()));
     }
 }
