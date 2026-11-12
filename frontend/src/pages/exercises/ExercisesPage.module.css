@@ -183,6 +183,37 @@
 .railSelect[data-active] label {
   color: var(--brand-ink);
 }
+.equipmentPicker {
+  --control-height: 44px;
+  --input-border-width: 0;
+  --input-radius: var(--radius-label);
+  --input-background: var(--raised);
+  --equipment-color: var(--ink);
+
+  width: 11rem;
+  max-width: 100%;
+}
+.equipmentPicker[data-active] {
+  --input-background: var(--button-background);
+  --equipment-color: var(--button-foreground);
+}
+.equipmentPicker [role='combobox'] {
+  padding-left: var(--space-4);
+  color: var(--equipment-color);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+.equipmentPicker [role='combobox']:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+.equipmentPicker[data-active] [data-search-select] > span {
+  color: var(--equipment-color);
+}
 .check {
   display: inline-flex;
   align-items: center;

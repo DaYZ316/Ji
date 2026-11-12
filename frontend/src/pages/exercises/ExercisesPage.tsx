@@ -26,8 +26,6 @@ const commonEquipment = [
   'SMITH',
   'MACHINE',
   'BODYWEIGHT',
-  'KETTLEBELL',
-  'BAND',
 ]
 
 export function ExercisesPage() {
@@ -298,26 +296,28 @@ export function ExercisesPage() {
               any={t(($) => $.any)}
               onChange={(value) => change('equipment', value)}
             >
-              <div
-                className={styles.railSelect}
-                data-active={(!!equipment && !commonEquipment.includes(equipment)) || undefined}
-              >
-                <FloatingField label={t(($) => $.moreEquipment)}>
+              {rareEquipment.length > 0 && (
+                <div
+                  className={styles.equipmentPicker}
+                  data-active={(!!equipment && !commonEquipment.includes(equipment)) || undefined}
+                >
                   <SearchSelect
                     searchable
-                    disabled={!meta}
+                    aria-label={t(($) => $.moreEquipment)}
                     value={commonEquipment.includes(equipment) ? '' : equipment}
                     onChange={(event) => change('equipment', event.target.value)}
                   >
-                    <option value="">{t(($) => $.any)}</option>
+                    <option value="" disabled>
+                      {t(($) => $.moreEquipment)}
+                    </option>
                     {rareEquipment.map(([code, text]) => (
                       <option key={code} value={code}>
                         {text}
                       </option>
                     ))}
                   </SearchSelect>
-                </FloatingField>
-              </div>
+                </div>
+              )}
             </Rail>
             <Rail
               label={t(($) => $.rails.category)}
