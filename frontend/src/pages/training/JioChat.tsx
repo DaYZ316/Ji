@@ -9,6 +9,9 @@ import { requestJson, describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
+import { useJioLive } from './useJioLive'
+import { releaseLive } from './liveReplies'
+import { LiveReply } from './LiveReply'
 import { mutation, taskPath, type Entry, type Slice } from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
@@ -28,6 +31,7 @@ export function JioChat({
   const toast = useToast()
   const data = useJioTask(id, active, true)
   const { task, run } = data
+  const live = useJioLive(id, active && !!task?.processing, task?.operationId)
   const [older, setOlder] = useState<Entry[]>([])
   const [olderPage, setOlderPage] = useState(0)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -73,11 +77,37 @@ export function JioChat({
   }, [title, onTitle])
   const entries = useMemo(
     () =>
-      [...new Map([...older, ...data.entries].map((entry) => [entry.id, entry])).values()].sort(
-        (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-      ),
-    [older, data.entries],
+      [
+        ...new Map(
+          [
+            ...older,
+            ...data.entries,
+            ...live.map((reply): Entry => ({
+              id: reply.entryId,
+              operationId: reply.operationId,
+              createdAt: reply.createdAt,
+              kind: 'ASSISTANT',
+              content: { rationale: reply.text, streamState: reply.state },
+            })),
+          ].map((entry) => [entry.id, entry]),
+        ).values(),
+      ].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
+    [older, data.entries, live],
   )
+  const liveIds = useMemo(() => new Set(live.map((reply) => reply.entryId)), [live])
+  useEffect(() => {
+    for (const reply of live)
+      if (
+        data.entries.some(
+          (entry) =>
+            entry.id === reply.entryId &&
+            entry.kind === 'ASSISTANT' &&
+            typeof entry.content !== 'string' &&
+            entry.content.streamState !== 'STREAMING',
+        )
+      )
+        releaseLive(reply.entryId)
+  }, [live, data.entries])
   const latestFailures = new Map(
     entries
       .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
@@ -197,8 +227,7 @@ export function JioChat({
                     key={entry.id}
                     entry={entry}
                     taskId={id}
-                    active={active}
-                    processing={task.processing}
+                    live={liveIds.has(entry.id)}
                     stopped={task.displayState === 'STOPPED'}
                     renderTools={renderTools}
                     onProgress={followReply}
@@ -300,16 +329,14 @@ export function JioChat({
 const ChatEntry = memo(function ChatEntry({
   entry,
   taskId,
-  active,
-  processing,
+  live,
   stopped,
   renderTools,
   onProgress,
 }: {
   entry: Entry
   taskId: string
-  active: boolean
-  processing: boolean
+  live: boolean
   stopped: boolean
   renderTools: (id?: string | null) => ReactNode
   onProgress: () => void
@@ -328,15 +355,14 @@ const ChatEntry = memo(function ChatEntry({
             interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
             onProgress={onProgress}
           />
-          <JioReply
-            text={entry.content.rationale ?? ''}
-            taskId={taskId}
-            entryId={entry.id}
-            streaming={entry.content.streamState === 'STREAMING' && processing}
-            active={active}
-            interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
-            onProgress={onProgress}
-          />
+          {live ? (
+            <LiveReply entryId={entry.id} onGrow={onProgress} />
+          ) : (
+            <JioReply
+              text={entry.content.rationale ?? ''}
+              interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+            />
+          )}
           {entry.content.streamState === 'INTERRUPTED' && (
             <span className={styles.caption}>{t(($) => $.partialReply)}</span>
           )}

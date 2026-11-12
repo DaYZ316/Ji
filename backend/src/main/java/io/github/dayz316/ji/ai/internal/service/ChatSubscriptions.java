@@ -26,11 +26,6 @@ final class ChatSubscriptions implements AutoCloseable {
         if (subscriptions != null) subscriptions.forEach(Subscription::wake);
     }
 
-    void signalDurable(UUID user) {
-        var subscriptions = users.get(user);
-        if (subscriptions != null) subscriptions.forEach(Subscription::wakeDurable);
-    }
-
     int size() { return users.values().stream().mapToInt(Set::size).sum(); }
 
     @Override public void close() {
@@ -41,15 +36,12 @@ final class ChatSubscriptions implements AutoCloseable {
         private final UUID user;
         private final ArrayBlockingQueue<Boolean> signal = new ArrayBlockingQueue<>(1);
         private final AtomicLong revision = new AtomicLong();
-        private final AtomicLong durable = new AtomicLong();
         private volatile boolean closed;
 
         private Subscription(UUID user) { this.user = user; }
         boolean closed() { return closed; }
         long revision() { return revision.get(); }
-        long durableRevision() { return durable.get(); }
         private void wake() { revision.incrementAndGet(); signal.offer(Boolean.TRUE); }
-        private void wakeDurable() { durable.incrementAndGet(); wake(); }
 
         void awaitChange(long before, long millis, long queriedAt) throws InterruptedException {
             if (!closed && revision.get() == before) signal.poll(millis, TimeUnit.MILLISECONDS);

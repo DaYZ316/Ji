@@ -327,7 +327,8 @@ public class AgentRuntime {
                 state=new RunState(state.messages(),state.requests()+1,state.calls(),state.activeMillis());
                 checkpoint(user,task,op,state,started);
                 UUID entryId=UUID.randomUUID(); AiUpstream.AgentCompletion reply;
-                try(var buffer=textBuffers.open(user,task,operation,entryId)) {
+                var createdAt=clock.instant();
+                try(var buffer=textBuffers.open(user,task,operation,entryId,createdAt)) {
                     reply=ai.agentGenerate(user,ai.selectedTarget(user),List.copyOf(state.messages()),tools.definitions(),Math.min(deadline,System.nanoTime()+REQUEST_LIMIT.toNanos()),buffer,task);
                     if(reply==null) throw problem(502,"AI_TOOLS_UNSUPPORTED");
                     buffer.complete(reply);

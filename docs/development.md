@@ -292,6 +292,18 @@ Vercel frontend 项目的 Web Analytics 已在控制台开启，继续使用 Hob
 
 官方接入步骤见 [Web Analytics Quickstart](https://vercel.com/docs/analytics/quickstart)。不要为本次接入升级套餐、开通付费事件或修改现有代理规则。
 
+### 聊天实时流部署与排查
+
+侧栏逐字输出使用独立任务级 SSE：`GET /api/v1/ai/tasks/{id}/live`。响应带 `Cache-Control: no-cache, no-transform` 与 `X-Accel-Buffering: no`，服务端每 10 秒发送 `: keepalive`，单连接最长 10 分钟，客户端按全文快照重连。正文不写事件表，也不写入 Redis；Redis 的中转仍只服务用户级状态唤醒。
+
+线上链路是浏览器 → Vercel 同源代理 → Render。Render 官方说明不缓冲响应，但负载均衡会压缩；Vercel rewrite 对 `text/event-stream` 的缓冲行为在不同版本上报告不一致（见 [next.js#45048](https://github.com/vercel/next.js/issues/45048)），部署后必须实测：
+
+- 用真实一轮对话，在浏览器 Network / EventStream 或一次性 Node 脚本记录首帧与相邻帧间隔，同时直连 Render 对比。
+- 正常应在上游持续输出时看到亚秒级增量；若整段返回或间隔明显变大，先排查代理 / 压缩 / 缓冲，不能只用前端动画掩盖。
+- 本地 Vite 代理只用于开发，不能代替线上结论。
+
+Render Free 当前按单实例使用，live 只覆盖与模型同实例的连接；其他实例和断线退回 1.5 秒持久快照，最终正文仍以数据库为准。live 不新增环境变量，不依赖 `AI_CHAT_STREAM_ENABLED`。回退前端 live 接入或删除该端点即可回到纯轮询，无需数据库迁移。
+
 ### 4. 验收、免费限制与回退
 
 - 首页显示真实的“已连接”，点击“重新检查”可再次成功；直接打开非首页路径应进入 React 的“页面不存在”，不是平台 404。

@@ -57,7 +57,6 @@ class ChatStreamsIntegrationTests extends InfrastructureTestSupport {
             event(user,true); assertTrue(chat.after(user,0).isEmpty());
             event(user,false); until(()->first.revision()>0);
             assertEquals(first.revision(),second.revision()); assertEquals(0,other.revision());
-            assertTrue(first.durableRevision()>0); assertEquals(first.durableRevision(),second.durableRevision()); assertEquals(0,other.durableRevision());
             var events=chat.after(user,0); assertEquals(1,events.size());
             String cursor=events.getFirst().cursor(); assertTrue(cursor.matches("[0-9]+"));
             long revision=first.revision(); source.committed(user,cursor);

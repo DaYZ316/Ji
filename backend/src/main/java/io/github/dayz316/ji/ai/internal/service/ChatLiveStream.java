@@ -1,0 +1,136 @@
+package io.github.dayz316.ji.ai.internal.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.io.IOException;
+import java.time.Clock;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+
+/** One live connection per running operation; it never owns the model run or a database connection. */
+@Service
+public class ChatLiveStream implements AutoCloseable {
+    private static final Logger LOG=LoggerFactory.getLogger(ChatLiveStream.class);
+    interface Sink {
+        void send(String type,Object data) throws IOException;
+        void comment(String text) throws IOException;
+        void complete();
+    }
+    static final long WAIT_MILLIS=1_000, HEARTBEAT_MILLIS=10_000, MAX_MILLIS=600_000;
+    private final ChatLiveText live;
+    private final PlanningService planning;
+    private final Clock clock;
+    private final ExecutorService workers=Executors.newVirtualThreadPerTaskExecutor();
+    @Autowired
+    public ChatLiveStream(ChatLiveText live,PlanningService planning,Clock clock) {
+        this.live=live; this.planning=planning; this.clock=clock;
+    }
+    ChatLiveStream(ChatLiveText live) { this(live,null,Clock.systemUTC()); }
+
+    public SseEmitter open(UUID user,UUID task) {
+        var row=planning.owned(user,task);
+        var emitter=new SseEmitter(0L);
+        var closed=new AtomicBoolean();
+        emitter.onCompletion(()->closed.set(true));
+        emitter.onTimeout(()->{ closed.set(true); emitter.complete(); });
+        emitter.onError(failure->closed.set(true));
+        UUID operation=row.processingOperationId;
+        if(operation==null||row.processingUntil==null||!clock.instant().isBefore(row.processingUntil)) {
+            try { emitter.send(SseEmitter.event().data(Map.of("type","idle","data",Map.of()))); }
+            catch(IOException|IllegalStateException ignored) { /* The client already disconnected. */ }
+            emitter.complete();
+            return emitter;
+        }
+        try { workers.submit(()->pump(operation,new EmitterSink(emitter,closed),()->!closed.get(),WAIT_MILLIS)); }
+        catch(RejectedExecutionException failure) { closed.set(true); emitter.completeWithError(failure); }
+        return emitter;
+    }
+
+    // Package-private so the event sequence can be exercised without a servlet container.
+    void pump(UUID operation,Sink sink,BooleanSupplier running,long waitMillis) {
+        UUID entry=null;
+        int offset=0;
+        long revision=0,started=System.nanoTime(),heartbeat=started;
+        try {
+            var initial=live.current(operation);
+            if(initial==null) sink.send("idle",Map.of());
+            else {
+                sink.send("entry",entry(initial)); sink.send("snapshot",snapshot(initial));
+                entry=initial.entry(); offset=initial.text().length(); revision=initial.revision();
+                if(!"STREAMING".equals(initial.state())) sink.send("done",snapshot(initial));
+            }
+            while(running.getAsBoolean()&&System.nanoTime()-started<MAX_MILLIS*1_000_000L) {
+                var next=live.await(operation,revision,waitMillis);
+                if(next!=null&&next.revision()!=revision) {
+                    if(!Objects.equals(next.entry(),entry)) {
+                        sink.send("entry",entry(next)); sink.send("snapshot",snapshot(next));
+                        entry=next.entry(); offset=next.text().length();
+                    } else if(next.text().length()<offset) {
+                        sink.send("snapshot",snapshot(next)); offset=next.text().length();
+                    } else if(next.text().length()>offset) {
+                        sink.send("append",Map.of("entryId",next.entry().toString(),"text",next.text().substring(offset)));
+                        offset=next.text().length();
+                    }
+                    revision=next.revision();
+                    sink.send("reasoning",reasoning(next));
+                    if(!"STREAMING".equals(next.state())) sink.send("done",snapshot(next));
+                }
+                if(System.nanoTime()-heartbeat>HEARTBEAT_MILLIS*1_000_000L) {
+                    sink.comment("keepalive"); heartbeat=System.nanoTime();
+                }
+            }
+            sink.complete();
+        } catch(InterruptedException failure) {
+            Thread.currentThread().interrupt(); sink.complete();
+        } catch(IOException failure) {
+            // The browser closed the tab or the proxy dropped the connection.
+            sink.complete();
+        } catch(RuntimeException failure) {
+            LOG.warn("AI live stream stopped: {}",failure.getClass().getSimpleName());
+            sink.complete();
+        }
+    }
+
+    private static Map<String,Object> entry(ChatLiveText.Snapshot snapshot) {
+        return Map.of("entryId",snapshot.entry().toString(),"operationId",snapshot.operation().toString(),
+            "createdAt",snapshot.createdAt()==null?"":snapshot.createdAt().toString());
+    }
+    private static Map<String,Object> snapshot(ChatLiveText.Snapshot snapshot) {
+        var value=reasoning(snapshot);
+        value.put("text",snapshot.text()); value.put("state",snapshot.state());
+        return value;
+    }
+    private static Map<String,Object> reasoning(ChatLiveText.Snapshot snapshot) {
+        var value=new LinkedHashMap<String,Object>();
+        value.put("entryId",snapshot.entry().toString()); value.put("revision",snapshot.revision());
+        if(snapshot.reasoning()!=null) value.put("reasoning",snapshot.reasoning());
+        return value;
+    }
+    private final class EmitterSink implements Sink {
+        private final SseEmitter emitter;
+        private final AtomicBoolean closed;
+        private EmitterSink(SseEmitter emitter,AtomicBoolean closed) { this.emitter=emitter; this.closed=closed; }
+        @Override public void send(String type,Object data) throws IOException {
+            try { emitter.send(SseEmitter.event().data(Map.of("type",type,"data",data))); }
+            catch(IOException failure) { closed.set(true); throw failure; }
+            catch(IllegalStateException failure) { closed.set(true); throw new IOException(failure); }
+        }
+        @Override public void comment(String text) throws IOException {
+            try { emitter.send(SseEmitter.event().comment(text)); }
+            catch(IOException failure) { closed.set(true); throw failure; }
+            catch(IllegalStateException failure) { closed.set(true); throw new IOException(failure); }
+        }
+        @Override public void complete() { emitter.complete(); }
+    }
+    @Override public void close() { workers.shutdownNow(); }
+}

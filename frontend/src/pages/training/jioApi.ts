@@ -1,4 +1,4 @@
-import { requestJson } from '@/shared/api/client'
+import { requestEvents, requestJson } from '@/shared/api/client'
 import type { Plan, PlanItemInput, Target, Session } from './api'
 import type { PlanningQuestion } from './planningApi'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
@@ -166,8 +166,88 @@ export type Memory = {
 }
 export type AdvisedPlan = { plan: Plan; advice: TrainingAdvice }
 export type Slice<T> = { items: T[]; page: number; totalPages: number; totalElements: number }
+export type LiveEvent =
+  | { type: 'entry'; entryId: string; operationId: string; createdAt: string }
+  | {
+      type: 'snapshot'
+      entryId: string
+      text: string
+      state: string
+      reasoning?: Reasoning
+      revision?: number
+    }
+  | { type: 'append'; entryId: string; text: string }
+  | {
+      type: 'done'
+      entryId: string
+      text: string
+      state: string
+      reasoning?: Reasoning
+      revision?: number
+    }
+  | { type: 'reasoning'; entryId: string; reasoning?: Reasoning; revision?: number }
+  | { type: 'idle' }
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
+}
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined
+}
+// The stream is a server boundary: reject malformed frames, ignore future event kinds.
+export function readLiveEvent(value: unknown): LiveEvent | undefined {
+  const frame = record(value)
+  const data = record(frame?.data)
+  if (!frame || typeof frame.type !== 'string' || !data) return undefined
+  if (frame.type === 'idle') return { type: 'idle' }
+  const entryId = text(data.entryId)
+  const body = text(data.text)
+  const state = text(data.state)
+  if (!entryId) return undefined
+  const rawReasoning = record(data.reasoning)
+  const reasoning: Reasoning | undefined =
+    rawReasoning &&
+    typeof rawReasoning.text === 'string' &&
+    (rawReasoning.kind === 'THINKING' || rawReasoning.kind === 'SUMMARY') &&
+    typeof rawReasoning.state === 'string'
+      ? { text: rawReasoning.text, kind: rawReasoning.kind, state: rawReasoning.state }
+      : undefined
+  const metadata = {
+    ...(reasoning ? { reasoning } : {}),
+    ...(typeof data.revision === 'number' ? { revision: data.revision } : {}),
+  }
+  if (frame.type === 'reasoning') return { type: 'reasoning', entryId, ...metadata }
+  if (frame.type === 'entry') {
+    const operationId = text(data.operationId)
+    const createdAt = text(data.createdAt)
+    return operationId === undefined || createdAt === undefined
+      ? undefined
+      : { type: 'entry', entryId, operationId, createdAt }
+  }
+  if (frame.type === 'append')
+    return body === undefined ? undefined : { type: 'append', entryId, text: body }
+  if (frame.type === 'snapshot')
+    return body === undefined || state === undefined
+      ? undefined
+      : { type: 'snapshot', entryId, text: body, state, ...metadata }
+  if (frame.type === 'done')
+    return body === undefined || state === undefined
+      ? undefined
+      : { type: 'done', entryId, text: body, state, ...metadata }
+  return undefined
+}
 export const taskPath = (id?: string, action?: string) =>
   '/api/v1/ai/tasks' + (id ? '/' + encodeURIComponent(id) : '') + (action ? '/' + action : '')
+export function taskLive(id: string, receive: (event: LiveEvent) => void, signal: AbortSignal) {
+  return requestEvents(
+    taskPath(id, 'live'),
+    (value) => {
+      const event = readLiveEvent(value)
+      if (event) receive(event)
+    },
+    signal,
+    600_000,
+  )
+}
 export const mutation = (version = 0) => ({ operationId: crypto.randomUUID(), version })
 export const taskWrite = <T>(path: string, method: string, body: unknown, signal?: AbortSignal) =>
   requestJson<T>(path, { method, body: JSON.stringify(body), signal })

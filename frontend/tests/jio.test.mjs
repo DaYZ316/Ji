@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import * as React from 'react'
 import { ApiError, RequestFailure } from '../src/shared/api/errors.ts'
-import { replyChannel, replyKey, setReplyOwner } from '../src/shared/jio/replyMessages.ts'
 
 let slots = [],
   cursor = 0,
@@ -77,6 +76,9 @@ mock.module('../src/shared/api/client.ts', {
       calls.push({ path, options })
       return responder(path, options)
     },
+    requestEvents() {
+      return Promise.resolve()
+    },
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
@@ -104,7 +106,6 @@ const flush = async () => {
 }
 async function setup() {
   unmount()
-  setReplyOwner('test-' + ++timerId)
   slots = []
   effects = []
   calls = []
@@ -184,7 +185,7 @@ test('204 deletion is acknowledged without reading a deleted resource', async ()
   unmount()
 })
 
-test('stream snapshots update text without a write and final recovery replaces an older partial snapshot', async () => {
+test('saved entries load without creating or overwriting messages from stream events', async () => {
   await setup()
   const createdAt = '2026-11-05T03:00:00Z'
   globalThis.window.dispatchEvent({
@@ -196,12 +197,8 @@ test('stream snapshots update text without a write and final recovery replaces a
       data: { entryId: 'reply', text: '今天', streamState: 'STREAMING', createdAt },
     },
   })
-  for (const [id, callback] of [...timers]) {
-    timers.delete(id)
-    callback()
-  }
   let hook = render()
-  assert.equal(hook.entries[0].content.rationale, '今天')
+  assert.equal(hook.entries.length, 0)
   responder = async (path) =>
     path.includes('/entries')
       ? {
@@ -224,26 +221,11 @@ test('stream snapshots update text without a write and final recovery replaces a
       : task({ version: 1, agent: true })
   await hook.reconcile()
   hook = render()
-  assert.equal(hook.entries[0].content.rationale, '今天')
-  assert.equal(replyChannel(replyKey('task', 'reply')).get().text, '今天轻松一点')
+  assert.equal(hook.entries[0].content.rationale, '今天轻松一点')
   assert.equal(hook.entries[0].content.streamState, 'COMPLETE')
   assert.equal(calls.filter((call) => call.options.method).length, 0)
-  render(false)
-  globalThis.window.dispatchEvent({
-    type: 'ji:jio-stream',
-    detail: {
-      kind: 'TEXT',
-      taskId: 'task',
-      data: { entryId: 'hidden', text: '后台内容', createdAt },
-    },
-  })
-  assert.equal(
-    render(false).entries.some((entry) => entry.id === 'hidden'),
-    false,
-  )
   unmount()
 })
-
 test('new first-page snapshots retain messages already loaded in the sidebar', async () => {
   await setup()
   const entry = (id, date) => ({ id, kind: 'USER', content: id, createdAt: date })

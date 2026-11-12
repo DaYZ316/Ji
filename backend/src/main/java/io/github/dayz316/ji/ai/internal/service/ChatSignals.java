@@ -55,10 +55,8 @@ public class ChatSignals implements AutoCloseable {
         }
     }
     public long pollMillis() { return client!=null&&publisherHealthy&&readerHealthy?5000:200; }
-    /** Local-only wake for in-process live text; Redis must never carry chat text. */
-    public void live(UUID user) { signal(user); }
     public void committed(UUID user,String cursor) {
-        listeners.signalDurable(user);
+        signal(user);
         if(client==null||closed) return;
         synchronized(pending) {
             if(!pending.containsKey(user)&&pending.size()>=MAX_PENDING) { publisherHealthy=false; return; }
@@ -74,7 +72,6 @@ public class ChatSignals implements AutoCloseable {
         private boolean ended;
         private Subscription(ChatSubscriptions.Subscription delegate) { this.delegate=delegate; }
         public long revision() { return delegate.revision(); }
-        public long durableRevision() { return delegate.durableRevision(); }
         public boolean closed() { return delegate.closed(); }
         public void await(long before,long millis) throws InterruptedException { await(before,millis,System.nanoTime()); }
         public void await(long before,long millis,long queriedAt) throws InterruptedException { delegate.awaitChange(before,millis,queriedAt); }
@@ -143,7 +140,7 @@ public class ChatSignals implements AutoCloseable {
                         for(var record:records) {
                             cursor=record.getId();
                             if(origin.equals(record.getBody().get("origin"))) continue;
-                            try { listeners.signalDurable(UUID.fromString(record.getBody().getOrDefault("user",""))); }
+                            try { signal(UUID.fromString(record.getBody().getOrDefault("user",""))); }
                             catch(IllegalArgumentException ignored) { /* Malformed wakeups never affect durable events. */ }
                         }
                     }

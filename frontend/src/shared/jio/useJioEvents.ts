@@ -26,16 +26,13 @@ export function useJioEvents(userId: string) {
           cursor,
           (event) => {
             if (disposed) return
-            // Live text is an in-process fast lane; only durable events move the replay cursor.
-            if (event.data.live !== true) {
-              if (
-                event.kind !== 'RESET' &&
-                cursor !== undefined &&
-                BigInt(event.cursor) <= BigInt(cursor)
-              )
-                return
-              cursor = event.cursor
-            }
+            if (
+              event.kind !== 'RESET' &&
+              cursor !== undefined &&
+              BigInt(event.cursor) <= BigInt(cursor)
+            )
+              return
+            cursor = event.cursor
             failures = 0
             window.dispatchEvent(new CustomEvent('ji:jio-stream', { detail: event }))
             if (event.kind === 'NOTIFICATION' || event.kind === 'RESET') {

@@ -1,11 +1,14 @@
 package io.github.dayz316.ji.ai.internal.controller;
 
 import io.github.dayz316.ji.ai.internal.service.*;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.*;
 import static io.github.dayz316.ji.ai.internal.service.TaskModels.*;
 import static io.github.dayz316.ji.ai.internal.service.PlanningModels.*;
@@ -16,7 +19,10 @@ public class TaskController {
     private final TaskService tasks;
     private final AiMemoryService memories;
     private final AgentRuntime agent;
-    public TaskController(TaskService tasks,AiMemoryService memories,AgentRuntime agent) { this.tasks=tasks; this.memories=memories; this.agent=agent; }
+    private final ChatLiveStream chat;
+    public TaskController(TaskService tasks,AiMemoryService memories,AgentRuntime agent,ChatLiveStream chat) {
+        this.tasks=tasks; this.memories=memories; this.agent=agent; this.chat=chat;
+    }
     @GetMapping("/agent-preferences") public AgentModels.Defaults defaults(@AuthenticationPrincipal UUID user) { return agent.defaults(user); }
     @PutMapping("/agent-preferences") public AgentModels.Defaults defaults(@AuthenticationPrincipal UUID user,@Valid @RequestBody AgentModels.DefaultsInput input) { return agent.defaults(user,input); }
     @PutMapping("/tasks/{id}/permission") public Task permission(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody AgentModels.PermissionInput input) { agent.permission(user,id,input); return tasks.get(user,id); }
@@ -31,6 +37,12 @@ public class TaskController {
     public Task create(@AuthenticationPrincipal UUID user,@Valid @RequestBody Create input) { return tasks.create(user,input); }
     @GetMapping("/tasks/{id}") public Task get(@AuthenticationPrincipal UUID user,@PathVariable UUID id) { return tasks.get(user,id); }
     @GetMapping("/tasks/{id}/entries") public Slice<Entry> entries(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@RequestParam(defaultValue="0") @Min(0) @Max(100000) int page) { return tasks.entries(user,id,page); }
+    @GetMapping(value="/tasks/{id}/live",produces=MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter live(@AuthenticationPrincipal UUID user,@PathVariable UUID id,HttpServletResponse response) {
+        response.setHeader("Cache-Control","no-cache, no-transform");
+        response.setHeader("X-Accel-Buffering","no");
+        return chat.open(user,id);
+    }
     @GetMapping("/tasks/{id}/artifacts") public Slice<Artifact> artifacts(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@RequestParam(defaultValue="0") @Min(0) @Max(100000) int page) { return tasks.artifacts(user,id,page); }
     @PostMapping("/tasks/{id}/turns") @ResponseStatus(HttpStatus.ACCEPTED)
     public Task turn(@AuthenticationPrincipal UUID user,@PathVariable UUID id,@Valid @RequestBody TurnInput input) { return tasks.submit(user,id,input); }

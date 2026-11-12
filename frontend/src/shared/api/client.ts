@@ -309,10 +309,11 @@ export async function requestEvents(
   path: string,
   onEvent: (value: unknown) => void,
   signal: AbortSignal,
+  timeoutMs = 35000,
 ) {
   if (!path.startsWith('/api/v1/')) throw new RequestFailure('request', false)
   const started = epoch
-  const response = await authorized<Response>(path, { signal, timeoutMs: 35000 }, true, true)
+  const response = await authorized<Response>(path, { signal, timeoutMs }, true, true)
   if (!response.body) throw new RequestFailure('invalidResponse', false)
   await readSse(response.body, (data) => {
     if (started !== epoch || signal.aborted) throw new ApiError(401, { code: 'SESSION_CHANGED' })

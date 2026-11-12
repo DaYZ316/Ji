@@ -238,8 +238,6 @@ export function JioTask({
               entry={entry}
               taskId={id}
               entries={data.entries}
-              active={active}
-              processing={task.processing}
               stopped={task.displayState === 'STOPPED'}
               onProgress={followReply}
               disabled={busy || !!data.blocked}
@@ -497,8 +495,6 @@ function EntryBody({
   entry,
   taskId,
   entries,
-  active,
-  processing,
   stopped,
   onProgress,
   disabled,
@@ -507,8 +503,6 @@ function EntryBody({
   entry: Entry
   taskId: string
   entries: Entry[]
-  active: boolean
-  processing: boolean
   stopped: boolean
   onProgress: () => void
   disabled: boolean
@@ -535,12 +529,7 @@ function EntryBody({
         />
         <JioReply
           text={entry.content.rationale ?? ''}
-          taskId={taskId}
-          entryId={entry.id}
-          streaming={entry.content.streamState === 'STREAMING' && processing}
-          active={active}
           interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
-          onProgress={onProgress}
         />
         {entry.content.questions?.map((question) => (
           <p key={question.id}>{question.text}</p>

@@ -1,35 +1,114 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Best-effort in-process text fan-out; durable snapshots and the event journal remain authoritative. */
+/** Best-effort in-process text for one running operation; the saved entry remains authoritative. */
 @Service
 public class ChatLiveText {
-    public record Snapshot(String text,String streamState,long revision,AiUpstream.Reasoning reasoning) {
-        public Map<String,Object> data() {
-            var value=new LinkedHashMap<String,Object>(); value.put("text",text); value.put("streamState",streamState);
-            value.put("revision",revision); if(reasoning!=null) value.put("reasoning",reasoning); return value;
+    public record Snapshot(UUID user,UUID task,UUID operation,UUID entry,Instant createdAt,String text,String state,long revision,AiUpstream.Reasoning reasoning) {}
+    static final int LIMIT=1_048_576;
+    static final long IDLE_NANOS=600_000_000_000L;
+    private final ConcurrentHashMap<UUID,Slot> slots=new ConcurrentHashMap<>();
+
+    public void open(UUID user,UUID task,UUID operation,UUID entry,Instant createdAt) {
+        var slot=slots.computeIfAbsent(operation,Slot::new);
+        synchronized(slot) {
+            slot.user=user; slot.task=task; slot.entry=entry; slot.createdAt=createdAt;
+            slot.text.setLength(0); slot.reasoning=null; slot.state="STREAMING"; slot.touched=System.nanoTime();
+            slot.revision++; slot.notifyAll();
         }
     }
-    public interface View {
-        UUID user(); UUID task(); UUID operation(); UUID entry(); Instant createdAt();
-        String text(); String state(); long revision();
-        default Snapshot snapshot() { return new Snapshot(text(),state(),revision(),null); }
+    public void append(UUID operation,String delta) {
+        if(delta==null||delta.isEmpty()) return;
+        var slot=slots.get(operation);
+        if(slot==null) return;
+        synchronized(slot) {
+            if(slot.entry==null||!"STREAMING".equals(slot.state)) return;
+            if(slot.text.length()+delta.length()>LIMIT) slot.state="INTERRUPTED";
+            else slot.text.append(delta);
+            slot.touched=System.nanoTime(); slot.revision++; slot.notifyAll();
+        }
     }
-    private final ConcurrentHashMap<UUID,Set<View>> views=new ConcurrentHashMap<>();
-    private final ChatSignals signals;
-    public ChatLiveText(ChatSignals signals) { this.signals=signals; }
-    public void register(View view) { views.computeIfAbsent(view.user(),user->ConcurrentHashMap.newKeySet()).add(view); }
-    // A live wake only shortens display latency; it must never fail the owning turn.
-    public void touch(View view) {
-        try { signals.live(view.user()); }
-        catch(RuntimeException ignored) { /* The durable snapshot still reports its own failure. */ }
+    public void reasoning(UUID operation,AiUpstream.Reasoning reasoning) {
+        var slot=slots.get(operation);
+        if(slot==null) return;
+        synchronized(slot) {
+            if(!"STREAMING".equals(slot.state)) return;
+            slot.reasoning=reasoning;
+            slot.touched=System.nanoTime(); slot.revision++; slot.notifyAll();
+        }
     }
-    public List<View> active(UUID user) { var found=views.get(user); return found==null?List.of():List.copyOf(found); }
-    public void remove(View view) {
-        views.computeIfPresent(view.user(),(user,found)->{ found.remove(view); return found.isEmpty()?null:found; });
+    public void complete(UUID operation,String text) {
+        var slot=slots.get(operation);
+        if(slot==null) return;
+        synchronized(slot) {
+            slot.text.setLength(0);
+            slot.text.append(limit(text));
+            slot.state="COMPLETE"; slot.touched=System.nanoTime(); slot.revision++; slot.notifyAll();
+        }
+    }
+    public void close(UUID operation) {
+        var slot=slots.get(operation);
+        if(slot==null) return;
+        synchronized(slot) {
+            if(slot.entry==null||!"STREAMING".equals(slot.state)) return;
+            slot.state="INTERRUPTED";
+            if(slot.reasoning!=null&&"STREAMING".equals(slot.reasoning.state()))
+                slot.reasoning=new AiUpstream.Reasoning(slot.reasoning.text(),slot.reasoning.kind(),"INTERRUPTED");
+            slot.touched=System.nanoTime(); slot.revision++; slot.notifyAll();
+        }
+    }
+    public Snapshot current(UUID operation) {
+        var slot=slots.get(operation);
+        if(slot==null) return null;
+        synchronized(slot) { return snapshot(slot); }
+    }
+    // Waiters count keeps a slot that is being read from being swept by cleanup.
+    public Snapshot await(UUID operation,long revision,long millis) throws InterruptedException {
+        var slot=slots.computeIfAbsent(operation,Slot::new);
+        synchronized(slot) {
+            long end=System.nanoTime()+Math.max(1,millis)*1_000_000L;
+            slot.waiters++;
+            try {
+                while(slot.revision==revision) {
+                    long remaining=(end-System.nanoTime())/1_000_000L;
+                    if(remaining<=0) break;
+                    slot.wait(remaining);
+                }
+            } finally { slot.waiters--; }
+            return snapshot(slot);
+        }
+    }
+    @Scheduled(initialDelay=60_000,fixedDelay=60_000)
+    public void cleanup() { cleanup(System.nanoTime()); }
+    void cleanup(long now) {
+        slots.forEach((operation,slot)->{
+            synchronized(slot) {
+                if(slot.waiters==0&&now-slot.touched>IDLE_NANOS) slots.remove(operation,slot);
+            }
+        });
+    }
+    int size() { return slots.size(); }
+    private Snapshot snapshot(Slot slot) {
+        return slot.entry==null?null:new Snapshot(slot.user,slot.task,slot.operation,slot.entry,slot.createdAt,slot.text.toString(),slot.state,slot.revision,slot.reasoning);
+    }
+    private static String limit(String text) {
+        if(text==null) return "";
+        return text.length()<=LIMIT?text:text.substring(0,LIMIT);
+    }
+    private static final class Slot {
+        private final UUID operation;
+        private final StringBuilder text=new StringBuilder();
+        private UUID user,task,entry;
+        private Instant createdAt;
+        private AiUpstream.Reasoning reasoning;
+        private String state="IDLE";
+        private long revision,touched=System.nanoTime();
+        private int waiters;
+        private Slot(UUID operation) { this.operation=operation; }
     }
 }
