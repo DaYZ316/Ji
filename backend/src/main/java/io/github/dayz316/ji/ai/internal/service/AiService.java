@@ -23,6 +23,7 @@ public class AiService {
     private final AiConnectionMapper connections;
     private final AiSelectionMapper selections;
     private final AiDailyUsageMapper usage;
+    private final AiConnectionUsageMapper connectionUsage;
     private final AiDailyBudgetMapper budgets;
     private final UserDirectory users;
     private final MembershipQueries membership;
@@ -30,12 +31,14 @@ public class AiService {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final AiUpstream upstream;
+    private final AiQuotaService quotas;
     public AiService(AiConnectionMapper connections, AiSelectionMapper selections, AiDailyUsageMapper usage,
-                     AiDailyBudgetMapper budgets, UserDirectory users, MembershipQueries membership, Environment env,
-                     Clock clock, PlatformTransactionManager manager, AiUpstream upstream) {
-        this.connections=connections; this.selections=selections; this.usage=usage; this.budgets=budgets;
-        this.users=users; this.membership=membership; this.env=env; this.clock=clock;
-        this.tx=new TransactionTemplate(manager); this.upstream=upstream;
+                     AiConnectionUsageMapper connectionUsage, AiDailyBudgetMapper budgets, UserDirectory users,
+                     MembershipQueries membership, Environment env, Clock clock, PlatformTransactionManager manager,
+                     AiUpstream upstream, AiQuotaService quotas) {
+        this.connections=connections; this.selections=selections; this.usage=usage; this.connectionUsage=connectionUsage;
+        this.budgets=budgets; this.users=users; this.membership=membership; this.env=env; this.clock=clock;
+        this.tx=new TransactionTemplate(manager); this.upstream=upstream; this.quotas=quotas;
     }
     static ApiProblem problem(int status, String code) { return new ApiProblem(status, code, "problem.ai."+code); }
     private CredentialCipher cipher() {
@@ -133,6 +136,7 @@ public class AiService {
                 .set(addressChanged,"icon_data",null).set("model_catalog_url",catalog));
             return new Saved(c,addressChanged);
         });
+        quotas.invalidate(user,saved.row().id);
         // The lookup stays outside the transaction and a failure only leaves the connection without a logo.
         if(saved.refreshIcon()) {
             String icon=upstream.fetchIcon(url);
@@ -158,8 +162,11 @@ public class AiService {
             users.lockExisting(user); owned(user,id);
             selections.update(null,new UpdateWrapper<AiSelection>().eq("user_id",user).eq("connection_id",id)
                 .set("source",0).set("connection_id",null));
+            connectionUsage.update(null,new UpdateWrapper<AiConnectionUsage>()
+                .eq("user_id",user).eq("connection_id",id).set("deleted",true));
             connections.delete(new QueryWrapper<AiConnection>().eq("user_id",user).eq("id",id));
         });
+        quotas.invalidate(user,id);
     }
     public void select(UUID user,Selection selection) {
         tx.executeWithoutResult(status -> {
@@ -185,7 +192,55 @@ public class AiService {
     private QueryWrapper<AiDailyUsage> usageQuery(UUID user,Source source,LocalDate date) {
         return new QueryWrapper<AiDailyUsage>().eq("user_id",user).eq("source",source.code()).eq("usage_date",date);
     }
-    private LocalDate reserve(UUID user,Source source) {
+    /** The connection/model attribution captured before the outbound request starts. */
+    private record UsageTarget(String key,UUID connectionId,String name,String provider,String model,
+                               RequestKind kind) {}
+    private UsageTarget targetOf(Resolved resolved,RequestKind kind) {
+        var connection=resolved.connection();
+        String model=kind==RequestKind.MODELS?MODEL_QUERY:resolved.model();
+        if(connection!=null)
+            return new UsageTarget(connection.id.toString(),connection.id,connection.name,
+                connection.provider==null?"custom":connection.provider,model,kind);
+        return new UsageTarget("builtin",null,value("AI_BUILTIN_NAME"),"builtin",model,kind);
+    }
+    private QueryWrapper<AiConnectionUsage> detailQuery(UUID user,LocalDate date,Source source,UsageTarget target) {
+        return new QueryWrapper<AiConnectionUsage>().eq("user_id",user).eq("usage_date",date)
+            .eq("source",source.code()).eq("connection_key",target.key()).eq("model",target.model())
+            .eq("request_kind",target.kind().code());
+    }
+    private QueryWrapper<AiConnectionUsage> detailQuery(AiConnectionUsage row) {
+        return new QueryWrapper<AiConnectionUsage>().eq("user_id",row.userId).eq("usage_date",row.usageDate)
+            .eq("source",row.source).eq("connection_key",row.connectionKey).eq("model",row.model)
+            .eq("request_kind",row.requestKind);
+    }
+    private void reserveDetail(UUID user,LocalDate date,Source source,UsageTarget target) {
+        var row=connectionUsage.selectOne(detailQuery(user,date,source,target));
+        if(row==null) {
+            row=new AiConnectionUsage(); row.userId=user; row.usageDate=date; row.source=source.code();
+            row.connectionKey=target.key(); row.connectionId=target.connectionId(); row.connectionName=target.name();
+            row.provider=target.provider(); row.model=target.model(); row.requestKind=target.kind().code();
+            row.attempts=1L; row.successes=0L; row.failures=0L; row.unknownTokens=0L; row.deleted=false;
+            connectionUsage.insert(row);
+        } else connectionUsage.update(null,new UpdateWrapper<AiConnectionUsage>()
+            .eq("user_id",user).eq("usage_date",date).eq("source",source.code())
+            .eq("connection_key",target.key()).eq("model",target.model()).eq("request_kind",target.kind().code())
+            .set("attempts",row.attempts+1).set("connection_name",target.name()).set("provider",target.provider())
+            .set(target.connectionId()!=null,"connection_id",target.connectionId()));
+    }
+    private void finishDetail(UUID user,Source source,LocalDate date,boolean ok,Long input,Long output,
+                              UsageTarget target) {
+        var row=connectionUsage.selectOne(detailQuery(user,date,source,target));
+        if(row==null) return;
+        var update=new UpdateWrapper<AiConnectionUsage>().eq("user_id",user).eq("usage_date",date)
+            .eq("source",source.code()).eq("connection_key",target.key()).eq("model",target.model())
+            .eq("request_kind",target.kind().code())
+            .set("successes",row.successes+(ok?1:0)).set("failures",row.failures+(ok?0:1));
+        if(input!=null) update.set("input_tokens",(row.inputTokens==null?0:row.inputTokens)+input);
+        if(output!=null) update.set("output_tokens",(row.outputTokens==null?0:row.outputTokens)+output);
+        if(input==null||output==null) update.set("unknown_tokens",(row.unknownTokens==null?0:row.unknownTokens)+1);
+        connectionUsage.update(null,update);
+    }
+    private LocalDate reserve(UUID user,Source source,UsageTarget target) {
         LocalDate date=today(); Long userLimit=limit(user,source);
         Long globalLimit=source==Source.BUILTIN ? limit("AI_LIMIT_BUILTIN_GLOBAL") : null;
         if(source==Source.BUILTIN) {
@@ -211,18 +266,21 @@ public class AiService {
             } else usage.update(null,new UpdateWrapper<AiDailyUsage>().eq("user_id",user).eq("source",source.code())
                 .eq("usage_date",date).set("attempts",attempts+1));
             if(b!=null) budgets.update(null,new UpdateWrapper<AiDailyBudget>().eq("usage_date",date).set("attempts",b.attempts+1));
+            reserveDetail(user,date,source,target);
         });
         return date;
     }
-    private void finish(UUID user,Source source,LocalDate date,boolean ok,Long input,Long output) {
+    private void finish(UUID user,Source source,LocalDate date,boolean ok,Long input,Long output,UsageTarget target) {
         tx.executeWithoutResult(s -> {
             users.lockExisting(user); var row=usage.selectOne(usageQuery(user,source,date));
-            if(row==null) return;
-            var update=new UpdateWrapper<AiDailyUsage>().eq("user_id",user).eq("source",source.code()).eq("usage_date",date)
-                .set("successes",row.successes+(ok?1:0)).set("failures",row.failures+(ok?0:1));
-            if(input!=null) update.set("input_tokens",(row.inputTokens==null?0:row.inputTokens)+input);
-            if(output!=null) update.set("output_tokens",(row.outputTokens==null?0:row.outputTokens)+output);
-            usage.update(null,update);
+            if(row!=null) {
+                var update=new UpdateWrapper<AiDailyUsage>().eq("user_id",user).eq("source",source.code()).eq("usage_date",date)
+                    .set("successes",row.successes+(ok?1:0)).set("failures",row.failures+(ok?0:1));
+                if(input!=null) update.set("input_tokens",(row.inputTokens==null?0:row.inputTokens)+input);
+                if(output!=null) update.set("output_tokens",(row.outputTokens==null?0:row.outputTokens)+output);
+                usage.update(null,update);
+            }
+            finishDetail(user,source,date,ok,input,output,target);
         });
     }
     private record Resolved(String url,String key,String model,Protocol protocol,String catalogUrl,
@@ -254,7 +312,8 @@ public class AiService {
         long deadline=System.nanoTime()+6_000_000_000L;
         var resolved=resolve(user,target); upstream.validate(resolved.url,deadline);
         if(resolved.catalogOverride()) upstream.validate(resolved.catalogUrl(),deadline);
-        var date=reserve(user,target.source());
+        var usageTarget=targetOf(resolved,RequestKind.MODELS);
+        var date=reserve(user,target.source(),usageTarget);
         AiUpstream.Result result;
         try {
             result=(!resolved.catalogOverride()&&resolved.protocol()==Protocol.CHAT_COMPLETIONS)
@@ -262,8 +321,8 @@ public class AiService {
                 : new AiUpstream.Result(upstream.catalog(resolved.catalogUrl,resolved.key,resolved.protocol,deadline)
                     .stream().map(AiUpstream.ModelEntry::id).toList(),null,null);
         }
-        catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
-        finish(user,target.source(),date,true,null,null);
+        catch(RuntimeException e) { finish(user,target.source(),date,false,null,null,usageTarget); throw e; }
+        finish(user,target.source(),date,true,null,null,usageTarget);
         return result.models();
     }
     /** Discovers models for a configuration that has not been saved yet; temporary keys are never stored. */
@@ -281,11 +340,12 @@ public class AiService {
         String catalog=catalogUrl(base,input.modelCatalogUrl());
         long deadline=System.nanoTime()+10_000_000_000L;
         upstream.validate(base.toString(),deadline); upstream.validate(catalog,deadline);
-        var date=reserve(user,Source.BYOK);
+        var usageTarget=new UsageTarget("unsaved",null,"","custom",MODEL_QUERY,RequestKind.MODELS);
+        var date=reserve(user,Source.BYOK,usageTarget);
         List<AiUpstream.ModelEntry> entries;
         try { entries=upstream.catalog(catalog,key,protocol,deadline); }
-        catch(RuntimeException e) { finish(user,Source.BYOK,date,false,null,null); throw e; }
-        finish(user,Source.BYOK,date,true,null,null);
+        catch(RuntimeException e) { finish(user,Source.BYOK,date,false,null,null,usageTarget); throw e; }
+        finish(user,Source.BYOK,date,true,null,null,usageTarget);
         return new ModelPreview(entries.stream().map(entry -> {
             var hint=AiPresets.hint(base.toString(),entry.id());
             return new ModelOption(entry.id(),entry.name(),
@@ -297,7 +357,8 @@ public class AiService {
         var resolved=resolve(user,target);
         long deadline=System.nanoTime()+(resolved.url.regionMatches(true,0,"http://",0,7)?120_000_000_000L:20_000_000_000L);
         upstream.validate(resolved.url,deadline);
-        var date=reserve(user,target.source()); long start=System.nanoTime();
+        var usageTarget=targetOf(resolved,RequestKind.CHECK);
+        var date=reserve(user,target.source(),usageTarget); long start=System.nanoTime();
         AiUpstream.Result result;
         try {
             result=AiPresets.isOpenCode(resolved.url)
@@ -306,8 +367,8 @@ public class AiService {
                 ? upstream.call(resolved.url,resolved.key,resolved.model,true,deadline)
                 : upstream.call(resolved.url,resolved.key,resolved.model,resolved.protocol,true,deadline);
         }
-        catch(RuntimeException e) { finish(user,target.source(),date,false,null,null); throw e; }
-        finish(user,target.source(),date,true,result.input(),result.output());
+        catch(RuntimeException e) { finish(user,target.source(),date,false,null,null,usageTarget); throw e; }
+        finish(user,target.source(),date,true,result.input(),result.output(),usageTarget);
         long duration=(System.nanoTime()-start)/1_000_000; var now=clock.instant();
         if(resolved.connection!=null) tx.executeWithoutResult(s -> {
             users.lockExisting(user); var c=resolved.connection;
@@ -334,7 +395,8 @@ public class AiService {
         java.util.function.Function<String,T> decode,UUID conversation) {
         var resolved=resolve(user,target);
         upstream.validate(resolved.url,deadline);
-        var date=reserve(user,target.source());
+        var usageTarget=targetOf(resolved,RequestKind.GENERATE);
+        var date=reserve(user,target.source(),usageTarget);
         AiUpstream.Completion reply=null;
         try {
             reply=AiPresets.isOpenCode(resolved.url)
@@ -343,10 +405,10 @@ public class AiService {
                 ? upstream.complete(resolved.url,resolved.key,resolved.model,messages,deadline)
                 : upstream.complete(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,deadline);
             T result=decode.apply(reply.content());
-            finish(user,target.source(),date,true,reply.input(),reply.output());
+            finish(user,target.source(),date,true,reply.input(),reply.output(),usageTarget);
             return result;
         } catch(RuntimeException e) {
-            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output());
+            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output(),usageTarget);
             throw e;
         }
     }
@@ -359,7 +421,8 @@ public class AiService {
     public AiUpstream.AgentCompletion agentGenerate(UUID user,Target target,List<java.util.Map<String,Object>> messages,List<Object> tools,long deadline,java.util.function.Consumer<String> text,UUID conversation) {
         var resolved=resolve(user,target);
         upstream.validate(resolved.url,deadline);
-        var date=reserve(user,target.source());
+        var usageTarget=targetOf(resolved,RequestKind.AGENT);
+        var date=reserve(user,target.source(),usageTarget);
         AiUpstream.AgentCompletion reply=null;
         try {
             if(AiPresets.isOpenCode(resolved.url)) {
@@ -373,9 +436,9 @@ public class AiService {
                 reply=text==null?upstream.agentComplete(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,tools,deadline)
                     :upstream.agentStream(resolved.url,resolved.key,resolved.model,resolved.protocol,messages,tools,deadline,text);
             }
-            finish(user,target.source(),date,true,reply.input(),reply.output()); return reply;
+            finish(user,target.source(),date,true,reply.input(),reply.output(),usageTarget); return reply;
         } catch(RuntimeException ex) {
-            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output()); throw ex;
+            finish(user,target.source(),date,false,reply==null?null:reply.input(),reply==null?null:reply.output(),usageTarget); throw ex;
         }
     }
 
@@ -401,6 +464,9 @@ public class AiService {
         tx.executeWithoutResult(s -> {
             var rows=usage.selectList(new QueryWrapper<AiDailyUsage>().lt("usage_date",cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
             for(var row:rows) usage.delete(usageQuery(row.userId,row.source==0?Source.BUILTIN:Source.BYOK,row.usageDate));
+            var detailRows=connectionUsage.selectList(new QueryWrapper<AiConnectionUsage>()
+                .lt("usage_date",cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
+            for(var row:detailRows) connectionUsage.delete(detailQuery(row));
             var days=budgets.selectList(new QueryWrapper<AiDailyBudget>().lt("usage_date",cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
             for(var row:days) budgets.delete(new QueryWrapper<AiDailyBudget>().eq("usage_date",row.usageDate));
         });

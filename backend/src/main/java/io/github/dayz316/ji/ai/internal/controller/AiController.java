@@ -1,5 +1,8 @@
 package io.github.dayz316.ji.ai.internal.controller;
+import io.github.dayz316.ji.ai.internal.service.AiQuotaService;
 import io.github.dayz316.ji.ai.internal.service.AiService;
+import io.github.dayz316.ji.ai.internal.service.AiUsageService;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import static io.github.dayz316.ji.ai.internal.service.AiModels.*;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -10,7 +13,11 @@ import java.util.*;
 @RequestMapping("/api/v1/ai")
 public class AiController {
     private final AiService ai;
-    public AiController(AiService ai) { this.ai=ai; }
+    private final AiUsageService usage;
+    private final AiQuotaService quotas;
+    public AiController(AiService ai,AiUsageService usage,AiQuotaService quotas) {
+        this.ai=ai; this.usage=usage; this.quotas=quotas;
+    }
     @GetMapping("/settings") public Settings settings(@AuthenticationPrincipal UUID user) { return ai.settings(user); }
     @PostMapping("/connections") @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@AuthenticationPrincipal UUID user,@Valid @RequestBody Input input) { return ai.save(user,null,input); }
@@ -25,4 +32,15 @@ public class AiController {
     @PostMapping("/models/preview") public ModelPreview preview(@AuthenticationPrincipal UUID user,@Valid @RequestBody PreviewInput input) { return ai.preview(user,input); }
     @PostMapping("/checks") public Check check(@AuthenticationPrincipal UUID user,@Valid @RequestBody Target target) { return ai.check(user,target); }
     @GetMapping("/usage") public List<Usage> usage(@AuthenticationPrincipal UUID user) { return ai.usage(user); }
+    @GetMapping("/usage/summary")
+    public UsageSummary usageSummary(@AuthenticationPrincipal UUID user,
+        @RequestParam(defaultValue="TODAY") String period) {
+        try { return usage.summary(user,UsagePeriod.parse(period)); }
+        catch(IllegalArgumentException e) { throw new ApiProblem(400,"AI_INVALID","problem.ai.AI_INVALID"); }
+    }
+    @GetMapping("/connections/{id}/quota")
+    public QuotaView quota(@AuthenticationPrincipal UUID user,@PathVariable UUID id,
+        @RequestParam(defaultValue="false") boolean refresh) {
+        return quotas.view(user,id,refresh);
+    }
 }

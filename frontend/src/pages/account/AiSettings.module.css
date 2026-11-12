@@ -836,3 +836,9 @@
   width: min(14rem, 100%);
   height: var(--font-small);
 }
+
+.entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

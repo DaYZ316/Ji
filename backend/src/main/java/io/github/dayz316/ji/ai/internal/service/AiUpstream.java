@@ -29,6 +29,8 @@ public class AiUpstream {
     private static final ExecutorService WORKERS=Executors.newVirtualThreadPerTaskExecutor();
     private static final String ANTHROPIC_VERSION="2023-06-01";
     public record Result(List<String> models,Long input,Long output) {}
+    public enum Auth { BEARER, RAW }
+    public record QuotaResponse(int status,byte[] body) {}
     public record Message(String role,String content) {}
     public record Completion(String content,Long input,Long output) {}
     public record FunctionCall(String name,String arguments) {}
@@ -402,6 +404,26 @@ public class AiUpstream {
         catch(TimeoutException e) { lookup.cancel(true); throw problem(504,"AI_UPSTREAM_TIMEOUT"); }
         catch(InterruptedException e) { lookup.cancel(true); Thread.currentThread().interrupt(); throw problem(502,"AI_UPSTREAM_FAILED"); }
         catch(ExecutionException e) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+    }
+
+    /** Fixed supplier quota endpoints; the caller has already matched the provider by host and path. */
+    public QuotaResponse quota(String url,String key,Auth auth,long deadline) {
+        if(deadline<=System.nanoTime()) throw problem(504,"AI_UPSTREAM_TIMEOUT");
+        var future=WORKERS.submit(()->{
+            final URI uri;
+            try { uri=PublicEndpoint.parse(url,env.getProperty("AI_ALLOW_LOCAL_API",Boolean.class,false)); }
+            catch(IllegalArgumentException ex) { throw problem(400,"AI_ENDPOINT_INVALID"); }
+            try(var client=client(uri,6)) {
+                var request=http(client).get().uri(uri).accept(MediaType.APPLICATION_JSON)
+                    .header("Authorization",auth==Auth.RAW?key:"Bearer "+key);
+                if("api.kimi.com".equalsIgnoreCase(uri.getHost())||"api.kimi.ai".equalsIgnoreCase(uri.getHost()))
+                    request=request.header("X-Msh-Platform","kimi_code_cli");
+                return request.exchange((req,response)->new QuotaResponse(response.getStatusCode().value(),
+                    response.getBody().readNBytes(1_048_577)));
+            } catch(io.github.dayz316.ji.shared.api.ApiProblem ex) { throw ex; }
+            catch(Exception ex) { throw problem(502,"AI_UPSTREAM_FAILED"); }
+        });
+        return await(future,deadline);
     }
 
     public List<ModelEntry> catalog(String catalogUrl,String key,Protocol protocol,long deadline) {
