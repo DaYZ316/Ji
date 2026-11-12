@@ -6,7 +6,6 @@ export default {
   username: '用户名',
   searchPlaceholder: '搜索用户名',
   search: '搜索',
-  clear: '清空',
   status: '账号状态',
   all: '全部状态',
   statuses: { ACTIVE: '已启用', DISABLED: '已停用' },

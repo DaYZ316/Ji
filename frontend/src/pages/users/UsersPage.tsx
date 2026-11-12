@@ -4,7 +4,7 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import type { UserStatus } from '@/shared/api/account'
 import { AdminOnly } from './AdminOnly'
 import { describeError } from '@/shared/api/client'
@@ -13,6 +13,7 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { Button } from '@/shared/ui/Button'
 import { Table } from '@/shared/ui/Table'
 import styles from './UsersPage.module.css'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
@@ -31,6 +32,7 @@ export function UsersPage() {
 }
 function Users() {
   const { t } = useTranslation('users')
+  const { t: commonText } = useTranslation('common')
   const [status, setStatus] = useState<UserStatus | ''>('')
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
@@ -81,9 +83,8 @@ function Users() {
           </FloatingField>
         </div>
         <button>{t(($) => $.search)}</button>
-        <button
-          className="secondary"
-          type="button"
+        <Button
+          className={styles.reset}
           onClick={() => {
             if (query || status) setTotal(undefined)
             setStatus('')
@@ -92,8 +93,8 @@ function Users() {
             setPage(0)
           }}
         >
-          {t(($) => $.clear)}
-        </button>
+          {commonText(($) => $.actions.reset)}
+        </Button>
       </form>
       <Results
         key={JSON.stringify([query, page, status])}
@@ -120,6 +121,7 @@ function Results({
   setTotal: (total: number) => void
 }) {
   const { t } = useTranslation('users')
+  const navigate = useNavigate()
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<ErrorDescription>()
   useStartupTask('users', !!data || !!error)
@@ -197,7 +199,14 @@ function Results({
                 </td>
                 <td data-label={t(($) => $.status)}>{t(($) => $.statuses[user.status])}</td>
                 <td>
-                  <Link to={'/users/' + user.id}>{t(($) => $.detail)}</Link>
+                  <Button
+                    className={styles.rowAction}
+                    onClick={() => {
+                      void navigate('/users/' + user.id)
+                    }}
+                  >
+                    {t(($) => $.detail)}
+                  </Button>
                 </td>
               </tr>
             ))}

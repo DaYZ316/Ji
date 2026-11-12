@@ -102,7 +102,9 @@ function Detail({ id }: { id: string }) {
   const change = user?.latestStatusChange
   return (
     <>
-      <Link to="/users">{t(($) => $.back)}</Link>
+      <Link className={styles.backLink} to="/users">
+        {t(($) => $.back)}
+      </Link>
       <h1>{t(($) => $.detailTitle)}</h1>
       {!data || !user ? (
         !error && <ContentSkeleton label={t(($) => $.loading)} />

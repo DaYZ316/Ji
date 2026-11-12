@@ -7,7 +7,6 @@ export default {
   username: 'Username',
   searchPlaceholder: 'Search usernames',
   search: 'Search',
-  clear: 'Clear',
   status: 'Account status',
   all: 'All statuses',
   statuses: { ACTIVE: 'Enabled', DISABLED: 'Disabled' },
