@@ -19,7 +19,7 @@ GET /api/v1/admin/flyway/{id} 返回单条迁移及 sql。SQL 只从包内固定
 ## 技术依据
 
 前端为 React、TypeScript、Vite、React Router、CSS Modules 与原生 Fetch；目录与代码约定见[前端工程规范](frontend-standards.md)，AI 日常入口见[前端协作入口](../frontend/AGENTS.md)。
-后端为 Temurin Java 25 LTS、Spring Boot 4.1.1、Spring Security、MyBatis-Plus 3.5.17（Spring Boot 4 Starter）；
+后端为 Temurin Java 25 LTS、Spring Boot 4.1.2、Spring Security、MyBatis-Plus 3.5.17（Spring Boot 4 Starter）；
 Spring Modulith 2.1.1 的 API 用于声明模块，架构分析依赖仅在测试期使用，不启用预览特性或事件持久化。
 本地及集成测试存储为 PostgreSQL 18，生产目标为 Supabase PostgreSQL；表结构均由 Flyway 管理，文档和健康检查采用 springdoc-openapi 与 Actuator。
 准确的依赖解析结果分别见[前端锁文件](../frontend/pnpm-lock.yaml)和[后端 POM](../backend/pom.xml)。

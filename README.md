@@ -22,7 +22,7 @@
 
 ## 技术与结构
 
-前端使用 React 19、TypeScript、Vite、React Router 和 CSS Modules；后端使用 Java 25、Spring Boot 4.1.1、Spring Security、MyBatis-Plus 与 Spring Modulith；PostgreSQL 由 Flyway 管理迁移。个人资料支持可选 Redis 缓存。
+前端使用 React 19、TypeScript、Vite、React Router 和 CSS Modules；后端使用 Java 25、Spring Boot 4.1.2、Spring Security、MyBatis-Plus 与 Spring Modulith；PostgreSQL 由 Flyway 管理迁移。个人资料支持可选 Redis 缓存。
 
 ```text
 Ji/

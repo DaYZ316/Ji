@@ -4,7 +4,7 @@ import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import commonZh from '../src/shared/i18n/locales/zh-CN.ts'
 import commonEn from '../src/shared/i18n/locales/en.ts'
-import { errorTone } from '../src/shared/api/errors.ts'
+import { ApiError, errorTone } from '../src/shared/api/errors.ts'
 import { createToastStore } from '../src/shared/ui/toast/toastStore.ts'
 
 let previous
@@ -55,6 +55,23 @@ function render(error) {
   useErrorNotification('session', error)
   effect()
 }
+
+test('capacity errors keep a bounded retry delay without becoming unknown outcomes', () => {
+  const error = new ApiError(
+    429,
+    { code: 'AI_STREAM_LIMIT', detail: '稍后重连' },
+    'zh-CN',
+    false,
+    5,
+  )
+  assert.equal(error.retryAfterSeconds, 5)
+  assert.equal(
+    errorTone({ kind: 'server', message: error.message, locale: 'zh-CN', code: error.code }),
+    'error',
+  )
+  assert.equal(new ApiError(503, {}, 'zh-CN', false, -1).retryAfterSeconds, 0)
+  assert.equal(new ApiError(503, {}, 'zh-CN', false, 999).retryAfterSeconds, 300)
+})
 
 test('one recovery failure notifies once across rerenders, StrictMode effects and language changes', (t) => {
   const { shown } = setup(t)
