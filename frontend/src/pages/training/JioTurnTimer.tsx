@@ -33,14 +33,25 @@ export function JioTurnTimer({
   const label =
     status ??
     t(($) =>
-      running ? $.turnTimingActive : seconds === undefined ? $.turnProcess : $.turnTimingComplete,
+      running
+        ? $.turnTimingActive
+        : seconds === undefined
+          ? $.turnProcess
+          : clock.observed
+            ? $.turnTimingComplete
+            : $.turnTimingEstimated,
     )
   return (
     <span className={styles.turnTiming}>
       <span>{label}</span>
       {seconds !== undefined && (
         <time dateTime={`PT${seconds}S`} aria-label={t(($) => $.turnTimingSeconds, { seconds })}>
-          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          {seconds >= 60
+            ? t(($) => $.turnTimingMinutes, {
+                minutes: Math.floor(seconds / 60),
+                seconds: seconds % 60,
+              })
+            : t(($) => $.turnTimingSeconds, { seconds })}
         </time>
       )}
     </span>

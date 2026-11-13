@@ -115,7 +115,7 @@
   max-width: 100%;
   margin: 0 0 0 auto;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-medium);
   background: var(--raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
