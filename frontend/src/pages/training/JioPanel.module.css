@@ -12,7 +12,7 @@
   border: 0;
   border-inline-start: 1px solid var(--border);
   padding: 0;
-  background: var(--ground);
+  background: transparent;
   color: var(--ink);
   overflow: hidden;
   translate: none;
