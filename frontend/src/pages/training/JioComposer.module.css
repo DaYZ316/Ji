@@ -1,9 +1,15 @@
 .composer {
   display: grid;
   gap: var(--space-3);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-panel);
   padding: var(--space-4) var(--space-3) var(--space-3);
-  background: transparent;
+  background: var(--surface);
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.composer:not([data-disabled]):has(textarea:focus) {
+  border-color: var(--primary);
 }
 
 .composer[data-disabled] textarea {
@@ -27,7 +33,7 @@
   overflow-y: auto;
 }
 
-/* The composer has no border or focus highlight; the caret carries the editing state. */
+/* The composer border carries the focus state for the whole box. */
 .composer textarea:focus-visible {
   outline: 0;
 }
