@@ -1,5 +1,5 @@
 import styles from './GlobalScrollbar.module.css'
-import { scrollbarVisibility } from './scrollbarVisibility'
+import {scrollbarVisibility} from './scrollbarVisibility'
 
 type Axis = 'vertical' | 'horizontal'
 const overlay = '[data-scrollbar-overlay]'
@@ -27,7 +27,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
   // Stay inside a popup's DOM boundary for outside-click, inert and focus handling.
   ;(popup ?? document.body).append(track)
   const controller = new AbortController()
-  const { signal } = controller
+  const {signal} = controller
   let hovered = false
   let drag: { pointerId: number; start: number; offset: number } | null = null
   let travel = 0
@@ -38,7 +38,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
   const move = (offset: number) => {
     const value = Math.max(0, Math.min(range(), offset))
     scroller.scrollTo(
-      horizontal ? { left: value, behavior: 'instant' } : { top: value, behavior: 'instant' },
+      horizontal ? {left: value, behavior: 'instant'} : {top: value, behavior: 'instant'},
     )
   }
   const visibility = scrollbarVisibility(
@@ -151,7 +151,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       update()
       show()
     },
-    { signal, passive: true },
+    {signal, passive: true},
   )
   thumb.addEventListener(
     'pointerenter',
@@ -160,7 +160,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       hovered = true
       show()
     },
-    { signal },
+    {signal},
   )
   thumb.addEventListener(
     'pointerleave',
@@ -168,10 +168,10 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       hovered = false
       visibility.hideLater()
     },
-    { signal },
+    {signal},
   )
-  thumb.addEventListener('focus', show, { signal })
-  thumb.addEventListener('blur', visibility.hideLater, { signal })
+  thumb.addEventListener('focus', show, {signal})
+  thumb.addEventListener('blur', visibility.hideLater, {signal})
   thumb.addEventListener(
     'pointerdown',
     (event) => {
@@ -187,7 +187,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       thumb.dataset.dragging = 'true'
       show()
     },
-    { signal },
+    {signal},
   )
   thumb.addEventListener(
     'pointermove',
@@ -195,10 +195,10 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       if (!drag || event.pointerId !== drag.pointerId || travel <= 0) return
       move(
         drag.offset +
-          (((horizontal ? event.clientX : event.clientY) - drag.start) * range()) / travel,
+        (((horizontal ? event.clientX : event.clientY) - drag.start) * range()) / travel,
       )
     },
-    { signal },
+    {signal},
   )
   const endDrag = (event: PointerEvent) => {
     if (!drag || drag.pointerId !== event.pointerId) return
@@ -213,9 +213,9 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       event.clientY < rect.bottom
     visibility.hideLater()
   }
-  thumb.addEventListener('pointerup', endDrag, { signal })
-  thumb.addEventListener('pointercancel', endDrag, { signal })
-  thumb.addEventListener('lostpointercapture', endDrag, { signal })
+  thumb.addEventListener('pointerup', endDrag, {signal})
+  thumb.addEventListener('pointercancel', endDrag, {signal})
+  thumb.addEventListener('lostpointercapture', endDrag, {signal})
   thumb.addEventListener(
     'wheel',
     (event) => {
@@ -225,7 +225,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport() : 1
       move(position() + (horizontal ? event.deltaX || event.deltaY : event.deltaY) * unit)
     },
-    { signal, passive: false },
+    {signal, passive: false},
   )
   thumb.addEventListener(
     'keydown',
@@ -242,7 +242,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       show()
       move(event.key === 'Home' ? 0 : event.key === 'End' ? range() : position() + delta[event.key])
     },
-    { signal },
+    {signal},
   )
   update()
   return {
@@ -298,7 +298,7 @@ export function nestedScrollbars(label: string) {
         if (!area && axes.length) {
           const id = node.id ? null : `ji-scroll-area-${++nextId}`
           if (id) node.id = id
-          area = { id, bars: new Map() }
+          area = {id, bars: new Map()}
           areas.set(node, area)
           node.classList.add(styles.scrollRoot)
           resize.observe(node)
@@ -364,7 +364,7 @@ export function nestedScrollbars(label: string) {
     if (event.target instanceof HTMLElement && !areas.has(event.target)) refresh()
     else wake()
   }
-  document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  document.addEventListener('scroll', onScroll, {capture: true, passive: true})
   const onToggle = (event: Event) => {
     if (!(event.target instanceof Element && event.target.closest(overlay))) refresh()
   }

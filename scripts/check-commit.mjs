@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 export function validateCommit(message) {
   const lines = message.replace(/\r/g, '').trimEnd().split('\n');
@@ -14,7 +14,7 @@ export function validateCommit(message) {
 }
 
 function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim();
+  return execFileSync('git', args, {encoding: 'utf8'}).trim();
 }
 
 function check(message, label) {
@@ -24,7 +24,7 @@ function check(message, label) {
 
 function commitExists(sha) {
   try {
-    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { stdio: 'ignore' });
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], {stdio: 'ignore'});
     return true;
   } catch {
     return false;

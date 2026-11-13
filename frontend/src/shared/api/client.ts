@@ -1,21 +1,15 @@
-import { getLocale } from '@/shared/i18n/i18n'
-import { readSse } from './sse'
-import {
-  ApiError,
-  RequestFailure,
-  describeError,
-  parseProblem,
-  type ErrorDescription,
-} from './errors'
+import {getLocale} from '@/shared/i18n/i18n'
+import {readSse} from './sse'
+import {ApiError, describeError, type ErrorDescription, parseProblem, RequestFailure,} from './errors'
 
-export { ApiError, describeError } from './errors'
+export {ApiError, describeError} from './errors'
 const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 export type AuthState = {
   status: 'loading' | 'ready' | 'anonymous' | 'error'
   error?: ErrorDescription
 }
-let state: AuthState = { status: 'loading' }
+let state: AuthState = {status: 'loading'}
 let accessToken: string | null = null
 let epoch = 0
 const listeners = new Set<() => void>()
@@ -26,16 +20,19 @@ export const subscribeAuth = (listener: () => void) => {
   }
 }
 export const getAuthState = () => state
+
 function publish(next: AuthState) {
   state = next
   listeners.forEach((listener) => listener())
 }
+
 function clear() {
   epoch++
   restoring?.controller.abort()
   accessToken = null
-  publish({ status: 'anonymous' })
+  publish({status: 'anonymous'})
 }
+
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ji-auth')
 channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
   if (event.data === 'logout') clear()
@@ -46,8 +43,9 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
   }
 })
 type RequestOptions = RequestInit & { timeoutMs?: number }
+
 async function raw<T>(path: string, options: RequestOptions = {}, stream = false): Promise<T> {
-  const { timeoutMs = 8000, ...fetchOptions } = options
+  const {timeoutMs = 8000, ...fetchOptions} = options
   const timeout = AbortSignal.timeout(timeoutMs)
   const headers = new Headers(options.headers)
   const locale = getLocale()
@@ -110,10 +108,12 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
   }
   return response.status === 204 ? (undefined as T) : (body as T)
 }
+
 async function csrfHeaders(signal?: AbortSignal) {
-  const csrf = await raw<{ token: string; headerName: string }>('/api/v1/auth/csrf', { signal })
-  return { [csrf.headerName]: csrf.token }
+  const csrf = await raw<{ token: string; headerName: string }>('/api/v1/auth/csrf', {signal})
+  return {[csrf.headerName]: csrf.token}
 }
+
 async function authPost<T>(path: string, body?: unknown, signal?: AbortSignal) {
   const headers = await csrfHeaders(signal)
   signal?.throwIfAborted()
@@ -124,18 +124,21 @@ async function authPost<T>(path: string, body?: unknown, signal?: AbortSignal) {
     body: body === undefined ? undefined : JSON.stringify(body),
   })
 }
+
 async function authLock<T>(work: () => Promise<T>): Promise<T> {
   if (navigator.locks) return navigator.locks.request('ji-auth-cookie', work)
   return work()
 }
+
 type AccessResponse = { accessToken: string; expiresAt: string }
 let refreshing: { epoch: number; promise: Promise<void>; signal?: AbortSignal } | null = null
+
 async function refreshAccess(signal?: AbortSignal) {
   if (refreshing?.epoch === epoch && !refreshing.signal?.aborted) return refreshing.promise
   const started = epoch
   const promise = authLock(async () => {
     signal?.throwIfAborted()
-    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (started !== epoch) throw new ApiError(401, {code: 'SESSION_CHANGED'})
     let result: AccessResponse
     try {
       result = await authPost<AccessResponse>('/api/v1/auth/refresh', undefined, signal)
@@ -144,17 +147,19 @@ async function refreshAccess(signal?: AbortSignal) {
       result = await authPost<AccessResponse>('/api/v1/auth/refresh', undefined, signal)
     }
     signal?.throwIfAborted()
-    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (started !== epoch) throw new ApiError(401, {code: 'SESSION_CHANGED'})
     accessToken = result.accessToken
     // Token renewal keeps the same session; consumers must not discard its loaded user.
-    if (state.status !== 'ready') publish({ status: 'ready' })
+    if (state.status !== 'ready') publish({status: 'ready'})
   }).finally(() => {
     if (refreshing?.promise === promise) refreshing = null
   })
-  refreshing = { epoch: started, promise, signal }
+  refreshing = {epoch: started, promise, signal}
   return promise
 }
+
 let restoring: { epoch: number; controller: AbortController; promise: Promise<void> } | undefined
+
 export function restoreSession(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.resolve()
   if (restoring?.epoch === epoch && !restoring.controller.signal.aborted) return restoring.promise
@@ -162,9 +167,9 @@ export function restoreSession(signal?: AbortSignal): Promise<void> {
   const controller = new AbortController()
   const started = epoch
   const abort = () => controller.abort()
-  signal?.addEventListener('abort', abort, { once: true })
+  signal?.addEventListener('abort', abort, {once: true})
   const current = () => !controller.signal.aborted && started === epoch
-  publish({ status: 'loading' })
+  publish({status: 'loading'})
   const task = {
     epoch: started,
     controller,
@@ -175,7 +180,7 @@ export function restoreSession(signal?: AbortSignal): Promise<void> {
       } catch (error) {
         if (!current()) return
         if (error instanceof ApiError && error.status === 401) clear()
-        else publish({ status: 'error', error: describeError(error) })
+        else publish({status: 'error', error: describeError(error)})
       } finally {
         signal?.removeEventListener('abort', abort)
         if (restoring === task) restoring = undefined
@@ -185,18 +190,21 @@ export function restoreSession(signal?: AbortSignal): Promise<void> {
   restoring = task
   return task.promise
 }
+
 export async function authenticate(mode: 'login' | 'register', username: string, password: string) {
   await authLock(async () => {
-    const result = await authPost<AccessResponse>('/api/v1/auth/' + mode, { username, password })
+    const result = await authPost<AccessResponse>('/api/v1/auth/' + mode, {username, password})
     epoch++
     accessToken = result.accessToken
-    publish({ status: 'ready' })
+    publish({status: 'ready'})
     channel?.postMessage('login')
   })
 }
+
 export async function startGithubLogin(returnTo: string) {
   return startOAuthLogin('github', returnTo)
 }
+
 export async function startOAuthLogin(provider: string, returnTo: string) {
   return oauthWrite<{ authorizationUrl: string }>(
     `/api/v1/auth/oauth/${encodeURIComponent(provider)}/start`,
@@ -207,6 +215,7 @@ export async function startOAuthLogin(provider: string, returnTo: string) {
     },
   )
 }
+
 export function announceGithubLogin() {
   channel?.postMessage('login')
 }
@@ -227,7 +236,7 @@ export async function oauthWrite<T>(
     }
   }
   return authLock(async () => {
-    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (started !== epoch) throw new ApiError(401, {code: 'SESSION_CHANGED'})
     const headers = new Headers(await csrfHeaders())
     if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken)
     const result = await raw<T>(path, {
@@ -235,7 +244,7 @@ export async function oauthWrite<T>(
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    if (started !== epoch) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (started !== epoch) throw new ApiError(401, {code: 'SESSION_CHANGED'})
     if (
       result &&
       typeof result === 'object' &&
@@ -244,12 +253,13 @@ export async function oauthWrite<T>(
     ) {
       epoch++
       accessToken = result.accessToken
-      publish({ status: 'ready' })
+      publish({status: 'ready'})
       channel?.postMessage('login')
     }
     return result
   })
 }
+
 export async function logout() {
   await authLock(async () => {
     await authPost('/api/v1/auth/logout')
@@ -257,6 +267,7 @@ export async function logout() {
     channel?.postMessage('logout')
   })
 }
+
 export async function changePassword(currentPassword: string, newPassword: string) {
   try {
     await refreshAccess()
@@ -267,13 +278,14 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await authLock(async () => {
     await authorized<void>(
       '/api/v1/auth/change-password',
-      { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
+      {method: 'POST', body: JSON.stringify({currentPassword, newPassword})},
       false,
     )
     clear()
     channel?.postMessage('logout')
   })
 }
+
 async function authorized<T>(
   path: string,
   options: RequestOptions,
@@ -288,7 +300,7 @@ async function authorized<T>(
     Object.entries(csrf).forEach(([key, value]) => headers.set(key, value))
   }
   try {
-    return await raw<T>(path, { ...options, headers }, stream)
+    return await raw<T>(path, {...options, headers}, stream)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     if (!retry) {
@@ -304,9 +316,11 @@ async function authorized<T>(
     return authorized<T>(path, options, false, stream)
   }
 }
+
 export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return path.startsWith('/api/v1/') ? authorized<T>(path, options, true) : raw<T>(path, options)
 }
+
 export async function requestEvents(
   path: string,
   onEvent: (value: unknown) => void,
@@ -315,10 +329,10 @@ export async function requestEvents(
 ) {
   if (!path.startsWith('/api/v1/')) throw new RequestFailure('request', false)
   const started = epoch
-  const response = await authorized<Response>(path, { signal, timeoutMs }, true, true)
+  const response = await authorized<Response>(path, {signal, timeoutMs}, true, true)
   if (!response.body) throw new RequestFailure('invalidResponse', false)
   await readSse(response.body, (data) => {
-    if (started !== epoch || signal.aborted) throw new ApiError(401, { code: 'SESSION_CHANGED' })
+    if (started !== epoch || signal.aborted) throw new ApiError(401, {code: 'SESSION_CHANGED'})
     try {
       onEvent(JSON.parse(data))
     } catch (error) {

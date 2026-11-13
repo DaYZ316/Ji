@@ -1,4 +1,5 @@
-import { requestJson } from './client'
+import {requestJson} from './client'
+
 export type UserStatus = 'ACTIVE' | 'DISABLED'
 export type OnboardingStep = 'IDENTITY' | 'BODY' | 'COMPLETED'
 export type User = {
@@ -21,6 +22,6 @@ export type Membership = {
   startsAt: string | null
   expiresAt: string | null
 }
-export const getUser = (signal?: AbortSignal) => requestJson<User>('/api/v1/users/me', { signal })
+export const getUser = (signal?: AbortSignal) => requestJson<User>('/api/v1/users/me', {signal})
 export const getMembership = (signal?: AbortSignal) =>
-  requestJson<Membership>('/api/v1/membership/me', { signal })
+  requestJson<Membership>('/api/v1/membership/me', {signal})

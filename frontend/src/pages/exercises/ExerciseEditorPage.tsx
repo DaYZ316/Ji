@@ -1,32 +1,32 @@
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { AddIcon } from '@/shared/ui/AddIcon'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { BackLink } from '@/shared/ui/BackLink'
-import { AdminNavigation } from '@/shared/layout/AdminNavigation'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { ExerciseAdminGuard } from './ExerciseAdminGuard'
+import {SegmentedControl} from '@/shared/ui/SegmentedControl'
+import {SearchSelect} from '@/shared/ui/SearchSelect'
+import {AddIcon} from '@/shared/ui/AddIcon'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {LocalizedText} from '@/shared/ui/LocalizedText'
+import {FieldFeedback} from '@/shared/ui/FieldFeedback'
+import {type FormEvent, useEffect, useState} from 'react'
+import {Link, useNavigate, useParams, useSearchParams} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {getLocale} from '@/shared/i18n/i18n'
+import {Shell} from '@/shared/layout/Shell'
+import {PageHeader} from '@/shared/layout/PageHeader'
+import {BackLink} from '@/shared/ui/BackLink'
+import {AdminNavigation} from '@/shared/layout/AdminNavigation'
+import {ContentSkeleton} from '@/shared/ui/Skeleton'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {ExerciseAdminGuard} from './ExerciseAdminGuard'
 import {
-  exercisePath,
-  exerciseReturn,
-  saveExercise,
   type Credit,
   type ExerciseDetail,
   type ExerciseInput,
+  exercisePath,
+  exerciseReturn,
   type ExerciseTranslation,
   type Media,
   type Metadata,
+  saveExercise,
 } from '@/shared/exercises/api'
-import { useExerciseMutation, useExerciseResource } from '@/shared/exercises/useExerciseResource'
+import {useExerciseMutation, useExerciseResource} from '@/shared/exercises/useExerciseResource'
 import styles from './Exercises.module.css'
 
 const emptyCredit: Credit = {
@@ -51,35 +51,36 @@ const blank: ExerciseInput = {
   mistakes: '',
 }
 
-export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
+export function ExerciseEditorPage({admin = false}: { admin?: boolean }) {
   return (
     <Shell wide>
       {admin ? (
         <ExerciseAdminGuard>
-          <EditorResource admin />
+          <EditorResource admin/>
         </ExerciseAdminGuard>
       ) : (
-        <EditorResource admin={false} />
+        <EditorResource admin={false}/>
       )}
     </Shell>
   )
 }
-function EditorResource({ admin }: { admin: boolean }) {
-  const { t } = useTranslation('exercises')
-  const { id } = useParams()
+
+function EditorResource({admin}: { admin: boolean }) {
+  const {t} = useTranslation('exercises')
+  const {id} = useParams()
   const [params] = useSearchParams()
   const copy = !admin && !id ? params.get('copy') : null
   const returnTo = exerciseReturn(params.get('returnTo'), admin)
-  const { data: metadata, error: metadataError } = useExerciseResource<Metadata>(
+  const {data: metadata, error: metadataError} = useExerciseResource<Metadata>(
     '/api/v1/exercises/metadata',
     getLocale(),
   )
-  const { data: source, error } = useExerciseResource<ExerciseDetail>(
+  const {data: source, error} = useExerciseResource<ExerciseDetail>(
     id || copy ? exercisePath(id || copy || '', admin) : undefined,
   )
   const content =
     !metadata || ((id || copy) && !source) ? (
-      !error && !metadataError && <ContentSkeleton label={t(($) => $.loading)} variant="editor" />
+      !error && !metadataError && <ContentSkeleton label={t(($) => $.loading)} variant="editor"/>
     ) : (
       <Editor
         key={(id || copy || 'new') + String(admin)}
@@ -93,20 +94,20 @@ function EditorResource({ admin }: { admin: boolean }) {
     )
   return (
     <>
-      {admin && <AdminNavigation />}
+      {admin && <AdminNavigation/>}
       {content}
     </>
   )
 }
 
 function Editor({
-  id,
-  admin,
-  returnTo,
-  metadata,
-  source,
-  copy,
-}: {
+                  id,
+                  admin,
+                  returnTo,
+                  metadata,
+                  source,
+                  copy,
+                }: {
   id?: string
   admin: boolean
   returnTo: string
@@ -114,7 +115,7 @@ function Editor({
   source?: ExerciseDetail
   copy?: string
 }) {
-  const { t } = useTranslation('exercises')
+  const {t} = useTranslation('exercises')
   const navigate = useNavigate()
   const [editorParams] = useSearchParams()
   const requestedField = editorParams.get('field') || ''
@@ -141,19 +142,19 @@ function Editor({
   const [input, setInput] = useState<ExerciseInput>(() =>
     source
       ? {
-          name: source.name,
-          englishName: source.englishName,
-          aliases: source.aliases,
-          primaryMuscles: source.primaryMuscles,
-          secondaryMuscles: source.secondaryMuscles,
-          equipment: source.equipment,
-          category: source.category,
-          recordType: source.recordType,
-          instructions: source.instructions,
-          tips: source.tips,
-          mistakes: source.mistakes,
-          copiedFromId: copy,
-        }
+        name: source.name,
+        englishName: source.englishName,
+        aliases: source.aliases,
+        primaryMuscles: source.primaryMuscles,
+        secondaryMuscles: source.secondaryMuscles,
+        equipment: source.equipment,
+        category: source.category,
+        recordType: source.recordType,
+        instructions: source.instructions,
+        tips: source.tips,
+        mistakes: source.mistakes,
+        copiedFromId: copy,
+      }
       : blank,
   )
   const [aliases, setAliases] = useState(input.aliases.join('\n'))
@@ -175,7 +176,7 @@ function Editor({
   }))
   const creditKeys = ['sourceName', 'sourceUrl', 'author', 'license', 'licenseUrl', 'changes']
   const fieldName = (key: string) => (admin ? 'exercise.' + key : key)
-  const { busy, fields, run, props, clear, onInvalid, onInput } = useExerciseMutation([
+  const {busy, fields, run, props, clear, onInvalid, onInput} = useExerciseMutation([
     ...[
       'name',
       'englishName',
@@ -191,17 +192,18 @@ function Editor({
     ].map(fieldName),
     ...(admin
       ? [
-          ...creditKeys.map((key) => 'credit.' + key),
-          ...media.flatMap((_, index) =>
-            ['path', 'caption', ...creditKeys.map((key) => 'credit.' + key)].map(
-              (key) => `media[${index}].${key}`,
-            ),
+        ...creditKeys.map((key) => 'credit.' + key),
+        ...media.flatMap((_, index) =>
+          ['path', 'caption', ...creditKeys.map((key) => 'credit.' + key)].map(
+            (key) => `media[${index}].${key}`,
           ),
-        ]
+        ),
+      ]
       : []),
   ])
   const base = admin ? '/admin/exercises' : '/exercises'
   const cancelTo = id ? base + '/' + id + '?returnTo=' + encodeURIComponent(returnTo) : returnTo
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const exercise = {
@@ -220,19 +222,20 @@ function Editor({
       <LocalizedText ns="exercisesFeedback">{(text) => text(($) => $.saved)}</LocalizedText>,
     )
   }
+
   const update = <K extends keyof ExerciseInput>(key: K, value: ExerciseInput[K]) => {
-    setInput((current) => ({ ...current, [key]: value }))
+    setInput((current) => ({...current, [key]: value}))
     if (admin && typeof value === 'string') {
       const language = key === 'englishName' ? 'en' : 'zh-CN'
       const field = key === 'englishName' ? 'name' : key
       if (['name', 'instructions', 'tips', 'mistakes'].includes(field))
         setTranslations((current) => ({
           ...current,
-          [language]: { ...current[language], [field]: value },
+          [language]: {...current[language], [field]: value},
         }))
     }
   }
-  const feedback = (key: string) => <FieldFeedback name={key} error={fields[key]} />
+  const feedback = (key: string) => <FieldFeedback name={key} error={fields[key]}/>
   const creditFields = [
     ['sourceName', t(($) => $.sourceName)],
     ['sourceUrl', t(($) => $.sourceUrl)],
@@ -244,7 +247,7 @@ function Editor({
   return (
     <>
       <PageHeader
-        back={<BackLink to={cancelTo} label={t(($) => $.cancel)} />}
+        back={<BackLink to={cancelTo} label={t(($) => $.cancel)}/>}
         title={
           id ? t(($) => $.editTitle) : admin ? t(($) => $.createSystem) : t(($) => $.createTitle)
         }
@@ -286,10 +289,10 @@ function Editor({
               document
                 .querySelector<HTMLElement>(
                   '[data-editor-section="' +
-                    key +
-                    '"] input, [data-editor-section="' +
-                    key +
-                    '"] textarea',
+                  key +
+                  '"] input, [data-editor-section="' +
+                  key +
+                  '"] textarea',
                 )
                 ?.focus(),
             )
@@ -467,7 +470,7 @@ function Editor({
                           onChange={(event) =>
                             setTranslations((current) => ({
                               ...current,
-                              [language]: { ...current[language], [field]: event.target.value },
+                              [language]: {...current[language], [field]: event.target.value},
                             }))
                           }
                         />
@@ -499,7 +502,7 @@ function Editor({
                         }
                         value={credit[key]}
                         onChange={(event) =>
-                          setCredit((current) => ({ ...current, [key]: event.target.value }))
+                          setCredit((current) => ({...current, [key]: event.target.value}))
                         }
                       />
                     </FloatingField>
@@ -526,7 +529,7 @@ function Editor({
                           onChange={(event) =>
                             setMedia((current) =>
                               current.map((m, i) =>
-                                i === index ? { ...m, path: event.target.value } : m,
+                                i === index ? {...m, path: event.target.value} : m,
                               ),
                             )
                           }
@@ -544,7 +547,7 @@ function Editor({
                           onChange={(event) =>
                             setMedia((current) =>
                               current.map((m, i) =>
-                                i === index ? { ...m, caption: event.target.value } : m,
+                                i === index ? {...m, caption: event.target.value} : m,
                               ),
                             )
                           }
@@ -573,7 +576,7 @@ function Editor({
                               setMedia((current) =>
                                 current.map((m, i) =>
                                   i === index
-                                    ? { ...m, credit: { ...m.credit, [key]: event.target.value } }
+                                    ? {...m, credit: {...m.credit, [key]: event.target.value}}
                                     : m,
                                 ),
                               )
@@ -603,11 +606,11 @@ function Editor({
                 onClick={() =>
                   setMedia((current) => [
                     ...current,
-                    { path: '', caption: '', credit: { ...emptyCredit } },
+                    {path: '', caption: '', credit: {...emptyCredit}},
                   ])
                 }
               >
-                {t(($) => $.addMedia)} <AddIcon />
+                {t(($) => $.addMedia)} <AddIcon/>
               </button>
             </section>
           )}

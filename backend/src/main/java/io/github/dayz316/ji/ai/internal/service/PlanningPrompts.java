@@ -60,6 +60,7 @@ final class PlanningPrompts {
          "sets":[{"values":{"reps":10,"weight":null,"durationSeconds":null,"distanceMeters":null},"restSeconds":null}]}]}}
         如果需要追问：{"questions":[{"id":"load","text":"重量需要留空吗？","options":["重量先留空，我训练时填写"]}],"rationale":"","draft":null}
         """;
+
     private PlanningPrompts() {
     }
 }

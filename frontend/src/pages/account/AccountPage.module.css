@@ -52,6 +52,7 @@
   gap: var(--space-6);
   min-width: 0;
 }
+
 .content[hidden] {
   display: none;
 }
@@ -61,12 +62,14 @@
   animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
   animation-delay: var(--settings-enter-delay, 0ms);
 }
+
 .pageHeading > :last-child {
   --settings-enter-delay: 70ms;
 }
+
 .content:not([hidden])
-  .tabPanel[data-position='current']
-  :is(
+.tabPanel[data-position='current']
+:is(
     .sectionIntro,
     .preferenceRow > *,
     .securityHeading,
@@ -81,63 +84,79 @@
   animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
   animation-delay: var(--settings-enter-delay, 210ms);
 }
+
 .preferenceRow:nth-child(2) > :first-child,
 .securitySection > .compact,
 .passwordFields > .field:first-child,
 .bindingSummary > :first-child {
   --settings-enter-delay: 280ms;
 }
+
 .preferenceRow:nth-child(2) > :last-child,
 .passwordFields > .field:nth-child(2),
 .bindingSummary > :last-child {
   --settings-enter-delay: 350ms;
 }
+
 .preferenceRow:nth-child(3) > :first-child,
 .passwordFields > .field:nth-child(3),
 .binding:nth-child(n + 2) .bindingSummary > :first-child {
   --settings-enter-delay: 420ms;
 }
+
 .preferenceRow:nth-child(3) > :last-child,
 .binding:nth-child(n + 2) .bindingSummary > :last-child {
   --settings-enter-delay: 490ms;
 }
+
 .passwordActions > :first-child {
   --settings-enter-delay: 560ms;
 }
+
 .passwordActions > :last-child {
   --settings-enter-delay: 630ms;
 }
+
 .exit > :first-child {
   --settings-enter-delay: 700ms;
 }
+
 .exit > :last-child {
   --settings-enter-delay: 770ms;
 }
+
 .tabPanel[id='panel-ai'] > section > :nth-child(2) {
   --settings-enter-delay: 280ms;
 }
+
 .tabPanel[id='panel-ai'] > section > :nth-child(3) {
   --settings-enter-delay: 350ms;
 }
+
 .tabPanel[id='panel-ai'] > section > :nth-child(4) {
   --settings-enter-delay: 420ms;
 }
+
 .tabPanel[id='panel-ai'] > section > :nth-child(n + 5) {
   --settings-enter-delay: 490ms;
 }
+
 .content:not([hidden]) .tabPanel[data-position='current'] [hidden] .sectionIntro,
 .content:not([hidden]) .tabPanel[data-position='current'] [hidden] .bindingSummary > * {
   animation: none;
 }
+
 :global(:root[data-startup]) :is(.pageHeading > *, .tabs, .tabPanel *) {
   animation-play-state: paused;
 }
+
 @keyframes settingsEnter {
   from {
     opacity: 0;
     translate: 0 var(--space-3);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .pageHeading > *,
   .tabs,
@@ -149,12 +168,15 @@
 .entryLoading {
   min-width: 0;
 }
+
 .entryIntro {
   margin-bottom: var(--space-8);
 }
+
 .entryIntro > span {
   width: min(24rem, 100%);
 }
+
 .entryPreference {
   display: flex;
   align-items: center;
@@ -162,41 +184,45 @@
   gap: var(--space-5);
   padding-block: var(--space-4);
 }
+
 .entryPreference + .entryPreference {
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .entryChoices > span {
   width: 9rem;
   height: 52px;
   border-radius: var(--radius-button);
 }
+
 .tabPanel {
   position: absolute;
   inset: 0 auto auto 0;
   width: 100%;
   opacity: 0;
   visibility: hidden;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
-    visibility 0s var(--motion-feedback);
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  transform var(--motion-move) var(--ease-out),
+  visibility 0s var(--motion-feedback);
 }
+
 .tabPanel[data-position='before'] {
   transform: translateY(calc(-1 * var(--space-4)));
 }
+
 .tabPanel[data-position='after'] {
   transform: translateY(var(--space-4));
 }
+
 .tabPanel[data-position='current'] {
   position: relative;
   z-index: 1;
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
-    visibility 0s;
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  transform var(--motion-move) var(--ease-out),
+  visibility 0s;
 }
 
 .tabs {
@@ -210,6 +236,7 @@
   animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
   animation-delay: var(--settings-enter-delay);
 }
+
 .tabThumb {
   position: absolute;
   z-index: -1;
@@ -218,9 +245,11 @@
   background: var(--primary);
   pointer-events: none;
 }
+
 .tabThumb[data-ready] {
   visibility: visible;
 }
+
 .tabs button {
   justify-content: flex-start;
   min-height: 48px;
@@ -230,30 +259,34 @@
   background: transparent;
   color: var(--muted);
   text-align: left;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .tabs button:is(:hover, :focus-visible) {
   background: var(--surface);
   color: var(--ink);
 }
+
 .tabs button[aria-selected='true'],
 .tabs button[aria-selected='true']:is(:hover, :focus-visible) {
   background: transparent;
   color: var(--button-hover-foreground);
 }
+
 .tabs button:focus-visible,
 .choices button:focus-visible,
 .compact:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 2px;
 }
+
 .choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
 .preferenceChoice,
 .compact {
   min-height: 44px;
@@ -262,10 +295,10 @@
   border-radius: var(--radius-button);
   background: transparent;
   color: var(--ink);
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .preferenceChoice {
   width: var(--header-control-size);
   min-height: var(--header-control-size);
@@ -273,10 +306,12 @@
   border-radius: var(--radius-circle);
   background: var(--raised);
 }
+
 .preferenceChoice svg {
   width: calc(var(--header-control-size) * 0.625);
   height: calc(var(--header-control-size) * 0.625);
 }
+
 .preferenceChoice[aria-pressed='true'] {
   --circle-ink: color-mix(
     in srgb,
@@ -286,40 +321,49 @@
   background: var(--button-background);
   color: var(--button-foreground);
 }
+
 .preferenceChoice[aria-pressed='true']:is(:hover, :focus-visible, :active) {
   background: var(--button-background);
   color: var(--circle-ink, var(--button-hover-foreground));
 }
+
 :global(:root[data-theme='dark']) .preferenceChoice[aria-pressed='true'] {
   --circle-hover-ink: var(--button-hover-foreground);
   --circle-hover-accent: var(--on-primary);
 }
+
 .languageChoice[aria-pressed='true'] {
   --button-hover-foreground: var(--on-primary);
 
   color: var(--primary);
 }
+
 .choices .themeChoice {
   color: var(--circle-ink);
   transition: none;
 }
+
 .preferenceChoice .themeIcon,
 .preferenceChoice[data-interacting] .themeIcon {
   opacity: 1;
   transform: none;
 }
+
 .compact:is(:hover, :focus-visible) {
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);
 }
+
 .compact {
   background: var(--raised);
 }
+
 @media (max-width: 959px) {
   .tabs {
     display: flex;
     overflow-x: auto;
   }
+
   .tabs button {
     flex: 0 0 auto;
     white-space: nowrap;
@@ -403,18 +447,22 @@
 .passwordPanel .form {
   max-width: 640px;
 }
+
 .securitySection {
   max-width: 640px;
 }
+
 .securityHeading {
   margin-bottom: var(--space-8);
 }
+
 .securityHeading h2 {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   font-size: var(--font-section);
 }
+
 .securityHeading h2::before {
   content: '';
   width: var(--space-6);
@@ -423,6 +471,7 @@
   border-radius: var(--radius-label);
   background: var(--primary);
 }
+
 .securityHeading p,
 .sessionCopy p {
   margin-top: var(--space-2);
@@ -430,6 +479,7 @@
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
+
 .passwordHelp {
   --settings-enter-delay: 490ms;
 
@@ -437,40 +487,51 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .passwordActions {
   justify-content: flex-end;
 }
+
 .passwordActions > button {
   min-height: var(--button-height);
 }
+
 .securityLoadingHeading {
   display: grid;
   gap: var(--space-3);
 }
+
 .securityLoadingHeading > :first-child {
   width: 7rem;
 }
+
 .securityLoadingHeading > :last-child {
   width: min(24rem, 100%);
 }
+
 .securityLoading.passwordActions > span {
   height: var(--button-height);
 }
+
 .passwordFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
 }
+
 .passwordFields > :first-child {
   grid-column: 1 / -1;
 }
+
 .passwordLoadingField > span {
   width: 100%;
   height: var(--control-height);
 }
+
 @media (max-width: 639px) {
   .passwordFields {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .passwordActions > button {
     flex: 1;
   }
@@ -487,13 +548,16 @@
   margin-top: var(--space-10);
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .sessionCopy {
   flex: 1 1 15rem;
   min-width: 0;
 }
+
 .sessionCopy h2 {
   font-size: var(--font-heading-small);
 }
+
 .exit > button {
   flex-shrink: 0;
 }
@@ -586,10 +650,9 @@
 }
 
 .unlinkButton {
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
 
 .unlinkButton[data-hidden] {
@@ -691,6 +754,7 @@
   .unlinkReveal[data-closing] {
     animation: none;
   }
+
   .unlinkButton {
     transition: none;
   }
@@ -705,9 +769,11 @@
   .entryPreference {
     flex-wrap: wrap;
   }
+
   .unlinkForm {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .bindingSummary {
     align-items: flex-start;
     flex-direction: column;
@@ -721,6 +787,7 @@
   .preferenceRow {
     flex-wrap: wrap;
   }
+
   .section {
     padding: var(--space-5);
   }

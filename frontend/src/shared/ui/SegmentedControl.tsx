@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import {useLayoutEffect, useRef} from 'react'
 import styles from './SegmentedControl.module.css'
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
   onChange: (value: string) => void
 }
 
-export function SegmentedControl({ label, value, options, onChange }: Props) {
+export function SegmentedControl({label, value, options, onChange}: Props) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const previous = useRef<{ value: string; left: number } | null>(null)
@@ -36,7 +36,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
         animation?.cancel()
         animation = indicator.animate(
           [
-            { transform: 'translateX(' + old.left + 'px)', clipPath: 'inset(0 round 999px)' },
+            {transform: 'translateX(' + old.left + 'px)', clipPath: 'inset(0 round 999px)'},
             {
               transform: 'translateX(' + old.left + 'px)',
               clipPath: 'inset(calc(100% - 5px) 33.333% 2px round 999px)',
@@ -47,7 +47,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
               clipPath: 'inset(calc(100% - 5px) 33.333% 2px round 999px)',
               offset: 0.67,
             },
-            { transform: 'translateX(' + left + 'px)', clipPath: 'inset(0 round 999px)' },
+            {transform: 'translateX(' + left + 'px)', clipPath: 'inset(0 round 999px)'},
           ],
           {
             duration: 600,
@@ -55,7 +55,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
           },
         )
       }
-      previous.current = { value, left }
+      previous.current = {value, left}
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -68,7 +68,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
   return (
     <div className={styles.scroll}>
       <div className={styles.track} ref={track} role="group" aria-label={label}>
-        <span className={styles.thumb} ref={thumb} aria-hidden="true" />
+        <span className={styles.thumb} ref={thumb} aria-hidden="true"/>
         {options.map((option) => (
           <button
             key={option.value}

@@ -5,9 +5,11 @@
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
+
 .inline {
   min-height: 32px;
 }
+
 .block {
   min-height: 240px;
   padding-block: var(--space-8);

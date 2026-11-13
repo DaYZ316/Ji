@@ -1,1 +1,1 @@
-export { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
+export {usePageExitWarning} from '@/shared/lib/usePageExitWarning'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { mock, test } from 'node:test'
+import {mock, test} from 'node:test'
 import * as React from 'react'
-import { ApiError, RequestFailure } from '../src/shared/api/errors.ts'
+import {ApiError, RequestFailure} from '../src/shared/api/errors.ts'
 
 let slots = [],
   cursor = 0,
@@ -48,12 +48,12 @@ mock.module('react', {
     },
     useRef(initial) {
       const i = cursor++
-      if (!Object.hasOwn(slots, i)) slots[i] = { current: initial }
+      if (!Object.hasOwn(slots, i)) slots[i] = {current: initial}
       return slots[i]
     },
     useCallback(fn, dependencies) {
       const i = cursor++
-      if (changed(slots[i], dependencies)) slots[i] = { fn, dependencies }
+      if (changed(slots[i], dependencies)) slots[i] = {fn, dependencies}
       return slots[i].fn
     },
     useEffect(create, dependencies) {
@@ -61,7 +61,7 @@ mock.module('react', {
         old = slots[i]
       if (changed(old, dependencies)) {
         old?.cleanup?.()
-        const effect = { create, dependencies }
+        const effect = {create, dependencies}
         slots[i] = effect
         effects.push(effect)
       }
@@ -71,9 +71,9 @@ mock.module('react', {
 mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
-    describeError: () => ({ kind: 'local', key: 'unavailable' }),
+    describeError: () => ({kind: 'local', key: 'unavailable'}),
     requestJson(path, options = {}) {
-      calls.push({ path, options })
+      calls.push({path, options})
       return responder(path, options)
     },
     requestEvents() {
@@ -82,9 +82,12 @@ mock.module('../src/shared/api/client.ts', {
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
-  namedExports: { useErrorNotification() {} },
+  namedExports: {
+    useErrorNotification() {
+    }
+  },
 })
-const { useJioTask } = await import('../src/pages/training/useJioTask.ts')
+const {useJioTask} = await import('../src/pages/training/useJioTask.ts')
 const task = (changes = {}) => ({
   id: 'task',
   version: 0,
@@ -104,13 +107,14 @@ const render = (active = true, accumulate = false, onSnapshot) => {
 const flush = async () => {
   for (let i = 0; i < 16; i++) await Promise.resolve()
 }
+
 async function setup() {
   unmount()
   slots = []
   effects = []
   calls = []
   timers = new Map()
-  responder = async (path) => (path.includes('/entries') ? { items: [], totalPages: 0 } : task())
+  responder = async (path) => (path.includes('/entries') ? {items: [], totalPages: 0} : task())
   render()
   await flush()
   return render()
@@ -121,10 +125,10 @@ test('accepted turn survives polling setup without aborting its write signal', a
   let server = task()
   responder = async (path, options) => {
     if (options.method === 'POST') {
-      server = task({ version: 1, processing: true, lastTurnOperationId: 'turn' })
+      server = task({version: 1, processing: true, lastTurnOperationId: 'turn'})
       return server
     }
-    return path.includes('/entries') ? { items: [], totalPages: 0 } : server
+    return path.includes('/entries') ? {items: [], totalPages: 0} : server
   }
   const accepted = await hook.run('turns', 'POST', {
     operationId: 'turn',
@@ -146,10 +150,10 @@ test('uncertain writes are read back without replaying model requests', async ()
   responder = async (path, options) => {
     if (options.method) throw new RequestFailure('timeout', true)
     return path.includes('/entries')
-      ? { items: [], totalPages: 0 }
-      : task({ version: 2, lastTurnOperationId: 'original' })
+      ? {items: [], totalPages: 0}
+      : task({version: 2, lastTurnOperationId: 'original'})
   }
-  await hook.run('turns', 'POST', { operationId: 'original', version: 0, message: '安排训练' })
+  await hook.run('turns', 'POST', {operationId: 'original', version: 0, message: '安排训练'})
   hook = render()
   assert.equal(hook.blocked, 'uncertain')
   const recovered = await hook.reconcile()
@@ -161,13 +165,13 @@ test('uncertain writes are read back without replaying model requests', async ()
 test('version conflicts block further writes until the user reads latest state', async () => {
   let hook = await setup()
   responder = async (path, options) => {
-    if (options.method) throw new ApiError(409, { code: 'TRAINING_VERSION_CONFLICT' })
-    return path.includes('/entries') ? { items: [], totalPages: 0 } : task({ version: 3 })
+    if (options.method) throw new ApiError(409, {code: 'TRAINING_VERSION_CONFLICT'})
+    return path.includes('/entries') ? {items: [], totalPages: 0} : task({version: 3})
   }
-  await hook.run('apply', 'POST', { operationId: 'apply', version: 0, artifactRevisionId: 'old' })
+  await hook.run('apply', 'POST', {operationId: 'apply', version: 0, artifactRevisionId: 'old'})
   hook = render()
   assert.equal(hook.blocked, 'conflict')
-  await hook.run('apply', 'POST', { operationId: 'again', version: 0 })
+  await hook.run('apply', 'POST', {operationId: 'again', version: 0})
   assert.equal(calls.filter((call) => call.options.method).length, 1)
   await hook.reconcile()
   hook = render()
@@ -180,7 +184,7 @@ test('204 deletion is acknowledged without reading a deleted resource', async ()
   const hook = await setup()
   calls = []
   responder = async () => undefined
-  assert.equal((await hook.run('', 'DELETE', { operationId: 'delete', version: 0 })).id, 'task')
+  assert.equal((await hook.run('', 'DELETE', {operationId: 'delete', version: 0})).id, 'task')
   assert.equal(calls.length, 1)
   unmount()
 })
@@ -194,7 +198,7 @@ test('saved entries load without creating or overwriting messages from stream ev
       kind: 'TEXT',
       taskId: 'task',
       operationId: 'turn',
-      data: { entryId: 'reply', text: '今天', streamState: 'STREAMING', createdAt },
+      data: {entryId: 'reply', text: '今天', streamState: 'STREAMING', createdAt},
     },
   })
   let hook = render()
@@ -202,23 +206,23 @@ test('saved entries load without creating or overwriting messages from stream ev
   responder = async (path) =>
     path.includes('/entries')
       ? {
-          items: [
-            {
-              id: 'reply',
-              operationId: 'turn',
-              kind: 'ASSISTANT',
-              createdAt,
-              content: {
-                rationale: '今天轻松一点',
-                questions: [],
-                memories: [],
-                streamState: 'COMPLETE',
-              },
+        items: [
+          {
+            id: 'reply',
+            operationId: 'turn',
+            kind: 'ASSISTANT',
+            createdAt,
+            content: {
+              rationale: '今天轻松一点',
+              questions: [],
+              memories: [],
+              streamState: 'COMPLETE',
             },
-          ],
-          totalPages: 1,
-        }
-      : task({ version: 1, agent: true })
+          },
+        ],
+        totalPages: 1,
+      }
+      : task({version: 1, agent: true})
   await hook.reconcile()
   hook = render()
   assert.equal(hook.entries[0].content.rationale, '今天轻松一点')
@@ -228,18 +232,18 @@ test('saved entries load without creating or overwriting messages from stream ev
 })
 test('new first-page snapshots retain messages already loaded in the sidebar', async () => {
   await setup()
-  const entry = (id, date) => ({ id, kind: 'USER', content: id, createdAt: date })
+  const entry = (id, date) => ({id, kind: 'USER', content: id, createdAt: date})
   responder = async (path) =>
     path.includes('/entries')
-      ? { items: [entry('older', '2026-11-05T03:00:00Z')], totalPages: 2 }
-      : task({ agent: true })
+      ? {items: [entry('older', '2026-11-05T03:00:00Z')], totalPages: 2}
+      : task({agent: true})
   render(true, true)
   await flush()
   let hook = render(true, true)
   responder = async (path) =>
     path.includes('/entries')
-      ? { items: [entry('newest', '2026-11-05T03:01:00Z')], totalPages: 2 }
-      : task({ agent: true, version: 1 })
+      ? {items: [entry('newest', '2026-11-05T03:01:00Z')], totalPages: 2}
+      : task({agent: true, version: 1})
   await hook.reconcile()
   hook = render(true, true)
   assert.deepEqual(
@@ -255,20 +259,20 @@ test('uncertain chat consent is recognized from its durable user entry after the
     if (options.method) throw new RequestFailure('timeout', true)
     return path.includes('/entries')
       ? {
-          items: [
-            {
-              id: 'consent-message',
-              operationId: 'consent-turn',
-              kind: 'USER',
-              content: '就这样改',
-              createdAt: '2026-11-05T03:00:00Z',
-            },
-          ],
-          totalPages: 1,
-        }
-      : task({ agent: true, version: 4, lastTurnOperationId: 'original-tool-turn' })
+        items: [
+          {
+            id: 'consent-message',
+            operationId: 'consent-turn',
+            kind: 'USER',
+            content: '就这样改',
+            createdAt: '2026-11-05T03:00:00Z',
+          },
+        ],
+        totalPages: 1,
+      }
+      : task({agent: true, version: 4, lastTurnOperationId: 'original-tool-turn'})
   }
-  await hook.run('turns', 'POST', { operationId: 'consent-turn', version: 0, message: '就这样改' })
+  await hook.run('turns', 'POST', {operationId: 'consent-turn', version: 0, message: '就这样改'})
   hook = render()
   assert.equal((await hook.reconcile()).turnAccepted, true)
   assert.equal(calls.filter((call) => call.options.method === 'POST').length, 1)
@@ -278,17 +282,17 @@ test('uncertain chat consent is recognized from its durable user entry after the
 test('the sidebar receives saved content before rendering and aborted reads cannot create ghost replies', async () => {
   await setup()
   const observed = []
-  const observe = (row, entries) => observed.push({ row, entries })
+  const observe = (row, entries) => observed.push({row, entries})
   const saved = {
     id: 'reply',
     kind: 'ASSISTANT',
-    content: { rationale: '轮询补读', streamState: 'COMPLETE' },
+    content: {rationale: '轮询补读', streamState: 'COMPLETE'},
     createdAt: '',
   }
   responder = async (path) =>
     path.includes('/entries')
-      ? { items: [saved], totalPages: 2 }
-      : task({ agent: true, version: 1 })
+      ? {items: [saved], totalPages: 2}
+      : task({agent: true, version: 1})
   render(true, true, observe)
   await flush()
   const hook = render(true, true, observe)
@@ -299,13 +303,13 @@ test('the sidebar receives saved content before rendering and aborted reads cann
   responder = async (path) =>
     path.includes('/entries')
       ? new Promise((resolve) => {
-          finish = resolve
-        })
-      : task({ agent: true, version: 2 })
+        finish = resolve
+      })
+      : task({agent: true, version: 2})
   hook.setPage(1)
   render(true, true, observe)
   unmount()
-  finish({ items: [{ ...saved, id: 'late' }], totalPages: 2 })
+  finish({items: [{...saved, id: 'late'}], totalPages: 2})
   await flush()
   assert.equal(observed.length, before)
 })

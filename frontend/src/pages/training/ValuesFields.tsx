@@ -1,17 +1,18 @@
-import { useTranslation } from 'react-i18next'
-import { NumberField } from '@/shared/ui/NumberField'
-import type { RecordType } from '@/shared/exercises/catalog'
-import type { Values } from './api'
-import { valueFieldLimits, valueFields } from './values'
+import {useTranslation} from 'react-i18next'
+import {NumberField} from '@/shared/ui/NumberField'
+import type {RecordType} from '@/shared/exercises/catalog'
+import type {Values} from './api'
+import {valueFieldLimits, valueFields} from './values'
 import styles from './Training.module.css'
+
 export function ValuesFields({
-  type,
-  value,
-  onChange,
-  required = false,
-  disabled = false,
-  className,
-}: {
+                               type,
+                               value,
+                               onChange,
+                               required = false,
+                               disabled = false,
+                               className,
+                             }: {
   type: RecordType
   value: Values
   onChange: (value: Values) => void
@@ -19,7 +20,7 @@ export function ValuesFields({
   disabled?: boolean
   className?: string
 }) {
-  const { t } = useTranslation('training')
+  const {t} = useTranslation('training')
   const labels = {
     reps: t(($) => $.reps),
     weight: type === 'ASSISTED_REPS' ? t(($) => $.assistance) : t(($) => $.weight),
@@ -49,7 +50,7 @@ export function ValuesFields({
             required={required}
             disabled={disabled}
             onValueChange={(next) =>
-              onChange({ ...value, [field]: next === '' ? null : Number(next) })
+              onChange({...value, [field]: next === '' ? null : Number(next)})
             }
           />
         )
@@ -57,8 +58,9 @@ export function ValuesFields({
     </div>
   )
 }
-export function ValuesText({ type, value }: { type: RecordType; value: Values }) {
-  const { t } = useTranslation('training')
+
+export function ValuesText({type, value}: { type: RecordType; value: Values }) {
+  const {t} = useTranslation('training')
   const units = {
     reps: t(($) => $.times),
     weight: t(($) => $.kg),
@@ -73,8 +75,9 @@ export function ValuesText({ type, value }: { type: RecordType; value: Values })
     </span>
   )
 }
-export function RecordLabel({ type }: { type: RecordType }) {
-  const { t } = useTranslation('training')
+
+export function RecordLabel({type}: { type: RecordType }) {
+  const {t} = useTranslation('training')
   const labels = {
     reps: t(($) => $.reps),
     weight: type === 'ASSISTED_REPS' ? t(($) => $.assistance) : t(($) => $.weight),

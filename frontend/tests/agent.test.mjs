@@ -52,10 +52,14 @@ mock.module('react-i18next', {
   },
 })
 mock.module('../src/shared/api/client.ts', {
-  namedExports: { requestJson() {}, requestEvents() {} },
+  namedExports: {
+    requestJson() {},
+    requestEvents() {},
+  },
 })
 const { AgentQuestions } = await import('../src/pages/training/AgentQuestions.tsx')
 const { readAgentQuestions } = await import('../src/pages/training/jioApi.ts')
+
 function find(node, predicate) {
   if (!React.isValidElement(node)) return
   if (predicate(node)) return node
@@ -94,7 +98,9 @@ test('question choices keep recommendation optional, preserve custom input and s
     find(buttons[index], (n) => n.props['aria-pressed'] !== undefined).props.onClick()
   }
   assert.equal(submit().props.disabled, true)
-  render().props.onSubmit({ preventDefault() {} })
+  render().props.onSubmit({
+    preventDefault() {},
+  })
   assert.equal(requests.length, 0)
   choose(2)
   find(render(), (n) => n.type === 'input').props.onChange({ target: { value: '35分钟' } })
@@ -102,15 +108,21 @@ test('question choices keep recommendation optional, preserve custom input and s
   choose(2)
   assert.equal(find(render(), (n) => n.type === 'input').props.value, '35分钟')
   assert.equal(submit().props.disabled, false)
-  render().props.onSubmit({ preventDefault() {} })
-  render().props.onSubmit({ preventDefault() {} })
+  render().props.onSubmit({
+    preventDefault() {},
+  })
+  render().props.onSubmit({
+    preventDefault() {},
+  })
   assert.equal(requests.length, 1)
   assert.equal(requests[0][2].message, '练多久？\n35分钟')
   assert.equal(requests[0][2].pendingConfirmation, undefined)
   finish(undefined)
   await Promise.resolve()
   assert.equal(find(render(), (n) => n.type === 'input').props.value, '35分钟')
-  render({ current: false }).props.onSubmit({ preventDefault() {} })
+  render({ current: false }).props.onSubmit({
+    preventDefault() {},
+  })
   assert.equal(requests.length, 1)
   assert.equal(find(render({ current: false }), (n) => n.type === 'fieldset').props.disabled, true)
   assert.equal(readAgentQuestions({ questions: props.questions })?.length, 1)
@@ -147,7 +159,9 @@ test('questions without a recommendation render choices without a badge or an au
       true,
     )
     assert.equal(find(tree, (n) => n.props.type === 'submit').props.disabled, true)
-    tree.props.onSubmit({ preventDefault() {} })
+    tree.props.onSubmit({
+      preventDefault() {},
+    })
   }
   for (const recommendedOption of ['', '未知选项', 20]) {
     assert.equal(readAgentQuestions({ questions: [{ ...question, recommendedOption }] }), undefined)

@@ -11,10 +11,12 @@
   background: var(--ground);
   color: var(--ink);
 }
+
 .complete > :is(.intro, .desktopJourney, .panel, .mobileJourney) {
   position: relative;
   top: calc(0px - var(--space-12));
 }
+
 .topbar {
   grid-column: 1 / -1;
   display: flex;
@@ -24,15 +26,18 @@
   min-height: var(--space-16);
   margin-bottom: var(--space-6);
 }
+
 .topbar .back {
   position: relative;
   inset: auto;
   flex-shrink: 0;
 }
+
 .complete.profileComplete {
   grid-template-rows: auto 1fr;
   padding-top: calc(var(--header-height) + var(--space-6));
 }
+
 .topbar.profileTopbar {
   position: fixed;
   inset: 0 0 auto;
@@ -45,23 +50,26 @@
   overflow-x: clip;
   pointer-events: none;
 }
+
 .profileTopbar > .back {
   pointer-events: auto;
 }
+
 .profileTopbar > .githubAccount {
   max-width: 26rem;
   max-height: calc(100svh - var(--space-12));
   overflow-y: auto;
   pointer-events: auto;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-out),
+  opacity var(--motion-feedback) var(--ease-out);
 }
+
 .profileTopbar > .githubAccount[data-collapsed='true'] {
   transform: translateX(calc(100% + var(--public-page-gutter)));
   opacity: 0;
   pointer-events: none;
 }
+
 .githubIdentity {
   display: flex;
   align-items: center;
@@ -71,30 +79,36 @@
   max-width: min(100%, 26rem);
   margin-left: auto;
 }
+
 .githubAccount {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2) var(--space-3);
 }
+
 .githubDetails {
   display: grid;
   min-width: 0;
   text-align: right;
   font-size: var(--font-small);
 }
+
 .githubDetails > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .githubDetails strong {
   font-weight: var(--weight-semibold);
 }
+
 .githubDetails a,
 .githubDetails > span:last-child,
 .githubLabel {
   color: var(--muted);
 }
+
 .githubProvider {
   grid-column: 1 / -1;
   color: var(--ink);
@@ -103,12 +117,15 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
 }
+
 .githubProviderName {
   color: var(--primary);
 }
+
 .welcomeBrand {
   color: var(--primary);
 }
+
 .githubFacts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -116,54 +133,67 @@
   min-width: 0;
   margin: 0;
 }
+
 .githubFacts dt {
   color: var(--muted);
 }
+
 .accountFact {
   display: grid;
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   min-width: 0;
 }
+
 .accountFact[data-editing='true'] > dt {
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
+
 .accountFact[data-editing='true'][data-visible='false'] > dt {
   opacity: 0;
 }
+
 @starting-style {
   .accountFact[data-editing='true'] > dt {
     opacity: 0;
   }
 }
+
 .accountFactValue {
   position: relative;
 }
+
 .accountFactValue > span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .accountFactPrevious {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+
 .accountFactPrevious > span:not(.accountFactUnchanged) {
   opacity: 0;
 }
+
 .accountFactUnchanged {
   visibility: hidden;
 }
+
 .githubFacts dd {
   min-width: 0;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .githubFacts .githubLink {
   display: flex;
 }
+
 .githubLink {
   display: inline-flex;
   align-items: center;
@@ -173,15 +203,18 @@
   text-decoration: none;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .githubDetails .githubLink:is(:hover, :focus-visible) {
   color: var(--primary);
   text-decoration: none;
 }
+
 .githubLinkLabel {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .githubLinkArrow {
   position: relative;
   flex-shrink: 0;
@@ -189,6 +222,7 @@
   height: 1em;
   overflow: hidden;
 }
+
 .githubLinkArrow svg {
   position: absolute;
   inset: 0;
@@ -196,15 +230,19 @@
   height: 100%;
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .githubLinkArrow svg:last-child {
   transform: translateY(100%);
 }
+
 .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:first-child {
   transform: translateY(-100%);
 }
+
 .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:last-child {
   transform: translateY(0);
 }
+
 .githubAvatar,
 .avatar {
   display: grid;
@@ -218,6 +256,7 @@
   font-size: var(--font-lead);
   overflow: hidden;
 }
+
 .intro {
   grid-column: 1 / -1;
   display: flex;
@@ -229,23 +268,27 @@
   margin-bottom: var(--space-10);
   text-align: center;
 }
+
 .welcomeLogo {
   --brand-size: var(--space-12);
 
   display: flex;
   justify-content: center;
 }
+
 .intro h1 {
   font-size: clamp(32px, 3vw, 44px);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-display);
 }
+
 .intro > p,
 .heading > p,
 .panel > p {
   color: var(--muted);
   line-height: var(--leading-comfortable);
 }
+
 .desktopJourney {
   align-self: center;
   justify-self: center;
@@ -254,9 +297,11 @@
   min-width: 0;
   transform: translateX(var(--space-6));
 }
+
 .mobileJourney {
   display: none;
 }
+
 .mobileJourney summary {
   display: flex;
   align-items: center;
@@ -264,13 +309,16 @@
   color: var(--muted);
   cursor: pointer;
 }
+
 .mobileJourney summary::after {
   content: '+';
   margin-left: auto;
 }
+
 .mobileJourney[open] summary::after {
   content: '−';
 }
+
 .panel {
   width: 100%;
   max-width: 28rem;
@@ -279,30 +327,36 @@
   justify-self: center;
   padding-block: var(--space-6);
 }
+
 .heading {
   display: grid;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
+
 .headingRow {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
 }
+
 .headingRow .back {
   position: relative;
   inset: auto;
   flex-shrink: 0;
 }
+
 .headingRow h2 {
   min-width: 0;
 }
+
 .heading h2,
 .profileTitle {
   color: var(--ink);
   font-size: var(--font-title);
 }
+
 .heading h2:focus {
   outline: none;
 }
@@ -313,9 +367,11 @@
   isolation: isolate;
   overflow: hidden;
 }
+
 .panel .submitButton {
   margin-top: var(--space-6);
 }
+
 .submitButton::before {
   content: '';
   position: absolute;
@@ -324,23 +380,27 @@
   background: var(--button-hover-background);
   clip-path: circle(0 at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
   pointer-events: none;
-  transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: clip-path var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
+
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active)::before {
   clip-path: circle(150% at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
 }
+
 .submitButton:not(:disabled):active::before {
   background: var(--button-active-background);
 }
+
 .submitButton:disabled::before {
   transition: none;
 }
+
 .submitContent {
   position: relative;
   display: inline-flex;
@@ -349,6 +409,7 @@
   overflow: hidden;
   vertical-align: middle;
 }
+
 .submitArrow,
 .submitArrowIncoming {
   display: block;
@@ -356,29 +417,36 @@
   width: var(--button-icon-size);
   height: var(--button-icon-size);
 }
+
 .submitText,
 .submitArrow,
 .submitArrowIncoming {
   transition: transform var(--motion-feedback) var(--button-ease);
 }
+
 .submitArrowIncoming {
   position: absolute;
   top: calc(50% - var(--button-icon-size) / 2);
   left: 0;
   transform: translateX(-2em);
 }
+
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText {
   transform: translateX(calc(var(--button-icon-size) + var(--button-gap)));
 }
+
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
   transform: translateX(2em);
 }
+
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
   transform: translateX(0);
 }
+
 .submitButton:disabled :is(.submitText, .submitArrow, .submitArrowIncoming) {
   transition: none;
 }
+
 .profileHeading {
   display: flex;
   align-items: center;
@@ -386,6 +454,7 @@
   gap: var(--space-4);
   margin-bottom: var(--space-3);
 }
+
 .stepLabel {
   display: inline-flex;
   align-items: baseline;
@@ -396,6 +465,7 @@
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
+
 .currentStep {
   display: inline-block;
   color: var(--primary);
@@ -403,31 +473,38 @@
   line-height: 1;
   transform: skewX(var(--figure-slant));
 }
+
 .profileTitle {
   min-width: 0;
   margin: 0;
 }
+
 .panel .skipButton {
   justify-self: center;
   width: fit-content;
 }
+
 .panel .skipButton:not(:disabled):is(:hover, :focus-visible) {
   color: var(--primary);
 }
+
 .choiceStep {
   display: grid;
   gap: var(--space-6);
 }
+
 .choices {
   display: grid;
   gap: var(--space-4);
 }
+
 .choiceRow {
   display: flex;
   align-items: stretch;
   gap: var(--space-3);
   min-width: 0;
 }
+
 .choice {
   position: relative;
   isolation: isolate;
@@ -438,6 +515,7 @@
   background: var(--surface);
   overflow: hidden;
 }
+
 .choice::before {
   content: '';
   position: absolute;
@@ -447,12 +525,14 @@
   clip-path: circle(0 at calc(100% - var(--space-5) - var(--space-2)) calc(var(--space-5) + 22px));
   pointer-events: none;
 }
+
 .choice[data-selected='true']::before {
   clip-path: circle(
     150% at calc(100% - var(--space-5) - var(--space-2)) calc(var(--space-5) + 22px)
   );
   transition: clip-path var(--motion-move) var(--ease-out);
 }
+
 .choice .choiceButton {
   justify-content: flex-start;
   width: 100%;
@@ -466,6 +546,7 @@
   font-size: var(--font-section);
   transition: color var(--motion-move) var(--ease-out);
 }
+
 .choice .choiceButton::after {
   content: '';
   width: var(--space-4);
@@ -477,15 +558,19 @@
   opacity: 0;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
+
 .choice:is(:hover, :focus-within, [data-selected='true']) .choiceButton::after {
   opacity: 1;
 }
+
 .choice .choiceButton[aria-pressed='true'] {
   color: var(--ink);
 }
+
 .choice .choiceButton[aria-pressed='true']::after {
   display: none;
 }
+
 .choiceContinue {
   position: relative;
   isolation: isolate;
@@ -498,6 +583,7 @@
   color: var(--button-foreground);
   overflow: hidden;
 }
+
 .choiceContinue::before {
   content: '';
   position: absolute;
@@ -507,16 +593,20 @@
   clip-path: circle(0 at var(--choice-hover-x, 50%) var(--choice-hover-y, 50%));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+
 .choiceContinue:is(:hover, :focus-visible) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
+
 .choiceContinue:is(:hover, :focus-visible)::before {
   clip-path: circle(150% at var(--choice-hover-x, 50%) var(--choice-hover-y, 50%));
 }
+
 .choiceContinue:active::before {
   background: var(--primary-pressed);
 }
+
 .choiceContinueArrow {
   position: relative;
   display: block;
@@ -524,6 +614,7 @@
   height: var(--space-6);
   overflow: hidden;
 }
+
 .choiceContinueArrow svg {
   position: absolute;
   inset: 0;
@@ -531,30 +622,38 @@
   height: var(--space-6);
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .choiceContinueArrow svg:last-child {
   transform: translateX(-100%);
 }
+
 .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:first-child {
   transform: translateX(100%);
 }
+
 .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:last-child {
   transform: translateX(0);
 }
+
 .choice .choiceButton:is(:hover, :focus-visible) {
   color: var(--ink);
   background: transparent;
 }
+
 .choice .choiceButton:focus-visible {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
+
 .choice .choiceButton:active {
   transform: none;
 }
+
 .choice .choiceButton:disabled {
   color: var(--disabled-text);
   cursor: not-allowed;
 }
+
 .choice p {
   max-height: 0;
   margin-top: 0;
@@ -562,38 +661,44 @@
   font-size: var(--font-small);
   opacity: 0;
   overflow: hidden;
-  transition:
-    color var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    max-height var(--motion-resize) var(--ease-out),
-    margin-top var(--motion-resize) var(--ease-out);
+  transition: color var(--motion-move) var(--ease-out),
+  opacity var(--motion-feedback) var(--ease-out),
+  max-height var(--motion-resize) var(--ease-out),
+  margin-top var(--motion-resize) var(--ease-out);
 }
+
 .choice:is(:hover, :focus-within, [data-selected='true']) p {
   max-height: 8rem;
   margin-top: var(--space-1);
   opacity: 1;
 }
+
 .choice[data-selected='true'] .choiceButton,
 .choice[data-selected='true'] p {
   color: var(--button-foreground);
 }
+
 .avatar {
   width: 5rem;
   height: 5rem;
   font-size: var(--font-title);
 }
+
 .avatarRow {
   display: flex;
   align-items: center;
   gap: var(--space-5);
 }
+
 .avatarActions {
   display: grid;
   gap: var(--space-2);
 }
+
 .avatarActions button {
   font-size: var(--font-small);
 }
+
 .fields {
   display: grid;
   gap: var(--field-gap);
@@ -602,9 +707,11 @@
   padding: 0;
   border: 0;
 }
+
 .panel form {
   max-width: none;
 }
+
 .confirmation {
   padding: var(--space-4);
   border: 1px solid var(--border-strong);
@@ -612,25 +719,31 @@
   background: var(--subtle);
   color: var(--ink);
 }
+
 .confirmation p {
   overflow-wrap: anywhere;
 }
+
 .panel .confirmation p {
   margin-top: var(--space-3);
 }
+
 .note {
   color: var(--muted);
   margin-block: var(--space-4);
 }
+
 .choiceStep .note {
   margin: 0;
   font-size: var(--font-small);
 }
+
 .complete.recovery {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   padding-block: var(--space-12);
 }
+
 .recoveryContent {
   display: flex;
   flex-direction: column;
@@ -645,30 +758,36 @@
   text-align: center;
   animation: welcomeReveal var(--motion-move) var(--ease-out);
 }
+
 .recoveryLogo {
   display: block;
   width: 52px;
   height: auto;
 }
+
 .recoveryHeading {
   display: grid;
   gap: var(--space-4);
 }
+
 .recoveryHeading h1 {
   font-size: clamp(28px, 3vw, 40px);
   line-height: var(--leading-heading);
 }
+
 .recoveryHeading p {
   color: var(--muted);
   line-height: var(--leading-comfortable);
   text-wrap: pretty;
 }
+
 .recoveryActions {
   display: grid;
   gap: var(--space-3);
   width: 100%;
   max-width: 20rem;
 }
+
 .recoveryReturn {
   position: relative;
   inset: auto;
@@ -676,6 +795,7 @@
   width: 100%;
   padding-inline: 0;
 }
+
 .recoveryReturnBody {
   display: grid;
   grid-template-columns: minmax(1.2em, 1fr) minmax(0, max-content) minmax(1.2em, 1fr);
@@ -686,12 +806,14 @@
   height: 100%;
   padding-inline: 1em;
 }
+
 .recoveryReturn .recoveryReturnBody > svg {
   position: static;
   grid-row: 1;
   width: 100%;
   height: 1.2em;
 }
+
 .recoveryReturnBody > span {
   grid-column: 2;
   grid-row: 1;
@@ -699,22 +821,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .recoveryReturnBody > svg:first-of-type {
   grid-column: 3;
 }
+
 .recoveryReturnBody > svg:last-of-type {
   grid-column: 1;
   transform: translate3d(calc(-100% - 1.625em), 0, 0);
 }
+
 .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:first-of-type {
   transform: translate3d(calc(100% + 1.625em), 0, 0);
 }
+
 .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > span {
   transform: translate3d(1.3em, 0, 0);
 }
+
 .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:last-of-type {
   transform: translate3d(0, 0, 0);
 }
+
 .recoveryHome {
   display: inline-flex;
   align-items: center;
@@ -724,15 +852,16 @@
   font-size: var(--font-small);
   font-weight: 800;
   text-decoration: none;
-  text-shadow:
-    0.2px 0 currentcolor,
-    -0.2px 0 currentcolor;
+  text-shadow: 0.2px 0 currentcolor,
+  -0.2px 0 currentcolor;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .recoveryHome:is(:hover, :focus-visible) {
   color: var(--brand-ink);
   text-decoration: none;
 }
+
 @keyframes welcomeReveal {
   from {
     opacity: 0;
@@ -743,79 +872,99 @@
     transform: translateY(0);
   }
 }
+
 @media (max-width: 1023px) {
   .complete {
     column-gap: var(--space-10);
   }
 }
+
 @media (max-width: 767px) {
   .complete > :is(.intro, .desktopJourney, .panel, .mobileJourney) {
     top: calc(0px - var(--space-6));
   }
+
   .complete {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     row-gap: var(--space-8);
     padding-top: var(--space-4);
   }
+
   .topbar {
     gap: var(--space-3);
     margin-bottom: 0;
   }
+
   .githubIdentity {
     gap: var(--space-2);
   }
+
   .githubLabel {
     font-size: var(--font-id);
   }
+
   .githubAvatar {
     width: var(--space-10);
     height: var(--space-10);
   }
+
   .intro {
     align-self: start;
     gap: var(--space-3);
     margin-bottom: 0;
   }
+
   .panel {
     grid-row: 3;
     max-width: 40rem;
     padding-block: 0;
   }
+
   .topbar.profileTopbar {
     padding-block: var(--space-4);
   }
+
   .profileTopbar > .githubAccount {
     max-height: calc(var(--header-height) - var(--space-4));
   }
+
   .profileComplete .panel {
     grid-row: 2;
   }
+
   .desktopJourney {
     display: none;
   }
+
   .mobileJourney {
     display: block;
     grid-column: 1 / -1;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .profileTopbar > .githubAccount {
     transition: none;
   }
+
   .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:first-child {
     transform: none;
   }
+
   .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:last-child {
     transform: translateY(100%);
   }
+
   .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:first-of-type,
   .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > span {
     transform: none;
   }
+
   .recoveryContent {
     animation: none;
   }
+
   .choice::before,
   .choice[data-selected='true']::before,
   .githubLinkArrow svg,
@@ -830,16 +979,20 @@
   .choiceContinueArrow svg {
     transition: none;
   }
+
   .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText,
   .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
     transform: none;
   }
+
   .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
     transform: translateX(-2em);
   }
+
   .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:first-child {
     transform: none;
   }
+
   .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:last-child {
     transform: translateX(-100%);
   }

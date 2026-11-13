@@ -1,17 +1,17 @@
-import type { ReactNode } from 'react'
+import type {ReactNode} from 'react'
 import styles from './Skeleton.module.css'
 
-export function Skeleton({ shape = 'text' }: { shape?: 'text' | 'circle' | 'rectangle' }) {
-  return <span aria-hidden="true" className={`${styles.skeleton} ${styles[shape]}`} />
+export function Skeleton({shape = 'text'}: { shape?: 'text' | 'circle' | 'rectangle' }) {
+  return <span aria-hidden="true" className={`${styles.skeleton} ${styles[shape]}`}/>
 }
 
 export function LoadingRegion({
-  pending,
-  refreshing = false,
-  label,
-  fallback,
-  children,
-}: {
+                                pending,
+                                refreshing = false,
+                                label,
+                                fallback,
+                                children,
+                              }: {
   pending: boolean
   refreshing?: boolean
   label: string
@@ -31,9 +31,9 @@ export function LoadingRegion({
 }
 
 export function ContentSkeleton({
-  label,
-  variant = 'details',
-}: {
+                                  label,
+                                  variant = 'details',
+                                }: {
   label: string
   variant?: 'details' | 'list' | 'editor'
 }) {
@@ -43,12 +43,12 @@ export function ContentSkeleton({
       label={label}
       fallback={
         <div className={styles[variant]} aria-hidden="true">
-          {Array.from({ length: variant === 'list' ? 6 : variant === 'editor' ? 5 : 4 }, (_, i) => (
+          {Array.from({length: variant === 'list' ? 6 : variant === 'editor' ? 5 : 4}, (_, i) => (
             <div className={styles.row} key={i}>
-              {variant === 'list' && <Skeleton shape="rectangle" />}
+              {variant === 'list' && <Skeleton shape="rectangle"/>}
               <div className={styles.lines}>
-                <Skeleton />
-                <Skeleton />
+                <Skeleton/>
+                <Skeleton/>
               </div>
             </div>
           ))}

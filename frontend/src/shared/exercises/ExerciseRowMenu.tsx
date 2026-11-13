@@ -1,27 +1,27 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Link } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { setFavorite, type ExerciseSummary } from './api'
-import { useExerciseMutation } from './useExerciseResource'
+import {type KeyboardEvent, type MouseEvent, useEffect, useRef, useState} from 'react'
+import {Link} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {type ExerciseSummary, setFavorite} from './api'
+import {useExerciseMutation} from './useExerciseResource'
 import styles from './ExerciseLibrary.module.css'
 
 // The menu lives in the top layer so the scrolling result list never clips it near the bottom.
 export function ExerciseRowMenu({
-  item,
-  returnTo,
-  className,
-}: {
+                                  item,
+                                  returnTo,
+                                  className,
+                                }: {
   item: ExerciseSummary
   returnTo: string
   className?: string
 }) {
-  const { t } = useTranslation('exercises')
+  const {t} = useTranslation('exercises')
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   // Light dismiss hides the popover on pointerup, before the trigger's click; remember it was open.
   const openAtPress = useRef(false)
   const [open, setOpen] = useState(false)
-  const { busy, run } = useExerciseMutation()
+  const {busy, run} = useExerciseMutation()
   const id = 'exercise-menu-' + item.id
 
   useEffect(() => {
@@ -41,10 +41,10 @@ export function ExerciseRowMenu({
   useEffect(() => {
     if (!open) return
     const close = () => menu.current?.hidePopover()
-    window.addEventListener('scroll', close, { capture: true, passive: true })
+    window.addEventListener('scroll', close, {capture: true, passive: true})
     window.addEventListener('resize', close)
     return () => {
-      window.removeEventListener('scroll', close, { capture: true })
+      window.removeEventListener('scroll', close, {capture: true})
       window.removeEventListener('resize', close)
     }
   }, [open])
@@ -92,7 +92,7 @@ export function ExerciseRowMenu({
         ref={button}
         type="button"
         className={styles.rowMenuButton + (className ? ' ' + className : '')}
-        aria-label={t(($) => $.moreActions, { name: item.name })}
+        aria-label={t(($) => $.moreActions, {name: item.name})}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -102,9 +102,9 @@ export function ExerciseRowMenu({
         onClick={toggle}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5.5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="18.5" cy="12" r="1.6" />
+          <circle cx="5.5" cy="12" r="1.6"/>
+          <circle cx="12" cy="12" r="1.6"/>
+          <circle cx="18.5" cy="12" r="1.6"/>
         </svg>
       </button>
       <div
@@ -138,7 +138,7 @@ export function ExerciseRowMenu({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M7 3.5h10v17l-5-3.8-5 3.8z" />
+            <path d="M7 3.5h10v17l-5-3.8-5 3.8z"/>
           </svg>
           {item.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
         </button>
@@ -160,8 +160,8 @@ export function ExerciseRowMenu({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <rect x="8" y="8" width="12" height="12" rx="2.5" />
-            <path d="M16 4.5H6.5a2 2 0 0 0-2 2V16" />
+            <rect x="8" y="8" width="12" height="12" rx="2.5"/>
+            <path d="M16 4.5H6.5a2 2 0 0 0-2 2V16"/>
           </svg>
           {t(($) => $.copy)}
         </Link>

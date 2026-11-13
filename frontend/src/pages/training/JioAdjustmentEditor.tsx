@@ -1,25 +1,25 @@
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
-import { NumberField } from '@/shared/ui/NumberField'
-import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
-import { ValuesFields } from './ValuesFields'
-import { defaultTarget } from './api'
-import type { Adjustment, AdjustmentPreview } from './jioApi'
+import {useState} from 'react'
+import {useTranslation} from 'react-i18next'
+import {Button} from '@/shared/ui/Button'
+import {NumberField} from '@/shared/ui/NumberField'
+import {ExercisePicker} from '@/shared/exercises/ExercisePicker'
+import {ValuesFields} from './ValuesFields'
+import {defaultTarget} from './api'
+import type {Adjustment, AdjustmentPreview} from './jioApi'
 import styles from './Jio.module.css'
 
 export function JioAdjustmentEditor({
-  initial,
-  preview,
-  disabled,
-  onChange,
-}: {
+                                      initial,
+                                      preview,
+                                      disabled,
+                                      onChange,
+                                    }: {
   initial: Adjustment
   preview: AdjustmentPreview
   disabled: boolean
   onChange: (draft: Adjustment) => void
 }) {
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   const [draft, setDraft] = useState(initial)
   const [addOpen, setAddOpen] = useState(false)
   const protectedSets = new Set(
@@ -60,7 +60,7 @@ export function JioAdjustmentEditor({
                   exercises: draft.exercises.map((e, n) =>
                     n !== i
                       ? e
-                      : { ...e, sets: e.sets.map((s, k) => (k === j ? { ...s, target } : s)) },
+                      : {...e, sets: e.sets.map((s, k) => (k === j ? {...s, target} : s))},
                   ),
                 })
               return (
@@ -70,10 +70,10 @@ export function JioAdjustmentEditor({
                     type={item.recordType}
                     value={set.target.values}
                     disabled={disabled || frozen}
-                    onChange={(values) => replace({ ...set.target, values })}
+                    onChange={(values) => replace({...set.target, values})}
                   />
                   <NumberField
-                    label={t(($) => $.rest, { seconds: '' })}
+                    label={t(($) => $.rest, {seconds: ''})}
                     unit="s"
                     picker={false}
                     min={0}
@@ -82,7 +82,7 @@ export function JioAdjustmentEditor({
                     disabled={disabled || frozen}
                     value={set.target.restSeconds ?? item.restSeconds}
                     onValueChange={(value) =>
-                      replace({ ...set.target, restSeconds: value === '' ? null : Number(value) })
+                      replace({...set.target, restSeconds: value === '' ? null : Number(value)})
                     }
                   />
                   {!frozen && item.sets.length > 1 && (
@@ -91,7 +91,7 @@ export function JioAdjustmentEditor({
                         change({
                           ...draft,
                           exercises: draft.exercises.map((e, n) =>
-                            n === i ? { ...e, sets: e.sets.filter((_, k) => k !== j) } : e,
+                            n === i ? {...e, sets: e.sets.filter((_, k) => k !== j)} : e,
                           ),
                         })
                       }
@@ -110,7 +110,7 @@ export function JioAdjustmentEditor({
                     ...draft,
                     exercises: draft.exercises.map((e, n) =>
                       n === i
-                        ? { ...e, sets: [...e.sets, { setId: null, target: defaultTarget() }] }
+                        ? {...e, sets: [...e.sets, {setId: null, target: defaultTarget()}]}
                         : e,
                     ),
                   })
@@ -121,7 +121,7 @@ export function JioAdjustmentEditor({
               {!protectedItem && (
                 <Button
                   onClick={() =>
-                    change({ ...draft, exercises: draft.exercises.filter((_, n) => n !== i) })
+                    change({...draft, exercises: draft.exercises.filter((_, n) => n !== i)})
                   }
                 >
                   {t(($) => $.removeExercise)}
@@ -152,7 +152,7 @@ export function JioAdjustmentEditor({
                   recordType: choice.recordType,
                   restSeconds: 90,
                   notes: choice.name,
-                  sets: Array.from({ length: 3 }, () => ({ setId: null, target: defaultTarget() })),
+                  sets: Array.from({length: 3}, () => ({setId: null, target: defaultTarget()})),
                 },
               ],
             })

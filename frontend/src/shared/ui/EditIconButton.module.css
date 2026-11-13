@@ -17,23 +17,25 @@
   background: transparent;
   color: var(--ink);
 }
+
 .button svg {
   width: 28px;
   height: 28px;
   overflow: visible;
 }
+
 .iconAccent {
   color: var(--primary);
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .pencil {
   transform-origin: 18px 62px;
   transition: transform var(--motion-move) var(--ease-out);
   transform: translate(
-      calc(var(--icon-intent) * 3px),
-      calc(var(--icon-intent) * -4px + var(--icon-contact) * 5px)
-    )
-    rotate(calc(var(--icon-intent) * -7deg + var(--icon-contact) * 3deg));
+    calc(var(--icon-intent) * 3px),
+    calc(var(--icon-intent) * -4px + var(--icon-contact) * 5px)
+  ) rotate(calc(var(--icon-intent) * -7deg + var(--icon-contact) * 3deg));
 }
 
 /* 下划线随悬停或键盘聚焦从左向右写出，移出时原路收回。 */
@@ -41,20 +43,25 @@
   clip-path: inset(0 calc((1 - var(--icon-intent)) * 100%) 0 0);
   transition: clip-path var(--motion-move) var(--ease-out);
 }
+
 @media (hover: hover) {
   .button:not(:disabled):hover {
     --icon-intent: 1;
   }
 }
+
 .button:not(:disabled):is(:focus-visible, :active) {
   --icon-intent: 1;
 }
+
 .button:not(:disabled):active {
   --icon-contact: 1;
 }
+
 .button:not(:disabled):active .pencil {
   transition-duration: var(--motion-press);
 }
+
 @media (prefers-reduced-motion: reduce) {
   /* 保留图标与状态色，关闭悬停和聚焦的部件运动 */
   .pencil {
@@ -62,6 +69,7 @@
     /* stylelint-disable-next-line declaration-no-important -- 覆盖悬停与聚焦产生的变换，保留减少动态偏好。 */
     transform: none !important;
   }
+
   .pencilStroke {
     transition: none;
   }

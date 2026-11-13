@@ -4,6 +4,7 @@ select,
 textarea {
   font: inherit;
 }
+
 button,
 .button {
   display: inline-flex;
@@ -11,8 +12,7 @@ button,
   justify-content: center;
   min-height: var(--button-height);
   gap: var(--button-gap);
-  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block)
-    var(--button-padding-start);
+  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block) var(--button-padding-start);
   border: var(--button-border-width) solid var(--button-background);
   border-radius: var(--radius-button);
   background: var(--button-background);
@@ -23,12 +23,12 @@ button,
   text-transform: var(--button-text-transform);
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color var(--button-motion-color) var(--button-ease),
-    border-color var(--button-motion-color) var(--button-ease),
-    color var(--button-motion-color) var(--button-ease),
-    transform var(--motion-press) var(--ease-out);
+  transition: background-color var(--button-motion-color) var(--button-ease),
+  border-color var(--button-motion-color) var(--button-ease),
+  color var(--button-motion-color) var(--button-ease),
+  transform var(--motion-press) var(--ease-out);
 }
+
 button:hover,
 .button:hover,
 button:focus-visible,
@@ -38,6 +38,7 @@ button:focus-visible,
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
+
 button:active,
 .button:active {
   transform: scale(var(--press-scale));
@@ -45,16 +46,19 @@ button:active,
   border-color: var(--button-active-background);
   color: var(--button-active-foreground);
 }
+
 button:lang(en),
 .button:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 button.secondary,
 .button.secondary {
   color: var(--ink);
   background: transparent;
   border: var(--stroke-width) solid var(--control);
 }
+
 button.secondary:hover,
 .button.secondary:hover,
 button.secondary:focus-visible,
@@ -62,6 +66,7 @@ button.secondary:focus-visible,
   background: var(--hover);
   border-color: var(--brand-ink);
 }
+
 button:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-text);
@@ -76,9 +81,11 @@ button:disabled {
   isolation: isolate;
   overflow: hidden;
 }
+
 :is(button, .button).secondary:has([data-add-icon]) {
   --add-action-background: transparent;
 }
+
 :is(button, .button):has([data-add-icon])::before {
   content: '';
   position: absolute;
@@ -90,6 +97,7 @@ button:disabled {
   pointer-events: none;
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+
 :is(button, .button):has([data-add-icon]):not(
     :disabled,
     [aria-disabled='true'],
@@ -99,6 +107,7 @@ button:disabled {
   border-color: transparent;
   color: var(--button-hover-foreground);
 }
+
 :is(button, .button):has([data-add-icon]):not(
     :disabled,
     [aria-disabled='true'],
@@ -106,6 +115,7 @@ button:disabled {
   ):is(:hover, :focus-visible, :active)::before {
   clip-path: inset(0 round var(--radius-button));
 }
+
 :is(button, .button):has([data-add-icon]):not(
     :disabled,
     [aria-disabled='true'],
@@ -113,19 +123,23 @@ button:disabled {
   ):active::before {
   background: var(--primary-pressed);
 }
+
 @media (prefers-reduced-motion: reduce) {
   :is(button, .button):has([data-add-icon])::before {
     transition: none;
   }
 }
+
 .button svg {
   width: var(--button-icon-size);
   height: var(--button-icon-size);
   transition: transform var(--button-motion-content) var(--button-ease);
 }
+
 .button:hover svg {
   transform: translateX(var(--arrow-shift));
 }
+
 input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
 select,
 textarea {
@@ -137,10 +151,10 @@ textarea {
   border-radius: var(--input-radius);
   color: var(--ink);
   background: var(--input-background);
-  transition:
-    border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: border-color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 select option {
   background: var(--surface);
   color: var(--ink);
@@ -150,11 +164,13 @@ textarea {
   height: auto;
   min-height: calc(var(--control-height) * 2);
 }
+
 [data-field] {
   display: grid;
   min-width: 0;
   gap: var(--space-2);
 }
+
 input:disabled,
 select:disabled,
 textarea:disabled {
@@ -162,6 +178,7 @@ textarea:disabled {
   background: var(--disabled-bg);
   cursor: not-allowed;
 }
+
 input::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -172,18 +189,21 @@ input::placeholder {
 :focus-visible {
   outline: none;
 }
+
 a:focus-visible,
 summary:focus-visible {
   text-decoration: underline;
   text-decoration-thickness: var(--focus-width);
   text-underline-offset: var(--space-1);
 }
+
 input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary);
   box-shadow: none;
 }
+
 input:not(
     [type='checkbox'],
     [type='radio'],
@@ -196,16 +216,19 @@ select:not([aria-invalid='true']):enabled:hover,
 textarea:not([aria-invalid='true']):enabled:hover {
   border-color: var(--primary);
 }
+
 input[aria-invalid='true'],
 select[aria-invalid='true'],
 textarea[aria-invalid='true'] {
   border-color: var(--negative);
 }
+
 input[aria-invalid='true']:focus,
 select[aria-invalid='true']:focus,
 textarea[aria-invalid='true']:focus {
   box-shadow: none;
 }
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -216,15 +239,18 @@ textarea[aria-invalid='true']:focus {
   text-decoration: none;
   flex-shrink: 0;
 }
+
 .brand picture,
 .brand img {
   display: block;
 }
+
 .brand img {
   width: var(--brand-size);
   height: var(--brand-size);
   object-fit: contain;
 }
+
 .tag {
   display: inline-block;
   padding: var(--space-0-5) var(--space-2);
@@ -233,9 +259,11 @@ textarea[aria-invalid='true']:focus {
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
 }
+
 .numeric {
   font-variant-numeric: tabular-nums;
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -246,6 +274,7 @@ textarea[aria-invalid='true']:focus {
     scroll-behavior: auto !important;
     /* stylelint-enable declaration-no-important */
   }
+
   .button:hover svg,
   button:active,
   .button:active {
@@ -258,41 +287,46 @@ dialog {
   opacity: 0;
   translate: 0 var(--space-3);
   scale: 0.97;
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    translate var(--motion-move) var(--ease-out),
-    scale var(--motion-move) var(--ease-out),
-    display var(--motion-move) allow-discrete,
-    overlay var(--motion-move) allow-discrete;
+  transition: opacity var(--motion-move) var(--ease-out),
+  translate var(--motion-move) var(--ease-out),
+  scale var(--motion-move) var(--ease-out),
+  display var(--motion-move) allow-discrete,
+  overlay var(--motion-move) allow-discrete;
 }
+
 dialog h2 {
   color: var(--primary);
 }
+
 dialog[open] {
   opacity: 1;
   translate: 0 0;
   scale: 1;
 }
+
 dialog::backdrop {
   opacity: 0;
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    display var(--motion-move) allow-discrete,
-    overlay var(--motion-move) allow-discrete;
+  transition: opacity var(--motion-move) var(--ease-out),
+  display var(--motion-move) allow-discrete,
+  overlay var(--motion-move) allow-discrete;
 }
+
 dialog[open]::backdrop {
   opacity: 1;
 }
+
 @starting-style {
   dialog[open] {
     opacity: 0;
     translate: 0 var(--space-3);
     scale: 0.97;
   }
+
   dialog[open]::backdrop {
     opacity: 0;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   dialog,
   dialog::backdrop {
@@ -303,6 +337,7 @@ dialog[open]::backdrop {
 .state-description {
   margin-block: var(--space-6);
 }
+
 .state-loading {
   margin-top: var(--space-6);
 }

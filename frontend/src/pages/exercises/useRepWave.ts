@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import {type RefObject, useEffect} from 'react'
 
 const beat = 70
 const lead = 240
@@ -54,7 +54,7 @@ export function useRepWave(list: RefObject<HTMLElement | null>, waveKey: string)
           whenReady(card, lead + index * beat)
         })
       },
-      { threshold: 0.5 },
+      {threshold: 0.5},
     )
     for (const card of root.querySelectorAll<HTMLElement>('[data-rep-card]')) observer.observe(card)
     return () => {

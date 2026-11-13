@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react'
+import type {ReactNode} from 'react'
 import styles from './PageHeader.module.css'
 
 /** 返回、标题与辅助操作分区，标题不受两侧内容宽度影响而偏向一边。 */
 export function PageHeader({
-  back,
-  title,
-  description,
-  actions,
-}: {
+                             back,
+                             title,
+                             description,
+                             actions,
+                           }: {
   back: ReactNode
   title: ReactNode
   description?: ReactNode

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { registerHooks } from 'node:module'
-import { mock, test } from 'node:test'
+import {registerHooks} from 'node:module'
+import {mock, test} from 'node:test'
 import * as React from 'react'
-import { ApiError, RequestFailure, describeError } from '../src/shared/api/errors.ts'
+import {ApiError, describeError, RequestFailure} from '../src/shared/api/errors.ts'
 
 let states = []
 let cursor = 0
@@ -12,8 +12,8 @@ let dismissed = []
 let requests = []
 let authenticationCalls = []
 let failure
-let auth = { status: 'anonymous' }
-let location = { pathname: '/account', search: '' }
+let auth = {status: 'anonymous'}
+let location = {pathname: '/account', search: ''}
 let navigations = []
 let effects = []
 let shown = []
@@ -23,7 +23,7 @@ let navigationTransitions = 0
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
-      return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
+      return {format: 'module', shortCircuit: true, source: 'export const Shell = "main"'}
     if (url.endsWith('.module.css'))
       return {
         format: 'module',
@@ -49,7 +49,7 @@ mock.module('react', {
     },
     useRef: (initial) => {
       const index = cursor++
-      if (!Object.hasOwn(states, index)) states[index] = { current: initial }
+      if (!Object.hasOwn(states, index)) states[index] = {current: initial}
       return states[index]
     },
     useEffect: (create) => effects.push(create),
@@ -58,7 +58,7 @@ mock.module('react', {
 mock.module('react-i18next', {
   namedExports: {
     Trans: () => null,
-    useTranslation: () => ({ t: () => 'Translated action' }),
+    useTranslation: () => ({t: () => 'Translated action'}),
   },
 })
 mock.module('react-router', {
@@ -70,15 +70,19 @@ mock.module('react-router', {
     useNavigate: () => async (to) => navigations.push(to),
   },
 })
-mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
+mock.module('../src/shared/auth/useAuth.ts', {namedExports: {useAuth: () => auth}})
 mock.module('../src/shared/auth/currentUser.ts', {
-  namedExports: { useCurrentUser: () => currentUser || {} },
+  namedExports: {useCurrentUser: () => currentUser || {}},
 })
 mock.module('../src/shared/lib/preferences.ts', {
-  namedExports: { usePreferences: () => ({ theme: 'light' }), toggleTheme() {}, setTheme() {} },
+  namedExports: {
+    usePreferences: () => ({theme: 'light'}), toggleTheme() {
+    }, setTheme() {
+    }
+  },
 })
 mock.module('../src/shared/ui/startup/transitionLanguage.ts', {
-  namedExports: { transitionLanguage: async (update) => update() },
+  namedExports: {transitionLanguage: async (update) => update()},
 })
 mock.module('../src/shared/ui/startup/transitionNavigation.ts', {
   namedExports: {
@@ -90,12 +94,12 @@ mock.module('../src/shared/ui/startup/transitionNavigation.ts', {
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
   namedExports: {
-    useToast: () => ({ dismiss: (id) => dismissed.push(id), show: (entry) => shown.push(entry) }),
+    useToast: () => ({dismiss: (id) => dismissed.push(id), show: (entry) => shown.push(entry)}),
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: {
-    useErrorNotification: (id, error) => notifications.push({ id, error }),
+    useErrorNotification: (id, error) => notifications.push({id, error}),
   },
 })
 mock.module('../src/pages/account/useAccountData.ts', {
@@ -104,25 +108,27 @@ mock.module('../src/pages/account/useAccountData.ts', {
       data:
         auth.status === 'ready'
           ? {
-              user: {
-                id: 'test-user-id',
-                username: 'test_user',
-                nickname: null,
-                role: 'USER',
-                createdAt: '2026-10-27T00:00:00Z',
-                passwordEnabled: true,
-              },
-              membership: { tier: 'FREE' },
-            }
+            user: {
+              id: 'test-user-id',
+              username: 'test_user',
+              nickname: null,
+              role: 'USER',
+              createdAt: '2026-10-27T00:00:00Z',
+              passwordEnabled: true,
+            },
+            membership: {tier: 'FREE'},
+          }
           : null,
       error: undefined,
     }),
   },
 })
+
 async function request(operation) {
   requests.push(operation)
   if (failure) throw failure
 }
+
 mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
@@ -140,18 +146,22 @@ mock.module('../src/shared/api/client.ts', {
     },
     changePassword: async () => request('password'),
     logout: async () => request('logout'),
-    restoreSession: async () => {},
+    restoreSession: async () => {
+    },
     requestJson: async () => request('profile'),
     oauthWrite: async () => request('oauth'),
   },
 })
 mock.module('../src/shared/i18n/i18n.ts', {
-  namedExports: { getLocale: () => 'zh-CN', setLocale() {} },
+  namedExports: {
+    getLocale: () => 'zh-CN', setLocale() {
+    }
+  },
 })
-const { AuthPage } = await import('../src/pages/account/AuthPage.tsx')
-const { LoginCredentials } = await import('../src/pages/account/LoginCredentials.tsx')
-const { AccountPage } = await import('../src/pages/account/AccountPage.tsx')
-const { Protected } = await import('../src/app/routing/Protected.tsx')
+const {AuthPage} = await import('../src/pages/account/AuthPage.tsx')
+const {LoginCredentials} = await import('../src/pages/account/LoginCredentials.tsx')
+const {AccountPage} = await import('../src/pages/account/AccountPage.tsx')
+const {Protected} = await import('../src/app/routing/Protected.tsx')
 
 function setup(t) {
   states = []
@@ -161,9 +171,9 @@ function setup(t) {
   notifications = []
   dismissed = []
   failure = undefined
-  auth = { status: 'anonymous' }
+  auth = {status: 'anonymous'}
   currentUser = undefined
-  location = { pathname: '/account', search: '' }
+  location = {pathname: '/account', search: ''}
   navigations = []
   effects = []
   shown = []
@@ -179,6 +189,7 @@ function setup(t) {
     },
   )
 }
+
 function render(component, props = {}) {
   cursor = 0
   notifications = []
@@ -187,6 +198,7 @@ function render(component, props = {}) {
   for (const create of effects) create()
   return tree
 }
+
 function find(node, predicate) {
   if (!React.isValidElement(node)) return undefined
   if (predicate(node)) return node
@@ -195,6 +207,7 @@ function find(node, predicate) {
     if (match) return match
   }
 }
+
 function fieldFeedback(tree, name) {
   const node = find(
     tree,
@@ -205,7 +218,8 @@ function fieldFeedback(tree, name) {
 
 async function submit(tree) {
   find(tree, (node) => node.type === 'form').props.onSubmit({
-    preventDefault() {},
+    preventDefault() {
+    },
     currentTarget: {},
   })
   for (let i = 0; i < 20; i++) await Promise.resolve()
@@ -213,8 +227,8 @@ async function submit(tree) {
 
 async function enterPasswordStep(mode = 'login') {
   if (!values.has('username')) values.set('username', 'test_user')
-  await submit(render(AuthPage, { mode }))
-  const tree = render(AuthPage, { mode })
+  await submit(render(AuthPage, {mode}))
+  const tree = render(AuthPage, {mode})
   assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'password')
   assert.deepEqual(requests, [])
   assert.deepEqual(authenticationCalls, [])
@@ -228,7 +242,7 @@ for (const mode of ['login', 'register']) {
     values.set('username', 'first_user')
     values.set('password', 'saved-password')
     values.set('confirmPassword', 'saved-password')
-    let tree = render(AuthPage, { mode })
+    let tree = render(AuthPage, {mode})
     if (mode === 'login') {
       assert.equal(
         find(tree, (node) => node.props.className === 'loginOauthStage').props.inert,
@@ -259,7 +273,7 @@ for (const mode of ['login', 'register']) {
       assert.equal(find(tree, (node) => node.props.id === 'confirm-password').props.disabled, false)
     assert.equal(find(tree, (node) => node.props.className === 'loginSubmit').props.disabled, false)
     find(tree, (node) => node.type === LoginCredentials).props.onBack()
-    tree = render(AuthPage, { mode })
+    tree = render(AuthPage, {mode})
     assert.equal(find(tree, (node) => node.type === LoginCredentials).props.step, 'username')
     if (mode === 'login')
       assert.equal(
@@ -284,13 +298,13 @@ for (const mode of ['login', 'register']) {
 
 test('GitHub callback announces login only after the refresh session is ready', (t) => {
   setup(t)
-  location = { pathname: '/login', search: '?oauth=success&returnTo=%2Faccount' }
-  auth = { status: 'loading' }
-  render(AuthPage, { mode: 'login' })
+  location = {pathname: '/login', search: '?oauth=success&returnTo=%2Faccount'}
+  auth = {status: 'loading'}
+  render(AuthPage, {mode: 'login'})
   assert.equal(githubAnnouncements, 0)
-  auth = { status: 'ready' }
-  assert.equal(render(AuthPage, { mode: 'login' }).props.to, '/account')
-  render(AuthPage, { mode: 'login' })
+  auth = {status: 'ready'}
+  assert.equal(render(AuthPage, {mode: 'login'}).props.to, '/account')
+  render(AuthPage, {mode: 'login'})
   assert.equal(githubAnnouncements, 1)
   assert.deepEqual(shown, [])
 })
@@ -298,16 +312,16 @@ test('GitHub callback announces login only after the refresh session is ready', 
 for (const result of ['cancelled', 'invalid_state', 'disabled', 'failed', 'success']) {
   test(`GitHub ${result} with an anonymous session shows one global notification`, (t) => {
     setup(t)
-    location = { pathname: '/login', search: `?oauth=${result}&returnTo=%2Fhome` }
-    render(AuthPage, { mode: 'login' })
-    render(AuthPage, { mode: 'login' })
+    location = {pathname: '/login', search: `?oauth=${result}&returnTo=%2Fhome`}
+    render(AuthPage, {mode: 'login'})
+    render(AuthPage, {mode: 'login'})
     assert.equal(shown.length, 1)
     assert.equal(shown[0].id, 'github-oauth-result')
     assert.equal(
       shown[0].tone,
       result === 'cancelled' ? 'info' : result === 'invalid_state' ? 'warning' : 'error',
     )
-    assert.deepEqual(navigations, [{ pathname: '/login', search: 'returnTo=%2Fhome' }])
+    assert.deepEqual(navigations, [{pathname: '/login', search: 'returnTo=%2Fhome'}])
     assert.equal(githubAnnouncements, 0)
   })
 }
@@ -317,7 +331,7 @@ test('registration password mismatch stays inline and remains associated with it
   values.set('password', 'first-password')
   values.set('confirmPassword', 'other-password')
   await submit(await enterPasswordStep('register'))
-  const tree = render(AuthPage, { mode: 'register' })
+  const tree = render(AuthPage, {mode: 'register'})
   const input = find(tree, (node) => node.props.id === 'confirm-password')
   assert.equal(input.props['aria-invalid'], true)
   assert.equal(input.props['aria-describedby'], 'field-error-confirmPassword')
@@ -331,9 +345,9 @@ test('registration password mismatch stays inline and remains associated with it
 
 test('login failure uses global details and a second attempt clears the previous message', async (t) => {
   setup(t)
-  failure = new ApiError(401, { detail: 'Invalid credentials' }, 'en')
+  failure = new ApiError(401, {detail: 'Invalid credentials'}, 'en')
   await submit(await enterPasswordStep())
-  const tree = render(AuthPage, { mode: 'login' })
+  const tree = render(AuthPage, {mode: 'login'})
   assert.equal(notifications[0].error.message, 'Invalid credentials')
   assert.equal(notifications[0].error.locale, 'en')
   assert.equal(fieldFeedback(tree, 'confirmPassword'), null)
@@ -343,14 +357,14 @@ test('login failure uses global details and a second attempt clears the previous
   )
   failure = undefined
   await submit(tree)
-  render(AuthPage, { mode: 'login' })
+  render(AuthPage, {mode: 'login'})
   assert.equal(notifications[0].error, undefined)
   assert.deepEqual(dismissed, ['authenticate', 'authenticate'])
 })
 
 test('settings category follows the hash and preserves an open password form', (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   location.hash = '#security-title'
   let tree = render(AccountPage)
   assert.equal(
@@ -367,7 +381,7 @@ test('settings category follows the hash and preserves an open password form', (
 
 test('password change keeps validation inline, then routes request errors to notifications', async (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'other-password')
   await submit(render(AccountPage))
@@ -396,7 +410,7 @@ test('password change keeps validation inline, then routes request errors to not
 
 test('password form starts expanded and cancel clears feedback without hiding controls', async (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   let tree = render(AccountPage)
   assert.ok(find(tree, (node) => node.props.id === 'current-password'))
   assert.equal(
@@ -423,7 +437,7 @@ test('password form starts expanded and cancel clears feedback without hiding co
 
 test('successful password change keeps the existing sign-in redirect', async (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   values.set('currentPassword', 'old-password')
   values.set('newPassword', 'new-password')
   values.set('confirmPassword', 'new-password')
@@ -434,7 +448,7 @@ test('successful password change keeps the existing sign-in redirect', async (t)
 
 test('logout failure uses a notification and never marks the password field invalid', async (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   failure = new RequestFailure('network')
   const tree = render(AccountPage)
   find(
@@ -456,8 +470,8 @@ test('logout failure uses a notification and never marks the password field inva
 
 test('session recovery failure leaves login usable without an inline notice or retry action', async (t) => {
   setup(t)
-  auth = { status: 'error', error: { kind: 'local', key: 'network' } }
-  const tree = render(AuthPage, { mode: 'login' })
+  auth = {status: 'error', error: {kind: 'local', key: 'network'}}
+  const tree = render(AuthPage, {mode: 'login'})
   assert.ok(find(tree, (node) => node.type === 'form'))
   assert.equal(
     find(tree, (node) => node.props.id === 'session'),
@@ -473,46 +487,46 @@ test('session recovery failure leaves login usable without an inline notice or r
 
 test('protected route sends a failed recovery to login and preserves the return destination', (t) => {
   setup(t)
-  auth = { status: 'error', error: { kind: 'local', key: 'network' } }
-  const tree = render(Protected, { children: 'Protected account content' })
+  auth = {status: 'error', error: {kind: 'local', key: 'network'}}
+  const tree = render(Protected, {children: 'Protected account content'})
   assert.equal(tree.props.to, '/login?returnTo=%2Faccount')
   assert.equal(tree.props.replace, true)
 })
 
 test('protected routes wait for the user and resume the saved onboarding step', (t) => {
   setup(t)
-  auth = { status: 'ready' }
-  location = { pathname: '/membership', search: '?tab=current', hash: '#details' }
-  assert.notEqual(render(Protected, { children: 'private' }), 'private')
-  currentUser = { error: { kind: 'local', key: 'network' } }
-  assert.equal(render(Protected, { children: 'private' }), null)
-  currentUser = { user: { onboardingStep: 'IDENTITY' } }
+  auth = {status: 'ready'}
+  location = {pathname: '/membership', search: '?tab=current', hash: '#details'}
+  assert.notEqual(render(Protected, {children: 'private'}), 'private')
+  currentUser = {error: {kind: 'local', key: 'network'}}
+  assert.equal(render(Protected, {children: 'private'}), null)
+  currentUser = {user: {onboardingStep: 'IDENTITY'}}
   assert.equal(
-    render(Protected, { children: 'private' }).props.to,
+    render(Protected, {children: 'private'}).props.to,
     '/welcome?step=identity&returnTo=%2Fmembership%3Ftab%3Dcurrent%23details',
   )
   currentUser.user.onboardingStep = 'BODY'
   assert.equal(
-    render(Protected, { children: 'private' }).props.to,
+    render(Protected, {children: 'private'}).props.to,
     '/welcome?step=body&returnTo=%2Fmembership%3Ftab%3Dcurrent%23details',
   )
-  assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), 'welcome')
+  assert.equal(render(Protected, {children: 'welcome', allowOnboarding: true}), 'welcome')
   currentUser.user.onboardingStep = 'COMPLETED'
-  assert.equal(render(Protected, { children: 'private' }), 'private')
+  assert.equal(render(Protected, {children: 'private'}), 'private')
 })
 
 test('welcome recovery uses the logo transition until the session and user are ready', (t) => {
   setup(t)
   const previousDocument = globalThis.document
-  globalThis.document = { documentElement: { hasAttribute: () => false } }
+  globalThis.document = {documentElement: {hasAttribute: () => false}}
   try {
-    auth = { status: 'loading' }
-    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
+    auth = {status: 'loading'}
+    assert.equal(render(Protected, {children: 'welcome', allowOnboarding: true}), null)
     assert.equal(navigationTransitions, 1)
-    auth = { status: 'ready' }
-    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
-    currentUser = { user: { onboardingStep: 'BODY' } }
-    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), 'welcome')
+    auth = {status: 'ready'}
+    assert.equal(render(Protected, {children: 'welcome', allowOnboarding: true}), null)
+    currentUser = {user: {onboardingStep: 'BODY'}}
+    assert.equal(render(Protected, {children: 'welcome', allowOnboarding: true}), 'welcome')
   } finally {
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
@@ -522,10 +536,10 @@ test('welcome recovery uses the logo transition until the session and user are r
 test('welcome recovery reuses an existing startup screen', (t) => {
   setup(t)
   const previousDocument = globalThis.document
-  globalThis.document = { documentElement: { hasAttribute: () => true } }
+  globalThis.document = {documentElement: {hasAttribute: () => true}}
   try {
-    auth = { status: 'loading' }
-    assert.equal(render(Protected, { children: 'welcome', allowOnboarding: true }), null)
+    auth = {status: 'loading'}
+    assert.equal(render(Protected, {children: 'welcome', allowOnboarding: true}), null)
     assert.equal(navigationTransitions, 0)
   } finally {
     if (previousDocument === undefined) delete globalThis.document
@@ -542,8 +556,8 @@ for (const mode of ['login', 'register']) {
     assert.deepEqual(navigations, [
       mode === 'register' ? '/welcome?step=identity&returnTo=%2Fhome' : '/home',
     ])
-    auth = { status: 'ready' }
-    assert.equal(render(AuthPage, { mode }).props.to, '/home')
+    auth = {status: 'ready'}
+    assert.equal(render(AuthPage, {mode}).props.to, '/home')
   })
 }
 
@@ -562,28 +576,28 @@ for (const [destination, expected] of [
     location.search = '?returnTo=' + encodeURIComponent(destination)
     await submit(await enterPasswordStep())
     assert.deepEqual(navigations, [expected])
-    auth = { status: 'ready' }
-    assert.equal(render(AuthPage, { mode: 'login' }).props.to, expected)
+    auth = {status: 'ready'}
+    assert.equal(render(AuthPage, {mode: 'login'}).props.to, expected)
   })
 }
 
 test('authenticated home requires login, waits for restoration and opens once ready', (t) => {
   setup(t)
-  location = { pathname: '/home', search: '' }
-  const props = { children: 'Account home' }
+  location = {pathname: '/home', search: ''}
+  const props = {children: 'Account home'}
   assert.equal(render(Protected, props).props.to, '/login?returnTo=%2Fhome')
-  auth = { status: 'loading' }
+  auth = {status: 'loading'}
   assert.equal(render(Protected, props).props.to, undefined)
-  auth = { status: 'ready' }
-  currentUser = { user: { onboardingStep: 'COMPLETED' } }
+  auth = {status: 'ready'}
+  currentUser = {user: {onboardingStep: 'COMPLETED'}}
   assert.equal(render(Protected, props), 'Account home')
 })
 
 test('password changes show one localized success notification on the login page', (t) => {
   setup(t)
-  location = { pathname: '/login', search: '?passwordChanged=1' }
-  render(AuthPage, { mode: 'login' })
-  render(AuthPage, { mode: 'login' })
+  location = {pathname: '/login', search: '?passwordChanged=1'}
+  render(AuthPage, {mode: 'login'})
+  render(AuthPage, {mode: 'login'})
   assert.equal(shown.length, 1)
   assert.equal(shown[0].id, 'password-changed')
   assert.equal(shown[0].tone, 'success')
@@ -592,18 +606,26 @@ test('password changes show one localized success notification on the login page
 
 test('AI settings category restores from hash and participates in keyboard navigation', (t) => {
   setup(t)
-  auth = { status: 'ready' }
+  auth = {status: 'ready'}
   location.hash = '#ai'
   const tree = render(AccountPage)
   const tab = find(tree, (node) => node.props.id === 'tab-ai')
   assert.equal(tab.props['aria-selected'], true)
   assert.equal(find(tree, (node) => node.props.id === 'panel-ai').props.inert, false)
   const previousDocument = globalThis.document
-  globalThis.document = { getElementById: () => ({ focus() {} }) }
+  globalThis.document = {
+    getElementById: () => ({
+      focus() {
+      }
+    })
+  }
   t.after(() => {
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
   })
-  tab.props.onKeyDown({ key: 'Home', preventDefault() {} })
+  tab.props.onKeyDown({
+    key: 'Home', preventDefault() {
+    }
+  })
   assert.ok(navigations.length > 0)
 })

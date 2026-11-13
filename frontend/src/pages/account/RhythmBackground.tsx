@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import {useEffect, useRef} from 'react'
 import styles from './RhythmBackground.module.css'
 
 // Shader frequencies are multiples of 0.1: ten 8-second phase turns form a seamless loop.
@@ -7,7 +7,7 @@ const loopSeconds = phaseTurnSeconds * 10
 
 const vertex = `
     attribute vec2 a_pos;
-    void main(){gl_Position=vec4(a_pos,0.0,1.0);} 
+    void main(){gl_Position=vec4(a_pos,0.0,1.0);}
   `
 const fragment = `
     precision highp float;
@@ -128,7 +128,7 @@ export function RhythmBackground() {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
+    const gl = canvas.getContext('webgl', {alpha: false, antialias: false})
     if (!gl) return
     const shaders: WebGLShader[] = []
     const program = gl.createProgram()
@@ -188,6 +188,7 @@ export function RhythmBackground() {
     let targetX = 0
     let targetY = 0
     let visible = false
+
     function draw(timestamp: number) {
       frame = 0
       if (!gl || !canvas) return
@@ -218,27 +219,31 @@ export function RhythmBackground() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       if (!motion.matches && visible) frame = requestAnimationFrame(draw)
     }
+
     function restart() {
       cancelAnimationFrame(frame)
       previous = 0
       frame = requestAnimationFrame(draw)
     }
+
     function move(event: PointerEvent) {
       const rect = canvas!.getBoundingClientRect()
       targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
       targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
     }
+
     function leave() {
       targetX = 0
       targetY = 0
     }
+
     function syncTheme() {
       if (!gl || !canvas) return
       const root = document.documentElement
       const paletteStyles = getComputedStyle(canvas)
       gl.uniform1f(lightUniform, root.dataset.theme === 'dark' ? 0 : 1)
       // Rhythm palette tokens resolve to six-digit hex values in tokens.css.
-      for (const { token, uniform } of palette) {
+      for (const {token, uniform} of palette) {
         const value = Number.parseInt(paletteStyles.getPropertyValue(token).trim().slice(1), 16)
         gl.uniform3f(
           uniform,
@@ -252,8 +257,9 @@ export function RhythmBackground() {
       previous = 0
       draw(performance.now())
     }
+
     const theme = new MutationObserver(syncTheme)
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    theme.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']})
     const resize = new ResizeObserver(restart)
     resize.observe(canvas)
     const intersection = new IntersectionObserver(([entry]) => {
@@ -279,5 +285,5 @@ export function RhythmBackground() {
       release()
     }
   }, [])
-  return <canvas ref={ref} className={styles.canvas} aria-hidden="true" />
+  return <canvas ref={ref} className={styles.canvas} aria-hidden="true"/>
 }

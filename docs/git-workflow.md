@@ -3,13 +3,14 @@
 ## 仓库与分支
 
 目标仓库为 DaYZ316/Ji，保持私有，默认分支 main。
-默认直接在 `main` 上完成用户授权的提交和推送；只有用户明确要求时才创建或切换到短期分支，例如 feat/manual-plan、fix/health-check、docs/onboarding。
+默认直接在 `main` 上完成用户授权的提交和推送；只有用户明确要求时才创建或切换到短期分支，例如
+feat/manual-plan、fix/health-check、docs/onboarding。
 PR 使用 Squash 合并，最终提交标题沿用符合规范的中文 PR 标题。
 现有 Git 署名保持不变，不修改全局 Git 配置。
 
 ## 提交规范
 
-遵循 Conventional Commits：type(scope): 中文描述，scope 可省略。
+遵循 Conventional Commits：type (scope): 中文描述，scope 可省略。
 类型为 feat、fix、docs、chore、refactor、test、ci、build、style、perf、revert；
 scope 使用英文模块名，例如 frontend、backend、training、auth、infra、release。
 
@@ -38,7 +39,9 @@ CI 检查本次提交范围；PR 额外检查标题。
 
 ## 提交前
 
-每次改完默认做一次本地提交；2026-11-04 用户要求，后续涉及后端修改的任务检查后直接推送云端，保持当前版本号并核对 CI 与相关部署状态。纯前端、文档等普通开发等待用户明确要求后再推送；CI / 构建 / 部署失败后的修复检查通过后继续推送且不更新版本号。不将编译、测试或 CI 核验作为每次本地小改动的前置流程，具体以[最新协作偏好](ai-collaboration.md#已确认的协作偏好)为准。
+每次改完默认做一次本地提交；2026-11-04 用户要求，后续涉及后端修改的任务检查后直接推送云端，保持当前版本号并核对 CI
+与相关部署状态。纯前端、文档等普通开发等待用户明确要求后再推送；CI / 构建 / 部署失败后的修复检查通过后继续推送且不更新版本号。不将编译、测试或
+CI 核验作为每次本地小改动的前置流程，具体以[最新协作偏好](ai-collaboration.md#已确认的协作偏好)为准。
 
 按[测试说明](testing.md)执行相关检查，确认暂存文件中没有实际 .env、日志、work/、
 node_modules/、dist/、target/ 或数据卷内容。文档样例 .env.example 可以提交。

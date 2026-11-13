@@ -7,12 +7,15 @@
   overflow: hidden;
   background: var(--ground);
 }
+
 .overlay[hidden] {
   display: none;
 }
+
 .overlay[data-state='revealing'] {
   background: transparent;
 }
+
 .wave {
   position: absolute;
   inset: 0;
@@ -21,11 +24,13 @@
   height: 300%;
   fill: var(--primary);
 }
+
 .overlay[data-state='wave'] .wave,
 .overlay[data-state='revealing'] .wave {
   display: block;
   animation: waveSweep 720ms cubic-bezier(0.22, 1, 0.35, 1) both;
 }
+
 @keyframes waveSweep {
   from {
     transform: translateY(0);
@@ -34,6 +39,7 @@
     transform: translateY(-100%);
   }
 }
+
 .dots {
   display: inline-flex;
   align-items: flex-end;
@@ -41,16 +47,19 @@
   height: 70px;
   padding-bottom: var(--space-1);
 }
+
 .sm {
   gap: var(--space-1);
   height: 40px;
   padding-bottom: 0;
 }
+
 .lg {
   gap: var(--space-3);
   height: 80px;
   padding-bottom: var(--space-1);
 }
+
 .dot {
   --jump-height: -180%;
 
@@ -62,52 +71,63 @@
   transform-origin: center bottom;
   animation: dotJump var(--dot-jump-duration, 840ms) infinite;
 }
+
 .sm .dot {
   width: 8px;
   height: 8px;
 }
+
 .lg .dot {
   width: 16px;
   height: 16px;
 }
+
 .dot svg {
   display: block;
   width: 100%;
   height: 100%;
 }
+
 .dot:nth-child(2) {
   --jump-height: -240%;
 
   animation-delay: var(--dot-jump-stagger, 100ms);
 }
+
 .dot:nth-child(3) {
   --jump-height: -300%;
 
   animation-delay: calc(var(--dot-jump-stagger, 100ms) * 2);
 }
+
 .dot:nth-child(4) {
   --jump-height: -360%;
 
   animation-delay: calc(var(--dot-jump-stagger, 100ms) * 3);
 }
+
 .button {
   align-items: center;
   gap: var(--space-2);
   height: 24px;
   padding-bottom: 0;
 }
+
 .button .dot {
   --jump-height: -70%;
 
   width: 10px;
   height: 10px;
 }
+
 .button .dot:nth-child(2) {
   --jump-height: -100%;
 }
+
 .button .dot:nth-child(3) {
   --jump-height: -130%;
 }
+
 @keyframes dotJump {
   0%,
   78%,
@@ -131,10 +151,12 @@
     transform: translateY(0) scale(1.08, 0.92);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .overlay {
     display: none;
   }
+
   .dot {
     animation: none;
   }

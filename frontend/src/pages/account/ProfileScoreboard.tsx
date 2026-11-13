@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import {useEffect, useRef} from 'react'
 import styles from './Profile.module.css'
 
 // 5 × 7 dot-matrix digits, as on a stadium scoreboard.
@@ -35,6 +35,7 @@ type Layout = { pitch: number; cols: number; rows: number; ox: number; oy: numbe
 
 // Fixed scoreboard slots: empty leading places show 0, like a stadium board.
 const slots = 4
+
 function digitsOf(value: number) {
   return String(value).padStart(slots, '0')
 }
@@ -58,14 +59,14 @@ function litCells(value: number, layout: Layout) {
 function cellPoint(col: number, row: number, layout: Layout) {
   const y = layout.oy + (row + 0.5) * layout.pitch
   const centre = layout.oy + (layout.rows * layout.pitch) / 2
-  return { x: layout.ox + (col + 0.5) * layout.pitch + (y - centre) * layout.slant, y }
+  return {x: layout.ox + (col + 0.5) * layout.pitch + (y - centre) * layout.slant, y}
 }
 
 /**
  * Days since joining drawn as a particle dot-matrix scoreboard. Lit particles spring to the
  * digit cells and flow between numbers as the count runs; the pointer pushes them aside.
  */
-export function ProfileScoreboard({ value }: { value: number }) {
+export function ProfileScoreboard({value}: { value: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const retarget = useRef<(value: number) => void>(undefined)
   // The canvas is set up once from the first value; later values arrive through retarget.
@@ -80,7 +81,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let width = 0
     let height = 0
-    let layout: Layout = { pitch: 0, cols: 0, rows: 0, ox: 0, oy: 0, slant: 0 }
+    let layout: Layout = {pitch: 0, cols: 0, rows: 0, ox: 0, oy: 0, slant: 0}
     let particles: Particle[] = []
     let current = initial.current
     let started = false
@@ -90,7 +91,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
     let visible = true
     let lastTime = 0
     let pointer: { x: number; y: number } | undefined
-    let colors = { lit: '', unlit: '' }
+    let colors = {lit: '', unlit: ''}
 
     function readColors() {
       const style = getComputedStyle(canvas!)
@@ -144,7 +145,7 @@ export function ProfileScoreboard({ value }: { value: number }) {
           const y = scatter
             ? Math.random() * height
             : point.y + (Math.random() - 0.5) * layout.pitch * 6
-          particle = { x, y, vx: 0, vy: 0, tx: x, ty: y, a: 0, lit: true }
+          particle = {x, y, vx: 0, vy: 0, tx: x, ty: y, a: 0, lit: true}
           particles.push(particle)
         }
         particle.tx = point.x
@@ -191,14 +192,14 @@ export function ProfileScoreboard({ value }: { value: number }) {
 
     function draw(time: number) {
       context!.clearRect(0, 0, width, height)
-      const { pitch } = layout
+      const {pitch} = layout
       const reach = pitch * 5
       // Every cell keeps its unlit socket, so pushed-aside particles uncover the grid beneath.
       context!.fillStyle = colors.unlit
       context!.beginPath()
       for (let row = 0; row < layout.rows; row += 1) {
         for (let col = 0; col < layout.cols; col += 1) {
-          const { x, y } = cellPoint(col, row, layout)
+          const {x, y} = cellPoint(col, row, layout)
           let radius = pitch * 0.13
           if (pointer) {
             const distance = Math.hypot(x - pointer.x, y - pointer.y)
@@ -288,11 +289,13 @@ export function ProfileScoreboard({ value }: { value: number }) {
     function move(event: PointerEvent) {
       if (event.pointerType === 'touch' || reduced.matches) return
       const rect = canvas!.getBoundingClientRect()
-      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      pointer = {x: event.clientX - rect.left, y: event.clientY - rect.top}
     }
+
     function leave() {
       pointer = undefined
     }
+
     function visibility() {
       run()
     }
@@ -303,12 +306,12 @@ export function ProfileScoreboard({ value }: { value: number }) {
     draw(0)
 
     const startup = new MutationObserver(start)
-    startup.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+    startup.observe(root, {attributes: true, attributeFilter: ['data-startup']})
     const theme = new MutationObserver(() => {
       readColors()
       if (!frame) draw(0)
     })
-    theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
+    theme.observe(root, {attributes: true, attributeFilter: ['data-theme']})
     const sizing = new ResizeObserver(resize)
     sizing.observe(canvas)
     const viewport = new IntersectionObserver(([entry]) => {
@@ -341,5 +344,5 @@ export function ProfileScoreboard({ value }: { value: number }) {
     retarget.current?.(value)
   }, [value])
 
-  return <canvas ref={canvasRef} className={styles.scoreboard} aria-hidden="true" />
+  return <canvas ref={canvasRef} className={styles.scoreboard} aria-hidden="true"/>
 }

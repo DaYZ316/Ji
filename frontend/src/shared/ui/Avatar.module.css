@@ -4,6 +4,7 @@
   object-fit: cover;
   border-radius: inherit;
 }
+
 .fallback {
   --avatar-color: var(--primary);
 
@@ -18,18 +19,23 @@
 .fallback[data-tone='ai'] {
   --avatar-color: var(--ai);
 }
+
 .fallback[data-tone='info'] {
   --avatar-color: var(--info);
 }
+
 .fallback[data-tone='primary-deep'] {
   --avatar-color: color-mix(in srgb, var(--primary) 68%, var(--ink));
 }
+
 .fallback[data-tone='ai-deep'] {
   --avatar-color: color-mix(in srgb, var(--ai) 68%, var(--ink));
 }
+
 .fallback[data-tone='info-deep'] {
   --avatar-color: color-mix(in srgb, var(--info) 68%, var(--ink));
 }
+
 .fallback::before {
   content: '';
   display: block;

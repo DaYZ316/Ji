@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import { splitFieldErrors, type ErrorDescription } from '@/shared/api/errors'
+import {type FormEvent, useState} from 'react'
+import {type ErrorDescription, splitFieldErrors} from '@/shared/api/errors'
 
 export function useFieldErrors(names: readonly string[]) {
   const [fields, setFields] = useState<Record<string, ErrorDescription>>({})
+
   function clear(name?: string) {
     setFields((current) => {
       if (!name) return Object.keys(current).length ? {} : current
@@ -19,14 +20,17 @@ export function useFieldErrors(names: readonly string[]) {
       )
     })
   }
+
   function set(name: string, error: ErrorDescription) {
-    setFields((current) => ({ ...current, [name]: error }))
+    setFields((current) => ({...current, [name]: error}))
   }
+
   function accept(error: unknown) {
     const result = splitFieldErrors(error, names)
     setFields(result.fields)
     return result.error
   }
+
   function onInput(event: FormEvent<HTMLFormElement>) {
     const input = event.target
     if (
@@ -38,6 +42,7 @@ export function useFieldErrors(names: readonly string[]) {
       clear(input.name)
     }
   }
+
   function onInvalid(event: FormEvent<HTMLFormElement>) {
     const input = event.target
     if (
@@ -51,21 +56,22 @@ export function useFieldErrors(names: readonly string[]) {
       return
     event.preventDefault()
     const validity = input.validity
-    let error: ErrorDescription = { kind: 'local', key: 'format' }
-    if (validity.valueMissing) error = { kind: 'local', key: 'required' }
+    let error: ErrorDescription = {kind: 'local', key: 'format'}
+    if (validity.valueMissing) error = {kind: 'local', key: 'required'}
     else if ('minLength' in input && validity.tooShort)
-      error = { kind: 'local', key: 'minLength', values: { min: input.minLength } }
+      error = {kind: 'local', key: 'minLength', values: {min: input.minLength}}
     else if ('maxLength' in input && validity.tooLong)
-      error = { kind: 'local', key: 'maxLength', values: { max: input.maxLength } }
+      error = {kind: 'local', key: 'maxLength', values: {max: input.maxLength}}
     else if (input instanceof HTMLInputElement && validity.rangeUnderflow)
-      error = { kind: 'local', key: 'minimum', values: { min: input.min } }
+      error = {kind: 'local', key: 'minimum', values: {min: input.min}}
     else if (input instanceof HTMLInputElement && validity.rangeOverflow)
-      error = { kind: 'local', key: 'maximum', values: { max: input.max } }
+      error = {kind: 'local', key: 'maximum', values: {max: input.max}}
     else if (input instanceof HTMLInputElement && validity.stepMismatch)
-      error = { kind: 'local', key: 'step', values: { step: input.step } }
+      error = {kind: 'local', key: 'step', values: {step: input.step}}
     set(input.name, error)
     if (event.currentTarget.querySelector(':invalid') === input) input.focus()
   }
+
   function props(name: string) {
     return {
       name,
@@ -73,5 +79,6 @@ export function useFieldErrors(names: readonly string[]) {
       'aria-describedby': fields[name] ? 'field-error-' + name : undefined,
     }
   }
-  return { fields, clear, set, accept, onInput, onInvalid, props }
+
+  return {fields, clear, set, accept, onInput, onInvalid, props}
 }

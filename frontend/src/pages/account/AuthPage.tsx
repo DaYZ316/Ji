@@ -1,27 +1,27 @@
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { ApiError } from '@/shared/api/errors'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { announceGithubLogin, authenticate } from '@/shared/api/client'
-import { useAuth } from '@/shared/auth/useAuth'
-import { Brand } from '@/shared/ui/Brand'
-import { Shell } from '@/shared/layout/Shell'
-import { LanguageButton } from '@/shared/layout/LanguageButton'
-import { ThemeButton } from '@/shared/layout/ThemeButton'
-import { getLocale } from '@/shared/i18n/i18n'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {transitionNavigation} from '@/shared/ui/startup/transitionNavigation'
+import {LocalizedText} from '@/shared/ui/LocalizedText'
+import {useFieldErrors} from '@/shared/ui/useFieldErrors'
+import {FieldFeedback} from '@/shared/ui/FieldFeedback'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {ApiError} from '@/shared/api/errors'
+import {type FormEvent, type PointerEvent, useEffect, useRef, useState} from 'react'
+import {Link, Navigate, useLocation, useNavigate} from 'react-router'
+import {announceGithubLogin, authenticate} from '@/shared/api/client'
+import {useAuth} from '@/shared/auth/useAuth'
+import {Brand} from '@/shared/ui/Brand'
+import {Shell} from '@/shared/layout/Shell'
+import {LanguageButton} from '@/shared/layout/LanguageButton'
+import {ThemeButton} from '@/shared/layout/ThemeButton'
+import {getLocale} from '@/shared/i18n/i18n'
 import styles from './Account.module.css'
-import { RhythmBackground } from './RhythmBackground'
-import { LoginOptions } from './LoginOptions'
-import { LoginCredentials, ValidationHint } from './LoginCredentials'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { useTranslation } from 'react-i18next'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
+import {RhythmBackground} from './RhythmBackground'
+import {LoginOptions} from './LoginOptions'
+import {LoginCredentials, ValidationHint} from './LoginCredentials'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {useTranslation} from 'react-i18next'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {useToast} from '@/shared/ui/toast/toastContext'
 
 function destination(search: string) {
   const value = new URLSearchParams(search).get('returnTo')
@@ -51,32 +51,32 @@ function setLoginHoverOrigin(event: PointerEvent<HTMLButtonElement>) {
   button.style.setProperty('--login-hover-y', `${event.clientY - rect.top}px`)
 }
 
-function AuthSubmitContent({ label }: { label: string }) {
+function AuthSubmitContent({label}: { label: string }) {
   return (
     <span className={styles.loginSubmitBody}>
       <span className={styles.loginSubmitLabel}>{label}</span>
       <span className={styles.loginSubmitArrows} aria-hidden="true">
         <svg className={styles.loginSubmitArrow} viewBox="0 0 24 24" fill="none">
-          <path d="M5 12h14m-6-6 6 6-6 6" />
+          <path d="M5 12h14m-6-6 6 6-6 6"/>
         </svg>
       </span>
     </span>
   )
 }
 
-function PasswordVisibilityIcon({ visible }: { visible: boolean }) {
+function PasswordVisibilityIcon({visible}: { visible: boolean }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-      {visible && <path d="m4 4 16 16" />}
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+      {visible && <path d="m4 4 16 16"/>}
     </svg>
   )
 }
 
-export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  const { t } = useTranslation('common')
-  const { t: authText } = useTranslation('auth')
+export function AuthPage({mode}: { mode: 'login' | 'register' }) {
+  const {t} = useTranslation('common')
+  const {t: authText} = useTranslation('auth')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -113,7 +113,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       ),
     })
     params.delete('passwordChanged')
-    void navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+    void navigate({pathname: location.pathname, search: params.toString()}, {replace: true})
   }, [location.pathname, location.search, navigate, toast])
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -143,19 +143,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 ? text(($) => $.expired)
                 : reason === 'disabled'
                   ? text(($) => $.disabled)
-                  : text(($) => $.loginFailed, { provider: 'GitHub' })
+                  : text(($) => $.loginFailed, {provider: 'GitHub'})
           }
         </LocalizedText>
       ),
       tone: reason === 'cancelled' ? 'info' : reason === 'invalid_state' ? 'warning' : 'error',
     })
     params.delete('oauth')
-    void navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+    void navigate({pathname: location.pathname, search: params.toString()}, {replace: true})
   }, [auth.status, location.pathname, location.search, navigate, toast])
   const register = mode === 'register'
   useErrorNotification('authenticate', error)
   if (auth.status === 'ready' && !busy)
-    return <Navigate to={destination(location.search)} replace />
+    return <Navigate to={destination(location.search)} replace/>
+
   function showRegistrationValidation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = event.target
@@ -170,9 +171,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       : input.name === 'username'
         ? 'registerUsernameFormat'
         : 'registerPasswordFormat'
-    input.focus({ preventScroll: true })
-    setRegistrationHint({ field: input.id, anchor: input, reason })
+    input.focus({preventScroll: true})
+    setRegistrationHint({field: input.id, anchor: input, reason})
   }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || auth.status === 'loading') return
@@ -189,7 +191,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     const values = new FormData(event.currentTarget)
     const password = values.get('password') as string
     if (register && password !== values.get('confirmPassword')) {
-      fieldErrors.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
+      fieldErrors.set('confirmPassword', {kind: 'local', key: 'passwordMismatch'})
       return
     }
     setBusy(true)
@@ -199,11 +201,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         await transitionNavigation(() =>
           navigate(
             '/welcome?step=identity&returnTo=' + encodeURIComponent(destination(location.search)),
-            { replace: true },
+            {replace: true},
           ),
         )
       } else {
-        await transitionNavigation(() => navigate(destination(location.search), { replace: true }))
+        await transitionNavigation(() => navigate(destination(location.search), {replace: true}))
       }
     } catch (error) {
       setError(fieldErrors.accept(error))
@@ -213,6 +215,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setBusy(false)
     }
   }
+
   return (
     <Shell fullWidth footer={false} contentLang={getLocale()}>
       <div className={`${styles.auth} ${register ? styles.registerPage : ''}`}>
@@ -221,10 +224,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             className={`${styles.story} ${styles.storyRhythm}`}
             aria-labelledby="brand-statement"
           >
-            <RhythmBackground />
+            <RhythmBackground/>
             <h2 id="brand-statement">
               {authText(($) => $.story.titleFirst)}
-              <br />
+              <br/>
               {authText(($) => $.story.titleSecond)}
             </h2>
             <p>{authText(($) => $.story.description)}</p>
@@ -260,15 +263,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             aria-label={t(($) => $.header.actions)}
             lang={getLocale()}
           >
-            <LanguageButton />
-            <ThemeButton />
+            <LanguageButton/>
+            <ThemeButton/>
           </nav>
           <div
             className={`${styles.authContent} ${styles.loginContent} ${register ? styles.registerContent : ''}`}
             data-step={loginStep}
           >
             <div className={styles.authBrand}>
-              <Brand showName={false} />
+              <Brand showName={false}/>
             </div>
             <h1 id="auth-title">
               {register ? authText(($) => $.register.title) : authText(($) => $.login.title)}
@@ -297,8 +300,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               onKeyDown={
                 register
                   ? (event) => {
-                      if (event.key === 'Escape') setRegistrationHint(undefined)
-                    }
+                    if (event.key === 'Escape') setRegistrationHint(undefined)
+                  }
                   : undefined
               }
             >
@@ -355,13 +358,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                         aria-pressed={registerConfirmVisible}
                         onClick={() => setRegisterConfirmVisible((current) => !current)}
                       >
-                        <PasswordVisibilityIcon visible={registerConfirmVisible} />
+                        <PasswordVisibilityIcon visible={registerConfirmVisible}/>
                       </button>
                     </div>
                   </div>
                 )}
               </LoginCredentials>
-              <FieldFeedback name="confirmPassword" error={fieldErrors.fields.confirmPassword} />
+              <FieldFeedback name="confirmPassword" error={fieldErrors.fields.confirmPassword}/>
 
               {register ? (
                 <div className={styles.loginStage} data-step={loginStep}>
@@ -384,7 +387,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                       busyLabel={authText(($) => $.register.submitting)}
                       disabled={auth.status === 'loading' || loginStep !== 'password'}
                     >
-                      <AuthSubmitContent label={authText(($) => $.register.submit)} />
+                      <AuthSubmitContent label={authText(($) => $.register.submit)}/>
                     </LoadingButton>
                   </div>
                 </div>
@@ -409,7 +412,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                       busyLabel={authText(($) => $.login.submitting)}
                       disabled={auth.status === 'loading' || loginStep !== 'password'}
                     >
-                      <AuthSubmitContent label={authText(($) => $.login.submit)} />
+                      <AuthSubmitContent label={authText(($) => $.login.submit)}/>
                     </LoadingButton>
                     <div className={styles.loginRecoveryMotion}>
                       <button

@@ -1,18 +1,18 @@
-import { Link } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { Shell } from '@/shared/layout/Shell'
-import { Avatar } from '@/shared/ui/Avatar'
-import { useCurrentUser } from '@/shared/auth/currentUser'
-import { tierName, statusName } from '@/shared/account/labels'
-import { date } from '@/shared/lib/date'
-import { useAccountData } from './useAccountData'
-import { LoadState } from './LoadState'
+import {Link} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {Shell} from '@/shared/layout/Shell'
+import {Avatar} from '@/shared/ui/Avatar'
+import {useCurrentUser} from '@/shared/auth/currentUser'
+import {statusName, tierName} from '@/shared/account/labels'
+import {date} from '@/shared/lib/date'
+import {useAccountData} from './useAccountData'
+import {LoadState} from './LoadState'
 import styles from './AccountWorkspace.module.css'
 
 export function AccountHomePage() {
-  const { t } = useTranslation('account')
-  const { data, error } = useAccountData()
-  const { user } = useCurrentUser()
+  const {t} = useTranslation('account')
+  const {data, error} = useAccountData()
+  const {user} = useCurrentUser()
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
   return (
@@ -25,7 +25,7 @@ export function AccountHomePage() {
         {data && (
           <Link className={styles.identityLink} to="/profile">
             <span className={styles.smallAvatar} aria-hidden="true">
-              <Avatar seed={identity?.id} url={identity?.avatarUrl} />
+              <Avatar seed={identity?.id} url={identity?.avatarUrl}/>
             </span>
             <span>{displayName}</span>
             <span aria-hidden="true">↗</span>
@@ -53,7 +53,7 @@ export function AccountHomePage() {
             </Link>
           </div>
           {!data ? (
-            <LoadState error={error} />
+            <LoadState error={error}/>
           ) : (
             <dl className={styles.facts}>
               <div>

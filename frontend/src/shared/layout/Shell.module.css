@@ -7,6 +7,7 @@
   align-items: center;
   gap: var(--space-10);
 }
+
 .main {
   /* Keep page-local layers below the header and its account menu. */
   isolation: isolate;
@@ -14,19 +15,23 @@
   margin-inline: auto;
   padding: var(--page-top) var(--page-gutter) var(--page-bottom);
 }
+
 .wide {
   max-width: var(--layout-wide);
 }
+
 .publicWide,
 .footer.publicFooter {
   max-width: none;
 }
+
 .publicHeader,
 .appHeader,
 .publicMain,
 .publicFooter {
   --page-gutter: var(--public-page-gutter);
 }
+
 .footer {
   max-width: var(--layout-wide);
   margin-inline: auto;
@@ -34,17 +39,20 @@
   color: var(--muted);
   font-size: var(--font-id);
 }
+
 .footer a {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
 }
+
 .main.fullWidth,
 .footer.customFooter {
   --page-gutter: var(--public-page-gutter);
   max-width: none;
   padding: 0;
 }
+
 .skip {
   position: absolute;
   top: var(--space-2);
@@ -54,27 +62,33 @@
   z-index: 2;
   transform: translateY(-150%);
 }
+
 .skip:focus {
   transform: translateY(0);
 }
+
 .publicHeader,
 .appHeader {
   z-index: 1;
   background: transparent;
   pointer-events: none;
 }
+
 .publicHeader {
   position: sticky;
   top: 0;
 }
+
 .appHeader {
   position: relative;
 }
+
 .publicBar {
   position: relative;
   justify-content: space-between;
   max-width: none;
 }
+
 .appBar {
   --jio-header-edge: var(--space-4);
   --jio-header-tools-width: calc(
@@ -84,15 +98,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
+
 .appBar > :global(.brand) {
   grid-column: 1;
   grid-row: 1;
   justify-self: start;
   translate: 0;
-  transition:
-    translate var(--motion-resize) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out);
+  transition: translate var(--motion-resize) var(--ease-out),
+  opacity var(--motion-move) var(--ease-out);
 }
+
 .appBar > .publicActions {
   grid-column: 3;
   grid-row: 1;
@@ -111,11 +126,10 @@
   opacity: 0;
   translate: var(--space-3) 0;
   pointer-events: none;
-  transition:
-    inset-inline-start var(--motion-resize) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out),
-    translate var(--motion-move) var(--ease-out),
-    visibility 0s linear var(--motion-move);
+  transition: inset-inline-start var(--motion-resize) var(--ease-out),
+  opacity var(--motion-move) var(--ease-out),
+  translate var(--motion-move) var(--ease-out),
+  visibility 0s linear var(--motion-move);
 }
 
 .appBar:has(.accountMenu[data-jio-open]) .jioTitleHost {
@@ -124,6 +138,7 @@
   translate: 0;
   transition-delay: 0s, 100ms, 100ms, 0s;
 }
+
 .mainNav {
   position: relative;
   display: flex;
@@ -135,6 +150,7 @@
   min-width: 0;
   pointer-events: auto;
 }
+
 .mainNav a {
   position: relative;
   display: inline-flex;
@@ -150,9 +166,11 @@
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .mainNav a:is(:hover, :focus-visible) {
   color: var(--primary);
 }
+
 .mainNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
@@ -168,6 +186,7 @@
   transform: translateX(var(--nav-line-x, 0));
   pointer-events: none;
 }
+
 .mainNavLine::before {
   content: '';
   position: absolute;
@@ -176,15 +195,19 @@
   background: var(--primary);
   transform-origin: center;
 }
+
 .mainNav[data-indicator] .mainNavLine {
   opacity: 1;
 }
+
 .mainNav[data-moving] .mainNavLine {
   animation: mainNavLineMove calc(var(--motion-resize) + var(--motion-move)) var(--ease-out) both;
 }
+
 .mainNav[data-moving] .mainNavLine::before {
   animation: mainNavLineShape calc(var(--motion-resize) + var(--motion-move)) var(--ease-out) both;
 }
+
 @keyframes mainNavLineMove {
   0%,
   28% {
@@ -195,6 +218,7 @@
     transform: translateX(var(--nav-line-x));
   }
 }
+
 @keyframes mainNavLineShape {
   0% {
     transform: scaleX(var(--nav-line-from-scale));
@@ -207,24 +231,29 @@
     transform: scale(1);
   }
 }
+
 .mainNav a:focus-visible {
   outline: var(--stroke-width) solid var(--primary);
   outline-offset: var(--stroke-width);
 }
+
 .publicActions > *,
 .publicState {
   pointer-events: auto;
 }
+
 .publicBar :global(.brand) {
   width: var(--header-control-size);
   height: var(--header-control-size);
   min-width: var(--header-control-size);
   min-height: var(--header-control-size);
 }
+
 .publicBar :global(.brand) img {
   width: var(--header-control-size);
   height: var(--header-control-size);
 }
+
 .publicActions {
   --account-shove-step: calc(var(--header-control-size) + var(--space-3));
   --account-shove-offset: 0px;
@@ -278,6 +307,7 @@
   gap: var(--space-3);
   flex-shrink: 0;
 }
+
 .accountAvatar {
   position: relative;
   z-index: 1;
@@ -295,20 +325,22 @@
   font-size: calc(var(--header-control-size) * 0.4);
   font-weight: var(--weight-semibold);
   line-height: 1;
-  transition:
-    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-    translate var(--motion-move) var(--ease-out) var(--motion-resize),
-    scale var(--motion-move) var(--ease-out) var(--motion-resize);
+  transition: opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+  translate var(--motion-move) var(--ease-out) var(--motion-resize),
+  scale var(--motion-move) var(--ease-out) var(--motion-resize);
 }
+
 .accountAvatar:is(:hover, :focus-visible, :active) {
   border-color: transparent;
   background: transparent;
   color: var(--brand-ink);
   transform: none;
 }
+
 .accountAvatar:focus-visible {
   outline: none;
 }
+
 .accountFace {
   position: absolute;
   inset: 0;
@@ -317,9 +349,8 @@
   overflow: hidden;
   border-radius: inherit;
   background: var(--raised);
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
 
 /* Track ring: draws clockwise from twelve o'clock, echoing the brand trajectory. */
@@ -332,6 +363,7 @@
   rotate: -90deg;
   pointer-events: none;
 }
+
 .accountRing circle {
   fill: none;
   stroke: var(--primary);
@@ -340,18 +372,20 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  transition:
-    stroke-dashoffset var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
+  transition: stroke-dashoffset var(--motion-resize) var(--ease-out),
+  opacity var(--motion-feedback) var(--ease-out);
 }
+
 .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace {
   transform: scale(0.84);
   background: var(--selected);
 }
+
 .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountRing circle {
   stroke-dashoffset: 0;
   opacity: 1;
 }
+
 .accountAvatar:active .accountFace {
   transform: scale(0.78);
   transition-duration: var(--motion-press);
@@ -387,14 +421,15 @@
 .publicActions:has(.accountMenu[data-open]) {
   --account-shove-offset: calc(-2 * var(--account-shove-step));
   --account-shove: translate 620ms var(--account-shove-throw) 20ms;
-  --account-shove-next: translate 620ms var(--account-shove-throw)
-    calc(20ms + var(--account-shove-beat));
+  --account-shove-next: translate 620ms var(--account-shove-throw) calc(20ms + var(--account-shove-beat));
 }
+
 .publicActions > :not(.accountMenu),
 .accountShoved {
   translate: var(--account-shove-offset) 0;
   transition: var(--account-shove-next);
 }
+
 .accountShoved {
   position: relative;
   display: flex;
@@ -423,11 +458,10 @@
 }
 
 .appBar > .publicActions > :not(.accountMenu) {
-  transition:
-    var(--account-shove-next),
-    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-    scale var(--motion-move) var(--ease-out) var(--motion-resize),
-    visibility 0s;
+  transition: var(--account-shove-next),
+  opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+  scale var(--motion-move) var(--ease-out) var(--motion-resize),
+  visibility 0s;
 }
 
 .publicActions:has(.accountMenu[data-jio-open]) > :not(.accountMenu) {
@@ -435,11 +469,10 @@
   opacity: 0;
   scale: 0.72;
   pointer-events: none;
-  transition:
-    var(--account-shove-next),
-    opacity var(--motion-press) var(--ease-out),
-    scale var(--motion-move) var(--ease-out),
-    visibility 0s linear var(--motion-press);
+  transition: var(--account-shove-next),
+  opacity var(--motion-press) var(--ease-out),
+  scale var(--motion-move) var(--ease-out),
+  visibility 0s linear var(--motion-press);
 }
 
 .accountJioTools {
@@ -462,10 +495,9 @@
   opacity: 0;
   translate: calc((var(--jio-tool-order) + 1) * var(--jio-tool-step)) 0;
   scale: 0.62;
-  transition:
-    opacity var(--motion-press) var(--ease-out),
-    translate var(--motion-move) var(--ease-out),
-    scale var(--motion-move) var(--ease-out);
+  transition: opacity var(--motion-press) var(--ease-out),
+  translate var(--motion-move) var(--ease-out),
+  scale var(--motion-move) var(--ease-out);
 }
 
 .accountJioTools > div > :first-child {
@@ -507,6 +539,7 @@
       var(--header-control-size) + 132px + 2 * var(--space-1) + var(--space-3)
     );
   }
+
   .accountJioTools > div > * {
     --jio-tool-step: 48px;
   }
@@ -530,28 +563,32 @@
   display: flex;
   gap: var(--account-split-gap);
 }
+
 .accountTools {
   right: var(--account-split-step);
   pointer-events: none;
 }
+
 .accountTools > *,
 .accountGoo > * {
   --account-split-order: 1;
 }
+
 .accountTools > :first-child,
 .accountGoo > :first-child {
   --account-split-order: 2;
 }
+
 .accountTools > * {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
   translate: calc(var(--account-split-step) * var(--account-split-order)) 0;
   scale: 0.5;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    visibility 0s linear var(--motion-feedback);
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  visibility 0s linear var(--motion-feedback);
 }
+
 .accountMenu[data-open] .accountTools > * {
   visibility: visible;
   opacity: 1;
@@ -561,13 +598,16 @@
   transition: none;
   animation: accountSplitNear var(--account-split-duration) linear both;
 }
+
 .accountMenu[data-open] .accountTools > :first-child {
   animation-name: accountSplitFar;
 }
+
 .accountMenu[data-merging] .accountTools > *,
 .accountMenu[data-merging] .accountGoo > :not(:last-child) {
   animation: accountMergeNear var(--account-merge-duration) linear both;
 }
+
 .accountMenu[data-merging] .accountTools > :first-child,
 .accountMenu[data-merging] .accountGoo > :first-child {
   animation-name: accountMergeFar;
@@ -580,6 +620,7 @@
   pointer-events: none;
   filter: url('#ji-account-split-goo');
 }
+
 .accountGoo > * {
   width: var(--header-control-size);
   height: var(--header-control-size);
@@ -589,15 +630,19 @@
   background: var(--raised);
   background-clip: content-box;
 }
+
 .accountMenu[data-open] .accountGoo {
   animation: accountGoo var(--account-split-duration) linear both;
 }
+
 .accountMenu[data-open] .accountGoo > :not(:last-child) {
   animation: accountSplitNear var(--account-split-duration) linear both;
 }
+
 .accountMenu[data-open] .accountGoo > :first-child {
   animation-name: accountSplitFar;
 }
+
 .accountGooFilter {
   position: absolute;
   width: 0;
@@ -613,13 +658,16 @@
 .accountMenu[data-open] .accountFace {
   animation: accountRecoil 520ms linear;
 }
+
 .accountMenu[data-merging] .accountFace {
   animation: accountAbsorb var(--account-merge-duration) linear;
 }
+
 .accountMenu[data-instant][data-instant]
-  :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
+:is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
   animation: none;
 }
+
 @keyframes accountGoo {
   0%,
   55% {
@@ -630,6 +678,7 @@
     opacity: 0;
   }
 }
+
 @keyframes accountGooMerge {
   0% {
     opacity: 0;
@@ -642,6 +691,7 @@
     opacity: 0;
   }
 }
+
 @keyframes accountRecoil {
   0% {
     translate: 0 0;
@@ -752,6 +802,7 @@
     scale: 1 1;
   }
 }
+
 @keyframes accountSplitFar {
   0% {
     translate: calc(var(--account-split-step) * 2) 0;
@@ -968,6 +1019,7 @@
     scale: 0.5 0.5;
   }
 }
+
 @keyframes accountMergeFar {
   0% {
     visibility: visible;
@@ -1096,6 +1148,7 @@
     scale: 0.5 0.5;
   }
 }
+
 @keyframes accountAbsorb {
   0% {
     translate: 0 0;
@@ -1122,6 +1175,7 @@
     scale: 1 1;
   }
 }
+
 .accountMenu::after {
   content: '';
   position: absolute;
@@ -1134,13 +1188,14 @@
   transform-origin: top;
   transform: scaleY(0);
   pointer-events: none;
-  transition: transform var(--account-connector-duration) var(--ease-out)
-    var(--account-exit-duration);
+  transition: transform var(--account-connector-duration) var(--ease-out) var(--account-exit-duration);
 }
+
 .accountMenu[data-open]::after {
   transform: scaleY(1);
   transition: transform var(--account-connector-duration) var(--ease-out);
 }
+
 .accountPanel {
   --account-track-inset: calc(var(--header-control-size) / 2 - var(--space-2));
 
@@ -1157,23 +1212,24 @@
   background: var(--surface);
   color: var(--ink);
   opacity: 1;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    display var(--motion-feedback) allow-discrete;
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  display var(--motion-feedback) allow-discrete;
 }
+
 .accountPanel[hidden] {
   display: none;
   opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 6),
-    display var(--account-exit-duration) allow-discrete;
+  transition: opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 6),
+  display var(--account-exit-duration) allow-discrete;
 }
+
 @starting-style {
   .accountPanel:not([hidden], [data-instant]) {
     opacity: 0;
   }
 }
+
 .accountTrack {
   position: relative;
   display: grid;
@@ -1192,6 +1248,7 @@
   background: var(--primary);
   transform-origin: top;
 }
+
 .accountIdentity {
   position: relative;
 
@@ -1201,11 +1258,11 @@
   align-items: center;
   gap: var(--space-1) var(--space-2);
   margin: 0 0 var(--space-1);
-  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3)
-    var(--space-4);
+  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3) var(--space-4);
   overflow-wrap: anywhere;
   font-size: var(--font-small);
 }
+
 .accountIdentity::after,
 .accountAdmin::before {
   content: '';
@@ -1214,14 +1271,17 @@
   left: var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .accountIdentity::after {
   bottom: 0;
 }
+
 .accountIdentity strong {
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
 }
+
 .accountRole {
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
@@ -1230,14 +1290,17 @@
   font-size: var(--font-id);
   line-height: var(--leading-heading);
 }
+
 .accountRole[data-admin] {
   background: var(--brand-soft);
   color: var(--brand-ink);
 }
+
 .accountLinks {
   display: grid;
   gap: var(--space-0-5);
 }
+
 .accountLinks a,
 .accountLogout {
   position: relative;
@@ -1253,10 +1316,12 @@
   text-decoration: none;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .accountLinks a {
   isolation: isolate;
   padding-inline-end: calc(var(--account-track-inset) + var(--space-4));
 }
+
 .accountLinks a:lang(en),
 .accountLogout:lang(en) {
   font-weight: var(--button-font-weight-en);
@@ -1287,15 +1352,16 @@
   border-radius: var(--radius-circle);
   background: var(--surface);
   transform: translateY(-50%);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out),
+  border-color var(--motion-feedback) var(--ease-out),
+  transform var(--motion-move) var(--ease-out);
 }
+
 .accountLinks a:is(:hover, :focus-visible, [aria-current='page']) {
   border-color: transparent;
   background: transparent;
 }
+
 .accountLinks a[aria-current='page']::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
@@ -1304,31 +1370,39 @@
 .accountLinks a:not([aria-current='page']):is(:hover, :focus-visible) {
   color: var(--primary);
 }
+
 .accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before {
   background: var(--primary);
 }
+
 .accountLinks a[aria-current='page'] {
   color: var(--button-hover-foreground);
 }
+
 .accountLinks a[aria-current='page']::before {
   border-color: currentcolor;
   background: currentcolor;
 }
+
 .accountLinks a:is(:hover, :focus-visible)::before {
   transform: translateY(-50%) scale(1.25);
 }
+
 .accountLinks a:active {
   background: transparent;
   transform: none;
 }
+
 .accountLinks a[aria-current='page']:active::after {
   background: var(--button-active-background);
 }
+
 .accountLinks a:focus-visible,
 .accountLogout:focus-visible {
   outline: var(--stroke-width) solid var(--primary);
   outline-offset: var(--stroke-width);
 }
+
 .accountAdmin {
   position: relative;
   display: grid;
@@ -1336,6 +1410,7 @@
   margin-top: var(--space-1);
   padding-top: var(--space-1);
 }
+
 .accountAdmin::before {
   top: 0;
 }
@@ -1373,10 +1448,12 @@
   clip-path: circle(0 at var(--space-4) 50%);
   transition: clip-path var(--motion-resize) var(--ease-out);
 }
+
 .accountLogout:enabled:is(:hover, :focus-visible)::after,
 .accountLogout[data-active]::after {
   clip-path: circle(150% at var(--space-4) 50%);
 }
+
 .accountLogout::before {
   content: '';
   position: absolute;
@@ -1385,25 +1462,30 @@
   left: var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .accountLogout:enabled:is(:hover, :focus-visible) {
   border-color: transparent;
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);
 }
+
 .accountLogout:enabled:active {
   background: var(--button-active-background);
   color: var(--button-active-foreground);
   transform: none;
 }
+
 .accountLogout:focus-visible {
   outline-color: var(--negative);
 }
+
 .accountLogout:disabled {
   border: 0;
   background: transparent;
   color: var(--muted);
   cursor: progress;
 }
+
 .accountLogout[data-active] {
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);
@@ -1411,37 +1493,45 @@
 
 /* Opening beat: ring draws, the line drops, then stations light up in turn. */
 .accountPanel:not([hidden]) .accountTrack::before {
-  animation: accountTraceIn var(--motion-resize) var(--ease-out) var(--account-connector-duration)
-    backwards;
+  animation: accountTraceIn var(--motion-resize) var(--ease-out) var(--account-connector-duration) backwards;
 }
+
 .accountPanel:not([hidden]) :where(.accountIdentity, .accountLinks a, .accountLogout) {
   animation: accountRowIn var(--motion-move) var(--ease-out) backwards;
 }
+
 .accountPanel:not([hidden]) .accountLinks a::before {
   animation: accountNodeIn var(--motion-move) var(--ease-out) backwards;
 }
+
 .accountPanel:not([hidden]) .accountIdentity {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat));
 }
+
 .accountPanel:not([hidden]) .accountLinks > a:nth-child(1),
 .accountPanel:not([hidden]) .accountLinks > a:nth-child(1)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 2);
 }
+
 .accountPanel:not([hidden]) .accountLinks > a:nth-child(2),
 .accountPanel:not([hidden]) .accountLinks > a:nth-child(2)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 3);
 }
+
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(1),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(1)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 4);
 }
+
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(2),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(2)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 5);
 }
+
 .accountPanel:not([hidden]) .accountLogout {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 7);
 }
+
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(3),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(3)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
@@ -1455,6 +1545,7 @@
   animation-timing-function: var(--ease-out);
   animation-fill-mode: backwards;
 }
+
 .accountPanel:not([hidden]) .accountLinks a[aria-current='page']::after {
   animation: accountFillIn var(--motion-resize) var(--ease-out) backwards;
   animation-delay: inherit;
@@ -1467,20 +1558,25 @@
 .accountPanel[data-swap] .accountLinks a[aria-current='page'] {
   color: var(--ink);
 }
+
 .accountPanel[data-swap] .accountLinks a[aria-current='page']::before {
   border-color: var(--primary);
   background: var(--surface);
 }
+
 .accountPanel[data-swap] .accountLinks a[aria-current='page']::after {
   clip-path: circle(0 at var(--space-4) 50%);
 }
+
 .accountPanel[data-swap] .accountLinks a[data-previous] {
   color: var(--button-hover-foreground);
 }
+
 .accountPanel[data-swap] .accountLinks a[data-previous]::before {
   border-color: currentcolor;
   background: currentcolor;
 }
+
 .accountPanel[data-swap] .accountLinks a[data-previous]::after {
   clip-path: circle(150% at calc(100% - var(--account-track-inset)) 50%);
 }
@@ -1489,6 +1585,7 @@
 .accountPanel[data-instant][data-handoff] .accountLinks a[aria-current='page']::after {
   clip-path: circle(150% at var(--space-4) 50%);
 }
+
 .accountLinks a:is([aria-current='page'], [data-previous]) {
   transition: color var(--motion-resize) var(--ease-out);
 }
@@ -1501,57 +1598,71 @@
   transform: scaleY(0);
   transition: transform var(--account-exit-duration) var(--ease-out);
 }
+
 .accountPanel[hidden] :is(.accountIdentity, .accountLinks a, .accountLogout) {
   opacity: 0;
   transition: opacity var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
+
 .accountPanel[hidden] .accountLinks a::before {
   transform: translateY(-50%) scale(0);
   transition: transform var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
+
 .accountPanel[hidden] .accountAdmin a:nth-child(3) {
   --account-exit-delay: var(--account-exit-beat);
 }
+
 .accountPanel[hidden] .accountAdmin a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 2);
 }
+
 .accountPanel[hidden] .accountAdmin a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 3);
 }
+
 .accountPanel[hidden] .accountLinks > a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 4);
 }
+
 .accountPanel[hidden] .accountLinks > a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 5);
 }
+
 .accountPanel[hidden] .accountIdentity {
   --account-exit-delay: calc(var(--account-exit-beat) * 6);
 }
+
 @keyframes accountTraceIn {
   from {
     transform: scaleY(0);
   }
 }
+
 @keyframes accountRowIn {
   from {
     opacity: 0;
   }
 }
+
 @keyframes accountNodeIn {
   from {
     transform: translateY(-50%) scale(0);
   }
 }
+
 @keyframes accountFillIn {
   from {
     clip-path: circle(0 at calc(100% - var(--account-track-inset)) 50%);
   }
 }
+
 @keyframes accountCurrentText {
   from {
     color: var(--ink);
   }
 }
+
 .logoutDialog {
   width: min(26rem, calc(100vw - var(--space-8)));
   max-height: calc(100svh - var(--space-8));
@@ -1564,23 +1675,28 @@
   color: var(--ink);
   text-align: start;
 }
+
 .logoutDialog::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
 }
+
 .logoutDialog h2 {
   margin: 0;
   font-size: var(--font-heading-small);
 }
+
 .logoutDialog p {
   margin-block: var(--space-3) var(--space-6);
   color: var(--muted);
 }
+
 .logoutActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
 }
+
 .logoutConfirm {
   --button-background: var(--negative);
   --button-foreground: var(--surface);
@@ -1615,10 +1731,12 @@
   white-space: nowrap;
   transition: none;
 }
+
 :global(:root[data-theme='dark']) .quietButton {
   --circle-hover-ink: var(--on-primary);
   --circle-hover-accent: var(--header-hover-light-ink);
 }
+
 .quietButton::before {
   content: '';
   position: absolute;
@@ -1628,46 +1746,54 @@
   background: var(--primary);
   transform: var(--circle-transform, translate(0, 75%) scale(0));
 }
+
 .quietButton:is(:hover, :focus-visible, :active) {
   background: var(--raised);
   color: var(--circle-ink);
   border-color: transparent;
   transform: none;
 }
+
 .quietButton svg {
   width: calc(var(--header-control-size) * 0.625);
   height: calc(var(--header-control-size) * 0.625);
   flex-shrink: 0;
 }
+
 .themeButton,
 .languageButton {
   width: var(--header-control-size);
   padding: 0;
   border-radius: var(--radius-circle);
 }
+
 .themeCurrent,
 .themePreview {
   transform-origin: 16px 16px;
-  transition:
-    opacity 240ms ease-out,
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 240ms ease-out,
+  transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .themeCurrent {
   opacity: 1;
   transform: scale(1) rotate(0deg);
 }
+
 .themePreview {
   opacity: 0;
   transform: scale(0.78) rotate(-18deg);
 }
+
 .themeButton[data-interacting] .themeCurrent {
   opacity: 0;
   transform: scale(0.78) rotate(18deg);
 }
+
 .themeButton[data-interacting] .themePreview {
   opacity: 1;
   transform: scale(1) rotate(0deg);
 }
+
 .languageButton {
   --icon-accent: color-mix(
     in srgb,
@@ -1680,45 +1806,57 @@
     var(--circle-hover-ink)
   );
 }
+
 .languagePlacement {
   transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .chineseChoice {
   transform-origin: 9.5px 14.5px;
   transform: translate(-2px, -6.5px) scale(0.6);
 }
+
 .englishChoice {
   transform-origin: 22px 20px;
   transform: translate(3.2px, 5.1px) scale(0.62);
 }
+
 .chineseChoice.mainChoice {
   transform: translate(6.5px, 1px) scale(1.12);
 }
+
 .englishChoice.mainChoice {
   transform: translate(-6px, -4px) scale(1.08);
 }
+
 .languageButton[data-interacting] .chineseChoice {
   transform: translate(6.5px, 1px) scale(1.12);
 }
+
 .languageButton[data-interacting] .englishChoice {
   transform: translate(-6px, -4px) scale(1.08);
 }
+
 .languageButton[data-interacting] .chineseChoice.mainChoice {
   transform: translate(-2px, -6.5px) scale(0.6);
 }
+
 .languageButton[data-interacting] .englishChoice.mainChoice {
   transform: translate(3.2px, 5.1px) scale(0.62);
 }
+
 @property --ji-header-scale {
   syntax: '<number>';
   inherits: false;
   initial-value: 1;
 }
+
 @property --ji-header-activity {
   syntax: '<number>';
   inherits: false;
   initial-value: 0;
 }
+
 .sunCore {
   --ji-header-activity: 0;
   transform: scale(calc(1 + (var(--ji-header-scale) - 1) * var(--ji-header-activity)));
@@ -1729,42 +1867,52 @@
   animation-play-state: paused;
   animation-name: sunBreathe;
 }
+
 .sunCore,
 .sunRays {
   transform-origin: 16px 16px;
 }
+
 .moonStar {
   fill: var(--icon-accent);
   transform: rotate(0deg);
   transform-origin: 23px 11px;
   transition: transform 1.2s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
+
 .sunRays {
   transform: rotate(0deg);
   transition: transform 1.2s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
+
 .sunRays path:nth-child(odd) {
   fill: var(--icon-accent);
 }
+
 .themeButton[data-interacting] .themeCurrent .sunRays {
   transform: rotate(360deg);
   transition: none;
 }
+
 .themeButton[data-rhythm] .themePreview .sunCore {
   --ji-header-activity: 1;
   animation-play-state: running;
 }
+
 .themeButton[data-interacting] .themePreview .sunRays {
   transform: rotate(360deg);
 }
+
 .themeButton[data-interacting] .themePreview .moonStar {
   transform: rotate(360deg);
 }
+
 @starting-style {
   .themeButton[data-interacting] .themePreview :is(.sunRays, .moonStar) {
     transform: rotate(0deg);
   }
 }
+
 @keyframes sunBreathe {
   0%,
   70%,
@@ -1775,6 +1923,7 @@
     --ji-header-scale: 1.04;
   }
 }
+
 .enterApp {
   display: inline-flex;
   position: relative;
@@ -1782,8 +1931,7 @@
   align-items: center;
   justify-content: center;
   height: var(--button-height);
-  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block)
-    var(--button-padding-start);
+  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block) var(--button-padding-start);
   border: var(--button-border-width) solid var(--button-background);
   border-radius: var(--radius-button);
   background: var(--button-background);
@@ -1798,13 +1946,14 @@
   user-select: none;
   white-space: nowrap;
   flex-shrink: 0;
-  transition:
-    color var(--button-motion-color) var(--button-ease),
-    background-color var(--button-motion-color) var(--button-ease);
+  transition: color var(--button-motion-color) var(--button-ease),
+  background-color var(--button-motion-color) var(--button-ease);
 }
+
 .enterApp:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 .enterContent {
   display: flex;
   flex-direction: row;
@@ -1813,9 +1962,11 @@
   gap: var(--button-gap);
   white-space: nowrap;
 }
+
 .enterText {
   transition: transform var(--button-motion-content) var(--button-ease);
 }
+
 .enterArrow {
   position: absolute;
   top: calc(50% - 0.5em);
@@ -1825,10 +1976,12 @@
   transform: translate3d(-2.5em, 0, 0);
   transition: transform var(--button-motion-content) var(--button-ease);
 }
+
 .enterArrow svg {
   width: 100%;
   height: 100%;
 }
+
 .enterDots {
   position: relative;
   width: 1.15em;
@@ -1837,6 +1990,7 @@
   transform: scale(0.9) translateZ(0);
   transition: transform var(--button-motion-dot) var(--button-ease);
 }
+
 .enterDot {
   position: absolute;
   top: 50%;
@@ -1848,24 +2002,30 @@
   border-radius: 100%;
   transform: translate(-50%, -50%);
 }
+
 .enterApp:is(:hover, :focus-visible) {
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
+
 .enterApp:is(:hover, :focus-visible) .enterDots {
   transform: scale(0) translateZ(0);
 }
+
 .enterApp:is(:hover, :focus-visible) .enterText {
   transform: translate3d(1.5em, 0, 0);
 }
+
 .enterApp:is(:hover, :focus-visible) .enterArrow {
   transform: translateZ(0);
 }
+
 .enterApp:active {
   background: var(--button-active-background);
   color: var(--button-active-foreground);
 }
+
 .publicState {
   position: absolute;
   bottom: calc(-1 * var(--space-3));
@@ -1880,6 +2040,7 @@
     translate: 0;
     transition: translate var(--motion-resize) var(--ease-out);
   }
+
   .appBar:has(.accountMenu[data-jio-open]) .mainNav {
     translate: -240px 0;
   }
@@ -1889,50 +2050,57 @@
   .jioTitleHost {
     inset-inline-start: calc(var(--page-gutter) + var(--header-control-size) + var(--space-3));
   }
+
   .appBar .mainNav {
-    transition:
-      opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-      visibility 0s linear var(--motion-resize);
+    transition: opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+    visibility 0s linear var(--motion-resize);
   }
+
   .appBar:has(.accountMenu[data-jio-open]) .mainNav {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition:
-      opacity var(--motion-press) var(--ease-out),
-      visibility 0s linear var(--motion-press);
+    transition: opacity var(--motion-press) var(--ease-out),
+    visibility 0s linear var(--motion-press);
   }
 }
+
 @media (max-width: 1023px) {
   .bar {
     gap: var(--space-4);
     flex-wrap: wrap;
   }
 }
+
 @media (max-width: 767px) {
   .appBar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
   }
+
   .publicHeader .publicActions .languageButton,
   .publicHeader .publicActions .themeButton {
     display: none;
   }
+
   .mainNav {
     grid-column: 2;
     grid-row: 1;
     justify-content: flex-start;
     overflow-x: auto;
   }
+
   .mainNav a {
     flex-shrink: 0;
     padding-inline: var(--space-2);
     font-size: var(--font-small);
   }
+
   .mainNav a:first-child {
     margin-left: auto;
   }
+
   .mainNav a:last-of-type {
     margin-right: auto;
   }
@@ -1944,62 +2112,74 @@
   .appBar .mainNav {
     transition: opacity var(--motion-feedback) var(--ease-out) 560ms;
   }
+
   .appBar:has(.accountMenu[data-open]) .mainNav {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition:
-      opacity var(--motion-feedback) var(--ease-out),
-      visibility 0s linear var(--motion-feedback);
+    transition: opacity var(--motion-feedback) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
   }
 }
+
 @media (max-width: 639px) {
   .appBar:has(.accountMenu[data-jio-open]) > :global(.brand) {
     opacity: 0;
   }
+
   .appBar .jioTitleHost {
     inset-inline-start: var(--space-4);
   }
+
   .bar {
     padding-block: var(--space-2);
     column-gap: var(--space-3);
     row-gap: var(--space-1);
   }
+
   .publicBar {
     flex-wrap: nowrap;
     gap: var(--space-2);
   }
+
   .publicActions {
     gap: var(--space-1);
   }
+
   .quietButton {
     min-height: var(--header-control-size);
     padding: var(--space-2-5) var(--space-2);
     gap: var(--space-1);
     font-size: var(--font-small);
   }
+
   .themeButton,
   .languageButton {
     padding: 0;
   }
 }
+
 @media (max-width: 359px) {
   .publicBar {
     gap: 0;
   }
+
   .publicActions {
     gap: var(--space-0-5);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .jioTitleHost,
   .appBar:has(.accountMenu[data-jio-open]) .jioTitleHost {
     translate: none;
     transition: none;
   }
+
   .appBar > :global(.brand) {
     transition: none;
   }
+
   .accountMenu[data-jio-open] .accountShoved,
   .accountAvatar,
   .accountMenu[data-jio-open] .accountAvatar,
@@ -2012,32 +2192,39 @@
   .appBar:has(.accountMenu[data-jio-open]) .mainNav {
     transition: none;
   }
+
   .appBar .mainNav,
   .appBar:has(.accountMenu[data-open]) .mainNav,
   .publicActions > :not(.accountMenu),
   .accountShoved {
     transition: none;
   }
+
   .mainNav[data-moving] .mainNavLine,
   .mainNav[data-moving] .mainNavLine::before {
     animation: none;
   }
+
   .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace,
   .accountAvatar:active .accountFace {
     transform: none;
   }
+
   .accountPanel:not([hidden]) :is(.accountIdentity, .accountLinks a, .accountLogout),
   .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
     animation: none;
   }
+
   .accountMenu:is([data-open], [data-merging]):is([data-open], [data-merging])
-    :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
+  :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
     animation: none;
   }
+
   .accountTools > * {
     translate: none;
     scale: none;
   }
+
   .accountMenu::after,
   .accountLinks a,
   .accountLinks a:is([aria-current='page'], [data-previous]),
@@ -2046,16 +2233,20 @@
   .accountLogout::after {
     transition: none;
   }
+
   .accountPanel:not([hidden]) .accountLinks a[aria-current='page'],
   .accountPanel:not([hidden]) .accountLinks a[aria-current='page']::after {
     animation: none;
   }
+
   .enterApp:is(:hover, :focus-visible) .enterText {
     transform: none;
   }
+
   .enterApp:is(:hover, :focus-visible) .enterDots {
     transform: scale(0.9) translateZ(0);
   }
+
   .enterApp:is(:hover, :focus-visible) .enterArrow {
     transform: translate3d(-2.5em, 0, 0);
   }
@@ -2075,8 +2266,8 @@
    without this it stays invisible through its stagger delay and the row never shows. */
 .accountPanel[data-instant][data-instant]:not([hidden]) .accountLinks a[aria-current='page'],
 .accountPanel[data-instant][data-instant]:not([hidden])
-  .accountLinks
-  a[aria-current='page']::after {
+.accountLinks
+a[aria-current='page']::after {
   animation: none;
 }
 
@@ -2084,11 +2275,12 @@
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a {
   transition: color var(--motion-resize) var(--ease-out);
 }
+
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::before {
-  transition:
-    background-color var(--motion-resize) var(--ease-out),
-    border-color var(--motion-resize) var(--ease-out);
+  transition: background-color var(--motion-resize) var(--ease-out),
+  border-color var(--motion-resize) var(--ease-out);
 }
+
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::after {
   transition: clip-path var(--motion-resize) var(--ease-out);
 }
@@ -2098,9 +2290,11 @@
   translate: calc(var(--space-6) - var(--page-gutter)) 0;
   opacity: 1;
 }
+
 .appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) .jioTitleHost {
   inset-inline-start: calc(var(--space-6) + var(--header-control-size) + var(--space-3));
 }
+
 .appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) .mainNav {
   visibility: hidden;
   opacity: 0;

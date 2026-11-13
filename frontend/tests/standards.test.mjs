@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { ESLint } from 'eslint'
+import {test} from 'node:test'
+import {readFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
+import {ESLint} from 'eslint'
 import stylelint from 'stylelint'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const eslint = new ESLint({ cwd: root })
+const eslint = new ESLint({cwd: root})
 
 async function messages(code, file = 'src/shared/lib/date.ts') {
-  const [result] = await eslint.lintText(code, { filePath: root + file })
+  const [result] = await eslint.lintText(code, {filePath: root + file})
   assert.equal(result.fatalErrorCount, 0, JSON.stringify(result.messages))
   return result.messages
 }

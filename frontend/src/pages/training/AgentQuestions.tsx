@@ -2,7 +2,7 @@ import { useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
-import { mutation, type AgentQuestion, type JioTask } from './jioApi'
+import { type AgentQuestion, type JioTask, mutation } from './jioApi'
 import styles from './AgentQuestions.module.css'
 
 export function AgentQuestions({

@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
@@ -9,7 +9,7 @@ const appVersion = /(<artifactId>ji-backend<\/artifactId>\s*<version>)([^<]+)(<\
 export function parseVersion(value) {
   const match = semver.exec(value);
   if (!match || match[0] !== value) throw new Error(`无效的 SemVer：${value}`);
-  return { value, prerelease: Boolean(match[4]) };
+  return {value, prerelease: Boolean(match[4])};
 }
 
 function readVersions(directory) {
@@ -19,13 +19,13 @@ function readVersions(directory) {
   const backend = readFileSync(backendPath, 'utf8');
   const match = appVersion.exec(backend);
   if (!match) throw new Error('未找到 ji-backend 应用版本');
-  return { frontendPath, backendPath, frontend, backend, backendVersion: match[2] };
+  return {frontendPath, backendPath, frontend, backend, backendVersion: match[2]};
 }
 
 export function checkVersions(directory = root) {
   const version = readFileSync(join(directory, 'VERSION'), 'utf8').trim();
   parseVersion(version);
-  const { frontend, backendVersion } = readVersions(directory);
+  const {frontend, backendVersion} = readVersions(directory);
   if (frontend.version !== version || backendVersion !== version) {
     throw new Error(`版本不一致：VERSION=${version}，前端=${frontend.version}，后端=${backendVersion}`);
   }
@@ -34,7 +34,7 @@ export function checkVersions(directory = root) {
 
 export function setVersion(version, directory = root) {
   parseVersion(version);
-  const { frontendPath, backendPath, frontend, backend } = readVersions(directory);
+  const {frontendPath, backendPath, frontend, backend} = readVersions(directory);
   frontend.version = version;
   writeFileSync(frontendPath, `${JSON.stringify(frontend, null, 2)}\n`);
   writeFileSync(backendPath, backend.replace(appVersion, (_, before, old, after) => before + version + after));

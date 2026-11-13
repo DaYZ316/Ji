@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { revision } from './import-free-exercise-db.mjs'
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {revision} from './import-free-exercise-db.mjs'
 
 const local = (path) => new URL(path, import.meta.url)
 const readJson = (path) => JSON.parse(readFileSync(local(path), 'utf8'))
@@ -12,7 +12,10 @@ const migration = local('../../backend/src/main/resources/db/migration/V19__补�
 
 export function mediaSql(data = manifest) {
   if (data.revision !== revision || data.source !== 'free-exercise-db') throw new Error('Unexpected media source/revision')
-  const entries = data.exercises.filter((e) => e.images.length).map((e) => ({ sourceId: e.sourceId, images: e.images.map((m) => m.path) }))
+  const entries = data.exercises.filter((e) => e.images.length).map((e) => ({
+    sourceId: e.sourceId,
+    images: e.images.map((m) => m.path)
+  }))
   const literal = "'" + JSON.stringify(entries, null, 2).replaceAll("'", "''") + "'"
   return `-- 固定来源版本的本地图片补空；不覆盖已有素材，不修改动作、翻译或个人数据。
 set local lock_timeout = '5s';
@@ -68,7 +71,12 @@ export function verifyMedia() {
   const allowlist = [...new Set([...legacy, ...paths])].sort().join('\n') + '\n'
   if (readFileSync(local('../../backend/src/main/resources/exercises/media-paths.txt'), 'utf8') !== allowlist) throw new Error('Media allowlist differs')
   if (readFileSync(migration, 'utf8') !== mediaSql()) throw new Error('V19 differs from media manifest')
-  return { exercises: manifest.exercises.length, withMedia: manifest.exercises.filter((e) => e.images.length).length, images: paths.size, bytes: manifest.exercises.flatMap((e) => e.images).reduce((sum, m) => sum + m.bytes, 0) }
+  return {
+    exercises: manifest.exercises.length,
+    withMedia: manifest.exercises.filter((e) => e.images.length).length,
+    images: paths.size,
+    bytes: manifest.exercises.flatMap((e) => e.images).reduce((sum, m) => sum + m.bytes, 0)
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

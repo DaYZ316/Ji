@@ -12,6 +12,7 @@
   .workspace[data-jio-open='true'][data-jio-mode='docked'] {
     margin-inline-end: 480px;
   }
+
   .workspace[data-jio-open='true'][data-jio-mode='docked'] :global(header:has(+ #main-content)) {
     margin-inline-end: -480px;
   }

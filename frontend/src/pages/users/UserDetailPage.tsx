@@ -1,39 +1,39 @@
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { tierName, statusName } from '@/shared/account/labels'
-import { date } from '@/shared/lib/date'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { BackLink } from '@/shared/ui/BackLink'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
-import { AdminOnly } from './AdminOnly'
-import { changeUserStatus, getUserDetail, type UserDetail } from './api'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {LocalizedText} from '@/shared/ui/LocalizedText'
+import {FieldFeedback} from '@/shared/ui/FieldFeedback'
+import {useFieldErrors} from '@/shared/ui/useFieldErrors'
+import {type FormEvent, useEffect, useRef, useState} from 'react'
+import {useParams} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {describeError} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {statusName, tierName} from '@/shared/account/labels'
+import {date} from '@/shared/lib/date'
+import {Shell} from '@/shared/layout/Shell'
+import {PageHeader} from '@/shared/layout/PageHeader'
+import {BackLink} from '@/shared/ui/BackLink'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {ContentSkeleton} from '@/shared/ui/Skeleton'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import {AdminOnly} from './AdminOnly'
+import {changeUserStatus, getUserDetail, type UserDetail} from './api'
 import styles from './UsersPage.module.css'
 
 export function UserDetailPage() {
-  const { id = '' } = useParams()
+  const {id = ''} = useParams()
   return (
     <Shell>
       <AdminOnly>
-        <Detail key={id} id={id} />
+        <Detail key={id} id={id}/>
       </AdminOnly>
     </Shell>
   )
 }
 
-function Detail({ id }: { id: string }) {
-  const { t } = useTranslation('users')
+function Detail({id}: { id: string }) {
+  const {t} = useTranslation('users')
   const toast = useToast()
   const [data, setData] = useState<UserDetail>()
   const [error, setError] = useState<ErrorDescription>()
@@ -60,6 +60,7 @@ function Detail({ id }: { id: string }) {
       request.current?.abort()
     }
   }, [id])
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!data || pending.current) return
@@ -100,16 +101,17 @@ function Detail({ id }: { id: string }) {
       if (!controller.signal.aborted) setSaving(false)
     }
   }
+
   const user = data?.user
   const change = user?.latestStatusChange
   return (
     <>
       <PageHeader
-        back={<BackLink to="/users" label={t(($) => $.back)} />}
+        back={<BackLink to="/users" label={t(($) => $.back)}/>}
         title={t(($) => $.detailTitle)}
       />
       {!data || !user ? (
-        !error && <ContentSkeleton label={t(($) => $.loading)} />
+        !error && <ContentSkeleton label={t(($) => $.loading)}/>
       ) : (
         <>
           <section className={styles.detailPanel}>
@@ -172,8 +174,8 @@ function Detail({ id }: { id: string }) {
                 <h2>{user.status === 'ACTIVE' ? t(($) => $.disable) : t(($) => $.enable)}</h2>
                 <p>
                   {user.status === 'ACTIVE'
-                    ? t(($) => $.disableImpact, { username: user.username })
-                    : t(($) => $.enableImpact, { username: user.username })}
+                    ? t(($) => $.disableImpact, {username: user.username})
+                    : t(($) => $.enableImpact, {username: user.username})}
                 </p>
                 {!editing ? (
                   <button className="secondary" type="button" onClick={() => setEditing(true)}>
@@ -205,7 +207,7 @@ function Detail({ id }: { id: string }) {
                       />
                     </FloatingField>
                     <small id="status-reason-help">{t(($) => $.reasonHelp)}</small>
-                    <FieldFeedback name="reason" error={reasonError} />
+                    <FieldFeedback name="reason" error={reasonError}/>
                     <div className={styles.actions}>
                       <LoadingButton
                         busy={saving}

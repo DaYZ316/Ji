@@ -9,6 +9,7 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
 * {
   box-sizing: border-box;
   scrollbar-width: none;
@@ -18,16 +19,19 @@
 *::-webkit-scrollbar {
   display: none;
 }
+
 body {
   margin: 0;
   min-width: min(320px, 100%);
 }
+
 h1,
 h2,
 h3,
 p {
   margin: 0;
 }
+
 h1,
 h2,
 h3 {
@@ -35,15 +39,19 @@ h3 {
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
 }
+
 h1 {
   font-size: var(--font-title);
 }
+
 h2 {
   font-size: var(--font-section);
 }
+
 h3 {
   font-size: var(--font-heading-small);
 }
+
 th {
   color: var(--muted);
   font-size: var(--font-id);
@@ -53,13 +61,16 @@ th {
   text-align: start;
   white-space: nowrap;
 }
+
 a {
   color: inherit;
   text-underline-offset: var(--space-1);
 }
+
 a:hover {
   text-decoration: underline;
 }
+
 button,
 .button,
 nav a,

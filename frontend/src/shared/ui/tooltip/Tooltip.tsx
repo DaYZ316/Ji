@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import type {ReactElement, ReactNode} from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import styles from './Tooltip.module.css'
 
@@ -25,7 +25,7 @@ import styles from './Tooltip.module.css'
  * THE SOFTWARE.
  */
 
-export function TooltipProvider({ children }: { children: ReactNode }) {
+export function TooltipProvider({children}: { children: ReactNode }) {
   return (
     <TooltipPrimitive.Provider delayDuration={500} skipDelayDuration={300}>
       {children}
@@ -34,11 +34,11 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 }
 
 export function Tooltip({
-  content,
-  children,
-  side = 'top',
-  align = 'center',
-}: {
+                          content,
+                          children,
+                          side = 'top',
+                          align = 'center',
+                        }: {
   content: string
   children: ReactElement
   side?: 'top' | 'right' | 'bottom' | 'left'

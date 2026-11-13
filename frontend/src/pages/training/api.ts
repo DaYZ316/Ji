@@ -1,5 +1,5 @@
-import { requestJson } from '@/shared/api/client'
-import type { ExerciseSnapshot, RecordType } from '@/shared/exercises/catalog'
+import {requestJson} from '@/shared/api/client'
+import type {ExerciseSnapshot, RecordType} from '@/shared/exercises/catalog'
 
 export type Values = {
   reps: number | null
@@ -115,7 +115,7 @@ export const emptyValues = (): Values => ({
   durationSeconds: null,
   distanceMeters: null,
 })
-export const defaultTarget = (): Target => ({ values: emptyValues(), restSeconds: null })
+export const defaultTarget = (): Target => ({values: emptyValues(), restSeconds: null})
 export const stamp = (version = 0, now = Date.now()): Stamp => ({
   operationId: crypto.randomUUID(),
   occurredAt: new Date(now).toISOString(),
@@ -126,7 +126,8 @@ export const planPath = (id?: string) =>
 export const workoutPath = (id?: string) =>
   '/api/v1/workouts' + (id ? '/' + encodeURIComponent(id) : '')
 export const write = <T>(path: string, method: string, body: unknown, signal: AbortSignal) =>
-  requestJson<T>(path, { method, body: JSON.stringify(body), signal })
+  requestJson<T>(path, {method, body: JSON.stringify(body), signal})
+
 export function planBody(
   plan: Pick<Plan, 'name' | 'notes' | 'exercises' | 'version'>,
   operation = stamp(plan.version),
@@ -135,7 +136,7 @@ export function planBody(
     ...operation,
     name: plan.name.trim(),
     notes: plan.notes,
-    exercises: plan.exercises.map(({ exerciseId, recordType, restSeconds, notes, sets }) => ({
+    exercises: plan.exercises.map(({exerciseId, recordType, restSeconds, notes, sets}) => ({
       exerciseId,
       recordType,
       restSeconds,

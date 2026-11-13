@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import type { Plan } from './api'
+import {type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import type {Plan} from './api'
 
 type ReadingJump = { id: string }
 
@@ -15,7 +15,7 @@ export function useReadingNavigation(plan: Plan) {
   const selectSection = useCallback((id: string) => {
     const section = document.getElementById(id)
     if (!section || !body.current?.contains(section)) return
-    const next = { id }
+    const next = {id}
     requested.current = next
     setActiveSection(id)
     setJump(next)
@@ -79,7 +79,7 @@ export function useReadingNavigation(plan: Plan) {
     }
     const observer = new ResizeObserver(schedule)
     sections.forEach((section) => observer.observe(section))
-    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('scroll', schedule, {passive: true})
     window.addEventListener('resize', schedule)
     window.addEventListener('hashchange', schedule)
     schedule()
@@ -114,7 +114,7 @@ export function useReadingNavigation(plan: Plan) {
       if (completed) return
       completed = true
       window.cancelAnimationFrame(frame)
-      if (interrupted && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
+      if (interrupted && scrolling) window.scrollTo({top: window.scrollY, behavior: 'instant'})
       if (requested.current === jump) {
         requested.current = undefined
         setJump((current) => (current === jump ? undefined : current))
@@ -132,13 +132,13 @@ export function useReadingNavigation(plan: Plan) {
         startedAt = time
         goal = position()
         window.history.replaceState(window.history.state, '', '#' + jump.id)
-        window.scrollTo({ top: goal, behavior: reduced.matches ? 'instant' : 'smooth' })
+        window.scrollTo({top: goal, behavior: reduced.matches ? 'instant' : 'smooth'})
       } else {
         // 懒加载图片改变章节位置时，重新对齐真实节点。
         const next = position()
         if (Math.abs(next - goal) > 2) {
           goal = next
-          window.scrollTo({ top: goal, behavior: reduced.matches ? 'instant' : 'smooth' })
+          window.scrollTo({top: goal, behavior: reduced.matches ? 'instant' : 'smooth'})
         }
       }
       if (Math.abs(window.scrollY - goal) < 2) finish()
@@ -163,12 +163,12 @@ export function useReadingNavigation(plan: Plan) {
     }
     const reduceMotion = () => {
       if (reduced.matches && scrolling && !completed) {
-        window.scrollTo({ top: position(), behavior: 'instant' })
+        window.scrollTo({top: position(), behavior: 'instant'})
         finish()
       }
     }
     frame = window.requestAnimationFrame(tick)
-    document.addEventListener('wheel', interrupt, { passive: true, capture: true })
+    document.addEventListener('wheel', interrupt, {passive: true, capture: true})
     document.addEventListener('pointerdown', interrupt, true)
     document.addEventListener('keydown', interrupt, true)
     reduced.addEventListener('change', reduceMotion)
@@ -178,12 +178,12 @@ export function useReadingNavigation(plan: Plan) {
       document.removeEventListener('pointerdown', interrupt, true)
       document.removeEventListener('keydown', interrupt, true)
       reduced.removeEventListener('change', reduceMotion)
-      if (!completed && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
+      if (!completed && scrolling) window.scrollTo({top: window.scrollY, behavior: 'instant'})
       if (requested.current === jump) requested.current = undefined
     }
   }, [jump])
 
-  return { body, contents, track, thumb, rail, activeSection, selectSection }
+  return {body, contents, track, thumb, rail, activeSection, selectSection}
 }
 
 function useReadingThumb(

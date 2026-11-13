@@ -1,6 +1,6 @@
-import { createInstance, type Resource } from 'i18next'
-import { initReactI18next } from 'react-i18next'
-import { normalizeLocale, readLocale, saveLocale, type Locale } from './locale.ts'
+import {createInstance, type Resource} from 'i18next'
+import {initReactI18next} from 'react-i18next'
+import {type Locale, normalizeLocale, readLocale, saveLocale} from './locale.ts'
 
 export const i18n = createInstance()
 let persistAccountLocale: ((locale: Locale) => void) | undefined
@@ -27,7 +27,7 @@ export async function initializeI18n(resources: Resource) {
     initAsync: false,
     returnNull: false,
     returnEmptyString: false,
-    interpolation: { escapeValue: false },
+    interpolation: {escapeValue: false},
   })
   document.documentElement.lang = getLocale()
 }

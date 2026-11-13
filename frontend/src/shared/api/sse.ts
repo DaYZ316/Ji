@@ -4,9 +4,9 @@ export async function readSse(stream: ReadableStream<Uint8Array>, receive: (data
   const decoder = new TextDecoder()
   let buffer = ''
   try {
-    for (;;) {
-      const { value, done } = await reader.read()
-      buffer += decoder.decode(value, { stream: !done })
+    for (; ;) {
+      const {value, done} = await reader.read()
+      buffer += decoder.decode(value, {stream: !done})
       let boundary: RegExpExecArray | null
       while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
         const frame = buffer.slice(0, boundary.index)
@@ -22,7 +22,8 @@ export async function readSse(stream: ReadableStream<Uint8Array>, receive: (data
       if (done) return
     }
   } finally {
-    await reader.cancel().catch(() => {})
+    await reader.cancel().catch(() => {
+    })
     reader.releaseLock()
   }
 }

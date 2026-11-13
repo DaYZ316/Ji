@@ -1,17 +1,56 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { uuid } from './identity.mjs'
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {uuid} from './identity.mjs'
 
 export const revision = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 const source = 'free-exercise-db'
 const local = (name) => new URL(name, import.meta.url)
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const quote = (value) => "'" + String(value).replaceAll("'", "''") + "'"
-const muscleCodes = { chest: 0, lats: 1, 'middle back': 1, 'lower back': 1, shoulders: 2, traps: 2, biceps: 3, triceps: 4, forearms: 5, glutes: 6, quadriceps: 7, hamstrings: 8, calves: 9, abdominals: 10, adductors: 11, abductors: 12, neck: 14 }
-const equipmentCodes = { barbell: 0, dumbbell: 1, cable: 2, machine: 4, 'body only': 5, kettlebells: 6, bands: 7, 'medicine ball': 13, 'exercise ball': 14, 'foam roll': 16, 'e-z curl bar': 23, other: 24 }
-const categoryCodes = { strength: 0, powerlifting: 0, strongman: 0, 'olympic weightlifting': 0, plyometrics: 0, cardio: 1, stretching: 4 }
-const difficultyCodes = { beginner: 0, intermediate: 1, expert: 2 }
+const muscleCodes = {
+  chest: 0,
+  lats: 1,
+  'middle back': 1,
+  'lower back': 1,
+  shoulders: 2,
+  traps: 2,
+  biceps: 3,
+  triceps: 4,
+  forearms: 5,
+  glutes: 6,
+  quadriceps: 7,
+  hamstrings: 8,
+  calves: 9,
+  abdominals: 10,
+  adductors: 11,
+  abductors: 12,
+  neck: 14
+}
+const equipmentCodes = {
+  barbell: 0,
+  dumbbell: 1,
+  cable: 2,
+  machine: 4,
+  'body only': 5,
+  kettlebells: 6,
+  bands: 7,
+  'medicine ball': 13,
+  'exercise ball': 14,
+  'foam roll': 16,
+  'e-z curl bar': 23,
+  other: 24
+}
+const categoryCodes = {
+  strength: 0,
+  powerlifting: 0,
+  strongman: 0,
+  'olympic weightlifting': 0,
+  plyometrics: 0,
+  cardio: 1,
+  stretching: 4
+}
+const difficultyCodes = {beginner: 0, intermediate: 1, expert: 2}
 const clean = (value) => typeof value === 'string' ? value.trim() : ''
 const unique = (values) => [...new Set(values)]
 
@@ -30,7 +69,18 @@ export function prepare(raw, mapping = readJson(local('free-exercise-mapping.jso
       if (!(value in muscleCodes)) throw new Error('Unknown muscle: ' + value)
       return muscleCodes[value]
     }))
-    const payload = { id, name, force: item.force ?? null, level: item.level, mechanic: item.mechanic ?? null, equipment: item.equipment ?? null, primaryMuscles: item.primaryMuscles, secondaryMuscles: item.secondaryMuscles, instructions: item.instructions.map(clean).filter(Boolean), category: item.category }
+    const payload = {
+      id,
+      name,
+      force: item.force ?? null,
+      level: item.level,
+      mechanic: item.mechanic ?? null,
+      equipment: item.equipment ?? null,
+      primaryMuscles: item.primaryMuscles,
+      secondaryMuscles: item.secondaryMuscles,
+      instructions: item.instructions.map(clean).filter(Boolean),
+      category: item.category
+    }
     if (seen.has(id)) {
       if (seen.get(id) !== JSON.stringify(payload)) throw new Error('Conflicting source ID: ' + id)
       duplicates++
@@ -46,13 +96,53 @@ export function prepare(raw, mapping = readJson(local('free-exercise-mapping.jso
     if (instructions.length > 5000 || (zh.name?.length ?? 0) > 100 || (zh.instructions?.length ?? 0) > 5000) throw new Error('Invalid translation/content length: ' + id)
     const device = item.equipment == null ? 25 : equipmentCodes[item.equipment]
     const category = categoryCodes[item.category]
-    rows.push({ sourceId: id, targetId: old?.id ?? uuid(source + ':' + id), newId: uuid(source + ':' + id), legacyEnglishName: old?.englishName ?? null, legacyName: old?.name ?? null, nameEn: name, nameZh: clean(zh.name), instructionsEn: instructions, instructionsZh: clean(zh.instructions), tipsZh: clean(zh.tips), mistakesZh: clean(zh.mistakes), primary, secondary, equipment: device, category, recordType: category === 1 ? 5 : category === 4 || id === 'Plank' ? 3 : device === 5 || device === 25 ? 1 : 0, difficulty: difficultyCodes[item.level], payload })
+    rows.push({
+      sourceId: id,
+      targetId: old?.id ?? uuid(source + ':' + id),
+      newId: uuid(source + ':' + id),
+      legacyEnglishName: old?.englishName ?? null,
+      legacyName: old?.name ?? null,
+      nameEn: name,
+      nameZh: clean(zh.name),
+      instructionsEn: instructions,
+      instructionsZh: clean(zh.instructions),
+      tipsZh: clean(zh.tips),
+      mistakesZh: clean(zh.mistakes),
+      primary,
+      secondary,
+      equipment: device,
+      category,
+      recordType: category === 1 ? 5 : category === 4 || id === 'Plank' ? 3 : device === 5 || device === 25 ? 1 : 0,
+      difficulty: difficultyCodes[item.level],
+      payload
+    })
   }
   for (const id of [...Object.keys(mapping), ...Object.keys(translations)]) if (!seen.has(id)) throw new Error('Mapping/translation has no source: ' + id)
   if (new Set(rows.map((row) => row.targetId)).size !== rows.length) throw new Error('Multiple source records map to the same exercise')
   const mapped = rows.filter((row) => row.legacyName)
-  const report = { source, revision, sourceRecords: raw.length, imported: rows.length, duplicates, newExercises: rows.length - mapped.length, mappedLegacy: mapped.length, translations: { chineseNames: rows.filter((row) => row.nameZh).length, chineseInstructions: rows.filter((row) => row.instructionsZh).length, englishNames: rows.length, englishInstructions: rows.filter((row) => row.instructionsEn).length }, missingInstructions: rows.filter((row) => !row.instructionsEn).map((row) => row.sourceId), unknownEquipment: rows.filter((row) => row.equipment === 25).length, mappings: mapped.map((row) => ({ sourceId: row.sourceId, exerciseId: row.targetId, reason: 'Reviewed stable legacy identity; no legacy display content inherited' })) }
-  return { rows, report, snapshot: rows.map((row) => row.payload) }
+  const report = {
+    source,
+    revision,
+    sourceRecords: raw.length,
+    imported: rows.length,
+    duplicates,
+    newExercises: rows.length - mapped.length,
+    mappedLegacy: mapped.length,
+    translations: {
+      chineseNames: rows.filter((row) => row.nameZh).length,
+      chineseInstructions: rows.filter((row) => row.instructionsZh).length,
+      englishNames: rows.length,
+      englishInstructions: rows.filter((row) => row.instructionsEn).length
+    },
+    missingInstructions: rows.filter((row) => !row.instructionsEn).map((row) => row.sourceId),
+    unknownEquipment: rows.filter((row) => row.equipment === 25).length,
+    mappings: mapped.map((row) => ({
+      sourceId: row.sourceId,
+      exerciseId: row.targetId,
+      reason: 'Reviewed stable legacy identity; no legacy display content inherited'
+    }))
+  }
+  return {rows, report, snapshot: rows.map((row) => row.payload)}
 }
 
 export function importSql(rows, sourceRevision = revision) {
@@ -147,5 +237,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     throw new Error('V16 is published and immutable; use --sql and --report for a new import')
   }
   if (args.includes('--verify') && createHash('sha256').update(readFileSync(new URL('../../backend/src/main/resources/db/migration/V16__导入开源动作文本.sql', import.meta.url))).digest('hex') !== 'ebc0913ce15d1963d7e67671ad891f88487e80e0143a1e11a37706412e9d0527') throw new Error('Published V16 migration changed')
-  console.log(JSON.stringify({ ...result.report, mappings: undefined, retained: undefined, sha256: createHash('sha256').update(JSON.stringify(result.snapshot)).digest('hex') }, null, 2))
+  console.log(JSON.stringify({
+    ...result.report,
+    mappings: undefined,
+    retained: undefined,
+    sha256: createHash('sha256').update(JSON.stringify(result.snapshot)).digest('hex')
+  }, null, 2))
 }

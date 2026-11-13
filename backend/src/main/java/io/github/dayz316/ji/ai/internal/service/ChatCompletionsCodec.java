@@ -99,7 +99,8 @@ final class ChatCompletionsCodec {
         try {
             var root = JSON.readTree(bytes);
             if (!root.path("choices").isArray() || root.path("choices").isEmpty()
-                || !root.path("choices").get(0).path("message").isObject()) { throw problem(502, "AI_RESPONSE_INVALID");
+                || !root.path("choices").get(0).path("message").isObject()) {
+                throw problem(502, "AI_RESPONSE_INVALID");
             }
             var message = root.path("choices").get(0).path("message");
             if (!message.path("content").isString() || message.path("content").asString().isBlank()) {

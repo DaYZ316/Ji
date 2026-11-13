@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type {ReactNode} from 'react'
 import styles from './Table.module.css'
 
 /**
@@ -6,10 +6,10 @@ import styles from './Table.module.css'
  * one surface panel, a quiet column track and 64px rows. Pages keep their own cells and actions.
  */
 export function Table({
-  label,
-  className,
-  children,
-}: {
+                        label,
+                        className,
+                        children,
+                      }: {
   label: string
   className?: string
   children: ReactNode

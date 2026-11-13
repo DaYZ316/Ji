@@ -1,17 +1,17 @@
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { Shell } from '@/shared/layout/Shell'
-import { LoadingState } from '@/shared/ui/LoadingState'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { PageTransitionDots } from '@/shared/ui/PageTransition'
-import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
-import { getLocale } from '@/shared/i18n/i18n'
+import {useState} from 'react'
+import {useTranslation} from 'react-i18next'
+import {Link} from 'react-router'
+import {Shell} from '@/shared/layout/Shell'
+import {LoadingState} from '@/shared/ui/LoadingState'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {PageTransitionDots} from '@/shared/ui/PageTransition'
+import {toggleTheme, usePreferences} from '@/shared/lib/preferences'
+import {getLocale} from '@/shared/i18n/i18n'
 import styles from './LoadingPreviewPage.module.css'
 
 export function LoadingPreviewPage() {
-  const { t } = useTranslation('common')
-  const { theme } = usePreferences()
+  const {t} = useTranslation('common')
+  const {theme} = usePreferences()
   const [active, setActive] = useState(true)
   const [still, setStill] = useState(false)
   return (
@@ -38,12 +38,12 @@ export function LoadingPreviewPage() {
         <div className={styles.examples}>
           <section>
             <h2>{t(($) => $.loadingPreview.routeTransition)}</h2>
-            {active ? <PageTransitionDots size="lg" /> : <p>{t(($) => $.connection.ready)}</p>}
+            {active ? <PageTransitionDots size="lg"/> : <p>{t(($) => $.connection.ready)}</p>}
           </section>
           <section>
             <h2>{t(($) => $.loadingPreview.inline)}</h2>
             {active ? (
-              <LoadingState label={t(($) => $.loading.account)} />
+              <LoadingState label={t(($) => $.loading.account)}/>
             ) : (
               <p>{t(($) => $.connection.ready)}</p>
             )}
@@ -51,7 +51,7 @@ export function LoadingPreviewPage() {
           <section>
             <h2>{t(($) => $.loadingPreview.section)}</h2>
             {active ? (
-              <LoadingState label={t(($) => $.loading.membership)} />
+              <LoadingState label={t(($) => $.loading.membership)}/>
             ) : (
               <p>{t(($) => $.connection.ready)}</p>
             )}
@@ -59,7 +59,7 @@ export function LoadingPreviewPage() {
           <section className={styles.pageExample}>
             <h2>{t(($) => $.loadingPreview.page)}</h2>
             {active ? (
-              <LoadingState layout="block" label={t(($) => $.session.loading)} />
+              <LoadingState layout="block" label={t(($) => $.session.loading)}/>
             ) : (
               <p>{t(($) => $.connection.ready)}</p>
             )}

@@ -1,9 +1,11 @@
 .button {
   position: relative;
 }
+
 .button[aria-busy='true'] .content {
   opacity: 0;
 }
+
 .loader {
   position: absolute;
   inset: 0;
@@ -12,16 +14,19 @@
   justify-content: center;
   pointer-events: none;
 }
+
 .button[aria-busy='true']:disabled {
   color: var(--button-foreground);
   background: var(--button-background);
   border-color: var(--button-background);
 }
+
 .button[aria-busy='true']:global(.secondary) {
   color: var(--ink);
   background: transparent;
   border-color: var(--control);
 }
+
 .announcement {
   position: absolute;
   width: 1px;

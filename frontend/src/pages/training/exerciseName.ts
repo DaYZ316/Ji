@@ -1,8 +1,8 @@
-import type { Locale } from '@/shared/i18n/locale'
-import type { PlanItem } from './api'
+import type {Locale} from '@/shared/i18n/locale'
+import type {PlanItem} from './api'
 
 export function exerciseName(item: Pick<PlanItem, 'name' | 'snapshot'>, locale: Locale) {
-  const { snapshot } = item
+  const {snapshot} = item
   if (snapshot.origin !== 'SYSTEM') return item.name
   return (
     snapshot.translations?.[locale]?.name?.trim() ||

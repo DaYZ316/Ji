@@ -1,22 +1,22 @@
-import type { ReactNode } from 'react'
-import { useLocation } from 'react-router'
-import { useAuth } from '@/shared/auth/useAuth'
+import type {ReactNode} from 'react'
+import {useLocation} from 'react-router'
+import {useAuth} from '@/shared/auth/useAuth'
 import styles from './Shell.module.css'
-import { PublicHeader } from './PublicHeader'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import type { Locale } from '@/shared/i18n/locale'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import {PublicHeader} from './PublicHeader'
+import {useTranslation} from 'react-i18next'
+import {getLocale} from '@/shared/i18n/i18n'
+import type {Locale} from '@/shared/i18n/locale'
+import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
 
 export function Shell({
-  children,
-  wide = false,
-  fullWidth = false,
-  footer,
-  contentLang,
-  sessionLoadingInContent = false,
-  hideHeader = false,
-}: {
+                        children,
+                        wide = false,
+                        fullWidth = false,
+                        footer,
+                        contentLang,
+                        sessionLoadingInContent = false,
+                        hideHeader = false,
+                      }: {
   children: ReactNode
   wide?: boolean
   fullWidth?: boolean
@@ -30,7 +30,7 @@ export function Shell({
   const location = useLocation()
   const publicHome = location.pathname === '/'
   const publicLayout = publicHome || auth.status !== 'ready'
-  const { t } = useTranslation('common')
+  const {t} = useTranslation('common')
   const locale = getLocale()
   return (
     <>
@@ -38,9 +38,9 @@ export function Shell({
         {t(($) => $.navigation.skip)}
       </a>
       {!hideHeader && publicHome && (
-        <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
+        <PublicHeader sessionLoadingInContent={sessionLoadingInContent}/>
       )}
-      {!hideHeader && !publicLayout && <PublicHeader account />}
+      {!hideHeader && !publicLayout && <PublicHeader account/>}
       <main
         id="main-content"
         lang={contentLang ?? locale}

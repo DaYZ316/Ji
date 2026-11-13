@@ -6,23 +6,27 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
 .frame table {
   width: 100%;
   border-collapse: collapse;
   text-align: start;
   font-size: var(--font-small);
 }
+
 .frame :is(th, td) {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   text-align: start;
   vertical-align: middle;
 }
+
 .frame thead th {
   height: 52px;
   padding-block: 0;
   border-bottom-color: var(--border-strong);
 }
+
 .frame tbody tr {
   height: 64px;
   transition: background-color var(--motion-feedback) var(--ease-out);
@@ -34,44 +38,57 @@
 .frame tbody tr:nth-child(2) {
   --row-beat: 1;
 }
+
 .frame tbody tr:nth-child(3) {
   --row-beat: 2;
 }
+
 .frame tbody tr:nth-child(4) {
   --row-beat: 3;
 }
+
 .frame tbody tr:nth-child(5) {
   --row-beat: 4;
 }
+
 .frame tbody tr:nth-child(6) {
   --row-beat: 5;
 }
+
 .frame tbody tr:nth-child(7) {
   --row-beat: 6;
 }
+
 .frame tbody tr:nth-child(8) {
   --row-beat: 7;
 }
+
 .frame tbody tr:nth-child(9) {
   --row-beat: 8;
 }
+
 .frame tbody tr:nth-child(n + 10) {
   --row-beat: 9;
 }
+
 .frame tbody tr:last-child :is(th, td) {
   border-bottom: 0;
 }
+
 .frame :is(thead th, tbody td):last-child {
   text-align: end;
 }
+
 @media (hover: hover) {
   .frame tbody tr:hover {
     background: var(--raised);
   }
 }
+
 .frame tbody tr:has(:is(a, button):focus-visible) {
   background: var(--raised);
 }
+
 .caption {
   position: absolute;
   width: 1px;
@@ -81,6 +98,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 @keyframes rowArrive {
   from {
     opacity: 0;
@@ -92,12 +110,14 @@
   .frame {
     overflow: visible;
   }
+
   .frame table,
   .frame tbody,
   .frame tr,
   .frame :is(th, td) {
     display: block;
   }
+
   .frame thead {
     position: absolute;
     width: 1px;
@@ -106,6 +126,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
   .frame tbody tr {
     display: grid;
     height: auto;
@@ -113,9 +134,11 @@
     padding: var(--space-4);
     border-bottom: 1px solid var(--border);
   }
+
   .frame tbody tr:last-child {
     border-bottom: 0;
   }
+
   .frame tbody :is(th, td) {
     display: flex;
     align-items: baseline;
@@ -125,9 +148,11 @@
     text-align: start;
     overflow-wrap: anywhere;
   }
+
   .frame tbody :is(th, td):last-child {
     text-align: start;
   }
+
   .frame tbody :is(th, td)[data-label]::before {
     content: attr(data-label);
     flex: none;

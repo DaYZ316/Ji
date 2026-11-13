@@ -48,7 +48,8 @@ public class OAuthFlows {
             String path = uri.getPath();
             if (!value.startsWith("/") || value.startsWith("//") || uri.isAbsolute() || uri.getRawAuthority() != null
                 || path == null || path.startsWith("//") || path.contains("\\") || path.codePoints().anyMatch(Character::isISOControl)
-                || path.matches("(?i)^/(login|register|api|oauth|welcome)(/.*)?$")) { return "/home";
+                || path.matches("(?i)^/(login|register|api|oauth|welcome)(/.*)?$")) {
+                return "/home";
             }
             return uri.toASCIIString();
         } catch (IllegalArgumentException exception) {
@@ -110,7 +111,8 @@ public class OAuthFlows {
         }
         var flow = flows.selectOne(query);
         if (flow == null || !equal(flow.verifierHash, tokens.hash(values[1])) || !clock.instant().isBefore(flow.expiresAt)
-            || (stage != null && stage != flow.stage)) { throw invalid();
+            || (stage != null && stage != flow.stage)) {
+            throw invalid();
         }
         var expected = flow.initiatorUserId == null ? null : new IdentityService.BrowserSession(flow.initiatorUserId, flow.initiatorSessionId);
         if (!Objects.equals(actor, expected)) {

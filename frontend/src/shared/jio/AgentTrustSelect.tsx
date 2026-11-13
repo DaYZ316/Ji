@@ -1,23 +1,23 @@
-import { useId } from 'react'
-import { useTranslation } from 'react-i18next'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
+import {useId} from 'react'
+import {useTranslation} from 'react-i18next'
+import {SearchSelect} from '@/shared/ui/SearchSelect'
 import styles from './AgentTrustSelect.module.css'
 
 export type AgentTrust = 'READ_ONLY' | 'CONFIRM' | 'TRUSTED'
 const modes = ['READ_ONLY', 'CONFIRM', 'TRUSTED'] as const
 
 export function AgentTrustSelect({
-  value,
-  disabled,
-  onChange,
-  account = false,
-}: {
+                                   value,
+                                   disabled,
+                                   onChange,
+                                   account = false,
+                                 }: {
   value: AgentTrust
   disabled: boolean
   onChange: (value: AgentTrust) => void
   account?: boolean
 }) {
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   const selectId = useId()
   const label = t(($) => (account ? $.defaultTrust : $.trust))
   const options = modes.map((mode) => (

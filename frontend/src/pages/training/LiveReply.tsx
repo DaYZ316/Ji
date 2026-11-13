@@ -1,18 +1,18 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { JioMarkdown } from './JioMarkdown'
-import { JioCopyButton } from './JioCopyButton'
-import { markLivePainted, readLive, subscribeLive } from './liveReplies'
+import {memo, useCallback, useEffect, useRef, useState} from 'react'
+import {JioMarkdown} from './JioMarkdown'
+import {JioCopyButton} from './JioCopyButton'
+import {markLivePainted, readLive, subscribeLive} from './liveReplies'
 import styles from './JioReply.module.css'
 
 /** One reply subscribes to live text; the surrounding timeline never re-renders per token. */
 export const LiveReply = memo(function LiveReply({
-  entryId,
-  onGrow,
-}: {
+                                                   entryId,
+                                                   onGrow,
+                                                 }: {
   entryId: string
   onGrow: () => void
 }) {
-  const [snapshot, setSnapshot] = useState(() => ({ reply: readLive(entryId), animate: false }))
+  const [snapshot, setSnapshot] = useState(() => ({reply: readLive(entryId), animate: false}))
   const grow = useRef(onGrow)
   useEffect(() => {
     grow.current = onGrow
@@ -66,7 +66,7 @@ export const LiveReply = memo(function LiveReply({
       />
       {reply.state !== 'STREAMING' && reply.text && (
         <div className={styles.messageActions}>
-          <JioCopyButton text={reply.text} />
+          <JioCopyButton text={reply.text}/>
         </div>
       )}
     </div>

@@ -1,8 +1,8 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { root } from './version.mjs';
+import {existsSync, readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {root} from './version.mjs';
 
 export function brokenLinks(markdown, file) {
   const errors = [];
@@ -32,7 +32,10 @@ export function brokenLinks(markdown, file) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' })
+    const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+      cwd: root,
+      encoding: 'utf8'
+    })
       .split('\0').filter((file) => file.endsWith('.md'));
     const errors = files.flatMap((file) => {
       const absolute = resolve(root, file);

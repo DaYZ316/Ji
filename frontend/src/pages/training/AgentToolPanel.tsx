@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { requestJson, describeError } from '@/shared/api/client'
+import { describeError, requestJson } from '@/shared/api/client'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins'
 import {
+  type AgentTool,
+  type JioTask,
   mutation,
   readAgentQuestions,
   readResearchAdvice,
   taskPath,
   taskWrite,
-  type AgentTool,
-  type JioTask,
 } from './jioApi'
 import { JioArtifact } from './JioArtifact'
 import { JioAdvice } from './JioAdvice'
@@ -28,6 +28,7 @@ import type { Plan } from './api'
 import styles from './Jio.module.css'
 
 type Run = (action: string, method: string, body: unknown) => Promise<JioTask | undefined>
+
 export function AgentToolPanel({
   task,
   active,
@@ -387,6 +388,7 @@ export function AgentToolPanel({
   if (!children && tools.length === 0 && task.displayState !== 'FAILED') return null
   return children ? children(render, tools, loadedVersion === task.version) : render()
 }
+
 function toolResource(tool: AgentTool): string | undefined {
   if (
     tool.state !== 'SUCCEEDED' ||
@@ -403,6 +405,7 @@ function toolResource(tool: AgentTool): string | undefined {
   if (['exercise_create', 'exercise_update'].includes(tool.name))
     return '/exercises/' + encodeURIComponent(data.id)
 }
+
 function AgentPlanEditor({
   task,
   tool,
@@ -444,6 +447,7 @@ function AgentPlanEditor({
     </details>
   )
 }
+
 function AgentValue({ value, plain = false }: { value: unknown; plain?: boolean }) {
   const { t } = useTranslation('jio')
   const fields = t(($) => $.valueFields, { returnObjects: true }) as Record<string, string>

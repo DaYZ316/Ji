@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import type {ReactNode} from 'react'
+import {useTranslation} from 'react-i18next'
 import styles from './Pagination.module.css'
 
 type Props = {
@@ -32,25 +32,25 @@ const slots = 7
  * paging: first and last stay visible, the current page keeps one neighbour on each side.
  */
 function pageItems(current: number, pages: number): (number | 'start' | 'end')[] {
-  if (pages <= slots) return Array.from({ length: pages }, (_, index) => index)
+  if (pages <= slots) return Array.from({length: pages}, (_, index) => index)
   const last = pages - 1
   const edge = slots - 2
-  if (current < edge - 1) return [...Array.from({ length: edge }, (_, index) => index), 'end', last]
+  if (current < edge - 1) return [...Array.from({length: edge}, (_, index) => index), 'end', last]
   if (current > last - edge + 1)
-    return [0, 'start', ...Array.from({ length: edge }, (_, index) => last - edge + 1 + index)]
+    return [0, 'start', ...Array.from({length: edge}, (_, index) => last - edge + 1 + index)]
   return [0, 'start', current - 1, current, current + 1, 'end', last]
 }
 
 export function Pagination({
-  page,
-  totalPages,
-  onPageChange,
-  label,
-  summary,
-  disabled = false,
-  className = '',
-}: Props) {
-  const { t } = useTranslation('common')
+                             page,
+                             totalPages,
+                             onPageChange,
+                             label,
+                             summary,
+                             disabled = false,
+                             className = '',
+                           }: Props) {
+  const {t} = useTranslation('common')
   const current = Number.isSafeInteger(page) && page >= 0 ? page : 0
   const pages = Number.isSafeInteger(totalPages) && totalPages > 0 ? totalPages : 0
   const last = Math.max(0, pages - 1)
@@ -87,7 +87,7 @@ export function Pagination({
                         className={styles.pageButton}
                         disabled={disabled}
                         aria-current={item === current ? 'page' : undefined}
-                        aria-label={t(($) => $.pagination.goTo, { page: item + 1 })}
+                        aria-label={t(($) => $.pagination.goTo, {page: item + 1})}
                         onClick={() => go(item)}
                       >
                         {item + 1}
@@ -108,7 +108,7 @@ export function Pagination({
               aria-atomic="true"
             >
               {pages > 0
-                ? t(($) => $.pagination.page, { page: current + 1, total: pages })
+                ? t(($) => $.pagination.page, {page: current + 1, total: pages})
                 : t(($) => $.pagination.noPages)}
             </span>
           </div>

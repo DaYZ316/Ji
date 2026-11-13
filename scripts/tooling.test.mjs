@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { validateCommit } from './check-commit.mjs';
-import { parseVersion, setVersion, checkVersions, releaseNotes } from './version.mjs';
-import { brokenLinks } from './check-docs.mjs';
-import { checkReleaseTarget } from './release.mjs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {validateCommit} from './check-commit.mjs';
+import {checkVersions, parseVersion, releaseNotes, setVersion} from './version.mjs';
+import {brokenLinks} from './check-docs.mjs';
+import {checkReleaseTarget} from './release.mjs';
 
 test('中文 Conventional Commits 支持范围、破坏性标记和正文', () => {
   for (const message of ['chore: 初始化迹项目框架及版本管理', 'feat(training)!: 修改训练记录结构\n\nBREAKING CHANGE: 需要迁移记录', 'fix: 修复 Token 失效']) {
@@ -37,12 +37,16 @@ function fixture(t) {
     const base = resolve(tmpdir()) + (process.platform === 'win32' ? '\\' : '/');
     assert.ok(resolve(directory).startsWith(base));
     assert.ok(directory.startsWith(join(tmpdir(), 'ji-tooling-test-')));
-    rmSync(directory, { recursive: true });
+    rmSync(directory, {recursive: true});
   });
   mkdirSync(join(directory, 'frontend'));
   mkdirSync(join(directory, 'backend'));
   writeFileSync(join(directory, 'VERSION'), '0.0.1\n');
-  writeFileSync(join(directory, 'frontend/package.json'), JSON.stringify({ name: 'ji-frontend', version: '0.0.1', dependencies: { react: '^19.3.1' } }));
+  writeFileSync(join(directory, 'frontend/package.json'), JSON.stringify({
+    name: 'ji-frontend',
+    version: '0.0.1',
+    dependencies: {react: '^19.3.1'}
+  }));
   writeFileSync(join(directory, 'backend/pom.xml'), '<project><parent><version>4.1.1</version></parent><artifactId>ji-backend</artifactId><version>0.0.1</version></project>');
   return directory;
 }

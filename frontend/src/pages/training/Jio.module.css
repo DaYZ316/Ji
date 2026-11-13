@@ -15,12 +15,14 @@
 .context {
   color: var(--muted);
 }
+
 .eyebrow {
   margin-block: 0 var(--space-2);
   color: var(--brand-ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
+
 .start,
 .result,
 .history,
@@ -30,10 +32,12 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
 .start h2 {
   margin-block-start: 0;
   font-size: var(--font-lead);
 }
+
 .start form,
 .composer,
 .task,
@@ -43,55 +47,67 @@
   gap: var(--space-4);
   min-width: 0;
 }
+
 .start textarea,
 .composer textarea,
 .memoryOffer textarea {
   min-height: 112px;
   resize: vertical;
 }
+
 .privacy {
   font-size: var(--font-small);
   line-height: 1.7;
 }
+
 .actions {
   justify-content: flex-start;
   flex-wrap: wrap;
 }
+
 .timeline,
 .exerciseList {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 .detailLink {
   display: inline-block;
   margin-block-start: var(--space-4);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
+
 .task {
   max-width: 1120px;
   margin-inline: auto;
 }
+
 .taskHeading h2 {
   font-size: var(--font-lead);
   margin-block: var(--space-2);
 }
+
 .timeline > li {
   border-inline-start: 1px solid var(--border);
   padding: var(--space-3) var(--space-5);
   overflow-wrap: anywhere;
 }
+
 .timeline > li[data-kind='USER'] {
   border-color: var(--brand-ink);
 }
+
 .timeline p {
   white-space: pre-wrap;
 }
+
 .speaker {
   font-size: var(--font-small);
   color: var(--muted);
 }
+
 .question,
 .exerciseEdit {
   min-width: 0;
@@ -99,88 +115,109 @@
   padding: var(--space-3) 0;
   margin: 0;
 }
+
 .question legend,
 .exerciseEdit legend {
   padding: 0;
   font-weight: var(--weight-semibold);
 }
+
 .question .actions {
   padding-block-start: var(--space-3);
 }
+
 .question button[aria-pressed='true'] {
   background: var(--button-background);
   color: var(--button-foreground);
 }
+
 .notice {
   padding: var(--space-4);
   border-inline-start: 2px solid var(--brand-ink);
   background: var(--raised);
 }
+
 .comparison {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
 }
+
 .comparison > section + section {
   border-inline-start: 1px solid var(--border);
   padding-inline-start: var(--space-5);
 }
+
 .compactComparison {
   display: grid;
   gap: var(--space-4);
 }
+
 .exerciseList > li {
   padding-block: var(--space-3);
   border-block-end: 1px solid var(--border);
 }
+
 .exerciseList p {
   margin-block: var(--space-2);
   font-size: var(--font-small);
 }
+
 .protected {
   color: var(--muted);
 }
+
 .memoryOffer h3 {
   font-size: var(--font-section);
   margin-block-start: 0;
 }
+
 .memoryOffer blockquote {
   margin-inline: 0;
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--border);
   color: var(--muted);
 }
+
 .memoryOffer .actions {
   margin-block-start: var(--space-4);
 }
+
 .memoryList {
   max-width: 840px;
 }
+
 .history details {
   padding-block: var(--space-4);
   border-block-end: 1px solid var(--border);
 }
+
 .history summary,
 .task summary {
   cursor: pointer;
 }
+
 .history summary:focus-visible,
 .task summary:focus-visible {
   color: var(--brand-ink);
 }
+
 .check {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding-block: var(--space-3);
 }
+
 .check input {
   width: auto;
 }
+
 .empty {
   padding-block: var(--space-8);
   color: var(--muted);
 }
+
 .setEdit {
   display: flex;
   flex-wrap: wrap;
@@ -188,10 +225,12 @@
   gap: var(--space-3);
   margin-block: var(--space-4);
 }
+
 .setEdit > div {
   flex: 1;
   min-width: 120px;
 }
+
 .panelStart {
   display: flex;
   flex: 1;
@@ -221,6 +260,7 @@
   line-height: 1.7;
   text-align: center;
 }
+
 .startDock {
   display: grid;
   flex: none;
@@ -244,6 +284,7 @@
   font-size: var(--font-id);
   text-align: center;
 }
+
 .panelIntro > h3 {
   margin: 0 0 var(--space-2);
   font-size: var(--font-lead);
@@ -355,37 +396,48 @@
   font-size: var(--font-control);
   animation: none;
 }
+
 .historySkeleton > li > span:first-child {
   width: min(100%, 11rem);
 }
+
 .historySkeleton {
   padding-block-start: var(--space-4);
 }
+
 .historySkeleton > li > span:last-child {
   width: 7.5em;
   height: 0.85em;
 }
+
 .historySkeleton > li:nth-child(1) {
   --skeleton-row: 0;
 }
+
 .historySkeleton > li:nth-child(2) {
   --skeleton-row: 1;
 }
+
 .historySkeleton > li:nth-child(3) {
   --skeleton-row: 2;
 }
+
 .historySkeleton > li:nth-child(4) {
   --skeleton-row: 3;
 }
+
 .historySkeleton > li:nth-child(5) {
   --skeleton-row: 4;
 }
+
 .historySkeleton > li:nth-child(6) {
   --skeleton-row: 5;
 }
+
 .historySkeleton > li:nth-child(3n + 2) > span:first-child {
   width: min(100%, 7rem);
 }
+
 .historySkeleton > li:nth-child(3n) > span:first-child {
   width: min(100%, 9rem);
 }
@@ -408,18 +460,22 @@
   text-align: start;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
+
 .historyItem:is(:hover, :focus-visible) {
   background: var(--hover);
   color: var(--ink);
 }
+
 .historyItem:active {
   transform: none;
   background: var(--selected);
   color: var(--ink);
 }
+
 .historyItem[aria-current='true'] {
   background: var(--selected);
 }
+
 .historyTitle {
   overflow: hidden;
   font-weight: var(--weight-semibold);
@@ -427,6 +483,7 @@
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .historyItem[aria-current='true'] .historyTitle {
   color: var(--brand-ink);
 }
@@ -441,14 +498,17 @@
   font-size: var(--font-small);
   white-space: nowrap;
 }
+
 .historyState {
   overflow: hidden;
   text-align: end;
   text-overflow: ellipsis;
 }
+
 .historyState[data-attention] {
   color: var(--brand-ink);
 }
+
 .historyState[data-attention]::before {
   display: inline-block;
   width: 6px;
@@ -459,6 +519,7 @@
   content: '';
   vertical-align: 0.1em;
 }
+
 .historyMeta time {
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -472,6 +533,7 @@
 
   position: relative;
 }
+
 .historyRow .historyMeta {
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
@@ -505,14 +567,17 @@
     opacity var(--motion-feedback) var(--ease-out),
     scale var(--motion-feedback) var(--ease-out);
 }
+
 .historyDelete svg {
   width: 18px;
   height: 18px;
 }
+
 .historyRow:is(:hover, :focus-within) .historyDelete {
   opacity: 1;
   scale: 1;
 }
+
 .historyRow:is(:hover, :focus-within) .historyMeta {
   opacity: 0;
 }
@@ -522,10 +587,12 @@
   .historyRow .historyItem {
     padding-inline-end: calc(var(--history-delete-size) + var(--space-2));
   }
+
   .historyRow .historyDelete {
     opacity: 1;
     scale: 1;
   }
+
   .historyRow:is(:hover, :focus-within) .historyMeta {
     opacity: 1;
   }
@@ -543,19 +610,23 @@
   color: var(--ink);
   text-align: start;
 }
+
 .historyDialog::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
 }
+
 .historyDialog h2 {
   margin: 0;
   font-size: var(--font-heading-small);
 }
+
 .historyDialog p {
   margin-block: var(--space-2) 0;
   color: var(--muted);
   font-size: var(--font-small);
   line-height: 1.7;
 }
+
 .historyDialog .historyDialogName {
   margin-block-start: var(--space-3);
   overflow: hidden;
@@ -565,10 +636,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .historyDialog .check {
   margin-block-start: var(--space-3);
   font-size: var(--font-small);
 }
+
 .historyDialogActions {
   display: flex;
   flex-wrap: wrap;
@@ -576,6 +649,7 @@
   gap: var(--space-3);
   margin-block-start: var(--space-5);
 }
+
 .historyDialogConfirm {
   --button-background: var(--negative);
   --button-foreground: var(--surface);
@@ -589,6 +663,7 @@
   .chatHistory li {
     animation: none;
   }
+
   .historyRow .historyDelete {
     scale: 1;
   }
@@ -599,6 +674,7 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .trust select {
   width: auto;
   max-width: 100%;
@@ -609,19 +685,23 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
   .comparison {
     grid-template-columns: 1fr;
   }
+
   .comparison > section + section {
     border-inline-start: 0;
     border-block-start: 1px solid var(--border);
     padding-inline-start: 0;
   }
+
   .panelIntro,
   .startDock {
     padding-inline: var(--space-4);
   }
 }
+
 .agentTools {
   display: grid;
   gap: var(--space-2);

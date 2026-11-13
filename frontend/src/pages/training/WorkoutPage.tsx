@@ -1,66 +1,66 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
-import { Link, useParams, useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import { ApiError, describeError, requestJson } from '@/shared/api/client'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { LoadingState } from '@/shared/ui/LoadingState'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
-import type { ExerciseChoice } from '@/shared/exercises/catalog'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { useTrainingResource } from './useTrainingResource'
-import { usePageExitWarning } from './usePageExitWarning'
+import {type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {flushSync} from 'react-dom'
+import {Link, useParams, useSearchParams} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {getLocale} from '@/shared/i18n/i18n'
+import {ApiError, describeError, requestJson} from '@/shared/api/client'
+import {Shell} from '@/shared/layout/Shell'
+import {PageHeader} from '@/shared/layout/PageHeader'
+import {LoadingState} from '@/shared/ui/LoadingState'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {ExercisePicker} from '@/shared/exercises/ExercisePicker'
+import type {ExerciseChoice} from '@/shared/exercises/catalog'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {useTrainingResource} from './useTrainingResource'
+import {usePageExitWarning} from './usePageExitWarning'
 import {
-  defaultTarget,
-  stamp,
-  workoutPath,
-  write,
   type Command,
+  defaultTarget,
   type Session,
+  stamp,
   type Values,
   type WorkoutItem,
+  workoutPath,
   type WorkoutSet,
+  write,
 } from './api'
-import { activeSeconds, timerLabel } from './timing'
-import { exerciseName } from './exerciseName'
-import { historyReturnTo } from './historyCalendar'
-import { ValuesText } from './ValuesFields'
-import { valueFields, valueFieldLimits } from './values'
-import { NumberField } from '@/shared/ui/NumberField'
-import { BackLink } from '@/shared/ui/BackLink'
+import {activeSeconds, timerLabel} from './timing'
+import {exerciseName} from './exerciseName'
+import {historyReturnTo} from './historyCalendar'
+import {ValuesText} from './ValuesFields'
+import {valueFieldLimits, valueFields} from './values'
+import {NumberField} from '@/shared/ui/NumberField'
+import {BackLink} from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
-import { Button } from '@/shared/ui/Button'
-import { useJio } from '@/shared/jio/context'
+import {Button} from '@/shared/ui/Button'
+import {useJio} from '@/shared/jio/context'
 
 const nowMs = () => Date.now()
 
 export function WorkoutPage() {
-  const { id = '' } = useParams()
-  const { t } = useTranslation('training')
+  const {id = ''} = useParams()
+  const {t} = useTranslation('training')
   const resource = useTrainingResource<Session>(workoutPath(id))
   return (
     <Shell wide>
       {resource.data ? (
-        <Workout key={id} initial={resource.data} />
+        <Workout key={id} initial={resource.data}/>
       ) : !resource.loaded ? (
-        <LoadingState label={t(($) => $.loadingWorkout)} />
+        <LoadingState label={t(($) => $.loadingWorkout)}/>
       ) : null}
     </Shell>
   )
 }
 
-function Workout({ initial }: { initial: Session }) {
+function Workout({initial}: { initial: Session }) {
   const [params] = useSearchParams()
   const jio = useJio()
-  const { t: jioText } = useTranslation('jio')
-  const { t } = useTranslation('training')
-  const { t: common } = useTranslation('common')
+  const {t: jioText} = useTranslation('jio')
+  const {t} = useTranslation('training')
+  const {t: common} = useTranslation('common')
   const toast = useToast()
-  const [live, setLive] = useState(() => ({ session: initial, receivedAt: nowMs() }))
+  const [live, setLive] = useState(() => ({session: initial, receivedAt: nowMs()}))
   const session = live.session
   const open = session.status === 'IN_PROGRESS' || session.status === 'PAUSED'
   const paused = session.status === 'PAUSED'
@@ -84,32 +84,32 @@ function Workout({ initial }: { initial: Session }) {
   const effectiveNow = Date.parse(session.serverNow) + now - live.receivedAt
   const clock = () => Date.parse(session.serverNow) + nowMs() - live.receivedAt
   const all = session.exercises.flatMap((exercise) =>
-    exercise.sets.map((set) => ({ exercise, set })),
+    exercise.sets.map((set) => ({exercise, set})),
   )
   const current =
-    all.find(({ set }) => set.status === 'RUNNING') ??
-    all.find(({ set }) => set.status === 'PENDING')
+    all.find(({set}) => set.status === 'RUNNING') ??
+    all.find(({set}) => set.status === 'PENDING')
   const completing =
-    pending?.action === 'COMPLETE_SET' ? all.find(({ set }) => set.id === pending.setId) : undefined
+    pending?.action === 'COMPLETE_SET' ? all.find(({set}) => set.id === pending.setId) : undefined
   const pendingRest =
-    completing && pending && all.some(({ set }) => set.status === 'PENDING')
+    completing && pending && all.some(({set}) => set.status === 'PENDING')
       ? {
-          id: pending.operationId,
-          afterSetId: completing.set.id,
-          beforeSetId: null,
-          targetSeconds: completing.set.restSeconds,
-          startedAt: pending.occurredAt,
-          endedAt: null,
-          actualSeconds: null,
-        }
+        id: pending.operationId,
+        afterSetId: completing.set.id,
+        beforeSetId: null,
+        targetSeconds: completing.set.restSeconds,
+        startedAt: pending.occurredAt,
+        endedAt: null,
+        actualSeconds: null,
+      }
       : undefined
   const rest = session.rests.find((item) => !item.endedAt) ?? pendingRest
   const restSeconds = rest
     ? rest.targetSeconds - activeSeconds(rest.startedAt, effectiveNow, session.pauses)
     : undefined
-  const completed = all.filter(({ set }) => set.status === 'COMPLETED').length
-  const settled = all.filter(({ set }) => !['PENDING', 'RUNNING'].includes(set.status)).length
-  const skipped = all.filter(({ set }) => set.status === 'SKIPPED').length
+  const completed = all.filter(({set}) => set.status === 'COMPLETED').length
+  const settled = all.filter(({set}) => !['PENDING', 'RUNNING'].includes(set.status)).length
+  const skipped = all.filter(({set}) => set.status === 'SKIPPED').length
   const elapsed = activeSeconds(
     session.startedAt,
     session.endedAt ? Date.parse(session.endedAt) : effectiveNow,
@@ -120,7 +120,7 @@ function Workout({ initial }: { initial: Session }) {
   const unsavedInput =
     open &&
     all.some(
-      ({ set }) =>
+      ({set}) =>
         (set.status === 'PENDING' || set.status === 'RUNNING') && drafts[set.id] !== undefined,
     )
   usePageExitWarning(
@@ -147,18 +147,18 @@ function Workout({ initial }: { initial: Session }) {
     const controller = new AbortController()
     const synchronize = () => {
       if (document.visibilityState === 'hidden' || request.current) return
-      requestJson<Session>(workoutPath(initial.id), { signal: controller.signal })
+      requestJson<Session>(workoutPath(initial.id), {signal: controller.signal})
         .then((next) => {
           if (!controller.signal.aborted) {
             setLive((old) =>
-              next.version >= old.session.version ? { session: next, receivedAt: nowMs() } : old,
+              next.version >= old.session.version ? {session: next, receivedAt: nowMs()} : old,
             )
             setNow(nowMs())
           }
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted)
-            toast.showError({ id: 'training-sync', error: describeError(error) })
+            toast.showError({id: 'training-sync', error: describeError(error)})
         })
     }
     window.addEventListener('focus', synchronize)
@@ -184,7 +184,7 @@ function Workout({ initial }: { initial: Session }) {
   useEffect(() => {
     if (!rest || !restExpired || paused || !open || pending || alerted.current.has(rest.id)) return
     alerted.current.add(rest.id)
-    toast.show({ id: 'rest:' + rest.id, tone: 'info', title: t(($) => $.restReady) })
+    toast.show({id: 'rest:' + rest.id, tone: 'info', title: t(($) => $.restReady)})
     const context = audio.current
     if (sound && context?.state === 'running' && document.visibilityState === 'visible') {
       const oscillator = context.createOscillator()
@@ -214,9 +214,9 @@ function Workout({ initial }: { initial: Session }) {
     return () => {
       node.close()
       document.documentElement.style.overflow = previousOverflow
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+      if (trigger?.isConnected) trigger.focus({preventScroll: true})
       else if (panel?.isConnected)
-        panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+        panel.querySelector<HTMLElement>('h2')?.focus({preventScroll: true})
     }
   }, [finishOpen])
 
@@ -234,7 +234,7 @@ function Workout({ initial }: { initial: Session }) {
     ].includes(command.action)
     const apply = () => {
       flushSync(() => {
-        setLive({ session: next, receivedAt: nowMs() })
+        setLive({session: next, receivedAt: nowMs()})
         setNow(nowMs())
         setPending(undefined)
         setBusy(false)
@@ -249,7 +249,7 @@ function Workout({ initial }: { initial: Session }) {
           command.action === 'START_SET' || command.action === 'RESUME'
             ? (field ?? heading)
             : heading
-        target?.focus({ preventScroll: true })
+        target?.focus({preventScroll: true})
       }
     }
     stepTransition.current?.skipTransition()
@@ -288,25 +288,27 @@ function Workout({ initial }: { initial: Session }) {
       await audio.current.resume()
     } catch {
       setSound(false)
-      toast.show({ tone: 'info', title: t(($) => $.soundUnavailable) })
+      toast.show({tone: 'info', title: t(($) => $.soundUnavailable)})
     }
   }
+
   async function refreshLatest(controller: AbortController) {
     try {
       const latest = await requestJson<Session>(workoutPath(session.id), {
         signal: controller.signal,
       })
       if (!controller.signal.aborted) {
-        setLive({ session: latest, receivedAt: nowMs() })
+        setLive({session: latest, receivedAt: nowMs()})
         setNow(nowMs())
         setConflict(true)
         if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
       }
     } catch (loadError: unknown) {
       if (!controller.signal.aborted)
-        toast.showError({ id: 'training-sync', error: describeError(loadError) })
+        toast.showError({id: 'training-sync', error: describeError(loadError)})
     }
   }
+
   async function perform(command: Command) {
     if (request.current) return
     const controller = new AbortController()
@@ -328,7 +330,7 @@ function Workout({ initial }: { initial: Session }) {
       }
     } catch (error: unknown) {
       if (controller.signal.aborted) return
-      toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
+      toast.showError({id: 'training-command', error: describeError(error), context: 'save'})
       if (error instanceof ApiError && error.status < 500) {
         setPending(undefined)
         if (error.status === 409) await refreshLatest(controller)
@@ -338,13 +340,14 @@ function Workout({ initial }: { initial: Session }) {
       if (!controller.signal.aborted && !confirmed) setBusy(false)
     }
   }
+
   async function performSet(set: WorkoutSet, values: Values) {
     if (request.current) return
     const controller = new AbortController()
     request.current = controller
     setBusy(true)
     setConflict(false)
-    setDrafts((old) => ({ ...old, [set.id]: values }))
+    setDrafts((old) => ({...old, [set.id]: values}))
     let started: Session | null = null
     let pendingCommand: Command
     let confirmed = false
@@ -386,10 +389,10 @@ function Workout({ initial }: { initial: Session }) {
     } catch (error: unknown) {
       if (controller.signal.aborted) return
       if (started) {
-        setLive({ session: started, receivedAt: nowMs() })
+        setLive({session: started, receivedAt: nowMs()})
         setNow(nowMs())
       }
-      toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
+      toast.showError({id: 'training-command', error: describeError(error), context: 'save'})
       if (error instanceof ApiError && error.status < 500) {
         setPending(undefined)
         if (error.status === 409) await refreshLatest(controller)
@@ -399,6 +402,7 @@ function Workout({ initial }: { initial: Session }) {
       if (!controller.signal.aborted && !confirmed) setBusy(false)
     }
   }
+
   function act(fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>) {
     if (pending || request.current) return
     void perform({
@@ -406,15 +410,18 @@ function Workout({ initial }: { initial: Session }) {
       ...fields,
     })
   }
+
   function complete(set: WorkoutSet) {
     if (busy || pending || paused || current?.set.id !== set.id) return
     void performSet(set, drafts[set.id] ?? set.target)
   }
+
   function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
     if (busy || pending) return
     setFinishAction(action)
     setFinishOpen(true)
   }
+
   function addExercise(choice: ExerciseChoice) {
     act({
       action: 'ADD_EXERCISE',
@@ -423,13 +430,15 @@ function Workout({ initial }: { initial: Session }) {
         recordType: choice.recordType,
         restSeconds: 90,
         notes: '',
-        sets: Array.from({ length: 3 }, defaultTarget),
+        sets: Array.from({length: 3}, defaultTarget),
       },
     })
   }
+
   function setValue(setId: string, values: Values) {
-    setDrafts((old) => ({ ...old, [setId]: values }))
+    setDrafts((old) => ({...old, [setId]: values}))
   }
+
   const phaseLabel = !open
     ? t(($) => $.statuses[session.status])
     : pendingRest
@@ -476,7 +485,7 @@ function Workout({ initial }: { initial: Session }) {
               className={styles.quietButton}
               motion="rise"
               disabled={busy || !!pending}
-              onClick={() => jio.newTask({ workoutId: session.id })}
+              onClick={() => jio.newTask({workoutId: session.id})}
             >
               {jioText(($) => $.adjust)}
             </Button>
@@ -516,7 +525,7 @@ function Workout({ initial }: { initial: Session }) {
                   : paused
                     ? t(($) => $.pausedHint)
                     : rest
-                      ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
+                      ? t(($) => $.restTarget, {seconds: rest.targetSeconds})
                       : current?.set.status === 'RUNNING'
                         ? t(($) => $.recordActualHint)
                         : t(($) => $.readySetHint)}
@@ -552,11 +561,11 @@ function Workout({ initial }: { initial: Session }) {
               className={styles.sessionProgress}
               max={all.length || 1}
               value={settled}
-              aria-label={t(($) => $.processedSets, { count: settled, total: all.length })}
+              aria-label={t(($) => $.processedSets, {count: settled, total: all.length})}
             />
             <p>
-              {t(($) => $.processedSets, { count: settled, total: all.length })}
-              {skipped > 0 && ' · ' + t(($) => $.skippedSets, { count: skipped })}
+              {t(($) => $.processedSets, {count: settled, total: all.length})}
+              {skipped > 0 && ' · ' + t(($) => $.skippedSets, {count: skipped})}
             </p>
           </section>
         </div>
@@ -575,7 +584,7 @@ function Workout({ initial }: { initial: Session }) {
               busy={busy && pending?.action === 'RESUME'}
               busyLabel={t(($) => $.saving)}
               disabled={busy || !!pending}
-              onClick={() => act({ action: 'RESUME' })}
+              onClick={() => act({action: 'RESUME'})}
             >
               {t(($) => $.resume)}
             </LoadingButton>
@@ -586,7 +595,7 @@ function Workout({ initial }: { initial: Session }) {
               busy={busy && pending?.action === 'START_SET'}
               busyLabel={t(($) => $.saving)}
               disabled={frozen}
-              onClick={() => act({ action: 'START_SET', setId: current.set.id })}
+              onClick={() => act({action: 'START_SET', setId: current.set.id})}
             >
               {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
               <span className={styles.actionArrow} aria-hidden="true">
@@ -615,7 +624,7 @@ function Workout({ initial }: { initial: Session }) {
                 busy={busy && pending?.action === 'PAUSE'}
                 busyLabel={t(($) => $.saving)}
                 disabled={busy || !!pending}
-                onClick={() => act({ action: 'PAUSE' })}
+                onClick={() => act({action: 'PAUSE'})}
               >
                 {t(($) => $.pause)}
               </LoadingButton>
@@ -658,7 +667,7 @@ function Workout({ initial }: { initial: Session }) {
       <section ref={lineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
         <div className={styles.sectionHeading}>
           <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
-          <span>{t(($) => $.workoutExerciseCount, { count: session.exercises.length })}</span>
+          <span>{t(($) => $.workoutExerciseCount, {count: session.exercises.length})}</span>
         </div>
         <ol className={styles.exerciseList}>
           {session.exercises.map((exercise, index) => {
@@ -698,7 +707,7 @@ function Workout({ initial }: { initial: Session }) {
                     <span className={styles.exerciseCount}>
                       {handled} / {exercise.sets.length}
                     </span>
-                    <WorkoutIcon kind="chevron" className={styles.chevron} />
+                    <WorkoutIcon kind="chevron" className={styles.chevron}/>
                   </summary>
                   <div className={styles.exerciseBody}>
                     <div className={styles.exerciseTools}>
@@ -714,7 +723,7 @@ function Workout({ initial }: { initial: Session }) {
                           className={styles.skipButton}
                           motion="rise"
                           disabled={frozen}
-                          onClick={() => act({ action: 'SKIP_EXERCISE', exerciseId: exercise.id })}
+                          onClick={() => act({action: 'SKIP_EXERCISE', exerciseId: exercise.id})}
                         >
                           {t(($) => $.skipExercise)}
                         </Button>
@@ -725,7 +734,7 @@ function Workout({ initial }: { initial: Session }) {
                           motion="rise"
                           disabled={frozen}
                           onClick={() =>
-                            act({ action: 'REMOVE_EXERCISE', exerciseId: exercise.id })
+                            act({action: 'REMOVE_EXERCISE', exerciseId: exercise.id})
                           }
                         >
                           {t(($) => $.removeExercise)}
@@ -751,7 +760,7 @@ function Workout({ initial }: { initial: Session }) {
                               role="group"
                               data-state={set.status}
                               data-current={isCurrent || undefined}
-                              aria-label={t(($) => $.set, { number: set.position + 1 })}
+                              aria-label={t(($) => $.set, {number: set.position + 1})}
                               onSubmit={(event) => {
                                 event.preventDefault()
                                 if (event.currentTarget.reportValidity()) complete(set)
@@ -775,7 +784,7 @@ function Workout({ initial }: { initial: Session }) {
                                         step={limits.step}
                                         disabled={frozen}
                                         onChange={(next) =>
-                                          setValue(set.id, { ...value, [field]: next })
+                                          setValue(set.id, {...value, [field]: next})
                                         }
                                       />
                                     )
@@ -784,11 +793,11 @@ function Workout({ initial }: { initial: Session }) {
                               ) : (
                                 <div className={styles.readValues}>
                                   <strong>
-                                    <ValuesText type={exercise.recordType} value={set.actual} />
+                                    <ValuesText type={exercise.recordType} value={set.actual}/>
                                   </strong>
                                   <span>
                                     {t(($) => $.target)}{' '}
-                                    <ValuesText type={exercise.recordType} value={set.target} />
+                                    <ValuesText type={exercise.recordType} value={set.target}/>
                                   </span>
                                 </div>
                               )}
@@ -796,7 +805,7 @@ function Workout({ initial }: { initial: Session }) {
                                 {set.status === 'COMPLETED' && (
                                   <>
                                     <span className={styles.doneMark} aria-hidden="true">
-                                      <WorkoutIcon kind="check" />
+                                      <WorkoutIcon kind="check"/>
                                     </span>
                                     <span className={styles.srOnly}>
                                       {t(($) => $.setStatuses[set.status])}
@@ -813,7 +822,7 @@ function Workout({ initial }: { initial: Session }) {
                                     className={styles.skipButton}
                                     motion="rise"
                                     disabled={frozen}
-                                    onClick={() => act({ action: 'SKIP_SET', setId: set.id })}
+                                    onClick={() => act({action: 'SKIP_SET', setId: set.id})}
                                   >
                                     {t(($) => $.skipSet)}
                                   </Button>
@@ -826,7 +835,7 @@ function Workout({ initial }: { initial: Session }) {
                                     disabled={frozen}
                                     aria-label={t(($) => $.completeSet)}
                                   >
-                                    <WorkoutIcon kind="check" />
+                                    <WorkoutIcon kind="check"/>
                                     <span className={styles.doneLabel}>
                                       {t(($) => $.completeSet)}
                                     </span>
@@ -840,9 +849,9 @@ function Workout({ initial }: { initial: Session }) {
                                     aria-label={t(($) => $.removeSetLabel, {
                                       number: set.position + 1,
                                     })}
-                                    onClick={() => act({ action: 'REMOVE_SET', setId: set.id })}
+                                    onClick={() => act({action: 'REMOVE_SET', setId: set.id})}
                                   >
-                                    <WorkoutIcon kind="minus" />
+                                    <WorkoutIcon kind="minus"/>
                                   </Button>
                                 )}
                               </div>
@@ -867,7 +876,7 @@ function Workout({ initial }: { initial: Session }) {
                         {t(($) => $.addSet)}
                       </Button>
                     )}
-                    <Teaching exercise={exercise} />
+                    <Teaching exercise={exercise}/>
                   </div>
                 </details>
               </li>
@@ -922,7 +931,7 @@ function Workout({ initial }: { initial: Session }) {
               className={styles.notesForm}
               onSubmit={(event) => {
                 event.preventDefault()
-                act({ action: 'NOTES', notes })
+                act({action: 'NOTES', notes})
               }}
             >
               <fieldset className={styles.formFields} disabled={busy || !!pending}>
@@ -1025,7 +1034,7 @@ function Workout({ initial }: { initial: Session }) {
             className={finishAction === 'ABANDON' ? styles.dangerConfirm : undefined}
             busy={busy}
             busyLabel={t(($) => $.saving)}
-            onClick={() => (pending ? void perform(pending) : act({ action: finishAction }))}
+            onClick={() => (pending ? void perform(pending) : act({action: finishAction}))}
           >
             {pending && !busy ? t(($) => $.retrySave) : finishLabel}
           </LoadingButton>
@@ -1035,29 +1044,29 @@ function Workout({ initial }: { initial: Session }) {
   )
 }
 
-function DisclosureLabel({ children, count }: { children: ReactNode; count?: number }) {
+function DisclosureLabel({children, count}: { children: ReactNode; count?: number }) {
   return (
     <>
-      <span className={styles.disclosureTab} aria-hidden="true" />
+      <span className={styles.disclosureTab} aria-hidden="true"/>
       <span className={styles.disclosureTitle}>
         <span>{children}</span>
       </span>
       {count !== undefined && <span className={styles.recordCount}>{count}</span>}
-      <span className={styles.disclosureToggle} aria-hidden="true" />
+      <span className={styles.disclosureToggle} aria-hidden="true"/>
     </>
   )
 }
 
 function WorkoutValueField({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  disabled,
-  onChange,
-}: {
+                             label,
+                             unit,
+                             value,
+                             min,
+                             max,
+                             step,
+                             disabled,
+                             onChange,
+                           }: {
   label: string
   unit: string
   value: number | null
@@ -1074,7 +1083,7 @@ function WorkoutValueField({
   useLayoutEffect(() => {
     if (editing || !restoreFocus.current) return
     restoreFocus.current = false
-    trigger.current?.focus({ preventScroll: true })
+    trigger.current?.focus({preventScroll: true})
   }, [editing])
   if (!editing)
     return (
@@ -1119,9 +1128,9 @@ function WorkoutValueField({
 }
 
 function WorkoutIcon({
-  kind,
-  className,
-}: {
+                       kind,
+                       className,
+                     }: {
   kind: 'check' | 'minus' | 'chevron'
   className?: string
 }) {
@@ -1136,15 +1145,15 @@ function WorkoutIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
-      {kind === 'minus' && <path d="M6 12h12" />}
-      {kind === 'chevron' && <path d="m7 9.5 5 5 5-5" />}
+      {kind === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5"/>}
+      {kind === 'minus' && <path d="M6 12h12"/>}
+      {kind === 'chevron' && <path d="m7 9.5 5 5 5-5"/>}
     </svg>
   )
 }
 
-function Teaching({ exercise }: { exercise: WorkoutItem }) {
-  const { t } = useTranslation('training')
+function Teaching({exercise}: { exercise: WorkoutItem }) {
+  const {t} = useTranslation('training')
   const snapshot = exercise.snapshot
   return (
     <details className={styles.disclosure}>
@@ -1155,7 +1164,7 @@ function Teaching({ exercise }: { exercise: WorkoutItem }) {
         <div className={styles.media}>
           {snapshot.media.map((image) => (
             <figure key={image.path}>
-              <img src={image.path} alt={image.caption} loading="lazy" />
+              <img src={image.path} alt={image.caption} loading="lazy"/>
               <figcaption>{image.caption}</figcaption>
             </figure>
           ))}

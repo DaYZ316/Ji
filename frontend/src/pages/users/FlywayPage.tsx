@@ -1,35 +1,36 @@
-import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { Pagination } from '@/shared/ui/Pagination'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { Button } from '@/shared/ui/Button'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { Shell } from '@/shared/layout/Shell'
-import { AdminNavigation } from '@/shared/layout/AdminNavigation'
-import { formatDate } from '@/shared/i18n/format'
-import { getLocale } from '@/shared/i18n/i18n'
-import { ContentSkeleton } from '@/shared/ui/Skeleton'
-import { Table } from '@/shared/ui/Table'
-import { AdminOnly } from './AdminOnly'
-import { getFlywaySnapshot, type FlywaySnapshot, type Migration } from './api'
+import {SearchSelect} from '@/shared/ui/SearchSelect'
+import {Pagination} from '@/shared/ui/Pagination'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {Button} from '@/shared/ui/Button'
+import {useEffect, useRef, useState} from 'react'
+import {useNavigate, useSearchParams} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {describeError} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {Shell} from '@/shared/layout/Shell'
+import {AdminNavigation} from '@/shared/layout/AdminNavigation'
+import {formatDate} from '@/shared/i18n/format'
+import {getLocale} from '@/shared/i18n/i18n'
+import {ContentSkeleton} from '@/shared/ui/Skeleton'
+import {Table} from '@/shared/ui/Table'
+import {AdminOnly} from './AdminOnly'
+import {type FlywaySnapshot, getFlywaySnapshot, type Migration} from './api'
 import styles from './FlywayPage.module.css'
 
 export function FlywayPage() {
-  const { t } = useTranslation('exercises')
+  const {t} = useTranslation('exercises')
   return (
     <Shell wide>
       <AdminOnly title={t(($) => $.migrations)}>
-        <Browser />
+        <Browser/>
       </AdminOnly>
     </Shell>
   )
 }
+
 function Browser() {
-  const { t } = useTranslation('exercises')
+  const {t} = useTranslation('exercises')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [snapshot, setSnapshot] = useState<FlywaySnapshot>()
@@ -48,7 +49,7 @@ function Browser() {
     const controller = new AbortController()
     const refresh = forceRefresh.current
     forceRefresh.current = false
-    getFlywaySnapshot({ page: requestedPage, query, status, refresh }, controller.signal)
+    getFlywaySnapshot({page: requestedPage, query, status, refresh}, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return
         setSnapshot(data)
@@ -76,15 +77,17 @@ function Browser() {
           next.delete('page')
           return next
         },
-        { preventScrollReset: true, replace: true },
+        {preventScrollReset: true, replace: true},
       )
     }, 300)
     return () => window.clearTimeout(timer)
   }, [queryDraft, query, setParams])
+
   function beginRequest() {
     setLoading(true)
     setError(undefined)
   }
+
   function updateParams(update: (next: URLSearchParams) => void) {
     setParams(
       (current) => {
@@ -92,9 +95,10 @@ function Browser() {
         update(next)
         return next
       },
-      { preventScrollReset: true, replace: true },
+      {preventScrollReset: true, replace: true},
     )
   }
+
   function openDetail(row: Migration) {
     if (!snapshot) return
     const from = new URLSearchParams()
@@ -102,12 +106,13 @@ function Browser() {
     if (status) from.set('status', status)
     if (snapshot.page > 0) from.set('page', String(snapshot.page))
     void navigate('/admin/flyway/' + encodeURIComponent(row.id), {
-      state: { from: '/admin/flyway' + (from.size ? '?' + from.toString() : '') },
+      state: {from: '/admin/flyway' + (from.size ? '?' + from.toString() : '')},
     })
   }
+
   return (
     <>
-      <AdminNavigation />
+      <AdminNavigation/>
       <div className={styles.heading}>
         <h1>Flyway · {t(($) => $.migrations)}</h1>
         <button
@@ -145,7 +150,7 @@ function Browser() {
         ))}
       </dl>
       {!snapshot && loading ? (
-        <ContentSkeleton variant="list" label={t(($) => $.migrationLoading)} />
+        <ContentSkeleton variant="list" label={t(($) => $.migrationLoading)}/>
       ) : !snapshot ? (
         <p className={styles.empty}>{t(($) => $.migrationUnavailable)}</p>
       ) : (
@@ -162,7 +167,7 @@ function Browser() {
           </div>
           <div className={styles.filters}>
             <FloatingField label={t(($) => $.search)}>
-              <input value={queryDraft} onChange={(event) => setQueryDraft(event.target.value)} />
+              <input value={queryDraft} onChange={(event) => setQueryDraft(event.target.value)}/>
             </FloatingField>
             <FloatingField label={t(($) => $.status)}>
               <SearchSelect
@@ -187,58 +192,58 @@ function Browser() {
           </div>
           <Table label={t(($) => $.migrationHistory)}>
             <thead>
-              <tr>
-                {[
-                  t(($) => $.version),
-                  t(($) => $.migrationDescription),
-                  t(($) => $.status),
-                  t(($) => $.installedOn),
-                  t(($) => $.duration),
-                ].map((label) => (
-                  <th key={label} scope="col">
-                    {label}
-                  </th>
-                ))}
-                <th scope="col">{t(($) => $.actions)}</th>
-              </tr>
+            <tr>
+              {[
+                t(($) => $.version),
+                t(($) => $.migrationDescription),
+                t(($) => $.status),
+                t(($) => $.installedOn),
+                t(($) => $.duration),
+              ].map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
+              ))}
+              <th scope="col">{t(($) => $.actions)}</th>
+            </tr>
             </thead>
             <tbody>
-              {snapshot.migrations.map((row) => (
-                <tr key={row.id}>
-                  <td className="numeric" data-label={t(($) => $.version)}>
-                    {row.version || t(($) => $.initialization)}
-                  </td>
-                  <td data-label={t(($) => $.migrationDescription)}>
+            {snapshot.migrations.map((row) => (
+              <tr key={row.id}>
+                <td className="numeric" data-label={t(($) => $.version)}>
+                  {row.version || t(($) => $.initialization)}
+                </td>
+                <td data-label={t(($) => $.migrationDescription)}>
                     <span className={styles.description}>
                       {row.description}
                       <small>{row.script}</small>
                     </span>
-                  </td>
-                  <td data-label={t(($) => $.status)}>
+                </td>
+                <td data-label={t(($) => $.status)}>
                     <span className={styles.status} data-state={row.state}>
                       {row.state}
                     </span>
-                  </td>
-                  <td className="numeric" data-label={t(($) => $.installedOn)}>
-                    {row.installedOn ? formatDate(row.installedOn, getLocale()) : '—'}
-                  </td>
-                  <td className="numeric" data-label={t(($) => $.duration)}>
-                    {row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}
-                  </td>
-                  <td>
-                    <Button
-                      className={styles.rowAction}
-                      disabled={!row.version}
-                      aria-label={t(($) => $.viewDetailNamed, {
-                        version: row.version || row.description,
-                      })}
-                      onClick={() => openDetail(row)}
-                    >
-                      {t(($) => $.viewDetail)}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+                </td>
+                <td className="numeric" data-label={t(($) => $.installedOn)}>
+                  {row.installedOn ? formatDate(row.installedOn, getLocale()) : '—'}
+                </td>
+                <td className="numeric" data-label={t(($) => $.duration)}>
+                  {row.executionTimeMs === null ? '—' : row.executionTimeMs + ' ms'}
+                </td>
+                <td>
+                  <Button
+                    className={styles.rowAction}
+                    disabled={!row.version}
+                    aria-label={t(($) => $.viewDetailNamed, {
+                      version: row.version || row.description,
+                    })}
+                    onClick={() => openDetail(row)}
+                  >
+                    {t(($) => $.viewDetail)}
+                  </Button>
+                </td>
+              </tr>
+            ))}
             </tbody>
           </Table>
           {!snapshot.migrations.length && (

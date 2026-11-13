@@ -2,15 +2,18 @@
   position: relative;
   display: grid;
 }
+
 .field input[type='number'] {
   padding-right: var(--space-14);
   appearance: textfield;
 }
+
 .field input::-webkit-inner-spin-button,
 .field input::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
 }
+
 .unit {
   position: absolute;
   right: var(--space-4);
@@ -23,6 +26,7 @@
   text-align: center;
   pointer-events: none;
 }
+
 .unit,
 .wheelUnit {
   color: var(--primary);
@@ -30,6 +34,7 @@
   font-weight: var(--weight-semibold);
   text-transform: uppercase;
 }
+
 .popup {
   position: fixed;
   inset: auto;
@@ -46,33 +51,37 @@
   overflow-y: auto;
   opacity: 0;
   transform: translateY(var(--space-1));
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-feedback) var(--ease-out),
-    display var(--motion-feedback) allow-discrete,
-    overlay var(--motion-feedback) allow-discrete;
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  transform var(--motion-feedback) var(--ease-out),
+  display var(--motion-feedback) allow-discrete,
+  overlay var(--motion-feedback) allow-discrete;
 }
+
 .popup:popover-open {
   opacity: 1;
   transform: translateY(0);
 }
+
 @starting-style {
   .popup:popover-open {
     opacity: 0;
     transform: translateY(var(--space-1));
   }
 }
+
 .title {
   margin: 0 0 var(--space-2);
   text-align: center;
   font-weight: var(--weight-semibold);
 }
+
 .wheels {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
 }
+
 .wheel {
   flex: 1;
   height: 220px;
@@ -82,10 +91,12 @@
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
 }
+
 .wheel:focus-visible {
   outline: var(--stroke-width) solid var(--primary);
   border-radius: var(--radius-control);
 }
+
 .option {
   display: flex;
   align-items: center;
@@ -98,28 +109,32 @@
   scroll-snap-align: center;
   cursor: pointer;
   user-select: none;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .option[data-selected='true'] {
   background: var(--primary);
   color: var(--button-hover-foreground);
   font-size: var(--font-lead);
   font-weight: var(--weight-semibold);
 }
+
 .separator {
   font-size: var(--font-lead);
 }
+
 .wheelUnit {
   min-width: var(--space-8);
 }
+
 .actions {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
 .actions button {
   min-height: 44px;
   padding-inline: var(--space-3);
@@ -127,11 +142,13 @@
   background: var(--raised);
   color: var(--ink);
 }
+
 .actions button:is(:hover, :focus-visible),
 .actions .confirm {
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .popup,
   .option {

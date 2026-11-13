@@ -44,6 +44,7 @@ public class AiQuotaLedger {
     private final AiLimits limits;
     private final Clock clock;
     private final TransactionTemplate tx;
+
     public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
                          UserDirectory users, MembershipQueries membership, AiLimits limits, Clock clock,
                          PlatformTransactionManager manager) {

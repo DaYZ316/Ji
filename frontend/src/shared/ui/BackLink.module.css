@@ -19,13 +19,14 @@
   line-height: var(--button-line-height);
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    color var(--button-motion-color) var(--button-ease),
-    background-color var(--button-motion-color) var(--button-ease);
+  transition: color var(--button-motion-color) var(--button-ease),
+  background-color var(--button-motion-color) var(--button-ease);
 }
+
 .back:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 .back::before {
   content: '';
   position: absolute;
@@ -34,54 +35,65 @@
   background: var(--button-hover-background);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition:
-    transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-    background-color var(--button-motion-color) var(--button-ease);
+  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
+  background-color var(--button-motion-color) var(--button-ease);
 }
+
 .arrow,
 .arrowNext {
   width: 1.2em;
   height: 1.2em;
   flex-shrink: 0;
 }
+
 .arrow,
 .arrowNext,
 .text {
   transition: transform var(--motion-feedback) var(--button-ease);
 }
+
 .arrowNext {
   position: absolute;
   right: 0;
   transform: translate3d(1em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) {
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
+
 .back:is(:hover, :focus-visible)::before {
   transform: scaleY(1);
 }
+
 .back:is(:hover, :focus-visible) .arrow {
   transform: translate3d(-2em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) .text {
   transform: translate3d(-1.3em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) .arrowNext {
   transform: translate3d(-1em, 0, 0);
 }
+
 .back:active {
   background: var(--button-active-background);
   color: var(--button-active-foreground);
 }
+
 .back:active::before {
   background: var(--button-active-background);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .back:is(:hover, :focus-visible) .arrow,
   .back:is(:hover, :focus-visible) .text {
     transform: none;
   }
+
   .arrowNext {
     display: none;
   }

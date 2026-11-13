@@ -1,6 +1,6 @@
 import styles from './AiSettings.module.css'
 
-export function AiSourceIcon({ action }: { action: 'use' | 'delete' }) {
+export function AiSourceIcon({action}: { action: 'use' | 'delete' }) {
   return (
     <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
       {action === 'use' ? (

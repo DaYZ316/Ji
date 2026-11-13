@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import styles from './JioProcess.module.css'

@@ -1,6 +1,6 @@
 export default {
   membership: {
-    tiers: { FREE: '普通用户', MEMBER: '会员', PREMIUM: '高级会员' },
+    tiers: {FREE: '普通用户', MEMBER: '会员', PREMIUM: '高级会员'},
     statuses: {
       NONE: '暂无订阅',
       SCHEDULED: '尚未生效',
@@ -36,7 +36,7 @@ export default {
     label: '通知',
     region: '通知（{hotkey}）',
   },
-  brand: { name: '迹' },
+  brand: {name: '迹'},
   navigation: {
     main: '主导航',
     home: '主页',

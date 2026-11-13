@@ -1,18 +1,19 @@
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useCurrentUser } from '@/shared/auth/currentUser'
-import { useJio } from '@/shared/jio/context'
-import { Button } from '@/shared/ui/Button'
-import { JioStart } from './JioStart'
-import { JioTask } from './JioTask'
+import {useState} from 'react'
+import {useTranslation} from 'react-i18next'
+import {useCurrentUser} from '@/shared/auth/currentUser'
+import {useJio} from '@/shared/jio/context'
+import {Button} from '@/shared/ui/Button'
+import {JioStart} from './JioStart'
+import {JioTask} from './JioTask'
 import styles from './AiPlanBuilder.module.css'
 
-export function AiPlanBuilder({ active }: { active: boolean }) {
-  const { user } = useCurrentUser()
-  return <PlanningAgent key={user?.id ?? 'anonymous'} active={active} userId={user?.id ?? ''} />
+export function AiPlanBuilder({active}: { active: boolean }) {
+  const {user} = useCurrentUser()
+  return <PlanningAgent key={user?.id ?? 'anonymous'} active={active} userId={user?.id ?? ''}/>
 }
-function PlanningAgent({ active, userId }: { active: boolean; userId: string }) {
-  const { t } = useTranslation('training')
+
+function PlanningAgent({active, userId}: { active: boolean; userId: string }) {
+  const {t} = useTranslation('training')
   const jio = useJio()
   const key = 'ji:plan-agent:' + userId
   const [taskId, setTaskId] = useState<string | undefined>(() => {
@@ -22,6 +23,7 @@ function PlanningAgent({ active, userId }: { active: boolean; userId: string }) 
       return undefined
     }
   })
+
   function select(id: string | undefined) {
     setTaskId(id)
     if (id) jio.select(id)
@@ -32,6 +34,7 @@ function PlanningAgent({ active, userId }: { active: boolean; userId: string }) 
       /* Persistence is optional. */
     }
   }
+
   return (
     <>
       {taskId && (
@@ -46,9 +49,9 @@ function PlanningAgent({ active, userId }: { active: boolean; userId: string }) 
         </div>
       )}
       {taskId ? (
-        <JioTask id={taskId} active={active} />
+        <JioTask id={taskId} active={active}/>
       ) : (
-        <JioStart context={{}} initialMessage={t(($) => $.ai.agentStart)} onCreated={select} />
+        <JioStart context={{}} initialMessage={t(($) => $.ai.agentStart)} onCreated={select}/>
       )}
     </>
   )

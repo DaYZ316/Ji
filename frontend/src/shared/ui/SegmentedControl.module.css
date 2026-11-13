@@ -3,6 +3,7 @@
   overflow-x: auto;
   margin-bottom: var(--space-6);
 }
+
 .track {
   position: relative;
   isolation: isolate;
@@ -15,6 +16,7 @@
   border-radius: var(--radius-button);
   background: var(--raised);
 }
+
 .thumb {
   position: absolute;
   z-index: -1;
@@ -25,6 +27,7 @@
   transform: translateX(var(--segment-left, 0));
   pointer-events: none;
 }
+
 .track button {
   position: relative;
   isolation: isolate;
@@ -41,25 +44,31 @@
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .track button:not([aria-pressed='true']):is(:hover, :focus-visible) {
   color: var(--primary);
 }
+
 .track button[aria-pressed='true'] {
   color: var(--button-hover-foreground);
   cursor: default;
 }
+
 .track button[aria-pressed='true']:focus-visible {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
+
 .track button:active {
   transform: none;
 }
+
 @media (max-width: 399px) {
   .track button {
     padding-inline: var(--space-4);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .track button {
     transition: none;

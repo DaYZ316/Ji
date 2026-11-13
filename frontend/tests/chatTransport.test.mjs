@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { createServer as createHttpServer } from 'node:http'
-import { createServer as createViteServer } from 'vite'
-import { readSse } from '../src/shared/api/sse.ts'
+import {test} from 'node:test'
+import {createServer as createHttpServer} from 'node:http'
+import {createServer as createViteServer} from 'vite'
+import {readSse} from '../src/shared/api/sse.ts'
 
 globalThis.BroadcastChannel = undefined
-Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true })
+Object.defineProperty(navigator, 'locks', {value: undefined, configurable: true})
 const encode = (value) => new TextEncoder().encode(value)
 
 test('SSE decoder preserves split UTF-8 and CRLF frames and ignores heartbeat comments', async () => {
@@ -20,7 +20,7 @@ test('SSE decoder preserves split UTF-8 and CRLF frames and ignores heartbeat co
   })
   const received = []
   await readSse(stream, (value) => received.push(JSON.parse(value)))
-  assert.deepEqual(received, [{ text: '今天轻松一点' }, { done: true }])
+  assert.deepEqual(received, [{text: '今天轻松一点'}, {done: true}])
 })
 
 test('Vite same-origin proxy delivers the first event before the upstream response ends', async () => {
@@ -31,7 +31,7 @@ test('Vite same-origin proxy delivers the first event before the upstream respon
   const backend = createHttpServer(async (request, response) => {
     assert.equal(request.url, '/api/v1/ai/events')
     assert.equal(request.headers.authorization, 'Bearer test-token')
-    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
+    response.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache'})
     response.write('data: {"text":"先收到这一段"}\n\n')
     await gate
     response.end('data: {"text":"然后完成"}\n\n')
@@ -44,7 +44,7 @@ test('Vite same-origin proxy delivers the first event before the upstream respon
     server: {
       host: '127.0.0.1',
       port: 0,
-      proxy: { '/api': 'http://127.0.0.1:' + backend.address().port },
+      proxy: {'/api': 'http://127.0.0.1:' + backend.address().port},
     },
   })
   const abort = new AbortController()
@@ -53,7 +53,7 @@ test('Vite same-origin proxy delivers the first event before the upstream respon
     const response = await fetch(
       'http://127.0.0.1:' + vite.httpServer.address().port + '/api/v1/ai/events',
       {
-        headers: { Authorization: 'Bearer test-token' },
+        headers: {Authorization: 'Bearer test-token'},
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]),
       },
     )
@@ -77,13 +77,13 @@ test('authenticated streaming refreshes only the GET subscription and never repl
   const calls = []
   let streamAttempts = 0
   globalThis.fetch = async (url, options) => {
-    calls.push({ url, method: options.method ?? 'GET' })
-    if (url.endsWith('/csrf')) return Response.json({ token: 'csrf', headerName: 'X-CSRF-TOKEN' })
-    if (url.endsWith('/refresh')) return Response.json({ accessToken: 'refreshed' })
-    if (streamAttempts++ === 0) return Response.json({}, { status: 401 })
+    calls.push({url, method: options.method ?? 'GET'})
+    if (url.endsWith('/csrf')) return Response.json({token: 'csrf', headerName: 'X-CSRF-TOKEN'})
+    if (url.endsWith('/refresh')) return Response.json({accessToken: 'refreshed'})
+    if (streamAttempts++ === 0) return Response.json({}, {status: 401})
     assert.equal(options.headers.get('Authorization'), 'Bearer refreshed')
     return new Response('data: {"cursor":"7","kind":"TEXT"}\n\n', {
-      headers: { 'Content-Type': 'text/event-stream' },
+      headers: {'Content-Type': 'text/event-stream'},
     })
   }
   try {
@@ -114,10 +114,10 @@ test('a session change blocks late stream events from the previous account', asy
             stream = controller
           },
         }),
-        { headers: { 'Content-Type': 'text/event-stream' } },
+        {headers: {'Content-Type': 'text/event-stream'}},
       )
-    if (url.endsWith('/csrf')) return Response.json({ token: 'csrf', headerName: 'X-CSRF-TOKEN' })
-    return new Response(null, { status: 204 })
+    if (url.endsWith('/csrf')) return Response.json({token: 'csrf', headerName: 'X-CSRF-TOKEN'})
+    return new Response(null, {status: 204})
   }
   try {
     const events = []

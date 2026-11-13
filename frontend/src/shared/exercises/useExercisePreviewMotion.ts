@@ -1,15 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 export function useExercisePreviewMotion(selected: string) {
   const card = useRef<HTMLElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
-  const [presence, setPresence] = useState({ selected, id: selected })
+  const [presence, setPresence] = useState({selected, id: selected})
   if (presence.selected !== selected) {
-    setPresence({ selected, id: selected || presence.id })
+    setPresence({selected, id: selected || presence.id})
   }
 
   useLayoutEffect(() => {
-    if (selected) scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
+    if (selected) scroll.current?.scrollTo({top: 0, behavior: 'instant'})
   }, [selected])
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function useExercisePreviewMotion(selected: string) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const desktop = window.matchMedia('(min-width: 1024px)')
     const finish = () => {
-      setPresence((current) => (current.selected ? current : { ...current, id: '' }))
+      setPresence((current) => (current.selected ? current : {...current, id: ''}))
     }
     const durations = getComputedStyle(element)
       .transitionDuration.split(',')
@@ -44,5 +44,5 @@ export function useExercisePreviewMotion(selected: string) {
     }
   }, [selected, presence.id])
 
-  return { card, scroll, id: selected || presence.id }
+  return {card, scroll, id: selected || presence.id}
 }

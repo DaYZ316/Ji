@@ -1,24 +1,24 @@
-import { useTranslation } from 'react-i18next'
-import type { Plan, Session } from './api'
-import { ValuesText } from './ValuesFields'
-import { isAdjustmentPreview, type AdjustmentPreview, type LegacyPlan } from './jioApi'
-import type { AdvisedPlan } from './jioApi'
-import { JioAdvice } from './JioAdvice'
+import {useTranslation} from 'react-i18next'
+import type {Plan, Session} from './api'
+import {ValuesText} from './ValuesFields'
+import type {AdvisedPlan} from './jioApi'
+import {type AdjustmentPreview, isAdjustmentPreview, type LegacyPlan} from './jioApi'
+import {JioAdvice} from './JioAdvice'
 import styles from './Jio.module.css'
 
 export function JioArtifact({
-  value,
-  compact = false,
-}: {
+                              value,
+                              compact = false,
+                            }: {
   value: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan
   compact?: boolean
 }) {
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   if ('plan' in value)
     return (
       <section>
-        <JioArtifact value={value.plan} compact={compact} />
-        <JioAdvice advice={value.advice} />
+        <JioArtifact value={value.plan} compact={compact}/>
+        <JioAdvice advice={value.advice}/>
       </section>
     )
   if ('legacy' in value)
@@ -32,8 +32,8 @@ export function JioArtifact({
               <strong>{item.exerciseId}</strong>
               {item.sets.map((set, j) => (
                 <p key={j}>
-                  <ValuesText type={item.recordType} value={set.values} /> ·{' '}
-                  {t(($) => $.rest, { seconds: set.restSeconds ?? item.restSeconds })}
+                  <ValuesText type={item.recordType} value={set.values}/> ·{' '}
+                  {t(($) => $.rest, {seconds: set.restSeconds ?? item.restSeconds})}
                 </p>
               ))}
             </li>
@@ -46,11 +46,11 @@ export function JioArtifact({
       <div className={compact ? styles.compactComparison : styles.comparison}>
         <section>
           <h3>{t(($) => $.before)}</h3>
-          <WorkoutSummary workout={value.before} />
+          <WorkoutSummary workout={value.before}/>
         </section>
         <section>
           <h3>{t(($) => $.after)}</h3>
-          <WorkoutSummary workout={value.after} />
+          <WorkoutSummary workout={value.after}/>
         </section>
       </div>
     )
@@ -63,7 +63,7 @@ export function JioArtifact({
           <li key={item.id ?? i}>
             <div className={styles.row}>
               <strong>{item.name}</strong>
-              <span>{t(($) => $.sets, { count: item.sets.length })}</span>
+              <span>{t(($) => $.sets, {count: item.sets.length})}</span>
             </div>
             {['WEIGHT_REPS', 'WEIGHT_DURATION', 'ASSISTED_REPS'].includes(item.recordType) &&
               item.sets.every((set) => set.values?.weight == null) && (
@@ -73,8 +73,8 @@ export function JioArtifact({
             {!compact &&
               item.sets.map((set, j) => (
                 <p key={j}>
-                  <ValuesText type={item.recordType} value={set.values} /> ·{' '}
-                  {t(($) => $.rest, { seconds: set.restSeconds ?? item.restSeconds })}
+                  <ValuesText type={item.recordType} value={set.values}/> ·{' '}
+                  {t(($) => $.rest, {seconds: set.restSeconds ?? item.restSeconds})}
                 </p>
               ))}
           </li>
@@ -83,9 +83,10 @@ export function JioArtifact({
     </section>
   )
 }
-function WorkoutSummary({ workout }: { workout: Session }) {
-  const { t } = useTranslation('jio')
-  const { t: training } = useTranslation('training')
+
+function WorkoutSummary({workout}: { workout: Session }) {
+  const {t} = useTranslation('jio')
+  const {t: training} = useTranslation('training')
   return (
     <ol className={styles.exerciseList}>
       {workout.exercises.map((item, i) => (
@@ -98,8 +99,8 @@ function WorkoutSummary({ workout }: { workout: Session }) {
               className={set.status !== 'PENDING' ? styles.protected : undefined}
             >
               <span>{j + 1}. </span>
-              <ValuesText type={item.recordType} value={set.target} /> ·{' '}
-              {t(($) => $.rest, { seconds: set.restSeconds })}
+              <ValuesText type={item.recordType} value={set.target}/> ·{' '}
+              {t(($) => $.rest, {seconds: set.restSeconds})}
               {set.status !== 'PENDING' && (
                 <span> · {training(($) => $.setStatuses[set.status])}</span>
               )}

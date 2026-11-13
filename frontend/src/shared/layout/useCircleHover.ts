@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
+import {type MouseEvent, useCallback, useEffect, useRef} from 'react'
 
 export function useCircleHover(held = false) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -6,13 +6,14 @@ export function useCircleHover(held = false) {
   const ratio = useRef(0)
   const hovered = useRef(false)
   const focused = useRef(false)
-  const direction = useRef({ x: 0, y: 1 })
+  const direction = useRef({x: 0, y: 1})
   const pointer = useRef<{ x: number; y: number } | null>(null)
 
   const animate = useCallback(() => {
     cancelAnimationFrame(frame.current)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let previous = performance.now()
+
     function update(now: number) {
       const button = ref.current
       if (!button) return
@@ -33,13 +34,14 @@ export function useCircleHover(held = false) {
       button.toggleAttribute('data-rhythm', target === 1 && t === 1 && !reducedMotion)
       if (t !== target) frame.current = requestAnimationFrame(update)
     }
+
     update(previous)
   }, [held])
 
   useEffect(() => {
     const root = document.documentElement
     const trackPointer = (event: globalThis.MouseEvent) => {
-      pointer.current = { x: event.clientX, y: event.clientY }
+      pointer.current = {x: event.clientX, y: event.clientY}
     }
     const syncHover = () => {
       if (root.hasAttribute('data-theme-transition')) return
@@ -57,8 +59,8 @@ export function useCircleHover(held = false) {
       animate()
     }
     const observer = new MutationObserver(syncHover)
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme-transition'] })
-    window.addEventListener('mousemove', trackPointer, { passive: true })
+    observer.observe(root, {attributes: true, attributeFilter: ['data-theme-transition']})
+    window.addEventListener('mousemove', trackPointer, {passive: true})
     syncHover()
     return () => {
       observer.disconnect()
@@ -71,7 +73,7 @@ export function useCircleHover(held = false) {
     ref,
     onMouseEnter(event: MouseEvent<HTMLButtonElement>) {
       if (!window.matchMedia('(hover: hover)').matches) return
-      pointer.current = { x: event.clientX, y: event.clientY }
+      pointer.current = {x: event.clientX, y: event.clientY}
       const rect = event.currentTarget.getBoundingClientRect()
       const angle =
         Math.atan2(
@@ -79,7 +81,7 @@ export function useCircleHover(held = false) {
           event.clientX - rect.left - rect.width / 2,
         ) -
         Math.PI / 2
-      direction.current = { x: -Math.sin(angle), y: Math.cos(angle) }
+      direction.current = {x: -Math.sin(angle), y: Math.cos(angle)}
       hovered.current = true
       animate()
     },

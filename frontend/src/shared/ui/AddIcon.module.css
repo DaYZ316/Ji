@@ -9,6 +9,7 @@
   line-height: 1;
   pointer-events: none;
 }
+
 .icon > span {
   display: grid;
   place-items: center;
@@ -16,19 +17,23 @@
   height: 100%;
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .icon > span:last-child {
   position: absolute;
   top: 100%;
   left: 0;
 }
+
 :global(button):enabled:not([aria-busy='true']):is(:hover, :focus-visible) .icon > span,
 :global(a[href]):not([aria-disabled='true']):is(:hover, :focus-visible) .icon > span {
   transform: translateY(-100%);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .icon > span {
     transition: none;
   }
+
   :global(button):enabled:not([aria-busy='true']):is(:hover, :focus-visible) .icon > span,
   :global(a[href]):not([aria-disabled='true']):is(:hover, :focus-visible) .icon > span {
     transform: none;

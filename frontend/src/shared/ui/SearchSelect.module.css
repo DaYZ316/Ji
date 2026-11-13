@@ -3,6 +3,7 @@
   min-width: 0;
   width: 100%;
 }
+
 .root > .native {
   position: absolute;
   inset: 0;
@@ -31,13 +32,14 @@
   text-transform: none;
   appearance: none;
   text-overflow: ellipsis;
-  transition:
-    border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: border-color var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .root > input[role='combobox'] {
   cursor: text;
 }
+
 .root > button[role='combobox'] {
   display: flex;
   align-items: center;
@@ -45,37 +47,45 @@
   gap: 0;
   cursor: pointer;
 }
+
 .root > button[role='combobox'] > span {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
 .root > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true']) {
   background: var(--input-background);
   border-color: var(--primary);
   color: var(--ink);
 }
+
 .root > [role='combobox']:active {
   background: var(--input-background);
   transform: none;
 }
+
 .root > [role='combobox']:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
+
 .root > [role='combobox'][aria-expanded='true']:not(:disabled, [aria-invalid='true']) {
   border-color: var(--primary);
 }
+
 .root > [role='combobox'][aria-invalid='true'] {
   border-color: var(--negative);
 }
+
 .root > [role='combobox']:disabled {
   background: var(--disabled-bg);
   border-color: var(--input-border);
   color: var(--disabled-text);
   cursor: not-allowed;
 }
+
 .arrow {
   position: absolute;
   right: var(--space-4);
@@ -89,23 +99,27 @@
   stroke-linejoin: round;
   rotate: 0deg;
   pointer-events: none;
-  transition:
-    rotate var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: rotate var(--motion-move) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out);
 }
+
 .arrow[data-open='true'] {
   rotate: 180deg;
   color: var(--primary);
 }
+
 .root:has([role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true'])) .arrow {
   color: var(--primary);
 }
+
 .root:has([role='combobox'][aria-invalid='true']) .arrow {
   color: var(--negative);
 }
+
 .root:has([role='combobox']:disabled) .arrow {
   color: var(--disabled-text);
 }
+
 .popup {
   --select-shift: calc(0px - var(--space-1));
   --select-origin: top;
@@ -130,40 +144,46 @@
   opacity: 0;
   transform-origin: center var(--select-origin);
   transform: translateY(var(--select-shift)) scale(0.98, 0.96);
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
-    display var(--motion-move) allow-discrete,
-    overlay var(--motion-move) allow-discrete;
+  transition: opacity var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out),
+  display var(--motion-move) allow-discrete,
+  overlay var(--motion-move) allow-discrete;
 }
+
 .popup[data-side='top'] {
   --select-shift: var(--space-1);
   --select-origin: bottom;
 }
+
 .popup[data-open='true'] {
   display: block;
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+
 .popup[data-open='false'] {
   pointer-events: none;
 }
+
 @starting-style {
   .popup[data-open='true'] {
     opacity: 0;
     transform: translateY(var(--select-shift)) scale(0.98, 0.96);
   }
 }
+
 .scrollFrame {
   position: relative;
   overflow: hidden;
   border-radius: inherit;
 }
+
 .options {
   max-height: calc(var(--select-height, 320px) - 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
 .popup [role='option'] {
   position: relative;
   isolation: isolate;
@@ -176,10 +196,10 @@
   border-radius: 0;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out);
 }
+
 .popup [role='option']::before {
   content: '';
   position: absolute;
@@ -188,30 +208,35 @@
   background: var(--raised);
   opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .popup [role='option'][aria-selected='true'] {
   background: var(--selected);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
+
 .popup
-  [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
+[role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
   opacity: 1;
 }
+
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true']) {
   background: var(--selected);
   color: var(--brand-ink);
 }
+
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true'])::before {
   background: var(--selected);
   opacity: 1;
 }
+
 .optionLabel {
   min-width: 0;
 }
+
 .check {
   flex: 0 0 20px;
   width: 20px;
@@ -223,33 +248,39 @@
   stroke-linejoin: round;
   opacity: 0;
   transform: scale(0.8);
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+  transition: opacity var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out);
 }
+
 .check path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset var(--motion-move) var(--ease-out);
 }
+
 .popup [role='option'][aria-selected='true'] .check {
   opacity: 1;
   transform: scale(1);
 }
+
 .popup [role='option'][aria-selected='true'] .check path {
   stroke-dashoffset: 0;
 }
+
 .popup [role='option'][aria-disabled='true'] {
   color: var(--disabled-text);
   cursor: not-allowed;
 }
+
 .popup [role='option'][aria-disabled='true'] .check {
   color: var(--disabled-text);
 }
+
 .empty {
   padding: var(--space-4);
   color: var(--muted);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .arrow,
   .popup,
@@ -260,6 +291,7 @@
   .popup [role='option'] {
     transition: none;
   }
+
   .popup,
   .popup[data-open='true'],
   .check {

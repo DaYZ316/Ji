@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
-import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import {useEffect, useRef, useState} from 'react'
+import {useTranslation} from 'react-i18next'
+import {Button} from '@/shared/ui/Button'
+import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {JioActionIcon} from '@/shared/jio/JioActionIcon'
 import styles from './JioReply.module.css'
 
-export function JioCopyButton({ text, code = false }: { text: string; code?: boolean }) {
-  const { t } = useTranslation('jio')
+export function JioCopyButton({text, code = false}: { text: string; code?: boolean }) {
+  const {t} = useTranslation('jio')
   const toast = useToast()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -21,6 +21,7 @@ export function JioCopyButton({ text, code = false }: { text: string; code?: boo
     }
   }, [])
   const label = copied ? t(($) => $.copied) : code ? t(($) => $.copyCode) : t(($) => $.copyMessage)
+
   async function copy() {
     if (copying.current) return
     copying.current = true
@@ -32,11 +33,12 @@ export function JioCopyButton({ text, code = false }: { text: string; code?: boo
       timer.current = setTimeout(() => setCopied(false), 1600)
     } catch {
       if (mounted.current)
-        toast.show({ id: 'jio-copy', tone: 'error', title: t(($) => $.copyFailed) })
+        toast.show({id: 'jio-copy', tone: 'error', title: t(($) => $.copyFailed)})
     } finally {
       copying.current = false
     }
   }
+
   return (
     <Tooltip content={label}>
       <Button
@@ -50,10 +52,10 @@ export function JioCopyButton({ text, code = false }: { text: string; code?: boo
         }}
       >
         <span className={styles.copyIcon}>
-          <JioActionIcon name="copy" />
+          <JioActionIcon name="copy"/>
         </span>
         <span className={styles.checkIcon}>
-          <JioActionIcon name="check" />
+          <JioActionIcon name="check"/>
         </span>
         <span className={styles.srOnly} role="status">
           {copied ? t(($) => $.copied) : ''}

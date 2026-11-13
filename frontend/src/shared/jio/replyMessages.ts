@@ -21,6 +21,7 @@ export const subscribeReplyScope = (listener: () => void) => {
     scopeListeners.delete(listener)
   }
 }
+
 export function setReplyOwner(userId: string) {
   if (owner === userId) return
   owner = userId
@@ -32,13 +33,15 @@ export function setReplyOwner(userId: string) {
   channels.clear()
   scopeListeners.forEach((fn) => fn())
 }
+
 export function replyKey(taskId: string, entryId: string, scope = replyScope()) {
   return JSON.stringify([scope, taskId, entryId])
 }
+
 export function replyChannel(key: string) {
   let channel = channels.get(key)
   if (!channel) {
-    channel = { listeners: new Set() }
+    channel = {listeners: new Set()}
     channels.set(key, channel)
   }
   const current = channel
@@ -65,7 +68,7 @@ export function replyChannel(key: string) {
           before.text === text &&
           before.state === state &&
           JSON.stringify(before.reasoning) ===
-            JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
+          JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
           (metadata?.revision === undefined || metadata.revision === before.sourceRevision)
         )
           return

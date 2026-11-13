@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, describeError, requestJson } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { getLocale } from '@/shared/i18n/i18n'
-import { taskPath, taskWrite, type JioTask, type Entry, type Slice } from './jioApi'
-import type { ChatEvent } from '@/shared/jio/chatApi'
-import { replyChannel, replyKey } from '@/shared/jio/replyMessages'
+import {useCallback, useEffect, useRef, useState} from 'react'
+import {ApiError, describeError, requestJson} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {getLocale} from '@/shared/i18n/i18n'
+import {type Entry, type JioTask, type Slice, taskPath, taskWrite} from './jioApi'
+import type {ChatEvent} from '@/shared/jio/chatApi'
+import {replyChannel, replyKey} from '@/shared/jio/replyMessages'
 
 /** Loads the task and its saved entries; no reply streaming or animation state lives here. */
 export function useJioTask(
@@ -55,8 +55,8 @@ export function useJioTask(
   const refresh = useCallback(
     async (signal: AbortSignal) => {
       const [next, timeline] = await Promise.all([
-        requestJson<JioTask>(taskPath(id), { signal }),
-        requestJson<Slice<Entry>>(taskPath(id, 'entries') + '?page=' + page, { signal }),
+        requestJson<JioTask>(taskPath(id), {signal}),
+        requestJson<Slice<Entry>>(taskPath(id, 'entries') + '?page=' + page, {signal}),
       ])
       if (signal.aborted) return
       onSnapshot?.(next, timeline.items)
@@ -94,7 +94,7 @@ export function useJioTask(
           return before && JSON.stringify(before) === JSON.stringify(entry) ? before : entry
         })
         return mergedEntries.length === old.length &&
-          mergedEntries.every((entry, index) => entry === old[index])
+        mergedEntries.every((entry, index) => entry === old[index])
           ? old
           : mergedEntries
       })
@@ -107,7 +107,7 @@ export function useJioTask(
             locale: getLocale(),
             code: next.errorCode,
           })
-        else setError({ kind: 'local', key: 'unavailable' })
+        else setError({kind: 'local', key: 'unavailable'})
       }
       return next
     },
@@ -163,7 +163,7 @@ export function useJioTask(
       lock.current = true
       setBusy(true)
       setError(undefined)
-      const request = pending.current ?? { path: taskPath(id, action), method, body }
+      const request = pending.current ?? {path: taskPath(id, action), method, body}
       pending.current = request
       try {
         const next = await taskWrite<JioTask>(
@@ -178,7 +178,7 @@ export function useJioTask(
           return current.current
         }
         accept(next)
-        window.dispatchEvent?.(new CustomEvent('ji:jio-task-updated', { detail: id }))
+        window.dispatchEvent?.(new CustomEvent('ji:jio-task-updated', {detail: id}))
         pending.current = undefined
         try {
           await refresh(abort.signal)
@@ -218,11 +218,11 @@ export function useJioTask(
         pending.current = undefined
         setBlocked(undefined)
         setError(undefined)
-        return { task: next, turnAccepted: !!accepted }
+        return {task: next, turnAccepted: !!accepted}
       }
     } catch (failure) {
       if (!abort.signal.aborted) setError(describeError(failure))
     }
   }
-  return { task, entries, loaded, busy, blocked, run, reconcile, page, pages, setPage }
+  return {task, entries, loaded, busy, blocked, run, reconcile, page, pages, setPage}
 }

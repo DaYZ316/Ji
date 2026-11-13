@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import {test} from 'node:test'
 
 globalThis.BroadcastChannel = undefined
-Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true })
+Object.defineProperty(navigator, 'locks', {value: undefined, configurable: true})
 let moduleId = 0
 const freshClient = () => import(`../src/shared/api/client.ts?test=${moduleId++}`)
-const csrf = () => Response.json({ token: 'csrf', headerName: 'X-CSRF-TOKEN' })
-const access = () => Response.json({ accessToken: 'access', expiresAt: '2026-10-26T00:00:00Z' })
+const csrf = () => Response.json({token: 'csrf', headerName: 'X-CSRF-TOKEN'})
+const access = () => Response.json({accessToken: 'access', expiresAt: '2026-10-26T00:00:00Z'})
+
 async function flush() {
   for (let i = 0; i < 60; i++) await Promise.resolve()
 }
@@ -31,19 +32,19 @@ test('expired access refresh preserves the ready session while retrying an onboa
   let notifications = 0
   const unsubscribe = client.subscribeAuth(() => notifications++)
   const calls = []
-  const body = JSON.stringify({ nickname: '新昵称', email: null })
+  const body = JSON.stringify({nickname: '新昵称', email: null})
   globalThis.fetch = async (url, options) => {
-    calls.push({ url, body: options.body })
+    calls.push({url, body: options.body})
     if (url.endsWith('/csrf')) return csrf()
     if (url.endsWith('/refresh')) return access()
     if (calls.filter((call) => call.url.endsWith('/identity')).length === 1)
-      return Response.json({}, { status: 401 })
-    return Response.json({ onboardingStep: 'BODY' })
+      return Response.json({}, {status: 401})
+    return Response.json({onboardingStep: 'BODY'})
   }
   try {
     assert.deepEqual(
-      await client.requestJson('/api/v1/users/me/onboarding/identity', { method: 'PUT', body }),
-      { onboardingStep: 'BODY' },
+      await client.requestJson('/api/v1/users/me/onboarding/identity', {method: 'PUT', body}),
+      {onboardingStep: 'BODY'},
     )
     assert.equal(client.getAuthState(), session)
     assert.equal(notifications, 0)
@@ -58,13 +59,13 @@ test('expired access refresh preserves the ready session while retrying an onboa
 })
 
 test('refresh 401 means anonymous; server failures remain errors without polling', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
+  t.mock.timers.enable({apis: ['setTimeout', 'Date'], now: 0})
   for (const status of [401, 503]) {
     const client = await freshClient()
     const calls = []
     globalThis.fetch = async (url) => {
       calls.push(url)
-      return url.endsWith('/csrf') ? csrf() : Response.json({}, { status })
+      return url.endsWith('/csrf') ? csrf() : Response.json({}, {status})
     }
     await client.restoreSession()
     assert.equal(client.getAuthState().status, status === 401 ? 'anonymous' : 'error')
@@ -79,13 +80,13 @@ test('a health request never starts or resumes session recovery', async () => {
   const calls = []
   globalThis.fetch = async (url) => {
     calls.push(url)
-    if (url === '/actuator/health') return Response.json({ status: 'UP' })
-    return Response.json({}, { status: 503 })
+    if (url === '/actuator/health') return Response.json({status: 'UP'})
+    return Response.json({}, {status: 503})
   }
   await client.restoreSession()
   const failed = client.getAuthState()
   assert.equal(failed.status, 'error')
-  assert.deepEqual(await client.requestJson('/actuator/health'), { status: 'UP' })
+  assert.deepEqual(await client.requestJson('/actuator/health'), {status: 'UP'})
   assert.equal(client.getAuthState(), failed)
   assert.deepEqual(calls, ['/api/v1/auth/csrf', '/actuator/health'])
 })
@@ -119,7 +120,7 @@ test('logout during a queued refresh cannot restore stale credentials', async ()
       return new Promise((resolve) => {
         finish = resolve
       })
-    return new Response(null, { status: 204 })
+    return new Response(null, {status: 204})
   }
   const pending = client.restoreSession()
   await flush()
@@ -139,7 +140,7 @@ test('login, registration and other submitted requests are never replayed on net
   }
   for (const mode of ['login', 'register'])
     await assert.rejects(client.authenticate(mode, 'tester', 'password'))
-  await assert.rejects(client.requestJson('/api/v1/example', { method: 'POST', body: '{}' }))
+  await assert.rejects(client.requestJson('/api/v1/example', {method: 'POST', body: '{}'}))
   assert.equal(calls.filter((url) => url.endsWith('/login')).length, 1)
   assert.equal(calls.filter((url) => url.endsWith('/register')).length, 1)
   assert.equal(calls.filter((url) => url === '/api/v1/example').length, 1)
@@ -155,10 +156,10 @@ test('session recovery retains the single-request 8-second timeout and does not 
   })
   const client = await freshClient()
   const calls = []
-  globalThis.fetch = async (url, { signal }) => {
+  globalThis.fetch = async (url, {signal}) => {
     calls.push(url)
     return new Promise((_resolve, reject) => {
-      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      signal.addEventListener('abort', () => reject(signal.reason), {once: true})
     })
   }
   const pending = client.restoreSession()
@@ -167,7 +168,7 @@ test('session recovery retains the single-request 8-second timeout and does not 
   await pending
   assert.deepEqual(client.getAuthState(), {
     status: 'error',
-    error: { kind: 'local', key: 'timeout' },
+    error: {kind: 'local', key: 'timeout'},
   })
   assert.deepEqual(timeouts, [8000])
   assert.deepEqual(calls, ['/api/v1/auth/csrf'])
@@ -184,8 +185,8 @@ test('OAuth credential failures and uncertain writes are never replayed or treat
     if (url.endsWith('/refresh')) return access()
     if (url.endsWith('/bind'))
       return Response.json(
-        { code: 'INVALID_CREDENTIALS', detail: 'Incorrect username or password.' },
-        { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+        {code: 'INVALID_CREDENTIALS', detail: 'Incorrect username or password.'},
+        {status: 401, headers: {'Content-Type': 'application/problem+json'}},
       )
     throw new TypeError('uncertain write result')
   }
@@ -209,9 +210,9 @@ test('expired session recovery stops OAuth writes before submission', async () =
     return url.endsWith('/csrf')
       ? csrf()
       : Response.json(
-          { code: 'UNAUTHENTICATED', detail: 'Log in again.' },
-          { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
-        )
+        {code: 'UNAUTHENTICATED', detail: 'Log in again.'},
+        {status: 401, headers: {'Content-Type': 'application/problem+json'}},
+      )
   }
   await assert.rejects(client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {}))
   assert.equal(client.getAuthState().status, 'anonymous')
@@ -226,7 +227,7 @@ test('OAuth replacement confirmation does not publish a new session; successful 
   globalThis.fetch = async (url) =>
     url.endsWith('/csrf')
       ? csrf()
-      : Response.json({ replacement: { username: 'target' }, accessToken: null })
+      : Response.json({replacement: {username: 'target'}, accessToken: null})
   await client.oauthWrite('/api/v1/auth/oauth/pending/bind', 'POST', {})
   assert.equal(client.getAuthState().status, 'loading')
   globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
@@ -235,7 +236,7 @@ test('OAuth replacement confirmation does not publish a new session; successful 
 })
 
 test('request boundary classifies transport and response failures without replaying writes', async () => {
-  const { describeError } = await import('../src/shared/api/errors.ts')
+  const {describeError} = await import('../src/shared/api/errors.ts')
   const client = await freshClient()
   globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
   await client.restoreSession()
@@ -250,7 +251,7 @@ test('request boundary classifies transport and response failures without replay
     (error) => describeError(error).key === 'network',
   )
   await assert.rejects(
-    client.requestJson('/api/v1/example', { method: 'POST', body: '{}' }),
+    client.requestJson('/api/v1/example', {method: 'POST', body: '{}'}),
     (error) => describeError(error).key === 'unknownOutcome',
   )
   assert.equal(calls, 2)
@@ -258,45 +259,45 @@ test('request boundary classifies transport and response failures without replay
     url.endsWith('/csrf')
       ? csrf()
       : new Response('<html>private proxy detail</html>', {
-          status: 502,
-          headers: { 'Content-Type': 'text/html' },
-        })
+        status: 502,
+        headers: {'Content-Type': 'text/html'},
+      })
   await assert.rejects(
     client.requestJson('/api/v1/example'),
     (error) => !error.message && describeError(error).key === 'unavailable',
   )
   await assert.rejects(
-    client.requestJson('/api/v1/example', { method: 'PUT', body: '{}' }),
+    client.requestJson('/api/v1/example', {method: 'PUT', body: '{}'}),
     (error) => !error.message && describeError(error).key === 'unknownOutcome',
   )
   globalThis.fetch = async (url) =>
     url.endsWith('/csrf')
       ? csrf()
-      : Response.json({ detail: { stack: 'private' }, fields: ['private'] }, { status: 400 })
+      : Response.json({detail: {stack: 'private'}, fields: ['private']}, {status: 400})
   await assert.rejects(
     client.requestJson('/api/v1/example'),
     (error) => !error.message && describeError(error).key === 'request',
   )
   globalThis.fetch = async () =>
-    Response.json({ detail: 'private exception text', stack: 'private stack' }, { status: 500 })
+    Response.json({detail: 'private exception text', stack: 'private stack'}, {status: 500})
   await assert.rejects(
     client.requestJson('/api/v1/example'),
     (error) => !error.message && describeError(error).key === 'unavailable',
   )
   globalThis.fetch = async (url) =>
-    url.endsWith('/csrf') ? csrf() : new Response('<html>private</html>', { status: 200 })
+    url.endsWith('/csrf') ? csrf() : new Response('<html>private</html>', {status: 200})
   await assert.rejects(
     client.requestJson('/api/v1/example'),
     (error) => describeError(error).key === 'invalidResponse',
   )
   await assert.rejects(
-    client.requestJson('/api/v1/example', { method: 'PUT', body: '{}' }),
+    client.requestJson('/api/v1/example', {method: 'PUT', body: '{}'}),
     (error) => describeError(error).key === 'unknownOutcome',
   )
 })
 
 test('a CSRF preflight failure never claims the business write might have been saved', async () => {
-  const { describeError } = await import('../src/shared/api/errors.ts')
+  const {describeError} = await import('../src/shared/api/errors.ts')
   const client = await freshClient()
   const calls = []
   globalThis.fetch = async (url) => {
@@ -311,7 +312,7 @@ test('a CSRF preflight failure never claims the business write might have been s
 })
 
 test('a refresh failure before changing the password does not claim the password might have changed', async () => {
-  const { describeError } = await import('../src/shared/api/errors.ts')
+  const {describeError} = await import('../src/shared/api/errors.ts')
   const client = await freshClient()
   globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
   await client.restoreSession()
@@ -334,20 +335,20 @@ test('AI upstream authentication errors do not refresh the Ji session or replay 
   await client.restoreSession()
   const calls = []
   globalThis.fetch = async (url, options) => {
-    calls.push({ url, options })
+    calls.push({url, options})
     if (url.endsWith('/csrf')) return csrf()
     return Response.json(
-      { status: 502, code: 'AI_UPSTREAM_AUTH_FAILED', detail: 'Provider rejected key' },
+      {status: 502, code: 'AI_UPSTREAM_AUTH_FAILED', detail: 'Provider rejected key'},
       {
         status: 502,
-        headers: { 'Content-Type': 'application/problem+json' },
+        headers: {'Content-Type': 'application/problem+json'},
       },
     )
   }
   await assert.rejects(
     client.requestJson('/api/v1/ai/checks', {
       method: 'POST',
-      body: JSON.stringify({ source: 'BUILTIN' }),
+      body: JSON.stringify({source: 'BUILTIN'}),
       timeoutMs: 25000,
     }),
     (error) => error.code === 'AI_UPSTREAM_AUTH_FAILED',

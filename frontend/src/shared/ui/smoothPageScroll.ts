@@ -49,7 +49,7 @@ export function smoothPageScroll() {
     current += (target - current) * (1 - Math.exp(-12 * dt))
     if (Math.abs(target - current) < 0.1) current = target
     // scrollTop can be rounded by the browser; compare against the actual result.
-    window.scrollTo({ top: current, behavior: 'instant' })
+    window.scrollTo({top: current, behavior: 'instant'})
     lastWritten = scroller().scrollTop
     frame = current === target ? 0 : window.requestAnimationFrame(tick)
   }
@@ -108,10 +108,10 @@ export function smoothPageScroll() {
   const onScroll = () => {
     if (Math.abs(scroller().scrollTop - lastWritten) > 1) stop()
   }
-  window.addEventListener('wheel', wheel, { passive: false })
+  window.addEventListener('wheel', wheel, {passive: false})
   window.addEventListener('keydown', key)
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('pointerdown', stop, { passive: true, capture: true })
+  window.addEventListener('scroll', onScroll, {passive: true})
+  window.addEventListener('pointerdown', stop, {passive: true, capture: true})
   window.addEventListener('resize', stop)
   desktop.addEventListener('change', stop)
   reduced.addEventListener('change', stop)

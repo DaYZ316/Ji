@@ -1,15 +1,22 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { buildCatalog, uuid } from './catalog.mjs'
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {buildCatalog, uuid} from './catalog.mjs'
 
 const fingerprint = (value) => createHash('md5').update(value).digest('hex')
 const quote = (value) => "'" + value.replaceAll("'", "''") + "'"
 
 export function cleanupSql() {
   const catalog = buildCatalog()
-  const manifest = catalog.map((row) => ({ id: row.id, name: row.name, englishName: row.englishName,
-    instructions: fingerprint(row.instructions), tips: fingerprint(row.tips), mistakes: fingerprint(row.mistakes), changes: fingerprint(row.credit.changes) }))
+  const manifest = catalog.map((row) => ({
+    id: row.id,
+    name: row.name,
+    englishName: row.englishName,
+    instructions: fingerprint(row.instructions),
+    tips: fingerprint(row.tips),
+    mistakes: fingerprint(row.mistakes),
+    changes: fingerprint(row.credit.changes)
+  }))
   const media = catalog.flatMap((row) => row.media.map((item, position) => uuid(row.id + ':media:' + position)))
   return `set local lock_timeout = '5s';
 set local statement_timeout = '60s';

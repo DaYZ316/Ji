@@ -2,6 +2,7 @@
   min-width: 0;
   color: var(--muted);
 }
+
 .trigger {
   --motion-button-background: var(--raised);
   --button-hover-background: transparent;
@@ -34,15 +35,18 @@
 .trigger span {
   overflow-wrap: anywhere;
 }
+
 .chevron {
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
   transition: rotate var(--motion-move) var(--ease-out);
 }
+
 .chevron[data-open='true'] {
   rotate: 90deg;
 }
+
 .dot {
   flex: 0 0 5px;
   width: 5px;
@@ -50,6 +54,7 @@
   border-radius: 50%;
   background: var(--primary);
 }
+
 .disclosure {
   display: grid;
   grid-template-rows: 0fr;
@@ -60,19 +65,23 @@
     opacity var(--motion-feedback) var(--ease-out),
     visibility var(--motion-resize);
 }
+
 .disclosure[data-open='true'] {
   grid-template-rows: 1fr;
   visibility: visible;
   opacity: 1;
 }
+
 .clip {
   min-height: 0;
   overflow: hidden;
 }
+
 .content {
   padding: 12px 0 12px 14px;
   margin-left: 20px;
 }
+
 .reasoning {
   overflow-wrap: anywhere;
   font-size: 14px;

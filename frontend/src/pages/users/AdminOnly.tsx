@@ -1,22 +1,22 @@
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
-import { useCurrentUser } from '@/shared/auth/currentUser'
-import { LoadingState } from '@/shared/ui/LoadingState'
-import { useTranslation } from 'react-i18next'
+import {LocalizedText} from '@/shared/ui/LocalizedText'
+import type {ReactNode} from 'react'
+import {Link} from 'react-router'
+import {useCurrentUser} from '@/shared/auth/currentUser'
+import {LoadingState} from '@/shared/ui/LoadingState'
+import {useTranslation} from 'react-i18next'
 
-export function AdminOnly({ children, title }: { children: ReactNode; title?: string }) {
-  const { t } = useTranslation('common')
-  const { t: usersText } = useTranslation('users')
+export function AdminOnly({children, title}: { children: ReactNode; title?: string }) {
+  const {t} = useTranslation('common')
+  const {t: usersText} = useTranslation('users')
   const heading = title ?? usersText(($) => $.title)
-  const { user, error } = useCurrentUser()
+  const {user, error} = useCurrentUser()
   if (error) return <h1>{heading}</h1>
   if (!user)
     return (
       <>
         <h1>{heading}</h1>
         <div className="state-loading">
-          <LoadingState label={t(($) => $.loading.permissions)} />
+          <LoadingState label={t(($) => $.loading.permissions)}/>
         </div>
       </>
     )

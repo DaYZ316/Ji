@@ -1,9 +1,9 @@
-import { NavLink } from 'react-router'
-import { useTranslation } from 'react-i18next'
+import {NavLink} from 'react-router'
+import {useTranslation} from 'react-i18next'
 import styles from './AdminNavigation.module.css'
 
 export function AdminNavigation() {
-  const { t } = useTranslation('exercises')
+  const {t} = useTranslation('exercises')
   return (
     <nav className={styles.navigation} aria-label={t(($) => $.administration)}>
       <NavLink to="/users">{t(($) => $.userManagement)}</NavLink>

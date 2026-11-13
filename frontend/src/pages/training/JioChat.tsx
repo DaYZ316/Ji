@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
@@ -6,14 +6,14 @@ import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
-import { requestJson, describeError } from '@/shared/api/client'
+import { describeError, requestJson } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
 import { useJioLive } from './useJioLive'
 import { flushLiveOperation } from './liveReplies'
 import { LiveReply } from './LiveReply'
-import { mutation, taskPath, type AgentTool, type Entry, type Slice } from './jioApi'
+import { type AgentTool, type Entry, mutation, type Slice, taskPath } from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
 import { JioReasoning } from './JioReasoning'
@@ -193,6 +193,7 @@ export function JioChat({
       })
     return () => abort.abort()
   }, [active, data.loaded, data.entries, task?.processing, id, toast, hasNew])
+
   async function loadOlder() {
     const signal = controller.current?.signal
     if (!signal || olderLock.current) return
@@ -215,6 +216,7 @@ export function JioChat({
       if (!signal.aborted) setLoadingOlder(false)
     }
   }
+
   if (!task)
     return !data.loaded ? (
       <div className={styles.loading} role="status">

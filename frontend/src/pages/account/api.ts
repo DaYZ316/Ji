@@ -1,5 +1,5 @@
-import { requestJson } from '@/shared/api/client'
-import type { OnboardingStep } from '@/shared/api/account'
+import {requestJson} from '@/shared/api/client'
+import type {OnboardingStep} from '@/shared/api/account'
 
 export type Profile = {
   nickname: string | null
@@ -19,7 +19,7 @@ export type Profile = {
 export type ProfileInput = Omit<Profile, 'updatedAt' | 'avatarUrl' | 'onboardingStep'>
 
 export const getProfile = (signal?: AbortSignal) =>
-  requestJson<Profile>('/api/v1/users/me/profile', { signal })
+  requestJson<Profile>('/api/v1/users/me/profile', {signal})
 
 export const saveProfile = (body: ProfileInput, signal?: AbortSignal) => {
   const {
@@ -67,4 +67,4 @@ export const saveOnboardingBody = (
   })
 
 export const skipOnboarding = () =>
-  requestJson<Profile>('/api/v1/users/me/onboarding/skip', { method: 'POST' })
+  requestJson<Profile>('/api/v1/users/me/onboarding/skip', {method: 'POST'})

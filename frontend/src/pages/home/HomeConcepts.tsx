@@ -1,14 +1,14 @@
-import { useTranslation } from 'react-i18next'
-import { usePreferences } from '@/shared/lib/preferences'
+import {useTranslation} from 'react-i18next'
+import {usePreferences} from '@/shared/lib/preferences'
 import styles from './HomeConcepts.module.css'
 
 function ConceptLabel() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return <figcaption className={styles.caption}>{t(($) => $.conceptCaption)}</figcaption>
 }
 
 function ProductMark() {
-  const { theme } = usePreferences()
+  const {theme} = usePreferences()
   return (
     <span className={styles.productMark}>
       <img
@@ -24,7 +24,7 @@ function ProductMark() {
 }
 
 function ExerciseRows() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return (
     <div className={styles.sets}>
       <div className={styles.setHeading}>
@@ -52,13 +52,13 @@ function ExerciseRows() {
 }
 
 export function OverviewConcept() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return (
     <figure className={styles.overview} aria-label={t(($) => $.overviewLabel)}>
-      <ConceptLabel />
+      <ConceptLabel/>
       <div className={styles.appWindow}>
         <div className={styles.appBar}>
-          <ProductMark />
+          <ProductMark/>
           <span>{t(($) => $.conceptTagline)}</span>
           <span className={styles.sample}>{t(($) => $.conceptBadge)}</span>
         </div>
@@ -71,7 +71,7 @@ export function OverviewConcept() {
             <p>{t(($) => $.trainingHistory)}</p>
             <div className={styles.sidebarNote}>
               {t(($) => $.everySet)}
-              <br />
+              <br/>
               {t(($) => $.counts)}
             </div>
           </aside>
@@ -105,18 +105,18 @@ export function OverviewConcept() {
                 <p className={styles.eyebrow}>{t(($) => $.wednesdayStrength)}</p>
                 <h3>{t(($) => $.focus)}</h3>
                 <p>{t(($) => $.squat)}</p>
-                <ExerciseRows />
+                <ExerciseRows/>
               </div>
               <div className={styles.nextSession}>
                 <span>{t(($) => $.nextWorkout)}</span>
                 <strong>
                   {t(($) => $.friday)}
-                  <br />
+                  <br/>
                   {t(($) => $.strength)}
                 </strong>
                 <p>
                   {t(($) => $.continuePlan)}
-                  <br />
+                  <br/>
                   {t(($) => $.restWhenNeeded)}
                 </p>
                 <span className={styles.sessionArrow} aria-hidden="true">
@@ -132,19 +132,19 @@ export function OverviewConcept() {
 }
 
 export function TrainingConcept() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return (
     <figure className={styles.training} aria-label={t(($) => $.loggingLabel)}>
-      <ConceptLabel />
+      <ConceptLabel/>
       <div className={styles.workout}>
         <div className={styles.workoutTop}>
-          <ProductMark />
+          <ProductMark/>
           <span>{t(($) => $.wednesdayStrength)}</span>
         </div>
         <p className={styles.eyebrow}>{t(($) => $.workoutLog)}</p>
         <h3>{t(($) => $.squat)}</h3>
         <p className={styles.exerciseNote}>{t(($) => $.exerciseNote)}</p>
-        <ExerciseRows />
+        <ExerciseRows/>
         <div className={styles.workoutFoot}>
           <span>{t(($) => $.workoutNotes)}</span>
           <p>{t(($) => $.workoutNote)}</p>
@@ -156,10 +156,10 @@ export function TrainingConcept() {
 }
 
 export function HistoryConcept() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return (
     <figure className={styles.miniConcept} aria-label={t(($) => $.historyLabel)}>
-      <ConceptLabel />
+      <ConceptLabel/>
       <div className={styles.history}>
         <div className={styles.miniHeading}>
           <span>{t(($) => $.trainingHistory)}</span>
@@ -189,10 +189,10 @@ export function HistoryConcept() {
 }
 
 export function NutritionConcept() {
-  const { t } = useTranslation('home')
+  const {t} = useTranslation('home')
   return (
     <figure className={styles.miniConcept} aria-label={t(($) => $.nutritionLabel)}>
-      <ConceptLabel />
+      <ConceptLabel/>
       <div className={styles.nutrition}>
         <div className={styles.miniHeading}>
           <span>{t(($) => $.dailyMeals)}</span>

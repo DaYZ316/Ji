@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import {createContext, useContext} from 'react'
 
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioState = {
@@ -21,6 +21,7 @@ export type JioState = {
   newTask: (context?: JioContextRef) => void
 }
 export const JioContext = createContext<JioState | null>(null)
+
 export function useJio() {
   const state = useContext(JioContext)
   if (!state) throw new Error('JioProvider is required')

@@ -75,11 +75,10 @@
   color: var(--ink);
   opacity: 0;
   transform: translateY(calc(var(--space-1) * -1));
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
-    display var(--motion-move) allow-discrete,
-    overlay var(--motion-move) allow-discrete;
+  transition: opacity var(--motion-feedback) var(--ease-out),
+  transform var(--motion-move) var(--ease-out),
+  display var(--motion-move) allow-discrete,
+  overlay var(--motion-move) allow-discrete;
 }
 
 .menu[data-side='top'] {

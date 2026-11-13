@@ -205,7 +205,8 @@ public class OAuthAccounts {
     private UserAccount lockVerified(UserAccount verified) {
         var user = identity.lockActiveUser(verified.id);
         if (user.passwordHash == null || !Objects.equals(user.passwordHash, verified.passwordHash)
-            || (user.lockedUntil != null && clock.instant().isBefore(user.lockedUntil))) { throw changed();
+            || (user.lockedUntil != null && clock.instant().isBefore(user.lockedUntil))) {
+            throw changed();
         }
         return user;
     }

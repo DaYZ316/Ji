@@ -41,7 +41,8 @@ public final class PublicEndpoint {
 
     public static boolean isPublic(InetAddress address) {
         if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-            || address.isSiteLocalAddress() || address.isMulticastAddress()) { return false;
+            || address.isSiteLocalAddress() || address.isMulticastAddress()) {
+            return false;
         }
         byte[] bytes = address.getAddress();
         if (address instanceof Inet4Address) {

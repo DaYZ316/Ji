@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { createCountdown } from './countdown'
+import type {ReactNode} from 'react'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {createCountdown} from './countdown'
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'error'
 export type ToastOptions = {
@@ -22,7 +22,7 @@ export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration'> & {
   revision: number
   open: boolean
 }
-const durations = { success: 4000, info: 5000, warning: 5000, error: 5000 }
+const durations = {success: 4000, info: 5000, warning: 5000, error: 5000}
 
 export function createToastStore() {
   let entries: ToastEntry[] = []
@@ -33,6 +33,7 @@ export function createToastStore() {
   const clocks = new Map<string, { revision: number; clock: ReturnType<typeof createCountdown> }>()
   const exits = new Map<string, ReturnType<typeof setTimeout>>()
   const visible = () => entries.slice(0, 3)
+
   function sync() {
     const showing = visible().filter((entry) => entry.open)
     if (showing.length === 0) {
@@ -59,10 +60,12 @@ export function createToastStore() {
       else timer.clock.pause()
     }
   }
+
   function publish() {
     sync()
     listeners.forEach((listener) => listener())
   }
+
   function finish(id: string, revision: number) {
     if (!entries.some((entry) => entry.id === id && entry.revision === revision && !entry.open))
       return
@@ -71,6 +74,7 @@ export function createToastStore() {
     entries = entries.filter((entry) => entry.id !== id)
     publish()
   }
+
   function show(options: ToastOptions) {
     const id = options.id ?? `toast-${++sequence}`
     const previous = entries.find((entry) => entry.id === id)
@@ -94,13 +98,14 @@ export function createToastStore() {
     publish()
     return id
   }
+
   function dismiss(id: string) {
     const entry = entries.find((item) => item.id === id)
     if (!entry?.open) return
     if (!visible().includes(entry)) {
       entries = entries.filter((item) => item !== entry)
     } else {
-      entries = entries.map((item) => (item === entry ? { ...item, open: false } : item))
+      entries = entries.map((item) => (item === entry ? {...item, open: false} : item))
       exits.set(
         id,
         setTimeout(() => finish(id, entry.revision), 120),
@@ -108,12 +113,14 @@ export function createToastStore() {
     }
     publish()
   }
+
   function clear() {
     for (const timer of exits.values()) clearTimeout(timer)
     exits.clear()
     entries = []
     publish()
   }
+
   return {
     getSnapshot: () => entries,
     subscribe(this: void, listener: () => void) {
@@ -125,7 +132,7 @@ export function createToastStore() {
     show,
     update(this: void, id: string, options: Partial<Omit<ToastOptions, 'id'>>) {
       const entry = entries.find((item) => item.id === id)
-      if (entry) show({ ...entry, ...options, id })
+      if (entry) show({...entry, ...options, id})
     },
     dismiss,
     clear,

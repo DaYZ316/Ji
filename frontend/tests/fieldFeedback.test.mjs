@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { mock, test } from 'node:test'
+import {mock, test} from 'node:test'
 import * as React from 'react'
-import { ApiError } from '../src/shared/api/errors.ts'
+import {ApiError} from '../src/shared/api/errors.ts'
 
 let state
 mock.module('react', {
@@ -15,7 +15,7 @@ mock.module('react', {
     ],
   },
 })
-const { useFieldErrors } = await import('../src/shared/ui/useFieldErrors.ts')
+const {useFieldErrors} = await import('../src/shared/ui/useFieldErrors.ts')
 
 class Input {
   name = 'heightCm'
@@ -26,12 +26,17 @@ class Input {
   maxLength = 32
   validity = {}
   focused = false
+
   focus() {
     this.focused = true
   }
 }
-class Select extends Input {}
-class Textarea extends Input {}
+
+class Select extends Input {
+}
+
+class Textarea extends Input {
+}
 
 function setup(t) {
   state = undefined
@@ -41,7 +46,7 @@ function setup(t) {
     HTMLTextAreaElement: Textarea,
   })) {
     const original = Object.getOwnPropertyDescriptor(globalThis, key)
-    Object.defineProperty(globalThis, key, { configurable: true, value })
+    Object.defineProperty(globalThis, key, {configurable: true, value})
     t.after(() => {
       if (original) Object.defineProperty(globalThis, key, original)
       else delete globalThis[key]
@@ -61,11 +66,11 @@ test('native constraints store semantic keys, connect feedback and clear edited 
     ['tooShort', 'minLength'],
     ['patternMismatch', 'format'],
   ]) {
-    input.validity = { [flag]: true }
+    input.validity = {[flag]: true}
     let prevented = false
     useFieldErrors(['heightCm']).onInvalid({
       target: input,
-      currentTarget: { querySelector: () => input },
+      currentTarget: {querySelector: () => input},
       preventDefault() {
         prevented = true
       },
@@ -75,7 +80,7 @@ test('native constraints store semantic keys, connect feedback and clear edited 
     assert.equal(feedback.props('heightCm')['aria-describedby'], 'field-error-heightCm')
     assert.equal(prevented, true)
     assert.equal(input.focused, true)
-    feedback.onInput({ target: input })
+    feedback.onInput({target: input})
     assert.equal(useFieldErrors(['heightCm']).fields.heightCm, undefined)
   }
 })
@@ -84,14 +89,14 @@ test('handled server fields stay inline and unexpected fields retain a notificat
   setup(t)
   const known = new ApiError(
     400,
-    { detail: 'Check the form.', fields: { heightCm: 'Use up to 300 cm.' } },
+    {detail: 'Check the form.', fields: {heightCm: 'Use up to 300 cm.'}},
     'en',
   )
   assert.equal(useFieldErrors(['heightCm']).accept(known), undefined)
   assert.equal(useFieldErrors(['heightCm']).fields.heightCm.locale, 'en')
   const mixed = new ApiError(
     400,
-    { detail: 'Check the form.', fields: { heightCm: 'Use up to 300 cm.', other: 'Required.' } },
+    {detail: 'Check the form.', fields: {heightCm: 'Use up to 300 cm.', other: 'Required.'}},
     'en',
   )
   assert.equal(useFieldErrors(['heightCm']).accept(mixed).message, 'Check the form.')
@@ -104,8 +109,8 @@ test('editing either password clears the shared mismatch feedback', (t) => {
   const input = new Input()
   input.name = 'password'
   const names = ['password', 'confirmPassword']
-  useFieldErrors(names).set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
+  useFieldErrors(names).set('confirmPassword', {kind: 'local', key: 'passwordMismatch'})
   assert.equal(useFieldErrors(names).fields.confirmPassword.key, 'passwordMismatch')
-  useFieldErrors(names).onInput({ target: input })
+  useFieldErrors(names).onInput({target: input})
   assert.equal(useFieldErrors(names).fields.confirmPassword, undefined)
 })

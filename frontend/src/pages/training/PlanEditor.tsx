@@ -1,23 +1,23 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import { ApiError, requestJson } from '@/shared/api/client'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { NumberField } from '@/shared/ui/NumberField'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { AddIcon } from '@/shared/ui/AddIcon'
-import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { usePageExitWarning } from './usePageExitWarning'
-import type { ExerciseChoice } from '@/shared/exercises/catalog'
-import { useTrainingMutation } from './useTrainingResource'
-import { planBody, planPath, defaultTarget, write, type Plan, type PlanItem } from './api'
-import { RecordLabel, ValuesFields } from './ValuesFields'
-import { exerciseName } from './exerciseName'
+import {type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState} from 'react'
+import {Link, useNavigate} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {getLocale} from '@/shared/i18n/i18n'
+import {ApiError, requestJson} from '@/shared/api/client'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {NumberField} from '@/shared/ui/NumberField'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {AddIcon} from '@/shared/ui/AddIcon'
+import {ExercisePicker} from '@/shared/exercises/ExercisePicker'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {usePageExitWarning} from './usePageExitWarning'
+import type {ExerciseChoice} from '@/shared/exercises/catalog'
+import {useTrainingMutation} from './useTrainingResource'
+import {defaultTarget, type Plan, planBody, type PlanItem, planPath, write} from './api'
+import {RecordLabel, ValuesFields} from './ValuesFields'
+import {exerciseName} from './exerciseName'
 import styles from './Training.module.css'
 
-const reorderMotion = { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+const reorderMotion = {duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)'}
 const padded = (value: number) => String(value).padStart(2, '0')
 
 type PlanningEditor = {
@@ -27,15 +27,15 @@ type PlanningEditor = {
   canSave: boolean
 }
 
-export function PlanEditor({ initial, planning }: { initial: Plan; planning?: PlanningEditor }) {
-  const { t } = useTranslation('training')
+export function PlanEditor({initial, planning}: { initial: Plan; planning?: PlanningEditor }) {
+  const {t} = useTranslation('training')
   const toast = useToast()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(initial)
   const [baseline, setBaseline] = useState(JSON.stringify(initial))
   const [pending, setPending] = useState<ReturnType<typeof planBody>>()
   const [conflict, setConflict] = useState(false)
-  const { busy: saving, run } = useTrainingMutation()
+  const {busy: saving, run} = useTrainingMutation()
   const busy = saving || !!planning?.disabled
   const form = useRef<HTMLFormElement>(null)
   const dirty = JSON.stringify(draft) !== baseline
@@ -59,8 +59,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
     if (!before || !node) return
     const moved = node.querySelector<HTMLElement>(`[data-item-id="${before.moved}"]`)
     if (before.focused && moved && !moved.contains(document.activeElement))
-      moved.querySelector<HTMLButtonElement>('[data-move]:enabled')?.focus({ preventScroll: true })
-    moved?.scrollIntoView({ block: 'nearest' })
+      moved.querySelector<HTMLButtonElement>('[data-move]:enabled')?.focus({preventScroll: true})
+    moved?.scrollIntoView({block: 'nearest'})
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const animations: Animation[] = []
     node.querySelectorAll<HTMLElement>('[data-item-id]').forEach((element) => {
@@ -70,7 +70,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
       if (Math.abs(delta) < 1) return
       animations.push(
         element.animate(
-          [{ transform: `translateY(${delta}px)` }, { transform: 'none' }],
+          [{transform: `translateY(${delta}px)`}, {transform: 'none'}],
           reorderMotion,
         ),
       )
@@ -85,6 +85,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
     !planning && (dirty || !!pending),
     t(($) => $.leavePlan),
   )
+
   function save(event: FormEvent) {
     event.preventDefault()
     if (!form.current?.reportValidity()) return
@@ -105,9 +106,9 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
           )
         } catch (error: unknown) {
           if (error instanceof ApiError && error.status === 409 && draft.id) {
-            const latest = await requestJson<Plan>(planPath(draft.id), { signal })
+            const latest = await requestJson<Plan>(planPath(draft.id), {signal})
             if (!signal.aborted) {
-              setDraft((old) => ({ ...old, version: latest.version }))
+              setDraft((old) => ({...old, version: latest.version}))
               setPending(undefined)
               setConflict(true)
             }
@@ -116,18 +117,19 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
         }
       },
       (saved) => {
-        toast.show({ tone: 'success', title: t(($) => $.saved) })
+        toast.show({tone: 'success', title: t(($) => $.saved)})
         setPending(undefined)
         setConflict(false)
         setBaseline(JSON.stringify(saved))
         setDraft(saved)
-        if (!initial.id) void navigate('/training/plans/' + saved.id, { replace: true })
+        if (!initial.id) void navigate('/training/plans/' + saved.id, {replace: true})
       },
       (error) => {
         if (error instanceof ApiError && error.status < 500) setPending(undefined)
       },
     )
   }
+
   function add(choice: ExerciseChoice) {
     if (draft.exercises.length >= 50) return
     const item: PlanItem = {
@@ -137,27 +139,30 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
       recordType: choice.recordType,
       restSeconds: 90,
       notes: '',
-      sets: Array.from({ length: 3 }, defaultTarget),
+      sets: Array.from({length: 3}, defaultTarget),
       snapshot: choice,
     }
-    setEntering({ item: item.id })
-    setDraft((old) => ({ ...old, exercises: [...old.exercises, item] }))
+    setEntering({item: item.id})
+    setDraft((old) => ({...old, exercises: [...old.exercises, item]}))
   }
+
   function openPicker() {
     const panel = addPanel.current
     if (!panel) return
     panel.open = true
     setAddOpen(true)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    panel.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-    panel.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true })
+    panel.scrollIntoView({block: 'start', behavior: reduced ? 'auto' : 'smooth'})
+    panel.querySelector<HTMLInputElement>('input[type="search"]')?.focus({preventScroll: true})
   }
+
   function update(index: number, change: Partial<PlanItem>) {
     setDraft((old) => ({
       ...old,
-      exercises: old.exercises.map((item, i) => (i === index ? { ...item, ...change } : item)),
+      exercises: old.exercises.map((item, i) => (i === index ? {...item, ...change} : item)),
     }))
   }
+
   function move(index: number, direction: -1 | 1) {
     const node = list.current
     if (node) {
@@ -178,9 +183,10 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
         exercises[index + direction],
         exercises[index],
       ]
-      return { ...old, exercises }
+      return {...old, exercises}
     })
   }
+
   const notices = (
     <>
       {conflict && (
@@ -213,7 +219,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                       maxLength={100}
                       value={draft.name}
                       onChange={(event) =>
-                        setDraft((old) => ({ ...old, name: event.target.value }))
+                        setDraft((old) => ({...old, name: event.target.value}))
                       }
                     />
                   </FloatingField>
@@ -222,7 +228,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                       maxLength={2000}
                       value={draft.notes}
                       onChange={(event) =>
-                        setDraft((old) => ({ ...old, notes: event.target.value }))
+                        setDraft((old) => ({...old, notes: event.target.value}))
                       }
                     />
                   </FloatingField>
@@ -233,7 +239,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                   <h2 className={styles.sectionTitle} id={formId + '-exercises'}>
                     {t(($) => $.exercises)}
                   </h2>
-                  <span>{t(($) => $.exerciseCount, { count: draft.exercises.length })}</span>
+                  <span>{t(($) => $.exerciseCount, {count: draft.exercises.length})}</span>
                 </div>
                 {draft.exercises.length === 0 && (
                   <div className={styles.emptyExercises}>
@@ -267,12 +273,12 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                         <div className={styles.itemTitle}>
                           <h3>{exerciseName(item, getLocale())}</h3>
                           <p>
-                            <RecordLabel type={item.recordType} />
+                            <RecordLabel type={item.recordType}/>
                             {planning &&
                               ' · ' +
-                                (item.snapshot.origin === 'SYSTEM'
-                                  ? t(($) => $.sourceOfficial)
-                                  : t(($) => $.sourceMine))}
+                              (item.snapshot.origin === 'SYSTEM'
+                                ? t(($) => $.sourceOfficial)
+                                : t(($) => $.sourceMine))}
                           </p>
                           {item.snapshot.provenance && (
                             <Link to={'/exercises/' + item.exerciseId + '/source'}>
@@ -324,14 +330,14 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                           max={3600}
                           required
                           onValueChange={(value) =>
-                            update(index, { restSeconds: value === '' ? 0 : Number(value) })
+                            update(index, {restSeconds: value === '' ? 0 : Number(value)})
                           }
                         />
                         <FloatingField label={t(($) => $.notes)}>
                           <input
                             maxLength={1000}
                             value={item.notes}
-                            onChange={(event) => update(index, { notes: event.target.value })}
+                            onChange={(event) => update(index, {notes: event.target.value})}
                           />
                         </FloatingField>
                       </div>
@@ -343,7 +349,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                             data-entering={entering.set === item.id + ':' + setIndex || undefined}
                           >
                             <span className={styles.setNumber}>
-                              {t(($) => $.set, { number: setIndex + 1 })}
+                              {t(($) => $.set, {number: setIndex + 1})}
                             </span>
                             <ValuesFields
                               type={item.recordType}
@@ -351,7 +357,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                               onChange={(values) =>
                                 update(index, {
                                   sets: item.sets.map((value, i) =>
-                                    i === setIndex ? { ...value, values } : value,
+                                    i === setIndex ? {...value, values} : value,
                                   ),
                                 })
                               }
@@ -368,9 +374,9 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                                   sets: item.sets.map((target, i) =>
                                     i === setIndex
                                       ? {
-                                          ...target,
-                                          restSeconds: value === '' ? null : Number(value),
-                                        }
+                                        ...target,
+                                        restSeconds: value === '' ? null : Number(value),
+                                      }
                                       : target,
                                   ),
                                 })
@@ -381,7 +387,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                               className={styles.smallButton}
                               disabled={item.sets.length <= 1}
                               onClick={() =>
-                                update(index, { sets: item.sets.filter((_, i) => i !== setIndex) })
+                                update(index, {sets: item.sets.filter((_, i) => i !== setIndex)})
                               }
                             >
                               {t(($) => $.remove)}
@@ -394,12 +400,12 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                         className={styles.smallButton}
                         disabled={item.sets.length >= 30}
                         onClick={() => {
-                          setEntering({ set: item.id + ':' + item.sets.length })
-                          update(index, { sets: [...item.sets, defaultTarget()] })
+                          setEntering({set: item.id + ':' + item.sets.length})
+                          update(index, {sets: [...item.sets, defaultTarget()]})
                         }}
                       >
                         {t(($) => $.addSet)}
-                        <AddIcon />
+                        <AddIcon/>
                       </button>
                     </li>
                   ))}
@@ -462,7 +468,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                     </span>
                     <span className={styles.outlineName}>{exerciseName(item, getLocale())}</span>
                     <span className={styles.outlineSets}>
-                      {t(($) => $.setCount, { count: item.sets.length })}
+                      {t(($) => $.setCount, {count: item.sets.length})}
                     </span>
                   </a>
                 </li>
@@ -479,7 +485,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                 onClick={openPicker}
               >
                 {t(($) => $.addExercise)}
-                <AddIcon />
+                <AddIcon/>
               </button>
             )}
             <LoadingButton

@@ -1,19 +1,19 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { Shell } from '@/shared/layout/Shell'
-import { getLocale } from '@/shared/i18n/i18n'
-import type { ExercisePage, Metadata } from '@/shared/exercises/api'
-import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
-import { AddIcon } from '@/shared/ui/AddIcon'
-import { Button } from '@/shared/ui/Button'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { Pagination } from '@/shared/ui/Pagination'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { ExerciseCard, ExerciseCardSkeleton } from './ExerciseCard'
-import { useRepWave } from './useRepWave'
+import {type FormEvent, type ReactNode, useEffect, useId, useRef, useState} from 'react'
+import {Link, useSearchParams} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {Shell} from '@/shared/layout/Shell'
+import {getLocale} from '@/shared/i18n/i18n'
+import type {ExercisePage, Metadata} from '@/shared/exercises/api'
+import {useExerciseResource} from '@/shared/exercises/useExerciseResource'
+import {AddIcon} from '@/shared/ui/AddIcon'
+import {Button} from '@/shared/ui/Button'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {Pagination} from '@/shared/ui/Pagination'
+import {SearchSelect} from '@/shared/ui/SearchSelect'
+import {SegmentedControl} from '@/shared/ui/SegmentedControl'
+import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
+import {ExerciseCard, ExerciseCardSkeleton} from './ExerciseCard'
+import {useRepWave} from './useRepWave'
 import styles from './ExercisesPage.module.css'
 
 const pageSize = 10
@@ -22,11 +22,11 @@ const views = ['OFFICIAL', 'FAVORITES', 'MINE']
 const commonEquipment = ['BARBELL', 'DUMBBELL', 'CABLE', 'SMITH', 'MACHINE', 'BODYWEIGHT']
 
 export function ExercisesPage() {
-  const { t } = useTranslation('exercises')
-  const { t: trainingText } = useTranslation('training')
+  const {t} = useTranslation('exercises')
+  const {t: trainingText} = useTranslation('training')
   const [params, setParams] = useSearchParams()
   const query = params.get('query') || ''
-  const [draft, setDraft] = useState({ query, value: query })
+  const [draft, setDraft] = useState({query, value: query})
   const composing = useRef(false)
   const mobileFilters = useRef<HTMLDetailsElement>(null)
   const view = views.includes(params.get('view') || '') ? params.get('view') || '' : 'OFFICIAL'
@@ -37,19 +37,19 @@ export function ExercisesPage() {
   const category = params.get('category') || ''
   const recordType = params.get('recordType') || ''
   const archived = view === 'MINE' && params.get('archived') === 'true'
-  const apiParams = new URLSearchParams({ query, view, size: String(pageSize) })
-  for (const [key, value] of Object.entries({ muscle, equipment, category, recordType }))
+  const apiParams = new URLSearchParams({query, view, size: String(pageSize)})
+  for (const [key, value] of Object.entries({muscle, equipment, category, recordType}))
     if (value) apiParams.set(key, value)
   if (archived) apiParams.set('archived', 'true')
   apiParams.set('page', String(page))
   const path = '/api/v1/exercises?' + apiParams.toString()
   const locale = getLocale()
   const resultKey = locale + '|' + path
-  const { data, error } = useExerciseResource<ExercisePage>(path, locale)
-  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', locale)
+  const {data, error} = useExerciseResource<ExercisePage>(path, locale)
+  const {data: meta} = useExerciseResource<Metadata>('/api/v1/exercises/metadata', locale)
   // The previous result set stays dimmed in place until the next one arrives.
   const [shown, setShown] = useState<{ key: string; data: ExercisePage }>()
-  if (data && shown?.data !== data) setShown({ key: resultKey, data })
+  if (data && shown?.data !== data) setShown({key: resultKey, data})
   const visible = data ?? shown?.data
   const grid = useRef<HTMLUListElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -68,9 +68,10 @@ export function ExercisesPage() {
         if (key === 'view') next.delete('archived')
         return next
       },
-      { preventScrollReset: true, replace },
+      {preventScrollReset: true, replace},
     )
   }
+
   // Typing searches on its own after a short pause; IME composition waits for the chosen word.
   const pending = draft.query === query ? draft.value.trim() : query
   useEffect(() => {
@@ -85,11 +86,12 @@ export function ExercisesPage() {
           next.delete('page')
           return next
         },
-        { preventScrollReset: true, replace: true },
+        {preventScrollReset: true, replace: true},
       )
     }, 350)
     return () => window.clearTimeout(timer)
   }, [pending, query, draft, setParams])
+
   function search(event: FormEvent) {
     event.preventDefault()
     if (composing.current) return
@@ -97,12 +99,14 @@ export function ExercisesPage() {
     if (window.matchMedia('(pointer: coarse)').matches)
       event.currentTarget.querySelector('input')?.blur()
   }
+
   function clearConditions() {
-    setDraft({ query: '', value: '' })
-    setParams(new URLSearchParams(view === 'OFFICIAL' ? {} : { view }), {
+    setDraft({query: '', value: ''})
+    setParams(new URLSearchParams(view === 'OFFICIAL' ? {} : {view}), {
       preventScrollReset: true,
     })
   }
+
   function turnPage(next: number) {
     change('page', String(next))
     const top = heading.current?.getBoundingClientRect().top ?? 0
@@ -120,7 +124,7 @@ export function ExercisesPage() {
     ([code]) => !commonEquipment.includes(code),
   )
   const filters = [
-    { key: 'muscle', label: t(($) => $.rails.muscle), value: muscle, options: meta?.muscles },
+    {key: 'muscle', label: t(($) => $.rails.muscle), value: muscle, options: meta?.muscles},
     {
       key: 'equipment',
       label: t(($) => $.rails.equipment),
@@ -166,14 +170,14 @@ export function ExercisesPage() {
               label={t(($) => $.title)}
               value={view}
               options={[
-                { value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial) },
-                { value: 'FAVORITES', label: t(($) => $.favorites) },
-                { value: 'MINE', label: trainingText(($) => $.sourceMine) },
+                {value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial)},
+                {value: 'FAVORITES', label: t(($) => $.favorites)},
+                {value: 'MINE', label: trainingText(($) => $.sourceMine)},
               ]}
               onChange={(value) => change('view', value)}
             />
             <Link className="button" to={createPath}>
-              {t(($) => $.create)} <AddIcon />
+              {t(($) => $.create)} <AddIcon/>
             </Link>
           </div>
         </header>
@@ -188,13 +192,13 @@ export function ExercisesPage() {
                   maxLength={128}
                   value={draft.query === query ? draft.value : query}
                   placeholder={t(($) => $.searchPlaceholder)}
-                  onChange={(event) => setDraft({ query, value: event.target.value })}
+                  onChange={(event) => setDraft({query, value: event.target.value})}
                   onCompositionStart={() => {
                     composing.current = true
                   }}
                   onCompositionEnd={(event) => {
                     composing.current = false
-                    setDraft({ query, value: event.currentTarget.value })
+                    setDraft({query, value: event.currentTarget.value})
                   }}
                 />
               </FloatingField>
@@ -207,8 +211,8 @@ export function ExercisesPage() {
                 strokeWidth="1.7"
                 aria-hidden="true"
               >
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="m16 16 4.5 4.5" />
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="m16 16 4.5 4.5"/>
               </svg>
               <span>{t(($) => $.search)}</span>
             </button>
@@ -225,11 +229,11 @@ export function ExercisesPage() {
                 strokeWidth="1.5"
                 aria-hidden="true"
               >
-                <path d="m4 6 4 4 4-4" />
+                <path d="m4 6 4 4 4-4"/>
               </svg>
             </summary>
             <div className={styles.mobileFilterFields}>
-              {filters.map(({ key, label, value, options }) => (
+              {filters.map(({key, label, value, options}) => (
                 <FloatingField label={label} key={key}>
                   <SearchSelect
                     searchable={key === 'muscle' || key === 'equipment'}
@@ -355,7 +359,7 @@ export function ExercisesPage() {
           <div className={styles.activeFilters} aria-label={t(($) => $.filters)}>
             {[
               ...(query
-                ? [{ key: 'query', label: t(($) => $.query), value: query, text: query }]
+                ? [{key: 'query', label: t(($) => $.query), value: query, text: query}]
                 : []),
               ...activeFilters.map((filter) => ({
                 ...filter,
@@ -363,22 +367,22 @@ export function ExercisesPage() {
               })),
               ...(archived
                 ? [
-                    {
-                      key: 'archived',
-                      label: t(($) => $.archived),
-                      value: 'true',
-                      text: t(($) => $.archived),
-                    },
-                  ]
+                  {
+                    key: 'archived',
+                    label: t(($) => $.archived),
+                    value: 'true',
+                    text: t(($) => $.archived),
+                  },
+                ]
                 : []),
-            ].map(({ key, label, text }) => (
+            ].map(({key, label, text}) => (
               <Button
                 key={key}
                 motion="rise"
                 className={styles.activeChip}
-                aria-label={t(($) => $.removeFilter, { label, value: text })}
+                aria-label={t(($) => $.removeFilter, {label, value: text})}
                 onClick={() => {
-                  if (key === 'query') setDraft({ query: '', value: '' })
+                  if (key === 'query') setDraft({query: '', value: ''})
                   change(key, '')
                 }}
               >
@@ -390,7 +394,7 @@ export function ExercisesPage() {
                   strokeWidth="1.5"
                   aria-hidden="true"
                 >
-                  <path d="m4 4 8 8M12 4l-8 8" />
+                  <path d="m4 4 8 8M12 4l-8 8"/>
                 </svg>
               </Button>
             ))}
@@ -404,7 +408,7 @@ export function ExercisesPage() {
                 <>
                   <span className={styles.figure}>{visible.totalElements}</span>
                   <span className={styles.unit}>
-                    {t(($) => $.resultUnit, { count: visible.totalElements })}
+                    {t(($) => $.resultUnit, {count: visible.totalElements})}
                   </span>
                 </>
               ) : (
@@ -420,32 +424,32 @@ export function ExercisesPage() {
 
           {visible
             ? visible.items.length > 0 && (
-                <ul
-                  key={data ? resultKey : shown?.key}
-                  ref={grid}
-                  className={styles.grid}
-                  data-stale={!data || undefined}
-                  aria-busy={!data && !error}
-                  inert={!data}
-                >
-                  {visible.items.map((item) => (
-                    <ExerciseCard key={item.id} item={item} meta={meta} returnTo={returnTo} />
+            <ul
+              key={data ? resultKey : shown?.key}
+              ref={grid}
+              className={styles.grid}
+              data-stale={!data || undefined}
+              aria-busy={!data && !error}
+              inert={!data}
+            >
+              {visible.items.map((item) => (
+                <ExerciseCard key={item.id} item={item} meta={meta} returnTo={returnTo}/>
+              ))}
+            </ul>
+          )
+            : !error && (
+            <LoadingRegion
+              pending
+              label={t(($) => $.loading)}
+              fallback={
+                <ul className={styles.grid} aria-hidden="true">
+                  {Array.from({length: pageSize}, (_, index) => (
+                    <ExerciseCardSkeleton key={index}/>
                   ))}
                 </ul>
-              )
-            : !error && (
-                <LoadingRegion
-                  pending
-                  label={t(($) => $.loading)}
-                  fallback={
-                    <ul className={styles.grid} aria-hidden="true">
-                      {Array.from({ length: pageSize }, (_, index) => (
-                        <ExerciseCardSkeleton key={index} />
-                      ))}
-                    </ul>
-                  }
-                />
-              )}
+              }
+            />
+          )}
 
           {data?.items.length === 0 && (
             <div className={styles.empty}>
@@ -468,7 +472,7 @@ export function ExercisesPage() {
                 </Button>
               ) : (
                 <Link className="button" to={createPath}>
-                  {t(($) => $.create)} <AddIcon />
+                  {t(($) => $.create)} <AddIcon/>
                 </Link>
               )}
             </div>
@@ -491,14 +495,14 @@ export function ExercisesPage() {
 }
 
 function Rail({
-  label,
-  value,
-  options,
-  loading,
-  any,
-  onChange,
-  children,
-}: {
+                label,
+                value,
+                options,
+                loading,
+                any,
+                onChange,
+                children,
+              }: {
   label: string
   value: string
   options: [string, string][]
@@ -515,24 +519,24 @@ function Rail({
       </span>
       <div className={styles.railChips}>
         {loading
-          ? Array.from({ length: 6 }, (_, index) => (
-              <span key={index} className={styles.chipSkeleton} aria-hidden="true">
-                <Skeleton />
+          ? Array.from({length: 6}, (_, index) => (
+            <span key={index} className={styles.chipSkeleton} aria-hidden="true">
+                <Skeleton/>
               </span>
-            ))
+          ))
           : [['', any] as [string, string], ...options].map(([code, text]) => (
-              <Button
-                key={code || 'any'}
-                motion="rise"
-                className={styles.chip}
-                aria-pressed={value === code}
-                onClick={() => {
-                  if (value !== code) onChange(code)
-                }}
-              >
-                {text}
-              </Button>
-            ))}
+            <Button
+              key={code || 'any'}
+              motion="rise"
+              className={styles.chip}
+              aria-pressed={value === code}
+              onClick={() => {
+                if (value !== code) onChange(code)
+              }}
+            >
+              {text}
+            </Button>
+          ))}
         {children}
       </div>
     </div>

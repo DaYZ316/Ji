@@ -1,12 +1,12 @@
-import { useTranslation } from 'react-i18next'
-import { getLocale, setLocale } from '@/shared/i18n/i18n'
-import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
-import { useCircleHover } from './useCircleHover'
+import {useTranslation} from 'react-i18next'
+import {getLocale, setLocale} from '@/shared/i18n/i18n'
+import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
+import {transitionLanguage} from '@/shared/ui/startup/transitionLanguage'
+import {useCircleHover} from './useCircleHover'
 import styles from './Shell.module.css'
 
 export function LanguageButton() {
-  const { t } = useTranslation('common')
+  const {t} = useTranslation('common')
   const locale = getLocale()
   const languageHover = useCircleHover()
   return (
@@ -31,9 +31,10 @@ export function LanguageButton() {
             }
             fill={locale === 'zh-CN' ? 'var(--icon-accent)' : 'currentColor'}
           >
-            <path d="M7.4 3.6c3.3-.8 5 1 3.8 4.1l-3.3.6c.6-2.2.5-3.6-.5-4.7ZM1.8 7.8c4.4 1.3 10.7.7 15.6-1l-1.2 4c-5 1.3-9.4 1.4-13.5 0Z" />
-            <path d="m11.1 10.7 3.3-.9C13.8 17.8 9 23.5 1.8 25.6l1-3.5c5.3-2.8 7.6-6.7 8.3-11.4Z" />
-            <path d="m4 12.2 3.3.5c1.8 4 5.4 6.4 9.7 7l-2.2 3.9C8.8 21.7 5.3 17.7 4 12.2Z" />
+            <path
+              d="M7.4 3.6c3.3-.8 5 1 3.8 4.1l-3.3.6c.6-2.2.5-3.6-.5-4.7ZM1.8 7.8c4.4 1.3 10.7.7 15.6-1l-1.2 4c-5 1.3-9.4 1.4-13.5 0Z"/>
+            <path d="m11.1 10.7 3.3-.9C13.8 17.8 9 23.5 1.8 25.6l1-3.5c5.3-2.8 7.6-6.7 8.3-11.4Z"/>
+            <path d="m4 12.2 3.3.5c1.8 4 5.4 6.4 9.7 7l-2.2 3.9C8.8 21.7 5.3 17.7 4 12.2Z"/>
           </g>
           <g
             className={

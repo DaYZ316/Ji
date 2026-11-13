@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
-import { test } from 'node:test'
-import { importSql, prepare } from './import-free-exercise-db.mjs'
-import { cleanupSql } from './cleanup-legacy.mjs'
-import { translationSql } from './fill-translations.mjs'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {test} from 'node:test'
+import {importSql, prepare} from './import-free-exercise-db.mjs'
+import {cleanupSql} from './cleanup-legacy.mjs'
+import {translationSql} from './fill-translations.mjs'
 
 const snapshot = JSON.parse(readFileSync(new URL('free-exercise-db.json', import.meta.url), 'utf8'))
 
@@ -29,15 +29,15 @@ test('pinned dataset has stable identities, explicit legacy matches and no image
 test('exact duplicates are removed and conflicting source identities fail', () => {
   const item = snapshot[0]
   assert.equal(prepare([item, item], {}, {}).report.duplicates, 1)
-  assert.throws(() => prepare([item, { ...item, name: 'Different movement' }], {}, {}), /Conflicting/)
-  assert.throws(() => prepare([{ ...item, equipment: 'unrecognized' }], {}, {}), /equipment/)
-  assert.throws(() => prepare([{ ...item, primaryMuscles: ['invented'] }], {}, {}), /muscle/)
+  assert.throws(() => prepare([item, {...item, name: 'Different movement'}], {}, {}), /Conflicting/)
+  assert.throws(() => prepare([{...item, equipment: 'unrecognized'}], {}, {}), /equipment/)
+  assert.throws(() => prepare([{...item, primaryMuscles: ['invented']}], {}, {}), /muscle/)
 })
 
 test('offline translations keep IDs and unknown equipment never becomes bodyweight', () => {
-  const item = { ...snapshot[0], equipment: null }
+  const item = {...snapshot[0], equipment: null}
   const plain = prepare([item], {}, {})
-  const translated = prepare([item], {}, { [item.id]: { name: '四分之三仰卧起坐', instructions: '人工校订步骤' } })
+  const translated = prepare([item], {}, {[item.id]: {name: '四分之三仰卧起坐', instructions: '人工校订步骤'}})
   assert.equal(plain.rows[0].targetId, translated.rows[0].targetId)
   assert.equal(translated.rows[0].nameZh, '四分之三仰卧起坐')
   assert.equal(translated.rows[0].equipment, 25)

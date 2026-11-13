@@ -1,32 +1,32 @@
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { Link } from 'react-router'
-import { useAuth } from '@/shared/auth/useAuth'
-import { Shell } from '@/shared/layout/Shell'
-import { useEffect, useState } from 'react'
-import { ApiError, describeError } from '@/shared/api/client'
-import { getHealth } from '@/shared/api/health'
-import { Brand } from '@/shared/ui/Brand'
-import { OverviewConcept, TrainingConcept, HistoryConcept, NutritionConcept } from './HomeConcepts'
+import {useTranslation} from 'react-i18next'
+import {getLocale} from '@/shared/i18n/i18n'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {Link} from 'react-router'
+import {useAuth} from '@/shared/auth/useAuth'
+import {Shell} from '@/shared/layout/Shell'
+import {useEffect, useState} from 'react'
+import {ApiError, describeError} from '@/shared/api/client'
+import {getHealth} from '@/shared/api/health'
+import {Brand} from '@/shared/ui/Brand'
+import {HistoryConcept, NutritionConcept, OverviewConcept, TrainingConcept} from './HomeConcepts'
 import styles from './HomePage.module.css'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
 
 type ConnectionState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'unavailable'; error: ErrorDescription }
 
 export function HomePage() {
   const auth = useAuth()
-  const { t: common } = useTranslation('common')
-  const { t } = useTranslation('home')
-  const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
+  const {t: common} = useTranslation('common')
+  const {t} = useTranslation('home')
+  const [connection, setConnection] = useState<ConnectionState>({kind: 'loading'})
 
   useEffect(() => {
     const controller = new AbortController()
     getHealth(controller.signal)
       .then(() => {
-        if (!controller.signal.aborted) setConnection({ kind: 'ready' })
+        if (!controller.signal.aborted) setConnection({kind: 'ready'})
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
@@ -34,7 +34,7 @@ export function HomePage() {
           kind: 'unavailable',
           error:
             error instanceof ApiError && error.status === 503
-              ? { kind: 'local', key: 'unavailable' }
+              ? {kind: 'local', key: 'unavailable'}
               : describeError(error),
         })
       })
@@ -61,7 +61,7 @@ export function HomePage() {
     <div className={styles.footer}>
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
-          <Brand />
+          <Brand/>
           <p>{t(($) => $.tagline)}</p>
         </div>
         <nav aria-label={t(($) => $.pageNavigation)}>
@@ -89,7 +89,7 @@ export function HomePage() {
           <div className={styles.connectionSummary}>
             <span id="connection-title">{common(($) => $.connection.title)}</span>
             <p className={styles.status} role={loading ? undefined : 'status'}>
-              <span className={styles.dot} data-state={connectionKind} aria-hidden="true" />
+              <span className={styles.dot} data-state={connectionKind} aria-hidden="true"/>
               {status}
             </p>
           </div>
@@ -103,14 +103,14 @@ export function HomePage() {
         <div className={styles.heading}>
           <h1 id="home-title">
             {t(($) => $.heroFirst)}
-            <br />
+            <br/>
             {t(($) => $.heroSecond)}
           </h1>
           <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
             <Link className="button" to="/home">
               {t(($) => $.getStarted)}
-              <Arrow />
+              <Arrow/>
             </Link>
             <a className={styles.textLink} href="#training">
               {t(($) => $.explore)}
@@ -119,9 +119,9 @@ export function HomePage() {
           </div>
           <p className={styles.availability}>{t(($) => $.availability)}</p>
         </div>
-        <TrainingBeat />
+        <TrainingBeat/>
         <div className={styles.heroVisual}>
-          <OverviewConcept />
+          <OverviewConcept/>
         </div>
       </section>
       <section id="training" className={styles.trainingSection} aria-labelledby="training-title">
@@ -129,14 +129,14 @@ export function HomePage() {
           <div className={styles.sectionCopy + ' ' + styles.reveal}>
             <h2 id="training-title">
               {t(($) => $.trainingFirst)}
-              <br />
+              <br/>
               {t(($) => $.trainingSecond)}
             </h2>
             <p>{t(($) => $.trainingDescription)}</p>
             <p className={styles.planningNote}>{t(($) => $.trainingPlanned)}</p>
           </div>
           <div className={styles.reveal}>
-            <TrainingConcept />
+            <TrainingConcept/>
           </div>
         </div>
         <ol className={styles.steps}>
@@ -174,7 +174,7 @@ export function HomePage() {
             <p className={styles.featureDescription}>{t(($) => $.progressDescription)}</p>
           </div>
           <div className={styles.reveal}>
-            <HistoryConcept />
+            <HistoryConcept/>
           </div>
         </article>
         <article className={styles.nutritionFeature}>
@@ -183,7 +183,7 @@ export function HomePage() {
             <p className={styles.featureDescription}>{t(($) => $.nutritionDescription)}</p>
           </div>
           <div className={styles.reveal}>
-            <NutritionConcept />
+            <NutritionConcept/>
           </div>
         </article>
       </section>
@@ -214,7 +214,7 @@ export function HomePage() {
           <section className={styles.account} aria-labelledby="account-title">
             <div className={styles.panelHeading}>
               <h3 id="account-title">{t(($) => $.yourAccount)}</h3>
-              <span className={styles.marker} aria-hidden="true" />
+              <span className={styles.marker} aria-hidden="true"/>
             </div>
             <p className={styles.lead}>{t(($) => $.startAccount)}</p>
             <p className={styles.description}>{t(($) => $.accountIntro)}</p>
@@ -230,7 +230,7 @@ export function HomePage() {
             </div>
             <Link className={styles.textLink} to="/home">
               {t(($) => $.goSignIn)}
-              <Arrow />
+              <Arrow/>
             </Link>
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
@@ -279,13 +279,13 @@ export function HomePage() {
         <div className={styles.reveal}>
           <h2 id="cta-title">
             {t(($) => $.ctaFirst)}
-            <br />
+            <br/>
             {t(($) => $.ctaSecond)}
           </h2>
           <p>{t(($) => $.ctaDescription)}</p>
           <Link className="button" to="/register">
             {t(($) => $.createAccount)}
-            <Arrow />
+            <Arrow/>
           </Link>
           <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
         </div>
@@ -293,16 +293,17 @@ export function HomePage() {
     </Shell>
   )
 }
+
 function Arrow() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path d="M5 12h14m-6-6 6 6-6 6" />
+      <path d="M5 12h14m-6-6 6 6-6 6"/>
     </svg>
   )
 }
 
 // Decorative session bars: a rising volume trend with deterministic swings, quantized to ten height levels.
-const beatLevels = Array.from({ length: 64 }, (_, index) =>
+const beatLevels = Array.from({length: 64}, (_, index) =>
   Math.min(
     10,
     Math.max(

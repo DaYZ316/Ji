@@ -1,12 +1,12 @@
-import { useTranslation } from 'react-i18next'
-import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
-import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { useCircleHover } from './useCircleHover'
+import {useTranslation} from 'react-i18next'
+import {toggleTheme, usePreferences} from '@/shared/lib/preferences'
+import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
+import {useCircleHover} from './useCircleHover'
 import styles from './Shell.module.css'
 
 export function ThemeButton() {
-  const { theme } = usePreferences()
-  const { t } = useTranslation('common')
+  const {theme} = usePreferences()
+  const {t} = useTranslation('common')
   const themeHover = useCircleHover()
 
   return (
@@ -28,7 +28,7 @@ export function ThemeButton() {
               d="M21.2 16c0 2.9-2.3 5.2-5.2 5.2s-5.2-2.3-5.2-5.2 2.3-5.2 5.2-5.2 5.2 2.3 5.2 5.2Z"
             />
             <g key={theme} className={styles.sunRays}>
-              {Array.from({ length: 8 }, (_, index) => (
+              {Array.from({length: 8}, (_, index) => (
                 <path
                   key={index}
                   transform={`rotate(${index * 45} 16 16)`}
@@ -38,7 +38,8 @@ export function ThemeButton() {
             </g>
           </g>
           <g className={theme === 'dark' ? styles.themeCurrent : styles.themePreview}>
-            <path d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z" />
+            <path
+              d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z"/>
             <path
               key={theme}
               className={styles.moonStar}

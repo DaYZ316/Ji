@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import { mock, test } from 'node:test'
-import { createStartupProgress } from '../src/shared/ui/startup/startupProgress.ts'
+import {readFileSync} from 'node:fs'
+import {registerHooks} from 'node:module'
+import {mock, test} from 'node:test'
+import {createStartupProgress} from '../src/shared/ui/startup/startupProgress.ts'
 
 let progress
 registerHooks({
@@ -30,49 +30,58 @@ mock.module('../src/shared/ui/startup/startupProgress.ts', {
       {
         get:
           (_, key) =>
-          (...args) =>
-            progress[key](...args),
+            (...args) =>
+              progress[key](...args),
       },
     ),
   },
 })
-const { createStartupScreen } = await import('../src/shared/ui/startup/startupScreen.ts')
-const { watchStartupAssets } = await import('../src/shared/ui/startup/startupAssets.ts')
-const { transitionLanguage } = await import('../src/shared/ui/startup/transitionLanguage.ts')
+const {createStartupScreen} = await import('../src/shared/ui/startup/startupScreen.ts')
+const {watchStartupAssets} = await import('../src/shared/ui/startup/startupAssets.ts')
+const {transitionLanguage} = await import('../src/shared/ui/startup/transitionLanguage.ts')
 const required = ['application', 'session', 'currentUser', 'route', 'assets']
 
 class Element {
   attributes = new Map()
   properties = new Map()
-  style = { setProperty: (key, value) => this.properties.set(key, value) }
+  style = {setProperty: (key, value) => this.properties.set(key, value)}
   dataset = {}
   children = []
   events = new Map()
   inert = false
   removed = false
+
   setAttribute(key, value) {
     this.attributes.set(key, value)
   }
+
   removeAttribute(key) {
     this.attributes.delete(key)
   }
+
   append(...elements) {
     this.children.push(...elements)
   }
+
   remove() {
     this.removed = true
   }
+
   addEventListener(name, handler) {
     this.events.set(name, handler)
   }
+
   querySelector(selector) {
     return selector.includes('fill') ? fill : dot
   }
+
   getBoundingClientRect() {
-    return { x: 600, y: 300, width: 30, height: 30 }
+    return {x: 600, y: 300, width: 30, height: 30}
   }
 }
+
 let fill, dot
+
 function setup(t, reduced = false) {
   progress = createStartupProgress()
   fill = new Element()
@@ -87,8 +96,8 @@ function setup(t, reduced = false) {
   const window = {
     innerWidth: 1440,
     innerHeight: 900,
-    matchMedia: (query) => ({ matches: query.includes('reduced') && reduced }),
-    location: { reload: () => reloads++ },
+    matchMedia: (query) => ({matches: query.includes('reduced') && reduced}),
+    location: {reload: () => reloads++},
     setTimeout,
     clearTimeout,
   }
@@ -96,14 +105,14 @@ function setup(t, reduced = false) {
     documentElement: html,
     body,
     images: [],
-    fonts: { ready: Promise.resolve() },
+    fonts: {ready: Promise.resolve()},
     getElementById: () => root,
     createElement: () => new Element(),
   }
   for (const [name, value] of Object.entries({
     window,
     document,
-    localStorage: { getItem: () => 'dark' },
+    localStorage: {getItem: () => 'dark'},
     requestAnimationFrame: (callback) => {
       frames.set(++nextFrame, callback)
       return nextFrame
@@ -111,12 +120,13 @@ function setup(t, reduced = false) {
     cancelAnimationFrame: (id) => frames.delete(id),
   })) {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, name)
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
+    Object.defineProperty(globalThis, name, {configurable: true, writable: true, value})
     t.after(() => {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor)
       else delete globalThis[name]
     })
   }
+
   function step(count = 1) {
     for (let i = 0; i < count; i++) {
       now += 16
@@ -125,11 +135,14 @@ function setup(t, reduced = false) {
       pending.forEach((callback) => callback(now))
     }
   }
-  return { root, html, body, frames, step, window, document, reloads: () => reloads }
+
+  return {root, html, body, frames, step, window, document, reloads: () => reloads}
 }
+
 function complete(exclude = []) {
   for (const key of required) if (!exclude.includes(key)) progress.report(key, true)
 }
+
 async function flush() {
   for (let i = 0; i < 8; i++) await Promise.resolve()
 }
@@ -345,7 +358,8 @@ test('asset cleanup ignores stale completions and the 8-second fallback ends ass
   await flush()
   assert.equal(progress.snapshot().ready, false)
   assert.equal(timers.size, 0)
-  env.document.fonts.ready = new Promise(() => {})
+  env.document.fonts.ready = new Promise(() => {
+  })
   const cleanupNext = watchStartupAssets()
   env.step(2)
   for (const callback of [...timers.values()]) callback()
@@ -397,7 +411,8 @@ test('language changes paint the loader before updating, deduplicate clicks, and
 
 test('a failed language update releases the overlay and remains usable', async (t) => {
   const env = setup(t)
-  t.mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {
+  })
   const pending = transitionLanguage(async () => {
     throw new Error('language resource failure')
   })

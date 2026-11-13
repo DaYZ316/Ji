@@ -1,10 +1,31 @@
 // 逐条整理的动作目录；每行是一种明确的动作，不按左右侧或器械品牌拆条。
 // 中文说明按动作模式编写，生成时叠加器械、角度与单侧设置提示。
 export const groups = []
+
 function group(key, primary, secondary, equipment, category, recordType, instructions, tips, mistakes, rows) {
-  groups.push({ key, primary: primary.split(','), secondary: secondary ? secondary.split(',') : [], equipment, category, recordType, instructions, tips, mistakes,
-    rows: rows.trim().split('\n').map((row) => { const [name, englishName, device, sourceId = '', note = ''] = row.split('|'); return { name, englishName, equipment: (device || equipment).split(','), sourceId: Number(sourceId) || null, note: note.trim() } }) })
+  groups.push({
+    key,
+    primary: primary.split(','),
+    secondary: secondary ? secondary.split(',') : [],
+    equipment,
+    category,
+    recordType,
+    instructions,
+    tips,
+    mistakes,
+    rows: rows.trim().split('\n').map((row) => {
+      const [name, englishName, device, sourceId = '', note = ''] = row.split('|');
+      return {
+        name,
+        englishName,
+        equipment: (device || equipment).split(','),
+        sourceId: Number(sourceId) || null,
+        note: note.trim()
+      }
+    })
+  })
 }
+
 const strength = (key, primary, secondary, equipment, instructions, tips, mistakes, rows, record = 'WEIGHT_REPS') => group(key, primary, secondary, equipment, 'STRENGTH', record, instructions, tips, mistakes, rows)
 
 strength('chest-press', 'CHEST', 'TRICEPS,SHOULDERS', 'BARBELL,BENCH',
@@ -87,7 +108,7 @@ strength('push-up', 'CHEST', 'TRICEPS,SHOULDERS,CORE', 'BODYWEIGHT',
 伪俄挺俯卧撑|Pseudo Planche Push-up||1284|肩部略前移，先确认手腕耐受，不追求过大前倾。
 墙面俯卧撑|Wall Pushup||713
 暂停俯卧撑|Paused Push-up
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('vertical-press', 'SHOULDERS', 'TRICEPS,CORE', 'DUMBBELL',
   '从肩部附近持稳负重，腹部收紧，避免肋骨过度上翻。\n沿可控制的轨迹向上推起，让前臂保持在负重下方。\n接近伸直后平稳下放到肩部附近。',
   '让肩胛随手臂自然向上转动，不强行把肩膀一直压下。\n选择肩部无不适的握法与活动范围。',
@@ -245,7 +266,7 @@ strength('pull-up', 'BACK', 'BICEPS,FOREARMS,CORE', 'PULL_UP_BAR',
 弓箭手引体向上|Archer Pull-up
 侧身交替引体向上|Commando Pull-ups||980
 毛巾引体向上|Towel Pull-up|PULL_UP_BAR,ROPE
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('inverted-row', 'BACK', 'BICEPS,CORE', 'BODYWEIGHT,PULL_UP_BAR',
   '握住固定横杆或吊环，脚跟支撑，身体保持直线。\n屈肘把胸部拉向支撑点。\n慢慢伸臂，维持腹部张力与骨盆位置。',
   '身体越水平，难度通常越高；先用较直立的角度练习。\n让肩胛随手臂移动。',
@@ -257,7 +278,7 @@ strength('inverted-row', 'BACK', 'BICEPS,CORE', 'BODYWEIGHT,PULL_UP_BAR',
 悬吊划船|TRX Rows|SUSPENSION|959
 单臂悬吊划船|Single Arm Suspension Row|SUSPENSION
 毛巾反向划船|Towel Inverted Row|PULL_UP_BAR,ROPE
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('pullover', 'BACK', 'CHEST,TRICEPS', 'DUMBBELL,BENCH',
   '稳定胸廓，手肘保留轻微弯曲。\n让上臂沿肩关节可控制的弧线移动，带动负重从头顶方向回到躯干前方。\n保持肘部角度，慢慢返回。',
   '动作主要发生在肩关节，不靠屈伸肘部完成。\n避免肋骨上翻来追求过大的头顶幅度。',
@@ -401,7 +422,7 @@ strength('dip', 'TRICEPS', 'CHEST,SHOULDERS', 'PARALLETTES',
 凳上臂屈伸|Bench Dips|BENCH||双手支撑凳边，避免肩部过度后伸。
 器械坐姿下压|Seated Dip Machine|MACHINE
 弹力带辅助双杠臂屈伸|Band Assisted Dips|BAND,PARALLETTES
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('squat', 'QUADRICEPS,GLUTES', 'CORE,HAMSTRINGS', 'BARBELL',
   '建立稳定的全脚掌支撑，收紧躯干。\n髋与膝共同弯曲，下蹲至能够保持平衡和脊柱控制的深度。\n沿原路径站起，膝盖随脚尖方向移动。',
   '深度以个人活动范围与控制能力为准，脚跟保持稳定接触。\n负重深蹲使用合适的安全杆或保护架。',
@@ -685,7 +706,7 @@ V字两头起|V Up
 触踝卷腹|Heel Touches||1411|保持肩部轻离地面，交替向两侧触及脚跟。
 药球卷腹|Medicine Ball Crunch|MEDICINE_BALL
 长臂卷腹|Long Arm Crunch
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('leg-raise', 'CORE', '', 'BODYWEIGHT',
   '稳定躯干和骨盆，按支撑形式握稳器械或双手支撑地面。\n抬腿或屈膝靠近躯干，避免腰部代偿。\n缓慢降低双腿，腰部无法稳定时缩小幅度。',
   '抬腿时注意骨盆控制，不靠前后摆荡。\n先从屈膝版本建立控制。',
@@ -702,7 +723,7 @@ strength('leg-raise', 'CORE', '', 'BODYWEIGHT',
 仰卧雨刷|Windshield Wiper|| |双腿并拢，小幅向两侧转动，肩部贴地且腰部无不适。
 悬垂雨刷|Hanging Windshield Wiper|PULL_UP_BAR
 龙旗|Dragon Flag|BENCH|1409|抓稳凳面，躯干保持整体稳定，先练屈膝版本。
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('plank', 'CORE', 'SHOULDERS,GLUTES', 'BODYWEIGHT',
   '建立手掌或前臂与双脚的稳定支撑。\n腹部和臀部保持张力，让头、躯干与骨盆稳定对齐。\n持续自然呼吸，姿势开始失稳时结束本次保持。',
   '手肘或手掌位于肩部附近，不必追求过长保持时间。',
@@ -725,7 +746,7 @@ L字支撑|L Sit|PARALLETTES|382
 悬垂静态提膝|Hanging Knee Hold|PULL_UP_BAR
 反握引体静态保持|Chin-up Isometric Hold|PULL_UP_BAR|1282
 单杠悬垂|Deadhang|PULL_UP_BAR|182|肩部按舒适程度保持主动控制，不突然放松坠落。
-`,'DURATION')
+`, 'DURATION')
 strength('dynamic-core', 'CORE', 'SHOULDERS', 'BODYWEIGHT',
   '先建立稳定躯干和支撑。\n在保持骨盆位置的同时，缓慢移动指定手脚。\n回到起点后换侧或重复，保持动作与呼吸协调。',
   '动作幅度与速度服从躯干稳定，不靠快速摆动完成。',
@@ -747,7 +768,7 @@ strength('dynamic-core', 'CORE', 'SHOULDERS', 'BODYWEIGHT',
 悬吊前推|TRX Roll Out|SUSPENSION|1246
 健身球前推|Stability Ball Rollout|STABILITY_BALL
 站姿健腹轮前推|Standing Ab Wheel Rollout|AB_WHEEL
-`,'BODYWEIGHT_REPS')
+`, 'BODYWEIGHT_REPS')
 strength('rotation', 'CORE', '', 'CABLE',
   '建立稳定站姿或坐姿，双手握稳把手或负重。\n用躯干主动旋转带动双手移动，骨盆按动作需要自然配合。\n控制回程，不让阻力突然带走身体。',
   '不在负重下强求腰部大幅扭转，优先保持脊柱可控。',
@@ -791,7 +812,7 @@ strength('carry', 'FOREARMS,CORE', 'BACK,SHOULDERS', 'DUMBBELL',
 原地农夫保持|Farmers Hold|| |站立保持，不需要迈步。
 杠铃片捏握保持|Plate Pinch Hold|PLATE|1430|拇指和手指夹稳杠铃片，放在脚部不会被砸到的位置。
 毛巾悬垂保持|Towel Hang|PULL_UP_BAR,ROPE
-`,'WEIGHT_DURATION')
+`, 'WEIGHT_DURATION')
 strength('ballistic', 'FULL_BODY', 'GLUTES,CORE,SHOULDERS', 'KETTLEBELL',
   '先建立稳定站姿、握持和躯干张力，用轻负重练习完整轨迹。\n通过髋膝协调发力带动器械，不以手臂硬拽取代下肢发力。\n稳定接住或控制器械回位，再开始下一次。',
   '爆发动作先练动作技术和制动，疲劳后不能稳定接住器械时结束。\n头顶承重前确认肩部活动范围与支撑能力。',

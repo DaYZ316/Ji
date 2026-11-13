@@ -49,6 +49,7 @@ public class ChatUpdates implements AutoCloseable {
     private final ExecutorService subscribers;
     private final long heartbeatMillis;
     private final Set<SseEmitter> active = ConcurrentHashMap.newKeySet();
+
     public ChatUpdates(AiChatEventMapper events, AiNotificationMapper notifications, AiTaskEntryMapper entries, AiPlanSessionMapper tasks,
                        AiToolCallMapper calls, AgentTools tools, UserDirectory users, JsonMapper json, Clock clock, PlatformTransactionManager manager,
                        ChatSignals signals, AiProperties properties, AiSseLimits limits,

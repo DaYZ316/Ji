@@ -1,5 +1,5 @@
-import type { RecordType } from '@/shared/exercises/catalog'
-import type { Values } from './api'
+import type {RecordType} from '@/shared/exercises/catalog'
+import type {Values} from './api'
 
 export type ValueField = keyof Values
 

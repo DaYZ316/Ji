@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { mock, test } from 'node:test'
+import {mock, test} from 'node:test'
 import * as React from 'react'
-import { ApiError } from '../src/shared/api/errors.ts'
+import {ApiError} from '../src/shared/api/errors.ts'
 
 let slots = [],
   cursor = 0,
@@ -19,8 +19,10 @@ globalThis.window = {
   clearTimeout(id) {
     timers.delete(id)
   },
-  addEventListener() {},
-  removeEventListener() {},
+  addEventListener() {
+  },
+  removeEventListener() {
+  },
 }
 const changed = (old, dependencies) =>
   !old || dependencies.some((value, i) => old.dependencies[i] !== value)
@@ -39,13 +41,13 @@ mock.module('react', {
     },
     useRef(initial) {
       const i = cursor++
-      if (!Object.hasOwn(slots, i)) slots[i] = { current: initial }
+      if (!Object.hasOwn(slots, i)) slots[i] = {current: initial}
       return slots[i]
     },
     useCallback(fn, dependencies) {
       const i = cursor++,
         old = slots[i]
-      if (changed(old, dependencies)) slots[i] = { dependencies, fn }
+      if (changed(old, dependencies)) slots[i] = {dependencies, fn}
       return slots[i].fn
     },
     useEffect(create, dependencies) {
@@ -53,7 +55,7 @@ mock.module('react', {
         old = slots[i]
       if (changed(old, dependencies)) {
         old?.cleanup?.()
-        const effect = { dependencies, create }
+        const effect = {dependencies, create}
         slots[i] = effect
         effects.push(effect)
       }
@@ -64,23 +66,26 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
     describeError(error) {
-      return { kind: 'local', key: error instanceof ApiError ? error.code : 'unexpected' }
+      return {kind: 'local', key: error instanceof ApiError ? error.code : 'unexpected'}
     },
     requestJson(path, options = {}) {
-      calls.push({ path, options })
+      calls.push({path, options})
       return responder(path, options)
     },
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
-  namedExports: { useErrorNotification() {} },
+  namedExports: {
+    useErrorNotification() {
+    }
+  },
 })
-const { usePlanningSession, editableDraft } =
+const {usePlanningSession, editableDraft} =
   await import('../src/pages/training/usePlanningSession.ts')
-const { planningDraft, planningModel } = await import('../src/pages/training/planningApi.ts')
+const {planningDraft, planningModel} = await import('../src/pages/training/planningApi.ts')
 const settings = {
-  selection: { source: 'BUILTIN', connectionId: null },
-  builtin: { enabled: true, name: '内置', model: 'test' },
+  selection: {source: 'BUILTIN', connectionId: null},
+  builtin: {enabled: true, name: '内置', model: 'test'},
   connections: [],
 }
 const plan = () => ({
@@ -106,7 +111,7 @@ const plan = () => ({
       },
       sets: [
         {
-          values: { reps: 8, weight: null, durationSeconds: null, distanceMeters: null },
+          values: {reps: 8, weight: null, durationSeconds: null, distanceMeters: null},
           restSeconds: null,
         },
       ],
@@ -121,7 +126,7 @@ const session = () => ({
     {
       id: 'old-turn',
       message: '明确的需求',
-      response: { questions: [], draft: planningDraft(plan()), rationale: '' },
+      response: {questions: [], draft: planningDraft(plan()), rationale: ''},
       errorCode: null,
     },
   ],
@@ -144,6 +149,7 @@ const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve()
 }
 const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
+
 async function setup(initial = session()) {
   unmount()
   slots = []
@@ -157,6 +163,7 @@ async function setup(initial = session()) {
   await flush()
   return render()
 }
+
 function runAutosave() {
   const pending = [...timers.values()]
   timers.clear()
@@ -164,22 +171,22 @@ function runAutosave() {
 }
 
 test('planning sends only editable plan fields and selects the configured source', () => {
-  const draft = planningDraft({ ...plan(), userId: 'forged' })
+  const draft = planningDraft({...plan(), userId: 'forged'})
   assert.deepEqual(Object.keys(draft), ['name', 'notes', 'exercises'])
   assert.equal(draft.exercises[0].snapshot, undefined)
   assert.equal(draft.exercises[0].name, undefined)
   assert.equal(draft.exercises[0].exerciseId, 'official')
   assert.equal(planningModel(settings).model, 'test')
-  assert.equal(planningModel({ ...settings, builtin: { enabled: false } }), undefined)
+  assert.equal(planningModel({...settings, builtin: {enabled: false}}), undefined)
   assert.equal(
     planningModel({
       ...settings,
-      selection: { source: 'BYOK', connectionId: 'mine' },
-      connections: [{ id: 'mine', name: '自带', model: 'local', keySaved: true }],
+      selection: {source: 'BYOK', connectionId: 'mine'},
+      connections: [{id: 'mine', name: '自带', model: 'local', keySaved: true}],
     }).model,
     'local',
   )
-  assert.equal(editableDraft({ ...draft, name: '' }), false)
+  assert.equal(editableDraft({...draft, name: ''}), false)
 })
 
 test('restores server conversation and draft without creating a new session', async () => {
@@ -207,7 +214,7 @@ test('simultaneous sends dispatch once and use the extended planning timeout', a
   assert.equal(second, undefined)
   assert.equal(calls.filter((call) => call.path.endsWith('/turns')).length, 1)
   assert.equal(calls.find((call) => call.path.endsWith('/turns')).options.timeoutMs, 125000)
-  finish({ ...session(), version: 4 })
+  finish({...session(), version: 4})
   assert.equal(await first, true)
   unmount()
 })
@@ -221,13 +228,13 @@ test('an uncertain autosave is not replayed until explicit save, which reuses it
       writes++
       if (writes === 1) throw new TypeError('network unavailable')
       const body = JSON.parse(options.body)
-      server = { ...server, version: 3, draft: { ...plan(), ...body.draft } }
+      server = {...server, version: 3, draft: {...plan(), ...body.draft}}
       return server
     }
-    if (path.endsWith('/save')) return { ...plan(), id: 'saved' }
+    if (path.endsWith('/save')) return {...plan(), id: 'saved'}
     return server
   }
-  hook.changeDraft({ ...plan(), name: '我的修改' })
+  hook.changeDraft({...plan(), name: '我的修改'})
   render()
   runAutosave()
   await flush()
@@ -252,10 +259,10 @@ test('an uncertain autosave is not replayed until explicit save, which reuses it
 test('version conflict preserves local edits until the user explicitly chooses a version', async () => {
   let hook = await setup()
   responder = async (path) => {
-    if (path.endsWith('/draft')) throw new ApiError(409, { code: 'AI_PLANNING_CONFLICT' })
-    return { ...session(), version: 8, draft: { ...plan(), name: '另一页面的修改' } }
+    if (path.endsWith('/draft')) throw new ApiError(409, {code: 'AI_PLANNING_CONFLICT'})
+    return {...session(), version: 8, draft: {...plan(), name: '另一页面的修改'}}
   }
-  hook.changeDraft({ ...plan(), name: '本页修改' })
+  hook.changeDraft({...plan(), name: '本页修改'})
   render()
   runAutosave()
   await flush()
@@ -285,6 +292,6 @@ test('unmount aborts requests and late results cannot change a later page', asyn
   await flush()
   unmount()
   assert.equal(signal.aborted, true)
-  finish({ ...session(), version: 99 })
+  finish({...session(), version: 99})
   assert.equal(await pending, false)
 })

@@ -1,4 +1,4 @@
-import type { CalendarDay } from './api'
+import type {CalendarDay} from './api'
 
 export function localDay(value = new Date()) {
   return `${String(value.getFullYear()).padStart(4, '0')}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
@@ -37,7 +37,7 @@ export function monthCells(month: string) {
   const last = calendarDate(month)
   last.setMonth(last.getMonth() + 1, 0)
   const count = last.getDate()
-  return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
+  return Array.from({length: Math.ceil((offset + count) / 7) * 7}, (_, index) => {
     const day = index - offset + 1
     return day >= 1 && day <= count ? `${month}-${String(day).padStart(2, '0')}` : null
   })
@@ -60,7 +60,7 @@ export function monthTotals(days: CalendarDay[]) {
 }
 
 export function historyLocation(month: string, date: string, page = 0) {
-  return '/training/history?' + new URLSearchParams({ month, date, page: String(page) }).toString()
+  return '/training/history?' + new URLSearchParams({month, date, page: String(page)}).toString()
 }
 
 export function historyReturnTo(value: string | null) {
@@ -72,11 +72,11 @@ export function historyReturnTo(value: string | null) {
     date = params.get('date')
   const page = Number(params.get('page') ?? 0)
   return validMonth(month) &&
-    validDay(date) &&
-    date.startsWith(month + '-') &&
-    Number.isSafeInteger(page) &&
-    page >= 0 &&
-    page <= 1000000
+  validDay(date) &&
+  date.startsWith(month + '-') &&
+  Number.isSafeInteger(page) &&
+  page >= 0 &&
+  page <= 1000000
     ? historyLocation(month, date, page)
     : '/training/history'
 }

@@ -12,8 +12,8 @@ export function CloseIcon() {
       strokeLinecap="round"
       aria-hidden="true"
     >
-      <path d="M8 8l16 16" />
-      <path className={styles.accent} d="M24 8 8 24" />
+      <path d="M8 8l16 16"/>
+      <path className={styles.accent} d="M24 8 8 24"/>
     </svg>
   )
 }

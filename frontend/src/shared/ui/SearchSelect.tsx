@@ -1,21 +1,22 @@
 import {
   Children,
+  type ComponentProps,
+  type FocusEvent as ReactFocusEvent,
   isValidElement,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
 } from 'react'
-import { createPortal } from 'react-dom'
-import { useTranslation } from 'react-i18next'
+import {createPortal} from 'react-dom'
+import {useTranslation} from 'react-i18next'
 import styles from './SearchSelect.module.css'
 
 type Option = { value: string; label: string; disabled: boolean }
+
 function readOptions(children: ReactNode, disabled = false): Option[] {
   return Children.toArray(children).flatMap((child): Option[] => {
     if (
@@ -48,16 +49,16 @@ type SearchSelectProps = ComponentProps<'select'> & {
 
 /** One picker for both modes; the native select owns form data and validation. */
 export function SearchSelect({
-  children,
-  searchable = false,
-  popupClassName = '',
-  id,
-  className = '',
-  autoFocus,
-  tabIndex,
-  ...props
-}: SearchSelectProps) {
-  const { t } = useTranslation('common')
+                               children,
+                               searchable = false,
+                               popupClassName = '',
+                               id,
+                               className = '',
+                               autoFocus,
+                               tabIndex,
+                               ...props
+                             }: SearchSelectProps) {
+  const {t} = useTranslation('common')
   const generatedId = useId()
   const inputId = id || generatedId
   const listId = generatedId + '-options'
@@ -77,22 +78,26 @@ export function SearchSelect({
   const chosen = options.find((option) => option.value === value)
   const matches = searchable
     ? options.filter((option) =>
-        option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-      )
+      option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+    )
     : options
   const enabled = matches
     .map((option, index) => (option.disabled ? -1 : index))
     .filter((index) => index >= 0)
   const activeOption = matches[active]
+
   function control() {
     return input.current ?? triggerButton.current
   }
+
   function focusControl() {
     control()?.focus()
   }
+
   function close() {
     setOpen(false)
   }
+
   function show() {
     if (native.current?.matches(':disabled')) return
     setPortalHost(root.current?.closest('dialog') ?? document.body)
@@ -100,16 +105,18 @@ export function SearchSelect({
     setActive(options.findIndex((option) => option.value === value && !option.disabled))
     setOpen(true)
   }
+
   function choose(option: Option) {
     const select = native.current
     if (!select || select.matches(':disabled') || option.disabled) return
     select.value = option.value
     setUncontrolled(option.value)
-    select.dispatchEvent(new Event('input', { bubbles: true }))
-    select.dispatchEvent(new Event('change', { bubbles: true }))
+    select.dispatchEvent(new Event('input', {bubbles: true}))
+    select.dispatchEvent(new Event('change', {bubbles: true}))
     close()
     focusControl()
   }
+
   useLayoutEffect(() => {
     const panel = popup.current
     if (!panel) return
@@ -164,7 +171,7 @@ export function SearchSelect({
   }, [open])
   useEffect(() => {
     if (open && active >= 0)
-      document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' })
+      document.getElementById(listId + '-' + active)?.scrollIntoView({block: 'nearest'})
   }, [active, open, listId])
   useEffect(() => {
     const select = native.current
@@ -324,7 +331,7 @@ export function SearchSelect({
         fill="none"
         aria-hidden="true"
       >
-        <path d="m5 7.5 5 5 5-5" />
+        <path d="m5 7.5 5 5 5-5"/>
       </svg>
       {portalHost &&
         createPortal(
@@ -387,7 +394,7 @@ export function SearchSelect({
                         fill="none"
                         aria-hidden="true"
                       >
-                        <path d="m4.5 10 3.5 3.5 7.5-7.5" pathLength="1" />
+                        <path d="m4.5 10 3.5 3.5 7.5-7.5" pathLength="1"/>
                       </svg>
                     </div>
                   ))}

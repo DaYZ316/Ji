@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
-import { buildCatalog, validateCatalog, coverage, seedSql } from './catalog.mjs'
-import { manifest as sourceMedia, verifyMedia } from './import-free-exercise-media.mjs'
+import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {buildCatalog, coverage, seedSql, validateCatalog} from './catalog.mjs'
+import {manifest as sourceMedia, verifyMedia} from './import-free-exercise-media.mjs'
 
 const catalog = buildCatalog()
 test('catalogue contains Chinese, distinct, complete exercises across gym equipment and muscles', () => {
@@ -13,8 +13,8 @@ test('catalogue contains Chinese, distinct, complete exercises across gym equipm
   const report = coverage(catalog)
   assert.equal(report.core, 100)
   for (const equipment of ['BARBELL', 'DUMBBELL', 'SMITH', 'CABLE', 'MACHINE', 'BODYWEIGHT', 'KETTLEBELL', 'BAND']) assert.ok(report.equipment[equipment] >= 10)
-  for (const muscle of ['CHEST','BACK','SHOULDERS','BICEPS','TRICEPS','FOREARMS','GLUTES','QUADRICEPS','HAMSTRINGS','CALVES','CORE']) assert.ok(report.primaryMuscles[muscle] >= 10)
-  for (const category of ['STRENGTH','CARDIO','WARMUP','MOBILITY','STRETCHING']) assert.ok(report.categories[category] > 0)
+  for (const muscle of ['CHEST', 'BACK', 'SHOULDERS', 'BICEPS', 'TRICEPS', 'FOREARMS', 'GLUTES', 'QUADRICEPS', 'HAMSTRINGS', 'CALVES', 'CORE']) assert.ok(report.primaryMuscles[muscle] >= 10)
+  for (const category of ['STRENGTH', 'CARDIO', 'WARMUP', 'MOBILITY', 'STRETCHING']) assert.ok(report.categories[category] > 0)
   assert.ok(catalog.find((e) => e.name === '宽握高位下拉').aliases.includes('坐姿下拉'))
 })
 test('record types distinguish bodyweight, assisted, weighted and timed training', () => {

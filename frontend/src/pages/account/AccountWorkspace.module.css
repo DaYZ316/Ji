@@ -5,14 +5,17 @@
   gap: var(--space-6);
   margin-bottom: var(--space-10);
 }
+
 .heading h1 {
   font-size: var(--font-title);
   letter-spacing: var(--tracking-heading);
 }
+
 .heading p {
   margin-top: var(--space-3);
   color: var(--muted);
 }
+
 .accountNav {
   --nav-gap: 0px;
 
@@ -40,9 +43,11 @@
   background: var(--primary);
   translate: 0 0;
 }
+
 .accountNav[data-current='settings']::before {
   translate: calc(100% + var(--nav-gap)) 0;
 }
+
 .accountNav a {
   position: relative;
   isolation: isolate;
@@ -62,16 +67,20 @@
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .accountNav a:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 .accountNav a:not([aria-current='page']):is(:hover, :focus-visible) {
   color: var(--primary);
 }
+
 .accountNav a[aria-current='page'] {
   color: var(--button-hover-foreground);
   cursor: default;
 }
+
 .accountNav a[aria-current='page']:focus-visible {
   text-decoration: underline;
   text-decoration-thickness: var(--focus-width);
@@ -85,24 +94,29 @@
   animation-timing-function: var(--ease-out);
   animation-fill-mode: backwards;
 }
+
 .accountNav[data-from='profile']::before {
   --nav-start: 0%;
   --nav-end: calc(100% + var(--nav-gap));
 
   animation-name: navThumbMove;
 }
+
 .accountNav[data-from='settings']::before {
   --nav-start: calc(100% + var(--nav-gap));
   --nav-end: 0%;
 
   animation-name: navThumbMove;
 }
+
 .accountNav[data-from] a[aria-current='page'] {
   animation-name: navLabelOn;
 }
+
 .accountNav[data-from] a:not([aria-current='page']) {
   animation-name: navLabelOff;
 }
+
 @keyframes navThumbMove {
   0% {
     clip-path: inset(0 round 999px);
@@ -121,12 +135,14 @@
     translate: var(--nav-end) 0;
   }
 }
+
 @keyframes navLabelOn {
   0%,
   67% {
     color: var(--ink);
   }
 }
+
 @keyframes navLabelOff {
   0% {
     color: var(--button-hover-foreground);
@@ -136,17 +152,20 @@
     color: var(--ink);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .accountNav[data-from]::before,
   .accountNav[data-from] a {
     animation: none;
   }
 }
+
 .homeGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
   gap: var(--layout-gap);
 }
+
 .libraryFeature,
 .panel,
 .membershipSummary {
@@ -155,6 +174,7 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
 .libraryFeature {
   display: flex;
   flex-direction: column;
@@ -162,6 +182,7 @@
   gap: var(--space-12);
   background: var(--brand-soft);
 }
+
 .libraryFeature h2 {
   max-width: 14em;
   font-size: clamp(24px, 2.5vw, 36px);
@@ -169,23 +190,27 @@
   letter-spacing: var(--tracking-heading);
   text-wrap: balance;
 }
+
 .libraryFeature p {
   max-width: 30em;
   margin-top: var(--space-4);
   color: var(--muted);
 }
+
 .featureActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-5);
 }
+
 .featureActions > a:not(:global(.button)) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: var(--font-small);
 }
+
 .panelHeading {
   display: flex;
   align-items: center;
@@ -193,12 +218,14 @@
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
+
 .panelHeading h2,
 .homeSection h2,
 .sectionHeading h2,
 .tierSummary h2 {
   font-size: var(--font-section);
 }
+
 .panelHeading > a {
   display: grid;
   place-items: center;
@@ -209,24 +236,28 @@
   color: var(--ink);
   text-decoration: none;
 }
+
 .facts,
 .subscriptionFacts {
   display: grid;
   gap: var(--space-5);
   margin: 0;
 }
+
 .facts > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
 }
+
 .facts dt,
 .subscriptionFacts dt {
   flex-shrink: 0;
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .facts dd,
 .subscriptionFacts dd {
   margin: 0;
@@ -234,6 +265,7 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+
 .identityLink {
   display: flex;
   align-items: center;
@@ -243,9 +275,11 @@
   color: var(--ink);
   text-decoration: none;
 }
+
 .identityLink > span:nth-child(2) {
   overflow-wrap: anywhere;
 }
+
 .smallAvatar {
   display: grid;
   place-items: center;
@@ -256,15 +290,18 @@
   background: var(--raised);
   color: var(--brand-ink);
 }
+
 .homeSection {
   margin-top: var(--section-gap);
 }
+
 .shortcuts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   margin-top: var(--space-5);
 }
+
 .linkRow {
   display: flex;
   justify-content: space-between;
@@ -276,29 +313,34 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out);
 }
+
 .linkRow > span:first-child {
   display: grid;
   min-width: 0;
   gap: var(--space-2);
 }
+
 .linkRow strong {
   font-weight: var(--weight-semibold);
 }
+
 .linkRow > span:first-child > span {
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .linkRow > span:last-child {
   font-size: var(--font-section);
 }
+
 .linkRow:is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--brand-ink);
 }
+
 .roadmap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -306,27 +348,32 @@
   gap: var(--space-6);
   margin-top: var(--section-gap);
 }
+
 .roadmap h2 {
   font-size: var(--font-heading-small);
 }
+
 .roadmap p,
 .sectionHeading p,
 .tierSummary > p:last-child {
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .settingsLayout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: var(--space-10);
   align-items: start;
 }
+
 .sectionNav {
   display: grid;
   gap: var(--space-2);
   position: sticky;
   top: var(--space-6);
 }
+
 .sectionNav a {
   display: flex;
   align-items: center;
@@ -336,14 +383,15 @@
   color: var(--muted);
   text-decoration: none;
   font-size: var(--font-control);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out);
 }
+
 .sectionNav a:is(:hover, :focus-visible) {
   background: var(--surface);
   color: var(--ink);
 }
+
 .preferenceRow {
   display: flex;
   align-items: center;
@@ -351,44 +399,53 @@
   gap: var(--space-5);
   padding-block: var(--space-4);
 }
+
 .preferenceRow p {
   margin-top: var(--space-1);
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .preferenceRow + .preferenceRow {
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .membershipSummary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: var(--space-10);
 }
+
 .tierSummary {
   display: grid;
   align-content: start;
   gap: var(--space-4);
 }
+
 .tierName {
   color: var(--brand-ink);
   font-size: clamp(28px, 3vw, 40px);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
+
 .subscriptionFacts {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: center;
   gap: var(--space-6);
 }
+
 .subscriptionFacts dd {
   margin-top: var(--space-2);
   text-align: start;
 }
+
 .sectionHeading {
   display: grid;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
+
 .levels {
   display: grid;
   list-style: none;
@@ -396,6 +453,7 @@
   padding: 0;
   gap: var(--space-3);
 }
+
 .levels li {
   display: flex;
   align-items: center;
@@ -406,17 +464,21 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
 .levels li[data-current] {
   background: var(--brand-soft);
 }
+
 .levels h3 {
   font-size: var(--font-heading-small);
 }
+
 .levels p {
   margin-top: var(--space-2);
   font-size: var(--font-small);
   color: var(--muted);
 }
+
 .currentLabel {
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
@@ -426,22 +488,27 @@
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
+
 .availability {
   margin-top: var(--space-5);
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 @media (max-width: 959px) {
   .homeGrid {
     grid-template-columns: 1fr 1fr;
   }
+
   .shortcuts {
     grid-template-columns: 1fr;
   }
+
   .settingsLayout {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
+
   .sectionNav {
     position: static;
     display: flex;
@@ -449,36 +516,45 @@
     gap: var(--space-1);
   }
 }
+
 @media (max-width: 767px) {
   .heading {
     align-items: start;
     flex-direction: column;
     margin-bottom: var(--space-6);
   }
+
   .identityLink {
     max-width: 100%;
   }
+
   .homeGrid,
   .membershipSummary,
   .roadmap {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .libraryFeature {
     gap: var(--space-8);
   }
+
   .membershipSummary {
     gap: var(--space-8);
   }
+
   .levels li {
     padding: var(--space-5);
   }
+
   .currentLabel {
     padding-inline: var(--space-2);
   }
+
   .accountNav {
     align-self: start;
   }
 }
+
 @media (max-width: 359px) {
   .subscriptionFacts {
     grid-template-columns: minmax(0, 1fr);

@@ -1,10 +1,14 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { prepare } from './import-free-exercise-db.mjs'
+import {readFileSync, writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {prepare} from './import-free-exercise-db.mjs'
 
 export function translationSql(rows) {
-  const entries = rows.filter((row) => row.nameZh || row.instructionsZh).map((row) => ({ sourceId: row.sourceId, name: row.nameZh, instructions: row.instructionsZh }))
+  const entries = rows.filter((row) => row.nameZh || row.instructionsZh).map((row) => ({
+    sourceId: row.sourceId,
+    name: row.nameZh,
+    instructions: row.instructionsZh
+  }))
   const data = "'" + JSON.stringify(entries, null, 2).replaceAll("'", "''") + "'"
   return `set local lock_timeout = '5s';
 set local statement_timeout = '60s';

@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
-import { FloatingField } from './FloatingField'
+import {useTranslation} from 'react-i18next'
+import {type ComponentProps, useEffect, useId, useLayoutEffect, useRef, useState} from 'react'
+import {FloatingField} from './FloatingField'
 import styles from './NumberField.module.css'
 
 type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'children'> & {
@@ -15,19 +15,19 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
 }
 
 export function NumberField({
-  label,
-  unit,
-  value,
-  pickerDefaultValue,
-  picker = true,
-  autoOpen = false,
-  onValueChange,
-  onOpenChange,
-  id,
-  disabled,
-  ...props
-}: Props) {
-  const { t } = useTranslation('common')
+                              label,
+                              unit,
+                              value,
+                              pickerDefaultValue,
+                              picker = true,
+                              autoOpen = false,
+                              onValueChange,
+                              onOpenChange,
+                              id,
+                              disabled,
+                              ...props
+                            }: Props) {
+  const {t} = useTranslation('common')
   const generated = useId()
   const inputId = id ?? generated
   const unitId = `${inputId}-unit`
@@ -43,6 +43,7 @@ export function NumberField({
   const max = Number(props.max ?? 1000)
   const integer = Math.floor(pending / scale)
   const fraction = pending % scale
+
   function show() {
     if (!picker) return
     if (!input.current || input.current.matches(':disabled') || input.current.readOnly) return
@@ -51,22 +52,27 @@ export function NumberField({
     setHasOpened(true)
     popup.current?.showPopover()
   }
+
   function close() {
     popup.current?.hidePopover()
-    input.current?.focus({ preventScroll: true })
+    input.current?.focus({preventScroll: true})
   }
+
   function commit(next: string) {
     onValueChange(next)
     close()
   }
+
   function change(next: number) {
     setPending(Math.max(Math.round(min * scale), Math.min(Math.round(max * scale), next)))
   }
+
   useEffect(() => {
     if (!open) return
     const node = popup.current
     const anchor = input.current
     if (!node || !anchor) return
+
     function position() {
       if (!node || !anchor) return
       const rect = anchor.getBoundingClientRect()
@@ -85,6 +91,7 @@ export function NumberField({
         `${rect.bottom + 8 + box.height <= topEdge + height - 12 ? rect.bottom + 8 : Math.max(topEdge + 12, rect.top - box.height - 8)}px`,
       )
     }
+
     position()
     const observer = new ResizeObserver(position)
     observer.observe(node)
@@ -107,7 +114,7 @@ export function NumberField({
     if (!node) return
     const frame = window.requestAnimationFrame(() => {
       if (node.matches(':disabled') || node.readOnly) return
-      node.focus({ preventScroll: true })
+      node.focus({preventScroll: true})
       node.click()
     })
     return () => window.cancelAnimationFrame(frame)
@@ -148,7 +155,7 @@ export function NumberField({
         data-number-picker-popup=""
         className={styles.popup}
         role="dialog"
-        aria-label={t(($) => $.picker.selectValue, { label })}
+        aria-label={t(($) => $.picker.selectValue, {label})}
         onToggle={(event) => {
           const next = event.currentTarget.matches(':popover-open')
           setOpen(next)
@@ -210,13 +217,13 @@ export function NumberField({
 }
 
 function WheelColumn({
-  label,
-  value,
-  min,
-  max,
-  digits = 0,
-  onValueChange,
-}: {
+                       label,
+                       value,
+                       min,
+                       max,
+                       digits = 0,
+                       onValueChange,
+                     }: {
   label: string
   value: number
   min: number
@@ -226,13 +233,14 @@ function WheelColumn({
 }) {
   const list = useRef<HTMLDivElement>(null)
   const listId = useId()
-  const values = Array.from({ length: max - min + 1 }, (_, index) => min + index)
+  const values = Array.from({length: max - min + 1}, (_, index) => min + index)
   useLayoutEffect(() => {
     const node = list.current
     if (!node) return
     const next = (value - min) * 44
     if (Math.round(node.scrollTop / 44) !== value - min) node.scrollTop = next
   }, [value, min, max])
+
   function scrollTo(next: number) {
     list.current?.scrollTo({
       top: (Math.max(min, Math.min(max, next)) - min) * 44,
@@ -241,6 +249,7 @@ function WheelColumn({
         : 'smooth',
     })
   }
+
   return (
     <div
       ref={list}

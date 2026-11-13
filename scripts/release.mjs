@@ -1,9 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parseVersion, releaseNotes } from './version.mjs';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {parseVersion, releaseNotes} from './version.mjs';
 
 export function checkReleaseTarget(head, tagSha, releaseExists) {
   if (releaseExists) throw new Error('Release 已存在，禁止覆盖');
@@ -12,7 +12,7 @@ export function checkReleaseTarget(head, tagSha, releaseExists) {
 }
 
 function run(command, args) {
-  return execFileSync(command, args, { encoding: 'utf8' }).trim();
+  return execFileSync(command, args, {encoding: 'utf8'}).trim();
 }
 
 function publish() {
@@ -21,12 +21,12 @@ function publish() {
     throw new Error('只允许从 main 手动触发发布工作流');
   }
   const version = env.RELEASE_VERSION;
-  const { prerelease } = parseVersion(version);
+  const {prerelease} = parseVersion(version);
   const notes = releaseNotes(version);
   const head = run('git', ['rev-parse', 'HEAD']);
   if (head !== env.GITHUB_SHA) throw new Error('检出的提交与通过检查的提交不一致');
   const tag = `v${version}`;
-  const lookup = spawnSync('gh', ['api', `repos/${env.GITHUB_REPOSITORY}/releases/tags/${encodeURIComponent(tag)}`], { encoding: 'utf8' });
+  const lookup = spawnSync('gh', ['api', `repos/${env.GITHUB_REPOSITORY}/releases/tags/${encodeURIComponent(tag)}`], {encoding: 'utf8'});
   if (lookup.error) throw lookup.error;
   if (lookup.status !== 0 && !/\(HTTP 404\)/.test(lookup.stderr)) throw new Error(lookup.stderr || '查询 Release 失败');
 

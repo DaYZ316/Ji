@@ -7,16 +7,17 @@
   pointer-events: none;
   border-radius: var(--radius-circle);
 }
+
 .ring {
   width: 44px;
   height: 44px;
   margin: -22px 0 0 -22px;
   border: 2px solid var(--primary);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--primary) 72%, transparent),
-    inset 0 0 10px color-mix(in srgb, var(--primary) 33%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 72%, transparent),
+  inset 0 0 10px color-mix(in srgb, var(--primary) 33%, transparent);
   view-transition-name: ji-theme-ring;
 }
+
 .spark {
   width: 7px;
   height: 7px;
@@ -24,30 +25,38 @@
   background: var(--primary);
   view-transition-name: ji-theme-spark;
 }
+
 :global(:root[data-theme-transition])::view-transition {
   pointer-events: none;
 }
+
 :global(:root[data-theme-transition])::view-transition-group(*) {
   animation: none;
 }
+
 :global(:root[data-theme-transition])::view-transition-image-pair(root) {
   isolation: isolate;
 }
+
 :global(:root[data-theme-transition])::view-transition-old(root),
 :global(:root[data-theme-transition])::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+
 :global(:root[data-theme-transition])::view-transition-old(root) {
   z-index: 1;
 }
+
 :global(:root[data-theme-transition])::view-transition-new(root) {
   z-index: 2;
 }
+
 :global(:root[data-theme-transition])::view-transition-group(ji-theme-ring),
 :global(:root[data-theme-transition])::view-transition-group(ji-theme-spark) {
   z-index: 3;
 }
+
 :global(:root[data-theme-transition])::view-transition-new(ji-theme-ring),
 :global(:root[data-theme-transition])::view-transition-new(ji-theme-spark) {
   animation: none;

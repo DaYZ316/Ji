@@ -74,7 +74,7 @@ export default {
     title: 'Usage & quota',
     intro: 'Supplier plan quotas and Ji usage are measured differently',
     back: 'Back to AI settings',
-    tabs: { quota: 'Provider quota', usage: 'Ji usage' },
+    tabs: {quota: 'Provider quota', usage: 'Ji usage'},
     loading: 'Loading usage',
     unavailable: 'Usage could not be loaded',
     quota: {

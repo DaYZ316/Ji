@@ -1,5 +1,5 @@
-import { requestEvents, requestJson } from '@/shared/api/client'
-import type { Reasoning } from './replyMessages'
+import {requestEvents, requestJson} from '@/shared/api/client'
+import type {Reasoning} from './replyMessages'
 
 export type ChatEvent = {
   cursor: string
@@ -36,12 +36,13 @@ export type NoticePage = {
   unread: number
 }
 export const getNotices = (page = 0, signal?: AbortSignal) =>
-  requestJson<NoticePage>('/api/v1/ai/notifications?page=' + page, { signal })
+  requestJson<NoticePage>('/api/v1/ai/notifications?page=' + page, {signal})
 export const readNotice = (id: string, signal?: AbortSignal) =>
   requestJson<void>('/api/v1/ai/notifications/' + encodeURIComponent(id) + '/read', {
     method: 'PUT',
     signal,
   })
+
 export function chatEvents(
   cursor: string | undefined,
   receive: (event: ChatEvent) => void,

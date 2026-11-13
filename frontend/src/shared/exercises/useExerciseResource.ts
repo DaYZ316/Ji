@@ -1,11 +1,11 @@
-import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { describeError, requestJson } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
-import { subscribeFavorites } from './api'
+import {useFieldErrors} from '@/shared/ui/useFieldErrors'
+import {type ReactNode, useEffect, useRef, useState} from 'react'
+import {describeError, requestJson} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import {subscribeFavorites} from './api'
 
 export function useExerciseResource<T>(path: string | undefined, locale?: string) {
   const [revision, setRevision] = useState(0)
@@ -35,9 +35,9 @@ export function useExerciseResource<T>(path: string | undefined, locale?: string
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
-    requestJson<T>(path, { signal: controller.signal })
+    requestJson<T>(path, {signal: controller.signal})
       .then((data) => {
-        if (!controller.signal.aborted) setValue({ path, locale, data })
+        if (!controller.signal.aborted) setValue({path, locale, data})
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
@@ -64,6 +64,7 @@ export function useExerciseMutation(names: readonly string[] = []) {
   const toast = useToast()
   useErrorNotification('exercise-write', error, 'save')
   useEffect(() => () => pending.current?.abort(), [])
+
   async function run<T>(
     work: (signal: AbortSignal) => Promise<T>,
     success: (result: T) => void,
@@ -78,7 +79,7 @@ export function useExerciseMutation(names: readonly string[] = []) {
     try {
       const result = await work(controller.signal)
       if (controller.signal.aborted) return
-      if (title) toast.show({ tone: 'success', title })
+      if (title) toast.show({tone: 'success', title})
       success(result)
     } catch (failure) {
       if (!controller.signal.aborted) {
@@ -89,5 +90,6 @@ export function useExerciseMutation(names: readonly string[] = []) {
       if (!controller.signal.aborted) setBusy(false)
     }
   }
-  return { busy, ...fieldErrors, run }
+
+  return {busy, ...fieldErrors, run}
 }

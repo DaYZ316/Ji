@@ -1,5 +1,5 @@
-import { requestJson } from '@/shared/api/client'
-import type { Settings } from './AiSettings'
+import {requestJson} from '@/shared/api/client'
+import type {Settings} from './AiSettings'
 
 export type Source = 'BUILTIN' | 'BYOK'
 export type QuotaStatus =
@@ -75,7 +75,7 @@ export async function loadQuotaViews(settings: Settings, refresh: boolean, signa
       try {
         const view = await requestJson<QuotaView>(
           '/api/v1/ai/connections/' + connection.id + '/quota' + (refresh ? '?refresh=true' : ''),
-          { signal, timeoutMs: 10000 },
+          {signal, timeoutMs: 10000},
         )
         return [connection.id, view] as const
       } catch {
@@ -89,10 +89,10 @@ export function mergeQuotas(
   current: Record<string, QuotaView>,
   results: readonly (readonly [string, QuotaView | null])[],
 ) {
-  const next = { ...current }
+  const next = {...current}
   for (const [id, view] of results) {
     if (view) next[id] = view
-    else if (next[id]) next[id] = { ...next[id], stale: true }
+    else if (next[id]) next[id] = {...next[id], stale: true}
     else {
       const now = new Date().toISOString()
       next[id] = {
@@ -112,7 +112,7 @@ export function mergeQuotas(
 }
 
 export function loadUsageSummary(period: UsagePeriod, signal: AbortSignal) {
-  return requestJson<UsageSummary>('/api/v1/ai/usage/summary?period=' + period, { signal })
+  return requestJson<UsageSummary>('/api/v1/ai/usage/summary?period=' + period, {signal})
 }
 
 /** A monotonically increasing token; only the newest request may apply its result. */

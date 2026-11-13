@@ -1,23 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, describeError, requestJson } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import type { Plan } from './api'
+import {useCallback, useEffect, useRef, useState} from 'react'
+import {ApiError, describeError, requestJson} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import type {Plan} from './api'
 import {
   planningDraft,
-  planningMutation,
-  planningPath,
-  planningWrite,
-  sameDraft,
   type PlanningDraft,
   type PlanningDraftMutation,
+  planningMutation,
   type PlanningMutation,
+  planningPath,
   type PlanningSession,
   type PlanningSettings,
+  planningWrite,
+  sameDraft,
 } from './planningApi'
 
 type Job = 'turn' | 'save' | 'sync' | 'reset'
 type PendingTurn = PlanningMutation & { message: string }
+
 export function editableDraft(draft: PlanningDraft | undefined) {
   return (
     !draft ||
@@ -77,8 +78,8 @@ export function usePlanningSession(active: boolean) {
     const abort = new AbortController()
     controller.current = abort
     void Promise.allSettled([
-      requestJson<PlanningSession | undefined>(planningPath('current'), { signal: abort.signal }),
-      requestJson<PlanningSettings>('/api/v1/ai/settings', { signal: abort.signal }),
+      requestJson<PlanningSession | undefined>(planningPath('current'), {signal: abort.signal}),
+      requestJson<PlanningSettings>('/api/v1/ai/settings', {signal: abort.signal}),
     ]).then(([planning, configuration]) => {
       if (abort.signal.aborted) return
       if (planning.status === 'fulfilled') accept(planning.value)
@@ -94,7 +95,7 @@ export function usePlanningSession(active: boolean) {
     if (!active) return
     const abort = new AbortController()
     const refreshSettings = () => {
-      void requestJson<PlanningSettings>('/api/v1/ai/settings', { signal: abort.signal })
+      void requestJson<PlanningSettings>('/api/v1/ai/settings', {signal: abort.signal})
         .then((next) => {
           if (!abort.signal.aborted) setSettings(next)
         })
@@ -174,8 +175,8 @@ export function usePlanningSession(active: boolean) {
       const draft = localDraft.current
       if (!row || !draft || sameDraft(draft, row.draft ? planningDraft(row.draft) : undefined))
         return
-      if (!editableDraft(draft)) throw new ApiError(400, { code: 'AI_PLANNING_NEEDS_ANSWERS' })
-      const input = pendingDraft.current ?? { ...planningMutation(row.version), draft }
+      if (!editableDraft(draft)) throw new ApiError(400, {code: 'AI_PLANNING_NEEDS_ANSWERS'})
+      const input = pendingDraft.current ?? {...planningMutation(row.version), draft}
       pendingDraft.current = input
       const next = await planningWrite<PlanningSession>(
         planningPath(row.id, 'draft'),
@@ -186,7 +187,7 @@ export function usePlanningSession(active: boolean) {
       if (signal.aborted) return
       if (!sameDraft(input.draft, next.draft ? planningDraft(next.draft) : undefined)) {
         accept(next, true)
-        throw new ApiError(409, { code: 'AI_PLANNING_CONFLICT' })
+        throw new ApiError(409, {code: 'AI_PLANNING_CONFLICT'})
       }
       accept(next, true)
       pendingDraft.current = undefined
@@ -286,7 +287,7 @@ export function usePlanningSession(active: boolean) {
           return true
         }
         const input =
-          previous && !completed ? previous : { ...planningMutation(row.version), message }
+          previous && !completed ? previous : {...planningMutation(row.version), message}
         pendingTurn.current = input
         const next = await planningWrite<PlanningSession>(
           planningPath(row.id, 'turns'),

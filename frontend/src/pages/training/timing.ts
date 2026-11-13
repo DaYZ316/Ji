@@ -1,4 +1,4 @@
-import type { Pause } from './api'
+import type {Pause} from './api'
 
 export function activeSeconds(start: string, end: number, pauses: readonly Pause[]): number {
   const begin = Date.parse(start)
@@ -10,6 +10,7 @@ export function activeSeconds(start: string, end: number, pauses: readonly Pause
   }
   return Math.max(0, milliseconds / 1000)
 }
+
 export function timerLabel(seconds: number) {
   const whole = Math.floor(Math.abs(seconds))
   const minutes = Math.floor(whole / 60)

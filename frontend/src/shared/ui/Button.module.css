@@ -3,9 +3,11 @@
   isolation: isolate;
   overflow: hidden;
 }
+
 .button:global(.secondary) {
   --motion-button-background: transparent;
 }
+
 .button[data-button-motion]::before {
   content: '';
   position: absolute;
@@ -15,17 +17,19 @@
   background: var(--button-hover-background);
   clip-path: circle(0 at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
   pointer-events: none;
-  transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: clip-path var(--motion-feedback) var(--ease-out),
+  background-color var(--motion-feedback) var(--ease-out);
 }
+
 .button[data-button-motion='rise']::before {
   clip-path: inset(100% 0 0);
 }
+
 .button[data-button-motion='sweep']::before,
 .button[data-button-motion]:has([data-add-icon])::before {
   clip-path: inset(0 100% 0 0);
 }
+
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
     :hover,
     :focus-visible,
@@ -36,6 +40,7 @@
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
+
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
     :hover,
     :focus-visible,
@@ -43,6 +48,7 @@
   )::before {
   clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
 }
+
 .button:is([data-button-motion='rise'], [data-button-motion='sweep'], :has([data-add-icon])):not(
     :disabled,
     [aria-disabled='true'],
@@ -50,6 +56,7 @@
   ):is(:hover, :focus-visible, :active)::before {
   clip-path: inset(0);
 }
+
 .button[data-button-motion]:not(
     :disabled,
     [aria-disabled='true'],
@@ -57,10 +64,12 @@
   ):active::before {
   background: var(--button-active-background);
 }
+
 .button[data-button-motion]:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before {
   clip-path: circle(0);
   transition: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .button[data-button-motion],
   .button[data-button-motion]::before {

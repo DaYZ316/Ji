@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
-import { ApiError, describeError } from '@/shared/api/client'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { chatEvents } from './chatApi'
-import { setReplyOwner } from './replyMessages'
-import { setUnread, setUnreadOwner } from './unread'
+import {useEffect} from 'react'
+import {ApiError, describeError} from '@/shared/api/client'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {chatEvents} from './chatApi'
+import {setReplyOwner} from './replyMessages'
+import {setUnread, setUnreadOwner} from './unread'
 
 export function useJioEvents(userId: string) {
   const toast = useToast()
@@ -36,7 +36,7 @@ export function useJioEvents(userId: string) {
               return
             cursor = event.cursor
             failures = 0
-            window.dispatchEvent(new CustomEvent('ji:jio-stream', { detail: event }))
+            window.dispatchEvent(new CustomEvent('ji:jio-stream', {detail: event}))
             if (event.kind === 'NOTIFICATION' || event.kind === 'RESET') {
               if (typeof event.data.unread === 'number') setUnread(event.data.unread)
               window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
@@ -51,7 +51,7 @@ export function useJioEvents(userId: string) {
         else if (!connection.signal.aborted) {
           if (failure instanceof ApiError && (failure.status === 429 || failure.status === 503))
             retryAfterMs = (failure.retryAfterSeconds ?? 5) * 1000
-          if (failures === 0) toast.showError({ id: 'jio-stream', error: describeError(failure) })
+          if (failures === 0) toast.showError({id: 'jio-stream', error: describeError(failure)})
           failures++
         }
       } finally {

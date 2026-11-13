@@ -1,16 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from '@/shared/api/client'
-import { replyChannel, replyKey } from '@/shared/jio/replyMessages'
-import { isAgentOrigin } from '@/shared/jio/agentOrigins'
-import { taskLive, type Entry, type JioTask } from './jioApi'
-import {
-  applyLive,
-  clearLive,
-  liveReplies,
-  subscribeLiveMeta,
-  syncSavedReplies,
-  type LiveReply,
-} from './liveReplies'
+import {useCallback, useEffect, useRef, useState} from 'react'
+import {ApiError} from '@/shared/api/client'
+import {replyChannel, replyKey} from '@/shared/jio/replyMessages'
+import {isAgentOrigin} from '@/shared/jio/agentOrigins'
+import {type Entry, type JioTask, taskLive} from './jioApi'
+import {applyLive, clearLive, liveReplies, type LiveReply, subscribeLiveMeta, syncSavedReplies,} from './liveReplies'
 
 const seenOperations = new Set<string>()
 
@@ -49,7 +42,7 @@ export function useJioLive(id: string, active: boolean) {
       }
       syncSavedReplies(saved, initial, freshOperation)
       setConnection((before) =>
-        !initial && before?.operation === operation ? before : { operation },
+        !initial && before?.operation === operation ? before : {operation},
       )
     },
     [id, active],
@@ -78,7 +71,7 @@ export function useJioLive(id: string, active: boolean) {
                 event.type === 'reasoning' ? (channel.get()?.text ?? '') : event.text,
                 event.type === 'reasoning' ? (channel.get()?.state ?? 'STREAMING') : event.state,
                 true,
-                { reasoning: event.reasoning },
+                {reasoning: event.reasoning},
               )
             }
           },
@@ -110,5 +103,5 @@ export function useJioLive(id: string, active: boolean) {
       clearTimeout(timer)
     }
   }, [id, active, connection])
-  return { entries, acceptSaved }
+  return {entries, acceptSaved}
 }

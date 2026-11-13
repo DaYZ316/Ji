@@ -15,7 +15,7 @@ function group(resource) {
     const match = /_(zero|one|two|few|many|other)$/.exec(key)
     const base = match ? key.slice(0, match.index) : key
     const entries = result.get(base) ?? []
-    entries.push({ key, text, plural: match?.[1] })
+    entries.push({key, text, plural: match?.[1]})
     result.set(base, entries)
   }
   return result
@@ -70,6 +70,7 @@ export function validateInterpolationCalls(source, resources) {
   )
   let namespace
   const errors = []
+
   function visit(node) {
     if (ts.isCallExpression(node) && node.expression.getText(file) === 'useTranslation') {
       const first = node.arguments[0]
@@ -91,6 +92,7 @@ export function validateInterpolationCalls(source, resources) {
     }
     ts.forEachChild(node, visit)
   }
+
   visit(file)
   return errors
 }

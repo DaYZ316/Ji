@@ -1,7 +1,7 @@
-import { cloneElement, useId } from 'react'
-import type { ReactElement, ReactNode } from 'react'
+import type {ReactElement, ReactNode} from 'react'
+import {cloneElement, useId} from 'react'
 import styles from './FloatingField.module.css'
-import { SearchSelect } from './SearchSelect'
+import {SearchSelect} from './SearchSelect'
 
 type Props = {
   label: ReactNode
@@ -10,7 +10,7 @@ type Props = {
 }
 
 // Adapted from Maximinodotpy's Uiverse input; license in public/licenses/uiverse-input.txt.
-export function FloatingField({ label, children, className = '' }: Props) {
+export function FloatingField({label, children, className = ''}: Props) {
   const generatedId = useId()
   const id = children.props.id ?? generatedId
   return (
@@ -19,7 +19,7 @@ export function FloatingField({ label, children, className = '' }: Props) {
         id,
         ...(children.type === 'select' || children.type === SearchSelect
           ? {}
-          : { placeholder: children.props.placeholder ?? ' ' }),
+          : {placeholder: children.props.placeholder ?? ' '}),
       })}
       <fieldset className={styles.outline} aria-hidden="true">
         <legend className={styles.notch}>

@@ -3,31 +3,39 @@
   margin-bottom: var(--space-6);
   color: var(--muted);
 }
+
 .auth {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   min-height: 100svh;
 }
+
 .auth.registerPage {
   grid-template-columns: minmax(0, 1fr);
 }
+
 .loginContent.registerContent .form {
   margin-top: var(--space-8);
   gap: var(--space-5);
 }
+
 .registerContent .loginSubmit {
   margin-top: var(--space-4);
 }
+
 .registerContent .help {
   font-size: var(--font-id);
   line-height: var(--leading-comfortable);
 }
+
 .registerPassword {
   position: relative;
 }
+
 .registerPassword input {
   padding-right: 44px;
 }
+
 .registerContent .registerEye {
   position: absolute;
   inset: 0 0 0 auto;
@@ -40,9 +48,11 @@
   color: var(--muted);
   transform: none;
 }
+
 .registerContent .registerEye:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
+
 .registerEye svg {
   width: var(--space-5);
   height: var(--space-5);
@@ -51,9 +61,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 .registerEye:focus-visible svg {
   stroke-width: 2.5;
 }
+
 .back {
   position: absolute;
   top: var(--space-6);
@@ -75,13 +87,14 @@
   line-height: var(--button-line-height);
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    color var(--button-motion-color) var(--button-ease),
-    background-color var(--button-motion-color) var(--button-ease);
+  transition: color var(--button-motion-color) var(--button-ease),
+  background-color var(--button-motion-color) var(--button-ease);
 }
+
 .back:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
+
 .back::before {
   content: '';
   position: absolute;
@@ -90,48 +103,58 @@
   background: var(--button-hover-background);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition:
-    transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-    background-color var(--button-motion-color) var(--button-ease);
+  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
+  background-color var(--button-motion-color) var(--button-ease);
 }
+
 .back svg {
   width: 1.2em;
   height: 1.2em;
   flex-shrink: 0;
 }
+
 .backArrow,
 .backArrowNext,
 .backText {
   transition: transform var(--motion-feedback) var(--button-ease);
 }
+
 .backArrowNext {
   position: absolute;
   right: 0;
   transform: translate3d(1em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) {
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
+
 .back:is(:hover, :focus-visible)::before {
   transform: scaleY(1);
 }
+
 .back:is(:hover, :focus-visible) .backArrow {
   transform: translate3d(-2em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) .backText {
   transform: translate3d(-1.3em, 0, 0);
 }
+
 .back:is(:hover, :focus-visible) .backArrowNext {
   transform: translate3d(-1em, 0, 0);
 }
+
 .back:active {
   background: var(--button-active-background);
   color: var(--button-active-foreground);
 }
+
 .back:active::before {
   background: var(--button-active-background);
 }
+
 .story {
   display: flex;
   flex-direction: column;
@@ -141,29 +164,33 @@
   background: var(--ink);
   color: var(--ground);
 }
+
 .story h2 {
   font-size: clamp(32px, 3.2vw, 64px);
   line-height: var(--leading-comfortable);
   letter-spacing: var(--tracking-statement);
   font-weight: var(--weight-semibold);
 }
+
 .story p {
   color: color-mix(in srgb, var(--ground) 72%, var(--ink));
   font-size: var(--font-small);
   line-height: var(--leading-comfortable);
 }
+
 .authPanel {
   position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter)
-    calc(var(--space-12) + var(--space-16));
+  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter) calc(var(--space-12) + var(--space-16));
   background: var(--surface);
 }
+
 .authContent {
   width: min(100%, var(--form-width));
 }
+
 .authActions {
   position: absolute;
   top: var(--space-6);
@@ -172,37 +199,46 @@
   align-items: center;
   gap: var(--space-6);
 }
+
 .authBrand {
   display: flex;
   justify-content: center;
   margin-bottom: var(--space-8);
 }
+
 .authBrand :global(.brand) img {
   width: var(--space-14);
   height: var(--space-14);
 }
+
 .authContent h1,
 .authContent > p {
   text-align: center;
 }
+
 .authPanel .form {
   margin-top: var(--space-8);
 }
+
 .loginContent {
   width: min(100%, 360px);
 }
+
 .loginContent .authBrand {
   margin-bottom: var(--space-4);
 }
+
 .loginContent .authBrand :global(.brand) img {
   width: var(--space-12);
   height: var(--space-12);
 }
+
 .loginContent h1 {
   font-size: clamp(32px, 3vw, 44px);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-display);
 }
+
 .loginContent .form {
   margin-top: var(--space-8);
   gap: var(--space-4);
@@ -217,6 +253,7 @@
   padding: 0;
   list-style: none;
 }
+
 .stepRail li {
   position: relative;
   min-width: 0;
@@ -228,6 +265,7 @@
   text-transform: uppercase;
   transition: color var(--motion-feedback) var(--ease-out);
 }
+
 .stepRail li::before,
 .stepRail li::after {
   content: '';
@@ -236,36 +274,43 @@
   height: var(--space-1);
   border-radius: var(--radius-label);
 }
+
 .stepRail li::before {
   background: var(--border);
 }
+
 .stepRail li::after {
   background: var(--primary);
   clip-path: inset(0 100% 0 0 round var(--radius-label));
   transition: clip-path var(--motion-move) var(--ease-out);
 }
+
 .stepRail li:first-child::after,
 .stepRail[data-step='password'] li::after {
   clip-path: inset(0 round var(--radius-label));
 }
+
 .stepRail li[aria-current] {
   color: var(--ink);
 }
+
 .loginStage {
   display: grid;
   overflow: hidden;
 }
+
 .loginOauthStage,
 .loginPasswordStage {
   grid-area: 1 / 1;
   min-width: 0;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-out),
+  opacity var(--motion-move) var(--ease-out);
 }
+
 .loginOauthStage {
   display: flow-root;
 }
+
 .loginPasswordStage {
   display: flex;
   flex-direction: column;
@@ -275,14 +320,17 @@
   transform: translateX(100%);
   opacity: 0;
 }
+
 .loginStage[data-step='password'] .loginOauthStage {
   transform: translateX(-100%);
   opacity: 0;
 }
+
 .loginStage[data-step='password'] .loginPasswordStage {
   transform: translateX(0);
   opacity: 1;
 }
+
 .loginRecoveryMotion {
   display: flex;
   justify-content: center;
@@ -291,9 +339,11 @@
   transform: translate(-100%, 120px);
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .loginStage[data-step='password'] .loginRecoveryMotion {
   transform: translate(0, 0);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .loginOauthStage,
   .loginPasswordStage,
@@ -301,6 +351,7 @@
     transition: none;
   }
 }
+
 .credentialViewport {
   position: relative;
   height: var(--control-height);
@@ -308,11 +359,13 @@
   border: 0;
   border-radius: var(--input-radius);
 }
+
 .credentialViewport .credentialInput {
   flex: 1;
   height: 100%;
   margin-top: 0;
 }
+
 .usernameSlide,
 .passwordSlide {
   position: absolute;
@@ -321,9 +374,11 @@
   align-items: center;
   transition: opacity var(--motion-move) var(--ease-out);
 }
+
 .credentialFields {
   overflow: hidden;
 }
+
 .credentialValidation {
   --validation-enter-y: -4px;
   position: fixed;
@@ -345,9 +400,11 @@
   pointer-events: none;
   transform-origin: var(--validation-pointer-x, 24px) top;
 }
+
 .credentialValidation:not([data-positioned]) {
   visibility: hidden;
 }
+
 .validationShape {
   position: absolute;
   top: -6px;
@@ -358,19 +415,23 @@
   fill: var(--ink);
   overflow: visible;
 }
+
 .credentialValidation[data-side='top'] {
   --validation-enter-y: 4px;
   transform-origin: var(--validation-pointer-x, 24px) bottom;
 }
+
 .credentialValidation[data-side='top'] .validationShape {
   top: 0;
   transform: scaleY(-1);
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .credentialValidation {
     animation: credentialHintIn var(--motion-move) var(--ease-out) both;
   }
 }
+
 @keyframes credentialHintIn {
   from {
     opacity: 0;
@@ -381,9 +442,11 @@
     transform: translateY(0);
   }
 }
+
 .credentialFields[data-step='password'] .usernameSlide {
   opacity: 0;
 }
+
 .credentialIdentity {
   position: absolute;
   top: 0;
@@ -400,11 +463,11 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition:
-    left var(--motion-move) var(--ease-out),
-    font-size var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+  transition: left var(--motion-move) var(--ease-out),
+  font-size var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out);
 }
+
 .credentialFields[data-step='password'] .credentialIdentity {
   left: 50%;
   color: var(--primary);
@@ -413,16 +476,17 @@
   opacity: 1;
   transform: translateX(-50%);
 }
+
 .passwordReveal {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transform: translateX(100%);
-  transition:
-    grid-template-rows var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out);
+  transition: grid-template-rows var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out),
+  opacity var(--motion-move) var(--ease-out);
 }
+
 .passwordRevealContent {
   display: flex;
   flex-direction: column;
@@ -430,26 +494,33 @@
   min-height: 0;
   overflow: hidden;
 }
+
 .passwordRevealContent .credentialViewport {
   flex-shrink: 0;
 }
+
 .credentialFields[data-step='password'] .passwordReveal {
   grid-template-rows: 1fr;
   opacity: 1;
   transform: translateX(0);
 }
+
 .credentialViewport input {
   height: 100%;
 }
+
 .credentialViewport .usernameSlide input {
   padding-right: var(--space-14);
 }
+
 .credentialViewport .passwordSlide input {
   padding-inline: 44px;
 }
+
 .credentialViewport .passwordSlide .credentialInput {
   --field-label-offset: 28px;
 }
+
 .credentialViewport button {
   --credential-arrow-direction: 1;
   position: relative;
@@ -465,6 +536,7 @@
   background: transparent;
   color: var(--ink);
 }
+
 .credentialViewport .credentialNext {
   position: absolute;
   inset: var(--space-0-5) var(--space-0-5) var(--space-0-5) auto;
@@ -474,6 +546,7 @@
   background: var(--button-background);
   color: var(--button-foreground);
 }
+
 .credentialViewport .credentialNext::before {
   content: '';
   position: absolute;
@@ -483,20 +556,25 @@
   clip-path: circle(0 at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+
 .credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
+
 .credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active)::before {
   clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
 }
+
 .credentialViewport .credentialNext:enabled:active::before {
   background: var(--primary-pressed);
 }
+
 .credentialViewport .credentialNext:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-text);
 }
+
 .credentialArrowCurrent,
 .credentialArrowIncoming {
   position: absolute;
@@ -504,25 +582,32 @@
   left: calc(50% - var(--space-2-5));
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .credentialArrowIncoming {
   transform: translateX(calc(-44px * var(--credential-arrow-direction)));
 }
+
 .credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowCurrent {
   transform: translateX(calc(44px * var(--credential-arrow-direction)));
 }
+
 .credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowIncoming {
   transform: translateX(0);
 }
+
 .credentialViewport button:focus-visible {
   box-shadow: inset 0 0 0 var(--focus-width) var(--brand-ink);
 }
+
 .credentialViewport button:active {
   transform: none;
 }
+
 .credentialViewport button:disabled {
   color: var(--disabled-text);
   cursor: not-allowed;
 }
+
 .credentialViewport .credentialEye,
 .credentialViewport .credentialPrevious {
   position: absolute;
@@ -530,24 +615,29 @@
   z-index: 1;
   color: var(--muted);
 }
+
 .credentialViewport .credentialEye {
   right: 0;
   border-radius: 0 var(--input-radius) var(--input-radius) 0;
 }
+
 .credentialViewport .credentialPrevious {
   left: 0;
   border-radius: var(--input-radius) 0 0 var(--input-radius);
 }
+
 .credentialViewport .credentialEye:is(:hover, :focus-visible),
 .credentialViewport .credentialPrevious:is(:hover, :focus-visible) {
   background: transparent;
   color: var(--brand-ink);
   box-shadow: none;
 }
+
 .credentialViewport .credentialEye:focus-visible svg,
 .credentialViewport .credentialPrevious:focus-visible svg {
   stroke-width: 2.5;
 }
+
 .credentialViewport svg {
   width: var(--space-5);
   height: var(--space-5);
@@ -556,6 +646,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .usernameSlide,
   .passwordSlide,
@@ -568,6 +659,7 @@
     transition: none;
   }
 }
+
 .loginContent .switch {
   display: flex;
   flex-direction: column;
@@ -578,18 +670,22 @@
   font-size: var(--font-small);
   transition: opacity var(--motion-move) var(--ease-out);
 }
+
 .loginContent[data-step='password'] .switch {
   opacity: 0;
   pointer-events: none;
 }
+
 .loginContent .switch > span,
 .loginContent .switch > a {
   width: 100%;
   text-align: center;
 }
+
 .loginContent .switch > a {
   justify-content: center;
 }
+
 .loginContent .switch a,
 .passwordRecovery {
   display: inline-flex;
@@ -598,13 +694,14 @@
   color: var(--ink);
   font-weight: 800;
   text-decoration: none;
-  text-shadow:
-    0.2px 0 currentcolor,
-    -0.2px 0 currentcolor;
+  text-shadow: 0.2px 0 currentcolor,
+  -0.2px 0 currentcolor;
 }
+
 .loginContent .switch a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
+
 .passwordRecovery {
   padding: 0;
   border: 0;
@@ -614,15 +711,18 @@
   text-transform: none;
   transform: none;
 }
+
 .passwordRecovery:is(:hover, :focus-visible) {
   background: transparent;
   color: var(--brand-ink);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .loginContent .switch {
     transition: none;
   }
 }
+
 .loginDivider {
   display: flex;
   align-items: center;
@@ -631,6 +731,7 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .loginDivider::before,
 .loginDivider::after {
   content: '';
@@ -638,10 +739,12 @@
   height: var(--stroke-width);
   background: var(--border);
 }
+
 .providerButtons {
   display: grid;
   gap: var(--space-2);
 }
+
 .providerButton {
   position: relative;
   isolation: isolate;
@@ -657,6 +760,7 @@
   font-weight: var(--weight-bold);
   text-transform: none;
 }
+
 .providerButton::before {
   content: '';
   position: absolute;
@@ -666,15 +770,16 @@
   clip-path: inset(0 100% 0 0 round var(--radius-button));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+
 .providerLogo,
 .providerArrow {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition:
-    transform var(--motion-feedback) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
+  transition: transform var(--motion-feedback) var(--ease-out),
+  opacity var(--motion-feedback) var(--ease-out);
 }
+
 .providerLogo svg,
 .providerArrow svg {
   position: absolute;
@@ -683,28 +788,31 @@
   height: var(--space-6);
   transform: translateY(-50%);
 }
+
 .providerLogo svg {
   left: var(--space-5);
 }
+
 .providerArrow {
   opacity: 0;
 }
+
 .providerArrow svg {
   left: calc(50% - var(--space-3));
 }
+
 .providerLabel,
 .providerName {
   font-weight: 900;
-  text-shadow:
-    0.25px 0 currentcolor,
-    -0.25px 0 currentcolor,
-    0 0.25px currentcolor,
-    0 -0.25px currentcolor;
+  text-shadow: 0.25px 0 currentcolor,
+  -0.25px 0 currentcolor,
+  0 0.25px currentcolor,
+  0 -0.25px currentcolor;
   pointer-events: none;
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+  transition: opacity var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out);
 }
+
 .providerName {
   position: absolute;
   left: calc(100% / 3);
@@ -713,53 +821,66 @@
   opacity: 0;
   transform: translateY(var(--space-2));
 }
+
 .providerEyes {
   fill: var(--surface);
   transition: fill var(--motion-feedback) var(--ease-out);
 }
+
 .providerButton:is(:hover, :focus-visible) {
   border-color: transparent;
   background: transparent;
   color: var(--button-hover-foreground);
 }
+
 .providerButton:is(:hover, :focus-visible)::before {
   clip-path: inset(0 round var(--radius-button));
 }
+
 .providerButton:is(:hover, :focus-visible) .providerLogo {
   transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
 }
+
 .providerButton:is(:hover, :focus-visible) .providerLabel {
   opacity: 0;
   transform: translateY(calc(-1 * var(--space-2)));
 }
+
 .providerButton:is(:hover, :focus-visible) .providerName {
   opacity: 1;
   transform: translateY(0);
 }
+
 .providerButton:is(:hover, :focus-visible) .providerArrow {
   opacity: 1;
   transform: translateX(25%);
 }
+
 .providerButton:is(:hover, :focus-visible) .providerEyes {
   fill: var(--primary);
 }
+
 .providerButton[aria-busy='true']:disabled {
   border-color: transparent;
   background: transparent;
   color: var(--button-hover-foreground);
   cursor: wait;
 }
+
 .providerButton[aria-busy='true']::before {
   clip-path: inset(0 round var(--radius-button));
 }
+
 .providerButton[aria-busy='true'] .providerLogo {
   transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
 }
+
 .providerButton[aria-busy='true'] .providerLabel,
 .providerButton[aria-busy='true'] .providerName,
 .providerButton[aria-busy='true'] .providerArrow {
   opacity: 0;
 }
+
 .providerLoading {
   position: absolute;
   inset: 0;
@@ -767,24 +888,30 @@
   place-items: center;
   pointer-events: none;
 }
+
 .providerLoading [data-page-transition-dot] {
   color: var(--button-hover-foreground);
 }
+
 .providerButton:focus-visible {
   outline: var(--focus-width) solid var(--brand-ink);
   outline-offset: var(--space-1);
 }
+
 .providerButton:active {
   border-color: transparent;
   background: transparent;
   color: var(--button-hover-foreground);
 }
+
 .providerButton:active::before {
   background: var(--primary-pressed);
 }
+
 .providerButton:active .providerEyes {
   fill: var(--primary-pressed);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .providerButton,
   .providerButton::before,
@@ -796,10 +923,12 @@
     transition: none;
   }
 }
+
 .loginSubmit {
   isolation: isolate;
   overflow: hidden;
 }
+
 .loginSubmit::before {
   content: '';
   position: absolute;
@@ -809,33 +938,39 @@
   clip-path: circle(0 at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
+
 .loginSubmit:not(:disabled):is(:hover, :focus-visible) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
+
 .loginSubmit:not(:disabled):is(:hover, :focus-visible)::before {
   clip-path: circle(150% at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
 }
+
 .loginSubmit:not(:disabled):active::before {
   background: var(--primary-pressed);
 }
+
 .loginSubmitBody {
   display: inline-block;
 }
+
 .loginSubmitLabel {
   display: inline-block;
   transition: transform var(--motion-move) var(--ease-out);
 }
+
 .loginSubmitArrows {
   position: absolute;
   inset: 0;
   opacity: 0;
   pointer-events: none;
   transform: translateX(0);
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+  transition: opacity var(--motion-move) var(--ease-out),
+  transform var(--motion-move) var(--ease-out);
 }
+
 .loginSubmitArrow {
   position: absolute;
   top: 50%;
@@ -848,13 +983,16 @@
   stroke-linejoin: round;
   transform: translate(-50%, -50%);
 }
+
 .loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitLabel {
   transform: translateX(calc(-1 * var(--space-1)));
 }
+
 .loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitArrows {
   opacity: 1;
   transform: translateX(calc(50% - var(--space-4) - var(--space-2-5)));
 }
+
 @media (prefers-reduced-motion: reduce) {
   .loginSubmit::before,
   .loginSubmitLabel,
@@ -862,18 +1000,22 @@
     transition: none;
   }
 }
+
 .loginSubmit [data-page-transition-dot],
 .providerLoading [data-page-transition-dot] {
   animation-duration: 1000ms;
 }
+
 .loginSubmit [data-page-transition-dot]:nth-child(2),
 .providerLoading [data-page-transition-dot]:nth-child(2) {
   animation-delay: 120ms;
 }
+
 .loginSubmit [data-page-transition-dot]:nth-child(3),
 .providerLoading [data-page-transition-dot]:nth-child(3) {
   animation-delay: 240ms;
 }
+
 .loginSubmit [data-page-transition-dot] svg,
 .providerLoading [data-page-transition-dot] svg {
   transform-origin: center bottom;
@@ -881,11 +1023,13 @@
   animation-duration: inherit;
   animation-delay: inherit;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .providerLoading [data-page-transition-dot] svg {
     animation: none;
   }
 }
+
 @keyframes loginDotSquash {
   0%,
   69%,
@@ -903,28 +1047,34 @@
     transform: scale(0.97, 1.04);
   }
 }
+
 .form {
   display: grid;
   gap: var(--field-gap);
   max-width: var(--form-width);
   margin-top: var(--space-6);
 }
+
 .field {
   display: grid;
   gap: var(--space-2);
 }
+
 .field label {
   font-weight: var(--weight-medium);
   font-size: var(--font-control);
 }
+
 .help {
   display: block;
   font-size: var(--font-small);
   color: var(--muted);
 }
+
 .switch {
   margin-block: var(--space-6) var(--space-4);
 }
+
 .section {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
@@ -932,21 +1082,25 @@
   margin-top: var(--section-gap);
   align-items: start;
 }
+
 .sectionTitle {
   padding-top: var(--space-2);
 }
+
 .sectionTitle p {
   margin-top: var(--space-3);
   font-size: var(--font-small);
   color: var(--muted);
   max-width: 240px;
 }
+
 .panel {
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
   min-width: 0;
 }
+
 .details {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
@@ -954,23 +1108,28 @@
   row-gap: var(--space-5);
   margin: 0;
 }
+
 .details dt {
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 .details dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .details dd a {
   font-size: var(--font-small);
 }
+
 .currentTier {
   font-size: var(--font-lead);
   font-weight: var(--weight-semibold);
   margin-bottom: var(--space-6);
   color: var(--brand-ink);
 }
+
 .tiers {
   list-style: none;
   margin: 0;
@@ -978,64 +1137,79 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+
 .tiers li {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
   gap: var(--space-6);
   padding-block: var(--space-6);
 }
+
 .tiers li + li {
   border-top: var(--stroke-width) solid var(--border);
 }
+
 .tiers strong {
   font-weight: var(--weight-medium);
 }
+
 .tiers span {
   color: var(--muted);
   font-size: var(--font-small);
 }
+
 @media (max-width: 767px) {
   .auth {
     grid-template-columns: 1fr;
   }
+
   .story {
     display: none;
   }
+
   .authPanel {
     padding-bottom: calc(var(--space-8) + var(--space-16));
     padding-top: calc(var(--space-16) + var(--space-8));
   }
+
   .section {
     grid-template-columns: 1fr;
     gap: var(--space-4);
     margin-top: var(--space-6);
   }
+
   .sectionTitle {
     padding-top: 0;
   }
+
   .sectionTitle p {
     max-width: none;
     margin-top: var(--space-2);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .back:is(:hover, :focus-visible) .backArrow,
   .back:is(:hover, :focus-visible) .backText {
     transform: none;
   }
+
   .backArrowNext {
     display: none;
   }
 }
+
 @media (max-width: 639px) {
   .details {
     grid-template-columns: 80px minmax(0, 1fr);
     column-gap: var(--space-3);
     row-gap: var(--space-4);
   }
+
   .tiers {
     padding-inline: var(--space-5);
   }
+
   .tiers li {
     grid-template-columns: 80px minmax(0, 1fr);
     gap: var(--space-3);
@@ -1050,12 +1224,14 @@
   background: var(--rhythm-ground);
   color: var(--rhythm-ink);
 }
+
 .storyRhythm h2,
 .storyRhythm p {
   position: relative;
   z-index: 1;
   pointer-events: none;
 }
+
 .storyRhythm p {
   color: var(--rhythm-muted);
 }

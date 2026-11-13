@@ -1,34 +1,34 @@
-import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { DatePicker } from '@/shared/ui/DatePicker'
-import { NumberField } from '@/shared/ui/NumberField'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import {SearchSelect} from '@/shared/ui/SearchSelect'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {DatePicker} from '@/shared/ui/DatePicker'
+import {NumberField} from '@/shared/ui/NumberField'
+import {LocalizedText} from '@/shared/ui/LocalizedText'
+import {FieldFeedback} from '@/shared/ui/FieldFeedback'
+import {useFieldErrors} from '@/shared/ui/useFieldErrors'
 import {
-  useEffect,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
   type FocusEvent,
   type FormEvent,
   type PointerEvent,
   type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useCurrentUser } from '@/shared/auth/currentUser'
-import { usePreferences } from '@/shared/lib/preferences'
-import { useCircleHover } from '@/shared/layout/useCircleHover'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
-import { getProfile, saveProfile, type Profile, type ProfileInput } from './api'
-import { ProfileReveal } from './ProfileReveal'
-import { ProfileEntrance } from './profileEntrance'
+import {useTranslation} from 'react-i18next'
+import {describeError} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useCurrentUser} from '@/shared/auth/currentUser'
+import {usePreferences} from '@/shared/lib/preferences'
+import {useCircleHover} from '@/shared/layout/useCircleHover'
+import {LoadingButton} from '@/shared/ui/LoadingButton'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {useToast} from '@/shared/ui/toast/toastContext'
+import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import {getProfile, type Profile, type ProfileInput, saveProfile} from './api'
+import {ProfileReveal} from './ProfileReveal'
+import {ProfileEntrance} from './profileEntrance'
 import styles from './AccountPage.module.css'
 import authStyles from './Account.module.css'
 import welcomeStyles from './OAuth.module.css'
@@ -47,7 +47,7 @@ function centerSubmitOrigin(event: FocusEvent<HTMLButtonElement>) {
   event.currentTarget.style.setProperty('--submit-hover-y', '50%')
 }
 
-function SubmitContent({ label }: { label: string }) {
+function SubmitContent({label}: { label: string }) {
   return (
     <span className={welcomeStyles.submitContent}>
       <span className={welcomeStyles.submitText}>{label}</span>
@@ -72,7 +72,7 @@ function SubmitContent({ label }: { label: string }) {
   )
 }
 
-function BackArrow({ className }: { className: string }) {
+function BackArrow({className}: { className: string }) {
   return (
     <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path
@@ -86,7 +86,7 @@ function BackArrow({ className }: { className: string }) {
 }
 
 // Numbers and tape use the same reading, rising for height and falling for weight.
-function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' }) {
+function MeasurementReading({value, unit}: { value: number; unit: 'cm' | 'kg' }) {
   const from = unit === 'cm' ? Math.max(1, value - 10) : Math.min(1000, value + 10)
   const [reading, setReading] = useState(() =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : from,
@@ -96,12 +96,14 @@ function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let start: number | undefined
+
     function tick(now: number) {
       start ??= now + (unit === 'cm' ? 16 : 17) * 70
       const progress = Math.max(0, Math.min(1, (now - start) / 1000))
       setReading(progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3))
       if (progress < 1) frame = requestAnimationFrame(tick)
     }
+
     function begin() {
       if (reduced.matches) {
         observer.disconnect()
@@ -110,14 +112,15 @@ function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' 
         return
       }
       if (root.hasAttribute('data-startup')) {
-        observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+        observer.observe(root, {attributes: true, attributeFilter: ['data-startup']})
         return
       }
       observer.disconnect()
       frame = requestAnimationFrame(tick)
     }
+
     const observer = new MutationObserver(begin)
-    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+    observer.observe(root, {attributes: true, attributeFilter: ['data-startup']})
     reduced.addEventListener('change', begin)
     begin()
     return () => {
@@ -135,13 +138,13 @@ function MeasurementReading({ value, unit }: { value: number; unit: 'cm' | 'kg' 
         </span>
         <span className={board.unit}>{unit}</span>
       </span>
-      <MeasureTape value={reading} />
+      <MeasureTape value={reading}/>
     </>
   )
 }
 
 // Half-unit slots plus a fractional offset keep the fixed needle on the exact reading.
-function MeasureTape({ value }: { value: number }) {
+function MeasureTape({value}: { value: number }) {
   const center = Math.round(value * 2) / 2
   const track = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -150,7 +153,7 @@ function MeasureTape({ value }: { value: number }) {
   return (
     <span className={board.tape} aria-hidden="true">
       <span ref={track} className={board.tapeTrack}>
-        {Array.from({ length: 61 }, (_, index) => {
+        {Array.from({length: 61}, (_, index) => {
           const mark = center + (index - 30) / 2
           const tick =
             mark < 0 || !Number.isInteger(mark)
@@ -167,26 +170,26 @@ function MeasureTape({ value }: { value: number }) {
           )
         })}
       </span>
-      <span className={board.tapeNeedle} />
+      <span className={board.tapeNeedle}/>
     </span>
   )
 }
 
 export function ProfileEditor({
-  disabled,
-  onBusyChange,
-  accountSummary,
-  onReadyChange,
-}: {
+                                disabled,
+                                onBusyChange,
+                                accountSummary,
+                                onReadyChange,
+                              }: {
   disabled: boolean
   onBusyChange: (busy: boolean) => void
   accountSummary: ReactNode
   onReadyChange: (ready: boolean) => void
 }) {
-  const { t } = useTranslation('account')
-  const { t: trainingText } = useTranslation('training')
-  const { theme } = usePreferences()
-  const { updateNickname } = useCurrentUser()
+  const {t} = useTranslation('account')
+  const {t: trainingText} = useTranslation('training')
+  const {theme} = usePreferences()
+  const {updateNickname} = useCurrentUser()
   const ready = useContext(ProfileEntrance)
   const toast = useToast()
   const [profile, setProfile] = useState<Profile>()
@@ -206,7 +209,7 @@ export function ProfileEditor({
     'trainingLocation',
     'trainingLimitations',
   ])
-  const { fields } = fieldErrors
+  const {fields} = fieldErrors
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const nicknameInput = useRef<HTMLInputElement>(null)
@@ -297,6 +300,7 @@ export function ProfileEditor({
       }
     }
   }
+
   function cancelEditing() {
     if (pending.current) return
     setDraft(profile)
@@ -305,7 +309,8 @@ export function ProfileEditor({
     toast.dismiss('profile')
     setEditing(false)
   }
-  const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]} />
+
+  const feedback = (field: string) => <FieldFeedback name={field} error={fields[field]}/>
   const trainingGoals: string[] = [
     trainingText(($) => $.ai.requirements.goals.muscle),
     trainingText(($) => $.ai.requirements.goals.strength),
@@ -350,12 +355,14 @@ export function ProfileEditor({
             }}
           >
             <span className={board.profileEditIcon}>
-              <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
+              <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28"/>
               <svg className={board.profileEditHoverIcon} viewBox="0 0 80 80" aria-hidden="true">
-                <path d="M55.4 12.7C58.2 9.6 61.7 9.1 64.6 11.8L70.5 17.5C73 19.9 73.2 23.4 70.7 26.1L64.6 32.7C65.1 28.6 63.3 26.5 61.1 24.3L54.6 18.2C52.6 16.4 53.1 15.1 55.4 12.7Z" />
+                <path
+                  d="M55.4 12.7C58.2 9.6 61.7 9.1 64.6 11.8L70.5 17.5C73 19.9 73.2 23.4 70.7 26.1L64.6 32.7C65.1 28.6 63.3 26.5 61.1 24.3L54.6 18.2C52.6 16.4 53.1 15.1 55.4 12.7Z"/>
               </svg>
               <svg className={board.profileEditStroke} viewBox="0 0 80 80" aria-hidden="true">
-                <path d="M10.4 70C9.8 73.2 14.5 75.1 22.3 73.5 36.2 70.8 50.7 63.4 61.5 62.5 67.5 62 71.7 64.4 72.2 68.7 70.1 65.3 65.6 65 60.8 66.4 48.6 70 36.7 76.1 23.3 77.3 14 78.2 8.7 75.7 10.4 70Z" />
+                <path
+                  d="M10.4 70C9.8 73.2 14.5 75.1 22.3 73.5 36.2 70.8 50.7 63.4 61.5 62.5 67.5 62 71.7 64.4 72.2 68.7 70.1 65.3 65.6 65 60.8 66.4 48.6 70 36.7 76.1 23.3 77.3 14 78.2 8.7 75.7 10.4 70Z"/>
               </svg>
             </span>
           </button>
@@ -445,10 +452,10 @@ export function ProfileEditor({
                         <span className={board.figure}>0</span>
                         <span className={board.unit}>cm</span>
                       </span>
-                      <MeasureTape value={0} />
+                      <MeasureTape value={0}/>
                     </>
                   ) : (
-                    <MeasurementReading value={profile.heightCm} unit="cm" />
+                    <MeasurementReading value={profile.heightCm} unit="cm"/>
                   )}
                 </ProfileReveal>
               </dd>
@@ -465,10 +472,10 @@ export function ProfileEditor({
                         <span className={board.figure}>0</span>
                         <span className={board.unit}>kg</span>
                       </span>
-                      <MeasureTape value={0} />
+                      <MeasureTape value={0}/>
                     </>
                   ) : (
-                    <MeasurementReading value={profile.weightKg} unit="kg" />
+                    <MeasurementReading value={profile.weightKg} unit="kg"/>
                   )}
                 </ProfileReveal>
               </dd>
@@ -507,7 +514,7 @@ export function ProfileEditor({
                       strokeLinecap="round"
                       aria-hidden="true"
                     >
-                      <path d="m6 6 12 12M18 6 6 18" />
+                      <path d="m6 6 12 12M18 6 6 18"/>
                     </svg>
                   </button>
                 </div>
@@ -530,7 +537,7 @@ export function ProfileEditor({
                           maxLength={32}
                           value={draft.nickname ?? ''}
                           onChange={(event) =>
-                            setDraft({ ...draft, nickname: event.target.value || null })
+                            setDraft({...draft, nickname: event.target.value || null})
                           }
                           {...fieldErrors.props('nickname')}
                         />
@@ -546,7 +553,7 @@ export function ProfileEditor({
                           maxLength={254}
                           value={draft.email ?? ''}
                           onChange={(event) =>
-                            setDraft({ ...draft, email: event.target.value || null })
+                            setDraft({...draft, email: event.target.value || null})
                           }
                           {...fieldErrors.props('email')}
                         />
@@ -581,7 +588,7 @@ export function ProfileEditor({
                         value={draft.birthDate ?? ''}
                         max={new Date().toLocaleDateString('en-CA')}
                         onValueChange={(value) => {
-                          setDraft({ ...draft, birthDate: value || null })
+                          setDraft({...draft, birthDate: value || null})
                           fieldErrors.clear('birthDate')
                         }}
                         {...fieldErrors.props('birthDate')}
@@ -599,7 +606,7 @@ export function ProfileEditor({
                         pickerDefaultValue={draft.gender === 'FEMALE' ? 158 : 170}
                         value={draft.heightCm ?? ''}
                         onValueChange={(value) => {
-                          setDraft({ ...draft, heightCm: value === '' ? null : Number(value) })
+                          setDraft({...draft, heightCm: value === '' ? null : Number(value)})
                           fieldErrors.clear('heightCm')
                         }}
                         {...fieldErrors.props('heightCm')}
@@ -617,7 +624,7 @@ export function ProfileEditor({
                         step="1"
                         value={draft.weightKg ?? ''}
                         onValueChange={(value) => {
-                          setDraft({ ...draft, weightKg: value === '' ? null : Number(value) })
+                          setDraft({...draft, weightKg: value === '' ? null : Number(value)})
                           fieldErrors.clear('weightKg')
                         }}
                         {...fieldErrors.props('weightKg')}
@@ -673,7 +680,7 @@ export function ProfileEditor({
                               value={draft.trainingGoal ?? ''}
                               placeholder={trainingText(($) => $.ai.requirements.goalHint)}
                               onChange={(event) =>
-                                setDraft({ ...draft, trainingGoal: event.target.value || null })
+                                setDraft({...draft, trainingGoal: event.target.value || null})
                               }
                               {...fieldErrors.props('trainingGoal')}
                             />
@@ -790,9 +797,9 @@ export function ProfileEditor({
                       disabled={disabled || saving}
                       onClick={cancelEditing}
                     >
-                      <BackArrow className={authStyles.backArrow} />
+                      <BackArrow className={authStyles.backArrow}/>
                       <span className={authStyles.backText}>{t(($) => $.profile.cancel)}</span>
-                      <BackArrow className={authStyles.backArrowNext} />
+                      <BackArrow className={authStyles.backArrowNext}/>
                     </button>
                     <LoadingButton
                       className={welcomeStyles.submitButton}
@@ -802,7 +809,7 @@ export function ProfileEditor({
                       onPointerEnter={setSubmitOrigin}
                       onFocus={centerSubmitOrigin}
                     >
-                      <SubmitContent label={t(($) => $.profile.save)} />
+                      <SubmitContent label={t(($) => $.profile.save)}/>
                     </LoadingButton>
                   </div>
                 </form>

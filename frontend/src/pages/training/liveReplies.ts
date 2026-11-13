@@ -1,4 +1,4 @@
-import type { Entry, LiveEvent } from './jioApi'
+import type {Entry, LiveEvent} from './jioApi'
 
 export type LiveReply = {
   entryId: string
@@ -22,9 +22,11 @@ let version = 0
 function notify(entryId: string) {
   listeners.get(entryId)?.forEach((listener) => listener())
 }
+
 function notifyMeta() {
   metadata.forEach((listener) => listener())
 }
+
 function write(entryId: string, reply: LiveReply, before?: LiveReply, persisted = false) {
   const changed = !before || before.text !== reply.text || before.state !== reply.state
   reply.version = changed ? ++version : before.version
@@ -40,6 +42,7 @@ function write(entryId: string, reply: LiveReply, before?: LiveReply, persisted 
   if (!before || (!before.text.length && !!reply.text.length) || before.state !== reply.state)
     notifyMeta()
 }
+
 function missing(entryId: string): LiveReply {
   return {
     entryId,
@@ -135,19 +138,22 @@ export function syncSavedReplies(entries: Entry[], initial = false, freshOperati
     )
   }
 }
+
 export function markLivePainted(entryId: string, paintedVersion: number) {
   const reply = replies.get(entryId)
   if (!reply || reply.version !== paintedVersion || reply.state === 'STREAMING') return
   reply.paintedVersion = paintedVersion
   releaseLive(entryId)
 }
+
 export function flushLiveOperation(operationId: string | null | undefined) {
   for (const [entryId, reply] of replies) {
     if (!operationId || reply.operationId !== operationId || reply.instant) continue
-    replies.set(entryId, { ...reply, instant: true })
+    replies.set(entryId, {...reply, instant: true})
     notify(entryId)
   }
 }
+
 export function releaseLive(entryId: string) {
   const reply = replies.get(entryId)
   if (
@@ -162,15 +168,18 @@ export function releaseLive(entryId: string) {
   notifyMeta()
   return true
 }
+
 export function liveReplies() {
   return [...replies.values()].sort(
     (left, right) =>
       left.createdAt.localeCompare(right.createdAt) || left.entryId.localeCompare(right.entryId),
   )
 }
+
 export function readLive(entryId: string) {
   return replies.get(entryId)
 }
+
 export function subscribeLive(entryId: string, listener: () => void) {
   let set = listeners.get(entryId)
   if (!set) {
@@ -183,12 +192,14 @@ export function subscribeLive(entryId: string, listener: () => void) {
     if (!set.size) listeners.delete(entryId)
   }
 }
+
 export function subscribeLiveMeta(listener: () => void) {
   metadata.add(listener)
   return () => {
     metadata.delete(listener)
   }
 }
+
 export function clearLive() {
   replies.clear()
   retired.clear()

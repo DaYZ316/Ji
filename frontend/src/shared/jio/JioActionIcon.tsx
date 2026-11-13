@@ -1,5 +1,5 @@
-import { CopyIcon } from '@/shared/ui/CopyIcon'
-import { CloseIcon } from '@/shared/ui/CloseIcon'
+import {CopyIcon} from '@/shared/ui/CopyIcon'
+import {CloseIcon} from '@/shared/ui/CloseIcon'
 
 export type JioAction =
   | 'history'
@@ -30,9 +30,9 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
     'M8 3.75h8A4.25 4.25 0 0 1 20.25 8v7A4.25 4.25 0 0 1 16 19.25H9l-4.75 2V8A4.25 4.25 0 0 1 8 3.75ZM9.75 9a2.25 2.25 0 1 1 3.6 1.8c-.85.6-1.35.95-1.35 2.2M12 16h.01',
 }
 
-export function JioActionIcon({ name }: { name: JioAction }) {
-  if (name === 'copy') return <CopyIcon />
-  if (name === 'close') return <CloseIcon />
+export function JioActionIcon({name}: { name: JioAction }) {
+  if (name === 'copy') return <CopyIcon/>
+  if (name === 'close') return <CloseIcon/>
   return (
     <svg
       viewBox="0 0 24 24"
@@ -44,9 +44,9 @@ export function JioActionIcon({ name }: { name: JioAction }) {
       aria-hidden="true"
     >
       {name === 'stop' ? (
-        <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />
+        <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>
       ) : (
-        <path d={paths[name]} />
+        <path d={paths[name]}/>
       )}
     </svg>
   )

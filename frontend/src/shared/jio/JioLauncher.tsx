@@ -1,12 +1,12 @@
-import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
-import { useJio } from './context'
-import { JioIcon } from './JioIcon'
+import {useTranslation} from 'react-i18next'
+import {Button} from '@/shared/ui/Button'
+import {useJio} from './context'
+import {JioIcon} from './JioIcon'
 import styles from './JioLauncher.module.css'
 
 export function JioLauncher() {
   const jio = useJio()
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   return (
     <Button
       className={styles.launcher}
@@ -33,7 +33,7 @@ export function JioLauncher() {
         event.currentTarget.style.setProperty('--jio-icon-y', '0px')
       }}
     >
-      <JioIcon />
+      <JioIcon/>
     </Button>
   )
 }

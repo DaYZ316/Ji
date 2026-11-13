@@ -1,20 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { requestJson, describeError } from '@/shared/api/client'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { BackLink } from '@/shared/ui/BackLink'
-import { Button } from '@/shared/ui/Button'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { LoadingState } from '@/shared/ui/LoadingState'
-import { taskWrite, mutation, type Memory } from './jioApi'
+import {useEffect, useRef, useState} from 'react'
+import {Link} from 'react-router'
+import {useTranslation} from 'react-i18next'
+import {describeError, requestJson} from '@/shared/api/client'
+import type {ErrorDescription} from '@/shared/api/errors'
+import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
+import {Shell} from '@/shared/layout/Shell'
+import {PageHeader} from '@/shared/layout/PageHeader'
+import {BackLink} from '@/shared/ui/BackLink'
+import {Button} from '@/shared/ui/Button'
+import {FloatingField} from '@/shared/ui/FloatingField'
+import {LoadingState} from '@/shared/ui/LoadingState'
+import {type Memory, mutation, taskWrite} from './jioApi'
 import styles from './Jio.module.css'
 
 export function JioMemoriesPage() {
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   const [memories, setMemories] = useState<Memory[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ErrorDescription>()
@@ -24,7 +24,7 @@ export function JioMemoriesPage() {
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
-    void requestJson<Memory[]>('/api/v1/ai/memories', { signal: abort.signal })
+    void requestJson<Memory[]>('/api/v1/ai/memories', {signal: abort.signal})
       .then((next) => {
         if (!abort.signal.aborted) setMemories(next)
       })
@@ -33,6 +33,7 @@ export function JioMemoriesPage() {
       })
     return () => abort.abort()
   }, [])
+
   async function change(memory: Memory, content?: string) {
     if (lock.current || !controller.current || controller.current.signal.aborted) return
     lock.current = true
@@ -41,7 +42,7 @@ export function JioMemoriesPage() {
       await taskWrite(
         '/api/v1/ai/memories/' + memory.id,
         content === undefined ? 'DELETE' : 'PUT',
-        { ...mutation(memory.version), ...(content === undefined ? {} : { content }) },
+        {...mutation(memory.version), ...(content === undefined ? {} : {content})},
         controller.current.signal,
       )
       const next = await requestJson<Memory[]>('/api/v1/ai/memories', {
@@ -55,16 +56,17 @@ export function JioMemoriesPage() {
       if (!controller.current.signal.aborted) setBusy(false)
     }
   }
+
   return (
     <Shell wide contentLang="zh-CN">
       <PageHeader
-        back={<BackLink to="/ai" label={t(($) => $.back)} />}
+        back={<BackLink to="/ai" label={t(($) => $.back)}/>}
         title={t(($) => $.memories)}
         description={t(($) => $.memoryDescription)}
         actions={<Link to="/profile">{t(($) => $.profile)} ↗</Link>}
       />
       {memories === undefined ? (
-        <LoadingState label={t(($) => $.loading)} />
+        <LoadingState label={t(($) => $.loading)}/>
       ) : !memories.length ? (
         <p className={styles.empty}>{t(($) => $.memoryEmpty)}</p>
       ) : (
@@ -84,16 +86,17 @@ export function JioMemoriesPage() {
     </Shell>
   )
 }
+
 function MemoryEditor({
-  memory,
-  disabled,
-  onChange,
-}: {
+                        memory,
+                        disabled,
+                        onChange,
+                      }: {
   memory: Memory
   disabled: boolean
   onChange: (content?: string) => void
 }) {
-  const { t } = useTranslation('jio')
+  const {t} = useTranslation('jio')
   const [content, setContent] = useState(memory.content)
   return (
     <form

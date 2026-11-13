@@ -10,10 +10,9 @@
   border-radius: var(--radius-control);
   background: var(--raised);
   color: var(--ink);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out),
+  border-color var(--motion-feedback) var(--ease-out),
+  color var(--motion-feedback) var(--ease-out);
 }
 
 /* Extracted logos keep their own colors, so they sit on a light chip in both themes. */
@@ -21,35 +20,42 @@
   padding: var(--space-1);
   background: var(--mark-chip);
 }
+
 .mark[data-kind='custom'] > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
+
 .mark[data-kind='builtin'] > img {
   width: 24px;
   height: 24px;
   object-fit: contain;
 }
+
 .mark > svg {
   width: 22px;
   height: 22px;
 }
+
 .letter {
   font-size: var(--font-body);
   font-weight: var(--weight-bold);
   line-height: 1;
   text-transform: uppercase;
 }
+
 @media (max-width: 639px) {
   .mark {
     width: 36px;
     height: 36px;
   }
+
   .mark > svg {
     width: 20px;
     height: 20px;
   }
+
   .mark[data-kind='builtin'] > img {
     width: 22px;
     height: 22px;

@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { groups } from './definitions.mjs'
-import { technique } from './technique.mjs'
-import { uuid } from './identity.mjs'
-export { uuid } from './identity.mjs'
+import {existsSync, readFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {groups} from './definitions.mjs'
+import {technique} from './technique.mjs'
+import {uuid} from './identity.mjs'
+
+export {uuid} from './identity.mjs'
 
 const root = new URL('../../', import.meta.url)
 const sourcesFile = new URL('./sources.json', import.meta.url)
@@ -52,6 +53,7 @@ function specifics(group, row) {
   if (row.equipment.includes('CABLE')) cues.push('先调整滑轮高度并扣好把手或绑带，回程不让配重片撞击。')
   return [...new Set(cues)]
 }
+
 function targetMuscles(group, name) {
   if (!['stretch', 'mobility', 'warmup'].includes(group.key)) return group.primary
   const rules = [
@@ -63,6 +65,7 @@ function targetMuscles(group, name) {
   ]
   return rules.find(([regex]) => regex.test(name))?.[1] || group.primary
 }
+
 function recording(group, row) {
   if (/辅助引体|辅助双杠/.test(row.name)) return 'ASSISTED_REPS'
   if (group.key === 'carry') return 'WEIGHT_DURATION'
@@ -75,6 +78,7 @@ function recording(group, row) {
   }
   return group.recordType
 }
+
 function specializedInstructions(group, row) {
   const n = row.name
   if (technique[n]) return technique[n]
@@ -96,22 +100,46 @@ export function buildCatalog() {
     const source = sources[r.name]
     const primaryMuscles = targetMuscles(g, r.name)
     const additional = specifics(g, r)
-    const credit = source?.credit || { sourceName: '迹动作库', sourceUrl: repository + '/blob/main/scripts/exercises/definitions.mjs', author: '迹项目贡献者', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', changes: '独立整理中文名称、分类及动作模式说明；英文名称用于检索' }
+    const credit = source?.credit || {
+      sourceName: '迹动作库',
+      sourceUrl: repository + '/blob/main/scripts/exercises/definitions.mjs',
+      author: '迹项目贡献者',
+      license: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      changes: '独立整理中文名称、分类及动作模式说明；英文名称用于检索'
+    }
     return {
-      id: uuid(r.englishName), name: r.name, englishName: r.englishName,
+      id: uuid(r.englishName),
+      name: r.name,
+      englishName: r.englishName,
       aliases: [...new Set([...(knownAliases[r.name] || []), ...(source?.englishName && source.englishName !== r.englishName ? [source.englishName] : [])])],
-      primaryMuscles, secondaryMuscles: g.secondary.filter((m) => !primaryMuscles.includes(m)), equipment: r.equipment,
-      category: g.category, recordType: recording(g, r),
-      instructions: [...additional, specializedInstructions(g, r)].join('\n'), tips: g.tips, mistakes: g.mistakes,
-      credit, media: (source?.images || []).flatMap((m) => processedMedia[m.id] ? [{ path: processedMedia[m.id].path, caption: r.name + ' · 动作示意', credit: { ...m.credit, changes: '缩放并转换为 WebP；透明背景合成白底；未修改动作姿势' } }] : []),
-      pattern: g.key, core: coreNames.has(r.name), referenceId: source?.id || null,
+      primaryMuscles,
+      secondaryMuscles: g.secondary.filter((m) => !primaryMuscles.includes(m)),
+      equipment: r.equipment,
+      category: g.category,
+      recordType: recording(g, r),
+      instructions: [...additional, specializedInstructions(g, r)].join('\n'),
+      tips: g.tips,
+      mistakes: g.mistakes,
+      credit,
+      media: (source?.images || []).flatMap((m) => processedMedia[m.id] ? [{
+        path: processedMedia[m.id].path,
+        caption: r.name + ' · 动作示意',
+        credit: {...m.credit, changes: '缩放并转换为 WebP；透明背景合成白底；未修改动作姿势'}
+      }] : []),
+      pattern: g.key,
+      core: coreNames.has(r.name),
+      referenceId: source?.id || null,
     }
   }))
 }
+
 const quote = (value) => value === null ? 'null' : "'" + String(value).replaceAll("'", "''") + "'"
+
 function insert(table, columns, rows) {
   return rows.length ? `insert into ${table} (${columns.join(', ')}) values\n${rows.map((row) => '(' + row.map(quote).join(', ') + ')').join(',\n')};\n\n` : ''
 }
+
 export function seedSql(catalog) {
   const now = '2026-10-27T00:00:00Z'
   const main = [], alias = [], muscle = [], devices = [], images = []
@@ -122,37 +150,46 @@ export function seedSql(catalog) {
     for (const m of e.primaryMuscles) muscle.push([uuid(e.id + ':muscle:' + m), e.id, m, 'true'])
     for (const m of e.secondaryMuscles) muscle.push([uuid(e.id + ':muscle:' + m), e.id, m, 'false'])
     for (const d of e.equipment) devices.push([uuid(e.id + ':device:' + d), e.id, d])
-    e.media.forEach((m, position) => { const c = m.credit; images.push([uuid(e.id + ':media:' + position), e.id, position, m.path, m.caption, c.sourceName, c.sourceUrl, c.author, c.license, c.licenseUrl, c.changes]) })
+    e.media.forEach((m, position) => {
+      const c = m.credit;
+      images.push([uuid(e.id + ':media:' + position), e.id, position, m.path, m.caption, c.sourceName, c.sourceUrl, c.author, c.license, c.licenseUrl, c.changes])
+    })
   }
   return '-- 迹动作库初始内容；由 scripts/exercises/catalog.mjs --write 生成。\n-- 一次性 Flyway 数据迁移，应用启动不覆盖后台修订。已执行后不得改写。\n\n' +
-    insert('exercise', ['id','name','english_name','normalized_name','normalized_english_name','origin','status','category','record_type','instructions','tips','mistakes','source_name','source_url','author','license','license_url','changes','created_at','updated_at'], main) +
-    insert('exercise_alias', ['id','exercise_id','name','normalized_name'], alias) +
-    insert('exercise_muscle', ['id','exercise_id','muscle','is_primary'], muscle) +
-    insert('exercise_equipment', ['id','exercise_id','equipment'], devices) +
-    insert('exercise_media', ['id','exercise_id','position','path','caption','source_name','source_url','author','license','license_url','changes'], images)
+    insert('exercise', ['id', 'name', 'english_name', 'normalized_name', 'normalized_english_name', 'origin', 'status', 'category', 'record_type', 'instructions', 'tips', 'mistakes', 'source_name', 'source_url', 'author', 'license', 'license_url', 'changes', 'created_at', 'updated_at'], main) +
+    insert('exercise_alias', ['id', 'exercise_id', 'name', 'normalized_name'], alias) +
+    insert('exercise_muscle', ['id', 'exercise_id', 'muscle', 'is_primary'], muscle) +
+    insert('exercise_equipment', ['id', 'exercise_id', 'equipment'], devices) +
+    insert('exercise_media', ['id', 'exercise_id', 'position', 'path', 'caption', 'source_name', 'source_url', 'author', 'license', 'license_url', 'changes'], images)
 }
+
 export function validateCatalog(catalog) {
   const errors = [], names = new Set(), ids = new Set()
   for (const e of catalog) {
     if (ids.has(e.id) || names.has(e.name)) errors.push('重复动作：' + e.name)
-    ids.add(e.id); names.add(e.name)
-    for (const field of ['name','englishName','instructions','tips','mistakes']) if (!e[field]?.trim()) errors.push(`${e.name} 缺少 ${field}`)
+    ids.add(e.id);
+    names.add(e.name)
+    for (const field of ['name', 'englishName', 'instructions', 'tips', 'mistakes']) if (!e[field]?.trim()) errors.push(`${e.name} 缺少 ${field}`)
     if (!e.equipment.length || e.equipment.some((d) => !d)) errors.push('缺少器械：' + e.name)
     if (!e.primaryMuscles.length || e.secondaryMuscles.some((m) => e.primaryMuscles.includes(m))) errors.push('肌群错误：' + e.name)
-    for (const c of [e.credit, ...e.media.map((m) => m.credit)]) for (const field of ['sourceName','sourceUrl','author','license','licenseUrl']) if (!c[field]?.trim()) errors.push(`${e.name} 缺少署名 ${field}`)
+    for (const c of [e.credit, ...e.media.map((m) => m.credit)]) for (const field of ['sourceName', 'sourceUrl', 'author', 'license', 'licenseUrl']) if (!c[field]?.trim()) errors.push(`${e.name} 缺少署名 ${field}`)
     for (const m of e.media) if (!existsSync(new URL('frontend/public' + m.path, root))) errors.push('素材不存在：' + m.path)
   }
   return errors
 }
+
 export function coverage(catalog) {
   const count = (values) => Object.fromEntries([...new Set(values.flat())].sort().map((key) => [key, values.filter((row) => row.includes(key)).length]))
-  return { total: catalog.length, core: catalog.filter((e) => e.core).length,
+  return {
+    total: catalog.length, core: catalog.filter((e) => e.core).length,
     withReference: catalog.filter((e) => e.referenceId).length, withMedia: catalog.filter((e) => e.media.length).length,
     coreWithMedia: catalog.filter((e) => e.core && e.media.length).length,
     primaryMuscles: count(catalog.map((e) => e.primaryMuscles)), equipment: count(catalog.map((e) => e.equipment)),
     categories: count(catalog.map((e) => [e.category])), patterns: count(catalog.map((e) => [e.pattern])),
-    pendingCoreMedia: catalog.filter((e) => e.core && !e.media.length).map((e) => e.name) }
+    pendingCoreMedia: catalog.filter((e) => e.core && !e.media.length).map((e) => e.name)
+  }
 }
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const catalog = buildCatalog(), errors = validateCatalog(catalog)
   if (errors.length) throw new Error(errors.join('\n'))

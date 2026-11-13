@@ -1,7 +1,7 @@
-import type { TFunction } from 'i18next'
+import type {TFunction} from 'i18next'
 import aiEn from './locales/ai.en'
 import aiZh from './locales/ai.zh-CN'
-import type { Connection, Preset } from './AiSettings'
+import type {Connection, Preset} from './AiSettings'
 
 // 后端预设 ID 与本地化文案键的对应关系；未知预设继续使用后端名称
 const providerKeys = {

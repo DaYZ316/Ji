@@ -1,6 +1,6 @@
 export default {
   membership: {
-    tiers: { FREE: 'Free', MEMBER: 'Member', PREMIUM: 'Premium' },
+    tiers: {FREE: 'Free', MEMBER: 'Member', PREMIUM: 'Premium'},
     statuses: {
       NONE: 'No subscription',
       SCHEDULED: 'Scheduled',
@@ -36,7 +36,7 @@ export default {
     label: 'Notification',
     region: 'Notifications ({hotkey})',
   },
-  brand: { name: 'Ji' },
+  brand: {name: 'Ji'},
   navigation: {
     main: 'Main navigation',
     home: 'Home',

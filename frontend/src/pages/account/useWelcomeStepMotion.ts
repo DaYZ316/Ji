@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import {useEffect, useRef} from 'react'
 
 export function useWelcomeStepMotion(stage: string, enterOnMount = false) {
   const panel = useRef<HTMLDivElement>(null)
@@ -29,10 +29,10 @@ export function useWelcomeStepMotion(stage: string, enterOnMount = false) {
     }
     const entrance = element.animate(
       [
-        { opacity: 0, transform: `translateX(${sign * 24}px)` },
-        { opacity: 1, transform: 'translateX(0)' },
+        {opacity: 0, transform: `translateX(${sign * 24}px)`},
+        {opacity: 1, transform: 'translateX(0)'},
       ],
-      { duration, easing: easingFor(element) },
+      {duration, easing: easingFor(element)},
     )
     animation.current = entrance
     entrance.onfinish = () => {
@@ -74,10 +74,10 @@ export function useWelcomeStepMotion(stage: string, enterOnMount = false) {
     element.inert = true
     const exit = element.animate(
       [
-        { opacity: 1, transform: 'translateX(0)' },
-        { opacity: 0, transform: `translateX(${-sign * 24}px)` },
+        {opacity: 1, transform: 'translateX(0)'},
+        {opacity: 0, transform: `translateX(${-sign * 24}px)`},
       ],
-      { duration, easing: easingFor(element), fill: 'forwards' },
+      {duration, easing: easingFor(element), fill: 'forwards'},
     )
     animation.current = exit
     await new Promise<void>((resolve) => {
@@ -97,7 +97,8 @@ export function useWelcomeStepMotion(stage: string, enterOnMount = false) {
       throw error
     }
   }
-  return { panel, move }
+
+  return {panel, move}
 }
 
 function durationFor(element: HTMLElement) {
@@ -105,6 +106,7 @@ function durationFor(element: HTMLElement) {
   const parsed = Number.parseFloat(value)
   return Number.isFinite(parsed) ? parsed * (value.endsWith('ms') ? 1 : 1000) : 300
 }
+
 function easingFor(element: HTMLElement) {
   return getComputedStyle(element).getPropertyValue('--ease-out').trim() || 'ease-out'
 }

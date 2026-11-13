@@ -1,6 +1,7 @@
 :global(html[data-startup]) {
   overflow: hidden;
 }
+
 .screen {
   --startup-x: 50%;
   --startup-y: 50%;
@@ -19,28 +20,34 @@
   color: var(--ink);
   background: var(--ground);
 }
+
 .logo {
   width: clamp(104px, 15vw, 144px);
   aspect-ratio: 640 / 710;
 }
+
 .logo svg {
   display: block;
   width: 100%;
   height: 100%;
 }
+
 .logo [data-startup-dot] {
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(var(--startup-dot-scale));
 }
+
 .failureMessage {
   margin: 0;
   font-size: var(--font-small);
   color: var(--muted);
 }
+
 .reload {
   justify-self: center;
 }
+
 .screen[data-expanding]::after {
   position: absolute;
   top: var(--startup-y);
@@ -52,6 +59,7 @@
   content: '';
   transform: translate(-50%, -50%);
 }
+
 .screen[data-revealing] {
   mask-image: radial-gradient(
     circle at var(--startup-x) var(--startup-y),
@@ -59,9 +67,11 @@
     var(--ink) var(--startup-reveal-radius)
   );
 }
+
 .screen[data-revealing] .logo {
   visibility: hidden;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .logo [data-startup-dot] {
     transform: none;

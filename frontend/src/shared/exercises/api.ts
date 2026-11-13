@@ -1,5 +1,5 @@
-import type { RecordType } from './catalog'
-import { requestJson } from '@/shared/api/client'
+import type {RecordType} from './catalog'
+import {requestJson} from '@/shared/api/client'
 
 export type Metadata = {
   muscles: Record<string, string>
@@ -59,15 +59,15 @@ export type ExerciseSummary = {
 }
 export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail' | 'frames'> &
   ExerciseInput & {
-    credit: Credit
-    media: Media[]
-    updatedAt: string
-    source?: string
-    sourceId?: string | null
-    difficulty?: string | null
-    sourceCredit?: Credit | null
-    translations?: Record<string, ExerciseTranslation>
-  }
+  credit: Credit
+  media: Media[]
+  updatedAt: string
+  source?: string
+  sourceId?: string | null
+  difficulty?: string | null
+  sourceCredit?: Credit | null
+  translations?: Record<string, ExerciseTranslation>
+}
 export type ExercisePage = {
   items: ExerciseSummary[]
   page: number
@@ -77,6 +77,7 @@ export type ExercisePage = {
 }
 export const exercisePath = (id: string, admin = false) =>
   `/api/v1/${admin ? 'admin/' : ''}exercises/${encodeURIComponent(id)}`
+
 export function saveExercise(
   input: ExerciseInput,
   id: string | undefined,
@@ -118,11 +119,12 @@ export function saveExercise(
     id ? exercisePath(id, admin) : `/api/v1/${admin ? 'admin/' : ''}exercises`,
     {
       method: id ? 'PUT' : 'POST',
-      body: JSON.stringify(admin ? { exercise, credit, media, translations } : exercise),
+      body: JSON.stringify(admin ? {exercise, credit, media, translations} : exercise),
       signal,
     },
   )
 }
+
 export async function setFavorite(id: string, favorite: boolean, signal: AbortSignal) {
   await requestJson<void>(exercisePath(id) + '/favorite', {
     method: favorite ? 'PUT' : 'DELETE',
@@ -130,13 +132,16 @@ export async function setFavorite(id: string, favorite: boolean, signal: AbortSi
   })
   for (const listener of favoriteListeners) listener()
 }
+
 const favoriteListeners = new Set<() => void>()
+
 export function subscribeFavorites(listener: () => void) {
   favoriteListeners.add(listener)
   return () => {
     favoriteListeners.delete(listener)
   }
 }
+
 export const setExerciseStatus = (
   id: string,
   status: string,
@@ -145,7 +150,7 @@ export const setExerciseStatus = (
 ) =>
   requestJson<ExerciseDetail>(exercisePath(id, admin) + '/status', {
     method: 'PUT',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({status}),
     signal,
   })
 
@@ -155,6 +160,7 @@ export function exerciseReturn(value: string | null, admin: boolean) {
     return value
   return value === base || value?.startsWith(base + '?') ? value : base
 }
+
 export function sourceLink(value: string) {
   try {
     const url = new URL(value)

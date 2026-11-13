@@ -234,7 +234,8 @@ public class PlanningService {
                 users.lockExisting(user);
                 var latest = owned(user, id);
                 if (latest.status != 0 || !input.operationId().equals(latest.processingOperationId)
-                    || !clock.instant().isBefore(latest.processingUntil)) { return view(latest);
+                    || !clock.instant().isBefore(latest.processingUntil)) {
+                    return view(latest);
                 }
                 latest.assessment = json.writeValueAsString(assessment);
                 latest.questions = json.writeValueAsString(result.questions());

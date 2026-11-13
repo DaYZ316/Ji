@@ -4,9 +4,17 @@
   "installCommand": "corepack pnpm install --frozen-lockfile",
   "buildCommand": "corepack pnpm build",
   "outputDirectory": "dist",
-  "git": { "deploymentEnabled": { "**": false, "main": true } },
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://ji-backend-1wzy.onrender.com/api/:path*" },
+    {
+      "source": "/api/:path*",
+      "destination": "https://ji-backend-1wzy.onrender.com/api/:path*"
+    },
     {
       "source": "/actuator/health",
       "destination": "https://ji-backend-1wzy.onrender.com/actuator/health"
@@ -15,6 +23,9 @@
       "source": "/actuator/health/liveness",
       "destination": "https://ji-backend-1wzy.onrender.com/actuator/health/liveness"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
