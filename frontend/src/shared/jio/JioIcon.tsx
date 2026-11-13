@@ -12,28 +12,86 @@ export function JioIcon({
 }) {
   const icon = useRef<SVGSVGElement>(null)
   const previous = useRef(state)
+  const motion = useRef({ time: 0, angle: 0, speed: 0, energy: 0, completedAt: -Infinity })
 
   useEffect(() => {
     const node = icon.current
     if (!node) return
-    // Historical replies stay at rest; only a live thinking → success transition celebrates.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const pose = motion.current
+    const waves = node.querySelectorAll<SVGGElement>('[data-jio-wave]')
+    // Carry the live pose across states. Historical replies never celebrate.
     const completed =
-      previous.current === 'thinking' && state === 'success' && active && !document.hidden
+      previous.current === 'thinking' &&
+      state === 'success' &&
+      active &&
+      !document.hidden &&
+      !reducedMotion.matches
     previous.current = state
-    node.dataset.state = completed ? 'success' : state === 'thinking' ? 'thinking' : 'idle'
-    const timer = completed
-      ? setTimeout(() => {
-          node.dataset.state = 'idle'
-        }, 1600)
-      : undefined
-    const syncVisibility = () => {
-      node.toggleAttribute('data-paused', document.hidden || !active)
+    if (completed) pose.completedAt = pose.time
+    else if (state !== 'success') pose.completedAt = -Infinity
+
+    let frame = 0
+    let lastTime: number | undefined
+    const set = (name: string, value: number, unit = '') => {
+      node.style.setProperty(`--jio-${name}`, value.toFixed(4) + unit)
     }
-    syncVisibility()
-    document.addEventListener('visibilitychange', syncVisibility)
+    const paint = () => {
+      const elapsed = pose.time - pose.completedAt
+      // One quiet breath, then a hold. Processing carries the same clock and pose.
+      const breathTime = pose.time % 5.2
+      const breath = breathTime < 2.4 ? (1 - Math.cos((breathTime / 2.4) * Math.PI * 2)) / 2 : 0
+      const resolve = elapsed < 1.1 ? -0.095 * Math.exp(-5 * elapsed) * Math.sin(15 * elapsed) : 0
+      const release = elapsed < 0.6 ? Math.sin((elapsed / 0.6) * Math.PI) : 0
+      set('breath-scale', 1 + 0.018 * breath * (1 - pose.energy) + resolve)
+      set('breath-turn', breath * (1 - pose.energy), 'deg')
+      set('orbit', pose.angle, 'deg')
+      waves.forEach((wave, index) => {
+        const phase = (((pose.time / 1.8 - index * 0.12) % 1) + 1) % 1
+        const pulse = phase < 0.72 ? (1 - Math.cos((phase / 0.72) * Math.PI * 2)) / 2 : 0
+        wave.style.setProperty(
+          '--jio-wave-lift',
+          `${(-7 * pulse * pose.energy - 4 * release).toFixed(4)}px`,
+        )
+        wave.style.setProperty('--jio-wave-turn', `${(8 * pulse * pose.energy).toFixed(4)}deg`)
+      })
+      const echo = (elapsed - 0.18) / 0.72
+      set('echo-opacity', echo > 0 && echo < 1 ? 0.32 * (1 - echo) ** 2 : 0)
+      set('echo-scale', echo > 0 && echo < 1 ? 0.78 + 0.38 * (1 - (1 - echo) ** 3) : 0.78)
+    }
+    const tick = (now: number) => {
+      // Discard suspended wall time; reopening continues without a catch-up jump.
+      const dt = lastTime === undefined ? 0 : Math.min((now - lastTime) / 1000, 0.04)
+      lastTime = now
+      const thinking = state === 'thinking'
+      const response = 1 - Math.exp(-dt / (thinking ? 0.24 : 0.16))
+      pose.speed += ((thinking ? 78 : 0) - pose.speed) * response
+      pose.energy += ((thinking ? 1 : 0) - pose.energy) * response
+      pose.angle = (pose.angle + pose.speed * dt) % 360
+      pose.time += dt
+      paint()
+      frame = requestAnimationFrame(tick)
+    }
+    const syncPlayback = () => {
+      cancelAnimationFrame(frame)
+      lastTime = undefined
+      if (document.hidden || !active || reducedMotion.matches) {
+        pose.completedAt = -Infinity
+        if (reducedMotion.matches) {
+          pose.time = pose.angle = pose.speed = pose.energy = 0
+          paint()
+        }
+        return
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    syncPlayback()
+    document.addEventListener('visibilitychange', syncPlayback)
+    reducedMotion.addEventListener('change', syncPlayback)
     return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', syncVisibility)
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', syncPlayback)
+      reducedMotion.removeEventListener('change', syncPlayback)
     }
   }, [state, active])
 
@@ -53,10 +111,12 @@ export function JioIcon({
               {[0, 90, 180, 270].map((angle, index) => (
                 <g key={angle} transform={`rotate(${angle} 120 120)`}>
                   <g className={styles.petal}>
-                    <path
-                      className={index === 1 ? styles.accent : undefined}
-                      d="M120 27 C126 56 145 76 177 80 C159 87 148 99 144 117 C136 94 121 83 98 82 C112 66 119 48 120 27Z"
-                    />
+                    <g className={styles.wave} data-jio-wave="">
+                      <path
+                        className={index === 1 ? styles.accent : undefined}
+                        d="M120 27 C126 56 145 76 177 80 C159 87 148 99 144 117 C136 94 121 83 98 82 C112 66 119 48 120 27Z"
+                      />
+                    </g>
                   </g>
                 </g>
               ))}

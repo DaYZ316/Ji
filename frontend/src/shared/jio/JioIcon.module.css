@@ -18,6 +18,7 @@
 .breathe,
 .rotor,
 .petal,
+.wave,
 .echo {
   transform-origin: 120px 120px;
 }
@@ -28,12 +29,32 @@
 }
 
 .breathe {
-  animation: breathe 4.2s ease-in-out infinite;
+  transform: scale(var(--jio-breath-scale, 1)) rotate(var(--jio-breath-turn, 0deg));
+}
+
+.rotor {
+  transform: rotate(var(--jio-orbit, 0deg));
 }
 
 .petal {
   transform: translateY(var(--jio-icon-lift, 0)) rotate(var(--jio-icon-turn, 0deg));
-  transition: transform var(--motion-feedback) var(--ease-out);
+  transition: transform var(--jio-icon-feedback, var(--motion-feedback)) var(--ease-out);
+}
+
+.rotor > g:nth-child(2) .petal {
+  transition-delay: var(--jio-icon-delay, 18ms);
+}
+
+.rotor > g:nth-child(3) .petal {
+  transition-delay: var(--jio-icon-delay, 36ms);
+}
+
+.rotor > g:nth-child(4) .petal {
+  transition-delay: var(--jio-icon-delay, 54ms);
+}
+
+.wave {
+  transform: translateY(var(--jio-wave-lift, 0)) rotate(var(--jio-wave-turn, 0deg));
 }
 
 .accent {
@@ -45,147 +66,26 @@
   fill: none;
   stroke: var(--primary);
   stroke-width: 1;
-  opacity: 0;
-}
-
-.icon[data-state='thinking'] .breathe {
-  animation: none;
-}
-
-.icon[data-state='thinking'] .rotor {
-  animation: orbit 4.4s linear infinite;
-}
-
-.icon[data-state='thinking'] .petal {
-  animation: undulate 1.35s ease-in-out infinite;
-}
-
-.icon[data-state='thinking'] .rotor > g:nth-child(2) .petal {
-  animation-delay: -0.3375s;
-}
-
-.icon[data-state='thinking'] .rotor > g:nth-child(3) .petal {
-  animation-delay: -0.675s;
-}
-
-.icon[data-state='thinking'] .rotor > g:nth-child(4) .petal {
-  animation-delay: -1.0125s;
-}
-
-.icon[data-state='thinking'] .accent {
-  animation: warm 1.35s ease-in-out infinite;
-}
-
-.icon[data-state='success'] .breathe {
-  animation: resolve 780ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
-}
-
-.icon[data-state='success'] .petal {
-  animation: release 780ms ease-out both;
-}
-
-.icon[data-state='success'] .rotor > g:nth-child(2) .petal {
-  animation-delay: 40ms;
-}
-
-.icon[data-state='success'] .rotor > g:nth-child(3) .petal {
-  animation-delay: 80ms;
-}
-
-.icon[data-state='success'] .rotor > g:nth-child(4) .petal {
-  animation-delay: 120ms;
-}
-
-.icon[data-state='success'] .echo {
-  animation: echo 800ms ease-out both;
-}
-
-.icon[data-paused] :is(.breathe, .rotor, .petal, .accent, .echo) {
-  animation-play-state: paused;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(0.975) rotate(-2deg);
-  }
-  50% {
-    transform: scale(1.025) rotate(2deg);
-  }
-}
-
-@keyframes orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes undulate {
-  0%,
-  100% {
-    transform: translateY(1px) rotate(0deg);
-  }
-  45% {
-    transform: translateY(-9px) rotate(11deg);
-  }
-}
-
-@keyframes warm {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-
-@keyframes resolve {
-  0% {
-    transform: scale(0.82) rotate(-20deg);
-  }
-  48% {
-    transform: scale(1.12) rotate(5deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes release {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  45% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes echo {
-  from {
-    opacity: 0.5;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.15);
-  }
+  opacity: var(--jio-echo-opacity, 0);
+  transform: scale(var(--jio-echo-scale, 0.78));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon[data-state] :is(.breathe, .rotor, .petal, .accent, .echo) {
-    animation: none;
+  .icon .follow,
+  .icon .press,
+  .icon .breathe,
+  .icon .rotor,
+  .icon .petal,
+  .icon .wave {
+    transform: none;
+    transition: none;
   }
-  .follow,
-  .press,
-  .petal,
+
   .accent {
     transition: none;
   }
-  .follow,
-  .press,
-  .petal {
-    transform: none;
+
+  .echo {
+    opacity: 0;
   }
 }

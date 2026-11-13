@@ -16,15 +16,11 @@
 
 .launcher [data-jio-icon] {
   rotate: 0deg;
-  transition: rotate var(--motion-resize) var(--ease-out);
+  transition: rotate var(--motion-resize) cubic-bezier(0.22, 1.12, 0.36, 1);
 }
 
 .launcher[aria-expanded='true'] [data-jio-icon] {
   rotate: 360deg;
-}
-
-.launcher:active {
-  --jio-icon-press: 0.86;
 }
 
 .launcher:focus-visible {
@@ -32,7 +28,7 @@
   --jio-icon-turn: 5deg;
 }
 
-.launcher:is(:hover, :focus-visible, :active) {
+.launcher:is(:focus-visible, :active) {
   --jio-icon-accent: var(--surface);
 }
 
@@ -40,7 +36,16 @@
   .launcher:hover {
     --jio-icon-lift: -5px;
     --jio-icon-turn: 5deg;
+    --jio-icon-accent: var(--surface);
   }
+}
+
+.launcher:active {
+  --jio-icon-press: 0.9;
+  --jio-icon-lift: 2px;
+  --jio-icon-turn: -3deg;
+  --jio-icon-feedback: var(--motion-press);
+  --jio-icon-delay: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
