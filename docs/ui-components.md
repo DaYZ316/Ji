@@ -147,7 +147,7 @@ SelectScrollbar。显隐、悬停、拖动、聚焦和减少动态共用同一�
 2026-11-03 器械筛选截图修复：带浮动标签的输入框由 FloatingField 的 fieldset / legend 统一绘制细边框和标签缺口，页面不要再给内部文本输入叠加整圈
 focus-visible outline，否则会加粗边框并穿过标签。动作库的额外焦点轮廓仅保留给按钮、复选框及列表链接。错误态优先使用
 negative，禁用态不受悬停覆盖；进入与离开沿用系统颜色过渡。2026-11-13
-用户纠正：FloatingField 内的 SearchSelect 不再绘制自身 focus-visible 轮廓，聚焦高亮统一由外层 fieldset
+用户纠正：FloatingField 内的 SearchSelect 不再绘制自身 focus-visible 轮廓，聚焦高亮统一由 fieldset
 边框与浮动标签承担，避免“更多器械”等字段出现内外两层橙色高亮；单独使用 SearchSelect 时的键盘焦点轮廓不变。此次仅审阅选择器与差异，未运行构建、测试或浏览器验收。
 
 ## 横向分段选择（2026-11-01）

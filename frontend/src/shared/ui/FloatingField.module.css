@@ -46,8 +46,11 @@
    focus-visible outline would add a second ring outside it. */
 .group > [data-search-select] > [role='combobox'] {
   border: 0;
-  outline: none;
   padding-left: calc(0.8em + var(--input-border-width));
+}
+
+.group > [data-search-select] > [role='combobox']:focus-visible {
+  outline: none;
 }
 
 .group:has(
