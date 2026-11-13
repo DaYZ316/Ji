@@ -3,6 +3,7 @@ import { useJio } from '@/shared/jio/context'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useTranslation } from 'react-i18next'
 import { AgentQuestions } from './AgentQuestions'
@@ -99,15 +100,17 @@ export const JioChatComposer = memo(function JioChatComposer({
         >
           <div className={styles.questionHeader}>
             <span>{t(($) => $.questionWaiting)}</span>
-            <Button
-              className={styles.questionClose}
-              motion="rise"
-              data-question-close
-              aria-label={t(($) => $.questionClose)}
-              onClick={() => toggleQuestions(false)}
-            >
-              <JioActionIcon name="close" />
-            </Button>
+            <Tooltip content={t(($) => $.questionClose)}>
+              <Button
+                className={styles.questionClose}
+                motion="rise"
+                data-question-close
+                aria-label={t(($) => $.questionClose)}
+                onClick={() => toggleQuestions(false)}
+              >
+                <JioActionIcon name="close" />
+              </Button>
+            </Tooltip>
           </div>
           <AgentQuestions
             key={questionKey}
@@ -155,15 +158,18 @@ export const JioChatComposer = memo(function JioChatComposer({
                 }}
               />
               {asking && (
-                <Button
-                  className={styles.questionSwitch}
-                  motion="rise"
-                  aria-expanded={questionOpen}
-                  aria-controls={questionPanelId}
-                  onClick={() => toggleQuestions(true)}
-                >
-                  {t(($) => $.questionAnswer)}
-                </Button>
+                <Tooltip content={t(($) => $.questionAnswer)}>
+                  <Button
+                    className={styles.questionSwitch}
+                    motion="rise"
+                    aria-label={t(($) => $.questionAnswer)}
+                    aria-expanded={questionOpen}
+                    aria-controls={questionPanelId}
+                    onClick={() => toggleQuestions(true)}
+                  >
+                    <JioActionIcon name="back" />
+                  </Button>
+                </Tooltip>
               )}
             </>
           }

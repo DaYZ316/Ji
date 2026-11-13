@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { mutation, type AgentQuestion, type JioTask } from './jioApi'
 import styles from './AgentQuestions.module.css'
@@ -96,9 +98,16 @@ export function AgentQuestions({
                   : $.questionHint,
             )}
           </p>
-          <Button type="submit" disabled={disabled || !complete}>
-            {t(($) => $.questionSubmit)}
-          </Button>
+          <Tooltip content={t(($) => $.questionSubmit)}>
+            <Button
+              className={styles.submit}
+              type="submit"
+              disabled={disabled || !complete}
+              aria-label={t(($) => $.questionSubmit)}
+            >
+              <JioActionIcon name="send" />
+            </Button>
+          </Tooltip>
         </>
       )}
     </form>

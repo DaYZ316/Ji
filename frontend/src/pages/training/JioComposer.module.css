@@ -122,21 +122,21 @@
 .questionSwitch,
 .questionClose {
   --motion-button-background: var(--raised);
-  justify-self: start;
-  min-height: 44px;
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-small);
-}
-
-.questionClose {
   display: grid;
+  flex: none;
   place-items: center;
+  justify-self: start;
   width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
 }
 
+.questionSwitch svg,
 .questionClose svg {
   width: 20px;
   height: 20px;

@@ -73,6 +73,19 @@
   font-size: var(--font-small);
 }
 
-.questions > button {
-  justify-self: start;
+.submit {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.submit svg {
+  width: 20px;
+  height: 20px;
 }
