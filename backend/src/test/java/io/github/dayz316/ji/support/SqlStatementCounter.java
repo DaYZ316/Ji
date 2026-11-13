@@ -11,7 +11,9 @@ import org.springframework.context.annotation.Bean;
 import java.sql.Connection;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Counts prepared SQL statements in the isolated test context, without logging parameters. */
+/**
+ * Counts prepared SQL statements in the isolated test context, without logging parameters.
+ */
 @Intercepts(@Signature(type = StatementHandler.class, method = "prepare", args = {Connection.class, Integer.class}))
 public class SqlStatementCounter implements Interceptor {
     private final AtomicInteger statements = new AtomicInteger();

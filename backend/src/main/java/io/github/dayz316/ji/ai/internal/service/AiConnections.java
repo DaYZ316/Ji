@@ -17,14 +17,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URI;
 import java.time.Clock;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
-/** Connection CRUD, credential decryption and provider selection. */
+/**
+ * Connection CRUD, credential decryption and provider selection.
+ */
 @Service
 public class AiConnections {
     private final AiConnectionMapper connections;
@@ -52,12 +52,40 @@ public class AiConnections {
         this.upstream = upstream;
     }
 
-    public record Resolved(String url, String key, String model, Protocol protocol, String catalogUrl,
-                           boolean catalogOverride, AiConnection connection) {
-        @Override public String toString() { return "AI target [redacted]"; }
+    private static Protocol protocol(AiConnection c) {
+        if (c.protocol == null) {
+            return Protocol.CHAT_COMPLETIONS;
+        }
+        try {
+            return Protocol.from(c.protocol);
+        } catch (IllegalArgumentException e) {
+            return Protocol.CHAT_COMPLETIONS;
+        }
     }
 
-    private record Saved(AiConnection row, boolean refreshIcon) {}
+    private static String normalized(URI uri) {
+        return uri.toString().replaceAll("/+$", "");
+    }
+
+    private static int port(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    private static boolean sameOrigin(URI left, URI right) {
+        return left.getScheme().equalsIgnoreCase(right.getScheme())
+            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left) == port(right);
+    }
+
+    private static String key(String apiKey) {
+        String text = apiKey == null ? "" : apiKey.strip();
+        if (text.chars().anyMatch(ch -> ch < 33 || ch > 126)) {
+            throw problem(400, "AI_INVALID");
+        }
+        return text;
+    }
 
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
@@ -90,7 +118,9 @@ public class AiConnections {
             boolean addressChanged = id == null || !url.equals(c.baseUrl);
             boolean protocolChanged = id != null && protocol.code() != protocol(c).code();
             boolean catalogChanged = !Objects.equals(catalog, c.modelCatalogUrl);
-            if (addressChanged && key.isEmpty()) throw problem(400, "AI_KEY_REQUIRED");
+            if (addressChanged && key.isEmpty()) {
+                throw problem(400, "AI_KEY_REQUIRED");
+            }
             var crypt = cipher();
             if (id == null) {
                 c.id = UUID.randomUUID();
@@ -107,8 +137,12 @@ public class AiConnections {
             c.provider = provider;
             c.protocol = protocol.code();
             c.modelCatalogUrl = catalog;
-            if (addressChanged) c.iconData = null;
-            if (c.name.isEmpty() || c.model.isEmpty()) throw problem(400, "AI_INVALID");
+            if (addressChanged) {
+                c.iconData = null;
+            }
+            if (c.name.isEmpty() || c.model.isEmpty()) {
+                throw problem(400, "AI_INVALID");
+            }
             if (!key.isEmpty()) {
                 var encrypted = crypt.encrypt(user, c.id, key);
                 c.keyVersion = encrypted.version();
@@ -120,10 +154,13 @@ public class AiConnections {
                 c.checkedModel = null;
                 c.checkDurationMs = null;
             }
-            if (id == null) connections.insert(c);
-            else connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id)
-                .set(changed, "checked_at", null).set(changed, "checked_model", null).set(changed, "check_duration_ms", null)
-                .set(addressChanged, "icon_data", null).set("model_catalog_url", catalog));
+            if (id == null) {
+                connections.insert(c);
+            } else {
+                connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id)
+                    .set(changed, "checked_at", null).set(changed, "checked_model", null).set(changed, "check_duration_ms", null)
+                    .set(addressChanged, "icon_data", null).set("model_catalog_url", catalog));
+            }
             return new Saved(c, addressChanged);
         });
         // The icon lookup stays outside the transaction and a failure only leaves the connection without a logo.
@@ -138,12 +175,16 @@ public class AiConnections {
         return view(saved.row());
     }
 
-    /** Fills a missing logo for an existing connection; the settings page calls this once per load. */
+    /**
+     * Fills a missing logo for an existing connection; the settings page calls this once per load.
+     */
     public Icon refreshIcon(UUID user, UUID id) {
         var c = owned(user, id);
         String icon = upstream.fetchIcon(c.baseUrl);
-        if (icon != null) tx.executeWithoutResult(status -> connections.update(null, new UpdateWrapper<AiConnection>()
-            .eq("user_id", user).eq("id", id).set("icon_data", icon)));
+        if (icon != null) {
+            tx.executeWithoutResult(status -> connections.update(null, new UpdateWrapper<AiConnection>()
+                .eq("user_id", user).eq("id", id).set("icon_data", icon)));
+        }
         return new Icon(icon);
     }
 
@@ -162,8 +203,11 @@ public class AiConnections {
     public void select(UUID user, Selection selection) {
         tx.executeWithoutResult(status -> {
             users.lockExisting(user);
-            if (selection.source() == Source.BYOK) owned(user, selection.connectionId());
-            else if (selection.connectionId() != null) throw problem(400, "AI_INVALID");
+            if (selection.source() == Source.BYOK) {
+                owned(user, selection.connectionId());
+            } else if (selection.connectionId() != null) {
+                throw problem(400, "AI_INVALID");
+            }
             var row = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
             if (row == null) {
                 row = new AiSelection();
@@ -171,16 +215,22 @@ public class AiConnections {
                 row.source = selection.source().code();
                 row.connectionId = selection.connectionId();
                 selections.insert(row);
-            } else selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
-                .set("source", selection.source().code()).set("connection_id", selection.connectionId()));
+            } else {
+                selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
+                    .set("source", selection.source().code()).set("connection_id", selection.connectionId()));
+            }
         });
     }
 
     public Resolved resolve(UUID user, Target target) {
         if (target.source() == Source.BUILTIN) {
-            if (target.connectionId() != null) throw problem(400, "AI_INVALID");
+            if (target.connectionId() != null) {
+                throw problem(400, "AI_INVALID");
+            }
             var builtin = properties.builtin();
-            if (!builtin.enabled()) throw problem(503, "AI_NOT_CONFIGURED");
+            if (!builtin.enabled()) {
+                throw problem(503, "AI_NOT_CONFIGURED");
+            }
             String base = AiPresets.apiBaseUrl(builtin.baseUrl());
             String override = builtin.modelCatalogUrl();
             return new Resolved(base, builtin.apiKey(), builtin.model(), builtin.protocol(),
@@ -209,10 +259,14 @@ public class AiConnections {
         return owned(user, id);
     }
 
-    /** Editing may reuse only a saved key for the same origin; a temporary key is never stored. */
+    /**
+     * Editing may reuse only a saved key for the same origin; a temporary key is never stored.
+     */
     public String keyForPreview(UUID user, UUID id, URI base) {
         var saved = owned(user, id);
-        if (!sameOrigin(endpoint(saved.baseUrl), base)) throw problem(400, "AI_KEY_REQUIRED");
+        if (!sameOrigin(endpoint(saved.baseUrl), base)) {
+            throw problem(400, "AI_KEY_REQUIRED");
+        }
         try {
             return cipher().decrypt(user, saved.id,
                 new CredentialCipher.Encrypted(saved.keyVersion, saved.keyNonce, saved.keyCiphertext));
@@ -227,26 +281,24 @@ public class AiConnections {
             var guard = new UpdateWrapper<AiConnection>().eq("id", c.id).eq("user_id", user)
                 .eq("key_nonce", c.keyNonce).eq("base_url", c.baseUrl).eq("model", c.model)
                 .eq("protocol", c.protocol == null ? 0 : c.protocol);
-            if (c.modelCatalogUrl == null) guard.isNull("model_catalog_url");
-            else guard.eq("model_catalog_url", c.modelCatalogUrl);
+            if (c.modelCatalogUrl == null) {
+                guard.isNull("model_catalog_url");
+            } else {
+                guard.eq("model_catalog_url", c.modelCatalogUrl);
+            }
             connections.update(null, guard.set("checked_at", now).set("checked_model", c.model).set("check_duration_ms", duration));
         });
     }
 
     private AiConnection owned(UUID user, UUID id) {
-        if (id == null) throw problem(400, "AI_INVALID");
-        var c = connections.selectOne(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
-        if (c == null) throw problem(404, "AI_CONNECTION_NOT_FOUND");
-        return c;
-    }
-
-    private static Protocol protocol(AiConnection c) {
-        if (c.protocol == null) return Protocol.CHAT_COMPLETIONS;
-        try {
-            return Protocol.from(c.protocol);
-        } catch (IllegalArgumentException e) {
-            return Protocol.CHAT_COMPLETIONS;
+        if (id == null) {
+            throw problem(400, "AI_INVALID");
         }
+        var c = connections.selectOne(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
+        if (c == null) {
+            throw problem(404, "AI_CONNECTION_NOT_FOUND");
+        }
+        return c;
     }
 
     private Connection view(AiConnection c) {
@@ -262,31 +314,28 @@ public class AiConnections {
         }
     }
 
-    private static String normalized(URI uri) {
-        return uri.toString().replaceAll("/+$", "");
-    }
-
-    private static int port(URI uri) {
-        if (uri.getPort() != -1) return uri.getPort();
-        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
-    }
-
-    private static boolean sameOrigin(URI left, URI right) {
-        return left.getScheme().equalsIgnoreCase(right.getScheme())
-            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left) == port(right);
-    }
-
-    /** The catalog is either the default sibling of the API prefix or an explicitly supplied same-origin URL. */
+    /**
+     * The catalog is either the default sibling of the API prefix or an explicitly supplied same-origin URL.
+     */
     private String catalogUrl(URI base, String override) {
-        if (override == null || override.isBlank()) return AiPresets.catalogUrl(normalized(base));
+        if (override == null || override.isBlank()) {
+            return AiPresets.catalogUrl(normalized(base));
+        }
         var catalog = endpoint(override.strip());
-        if (!sameOrigin(base, catalog)) throw problem(400, "AI_ENDPOINT_INVALID");
+        if (!sameOrigin(base, catalog)) {
+            throw problem(400, "AI_ENDPOINT_INVALID");
+        }
         return normalized(catalog);
     }
 
-    private static String key(String apiKey) {
-        String text = apiKey == null ? "" : apiKey.strip();
-        if (text.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400, "AI_INVALID");
-        return text;
+    public record Resolved(String url, String key, String model, Protocol protocol, String catalogUrl,
+                           boolean catalogOverride, AiConnection connection) {
+        @Override
+        public String toString() {
+            return "AI target [redacted]";
+        }
+    }
+
+    private record Saved(AiConnection row, boolean refreshIcon) {
     }
 }

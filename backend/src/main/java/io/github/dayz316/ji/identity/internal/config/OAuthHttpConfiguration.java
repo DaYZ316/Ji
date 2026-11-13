@@ -9,9 +9,18 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 
-/** Fixed OAuth endpoints share the module's explicit connect/read limits. */
+/**
+ * Fixed OAuth endpoints share the module's explicit connect/read limits.
+ */
 @Configuration(proxyBeanMethods = false)
 public class OAuthHttpConfiguration {
+    private static SimpleClientHttpRequestFactory factory(AuthProperties.OAuthHttp http) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(http.connectTimeout());
+        factory.setReadTimeout(http.readTimeout());
+        return factory;
+    }
+
     @Bean
     RestClient.Builder restClientBuilder() {
         return RestClient.builder();
@@ -34,12 +43,5 @@ public class OAuthHttpConfiguration {
         // Keep Spring Security's decoder and RestOperations adapter; only the transport limits are ours.
         return NimbusJwtDecoder.withJwkSetUri("https://www.googleapis.com/oauth2/v3/certs")
             .restOperations(http).build();
-    }
-
-    private static SimpleClientHttpRequestFactory factory(AuthProperties.OAuthHttp http) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(http.connectTimeout());
-        factory.setReadTimeout(http.readTimeout());
-        return factory;
     }
 }

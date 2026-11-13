@@ -4,14 +4,21 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.UUID;
 
-/** Compatibility routes for the already registered GitHub OAuth App. */
+/**
+ * Compatibility routes for the already registered GitHub OAuth App.
+ */
 @RestController
 @RequestMapping("/api/v1/auth/github")
 public class GithubOAuthController {
     private final OAuthController oauth;
-    public GithubOAuthController(OAuthController oauth) { this.oauth = oauth; }
+
+    public GithubOAuthController(OAuthController oauth) {
+        this.oauth = oauth;
+    }
+
     @PostMapping
     public OAuthController.StartResponse start(@Valid @RequestBody OAuthController.StartRequest body,
                                                @AuthenticationPrincipal UUID user,
@@ -21,6 +28,7 @@ public class GithubOAuthController {
                                                HttpServletResponse response) {
         return oauth.start("github", body, user, refresh, cookie, origin, response);
     }
+
     @GetMapping("/callback")
     public void callback(@RequestParam(required = false) String state, @RequestParam(required = false) String code,
                          @RequestParam(required = false) String error,

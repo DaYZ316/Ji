@@ -1,9 +1,11 @@
 package io.github.dayz316.ji.training.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
+
 import java.util.UUID;
-import java.time.Instant;
-import io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @TableName("exercise_muscle_catalog")
 public class ExerciseMuscle {
@@ -13,8 +15,19 @@ public class ExerciseMuscle {
     public Muscle muscle;
     public Boolean isPrimary;
 
-    public UUID getId() { return id; }
-    public UUID getExerciseId() { return exerciseId; }
-    public Muscle getMuscle() { return muscle; }
-    public Boolean getIsPrimary() { return isPrimary; }
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getExerciseId() {
+        return exerciseId;
+    }
+
+    public Muscle getMuscle() {
+        return muscle;
+    }
+
+    public Boolean getIsPrimary() {
+        return isPrimary;
+    }
 }

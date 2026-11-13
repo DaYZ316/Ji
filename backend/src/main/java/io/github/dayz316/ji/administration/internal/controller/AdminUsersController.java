@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.UUID;
 
 @RestController
@@ -21,23 +22,27 @@ public class AdminUsersController {
 
     @GetMapping
     public AdminUserSearch.Result list(@RequestParam(defaultValue = "") String query,
-                                      @RequestParam(defaultValue = "0") int page,
-                                      @RequestParam(defaultValue = "10") int size,
-                                      @RequestParam(required = false) UserStatus status) {
+                                       @RequestParam(defaultValue = "0") int page,
+                                       @RequestParam(defaultValue = "10") int size,
+                                       @RequestParam(required = false) UserStatus status) {
         return users.list(query, page, size, status);
     }
 
     @GetMapping("/{id}")
-    public AdminUserSearch.Detail detail(@PathVariable UUID id) { return users.detail(id); }
+    public AdminUserSearch.Detail detail(@PathVariable UUID id) {
+        return users.detail(id);
+    }
 
     @PutMapping("/{id}/status")
     public AdminUserSearch.Detail status(@AuthenticationPrincipal UUID actor, @PathVariable UUID id,
-                                        @Valid @RequestBody StatusRequest body) {
+                                         @Valid @RequestBody StatusRequest body) {
         return users.changeStatus(actor, id, body.status(), body.reason());
     }
 
     public record StatusRequest(@NotNull(message = "{validation.required}") UserStatus status,
-        @NotBlank(message = "{validation.statusReason}") @Size(max = 200, message = "{validation.statusReason}") String reason) {
-        public StatusRequest { reason = reason == null ? null : reason.strip(); }
+                                @NotBlank(message = "{validation.statusReason}") @Size(max = 200, message = "{validation.statusReason}") String reason) {
+        public StatusRequest {
+            reason = reason == null ? null : reason.strip();
+        }
     }
 }

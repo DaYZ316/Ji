@@ -1,12 +1,12 @@
 package io.github.dayz316.ji.administration.internal.service;
 
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.identity.api.UserManagement;
 import io.github.dayz316.ji.identity.api.UserRole;
 import io.github.dayz316.ji.identity.api.UserStatus;
-import io.github.dayz316.ji.identity.api.UserManagement;
-import io.github.dayz316.ji.membership.api.MembershipView;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.membership.api.MembershipTier;
+import io.github.dayz316.ji.membership.api.MembershipView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,9 +46,13 @@ public class AdminUserSearch {
         return detail(id);
     }
 
-    public record Detail(UserManagement.Detail user, MembershipView membership) {}
+    public record Detail(UserManagement.Detail user, MembershipView membership) {
+    }
 
-    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt, String nickname, String avatarUrl, UserStatus status) {}
+    public record Row(UUID id, String username, UserRole role, MembershipTier tier, Instant createdAt, String nickname,
+                      String avatarUrl, UserStatus status) {
+    }
 
-    public record Result(List<Row> items, int page, int size, long totalElements, int totalPages) {}
+    public record Result(List<Row> items, int page, int size, long totalElements, int totalPages) {
+    }
 }

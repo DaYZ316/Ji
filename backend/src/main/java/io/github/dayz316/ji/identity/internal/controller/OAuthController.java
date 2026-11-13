@@ -1,7 +1,10 @@
 package io.github.dayz316.ji.identity.internal.controller;
 
 import io.github.dayz316.ji.identity.internal.config.AuthProperties;
-import io.github.dayz316.ji.identity.internal.service.*;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.identity.internal.service.OAuthAccounts;
+import io.github.dayz316.ji.identity.internal.service.OAuthFlows;
+import io.github.dayz316.ji.identity.internal.service.OAuthProviders;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -15,6 +18,7 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -29,27 +33,41 @@ public class OAuthController {
     private final IdentityService identity;
     private final boolean secure;
     private final Clock clock;
+
     public OAuthController(OAuthFlows flows, OAuthProviders providers, OAuthAccounts accounts, IdentityService identity,
                            AuthProperties auth, Clock clock) {
-        this.flows = flows; this.providers = providers; this.accounts = accounts; this.identity = identity;
-        this.secure = auth.cookieSecure(); this.clock = clock;
+        this.flows = flows;
+        this.providers = providers;
+        this.accounts = accounts;
+        this.identity = identity;
+        this.secure = auth.cookieSecure();
+        this.clock = clock;
+    }
+
+    private static void redirect(HttpServletResponse response, String location) {
+        response.setStatus(303);
+        response.setHeader(HttpHeaders.LOCATION, location);
     }
 
     @GetMapping("/auth/oauth/providers")
-    public List<OAuthProviders.ProviderView> providers() { return providers.available(); }
+    public List<OAuthProviders.ProviderView> providers() {
+        return providers.available();
+    }
 
     @PostMapping("/auth/oauth/{provider}/start")
     public StartResponse start(@PathVariable String provider, @Valid @RequestBody StartRequest body,
-                              @AuthenticationPrincipal UUID currentUser,
-                              @CookieValue(name = "ji_refresh", required = false) String refresh,
-                              @CookieValue(name = "ji_oauth_flow", required = false) String oldCookie,
-                              @RequestHeader(name = "Origin", required = false) String origin,
-                              HttpServletResponse response) {
+                               @AuthenticationPrincipal UUID currentUser,
+                               @CookieValue(name = "ji_refresh", required = false) String refresh,
+                               @CookieValue(name = "ji_oauth_flow", required = false) String oldCookie,
+                               @RequestHeader(name = "Origin", required = false) String origin,
+                               HttpServletResponse response) {
         var adapter = providers.require(provider);
         var actor = identity.browserSession(refresh);
         String purpose = body.purpose() == null ? "LOGIN" : body.purpose();
-        if (!purpose.equals("LOGIN")) {
-            if (currentUser == null || actor == null || !currentUser.equals(actor.userId())) throw ApiProblem.unauthorized();
+        if (!"LOGIN".equals(purpose)) {
+            if (currentUser == null || actor == null || !currentUser.equals(actor.userId())) {
+                throw ApiProblem.unauthorized();
+            }
             accounts.validateManagementStart(currentUser, provider, purpose);
         }
         flows.cancel(oldCookie);
@@ -74,7 +92,7 @@ public class OAuthController {
             flows.consumeAuthorization(provider, state, cookie, identity.browserSession(refresh));
             consumed = true;
             if (error != null) {
-                result = error.equals("access_denied") ? "cancelled" : "failed";
+                result = "access_denied".equals(error) ? "cancelled" : "failed";
             } else {
                 String[] cookieParts = cookie.split("\\.");
                 var completion = accounts.complete(cookie, refresh, adapter.exchange(code, cookieParts[1], cookieParts.length == 3));
@@ -95,15 +113,19 @@ public class OAuthController {
                 case "OAUTH_IDENTITY_IN_USE" -> "in_use";
                 default -> "failed";
             };
-        } catch (DataAccessException exception) { result = "failed"; }
+        } catch (DataAccessException exception) {
+            result = "failed";
+        }
         // An invalid/replayed callback must not cancel an unrelated or already pending browser flow.
-        if (consumed) clearFlow(cookie, response);
+        if (consumed) {
+            clearFlow(cookie, response);
+        }
         redirect(response, "/welcome?result=" + result);
     }
 
     @GetMapping("/auth/oauth/pending")
     public OAuthAccounts.PendingView pending(@CookieValue(name = "ji_oauth_flow", required = false) String cookie,
-                                            @CookieValue(name = "ji_refresh", required = false) String refresh) {
+                                             @CookieValue(name = "ji_refresh", required = false) String refresh) {
         return accounts.pending(cookie, identity.browserSession(refresh));
     }
 
@@ -115,11 +137,15 @@ public class OAuthController {
         var verified = identity.verifyCredentials(body.username(), body.password());
         try {
             var outcome = accounts.bind(cookie, refresh, verified, body.replace(), body.expectedBindingId());
-            if (outcome.replacement() != null) return new BindingResponse(null, null, null, outcome.replacement());
+            if (outcome.replacement() != null) {
+                return new BindingResponse(null, null, null, outcome.replacement());
+            }
             var access = session(outcome.login(), response);
             clearFlow(cookie, response);
             return new BindingResponse(access.accessToken(), access.expiresAt(), outcome.returnTo(), null);
-        } catch (DataIntegrityViolationException exception) { throw OAuthAccounts.changed(); }
+        } catch (DataIntegrityViolationException exception) {
+            throw OAuthAccounts.changed();
+        }
     }
 
     @PostMapping("/auth/oauth/pending/register")
@@ -131,7 +157,9 @@ public class OAuthController {
             var access = session(outcome.login(), response);
             clearFlow(cookie, response);
             return new BindingResponse(access.accessToken(), access.expiresAt(), outcome.returnTo(), null);
-        } catch (DataIntegrityViolationException exception) { throw OAuthAccounts.changed(); }
+        } catch (DataIntegrityViolationException exception) {
+            throw OAuthAccounts.changed();
+        }
     }
 
     @PostMapping("/auth/oauth/pending/password")
@@ -150,7 +178,9 @@ public class OAuthController {
     }
 
     @GetMapping("/users/me/oauth-identities")
-    public List<OAuthAccounts.BindingView> bindings(@AuthenticationPrincipal UUID user) { return accounts.bindings(user); }
+    public List<OAuthAccounts.BindingView> bindings(@AuthenticationPrincipal UUID user) {
+        return accounts.bindings(user);
+    }
 
     // Auth path is intentional: the refresh cookie is scoped to /api/v1/auth.
     @DeleteMapping("/auth/oauth/bindings/{provider}")
@@ -166,26 +196,41 @@ public class OAuthController {
             .sameSite("Lax").path("/api/v1/auth").maxAge(Duration.between(clock.instant(), login.refreshExpiresAt())).build().toString());
         return new AuthController.AccessResponse(login.accessToken(), login.expiresAt());
     }
+
     private void clearFlow(String cookie, HttpServletResponse response) {
-        flows.cancel(cookie); flowCookie(response, "", Duration.ZERO);
+        flows.cancel(cookie);
+        flowCookie(response, "", Duration.ZERO);
     }
+
     private void flowCookie(HttpServletResponse response, String cookie, Duration age) {
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("ji_oauth_flow", cookie).httpOnly(true).secure(secure)
             .sameSite("Lax").path("/api/v1/auth").maxAge(age).build().toString());
     }
-    private static void redirect(HttpServletResponse response, String location) {
-        response.setStatus(303); response.setHeader(HttpHeaders.LOCATION, location);
+
+    public record StartRequest(String returnTo,
+                               @Pattern(regexp = "LOGIN|BIND|PASSWORD_SETUP", message = "{validation.oauthPurpose}") String purpose) {
     }
-    public record StartRequest(String returnTo, @Pattern(regexp = "LOGIN|BIND|PASSWORD_SETUP", message = "{validation.oauthPurpose}") String purpose) {}
-    public record StartResponse(String authorizationUrl) {}
+
+    public record StartResponse(String authorizationUrl) {
+    }
+
     public record BindingRequest(
         @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.loginUsername}") String username,
         @NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String password,
-        boolean replace, UUID expectedBindingId) {}
+        boolean replace, UUID expectedBindingId) {
+    }
+
     public record UnlinkRequest(
         @NotNull(message = "{validation.required}") @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "{validation.loginUsername}") String username,
         @NotNull(message = "{validation.required}") @Size(min = 1, max = 128, message = "{validation.password}") String password,
-        @NotNull(message = "{validation.required}") UUID expectedBindingId) {}
-    public record InitialPassword(@NotNull(message = "{validation.required}") @Size(min = 8, max = 64, message = "{validation.password}") String password) {}
-    public record BindingResponse(String accessToken, java.time.Instant expiresAt, String returnTo, OAuthAccounts.ReplacementView replacement) {}
+        @NotNull(message = "{validation.required}") UUID expectedBindingId) {
+    }
+
+    public record InitialPassword(
+        @NotNull(message = "{validation.required}") @Size(min = 8, max = 64, message = "{validation.password}") String password) {
+    }
+
+    public record BindingResponse(String accessToken, java.time.Instant expiresAt, String returnTo,
+                                  OAuthAccounts.ReplacementView replacement) {
+    }
 }

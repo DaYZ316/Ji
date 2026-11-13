@@ -27,10 +27,12 @@ public class IdentityAdministration {
 
     @Transactional
     public UUID initialize(String password) {
-        if (password == null || password.isBlank() || password.length() > 128)
+        if (password == null || password.isBlank() || password.length() > 128) {
             throw new IllegalArgumentException("请通过 ADMIN_INITIAL_PASSWORD 提供 1～128 位初始密码");
-        if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getNormalizedUsername, "admin").last("FOR UPDATE")) != null)
+        }
+        if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getNormalizedUsername, "admin").last("FOR UPDATE")) != null) {
             throw new IllegalStateException("admin 已存在，未修改账号；请核对用户 UUID 后使用提升命令");
+        }
         var user = new UserAccount();
         user.id = UUID.randomUUID();
         user.username = "admin";
@@ -46,8 +48,12 @@ public class IdentityAdministration {
     @Transactional
     public void promote(UUID id) {
         var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, id).last("FOR UPDATE"));
-        if (user == null) throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
-        if (user.status != UserStatus.ACTIVE) throw new ApiProblem(409, "USER_DISABLED", "problem.userDisabled");
+        if (user == null) {
+            throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
+        }
+        if (user.status != UserStatus.ACTIVE) {
+            throw new ApiProblem(409, "USER_DISABLED", "problem.userDisabled");
+        }
         users.update(Wrappers.lambdaUpdate(UserAccount.class).eq(UserAccount::getId, id).set(UserAccount::getRole, UserRole.ADMIN));
     }
 }

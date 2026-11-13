@@ -4,14 +4,21 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** User summaries and locking without exposing account persistence. */
+/**
+ * User summaries and locking without exposing account persistence.
+ */
 public interface UserDirectory {
     UserPage search(String query, int page, int size, UserStatus status);
 
-    /** Requires an existing transaction; holds the user lock until it completes. */
+    /**
+     * Requires an existing transaction; holds the user lock until it completes.
+     */
     void lockExisting(UUID userId);
 
-    record UserSummary(UUID id, String username, UserRole role, Instant createdAt, String nickname, String avatarUrl, UserStatus status) {}
+    record UserSummary(UUID id, String username, UserRole role, Instant createdAt, String nickname, String avatarUrl,
+                       UserStatus status) {
+    }
 
-    record UserPage(List<UserSummary> items, int page, int size, long totalElements, int totalPages) {}
+    record UserPage(List<UserSummary> items, int page, int size, long totalElements, int totalPages) {
+    }
 }

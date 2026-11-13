@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -18,10 +19,16 @@ public class UserProfileController {
     private final jakarta.validation.Validator validator;
     private final tools.jackson.databind.json.JsonMapper mapper;
 
-    public UserProfileController(UserProfileService profiles, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) { this.profiles = profiles; this.validator = validator; this.mapper = mapper; }
+    public UserProfileController(UserProfileService profiles, jakarta.validation.Validator validator, tools.jackson.databind.json.JsonMapper mapper) {
+        this.profiles = profiles;
+        this.validator = validator;
+        this.mapper = mapper;
+    }
 
     @GetMapping
-    public UserProfileService.Profile get(@AuthenticationPrincipal UUID user) { return profiles.view(user); }
+    public UserProfileService.Profile get(@AuthenticationPrincipal UUID user) {
+        return profiles.view(user);
+    }
 
     @PatchMapping
     public UserProfileService.Profile patch(@AuthenticationPrincipal UUID user, @RequestBody java.util.Map<String, Object> body) {
@@ -49,12 +56,24 @@ public class UserProfileController {
         TrainingExperience trainingExperience,
         @Size(max = 200, message = "{validation.trainingLocation}") String trainingLocation,
         @Size(max = 500, message = "{validation.trainingLimitations}") String trainingLimitations) {
-        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) { this(nickname, gender, birthDate, heightCm, weightKg, null); }
-        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, String email) { this(nickname, gender, birthDate, heightCm, weightKg, email, null, null, null, null); }
-        public ProfileRequest {
-            nickname = clean(nickname); email = clean(email); trainingGoal = clean(trainingGoal);
-            trainingLocation = clean(trainingLocation); trainingLimitations = clean(trainingLimitations);
+        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) {
+            this(nickname, gender, birthDate, heightCm, weightKg, null);
         }
-        private static String clean(String value) { return value == null || value.isBlank() ? null : value.strip(); }
+
+        public ProfileRequest(String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg, String email) {
+            this(nickname, gender, birthDate, heightCm, weightKg, email, null, null, null, null);
+        }
+
+        public ProfileRequest {
+            nickname = clean(nickname);
+            email = clean(email);
+            trainingGoal = clean(trainingGoal);
+            trainingLocation = clean(trainingLocation);
+            trainingLimitations = clean(trainingLimitations);
+        }
+
+        private static String clean(String value) {
+            return value == null || value.isBlank() ? null : value.strip();
+        }
     }
 }

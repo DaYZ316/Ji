@@ -1,8 +1,10 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import org.junit.jupiter.api.Test;
+
 import java.util.Base64;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class CredentialCipherTests {

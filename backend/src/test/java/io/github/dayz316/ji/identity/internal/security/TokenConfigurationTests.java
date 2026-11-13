@@ -3,7 +3,6 @@ package io.github.dayz316.ji.identity.internal.security;
 import io.github.dayz316.ji.identity.internal.config.AuthProperties;
 import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
 
 import java.time.Clock;
 

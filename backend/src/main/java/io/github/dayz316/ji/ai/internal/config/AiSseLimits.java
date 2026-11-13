@@ -1,6 +1,5 @@
 package io.github.dayz316.ji.ai.internal.config;
 
-import io.github.dayz316.ji.ai.internal.service.AiService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -13,7 +12,9 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Per-instance protection for both SSE families; it is not cluster-wide rate limiting. */
+/**
+ * Per-instance protection for both SSE families; it is not cluster-wide rate limiting.
+ */
 @Component
 public class AiSseLimits implements AutoCloseable {
     private final Semaphore instance;
@@ -35,19 +36,27 @@ public class AiSseLimits implements AutoCloseable {
             AiSseLimits::active).register(meters);
     }
 
-    /** Test/support constructor without a Spring meter registry. */
+    /**
+     * Test/support constructor without a Spring meter registry.
+     */
     public AiSseLimits(AiProperties properties) {
         this(properties, Metrics.globalRegistry);
     }
 
     public Lease acquire(UUID user) {
-        if (closed) throw new ApiProblem(503, "AI_UPSTREAM_BUSY", "problem.ai.AI_UPSTREAM_BUSY").retryAfter(5);
-        if (!instance.tryAcquire()) throw limit();
+        if (closed) {
+            throw new ApiProblem(503, "AI_UPSTREAM_BUSY", "problem.ai.AI_UPSTREAM_BUSY").retryAfter(5);
+        }
+        if (!instance.tryAcquire()) {
+            throw limit();
+        }
         var count = perUser.computeIfAbsent(user, ignored -> new AtomicInteger());
         synchronized (count) {
             if (count.get() >= maxPerUser) {
                 instance.release();
-                if (count.get() == 0) perUser.remove(user, count);
+                if (count.get() == 0) {
+                    perUser.remove(user, count);
+                }
                 throw limit();
             }
             count.incrementAndGet();
@@ -82,9 +91,13 @@ public class AiSseLimits implements AutoCloseable {
 
         @Override
         public void close() {
-            if (!released.compareAndSet(false, true)) return;
+            if (!released.compareAndSet(false, true)) {
+                return;
+            }
             synchronized (count) {
-                if (count.decrementAndGet() == 0) perUser.remove(user, count);
+                if (count.decrementAndGet() == 0) {
+                    perUser.remove(user, count);
+                }
             }
             instance.release();
         }

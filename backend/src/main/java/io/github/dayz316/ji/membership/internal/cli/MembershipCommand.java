@@ -26,8 +26,9 @@ public class MembershipCommand implements ApplicationRunner {
 
     private String option(ApplicationArguments args, String key) {
         var values = args.getOptionValues(key);
-        if (values == null || values.size() != 1 || values.getFirst().isBlank())
+        if (values == null || values.size() != 1 || values.getFirst().isBlank()) {
             throw new IllegalArgumentException("Exactly one --" + key + " is required");
+        }
         return values.getFirst();
     }
 

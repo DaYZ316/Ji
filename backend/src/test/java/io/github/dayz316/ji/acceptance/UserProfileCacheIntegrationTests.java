@@ -23,7 +23,15 @@ import static org.mockito.Mockito.*;
 class UserProfileCacheIntegrationTests extends UserModuleTests {
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
         .withExposedPorts(6379);
-    static { REDIS.start(); }
+
+    static {
+        REDIS.start();
+    }
+
+    @Autowired
+    StringRedisTemplate redis;
+    @MockitoSpyBean
+    UserProfileMapper profileRows;
 
     @DynamicPropertySource
     static void cacheProperties(DynamicPropertyRegistry properties) {
@@ -32,14 +40,14 @@ class UserProfileCacheIntegrationTests extends UserModuleTests {
         properties.add("REDIS_URL", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));
     }
 
-    @Autowired StringRedisTemplate redis;
-    @MockitoSpyBean UserProfileMapper profileRows;
-
-    String key(Browser user) { return "ji:cache-test:user-profile:v1:" + user.id; }
+    String key(Browser user) {
+        return "ji:cache-test:user-profile:v1:" + user.id;
+    }
 
     @Test
     void readsHitRedisWritesEvictAndRolledBackWritesKeepTheCommittedCache() throws Exception {
-        var user = new Browser(); user.register();
+        var user = new Browser();
+        user.register();
         user.send("PUT", "/users/me/profile", Map.of("nickname", "原资料", "heightCm", 175.1, "weightKg", 65.25, "birthDate", "2000-01-02"), true);
         clearInvocations(profileRows);
         var first = user.send("GET", "/users/me/profile", null, false);
@@ -83,8 +91,11 @@ class UserProfileCacheIntegrationTests extends UserModuleTests {
 
     @Test
     void cacheCannotBypassDisabledAccountsOrRevokedSessions() throws Exception {
-        var admin = new Browser(); admin.register(); administration.promote(admin.id);
-        var user = new Browser(); user.register();
+        var admin = new Browser();
+        admin.register();
+        administration.promote(admin.id);
+        var user = new Browser();
+        user.register();
         assertEquals(200, user.send("GET", "/users/me/profile", null, false).statusCode());
         management.changeStatus(admin.id, user.id, UserStatus.DISABLED, "缓存权限测试");
         assertEquals(401, user.send("GET", "/users/me/profile", null, false).statusCode());
@@ -98,7 +109,8 @@ class UserProfileCacheIntegrationTests extends UserModuleTests {
 
     @Test
     void redisOutageKeepsProfileAndHealthAvailable() throws Exception {
-        var user = new Browser(); user.register();
+        var user = new Browser();
+        user.register();
         profiles.save(user.id, "可降级", null, null, null, null);
         profiles.view(user.id);
         var docker = REDIS.getDockerClient();

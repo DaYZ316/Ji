@@ -1,17 +1,17 @@
 package io.github.dayz316.ji.acceptance;
 
 import io.github.dayz316.ji.identity.api.UserDirectory;
-import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.identity.internal.security.TokenService;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import io.github.dayz316.ji.support.SqlStatementCounter;
-import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -31,13 +31,20 @@ import static org.junit.jupiter.api.Assertions.*;
 @ActiveProfiles("dev")
 @Import(SqlStatementCounter.Configuration.class)
 class ModuleBoundaryTests extends InfrastructureTestSupport {
-    @Autowired UserDirectory users;
-    @Autowired IdentityService identity;
-    @Autowired TokenService tokens;
-    @Autowired MembershipQueries queries;
-    @Autowired MembershipService memberships;
-    @Autowired PlatformTransactionManager transactions;
-    @Autowired SqlStatementCounter statements;
+    @Autowired
+    UserDirectory users;
+    @Autowired
+    IdentityService identity;
+    @Autowired
+    TokenService tokens;
+    @Autowired
+    MembershipQueries queries;
+    @Autowired
+    MembershipService memberships;
+    @Autowired
+    PlatformTransactionManager transactions;
+    @Autowired
+    SqlStatementCounter statements;
 
     private UUID register() {
         var name = "boundary_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);

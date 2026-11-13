@@ -1,27 +1,22 @@
 package io.github.dayz316.ji.ai.internal.service;
 
-import io.github.dayz316.ji.ai.internal.service.AiUpstream.AgentCompletion;
-import io.github.dayz316.ji.ai.internal.service.AiUpstream.Completion;
-import io.github.dayz316.ji.ai.internal.service.AiUpstream.Reasoning;
-import io.github.dayz316.ji.ai.internal.service.AiUpstream.Result;
-import io.github.dayz316.ji.ai.internal.service.AiUpstream.ToolCall;
+import io.github.dayz316.ji.ai.internal.service.AiUpstream.*;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import tools.jackson.databind.JsonNode;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-import static io.github.dayz316.ji.ai.internal.service.AiCodecSupport.JSON;
+import static io.github.dayz316.ji.ai.internal.service.AiCodecSupport.*;
 import static io.github.dayz316.ji.ai.internal.service.AiCodecSupport.tokens;
 import static io.github.dayz316.ji.ai.internal.service.AiCodecSupport.validateCall;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
-/** OpenAI-compatible Chat Completions encoding and non-streaming decoding. */
+/**
+ * OpenAI-compatible Chat Completions encoding and non-streaming decoding.
+ */
 final class ChatCompletionsCodec {
-    private ChatCompletionsCodec() {}
+    private ChatCompletionsCodec() {
+    }
 
     static Map<String, Object> body(String model, List<Map<String, Object>> messages, List<Object> tools,
                                     boolean stream, int maxTokens) {
@@ -29,8 +24,11 @@ final class ChatCompletionsCodec {
         body.put("model", model);
         body.put("messages", messages.stream().map(message -> {
             var filtered = new LinkedHashMap<String, Object>();
-            for (String field : List.of("role", "content", "tool_calls", "tool_call_id", "reasoning_content"))
-                if (message.containsKey(field)) filtered.put(field, message.get(field));
+            for (String field : List.of("role", "content", "tool_calls", "tool_call_id", "reasoning_content")) {
+                if (message.containsKey(field)) {
+                    filtered.put(field, message.get(field));
+                }
+            }
             return filtered;
         }).toList());
         if (tools != null && !tools.isEmpty()) {
@@ -46,15 +44,19 @@ final class ChatCompletionsCodec {
         try {
             var root = JSON.readTree(bytes);
             var choices = root.path("choices");
-            if (!choices.isArray() || choices.isEmpty()) throw problem(502, "AI_TOOLS_UNSUPPORTED");
+            if (!choices.isArray() || choices.isEmpty()) {
+                throw problem(502, "AI_TOOLS_UNSUPPORTED");
+            }
             var choice = choices.get(0);
             var message = choice.path("message");
-            if ("length".equals(choice.path("finish_reason").asString()) || !message.isObject())
+            if ("length".equals(choice.path("finish_reason").asString()) || !message.isObject()) {
                 throw problem(502, "AI_RESPONSE_INVALID");
+            }
             var calls = new ArrayList<ToolCall>();
             var ids = new HashSet<String>();
-            if (message.has("tool_calls") && !message.path("tool_calls").isNull() && !message.path("tool_calls").isArray())
+            if (message.has("tool_calls") && !message.path("tool_calls").isNull() && !message.path("tool_calls").isArray()) {
                 throw problem(502, "AI_TOOLS_UNSUPPORTED");
+            }
             for (var node : message.path("tool_calls")) {
                 var call = JSON.treeToValue(node, ToolCall.class);
                 validateCall(call.id(), call.type(), call.function() == null ? null : call.function().name(),
@@ -62,7 +64,9 @@ final class ChatCompletionsCodec {
                 calls.add(call);
             }
             var content = message.path("content").isString() ? message.path("content").asString() : "";
-            if (content.isBlank() && calls.isEmpty()) throw problem(502, "AI_TOOLS_UNSUPPORTED");
+            if (content.isBlank() && calls.isEmpty()) {
+                throw problem(502, "AI_TOOLS_UNSUPPORTED");
+            }
             return new AgentCompletion(content, List.copyOf(calls),
                 tokens(root.path("usage").path("prompt_tokens")), tokens(root.path("usage").path("completion_tokens")),
                 message.path("reasoning_content").asString("").isEmpty() ? null
@@ -79,8 +83,9 @@ final class ChatCompletionsCodec {
     static Completion decodeCompletion(byte[] bytes) {
         try {
             var root = JSON.readTree(bytes);
-            if ("length".equals(root.path("choices").path(0).path("finish_reason").asString()))
+            if ("length".equals(root.path("choices").path(0).path("finish_reason").asString())) {
                 throw problem(502, "AI_RESPONSE_INVALID");
+            }
             return new Completion(root.path("choices").path(0).path("message").path("content").asString(),
                 tokens(root.path("usage").path("prompt_tokens")), tokens(root.path("usage").path("completion_tokens")));
         } catch (ApiProblem ex) {
@@ -94,10 +99,12 @@ final class ChatCompletionsCodec {
         try {
             var root = JSON.readTree(bytes);
             if (!root.path("choices").isArray() || root.path("choices").isEmpty()
-                || !root.path("choices").get(0).path("message").isObject()) throw problem(502, "AI_RESPONSE_INVALID");
+                || !root.path("choices").get(0).path("message").isObject()) { throw problem(502, "AI_RESPONSE_INVALID");
+            }
             var message = root.path("choices").get(0).path("message");
-            if (!message.path("content").isString() || message.path("content").asString().isBlank())
+            if (!message.path("content").isString() || message.path("content").asString().isBlank()) {
                 throw problem(502, "AI_MODEL_UNAVAILABLE");
+            }
             return new Result(List.of(), tokens(root.path("usage").path("prompt_tokens")),
                 tokens(root.path("usage").path("completion_tokens")));
         } catch (ApiProblem ex) {

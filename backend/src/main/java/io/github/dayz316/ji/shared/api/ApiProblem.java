@@ -15,12 +15,12 @@ public class ApiProblem extends RuntimeException {
         this.arguments = arguments.clone();
     }
 
+    public static ApiProblem unauthorized() {
+        return new ApiProblem(401, "UNAUTHENTICATED", "problem.sessionExpired");
+    }
+
     public ApiProblem retryAfter(int seconds) {
         this.retryAfterSeconds = seconds;
         return this;
-    }
-
-    public static ApiProblem unauthorized() {
-        return new ApiProblem(401, "UNAUTHENTICATED", "problem.sessionExpired");
     }
 }

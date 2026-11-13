@@ -38,9 +38,13 @@ public class MembershipService implements MembershipQueries {
     public MembershipView current(UUID userId) {
         var s = subscriptions.selectOne(Wrappers.lambdaQuery(Subscription.class)
             .eq(Subscription::getUserId, userId).isNull(Subscription::getRevokedAt));
-        if (s == null) s = subscriptions.selectPage(new Page<Subscription>(1, 1, false), Wrappers.lambdaQuery(Subscription.class)
-            .eq(Subscription::getUserId, userId).orderByDesc(Subscription::getCreatedAt)).getRecords().stream().findFirst().orElse(null);
-        if (s == null) return new MembershipView(MembershipTier.FREE, MembershipStatus.NONE, null, null, null);
+        if (s == null) {
+            s = subscriptions.selectPage(new Page<Subscription>(1, 1, false), Wrappers.lambdaQuery(Subscription.class)
+                .eq(Subscription::getUserId, userId).orderByDesc(Subscription::getCreatedAt)).getRecords().stream().findFirst().orElse(null);
+        }
+        if (s == null) {
+            return new MembershipView(MembershipTier.FREE, MembershipStatus.NONE, null, null, null);
+        }
         var now = clock.instant();
         var state = status(s, now);
         return new MembershipView(state == MembershipStatus.ACTIVE ? s.tier : MembershipTier.FREE,
@@ -50,12 +54,16 @@ public class MembershipService implements MembershipQueries {
     @Override
     @Transactional(readOnly = true)
     public Map<UUID, MembershipTier> tiersFor(Collection<UUID> userIds) {
-        if (userIds.isEmpty()) return Map.of();
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
         var tiers = new HashMap<UUID, MembershipTier>();
         userIds.forEach(id -> tiers.put(id, MembershipTier.FREE));
         var now = clock.instant();
         subscriptions.selectList(Wrappers.lambdaQuery(Subscription.class).in(Subscription::getUserId, tiers.keySet()).isNull(Subscription::getRevokedAt)).forEach(s -> {
-            if (status(s, now) == MembershipStatus.ACTIVE) tiers.put(s.userId, s.tier);
+            if (status(s, now) == MembershipStatus.ACTIVE) {
+                tiers.put(s.userId, s.tier);
+            }
         });
         return Map.copyOf(tiers);
     }
@@ -71,13 +79,16 @@ public class MembershipService implements MembershipQueries {
     }
 
     public void require(UUID userId, MembershipTier tier) {
-        if (!hasAtLeast(userId, tier)) throw new ApiProblem(403, "MEMBERSHIP_REQUIRED", "problem.membershipRequired");
+        if (!hasAtLeast(userId, tier)) {
+            throw new ApiProblem(403, "MEMBERSHIP_REQUIRED", "problem.membershipRequired");
+        }
     }
 
     public void grant(UUID userId, MembershipTier tier, Instant startsAt, Instant expiresAt, String reason) {
         validateReason(reason);
-        if (tier == null || tier == MembershipTier.FREE || startsAt == null || (expiresAt != null && !expiresAt.isAfter(startsAt)))
+        if (tier == null || tier == MembershipTier.FREE || startsAt == null || (expiresAt != null && !expiresAt.isAfter(startsAt))) {
             throw new ApiProblem(400, "INVALID_SUBSCRIPTION", "problem.invalidSubscription");
+        }
         lockUser(userId);
         revokeCurrent(userId, reason);
         var s = new Subscription();
@@ -108,8 +119,9 @@ public class MembershipService implements MembershipQueries {
     }
 
     private void validateReason(String reason) {
-        if (reason == null || reason.isBlank() || reason.length() > 500)
+        if (reason == null || reason.isBlank() || reason.length() > 500) {
             throw new ApiProblem(400, "INVALID_REASON", "problem.invalidReason");
+        }
     }
 
 }

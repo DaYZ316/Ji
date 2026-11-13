@@ -3,4 +3,5 @@ package io.github.dayz316.ji.training.internal.entity;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 @TableName("personal_exercise")
-public class PersonalExercise extends Exercise {}
+public class PersonalExercise extends Exercise {
+}

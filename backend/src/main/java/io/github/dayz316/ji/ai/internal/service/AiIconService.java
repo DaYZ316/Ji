@@ -1,9 +1,8 @@
 package io.github.dayz316.ji.ai.internal.service;
 
-import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -45,9 +43,36 @@ public class AiIconService {
         this.workers = workers;
     }
 
-    /** Looks up the provider's own logo at save time; any failure leaves the connection without one. */
+    static String iconDataUri(byte[] bytes) {
+        String mime;
+        if (bytes.length > 8 && (bytes[0] & 255) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+            mime = "image/png";
+        } else if (bytes.length > 3 && (bytes[0] & 255) == 0xFF && (bytes[1] & 255) == 0xD8 && (bytes[2] & 255) == 0xFF) {
+            mime = "image/jpeg";
+        } else if (bytes.length > 6 && bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8') {
+            mime = "image/gif";
+        } else if (bytes.length > 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+            && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') { mime = "image/webp";
+        } else if (bytes.length > 4 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 1 && bytes[3] == 0) {
+            mime = "image/x-icon";
+        } else {
+            return null;
+        }
+        String data = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes);
+        return data.length() <= ICON_CHARS ? data : null;
+    }
+
+    static String parentHost(String host) {
+        return AiAddressPolicy.parentHost(host);
+    }
+
+    /**
+     * Looks up the provider's own logo at save time; any failure leaves the connection without one.
+     */
     public String fetchIcon(String baseUrl) {
-        if (!capacity.tryAcquire()) return null;
+        if (!capacity.tryAcquire()) {
+            return null;
+        }
         Future<String> future;
         try {
             future = workers.submit(() -> {
@@ -79,7 +104,9 @@ public class AiIconService {
                 String parent = AiAddressPolicy.parentHost(host);
                 if (parent != null) {
                     parent = BRAND_ALIASES.getOrDefault(parent, parent);
-                    if (!parent.equalsIgnoreCase(host)) icon = siteIcon(endpoint.getScheme() + "://" + parent);
+                    if (!parent.equalsIgnoreCase(host)) {
+                        icon = siteIcon(endpoint.getScheme() + "://" + parent);
+                    }
                 }
             }
             return icon;
@@ -90,9 +117,13 @@ public class AiIconService {
 
     private String siteIcon(String origin) {
         String icon = readIcon(URI.create(origin + "/favicon.ico"));
-        if (icon != null) return icon;
+        if (icon != null) {
+            return icon;
+        }
         String href = iconHref(origin);
-        if (href == null) return null;
+        if (href == null) {
+            return null;
+        }
         try {
             return readIcon(URI.create(origin + "/").resolve(href));
         } catch (IllegalArgumentException ignored) {
@@ -100,31 +131,43 @@ public class AiIconService {
         }
     }
 
-    private record Reply(int status, String location, byte[] body, MediaType type) {}
-
     private String readIcon(URI target) {
         var reply = follow(target, ICON_ACCEPT, ICON_BYTES);
-        if (reply == null || reply.status() != 200 || reply.body().length > ICON_BYTES) return null;
+        if (reply == null || reply.status() != 200 || reply.body().length > ICON_BYTES) {
+            return null;
+        }
         return iconDataUri(reply.body());
     }
 
     private String iconHref(String origin) {
         var reply = follow(URI.create(origin + "/"), "text/html", 65536);
-        if (reply == null || reply.status() != 200) return null;
-        if (reply.type() != null && !MediaType.TEXT_HTML.isCompatibleWith(reply.type())) return null;
+        if (reply == null || reply.status() != 200) {
+            return null;
+        }
+        if (reply.type() != null && !MediaType.TEXT_HTML.isCompatibleWith(reply.type())) {
+            return null;
+        }
         var link = ICON_LINK.matcher(new String(reply.body(), java.nio.charset.StandardCharsets.UTF_8));
-        if (!link.find()) return null;
+        if (!link.find()) {
+            return null;
+        }
         var href = ICON_HREF.matcher(link.group());
         return href.find() ? href.group(2) : null;
     }
 
-    /** Follows up to three redirects, re-validating every hop before it is requested. */
+    /**
+     * Follows up to three redirects, re-validating every hop before it is requested.
+     */
     private Reply follow(URI start, String accept, int maxBytes) {
         URI uri = start;
         for (int hop = 0; hop < 4; hop++) {
             var reply = request(uri, accept, maxBytes);
-            if (reply == null) return null;
-            if (reply.status() < 300 || reply.status() >= 400 || reply.location() == null) return reply;
+            if (reply == null) {
+                return null;
+            }
+            if (reply.status() < 300 || reply.status() >= 400 || reply.location() == null) {
+                return reply;
+            }
             try {
                 uri = addresses.parse(uri.resolve(reply.location()).toString());
             } catch (IllegalArgumentException ex) {
@@ -161,20 +204,6 @@ public class AiIconService {
             .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
     }
 
-    static String iconDataUri(byte[] bytes) {
-        String mime;
-        if (bytes.length > 8 && (bytes[0] & 255) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') mime = "image/png";
-        else if (bytes.length > 3 && (bytes[0] & 255) == 0xFF && (bytes[1] & 255) == 0xD8 && (bytes[2] & 255) == 0xFF) mime = "image/jpeg";
-        else if (bytes.length > 6 && bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8') mime = "image/gif";
-        else if (bytes.length > 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
-            && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') mime = "image/webp";
-        else if (bytes.length > 4 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 1 && bytes[3] == 0) mime = "image/x-icon";
-        else return null;
-        String data = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes);
-        return data.length() <= ICON_CHARS ? data : null;
-    }
-
-    static String parentHost(String host) {
-        return AiAddressPolicy.parentHost(host);
+    private record Reply(int status, String location, byte[] body, MediaType type) {
     }
 }

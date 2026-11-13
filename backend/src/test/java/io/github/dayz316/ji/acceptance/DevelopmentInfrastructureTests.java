@@ -5,12 +5,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 
+import javax.sql.DataSource;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.ResultSet;
-import javax.sql.DataSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -110,8 +110,12 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
             org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
             statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at) values (gen_random_uuid(),'new_user','new_user','test-only',now())");
             try (var rows = statement.executeQuery("select username,onboarding_step from " + schema + ".app_user order by username")) {
-                assertTrue(rows.next()); assertEquals("existing", rows.getString(1)); assertEquals(2, rows.getInt(2));
-                assertTrue(rows.next()); assertEquals("new_user", rows.getString(1)); assertEquals(0, rows.getInt(2));
+                assertTrue(rows.next());
+                assertEquals("existing", rows.getString(1));
+                assertEquals(2, rows.getInt(2));
+                assertTrue(rows.next());
+                assertEquals("new_user", rows.getString(1));
+                assertEquals(0, rows.getInt(2));
             }
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set onboarding_step='UNKNOWN'"));
         }
@@ -126,8 +130,11 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
             statement.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,github_id,nickname,created_at) values ('" + id + "','legacy_oauth','legacy_oauth',null,12345,'保留昵称',now())");
             org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
             try (var rows = statement.executeQuery("select u.password_hash,u.nickname,i.provider,i.subject from " + schema + ".app_user u join " + schema + ".oauth_identity i on i.user_id=u.id where u.id='" + id + "'")) {
-                assertTrue(rows.next()); assertNull(rows.getString(1)); assertEquals("保留昵称", rows.getString(2));
-                assertEquals("github", rows.getString(3)); assertEquals("12345", rows.getString(4));
+                assertTrue(rows.next());
+                assertNull(rows.getString(1));
+                assertEquals("保留昵称", rows.getString(2));
+                assertEquals("github", rows.getString(3));
+                assertEquals("12345", rows.getString(4));
             }
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("insert into " + schema + ".oauth_identity(id,user_id,provider,subject,display_name,created_at) values (gen_random_uuid(),'" + id + "','github','other','duplicate-platform',now())"));
             String second = java.util.UUID.randomUUID().toString();
@@ -156,11 +163,13 @@ class DevelopmentInfrastructureTests extends InfrastructureTestSupport {
             }
             for (String table : java.util.List.of("login_session", "membership_subscription")) {
                 try (var rows = statement.executeQuery("select count(*) from " + schema + "." + table)) {
-                    assertTrue(rows.next()); assertEquals(1, rows.getInt(1));
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getInt(1));
                 }
             }
             try (var rows = statement.executeQuery("select count(*) from " + schema + ".user_profile")) {
-                assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+                assertTrue(rows.next());
+                assertEquals(0, rows.getInt(1));
             }
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set status='UNKNOWN'"));
             assertThrows(java.sql.SQLException.class, () -> statement.executeUpdate("update " + schema + ".app_user set nickname=repeat('a',33)"));

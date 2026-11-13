@@ -38,12 +38,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 class InternationalizationTests {
+    private final JsonMapper mapper = JsonMapper.builder().build();
     private AnnotationConfigWebApplicationContext context;
     private MockMvc mvc;
-    private final JsonMapper mapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setup() {
@@ -60,7 +61,9 @@ class InternationalizationTests {
     }
 
     @AfterEach
-    void close() { context.close(); }
+    void close() {
+        context.close();
+    }
 
     @Test
     void securityErrorsUseTheRequestedLanguageBeforeMvcRuns() throws Exception {
@@ -122,14 +125,14 @@ class InternationalizationTests {
             english.load(en);
         }
         var chineseOnly = chinese.stringPropertyNames().stream().filter(key ->
-            (key.startsWith("problem.training") && !key.equals("problem.trainingDeleteActive")) || key.equals("problem.ai.AI_STREAM_UNSUPPORTED"))
+                (key.startsWith("problem.training") && !key.equals("problem.trainingDeleteActive")) || key.equals("problem.ai.AI_STREAM_UNSUPPORTED"))
             .collect(java.util.stream.Collectors.toSet());
         assertFalse(chineseOnly.isEmpty());
         var translated = new java.util.HashSet<>(chinese.stringPropertyNames());
         translated.removeAll(chineseOnly);
         assertEquals(translated, english.stringPropertyNames());
         for (String key : chineseOnly) {
-            assertEquals(chinese.getProperty(key), context.getBean(MessageSource.class).getMessage(key,null,java.util.Locale.ENGLISH),key);
+            assertEquals(chinese.getProperty(key), context.getBean(MessageSource.class).getMessage(key, null, java.util.Locale.ENGLISH), key);
         }
         for (String key : english.stringPropertyNames()) {
             String text = english.getProperty(key);
@@ -201,18 +204,47 @@ class InternationalizationTests {
             source.setFallbackToSystemLocale(false);
             return source;
         }
+
         @Bean
         LocalValidatorFactoryBean validator() {
             var validator = new LocalValidatorFactoryBean();
             validator.setValidationMessageSource(messageSource());
             return validator;
         }
-        @Override public Validator getValidator() { return validator(); }
-        @Bean JsonMapper jsonMapper() { return JsonMapper.builder().addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class).build(); }
-        @Bean IdentityService identityService() { return mock(IdentityService.class); }
-        @Bean TokenService tokenService() { return mock(TokenService.class); }
-        @Bean SessionMapper sessionMapper() { return mock(SessionMapper.class); }
-        @Bean UserMapper userMapper() { return mock(UserMapper.class); }
-        @Bean Clock clock() { return Clock.systemUTC(); }
+
+        @Override
+        public Validator getValidator() {
+            return validator();
+        }
+
+        @Bean
+        JsonMapper jsonMapper() {
+            return JsonMapper.builder().addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class).build();
+        }
+
+        @Bean
+        IdentityService identityService() {
+            return mock(IdentityService.class);
+        }
+
+        @Bean
+        TokenService tokenService() {
+            return mock(TokenService.class);
+        }
+
+        @Bean
+        SessionMapper sessionMapper() {
+            return mock(SessionMapper.class);
+        }
+
+        @Bean
+        UserMapper userMapper() {
+            return mock(UserMapper.class);
+        }
+
+        @Bean
+        Clock clock() {
+            return Clock.systemUTC();
+        }
     }
 }

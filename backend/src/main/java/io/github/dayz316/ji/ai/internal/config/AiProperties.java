@@ -37,6 +37,19 @@ public record AiProperties(
         limits = limits == null ? Limits.defaults() : limits;
     }
 
+    private static boolean sameOrigin(URI left, URI right) {
+        return left.getScheme().toLowerCase(Locale.ROOT).equals(right.getScheme().toLowerCase(Locale.ROOT))
+            && left.getHost().equalsIgnoreCase(right.getHost())
+            && port(left) == port(right);
+    }
+
+    private static int port(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
     public void validate() {
         security.validate();
         upstream.validate();
@@ -44,8 +57,9 @@ public record AiProperties(
         tasks.validate(upstream.requestTimeout());
         stream.validate();
         research.validate();
-        if (cleanup.interval() == null || cleanup.interval().compareTo(Duration.ofMinutes(1)) < 0)
+        if (cleanup.interval() == null || cleanup.interval().compareTo(Duration.ofMinutes(1)) < 0) {
             throw new IllegalStateException("AI_CLEANUP_INTERVAL must be at least 1m");
+        }
         limits.validate();
     }
 
@@ -66,15 +80,18 @@ public record AiProperties(
         }
 
         void validate() {
-            if (encryptionKey.isEmpty()) return;
+            if (encryptionKey.isEmpty()) {
+                return;
+            }
             byte[] bytes;
             try {
                 bytes = Base64.getDecoder().decode(encryptionKey);
             } catch (IllegalArgumentException ex) {
                 throw new IllegalStateException("AI_ENCRYPTION_KEY must be Base64 of exactly 32 random bytes");
             }
-            if (bytes.length != 32)
+            if (bytes.length != 32) {
                 throw new IllegalStateException("AI_ENCRYPTION_KEY must contain exactly 32 random bytes (Base64)");
+            }
         }
 
         @Override
@@ -94,15 +111,19 @@ public record AiProperties(
         }
 
         void validate() {
-            if (maxConcurrency < 1 || maxConcurrency > 32)
+            if (maxConcurrency < 1 || maxConcurrency > 32) {
                 throw new IllegalStateException("AI_UPSTREAM_MAX_CONCURRENCY must be between 1 and 32");
-            if (connectTimeout.isNegative() || connectTimeout.isZero())
+            }
+            if (connectTimeout.isNegative() || connectTimeout.isZero()) {
                 throw new IllegalStateException("AI_UPSTREAM_CONNECT_TIMEOUT must be positive");
+            }
             if (requestTimeout.compareTo(Duration.ofSeconds(1)) < 0
-                || requestTimeout.compareTo(Duration.ofSeconds(120)) > 0)
+                || requestTimeout.compareTo(Duration.ofSeconds(120)) > 0) {
                 throw new IllegalStateException("AI_REQUEST_TIMEOUT must be between 1s and 120s");
-            if (connectTimeout.compareTo(requestTimeout) > 0)
+            }
+            if (connectTimeout.compareTo(requestTimeout) > 0) {
                 throw new IllegalStateException("AI_UPSTREAM_CONNECT_TIMEOUT must not exceed AI_REQUEST_TIMEOUT");
+            }
         }
     }
 
@@ -122,12 +143,19 @@ public record AiProperties(
         }
 
         void validate(boolean allowLocal) {
-            if (!enabled) return;
+            if (!enabled) {
+                return;
+            }
             String missing = !baseUrl.isEmpty() ? "" : "AI_BUILTIN_BASE_URL";
-            if (apiKey.isEmpty()) missing = missing.isEmpty() ? "AI_BUILTIN_API_KEY" : missing + ", AI_BUILTIN_API_KEY";
-            if (model.isEmpty()) missing = missing.isEmpty() ? "AI_BUILTIN_MODEL" : missing + ", AI_BUILTIN_MODEL";
-            if (!missing.isEmpty())
+            if (apiKey.isEmpty()) {
+                missing = missing.isEmpty() ? "AI_BUILTIN_API_KEY" : missing + ", AI_BUILTIN_API_KEY";
+            }
+            if (model.isEmpty()) {
+                missing = missing.isEmpty() ? "AI_BUILTIN_MODEL" : missing + ", AI_BUILTIN_MODEL";
+            }
+            if (!missing.isEmpty()) {
                 throw new IllegalStateException("AI_BUILTIN_ENABLED=true requires: " + missing);
+            }
             URI base;
             try {
                 base = PublicEndpoint.parse(baseUrl, allowLocal);
@@ -141,8 +169,9 @@ public record AiProperties(
                 } catch (IllegalArgumentException ex) {
                     throw new IllegalStateException("AI_BUILTIN_MODEL_CATALOG_URL is not an allowed endpoint");
                 }
-                if (!sameOrigin(base, catalog))
+                if (!sameOrigin(base, catalog)) {
                     throw new IllegalStateException("AI_BUILTIN_MODEL_CATALOG_URL must be same-origin with AI_BUILTIN_BASE_URL");
+                }
             }
         }
 
@@ -165,14 +194,17 @@ public record AiProperties(
         }
 
         void validate(Duration requestTimeout) {
-            if (maxConcurrency < 1 || maxConcurrency > 16)
+            if (maxConcurrency < 1 || maxConcurrency > 16) {
                 throw new IllegalStateException("AI_TASK_MAX_CONCURRENCY must be between 1 and 16");
+            }
             if (pollInterval.compareTo(Duration.ofMillis(200)) < 0
-                || pollInterval.compareTo(Duration.ofSeconds(30)) > 0)
+                || pollInterval.compareTo(Duration.ofSeconds(30)) > 0) {
                 throw new IllegalStateException("AI_TASK_POLL_INTERVAL must be between 200ms and 30s");
+            }
             if (activeTimeout.compareTo(requestTimeout) < 0
-                || activeTimeout.compareTo(Duration.ofMinutes(10)) > 0)
+                || activeTimeout.compareTo(Duration.ofMinutes(10)) > 0) {
                 throw new IllegalStateException("AI_TASK_ACTIVE_TIMEOUT must be at least AI_REQUEST_TIMEOUT and at most 10m");
+            }
         }
     }
 
@@ -189,18 +221,25 @@ public record AiProperties(
         }
 
         public void validate() {
-            if (maxConnections < 1 || maxConnections > 512)
+            if (maxConnections < 1 || maxConnections > 512) {
                 throw new IllegalStateException("AI_SSE_MAX_CONNECTIONS must be between 1 and 512");
-            if (maxConnectionsPerUser < 1 || maxConnectionsPerUser > maxConnections)
+            }
+            if (maxConnectionsPerUser < 1 || maxConnectionsPerUser > maxConnections) {
                 throw new IllegalStateException("AI_SSE_MAX_CONNECTIONS_PER_USER must be between 1 and AI_SSE_MAX_CONNECTIONS");
+            }
             if (heartbeatInterval.compareTo(Duration.ofSeconds(1)) < 0
-                || heartbeatInterval.compareTo(Duration.ofSeconds(15)) > 0)
+                || heartbeatInterval.compareTo(Duration.ofSeconds(15)) > 0) {
                 throw new IllegalStateException("AI_SSE_HEARTBEAT_INTERVAL must be between 1s and 15s");
-            if (!enabled) return;
-            if (redisUrl.isBlank())
+            }
+            if (!enabled) {
+                return;
+            }
+            if (redisUrl.isBlank()) {
                 throw new IllegalStateException("启用 AI 流式中转需要 REDIS_URL");
-            if (!namespace.matches("[a-zA-Z0-9:_-]+"))
+            }
+            if (!namespace.matches("[a-zA-Z0-9:_-]+")) {
                 throw new IllegalStateException("AI_CHAT_STREAM_NAMESPACE must contain only letters, digits, ':', '_' or '-'");
+            }
         }
     }
 
@@ -215,12 +254,15 @@ public record AiProperties(
         }
 
         void validate() {
-            if (turnSearches < 0 || turnDocuments < 0 || turnSeconds < 0 || userDaily < 0 || globalDaily < 0)
+            if (turnSearches < 0 || turnDocuments < 0 || turnSeconds < 0 || userDaily < 0 || globalDaily < 0) {
                 throw new IllegalStateException("AI 研究额度不能为负数");
-            if (cacheDays < 1 || cacheDays > 30)
+            }
+            if (cacheDays < 1 || cacheDays > 30) {
                 throw new IllegalStateException("AI_RESEARCH_CACHE_DAYS must be between 1 and 30");
-            if (enabled && apiKey.isBlank())
+            }
+            if (enabled && apiKey.isBlank()) {
                 throw new IllegalStateException("AI_RESEARCH_ENABLED=true requires TAVILY_API_KEY");
+            }
         }
 
         @Override
@@ -256,8 +298,9 @@ public record AiProperties(
             free.validate("AI_LIMIT_FREE");
             member.validate("AI_LIMIT_MEMBER");
             premium.validate("AI_LIMIT_PREMIUM");
-            if (builtinGlobal != null && builtinGlobal < 0)
+            if (builtinGlobal != null && builtinGlobal < 0) {
                 throw new IllegalStateException("AI_LIMIT_BUILTIN_GLOBAL must be zero or positive");
+            }
         }
     }
 
@@ -271,19 +314,12 @@ public record AiProperties(
         }
 
         void validate(String prefix) {
-            if (byok != null && byok < 0) throw new IllegalStateException(prefix + "_BYOK must be zero or positive");
-            if (builtin != null && builtin < 0) throw new IllegalStateException(prefix + "_BUILTIN must be zero or positive");
+            if (byok != null && byok < 0) {
+                throw new IllegalStateException(prefix + "_BYOK must be zero or positive");
+            }
+            if (builtin != null && builtin < 0) {
+                throw new IllegalStateException(prefix + "_BUILTIN must be zero or positive");
+            }
         }
-    }
-
-    private static boolean sameOrigin(URI left, URI right) {
-        return left.getScheme().toLowerCase(Locale.ROOT).equals(right.getScheme().toLowerCase(Locale.ROOT))
-            && left.getHost().equalsIgnoreCase(right.getHost())
-            && port(left) == port(right);
-    }
-
-    private static int port(URI uri) {
-        if (uri.getPort() != -1) return uri.getPort();
-        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 }

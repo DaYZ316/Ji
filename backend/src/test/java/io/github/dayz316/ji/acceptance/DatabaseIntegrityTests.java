@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles("dev")
 class DatabaseIntegrityTests extends InfrastructureTestSupport {
-    @Autowired DataSource dataSource;
+    @Autowired
+    DataSource dataSource;
 
     private Flyway migration(String schema, String target) {
         return Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target(target).load();
@@ -29,95 +30,130 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
     void freshDatabaseIncludesV11ConstraintsAndCleanupIndexes() throws Exception {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
-                assertTrue(rows.next()); assertEquals("31", rows.getString(1));
+                assertTrue(rows.next());
+                assertEquals("31", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conrelid IN ('public.app_user'::regclass,'public.user_profile'::regclass,'public.login_session'::regclass,'public.oauth_flow'::regclass,'public.membership_subscription'::regclass,'public.exercise'::regclass,'public.exercise_alias'::regclass,'public.exercise_media'::regclass) AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
-                assertTrue(rows.next()); assertEquals(9, rows.getInt(1));
+                assertTrue(rows.next());
+                assertEquals(9, rows.getInt(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conrelid IN ('public.personal_exercise'::regclass,'public.personal_exercise_alias'::regclass,'public.personal_exercise_media'::regclass) AND conname IN ('exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
-                assertTrue(rows.next()); assertEquals(3, rows.getInt(1));
+                assertTrue(rows.next());
+                assertEquals(3, rows.getInt(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('login_session_expiry_idx','login_session_revoked_idx')")) {
-                assertTrue(rows.next()); assertEquals(2, rows.getInt(1));
+                assertTrue(rows.next());
+                assertEquals(2, rows.getInt(1));
             }
         }
     }
 
-    @Test void v29KeepsExistingConnectionsOnChatCompletionsWithNoCatalogOverride() throws Exception {
-        String schema="connection_protocol_"+UUID.randomUUID().toString().replace("-","");
-        migration(schema,"28").migrate();
-        UUID user=UUID.randomUUID(), connection=UUID.randomUUID();
-        try(var database=dataSource.getConnection(); var sql=database.createStatement()) {
-            String original=database.getSchema();
+    @Test
+    void v29KeepsExistingConnectionsOnChatCompletionsWithNoCatalogOverride() throws Exception {
+        String schema = "connection_protocol_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "28").migrate();
+        UUID user = UUID.randomUUID(), connection = UUID.randomUUID();
+        try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+            String original = database.getSchema();
             try {
                 database.setSchema(schema);
-                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('"+user+"','protocol_upgrade','protocol_upgrade','test-only',now())");
-                sql.executeUpdate("insert into ai_connection(id,user_id,name,base_url,model,key_version,key_nonce,key_ciphertext,created_at,updated_at) values ('"+connection+"','"+user+"','旧配置','https://example.com/v1','old-model',1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
-            } finally { database.setSchema(original); }
+                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + user + "','protocol_upgrade','protocol_upgrade','test-only',now())");
+                sql.executeUpdate("insert into ai_connection(id,user_id,name,base_url,model,key_version,key_nonce,key_ciphertext,created_at,updated_at) values ('" + connection + "','" + user + "','旧配置','https://example.com/v1','old-model',1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
+            } finally {
+                database.setSchema(original);
+            }
         }
-        migration(schema,"latest").migrate();
-        try(var database=dataSource.getConnection(); var sql=database.createStatement()) {
-            String original=database.getSchema();
+        migration(schema, "latest").migrate();
+        try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+            String original = database.getSchema();
             try {
                 database.setSchema(schema);
-                try(var rows=sql.executeQuery("select provider,protocol,model_catalog_url from ai_connection where id='"+connection+"'")) {
-                    assertTrue(rows.next()); assertEquals("custom",rows.getString(1)); assertEquals(0,rows.getInt(2)); assertNull(rows.getString(3));
+                try (var rows = sql.executeQuery("select provider,protocol,model_catalog_url from ai_connection where id='" + connection + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals("custom", rows.getString(1));
+                    assertEquals(0, rows.getInt(2));
+                    assertNull(rows.getString(3));
                 }
-                sql.executeUpdate("insert into ai_connection(id,user_id,name,base_url,model,key_version,key_nonce,key_ciphertext,created_at,updated_at) values (gen_random_uuid(),'"+user+"','默认值','https://example.com/v1','m',1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
-                assertThrows(SQLException.class,()->sql.executeUpdate("update ai_connection set protocol=3 where id='"+connection+"'"));
-                assertThrows(SQLException.class,()->sql.executeUpdate("update ai_connection set provider=repeat('a',41) where id='"+connection+"'"));
-            } finally { database.setSchema(original); }
+                sql.executeUpdate("insert into ai_connection(id,user_id,name,base_url,model,key_version,key_nonce,key_ciphertext,created_at,updated_at) values (gen_random_uuid(),'" + user + "','默认值','https://example.com/v1','m',1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update ai_connection set protocol=3 where id='" + connection + "'"));
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update ai_connection set provider=repeat('a',41) where id='" + connection + "'"));
+            } finally {
+                database.setSchema(original);
+            }
         } finally {
-            try(var database=dataSource.getConnection(); var sql=database.createStatement()) { sql.execute("drop schema "+schema+" cascade"); }
+            try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+                sql.execute("drop schema " + schema + " cascade");
+            }
         }
     }
-    @Test void v30AddsCollapsedOutputDefaultsWithoutChangingExistingTrustOrVersion() throws Exception {
-        String schema="output_preferences_"+UUID.randomUUID().toString().replace("-","");
-        migration(schema,"29").migrate(); UUID user=UUID.randomUUID();
-        try(var database=dataSource.getConnection(); var sql=database.createStatement()) {
-            sql.executeUpdate("insert into "+schema+".app_user(id,username,normalized_username,password_hash,created_at) values ('"+user+"','output_upgrade','output_upgrade','test-only',now())");
-            sql.executeUpdate("insert into "+schema+".ai_agent_preference(user_id,trust_level,version) values ('"+user+"',2,7)");
+
+    @Test
+    void v30AddsCollapsedOutputDefaultsWithoutChangingExistingTrustOrVersion() throws Exception {
+        String schema = "output_preferences_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "29").migrate();
+        UUID user = UUID.randomUUID();
+        try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+            sql.executeUpdate("insert into " + schema + ".app_user(id,username,normalized_username,password_hash,created_at) values ('" + user + "','output_upgrade','output_upgrade','test-only',now())");
+            sql.executeUpdate("insert into " + schema + ".ai_agent_preference(user_id,trust_level,version) values ('" + user + "',2,7)");
         }
         try {
-            migration(schema,"latest").migrate(); migration(schema,"latest").migrate();
-            try(var database=dataSource.getConnection(); var sql=database.createStatement()) {
-                try(var rows=sql.executeQuery("select trust_level,version,expand_reasoning,expand_tools,auto_collapse from "+schema+".ai_agent_preference where user_id='"+user+"'")) {
-                    assertTrue(rows.next()); assertEquals(2,rows.getInt(1)); assertEquals(7,rows.getLong(2));
-                    assertFalse(rows.getBoolean(3)); assertFalse(rows.getBoolean(4)); assertTrue(rows.getBoolean(5));
+            migration(schema, "latest").migrate();
+            migration(schema, "latest").migrate();
+            try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+                try (var rows = sql.executeQuery("select trust_level,version,expand_reasoning,expand_tools,auto_collapse from " + schema + ".ai_agent_preference where user_id='" + user + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(2, rows.getInt(1));
+                    assertEquals(7, rows.getLong(2));
+                    assertFalse(rows.getBoolean(3));
+                    assertFalse(rows.getBoolean(4));
+                    assertTrue(rows.getBoolean(5));
                 }
-                assertThrows(SQLException.class,()->sql.executeUpdate("update "+schema+".ai_agent_preference set expand_reasoning=null"));
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update " + schema + ".ai_agent_preference set expand_reasoning=null"));
             }
         } finally {
-            try(var database=dataSource.getConnection(); var sql=database.createStatement()) { sql.execute("drop schema "+schema+" cascade"); }
+            try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+                sql.execute("drop schema " + schema + " cascade");
+            }
         }
     }
 
-    @Test void v27AddsResearchWithoutChangingExistingOperationsAndConstrainsPlatformCounters() throws Exception {
-        String schema="research_"+UUID.randomUUID().toString().replace("-","");
-        migration(schema,"26").migrate();
-        UUID user=UUID.randomUUID(), operation=UUID.randomUUID();
-        try(var connection=dataSource.getConnection(); var sql=connection.createStatement()) {
-            String original=connection.getSchema();
+    @Test
+    void v27AddsResearchWithoutChangingExistingOperationsAndConstrainsPlatformCounters() throws Exception {
+        String schema = "research_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "26").migrate();
+        UUID user = UUID.randomUUID(), operation = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
             try {
                 connection.setSchema(schema);
-                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('"+user+"','research_upgrade','research_upgrade','test-only',now())");
-                sql.executeUpdate("insert into ai_task_operation(id,user_id,session_id,kind,request_hash,status,created_at) values ('"+operation+"','"+user+"',null,'CREATE',repeat('a',64),1,now())");
-            } finally { connection.setSchema(original); }
+                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + user + "','research_upgrade','research_upgrade','test-only',now())");
+                sql.executeUpdate("insert into ai_task_operation(id,user_id,session_id,kind,request_hash,status,created_at) values ('" + operation + "','" + user + "',null,'CREATE',repeat('a',64),1,now())");
+            } finally {
+                connection.setSchema(original);
+            }
         }
-        migration(schema,"latest").migrate();
-        try(var connection=dataSource.getConnection(); var sql=connection.createStatement()) {
-            String original=connection.getSchema();
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
             try {
                 connection.setSchema(schema);
-                try(var rows=sql.executeQuery("select status,research_searches,research_documents,research_millis from ai_task_operation where id='"+operation+"'")) {
-                    assertTrue(rows.next()); assertEquals(1,rows.getInt(1)); assertEquals(0,rows.getInt(2)); assertEquals(0,rows.getInt(3)); assertEquals(0,rows.getLong(4));
+                try (var rows = sql.executeQuery("select status,research_searches,research_documents,research_millis from ai_task_operation where id='" + operation + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getInt(1));
+                    assertEquals(0, rows.getInt(2));
+                    assertEquals(0, rows.getInt(3));
+                    assertEquals(0, rows.getLong(4));
                 }
                 sql.executeUpdate("insert into ai_research_daily_usage(id,usage_date) values (gen_random_uuid(),current_date)");
-                assertThrows(SQLException.class,()->sql.executeUpdate("insert into ai_research_daily_usage(id,usage_date) values (gen_random_uuid(),current_date)"));
-                assertThrows(SQLException.class,()->sql.executeUpdate("update ai_task_operation set research_documents=-1 where id='"+operation+"'"));
-            } finally { connection.setSchema(original); }
+                assertThrows(SQLException.class, () -> sql.executeUpdate("insert into ai_research_daily_usage(id,usage_date) values (gen_random_uuid(),current_date)"));
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update ai_task_operation set research_documents=-1 where id='" + operation + "'"));
+            } finally {
+                connection.setSchema(original);
+            }
         } finally {
-            try(var connection=dataSource.getConnection(); var sql=connection.createStatement()) { sql.execute("drop schema "+schema+" cascade"); }
+            try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+                sql.execute("drop schema " + schema + " cascade");
+            }
         }
     }
 
@@ -216,10 +252,12 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                 assertThrows(org.flywaydb.core.api.FlywayException.class, () -> migration(schema, "11").migrate());
                 assertEquals("10", migration(schema, "10").info().current().getVersion().getVersion());
                 try (var rows = sql.executeQuery("SELECT count(*) FROM exercise_alias WHERE name=' ' AND normalized_name=' '")) {
-                    assertTrue(rows.next()); assertEquals(1, rows.getInt(1));
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getInt(1));
                 }
                 try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='" + schema + "'::regnamespace AND conname='app_user_avatar_url_length'")) {
-                    assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
                 }
                 sql.executeUpdate("UPDATE exercise_alias SET name='repaired test alias',normalized_name='repaired test alias' WHERE name=' '");
                 migration(schema, "11").migrate();
@@ -253,7 +291,8 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
 
     private int count(Connection connection, String table) throws SQLException {
         try (var sql = connection.createStatement(); var rows = sql.executeQuery("SELECT count(*) FROM " + table)) {
-            rows.next(); return rows.getInt(1);
+            rows.next();
+            return rows.getInt(1);
         }
     }
 

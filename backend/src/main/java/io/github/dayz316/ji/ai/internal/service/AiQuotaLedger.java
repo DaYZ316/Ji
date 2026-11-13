@@ -36,11 +36,6 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 @Service
 public class AiQuotaLedger {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
-
-    /** Connection/model attribution captured before the outbound request starts. */
-    public record UsageTarget(String key, UUID connectionId, String name, String provider, String model,
-                              RequestKind kind) {}
-
     private final AiDailyUsageMapper usage;
     private final AiDailyBudgetMapper budgets;
     private final AiConnectionUsageMapper details;
@@ -49,7 +44,6 @@ public class AiQuotaLedger {
     private final AiLimits limits;
     private final Clock clock;
     private final TransactionTemplate tx;
-
     public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
                          UserDirectory users, MembershipQueries membership, AiLimits limits, Clock clock,
                          PlatformTransactionManager manager) {
@@ -85,12 +79,16 @@ public class AiQuotaLedger {
             AiDailyBudget b = null;
             if (source == Source.BUILTIN) {
                 b = budgets.selectOne(new QueryWrapper<AiDailyBudget>().eq("usage_date", date).last("FOR UPDATE"));
-                if (globalLimit != null && b.attempts >= globalLimit) throw problem(429, "AI_QUOTA_EXCEEDED");
+                if (globalLimit != null && b.attempts >= globalLimit) {
+                    throw problem(429, "AI_QUOTA_EXCEEDED");
+                }
             }
             users.lockExisting(user);
             var row = usage.selectOne(usageQuery(user, source, date));
             long attempts = row == null ? 0 : row.attempts;
-            if (userLimit != null && attempts >= userLimit) throw problem(429, "AI_QUOTA_EXCEEDED");
+            if (userLimit != null && attempts >= userLimit) {
+                throw problem(429, "AI_QUOTA_EXCEEDED");
+            }
             if (row == null) {
                 row = new AiDailyUsage();
                 row.userId = user;
@@ -100,9 +98,13 @@ public class AiQuotaLedger {
                 row.successes = 0L;
                 row.failures = 0L;
                 usage.insert(row);
-            } else usage.update(null, new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code())
-                .eq("usage_date", date).set("attempts", attempts + 1));
-            if (b != null) budgets.update(null, new UpdateWrapper<AiDailyBudget>().eq("usage_date", date).set("attempts", b.attempts + 1));
+            } else {
+                usage.update(null, new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code())
+                    .eq("usage_date", date).set("attempts", attempts + 1));
+            }
+            if (b != null) {
+                budgets.update(null, new UpdateWrapper<AiDailyBudget>().eq("usage_date", date).set("attempts", b.attempts + 1));
+            }
             reserveDetail(user, date, source, target);
         });
         return date;
@@ -115,8 +117,12 @@ public class AiQuotaLedger {
             if (row != null) {
                 var update = new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code()).eq("usage_date", date)
                     .set("successes", row.successes + (ok ? 1 : 0)).set("failures", row.failures + (ok ? 0 : 1));
-                if (input != null) update.set("input_tokens", (row.inputTokens == null ? 0 : row.inputTokens) + input);
-                if (output != null) update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
+                if (input != null) {
+                    update.set("input_tokens", (row.inputTokens == null ? 0 : row.inputTokens) + input);
+                }
+                if (output != null) {
+                    update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
+                }
                 usage.update(null, update);
             }
             finishDetail(user, source, date, ok, input, output, target);
@@ -154,25 +160,34 @@ public class AiQuotaLedger {
             row.unknownTokens = 0L;
             row.deleted = false;
             details.insert(row);
-        } else details.update(null, new UpdateWrapper<AiConnectionUsage>()
-            .eq("user_id", user).eq("usage_date", date).eq("source", source.code())
-            .eq("connection_key", target.key()).eq("model", target.model()).eq("request_kind", target.kind().code())
-            .set("attempts", row.attempts + 1).set("connection_name", target.name()).set("provider", target.provider())
-            .set(target.connectionId() != null, "connection_id", target.connectionId()));
+        } else {
+            details.update(null, new UpdateWrapper<AiConnectionUsage>()
+                .eq("user_id", user).eq("usage_date", date).eq("source", source.code())
+                .eq("connection_key", target.key()).eq("model", target.model()).eq("request_kind", target.kind().code())
+                .set("attempts", row.attempts + 1).set("connection_name", target.name()).set("provider", target.provider())
+                .set(target.connectionId() != null, "connection_id", target.connectionId()));
+        }
     }
 
     private void finishDetail(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output,
                               UsageTarget target) {
         var row = details.selectOne(detailQuery(user, date, source, target));
-        if (row == null) return;
+        if (row == null) {
+            return;
+        }
         var update = new UpdateWrapper<AiConnectionUsage>().eq("user_id", user).eq("usage_date", date)
             .eq("source", source.code()).eq("connection_key", target.key()).eq("model", target.model())
             .eq("request_kind", target.kind().code())
             .set("successes", row.successes + (ok ? 1 : 0)).set("failures", row.failures + (ok ? 0 : 1));
-        if (input != null) update.set("input_tokens", (row.inputTokens == null ? 0 : row.inputTokens) + input);
-        if (output != null) update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
-        if (input == null || output == null)
+        if (input != null) {
+            update.set("input_tokens", (row.inputTokens == null ? 0 : row.inputTokens) + input);
+        }
+        if (output != null) {
+            update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
+        }
+        if (input == null || output == null) {
             update.set("unknown_tokens", (row.unknownTokens == null ? 0 : row.unknownTokens) + 1);
+        }
         details.update(null, update);
     }
 
@@ -194,12 +209,18 @@ public class AiQuotaLedger {
         LocalDate cutoff = today().minusDays(90);
         tx.executeWithoutResult(s -> {
             var rows = usage.selectList(new QueryWrapper<AiDailyUsage>().lt("usage_date", cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
-            for (var row : rows) usage.delete(usageQuery(row.userId, row.source == 0 ? Source.BUILTIN : Source.BYOK, row.usageDate));
+            for (var row : rows) {
+                usage.delete(usageQuery(row.userId, row.source == 0 ? Source.BUILTIN : Source.BYOK, row.usageDate));
+            }
             var detailRows = details.selectList(new QueryWrapper<AiConnectionUsage>()
                 .lt("usage_date", cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
-            for (var row : detailRows) details.delete(detailQuery(row));
+            for (var row : detailRows) {
+                details.delete(detailQuery(row));
+            }
             var days = budgets.selectList(new QueryWrapper<AiDailyBudget>().lt("usage_date", cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
-            for (var row : days) budgets.delete(new QueryWrapper<AiDailyBudget>().eq("usage_date", row.usageDate));
+            for (var row : days) {
+                budgets.delete(new QueryWrapper<AiDailyBudget>().eq("usage_date", row.usageDate));
+            }
         });
     }
 
@@ -217,5 +238,12 @@ public class AiQuotaLedger {
 
     private QueryWrapper<AiDailyUsage> usageQuery(java.util.UUID user, Source source, LocalDate date) {
         return new QueryWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code()).eq("usage_date", date);
+    }
+
+    /**
+     * Connection/model attribution captured before the outbound request starts.
+     */
+    public record UsageTarget(String key, UUID connectionId, String name, String provider, String model,
+                              RequestKind kind) {
     }
 }

@@ -12,8 +12,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-import static io.github.dayz316.ji.ai.internal.service.AiModels.Target;
-
 /**
  * Generation facade. Connection/credential work lives in {@link AiConnections}, daily quota
  * reservations in {@link AiQuotaLedger}, and supplier plan quotas in {@link AiQuotaService}.
@@ -42,6 +40,38 @@ public class AiService {
 
     static ApiProblem problem(int status, String code) {
         return new ApiProblem(status, code, "problem.ai." + code);
+    }
+
+    private static String normalized(URI uri) {
+        return uri.toString().replaceAll("/+$", "");
+    }
+
+    private static int port(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    private static boolean sameOrigin(URI left, URI right) {
+        return left.getScheme().equalsIgnoreCase(right.getScheme())
+            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left) == port(right);
+    }
+
+    private static String key(String apiKey) {
+        String text = apiKey == null ? "" : apiKey.strip();
+        if (text.chars().anyMatch(ch -> ch < 33 || ch > 126)) {
+            throw problem(400, "AI_INVALID");
+        }
+        return text;
+    }
+
+    /**
+     * Stable across turns, tool rounds and auxiliary requests; never exposes a user identifier.
+     */
+    static String session(UUID user, Target target, UUID conversation) {
+        Object context = conversation != null ? conversation : target.connectionId() != null ? target.connectionId() : "builtin";
+        return UUID.nameUUIDFromBytes(("Ji:ai:" + user + ":" + context).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
     public Settings settings(UUID user) {
@@ -75,7 +105,9 @@ public class AiService {
         long deadline = System.nanoTime() + 6_000_000_000L;
         var resolved = connections.resolve(user, target);
         upstream.validate(resolved.url(), deadline);
-        if (resolved.catalogOverride()) upstream.validate(resolved.catalogUrl(), deadline);
+        if (resolved.catalogOverride()) {
+            upstream.validate(resolved.catalogUrl(), deadline);
+        }
         var usageTarget = targetOf(resolved, RequestKind.MODELS);
         var date = ledger.reserve(user, target.source(), usageTarget);
         AiUpstream.Result result;
@@ -83,7 +115,7 @@ public class AiService {
             result = (!resolved.catalogOverride() && resolved.protocol() == Protocol.CHAT_COMPLETIONS)
                 ? upstream.call(resolved.url(), resolved.key(), resolved.model(), false, deadline)
                 : new AiUpstream.Result(upstream.catalog(resolved.catalogUrl(), resolved.key(), resolved.protocol(), deadline)
-                    .stream().map(AiUpstream.ModelEntry::id).toList(), null, null);
+                .stream().map(AiUpstream.ModelEntry::id).toList(), null, null);
         } catch (RuntimeException e) {
             ledger.finish(user, target.source(), date, false, null, null, usageTarget);
             throw e;
@@ -92,13 +124,17 @@ public class AiService {
         return result.models();
     }
 
-    /** Discovers models for a configuration that has not been saved yet; temporary keys are never stored. */
+    /**
+     * Discovers models for a configuration that has not been saved yet; temporary keys are never stored.
+     */
     public ModelPreview preview(UUID user, PreviewInput input) {
         var base = endpoint(AiPresets.apiBaseUrl(input.baseUrl()));
         Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
         String key = key(input.apiKey());
         if (key.isEmpty()) {
-            if (input.connectionId() == null) throw problem(400, "AI_KEY_REQUIRED");
+            if (input.connectionId() == null) {
+                throw problem(400, "AI_KEY_REQUIRED");
+            }
             key = connections.keyForPreview(user, input.connectionId(), base);
         }
         String catalog = catalogUrl(base, input.modelCatalogUrl());
@@ -144,11 +180,15 @@ public class AiService {
         ledger.finish(user, target.source(), date, true, result.input(), result.output(), usageTarget);
         long duration = (System.nanoTime() - start) / 1_000_000;
         var now = clock.instant();
-        if (resolved.connection() != null) connections.recordCheck(user, resolved.connection(), now, duration);
+        if (resolved.connection() != null) {
+            connections.recordCheck(user, resolved.connection(), now, duration);
+        }
         return new Check(resolved.model(), duration, now);
     }
 
-    /** Every actual generation is charged once; decoding failures also retain the attempt. */
+    /**
+     * Every actual generation is charged once; decoding failures also retain the attempt.
+     */
     public <T> T generate(UUID user, Target target, List<AiUpstream.Message> messages, long deadline,
                           java.util.function.Function<String, T> decode) {
         return generate(user, target, messages, deadline, decode, null);
@@ -228,9 +268,10 @@ public class AiService {
     private UsageTarget targetOf(Resolved resolved, RequestKind kind) {
         var connection = resolved.connection();
         String model = kind == RequestKind.MODELS ? AiModels.MODEL_QUERY : resolved.model();
-        if (connection != null)
+        if (connection != null) {
             return new UsageTarget(connection.id.toString(), connection.id, connection.name,
                 connection.provider == null ? "custom" : connection.provider, model, kind);
+        }
         return new UsageTarget("builtin", null, properties.builtin().name(), "builtin", model, kind);
     }
 
@@ -243,35 +284,13 @@ public class AiService {
     }
 
     private String catalogUrl(URI base, String override) {
-        if (override == null || override.isBlank()) return AiPresets.catalogUrl(normalized(base));
+        if (override == null || override.isBlank()) {
+            return AiPresets.catalogUrl(normalized(base));
+        }
         var catalog = endpoint(override.strip());
-        if (!sameOrigin(base, catalog)) throw problem(400, "AI_ENDPOINT_INVALID");
+        if (!sameOrigin(base, catalog)) {
+            throw problem(400, "AI_ENDPOINT_INVALID");
+        }
         return normalized(catalog);
-    }
-
-    private static String normalized(URI uri) {
-        return uri.toString().replaceAll("/+$", "");
-    }
-
-    private static int port(URI uri) {
-        if (uri.getPort() != -1) return uri.getPort();
-        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
-    }
-
-    private static boolean sameOrigin(URI left, URI right) {
-        return left.getScheme().equalsIgnoreCase(right.getScheme())
-            && left.getHost().equalsIgnoreCase(right.getHost()) && port(left) == port(right);
-    }
-
-    private static String key(String apiKey) {
-        String text = apiKey == null ? "" : apiKey.strip();
-        if (text.chars().anyMatch(ch -> ch < 33 || ch > 126)) throw problem(400, "AI_INVALID");
-        return text;
-    }
-
-    /** Stable across turns, tool rounds and auxiliary requests; never exposes a user identifier. */
-    static String session(UUID user, Target target, UUID conversation) {
-        Object context = conversation != null ? conversation : target.connectionId() != null ? target.connectionId() : "builtin";
-        return UUID.nameUUIDFromBytes(("Ji:ai:" + user + ":" + context).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 }

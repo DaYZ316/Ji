@@ -1,9 +1,15 @@
 package io.github.dayz316.ji.training.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
-import java.util.UUID;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.ExerciseModels.Category;
+import io.github.dayz316.ji.training.api.ExerciseModels.Origin;
+import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
+import io.github.dayz316.ji.training.api.ExerciseModels.Status;
+
 import java.time.Instant;
-import io.github.dayz316.ji.training.api.ExerciseModels.*;
+import java.util.UUID;
 
 @TableName("exercise_catalog")
 public class Exercise {
@@ -33,25 +39,87 @@ public class Exercise {
     public UUID officialSourceId;
     public String copiedFromName;
 
-    public UUID getId() { return id; }
-    public String getName() { return name; }
-    public String getEnglishName() { return englishName; }
-    public String getNormalizedName() { return normalizedName; }
-    public String getNormalizedEnglishName() { return normalizedEnglishName; }
-    public Origin getOrigin() { return origin; }
-    public UUID getOwnerId() { return ownerId; }
-    public Status getStatus() { return status; }
-    public Category getCategory() { return category; }
-    public RecordType getRecordType() { return recordType; }
-    public String getInstructions() { return instructions; }
-    public String getTips() { return tips; }
-    public String getMistakes() { return mistakes; }
-    public String getSourceName() { return sourceName; }
-    public String getSourceUrl() { return sourceUrl; }
-    public String getAuthor() { return author; }
-    public String getLicense() { return license; }
-    public String getLicenseUrl() { return licenseUrl; }
-    public String getChanges() { return changes; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEnglishName() {
+        return englishName;
+    }
+
+    public String getNormalizedName() {
+        return normalizedName;
+    }
+
+    public String getNormalizedEnglishName() {
+        return normalizedEnglishName;
+    }
+
+    public Origin getOrigin() {
+        return origin;
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public RecordType getRecordType() {
+        return recordType;
+    }
+
+    public String getInstructions() {
+        return instructions;
+    }
+
+    public String getTips() {
+        return tips;
+    }
+
+    public String getMistakes() {
+        return mistakes;
+    }
+
+    public String getSourceName() {
+        return sourceName;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public String getLicense() {
+        return license;
+    }
+
+    public String getLicenseUrl() {
+        return licenseUrl;
+    }
+
+    public String getChanges() {
+        return changes;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }

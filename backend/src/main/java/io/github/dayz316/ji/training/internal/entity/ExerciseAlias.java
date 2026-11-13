@@ -1,9 +1,10 @@
 package io.github.dayz316.ji.training.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import java.util.UUID;
-import java.time.Instant;
-import io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @TableName("exercise_alias_catalog")
 public class ExerciseAlias {
@@ -13,8 +14,19 @@ public class ExerciseAlias {
     public String name;
     public String normalizedName;
 
-    public UUID getId() { return id; }
-    public UUID getExerciseId() { return exerciseId; }
-    public String getName() { return name; }
-    public String getNormalizedName() { return normalizedName; }
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getExerciseId() {
+        return exerciseId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getNormalizedName() {
+        return normalizedName;
+    }
 }

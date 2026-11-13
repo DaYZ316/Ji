@@ -3,11 +3,7 @@ package io.github.dayz316.ji.shared.api;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.MessageSource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.servlet.LocaleResolver;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,7 +23,7 @@ public class ProblemResponses {
     }
 
     public Locale locale(HttpServletRequest request) {
-        return locales.resolveLocale(request).getLanguage().equals("en") ? Locale.ENGLISH : Locale.SIMPLIFIED_CHINESE;
+        return "en".equals(locales.resolveLocale(request).getLanguage()) ? Locale.ENGLISH : Locale.SIMPLIFIED_CHINESE;
     }
 
     public ResponseEntity<ProblemDetail> response(HttpServletRequest request, int status, String code,
@@ -40,8 +36,12 @@ public class ProblemResponses {
         problem.setInstance(URI.create(request.getRequestURI()));
         var requestId = (String) request.getAttribute(
             io.github.dayz316.ji.shared.internal.filter.RequestIdFilter.ATTRIBUTE);
-        if (requestId != null) problem.setProperty("requestId", requestId);
-        if (code != null) problem.setProperty("code", code);
+        if (requestId != null) {
+            problem.setProperty("requestId", requestId);
+        }
+        if (code != null) {
+            problem.setProperty("code", code);
+        }
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON)
             .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag()).body(problem);
     }

@@ -7,7 +7,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuthValidationTests {
     private ValidatorFactory factory;
@@ -20,7 +21,9 @@ class AuthValidationTests {
     }
 
     @AfterEach
-    void close() { factory.close(); }
+    void close() {
+        factory.close();
+    }
 
     @Test
     void registrationAcceptsOnlyTheNewLengthRange() {

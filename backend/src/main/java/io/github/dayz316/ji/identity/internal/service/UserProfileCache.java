@@ -45,7 +45,9 @@ public class UserProfileCache {
         this.meters = meters;
     }
 
-    /** Test/support constructor without a Spring meter registry. */
+    /**
+     * Test/support constructor without a Spring meter registry.
+     */
     public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
         this(redis, json, clock, properties, Metrics.globalRegistry);
     }
@@ -56,24 +58,32 @@ public class UserProfileCache {
 
     @EventListener(ApplicationReadyEvent.class)
     public void checkConnection() {
-        if (!enabled) return;
+        if (!enabled) {
+            return;
+        }
         // A cold TLS initialization can exhaust the first deadline on the free instance.
         // Only this startup probe retries; profile requests always fall back immediately.
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 String reply = redis.execute((RedisCallback<String>) connection -> connection.ping());
-                if ("PONG".equals(reply)) LOG.info("User profile cache connected");
-                else LOG.warn("User profile cache connection check returned an unexpected reply");
+                if ("PONG".equals(reply)) {
+                    LOG.info("User profile cache connected");
+                } else {
+                    LOG.warn("User profile cache connection check returned an unexpected reply");
+                }
                 return;
             } catch (RuntimeException ex) {
-                if (attempt == 1) failure("connection check", ex);
+                if (attempt == 1) {
+                    failure("connection check", ex);
+                }
             }
         }
     }
 
     public UserProfileService.Profile getOrLoad(UUID userId, Instant startedAt, Supplier<UserProfileService.Profile> load) {
         if (!enabled || (TransactionSynchronizationManager.isActualTransactionActive()
-            && !TransactionSynchronizationManager.isCurrentTransactionReadOnly())) return load.get();
+            && !TransactionSynchronizationManager.isCurrentTransactionReadOnly())) { return load.get();
+        }
         String value;
         try {
             value = redis.opsForValue().get(prefix + userId);
@@ -102,7 +112,9 @@ public class UserProfileCache {
             if (profile != null && clock.instant().isBefore(expiresAt)) {
                 var encoded = json.writeValueAsString(new Entry(userId, expiresAt, profile));
                 var remaining = Duration.between(clock.instant(), expiresAt);
-                if (remaining.isPositive()) redis.opsForValue().set(prefix + userId, encoded, remaining);
+                if (remaining.isPositive()) {
+                    redis.opsForValue().set(prefix + userId, encoded, remaining);
+                }
             }
         } catch (RuntimeException ex) {
             failure("write", ex);
@@ -111,11 +123,15 @@ public class UserProfileCache {
     }
 
     public void evictAfterCommit(UUID userId) {
-        if (!enabled) return;
+        if (!enabled) {
+            return;
+        }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
-                public void afterCommit() { evict(userId); }
+                public void afterCommit() {
+                    evict(userId);
+                }
             });
         } else {
             evict(userId);
@@ -133,10 +149,13 @@ public class UserProfileCache {
     private void failure(String operation, RuntimeException ex) {
         event("error");
         Throwable cause = ex;
-        while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
         LOG.warn("User profile cache {} failed: {} (cause: {})", operation,
             ex.getClass().getSimpleName(), cause.getClass().getSimpleName());
     }
 
-    public record Entry(UUID userId, Instant expiresAt, UserProfileService.Profile profile) {}
+    public record Entry(UUID userId, Instant expiresAt, UserProfileService.Profile profile) {
+    }
 }

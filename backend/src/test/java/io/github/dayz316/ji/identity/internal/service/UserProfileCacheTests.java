@@ -7,19 +7,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.RedisConnectionFailureException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -50,14 +45,18 @@ class UserProfileCacheTests {
     void redisStorage() {
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(anyString())).thenAnswer(call -> stored.get(call.getArgument(0)));
-        doAnswer(call -> { stored.put(call.getArgument(0), call.getArgument(1)); return null; })
+        doAnswer(call -> {
+            stored.put(call.getArgument(0), call.getArgument(1));
+            return null;
+        })
             .when(values).set(anyString(), anyString(), any(Duration.class));
         when(redis.delete(anyString())).thenAnswer(call -> stored.remove(call.getArgument(0)) != null);
     }
 
     @AfterEach
     void clearTransaction() {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization();
+        if (TransactionSynchronizationManager.isSynchronizationActive())
+            TransactionSynchronizationManager.clearSynchronization();
         TransactionSynchronizationManager.clear();
     }
 
@@ -65,7 +64,10 @@ class UserProfileCacheTests {
     void hitsRoundTripTypedValuesAndDoNotRenewTtl() {
         assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> original));
         clock.advance(Duration.ofSeconds(20));
-        assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> { fail("cache miss"); return null; }));
+        assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> {
+            fail("cache miss");
+            return null;
+        }));
         verify(values, times(1)).set(anyString(), anyString(), eq(Duration.ofSeconds(60)));
         String value = stored.values().iterator().next();
         assertFalse(value.contains("password"));
@@ -76,8 +78,14 @@ class UserProfileCacheTests {
     void isolatesUsersAndEnvironmentsAndDoesNotCacheMissingValues() {
         var loads = new AtomicInteger();
         cache.getOrLoad(user, clock.instant(), () -> original);
-        cache.getOrLoad(UUID.randomUUID(), clock.instant(), () -> { loads.incrementAndGet(); return original; });
-        cache(true, "ji:other").getOrLoad(user, clock.instant(), () -> { loads.incrementAndGet(); return original; });
+        cache.getOrLoad(UUID.randomUUID(), clock.instant(), () -> {
+            loads.incrementAndGet();
+            return original;
+        });
+        cache(true, "ji:other").getOrLoad(user, clock.instant(), () -> {
+            loads.incrementAndGet();
+            return original;
+        });
         assertEquals(2, loads.get());
         cache.getOrLoad(UUID.randomUUID(), clock.instant(), () -> null);
         assertEquals(3, stored.size());
@@ -85,14 +93,20 @@ class UserProfileCacheTests {
 
     @Test
     void ttlStartsBeforeDatabaseReadAndDelayedFillsCannotExtendStaleness() {
-        cache.getOrLoad(user, clock.instant(), () -> { clock.advance(Duration.ofSeconds(40)); return original; });
+        cache.getOrLoad(user, clock.instant(), () -> {
+            clock.advance(Duration.ofSeconds(40));
+            return original;
+        });
         verify(values).set(anyString(), anyString(), eq(Duration.ofSeconds(20)));
         clock.advance(Duration.ofSeconds(20));
         var fresh = new UserProfileService.Profile("新资料", null, null, null, null, null, null, null, OnboardingStep.COMPLETED, null, null, null, null);
         assertEquals(fresh, cache.getOrLoad(user, clock.instant(), () -> fresh));
         stored.clear();
         clearInvocations(values);
-        cache.getOrLoad(user, clock.instant(), () -> { clock.advance(Duration.ofSeconds(61)); return original; });
+        cache.getOrLoad(user, clock.instant(), () -> {
+            clock.advance(Duration.ofSeconds(61));
+            return original;
+        });
         verify(values, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
@@ -117,13 +131,18 @@ class UserProfileCacheTests {
         when(values.get(anyString())).thenThrow(new RedisConnectionFailureException("secret"));
         var loads = new AtomicInteger();
         clearInvocations(values);
-        assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> { loads.incrementAndGet(); return original; }));
+        assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> {
+            loads.incrementAndGet();
+            return original;
+        }));
         assertEquals(1, loads.get());
         verify(values, never()).set(anyString(), anyString(), any(Duration.class));
         doReturn(null).when(values).get(anyString());
         doThrow(new RedisConnectionFailureException("secret")).when(values).set(anyString(), anyString(), any(Duration.class));
         assertEquals(original, cache.getOrLoad(user, clock.instant(), () -> original));
-        assertThrows(IllegalStateException.class, () -> cache.getOrLoad(user, clock.instant(), () -> { throw new IllegalStateException("database failure"); }));
+        assertThrows(IllegalStateException.class, () -> cache.getOrLoad(user, clock.instant(), () -> {
+            throw new IllegalStateException("database failure");
+        }));
     }
 
     @Test
@@ -171,9 +190,24 @@ class UserProfileCacheTests {
 
     static class MutableClock extends Clock {
         Instant now = Instant.parse("2026-11-02T00:00:00Z");
-        void advance(Duration duration) { now = now.plus(duration); }
-        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
-        @Override public Clock withZone(ZoneId zone) { return this; }
-        @Override public Instant instant() { return now; }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
     }
 }

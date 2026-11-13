@@ -1,6 +1,9 @@
 package io.github.dayz316.ji.ai.internal.mapper;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.dayz316.ji.ai.internal.entity.AiNotification;
 import org.apache.ibatis.annotations.Mapper;
+
 @Mapper
-public interface AiNotificationMapper extends BaseMapper<AiNotification> {}
+public interface AiNotificationMapper extends BaseMapper<AiNotification> {
+}

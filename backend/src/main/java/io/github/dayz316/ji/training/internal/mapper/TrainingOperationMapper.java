@@ -5,4 +5,5 @@ import io.github.dayz316.ji.training.internal.entity.TrainingOperation;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface TrainingOperationMapper extends BaseMapper<TrainingOperation> {}
+public interface TrainingOperationMapper extends BaseMapper<TrainingOperation> {
+}

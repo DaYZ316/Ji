@@ -11,7 +11,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -20,10 +19,10 @@ import java.util.Map;
 
 @Service
 public class GithubOAuthClient implements OAuthProvider {
+    private static final String LOCAL_CALLBACK = "http://127.0.0.1:5173/api/v1/auth/github/callback";
     private final String clientId;
     private final String clientSecret;
     private final String callbackUrl;
-    private static final String LOCAL_CALLBACK = "http://127.0.0.1:5173/api/v1/auth/github/callback";
     private final RestClient http;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -38,19 +37,68 @@ public class GithubOAuthClient implements OAuthProvider {
         this.http = http;
     }
 
-    public void requireConfigured() {
-        if (clientId.isEmpty() || clientSecret.isEmpty() || callbackUrl.isEmpty())
-            throw new ApiProblem(503, "GITHUB_NOT_CONFIGURED", "problem.githubNotConfigured");
+    static String challenge(String verifier) {
+        try {
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(
+                MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
-    @Override public boolean supportsLocalCallback() { return true; }
-    @Override public String id() { return "github"; }
-    @Override public String displayName() { return "GitHub"; }
-    @Override public boolean configured() { return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty(); }
-    @Override public ExternalIdentity exchange(String code, String verifier) {
+    private static String bounded(String value, int max) {
+        return value == null || value.isBlank() || value.length() > max ? null : value;
+    }
+
+    private static String safeUrl(String value, String host) {
+        if (value == null || value.length() > 2048) {
+            return null;
+        }
+        try {
+            var uri = java.net.URI.create(value);
+            return "https".equals(uri.getScheme()) && host.equalsIgnoreCase(uri.getHost()) && uri.getUserInfo() == null && uri.getPort() == -1 ? value : null;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static ApiProblem failed() {
+        return new ApiProblem(502, "GITHUB_LOGIN_FAILED", "problem.githubLoginFailed");
+    }
+
+    public void requireConfigured() {
+        if (clientId.isEmpty() || clientSecret.isEmpty() || callbackUrl.isEmpty()) {
+            throw new ApiProblem(503, "GITHUB_NOT_CONFIGURED", "problem.githubNotConfigured");
+        }
+    }
+
+    @Override
+    public boolean supportsLocalCallback() {
+        return true;
+    }
+
+    @Override
+    public String id() {
+        return "github";
+    }
+
+    @Override
+    public String displayName() {
+        return "GitHub";
+    }
+
+    @Override
+    public boolean configured() {
+        return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty();
+    }
+
+    @Override
+    public ExternalIdentity exchange(String code, String verifier) {
         return exchange(code, verifier, false);
     }
-    @Override public ExternalIdentity exchange(String code, String verifier, boolean localCallback) {
+
+    @Override
+    public ExternalIdentity exchange(String code, String verifier, boolean localCallback) {
         var user = authenticate(code, verifier, localCallback);
         return new ExternalIdentity(Long.toString(user.id()), user.login(), bounded(user.name(), 256), safeUrl(user.avatarUrl(), "avatars.githubusercontent.com"), safeUrl(user.htmlUrl(), "github.com"), user.email());
     }
@@ -70,22 +118,15 @@ public class GithubOAuthClient implements OAuthProvider {
             .build().encode().toUriString();
     }
 
-    static String challenge(String verifier) {
-        try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
-    }
-
     public GithubUser authenticate(String code, String verifier) {
         return authenticate(code, verifier, false);
     }
 
     GithubUser authenticate(String code, String verifier, boolean localCallback) {
         requireConfigured();
-        if (code == null || code.isBlank() || code.length() > 512) throw failed();
+        if (code == null || code.isBlank() || code.length() > 512) {
+            throw failed();
+        }
         var form = new LinkedMultiValueMap<String, String>();
         form.add("client_id", clientId);
         form.add("client_secret", clientSecret);
@@ -97,20 +138,33 @@ public class GithubOAuthClient implements OAuthProvider {
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED).accept(MediaType.APPLICATION_JSON)
                 .body(form).retrieve().body(Map.class);
             if (token == null || token.containsKey("error") || !(token.get("access_token") instanceof String access)
-                || access.isBlank() || !"bearer".equalsIgnoreCase(String.valueOf(token.get("token_type")))) throw failed();
+                || access.isBlank() || !"bearer".equalsIgnoreCase(String.valueOf(token.get("token_type")))) {
+                throw failed();
+            }
             // Never persist or expose the GitHub token. Re-read the identity after every authorization.
             var user = http.get().uri("https://api.github.com/user").accept(MediaType.APPLICATION_JSON)
-                .headers(headers -> { headers.setBearerAuth(access); headers.set("User-Agent", "Ji"); })
+                .headers(headers -> {
+                    headers.setBearerAuth(access);
+                    headers.set("User-Agent", "Ji");
+                })
                 .retrieve().body(GithubUser.class);
-            if (user == null || user.id() <= 0 || user.login() == null || user.login().isBlank()) throw failed();
+            if (user == null || user.id() <= 0 || user.login() == null || user.login().isBlank()) {
+                throw failed();
+            }
             String email = null;
             try {
                 var emails = http.get().uri("https://api.github.com/user/emails").accept(MediaType.APPLICATION_JSON)
-                    .headers(headers -> { headers.setBearerAuth(access); headers.set("User-Agent", "Ji"); })
+                    .headers(headers -> {
+                        headers.setBearerAuth(access);
+                        headers.set("User-Agent", "Ji");
+                    })
                     .retrieve().body(GithubEmail[].class);
-                if (emails != null) for (var item : emails) {
-                    if (item != null && item.primary() && item.verified() && item.email() != null && item.email().length() <= 254) {
-                        email = item.email(); break;
+                if (emails != null) {
+                    for (var item : emails) {
+                        if (item != null && item.primary() && item.verified() && item.email() != null && item.email().length() <= 254) {
+                            email = item.email();
+                            break;
+                        }
                     }
                 }
             } catch (RestClientException ignored) { /* Email is optional; authorization can still complete. */ }
@@ -121,21 +175,16 @@ public class GithubOAuthClient implements OAuthProvider {
         }
     }
 
-    private static String bounded(String value, int max) { return value == null || value.isBlank() || value.length() > max ? null : value; }
-    private static String safeUrl(String value, String host) {
-        if (value == null || value.length() > 2048) return null;
-        try { var uri = java.net.URI.create(value); return "https".equals(uri.getScheme()) && host.equalsIgnoreCase(uri.getHost()) && uri.getUserInfo() == null && uri.getPort() == -1 ? value : null; }
-        catch (IllegalArgumentException ex) { return null; }
-    }
-    private static ApiProblem failed() {
-        return new ApiProblem(502, "GITHUB_LOGIN_FAILED", "problem.githubLoginFailed");
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record GithubEmail(String email, boolean primary, boolean verified) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record GithubEmail(String email, boolean primary, boolean verified) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record GithubUser(long id, String login, String name, @com.fasterxml.jackson.annotation.JsonProperty("avatar_url") String avatarUrl, @com.fasterxml.jackson.annotation.JsonProperty("html_url") String htmlUrl, String email) {
-        public GithubUser(long id, String login) { this(id, login, null, null, null, null); }
+    public record GithubUser(long id, String login, String name,
+                             @com.fasterxml.jackson.annotation.JsonProperty("avatar_url") String avatarUrl,
+                             @com.fasterxml.jackson.annotation.JsonProperty("html_url") String htmlUrl, String email) {
+        public GithubUser(long id, String login) {
+            this(id, login, null, null, null, null);
+        }
     }
 }

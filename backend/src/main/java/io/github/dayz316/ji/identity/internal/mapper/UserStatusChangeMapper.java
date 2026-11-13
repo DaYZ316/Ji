@@ -5,4 +5,5 @@ import io.github.dayz316.ji.identity.internal.entity.UserStatusChange;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface UserStatusChangeMapper extends BaseMapper<UserStatusChange> {}
+public interface UserStatusChangeMapper extends BaseMapper<UserStatusChange> {
+}

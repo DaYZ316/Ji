@@ -5,13 +5,24 @@ import io.github.dayz316.ji.training.internal.entity.Exercise;
 import io.github.dayz316.ji.training.internal.mapper.ExerciseContentMapper;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
-import java.util.*;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
 public class ExerciseLocalization {
     private final ExerciseContentMapper content;
-    public ExerciseLocalization(ExerciseContentMapper content) { this.content = content; }
+
+    public ExerciseLocalization(ExerciseContentMapper content) {
+        this.content = content;
+    }
+
+    private static String first(String... values) {
+        return Arrays.stream(values).filter(value -> value != null && !value.isBlank()).findFirst().orElse("");
+    }
 
     public Map<UUID, Map<String, Translation>> translations(List<UUID> ids) {
         return content.texts(ids).stream().collect(Collectors.groupingBy(ExerciseContentMapper.TextRow::exerciseId,
@@ -24,7 +35,7 @@ public class ExerciseLocalization {
 
     public Translation display(Exercise exercise, Map<String, Translation> texts) {
         var english = texts.get("en");
-        boolean useEnglish = LocaleContextHolder.getLocale().getLanguage().equals("en");
+        boolean useEnglish = "en".equals(LocaleContextHolder.getLocale().getLanguage());
         var selected = texts.get(useEnglish ? "en" : "zh-CN");
         return new Translation(first(selected == null ? null : selected.name(), english == null ? null : english.name(), exercise.englishName, exercise.name),
             first(selected == null ? null : selected.instructions(), english == null ? null : english.instructions()),
@@ -38,9 +49,5 @@ public class ExerciseLocalization {
 
     public void save(UUID id, String locale, Translation text) {
         content.save(id, locale, new Translation(first(text.name()), first(text.instructions()), first(text.tips()), first(text.mistakes())));
-    }
-
-    private static String first(String... values) {
-        return Arrays.stream(values).filter(value -> value != null && !value.isBlank()).findFirst().orElse("");
     }
 }

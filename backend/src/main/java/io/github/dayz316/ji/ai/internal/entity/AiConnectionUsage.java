@@ -1,7 +1,12 @@
 package io.github.dayz316.ji.ai.internal.entity;
-import com.baomidou.mybatisplus.annotation.*;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.time.LocalDate;
 import java.util.UUID;
-import java.time.*;
+
 @TableName("ai_connection_usage")
 public class AiConnectionUsage {
     @TableId(type = IdType.INPUT)

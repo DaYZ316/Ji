@@ -65,6 +65,7 @@ Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使�
 - 测试加载器给无关 UI、主题或 AI 设置提供最小替身，不扩展 OAuth 请求模拟掩盖依赖泄漏。页面断言限定在 main 等目标区域，避免匹配页头读屏文字。
 - GitHub 头像问题先检查实际 API_PROXY_TARGET 与响应字段，再检查解析和展示；本地源码不能证明旧云端后端已经返回 avatarUrl。
 - 测试隔离真实 OAuth 环境变量；生产配置检查使用测试专用 HTTPS 回调，不放宽生产校验、不修改真实密钥。Google 模拟验证不能替代真实回调与密钥轮换。
+- 本地完整后端 `verify` 报 `Production authentication cookies must be secure` 时，先检查 `backend/.env`：`application.yml` 会可选导入该文件，其中的 `AUTH_COOKIE_SECURE=false` 会覆盖 prod 测试默认值。临时移开 `.env` 使测试与 CI 一致，检查结束后恢复；不要通过关闭生产校验或修改默认值绕过。
 
 ## 数据、迁移与 AI 排查
 

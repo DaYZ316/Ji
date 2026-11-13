@@ -1,9 +1,11 @@
 package io.github.dayz316.ji.training.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
+
 import java.util.UUID;
-import java.time.Instant;
-import io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @TableName("exercise_equipment_catalog")
 public class ExerciseEquipment {
@@ -12,7 +14,15 @@ public class ExerciseEquipment {
     public UUID exerciseId;
     public Equipment equipment;
 
-    public UUID getId() { return id; }
-    public UUID getExerciseId() { return exerciseId; }
-    public Equipment getEquipment() { return equipment; }
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getExerciseId() {
+        return exerciseId;
+    }
+
+    public Equipment getEquipment() {
+        return equipment;
+    }
 }

@@ -5,9 +5,12 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
 
-/** Validation shared by saved endpoints and the HTTP client's DNS resolver. */
+/**
+ * Validation shared by saved endpoints and the HTTP client's DNS resolver.
+ */
 public final class PublicEndpoint {
-    private PublicEndpoint() {}
+    private PublicEndpoint() {
+    }
 
     public static URI parse(String value) {
         return parse(value, false);
@@ -17,9 +20,10 @@ public final class PublicEndpoint {
         try {
             URI uri = URI.create(value);
             if (!("https".equalsIgnoreCase(uri.getScheme()) || (allowLocal && "http".equalsIgnoreCase(uri.getScheme()))) || uri.getHost() == null || uri.getUserInfo() != null
-                    || uri.getQuery() != null || uri.getFragment() != null || uri.getHost().contains("%") || uri.getPort() == 0
-                    || uri.getPort() > 65535 || value.length() > 2048)
+                || uri.getQuery() != null || uri.getFragment() != null || uri.getHost().contains("%") || uri.getPort() == 0
+                || uri.getPort() > 65535 || value.length() > 2048) {
                 throw new IllegalArgumentException("Invalid AI endpoint");
+            }
             return uri;
         } catch (NullPointerException ex) {
             throw new IllegalArgumentException("Invalid AI endpoint", ex);
@@ -27,7 +31,9 @@ public final class PublicEndpoint {
     }
 
     public static boolean isLocal(InetAddress address) {
-        if (address.isAnyLocalAddress() || address.isLinkLocalAddress() || address.isMulticastAddress()) return false;
+        if (address.isAnyLocalAddress() || address.isLinkLocalAddress() || address.isMulticastAddress()) {
+            return false;
+        }
         byte[] bytes = address.getAddress();
         return address.isLoopbackAddress() || address.isSiteLocalAddress()
             || (address instanceof Inet6Address && (bytes[0] & 0xfe) == 0xfc);
@@ -35,7 +41,8 @@ public final class PublicEndpoint {
 
     public static boolean isPublic(InetAddress address) {
         if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-                || address.isSiteLocalAddress() || address.isMulticastAddress()) return false;
+            || address.isSiteLocalAddress() || address.isMulticastAddress()) { return false;
+        }
         byte[] bytes = address.getAddress();
         if (address instanceof Inet4Address) {
             int a = bytes[0] & 255, b = bytes[1] & 255, c = bytes[2] & 255;

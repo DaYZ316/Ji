@@ -1,9 +1,9 @@
 package io.github.dayz316.ji.membership.internal.entity;
 
-import io.github.dayz316.ji.membership.api.MembershipTier;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.membership.api.MembershipTier;
 
 import java.time.Instant;
 import java.util.UUID;

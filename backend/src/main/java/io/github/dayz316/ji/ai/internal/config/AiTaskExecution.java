@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Configuration
 @EnableScheduling
 @Profile("!identity-cli & !membership-cli")
-@ConditionalOnProperty(name="app.ai.tasks.enabled",havingValue="true",matchIfMissing=true)
+@ConditionalOnProperty(name = "app.ai.tasks.enabled", havingValue = "true", matchIfMissing = true)
 public class AiTaskExecution implements AutoCloseable {
     private final AiPlanOperationMapper operations;
     private final TaskRunner runner;
@@ -37,43 +37,56 @@ public class AiTaskExecution implements AutoCloseable {
     private final MeterRegistry meters;
     private final AtomicInteger running = new AtomicInteger();
     private final io.micrometer.core.instrument.Gauge runningGauge;
-    private volatile boolean accepting=true;
+    private volatile boolean accepting = true;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public AiTaskExecution(AiPlanOperationMapper operations,TaskRunner runner,AiProperties properties,
+    public AiTaskExecution(AiPlanOperationMapper operations, TaskRunner runner, AiProperties properties,
                            @Qualifier("aiTaskExecutor") ExecutorService executor, MeterRegistry meters) {
-        this.operations=operations;
-        this.runner=runner;
-        this.executor=executor;
-        this.maxConcurrency=properties.tasks().maxConcurrency();
-        this.slots=new Semaphore(maxConcurrency);
-        this.meters=meters;
-        this.runningGauge=io.micrometer.core.instrument.Gauge.builder("ji.ai.tasks.running", running,
+        this.operations = operations;
+        this.runner = runner;
+        this.executor = executor;
+        this.maxConcurrency = properties.tasks().maxConcurrency();
+        this.slots = new Semaphore(maxConcurrency);
+        this.meters = meters;
+        this.runningGauge = io.micrometer.core.instrument.Gauge.builder("ji.ai.tasks.running", running,
             java.util.concurrent.atomic.AtomicInteger::get).register(meters);
     }
 
-    /** Test/support constructor without a Spring meter registry. */
+    /**
+     * Test/support constructor without a Spring meter registry.
+     */
     public AiTaskExecution(AiPlanOperationMapper operations, TaskRunner runner, AiProperties properties,
                            ExecutorService executor) {
         this(operations, runner, properties, executor, Metrics.globalRegistry);
     }
 
-    @Scheduled(initialDelay=1000,fixedDelayString="${app.ai.tasks.poll-interval:1s}")
+    @Scheduled(initialDelay = 1000, fixedDelayString = "${app.ai.tasks.poll-interval:1s}")
     public void dispatch() {
-        if(!accepting) return;
+        if (!accepting) {
+            return;
+        }
         runner.recover();
-        var queued=operations.selectList(new QueryWrapper<AiPlanOperation>().eq("status",0).eq("stage","QUEUED")
-            .orderByAsc("created_at","id").last("LIMIT "+maxConcurrency));
-        for(var op:queued) {
-            if(!accepting||!slots.tryAcquire()) break;
-            if(!claim(op)) { slots.release(); continue; }
+        var queued = operations.selectList(new QueryWrapper<AiPlanOperation>().eq("status", 0).eq("stage", "QUEUED")
+            .orderByAsc("created_at", "id").last("LIMIT " + maxConcurrency));
+        for (var op : queued) {
+            if (!accepting || !slots.tryAcquire()) {
+                break;
+            }
+            if (!claim(op)) {
+                slots.release();
+                continue;
+            }
             try {
                 executor.submit(() -> {
                     running.incrementAndGet();
-                    try { runner.run(op.userId,op.sessionId,op.id,op.message); }
-                    finally { running.decrementAndGet(); slots.release(); }
+                    try {
+                        runner.run(op.userId, op.sessionId, op.id, op.message);
+                    } finally {
+                        running.decrementAndGet();
+                        slots.release();
+                    }
                 });
-            } catch(RejectedExecutionException rejected) {
+            } catch (RejectedExecutionException rejected) {
                 slots.release();
                 Counter.builder("ji.ai.tasks.rejected").register(meters).increment();
                 restore(op);
@@ -82,19 +95,21 @@ public class AiTaskExecution implements AutoCloseable {
     }
 
     private boolean claim(AiPlanOperation op) {
-        return operations.update(null,new UpdateWrapper<AiPlanOperation>()
-            .eq("id",op.id).eq("status",0).eq("stage","QUEUED").set("stage","ASSESS"))==1;
+        return operations.update(null, new UpdateWrapper<AiPlanOperation>()
+            .eq("id", op.id).eq("status", 0).eq("stage", "QUEUED").set("stage", "ASSESS")) == 1;
     }
 
-    /** Only the same still-queued operation may return to the database queue after a rejected submit. */
+    /**
+     * Only the same still-queued operation may return to the database queue after a rejected submit.
+     */
     private void restore(AiPlanOperation op) {
-        operations.update(null,new UpdateWrapper<AiPlanOperation>()
-            .eq("id",op.id).eq("status",0).eq("stage","ASSESS").set("stage","QUEUED"));
+        operations.update(null, new UpdateWrapper<AiPlanOperation>()
+            .eq("id", op.id).eq("status", 0).eq("stage", "ASSESS").set("stage", "QUEUED"));
     }
 
     @Override
     public void close() {
-        accepting=false;
+        accepting = false;
         meters.remove(runningGauge);
     }
 }

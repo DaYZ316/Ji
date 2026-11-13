@@ -19,16 +19,8 @@ import org.springframework.web.client.RestClient;
 
 import java.io.InputStream;
 import java.net.URI;
-import java.net.UnknownHostException;
 import java.time.Duration;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 import java.util.function.Function;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
@@ -59,7 +51,9 @@ public class AiHttpTransport {
         this.meters = meters;
     }
 
-    /** Test/support constructor without a Spring meter registry. */
+    /**
+     * Test/support constructor without a Spring meter registry.
+     */
     public AiHttpTransport(ExecutorService workers, AiProperties.Upstream properties, AiAddressPolicy addresses) {
         this.workers = workers;
         this.capacity = new Semaphore(properties.maxConcurrency());
@@ -69,20 +63,70 @@ public class AiHttpTransport {
         this.meters = Metrics.globalRegistry;
     }
 
-    @FunctionalInterface
-    public interface StreamDecoder<T> {
-        T decode(InputStream body) throws Exception;
+    private static <T> T decodeBytes(int status, byte[] bytes, Function<byte[], T> decoder) {
+        if (status < 200 || status >= 300) {
+            throw AiHttpErrors.httpError(status, bytes);
+        }
+        if (bytes.length > 1_048_576) {
+            throw problem(502, "AI_RESPONSE_INVALID");
+        }
+        return decoder.apply(bytes);
     }
 
-    public record RawResponse(int status, byte[] body) {}
+    private static <T> T await(Future<T> future, long deadline) {
+        try {
+            return future.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException ex) {
+            future.cancel(true);
+            throw problem(504, "AI_UPSTREAM_TIMEOUT");
+        } catch (InterruptedException ex) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw problem(502, "AI_UPSTREAM_FAILED");
+        } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof ApiProblem p) {
+                throw p;
+            }
+            throw problem(502, "AI_UPSTREAM_FAILED");
+        }
+    }
 
-    /** Fixed supplier quota endpoints need their own authorization shape but the same capacity and resolver. */
+    private static RestClient http(org.apache.hc.client5.http.impl.classic.CloseableHttpClient client) {
+        return RestClient.builder()
+            .requestFactory(new HttpComponentsClientHttpRequestFactory(client))
+            .defaultHeader("User-Agent", "Ji/1").build();
+    }
+
+    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request, Protocol protocol,
+                                                        String key, String sessionId) {
+        request = authorize(request, protocol, key);
+        return sessionId == null ? request : request.header("x-opencode-session", sessionId);
+    }
+
+    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request, Protocol protocol, String key) {
+        return protocol == Protocol.ANTHROPIC_MESSAGES
+            ? (RestClient.RequestBodySpec) request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
+            : request.header("Authorization", "Bearer " + key);
+    }
+
+    private static RestClient.RequestHeadersSpec<?> authorize(RestClient.RequestHeadersSpec<?> request, Protocol protocol,
+                                                              String key) {
+        return protocol == Protocol.ANTHROPIC_MESSAGES
+            ? request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
+            : request.header("Authorization", "Bearer " + key);
+    }
+
+    /**
+     * Fixed supplier quota endpoints need their own authorization shape but the same capacity and resolver.
+     */
     public RawResponse rawGet(URI uri, String authorization, String header, String value, long deadline) {
         return await(submit(() -> {
             try (var client = client(uri, seconds(deadline))) {
                 var request = http(client).get().uri(uri).header("Authorization", authorization)
                     .accept(MediaType.APPLICATION_JSON);
-                if (header != null) request = request.header(header, value);
+                if (header != null) {
+                    request = request.header(header, value);
+                }
                 return request.exchange((req, response) -> new RawResponse(response.getStatusCode().value(),
                     response.getBody().readNBytes(1_048_577)));
             } catch (ApiProblem ex) {
@@ -150,11 +194,13 @@ public class AiHttpTransport {
                 request = authorize(request, protocol, key, sessionId);
                 return request.body(body).exchange((req, response) -> {
                     int status = response.getStatusCode().value();
-                    if (status < 200 || status >= 300)
+                    if (status < 200 || status >= 300) {
                         throw AiHttpErrors.httpError(status, response.getBody().readNBytes(1_048_577));
+                    }
                     var type = response.getHeaders().getContentType();
-                    if (type == null || !MediaType.TEXT_EVENT_STREAM.isCompatibleWith(type))
+                    if (type == null || !MediaType.TEXT_EVENT_STREAM.isCompatibleWith(type)) {
                         throw problem(502, "AI_STREAM_UNSUPPORTED");
+                    }
                     try {
                         return decoder.decode(response.getBody());
                     } catch (ApiProblem ex) {
@@ -210,12 +256,6 @@ public class AiHttpTransport {
             .record(System.nanoTime() - started, TimeUnit.NANOSECONDS);
     }
 
-    private static <T> T decodeBytes(int status, byte[] bytes, Function<byte[], T> decoder) {
-        if (status < 200 || status >= 300) throw AiHttpErrors.httpError(status, bytes);
-        if (bytes.length > 1_048_576) throw problem(502, "AI_RESPONSE_INVALID");
-        return decoder.apply(bytes);
-    }
-
     private <T> Future<T> submit(Callable<T> task) {
         if (!capacity.tryAcquire()) {
             Counter.builder("ji.ai.upstream.busy").register(meters).increment();
@@ -236,22 +276,6 @@ public class AiHttpTransport {
         }
     }
 
-    private static <T> T await(Future<T> future, long deadline) {
-        try {
-            return future.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
-        } catch (TimeoutException ex) {
-            future.cancel(true);
-            throw problem(504, "AI_UPSTREAM_TIMEOUT");
-        } catch (InterruptedException ex) {
-            future.cancel(true);
-            Thread.currentThread().interrupt();
-            throw problem(502, "AI_UPSTREAM_FAILED");
-        } catch (ExecutionException ex) {
-            if (ex.getCause() instanceof ApiProblem p) throw p;
-            throw problem(502, "AI_UPSTREAM_FAILED");
-        }
-    }
-
     private int seconds(long deadline) {
         long remaining = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
         return (int) Math.max(1, Math.min(requestTimeout.toSeconds(), remaining));
@@ -268,28 +292,11 @@ public class AiHttpTransport {
             .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
     }
 
-    private static RestClient http(org.apache.hc.client5.http.impl.classic.CloseableHttpClient client) {
-        return RestClient.builder()
-            .requestFactory(new HttpComponentsClientHttpRequestFactory(client))
-            .defaultHeader("User-Agent", "Ji/1").build();
+    @FunctionalInterface
+    public interface StreamDecoder<T> {
+        T decode(InputStream body) throws Exception;
     }
 
-    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request, Protocol protocol,
-                                                        String key, String sessionId) {
-        request = authorize(request, protocol, key);
-        return sessionId == null ? request : request.header("x-opencode-session", sessionId);
-    }
-
-    private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request, Protocol protocol, String key) {
-        return protocol == Protocol.ANTHROPIC_MESSAGES
-            ? (RestClient.RequestBodySpec) request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
-            : request.header("Authorization", "Bearer " + key);
-    }
-
-    private static RestClient.RequestHeadersSpec<?> authorize(RestClient.RequestHeadersSpec<?> request, Protocol protocol,
-                                                              String key) {
-        return protocol == Protocol.ANTHROPIC_MESSAGES
-            ? request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
-            : request.header("Authorization", "Bearer " + key);
+    public record RawResponse(int status, byte[] body) {
     }
 }

@@ -1,8 +1,8 @@
 package io.github.dayz316.ji.shared.internal.config;
 
+import org.springframework.boot.validation.autoconfigure.ValidationConfigurationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.boot.validation.autoconfigure.ValidationConfigurationCustomizer;
 
 import java.time.Clock;
 

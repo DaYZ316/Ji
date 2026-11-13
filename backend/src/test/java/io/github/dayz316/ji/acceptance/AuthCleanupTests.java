@@ -11,7 +11,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,11 +35,16 @@ class AuthCleanupTests extends InfrastructureTestSupport {
     // Earlier than other suites' clocks so global cleanup cannot consume their fixtures.
     private static final Instant NOW = Instant.parse("2020-01-15T00:00:00Z");
     private static final Instant CUTOFF = NOW.minus(Duration.ofDays(7));
-    @Autowired DataSource dataSource;
-    @Autowired AuthCleanupService cleanup;
-    @Autowired SessionMapper sessions;
-    @Autowired UserMapper users;
-    @Autowired PlatformTransactionManager transactions;
+    @Autowired
+    DataSource dataSource;
+    @Autowired
+    AuthCleanupService cleanup;
+    @Autowired
+    SessionMapper sessions;
+    @Autowired
+    UserMapper users;
+    @Autowired
+    PlatformTransactionManager transactions;
     private UUID user;
 
     @BeforeEach
@@ -48,9 +52,12 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         user = UUID.randomUUID();
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement(
             "INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES (?,?,?,?,?)")) {
-            sql.setObject(1, user); sql.setString(2, user.toString().replace("-", ""));
-            sql.setString(3, user.toString().replace("-", "")); sql.setString(4, "test-only");
-            sql.setTimestamp(5, Timestamp.from(NOW)); sql.executeUpdate();
+            sql.setObject(1, user);
+            sql.setString(2, user.toString().replace("-", ""));
+            sql.setString(3, user.toString().replace("-", ""));
+            sql.setString(4, "test-only");
+            sql.setTimestamp(5, Timestamp.from(NOW));
+            sql.executeUpdate();
         }
     }
 
@@ -60,7 +67,8 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection()) {
             for (String table : new String[]{"login_session", "app_user"}) {
                 try (var sql = connection.prepareStatement("DELETE FROM " + table + " WHERE " + (table.equals("app_user") ? "id" : "user_id") + "=?")) {
-                    sql.setObject(1, user); sql.executeUpdate();
+                    sql.setObject(1, user);
+                    sql.executeUpdate();
                 }
             }
         }
@@ -78,7 +86,8 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         assertEquals(1, cleanup.expiredSessions(CUTOFF));
         assertFalse(flowExists(dependentFlow));
         assertEquals(1, cleanup.revokedSessions(CUTOFF));
-        assertNull(sessions.selectById(expired)); assertNull(sessions.selectById(revoked));
+        assertNull(sessions.selectById(expired));
+        assertNull(sessions.selectById(revoked));
         for (UUID retained : new UUID[]{recent, recentRevocation, active}) assertNotNull(sessions.selectById(retained));
         assertTrue(flowExists(pendingFlow));
         assertEquals(0, cleanup.expiredFlows(NOW));
@@ -93,7 +102,8 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         for (int i = 0; i < 501; i++) session(CUTOFF, null);
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement("SELECT id FROM login_session WHERE id=? FOR UPDATE")) {
             connection.setAutoCommit(false);
-            sql.setObject(1, locked); sql.executeQuery().close();
+            sql.setObject(1, locked);
+            sql.executeQuery().close();
             try (var executor = Executors.newSingleThreadExecutor()) {
                 var result = executor.submit(() -> cleanup.expiredSessions(CUTOFF));
                 assertEquals(500, result.get(5, TimeUnit.SECONDS));
@@ -114,7 +124,8 @@ class AuthCleanupTests extends InfrastructureTestSupport {
             assertEquals(1, cleanup.expiredSessions(CUTOFF));
             throw new IllegalStateException("test rollback");
         }));
-        assertNotNull(sessions.selectById(session)); assertTrue(flowExists(flow));
+        assertNotNull(sessions.selectById(session));
+        assertTrue(flowExists(flow));
     }
 
     @Test
@@ -131,7 +142,9 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         authenticate(filter, token);
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement("UPDATE login_session SET revoked_at=? WHERE id=?")) {
-            sql.setTimestamp(1, Timestamp.from(CUTOFF)); sql.setObject(2, id); sql.executeUpdate();
+            sql.setTimestamp(1, Timestamp.from(CUTOFF));
+            sql.setObject(2, id);
+            sql.executeUpdate();
         }
         authenticate(filter, token);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
@@ -146,29 +159,43 @@ class AuthCleanupTests extends InfrastructureTestSupport {
         SecurityContextHolder.clearContext();
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer " + token);
-        filter.doFilter(request, new MockHttpServletResponse(), (req, response) -> {});
+        filter.doFilter(request, new MockHttpServletResponse(), (req, response) -> {
+        });
     }
 
     private UUID session(Instant expiry, Instant revoked) {
         var session = new LoginSession();
-        session.id = UUID.randomUUID(); session.userId = user; session.refreshHash = UUID.randomUUID().toString();
-        session.createdAt = NOW.minus(Duration.ofDays(40)); session.expiresAt = expiry; session.revokedAt = revoked;
-        sessions.insert(session); return session.id;
+        session.id = UUID.randomUUID();
+        session.userId = user;
+        session.refreshHash = UUID.randomUUID().toString();
+        session.createdAt = NOW.minus(Duration.ofDays(40));
+        session.expiresAt = expiry;
+        session.revokedAt = revoked;
+        sessions.insert(session);
+        return session.id;
     }
 
     private String flow(UUID session, Instant expiry) throws Exception {
         String id = UUID.randomUUID().toString();
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement(
             "INSERT INTO oauth_flow(id_hash,state_hash,verifier_hash,provider,purpose,stage,return_to,initiator_user_id,initiator_session_id,expires_at) VALUES (?,?,?,'test',1,0,'/account',?,?,?)")) {
-            sql.setString(1, id); sql.setString(2, id); sql.setString(3, "test-only");
-            sql.setObject(4, user); sql.setObject(5, session); sql.setTimestamp(6, Timestamp.from(expiry)); sql.executeUpdate();
+            sql.setString(1, id);
+            sql.setString(2, id);
+            sql.setString(3, "test-only");
+            sql.setObject(4, user);
+            sql.setObject(5, session);
+            sql.setTimestamp(6, Timestamp.from(expiry));
+            sql.executeUpdate();
         }
         return id;
     }
 
     private boolean flowExists(String id) throws Exception {
         try (var connection = dataSource.getConnection(); var sql = connection.prepareStatement("SELECT 1 FROM oauth_flow WHERE id_hash=?")) {
-            sql.setString(1, id); try (var rows = sql.executeQuery()) { return rows.next(); }
+            sql.setString(1, id);
+            try (var rows = sql.executeQuery()) {
+                return rows.next();
+            }
         }
     }
 }

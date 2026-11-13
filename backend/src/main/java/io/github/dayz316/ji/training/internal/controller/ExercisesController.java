@@ -1,17 +1,19 @@
 package io.github.dayz316.ji.training.internal.controller;
 
 import io.github.dayz316.ji.training.internal.service.ExerciseService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.Locale;
-import org.springframework.context.MessageSource;
-import org.springframework.http.HttpHeaders;
-import jakarta.servlet.http.HttpServletResponse;
+
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 
 @RestController
@@ -19,7 +21,11 @@ import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 public class ExercisesController {
     private final ExerciseService exercises;
     private final MessageSource messages;
-    public ExercisesController(ExerciseService exercises, MessageSource messages) { this.exercises = exercises; this.messages = messages; }
+
+    public ExercisesController(ExerciseService exercises, MessageSource messages) {
+        this.exercises = exercises;
+        this.messages = messages;
+    }
 
     @GetMapping
     public Page list(@AuthenticationPrincipal UUID user, @RequestParam(defaultValue = "") String query,
@@ -29,32 +35,59 @@ public class ExercisesController {
                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return exercises.list(user, query, view, archived, muscle, equipment, category, recordType, page, size);
     }
+
     @GetMapping("/metadata")
     public Metadata metadata(Locale locale, HttpServletResponse response) {
-        response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.getLanguage().equals("en") ? "en" : "zh-CN");
+        response.setHeader(HttpHeaders.CONTENT_LANGUAGE, "en".equals(locale.getLanguage()) ? "en" : "zh-CN");
         response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
         return new Metadata(labels(Muscle.values(), "muscles", locale),
             labels(Equipment.values(), "equipment", locale), labels(Category.values(), "categories", locale),
             labels(RecordType.values(), "recordTypes", locale), labels(Difficulty.values(), "difficulties", locale));
     }
+
     @GetMapping("/{id}")
-    public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.detail(user, id); }
+    public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return exercises.detail(user, id);
+    }
+
     @GetMapping("/{id}/source")
-    public SourceSummary source(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { return exercises.copySource(user, id); }
-    @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public Detail create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) { return exercises.save(user, null, input); }
+    public SourceSummary source(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return exercises.copySource(user, id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Detail create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) {
+        return exercises.save(user, null, input);
+    }
+
     @PutMapping("/{id}")
-    public Detail update(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Input input) { return exercises.save(user, id, input); }
+    public Detail update(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Input input) {
+        return exercises.save(user, id, input);
+    }
+
     @PutMapping("/{id}/status")
-    public Detail status(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody StatusInput input) { return exercises.status(user, id, input.status()); }
-    @PutMapping("/{id}/favorite") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void favorite(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { exercises.favorite(user, id, true); }
-    @DeleteMapping("/{id}/favorite") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unfavorite(@AuthenticationPrincipal UUID user, @PathVariable UUID id) { exercises.favorite(user, id, false); }
+    public Detail status(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody StatusInput input) {
+        return exercises.status(user, id, input.status());
+    }
+
+    @PutMapping("/{id}/favorite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void favorite(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        exercises.favorite(user, id, true);
+    }
+
+    @DeleteMapping("/{id}/favorite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unfavorite(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        exercises.favorite(user, id, false);
+    }
 
     private Map<String, String> labels(Enum<?>[] values, String group, Locale locale) {
         var result = new LinkedHashMap<String, String>();
-        for (var value : values) result.put(value.name(), messages.getMessage("exercise." + group + "." + value.name(), null, locale));
+        for (var value : values) {
+            result.put(value.name(), messages.getMessage("exercise." + group + "." + value.name(), null, locale));
+        }
         return result;
     }
 }

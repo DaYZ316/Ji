@@ -1,10 +1,12 @@
 package io.github.dayz316.ji.identity.internal.service;
 
 import org.junit.jupiter.api.Test;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+
 import static org.mockito.Mockito.*;
 
 class AuthCleanupJobTests {
@@ -29,7 +31,8 @@ class AuthCleanupJobTests {
     @Test
     void failedCategoryStopsItsBatchesAndDoesNotDisableLaterRuns() {
         when(cleanup.expiredFlows(now)).thenThrow(new IllegalStateException("test failure")).thenReturn(0);
-        job.run(); job.run();
+        job.run();
+        job.run();
         verify(cleanup, times(2)).expiredFlows(now);
         verify(cleanup, times(2)).expiredSessions(cutoff);
         verify(cleanup, times(2)).revokedSessions(cutoff);

@@ -45,10 +45,14 @@ public class AuthCleanupJob {
             for (int i = 0; i < 10; i++) {
                 int count = batch.getAsInt();
                 deleted += count;
-                if (count < 500) break;
+                if (count < 500) {
+                    break;
+                }
             }
-            if (deleted > 0) log.info("Auth cleanup category={} deleted={} elapsedMs={}", category, deleted,
-                Duration.ofNanos(System.nanoTime() - start).toMillis());
+            if (deleted > 0) {
+                log.info("Auth cleanup category={} deleted={} elapsedMs={}", category, deleted,
+                    Duration.ofNanos(System.nanoTime() - start).toMillis());
+            }
             Counter.builder("ji.identity.cleanup.deleted").tag("category", category).register(meters).increment(deleted);
         } catch (RuntimeException exception) {
             // Database exception messages can contain statement parameters; log only the error type.

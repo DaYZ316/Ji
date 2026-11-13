@@ -1,15 +1,17 @@
 package io.github.dayz316.ji.training.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
-import java.util.UUID;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.TrainingModels.WorkoutStatus;
+
 import java.time.Instant;
-import java.math.BigDecimal;
-import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
-import io.github.dayz316.ji.training.api.TrainingModels.*;
+import java.util.UUID;
 
 @TableName("workout")
 public class Workout {
-    @TableId(type = IdType.INPUT) public UUID id;
+    @TableId(type = IdType.INPUT)
+    public UUID id;
     public UUID userId;
     public UUID planId;
     public String name;
@@ -20,15 +22,48 @@ public class Workout {
     public Instant endedAt;
     public Instant lastEventAt;
     public Instant receivedAt;
-    public UUID getId() { return id; }
-    public UUID getUserId() { return userId; }
-    public UUID getPlanId() { return planId; }
-    public String getName() { return name; }
-    public String getNotes() { return notes; }
-    public WorkoutStatus getStatus() { return status; }
-    public Long getVersion() { return version; }
-    public Instant getStartedAt() { return startedAt; }
-    public Instant getEndedAt() { return endedAt; }
-    public Instant getLastEventAt() { return lastEventAt; }
-    public Instant getReceivedAt() { return receivedAt; }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public UUID getPlanId() {
+        return planId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public WorkoutStatus getStatus() {
+        return status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public Instant getEndedAt() {
+        return endedAt;
+    }
+
+    public Instant getLastEventAt() {
+        return lastEventAt;
+    }
+
+    public Instant getReceivedAt() {
+        return receivedAt;
+    }
 }

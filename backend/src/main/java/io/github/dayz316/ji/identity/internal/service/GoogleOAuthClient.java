@@ -35,12 +35,60 @@ public class GoogleOAuthClient implements OAuthProvider {
         this.http = http;
         this.decoder = decoder;
     }
-    @Override public String id() { return "google"; }
-    @Override public String displayName() { return "Google"; }
-    @Override public boolean configured() { return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty(); }
-    @Override public boolean supportsLocalCallback() { return true; }
-    @Override public String authorizationUrl(String state, String verifier) { return authorizationUrl(state, verifier, false); }
-    @Override public String authorizationUrl(String state, String verifier, boolean local) {
+
+    static String nonce(String verifier) {
+        return GithubOAuthClient.challenge("ji.google.nonce." + verifier);
+    }
+
+    private static ApiProblem failed() {
+        return new ApiProblem(502, "OAUTH_PROVIDER_FAILED", "problem.oauthProviderFailed");
+    }
+
+    private static String bounded(String value, int max) {
+        return value == null || value.isBlank() || value.length() > max ? null : value;
+    }
+
+    private static String safeAvatar(String value) {
+        if (value == null || value.length() > 2048) {
+            return null;
+        }
+        try {
+            var uri = URI.create(value);
+            String host = uri.getHost();
+            return "https".equals(uri.getScheme()) && host != null && ("googleusercontent.com".equalsIgnoreCase(host) || host.toLowerCase(java.util.Locale.ROOT).endsWith(".googleusercontent.com"))
+                && uri.getUserInfo() == null && uri.getPort() == -1 ? value : null;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    @Override
+    public String id() {
+        return "google";
+    }
+
+    @Override
+    public String displayName() {
+        return "Google";
+    }
+
+    @Override
+    public boolean configured() {
+        return !clientId.isEmpty() && !clientSecret.isEmpty() && !callbackUrl.isEmpty();
+    }
+
+    @Override
+    public boolean supportsLocalCallback() {
+        return true;
+    }
+
+    @Override
+    public String authorizationUrl(String state, String verifier) {
+        return authorizationUrl(state, verifier, false);
+    }
+
+    @Override
+    public String authorizationUrl(String state, String verifier, boolean local) {
         requireConfigured();
         return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
             .queryParam("client_id", clientId).queryParam("redirect_uri", local ? LOCAL_CALLBACK : callbackUrl)
@@ -49,40 +97,50 @@ public class GoogleOAuthClient implements OAuthProvider {
             .queryParam("code_challenge", GithubOAuthClient.challenge(verifier)).queryParam("code_challenge_method", "S256")
             .build().encode().toUriString();
     }
-    @Override public ExternalIdentity exchange(String code, String verifier) { return exchange(code, verifier, false); }
-    @Override public ExternalIdentity exchange(String code, String verifier, boolean local) {
+
+    @Override
+    public ExternalIdentity exchange(String code, String verifier) {
+        return exchange(code, verifier, false);
+    }
+
+    @Override
+    public ExternalIdentity exchange(String code, String verifier, boolean local) {
         requireConfigured();
-        if (code == null || code.isBlank() || code.length() > 512) throw failed();
+        if (code == null || code.isBlank() || code.length() > 512) {
+            throw failed();
+        }
         var form = new LinkedMultiValueMap<String, String>();
-        form.add("client_id", clientId); form.add("client_secret", clientSecret); form.add("code", code);
-        form.add("grant_type", "authorization_code"); form.add("code_verifier", verifier);
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
+        form.add("code", code);
+        form.add("grant_type", "authorization_code");
+        form.add("code_verifier", verifier);
         form.add("redirect_uri", local ? LOCAL_CALLBACK : callbackUrl);
         try {
             var result = http.post().uri("https://oauth2.googleapis.com/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .accept(MediaType.APPLICATION_JSON).body(form).retrieve().body(Map.class);
-            if (result == null || !(result.get("id_token") instanceof String token) || token.isBlank()) throw failed();
+            if (result == null || !(result.get("id_token") instanceof String token) || token.isBlank()) {
+                throw failed();
+            }
             Jwt jwt = decoder.decode(token);
             String issuer = jwt.getClaimAsString("iss"), subject = jwt.getSubject();
             Instant expires = jwt.getExpiresAt();
             if (!(ISSUER.equals(issuer) || "accounts.google.com".equals(issuer)) || !jwt.getAudience().contains(clientId)
                 || expires == null || !Instant.now().isBefore(expires) || !nonce(verifier).equals(jwt.getClaimAsString("nonce"))
-                || subject == null || subject.isBlank() || subject.length() > 255) throw failed();
+                || subject == null || subject.isBlank() || subject.length() > 255) { throw failed();
+            }
             String name = bounded(jwt.getClaimAsString("name"), 128);
             String email = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")) ? bounded(jwt.getClaimAsString("email"), 254) : null;
             String display = name != null ? name : email != null && email.length() <= 128 ? email : "Google";
             return new ExternalIdentity(ISSUER + "|" + subject, display, name, safeAvatar(jwt.getClaimAsString("picture")), null, email);
-        } catch (RuntimeException ex) { throw failed(); }
+        } catch (RuntimeException ex) {
+            throw failed();
+        }
     }
-    static String nonce(String verifier) { return GithubOAuthClient.challenge("ji.google.nonce." + verifier); }
-    private void requireConfigured() { if (!configured()) throw new ApiProblem(503, "OAUTH_PROVIDER_UNAVAILABLE", "problem.oauthProviderUnavailable"); }
-    private static ApiProblem failed() { return new ApiProblem(502, "OAUTH_PROVIDER_FAILED", "problem.oauthProviderFailed"); }
-    private static String bounded(String value, int max) { return value == null || value.isBlank() || value.length() > max ? null : value; }
-    private static String safeAvatar(String value) {
-        if (value == null || value.length() > 2048) return null;
-        try {
-            var uri = URI.create(value); String host = uri.getHost();
-            return "https".equals(uri.getScheme()) && host != null && (host.equalsIgnoreCase("googleusercontent.com") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".googleusercontent.com"))
-                && uri.getUserInfo() == null && uri.getPort() == -1 ? value : null;
-        } catch (IllegalArgumentException ex) { return null; }
+
+    private void requireConfigured() {
+        if (!configured()) {
+            throw new ApiProblem(503, "OAUTH_PROVIDER_UNAVAILABLE", "problem.oauthProviderUnavailable");
+        }
     }
 }

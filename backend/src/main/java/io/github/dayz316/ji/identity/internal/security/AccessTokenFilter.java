@@ -38,8 +38,9 @@ public class AccessTokenFilter extends OncePerRequestFilter {
             try {
                 var jwt = tokens.decode(header.substring(7));
                 if (jwt.getSubject() == null || jwt.getClaimAsString("sid") == null || jwt.getExpiresAt() == null
-                    || !clock.instant().isBefore(jwt.getExpiresAt()))
+                    || !clock.instant().isBefore(jwt.getExpiresAt())) {
                     throw new IllegalArgumentException("Invalid access claims");
+                }
                 UUID userId = UUID.fromString(jwt.getSubject());
                 var session = sessions.selectById(UUID.fromString(jwt.getClaimAsString("sid")));
                 if (session != null && session.userId.equals(userId) && session.revokedAt == null && clock.instant().isBefore(session.expiresAt)) {
@@ -48,7 +49,7 @@ public class AccessTokenFilter extends OncePerRequestFilter {
                         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.role.name()))));
                         // SSE completion redispatches the same request. Preserve its validated identity without a session.
                         new org.springframework.security.web.context.RequestAttributeSecurityContextRepository()
-                            .saveContext(SecurityContextHolder.getContext(),request,response);
+                            .saveContext(SecurityContextHolder.getContext(), request, response);
                     }
                 }
             } catch (JwtException | IllegalArgumentException ignored) {

@@ -1,8 +1,8 @@
 package io.github.dayz316.ji.acceptance;
 
 import com.zaxxer.hikari.HikariDataSource;
-import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
+import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -11,9 +11,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import javax.sql.DataSource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles("prod")
 class ProductionInfrastructureTests extends InfrastructureTestSupport {

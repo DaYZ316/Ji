@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,7 +16,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
-import javax.crypto.spec.SecretKeySpec;
 
 @Service
 public class TokenService {
@@ -37,8 +37,9 @@ public class TokenService {
             } catch (IllegalArgumentException ex) {
                 throw new IllegalStateException("AUTH_SIGNING_KEY must be Base64 of at least 32 random bytes");
             }
-            if (bytes.length < 32)
+            if (bytes.length < 32) {
                 throw new IllegalStateException("AUTH_SIGNING_KEY must contain at least 32 random bytes (Base64)");
+            }
         }
         var key = new SecretKeySpec(bytes, "HmacSHA256");
         encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));

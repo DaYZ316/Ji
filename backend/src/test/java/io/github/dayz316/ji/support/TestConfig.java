@@ -7,9 +7,12 @@ import io.github.dayz316.ji.identity.internal.config.ProfileCacheProperties;
 
 import java.time.Duration;
 
-/** Small typed configuration values for tests that do not start a Spring context. */
+/**
+ * Small typed configuration values for tests that do not start a Spring context.
+ */
 public final class TestConfig {
-    private TestConfig() {}
+    private TestConfig() {
+    }
 
     public static AiProperties.Upstream upstream(boolean allowLocal) {
         return new AiProperties.Upstream(allowLocal, 8, Duration.ofSeconds(10), Duration.ofSeconds(120));

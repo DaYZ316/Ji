@@ -5,4 +5,5 @@ import io.github.dayz316.ji.training.internal.entity.ExerciseFavorite;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface ExerciseFavoriteMapper extends BaseMapper<ExerciseFavorite> {}
+public interface ExerciseFavoriteMapper extends BaseMapper<ExerciseFavorite> {
+}

@@ -1,20 +1,21 @@
 package io.github.dayz316.ji.training.internal.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import io.github.dayz316.ji.training.api.TrainingModels.CalendarDay;
 import io.github.dayz316.ji.training.internal.entity.Workout;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import io.github.dayz316.ji.training.api.TrainingModels.CalendarDay;
 
 @Mapper
 public interface WorkoutMapper extends BaseMapper<Workout> {
-    record SetCountRow(UUID workoutId,long completedSets,long totalSets) {}
-
-    /** One aggregate for the current history page; set COMPLETED=2. */
+    /**
+     * One aggregate for the current history page; set COMPLETED=2.
+     */
     @Select("""
         <script>
         select e.workout_id, count(s.id) filter (where s.status=2) as completed_sets, count(s.id) as total_sets
@@ -46,5 +47,8 @@ public interface WorkoutMapper extends BaseMapper<Workout> {
         from entries group by date order by date
         """)
     List<CalendarDay> calendar(@Param("user") UUID user, @Param("start") Instant start,
-        @Param("end") Instant end, @Param("zone") String zone);
+                               @Param("end") Instant end, @Param("zone") String zone);
+
+    record SetCountRow(UUID workoutId, long completedSets, long totalSets) {
+    }
 }

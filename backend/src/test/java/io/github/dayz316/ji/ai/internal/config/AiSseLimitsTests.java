@@ -1,12 +1,12 @@
 package io.github.dayz316.ji.ai.internal.config;
 
 import io.github.dayz316.ji.shared.api.ApiProblem;
-import io.github.dayz316.ji.support.TestConfig;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AiSseLimitsTests {
     @Test

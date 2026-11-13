@@ -4,11 +4,7 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.sql.DataSource;
 import java.io.IOException;
@@ -35,6 +31,41 @@ public class AdminFlywayController {
     public AdminFlywayController(Flyway flyway, DataSource dataSource) {
         this.flyway = flyway;
         this.dataSource = dataSource;
+    }
+
+    private static boolean isFresh(CacheEntry entry) {
+        return entry != null && entry.checkedAt().plus(CACHE_TTL).isAfter(Instant.now());
+    }
+
+    private static Migration find(CacheEntry entry, String id) {
+        return entry.migrations().stream().filter(migration -> migration.id().equals(id)).findFirst()
+            .orElse(null);
+    }
+
+    private static String searchable(Migration migration) {
+        return ((migration.version() == null ? "" : migration.version()) + " "
+            + migration.description() + " " + migration.script()).toLowerCase(Locale.ROOT);
+    }
+
+    private static Migration migration(MigrationInfo info) {
+        String script = info.getScript();
+        Integer rank = info.getInstalledRank();
+        String id = rank == null ? "pending:" + script : "installed:" + rank;
+        return new Migration(id, info.getVersion() == null ? null : info.getVersion().toString(),
+            info.getDescription(), script, info.getState().getDisplayName(),
+            info.getInstalledOn() == null ? null : info.getInstalledOn().toInstant(), info.getInstalledBy(),
+            info.getExecutionTime(), info.getChecksum());
+    }
+
+    private static String sql(String script) {
+        if (script == null || !script.endsWith(".sql") || script.contains("/") || script.contains("\\")
+            || script.contains("..")) { return null;
+        }
+        try (var stream = AdminFlywayController.class.getResourceAsStream("/db/migration/" + script)) {
+            return stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to read bundled migration", e);
+        }
     }
 
     @GetMapping
@@ -99,10 +130,6 @@ public class AdminFlywayController {
         }
     }
 
-    private static boolean isFresh(CacheEntry entry) {
-        return entry != null && entry.checkedAt().plus(CACHE_TTL).isAfter(Instant.now());
-    }
-
     private CacheEntry load() throws SQLException {
         var info = flyway.info();
         var current = info.current();
@@ -118,48 +145,22 @@ public class AdminFlywayController {
             ? null : current.getVersion().toString(), info.pending().length, validation, migrations);
     }
 
-    private static Migration find(CacheEntry entry, String id) {
-        return entry.migrations().stream().filter(migration -> migration.id().equals(id)).findFirst()
-            .orElse(null);
-    }
-
-    private static String searchable(Migration migration) {
-        return ((migration.version() == null ? "" : migration.version()) + " "
-            + migration.description() + " " + migration.script()).toLowerCase(Locale.ROOT);
-    }
-
-    private static Migration migration(MigrationInfo info) {
-        String script = info.getScript();
-        Integer rank = info.getInstalledRank();
-        String id = rank == null ? "pending:" + script : "installed:" + rank;
-        return new Migration(id, info.getVersion() == null ? null : info.getVersion().toString(),
-            info.getDescription(), script, info.getState().getDisplayName(),
-            info.getInstalledOn() == null ? null : info.getInstalledOn().toInstant(), info.getInstalledBy(),
-            info.getExecutionTime(), info.getChecksum());
-    }
-
-    private static String sql(String script) {
-        if (script == null || !script.endsWith(".sql") || script.contains("/") || script.contains("\\")
-            || script.contains("..")) return null;
-        try (var stream = AdminFlywayController.class.getResourceAsStream("/db/migration/" + script)) {
-            return stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to read bundled migration", e);
-        }
-    }
-
     private record CacheEntry(Instant checkedAt, String schema, String currentVersion, int pendingCount,
-                              String validation, List<Migration> migrations) {}
+                              String validation, List<Migration> migrations) {
+    }
 
     public record Snapshot(String schema, String currentVersion, int pendingCount, String validation,
                            Instant checkedAt, List<String> states, int allCount, int page, int size,
-                           int totalElements, int totalPages, List<Migration> migrations) {}
+                           int totalElements, int totalPages, List<Migration> migrations) {
+    }
 
     public record Migration(String id, String version, String description, String script, String state,
                             Instant installedOn, String installedBy, Integer executionTimeMs,
-                            Integer checksum) {}
+                            Integer checksum) {
+    }
 
     public record MigrationDetail(String id, String version, String description, String script,
                                   String state, Instant installedOn, String installedBy,
-                                  Integer executionTimeMs, Integer checksum, String sql) {}
+                                  Integer executionTimeMs, Integer checksum, String sql) {
+    }
 }

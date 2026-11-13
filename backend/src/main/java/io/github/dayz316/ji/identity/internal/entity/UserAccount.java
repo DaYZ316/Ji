@@ -1,11 +1,11 @@
 package io.github.dayz316.ji.identity.internal.entity;
 
-import io.github.dayz316.ji.identity.api.UserRole;
-import io.github.dayz316.ji.identity.api.UserStatus;
-import io.github.dayz316.ji.identity.api.OnboardingStep;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.identity.api.OnboardingStep;
+import io.github.dayz316.ji.identity.api.UserRole;
+import io.github.dayz316.ji.identity.api.UserStatus;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -31,12 +31,25 @@ public class UserAccount {
         return id;
     }
 
-    public UserStatus getStatus() { return status; }
+    public UserStatus getStatus() {
+        return status;
+    }
 
-    public String getNickname() { return nickname; }
-    public String getAvatarUrl() { return avatarUrl; }
-    public String getLocale() { return locale; }
-    public OnboardingStep getOnboardingStep() { return onboardingStep; }
+    public String getNickname() {
+        return nickname;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public String getLocale() {
+        return locale;
+    }
+
+    public OnboardingStep getOnboardingStep() {
+        return onboardingStep;
+    }
 
     public UserRole getRole() {
         return role;

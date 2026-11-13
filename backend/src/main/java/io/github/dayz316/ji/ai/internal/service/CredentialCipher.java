@@ -1,15 +1,17 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.UUID;
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
-/** Encrypts provider credentials and binds them to their owner and connection. */
+/**
+ * Encrypts provider credentials and binds them to their owner and connection.
+ */
 public final class CredentialCipher {
     private static final int KEY_BYTES = 32;
     private static final int NONCE_BYTES = 12;
@@ -17,14 +19,18 @@ public final class CredentialCipher {
     private final SecureRandom random = new SecureRandom();
 
     public CredentialCipher(String base64Key) {
-        if (base64Key == null || base64Key.isBlank()) throw new IllegalStateException("AI credential encryption key is not configured");
+        if (base64Key == null || base64Key.isBlank()) {
+            throw new IllegalStateException("AI credential encryption key is not configured");
+        }
         byte[] decoded;
         try {
             decoded = Base64.getDecoder().decode(base64Key);
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException("AI credential encryption key must be base64", ex);
         }
-        if (decoded.length != KEY_BYTES) throw new IllegalStateException("AI credential encryption key must be 32 bytes");
+        if (decoded.length != KEY_BYTES) {
+            throw new IllegalStateException("AI credential encryption key must be 32 bytes");
+        }
         key = new SecretKeySpec(decoded, "AES");
         java.util.Arrays.fill(decoded, (byte) 0);
     }
@@ -41,8 +47,9 @@ public final class CredentialCipher {
     }
 
     public String decrypt(UUID userId, UUID connectionId, Encrypted encrypted) {
-        if (encrypted.version() != 1 || encrypted.nonce().length != NONCE_BYTES)
+        if (encrypted.version() != 1 || encrypted.nonce().length != NONCE_BYTES) {
             throw new IllegalArgumentException("Unsupported AI credential format");
+        }
         try {
             Cipher cipher = cipher(Cipher.DECRYPT_MODE, userId, connectionId, encrypted.nonce());
             return new String(cipher.doFinal(encrypted.ciphertext()), StandardCharsets.UTF_8);
@@ -63,7 +70,15 @@ public final class CredentialCipher {
             nonce = nonce.clone();
             ciphertext = ciphertext.clone();
         }
-        @Override public byte[] nonce() { return nonce.clone(); }
-        @Override public byte[] ciphertext() { return ciphertext.clone(); }
+
+        @Override
+        public byte[] nonce() {
+            return nonce.clone();
+        }
+
+        @Override
+        public byte[] ciphertext() {
+            return ciphertext.clone();
+        }
     }
 }

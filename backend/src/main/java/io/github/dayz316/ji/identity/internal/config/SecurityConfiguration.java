@@ -1,10 +1,9 @@
 package io.github.dayz316.ji.identity.internal.config;
 
-import io.github.dayz316.ji.identity.internal.security.AccessTokenFilter;
-import io.github.dayz316.ji.identity.internal.security.TokenService;
-
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
+import io.github.dayz316.ji.identity.internal.security.AccessTokenFilter;
+import io.github.dayz316.ji.identity.internal.security.TokenService;
 import io.github.dayz316.ji.shared.api.ProblemResponses;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -77,8 +76,9 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/onboarding/identity", "/api/v1/users/me/onboarding/body").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/users/me/onboarding/skip").authenticated();
                 a.requestMatchers("/api/v1/users/me", "/api/v1/membership/me", "/api/v1/auth/change-password").authenticated();
-                if (environment.acceptsProfiles(Profiles.of("dev")))
+                if (environment.acceptsProfiles(Profiles.of("dev"))) {
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
+                }
                 a.requestMatchers("/api/v1/ai/**").authenticated();
                 a.requestMatchers(HttpMethod.GET, "/api/v1/training-plans", "/api/v1/training-plans/{id}", "/api/v1/workouts", "/api/v1/workouts/calendar", "/api/v1/workouts/current", "/api/v1/workouts/{id}").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/training-plans", "/api/v1/training-plans/{id}/copy", "/api/v1/workouts", "/api/v1/workouts/{id}/commands").authenticated();

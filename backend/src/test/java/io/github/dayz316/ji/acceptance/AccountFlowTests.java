@@ -1,16 +1,16 @@
 package io.github.dayz316.ji.acceptance;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import io.github.dayz316.ji.identity.internal.entity.LoginSession;
 import io.github.dayz316.ji.identity.api.UserRole;
-import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
-import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.identity.internal.entity.LoginSession;
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.identity.internal.security.TokenService;
+import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.membership.api.MembershipTier;
-import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.membership.internal.mapper.SubscriptionMapper;
+import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import org.junit.jupiter.api.BeforeEach;

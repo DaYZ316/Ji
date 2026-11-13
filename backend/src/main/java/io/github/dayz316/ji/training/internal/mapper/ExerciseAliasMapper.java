@@ -5,4 +5,5 @@ import io.github.dayz316.ji.training.internal.entity.ExerciseAlias;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface ExerciseAliasMapper extends BaseMapper<ExerciseAlias> {}
+public interface ExerciseAliasMapper extends BaseMapper<ExerciseAlias> {
+}

@@ -7,8 +7,8 @@ import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.entity.LoginSession;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.entity.UserStatusChange;
-import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.identity.internal.mapper.SessionMapper;
+import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
 import io.github.dayz316.ji.identity.internal.mapper.UserStatusChangeMapper;
 import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
@@ -35,25 +36,37 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles("dev")
 class UserModuleTests extends InfrastructureTestSupport {
     static final String PASSWORD = "test-password-12345";
-    @Autowired UserMapper users;
-    @Autowired SessionMapper sessions;
-    @Autowired UserStatusChangeMapper changes;
-    @Autowired UserManagement management;
-    @Autowired IdentityAdministration administration;
-    @Autowired IdentityService identity;
-    @Autowired UserProfileService profiles;
-    @Autowired MembershipService membership;
-    @Autowired PlatformTransactionManager transactions;
-    @Autowired jakarta.validation.Validator validator;
+    @Autowired
+    UserMapper users;
+    @Autowired
+    SessionMapper sessions;
+    @Autowired
+    UserStatusChangeMapper changes;
+    @Autowired
+    UserManagement management;
+    @Autowired
+    IdentityAdministration administration;
+    @Autowired
+    IdentityService identity;
+    @Autowired
+    UserProfileService profiles;
+    @Autowired
+    MembershipService membership;
+    @Autowired
+    PlatformTransactionManager transactions;
+    @Autowired
+    jakarta.validation.Validator validator;
 
     @Test
     void onboardingSurvivesLoginAndCannotSkipOrOverwriteCompleted() throws Exception {
-        var user = new Browser(); user.register();
+        var user = new Browser();
+        user.register();
         assertEquals("IDENTITY", json(user.send("GET", "/users/me", null, false)).get("onboardingStep").asString());
         assertEquals(409, user.send("POST", "/users/me/onboarding/skip", null, true).statusCode());
         assertEquals(409, user.send("PUT", "/users/me/onboarding/body", Map.of(), true).statusCode());
@@ -62,7 +75,8 @@ class UserModuleTests extends InfrastructureTestSupport {
         var identitySaved = user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "昵称", "email", "test@example.com"), true);
         assertEquals(200, identitySaved.statusCode(), identitySaved.body());
         assertEquals("BODY", json(identitySaved).get("onboardingStep").asString());
-        var resumed = new Browser(); resumed.login(user.username);
+        var resumed = new Browser();
+        resumed.login(user.username);
         assertEquals("BODY", json(resumed.send("GET", "/users/me", null, false)).get("onboardingStep").asString());
         var completed = resumed.send("PUT", "/users/me/onboarding/body", Map.of("heightCm", 175), true);
         assertEquals(200, completed.statusCode(), completed.body());
@@ -77,7 +91,8 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void onboardingSkipKeepsProfileAndProfileChangesDoNotAdvanceProgress() throws Exception {
-        var user = new Browser(); user.register();
+        var user = new Browser();
+        user.register();
         user.send("PUT", "/users/me/profile", Map.of("nickname", "资料"), true);
         assertEquals("IDENTITY", json(user.send("GET", "/users/me/profile", null, false)).get("onboardingStep").asString());
         user.send("PUT", "/users/me/onboarding/identity", Map.of("nickname", "昵称"), true);
@@ -88,7 +103,8 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void onboardingProfileAndProgressRollBackTogether() throws Exception {
-        var user = new Browser(); user.register();
+        var user = new Browser();
+        user.register();
         assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transactions).executeWithoutResult(tx -> {
             profiles.onboarding(user.id, "identity", Map.of("nickname", "回滚"), validator, jsonMapper);
             throw new IllegalStateException("force rollback");
@@ -100,8 +116,10 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void trainingPreferencesPersistPatchClearAndStayOwnerScoped() throws Exception {
-        var a = new Browser(); a.register();
-        var b = new Browser(); b.register();
+        var a = new Browser();
+        a.register();
+        var b = new Browser();
+        b.register();
         var saved = a.send("PUT", "/users/me/profile", Map.of("trainingGoal", "  增肌  ",
             "trainingExperience", "SOME", "trainingLocation", "家里", "trainingLimitations", "避免跳跃"), true);
         assertEquals(200, saved.statusCode(), saved.body());
@@ -125,7 +143,8 @@ class UserModuleTests extends InfrastructureTestSupport {
     void ownProfileNullsValidationIsolationAndLegacyCsrfCookie() throws Exception {
         var a = new Browser();
         var b = new Browser();
-        a.register(); b.register();
+        a.register();
+        b.register();
         a.cookies.put(uri("/auth/csrf"), Map.of("Set-Cookie", java.util.List.of(
             "XSRF-TOKEN=obsolete-token; Path=/api/v1/auth; HttpOnly; SameSite=Lax")));
         var csrf = a.send("GET", "/auth/csrf", null, false);
@@ -165,9 +184,13 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void adminAuthorizationStatusRevocationFilteringAndPrivacy() throws Exception {
-        var admin = new Browser(); admin.register(); administration.promote(admin.id);
-        var user = new Browser(); user.register();
-        var second = new Browser(); second.login(user.username);
+        var admin = new Browser();
+        admin.register();
+        administration.promote(admin.id);
+        var user = new Browser();
+        user.register();
+        var second = new Browser();
+        second.login(user.username);
         user.send("PUT", "/users/me/profile", Map.of("nickname", "私有资料", "heightCm", 170), true);
         membership.grant(user.id, MembershipTier.MEMBER, Instant.now().minusSeconds(60), null, "测试订阅保留");
         assertEquals(401, new Browser().send("GET", "/admin/users/" + user.id, null, false).statusCode());
@@ -210,8 +233,11 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void statusAndAuditRollbackTogetherAndTemporaryLoginLockIsIndependent() throws Exception {
-        var admin = new Browser(); admin.register(); administration.promote(admin.id);
-        var user = new Browser(); user.register();
+        var admin = new Browser();
+        admin.register();
+        administration.promote(admin.id);
+        var user = new Browser();
+        user.register();
         assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transactions).executeWithoutResult(tx -> {
             management.changeStatus(admin.id, user.id, UserStatus.DISABLED, "回滚测试");
             throw new IllegalStateException("force rollback");
@@ -231,8 +257,11 @@ class UserModuleTests extends InfrastructureTestSupport {
 
     @Test
     void disableSerializesWithLoginRefreshPasswordAndProfileWrites() throws Exception {
-        var admin = new Browser(); admin.register(); administration.promote(admin.id);
-        var user = new Browser(); user.register();
+        var admin = new Browser();
+        admin.register();
+        administration.promote(admin.id);
+        var user = new Browser();
+        user.register();
         var refresh = user.cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("ji_refresh")).findFirst().orElseThrow().getValue();
         try (var pool = Executors.newFixedThreadPool(5)) {
             var locked = new CountDownLatch(1);
@@ -240,8 +269,12 @@ class UserModuleTests extends InfrastructureTestSupport {
             var disable = pool.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(tx -> {
                 management.changeStatus(admin.id, user.id, UserStatus.DISABLED, "并发停用");
                 locked.countDown();
-                try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
-                catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+                try {
+                    assertTrue(release.await(10, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
             }));
             assertTrue(locked.await(10, TimeUnit.SECONDS));
             var login = pool.submit(() -> assertThrows(ApiProblem.class, () -> identity.login(user.username, PASSWORD)));
@@ -249,15 +282,23 @@ class UserModuleTests extends InfrastructureTestSupport {
             var password = pool.submit(() -> assertThrows(ApiProblem.class, () -> identity.changePassword(user.id, PASSWORD, "next-password-123")));
             var profile = pool.submit(() -> assertThrows(ApiProblem.class, () -> profiles.save(user.id, "stale", null, null, null, null)));
             release.countDown();
-            disable.get(10, TimeUnit.SECONDS); login.get(10, TimeUnit.SECONDS); rotate.get(10, TimeUnit.SECONDS);
-            password.get(10, TimeUnit.SECONDS); profile.get(10, TimeUnit.SECONDS);
+            disable.get(10, TimeUnit.SECONDS);
+            login.get(10, TimeUnit.SECONDS);
+            rotate.get(10, TimeUnit.SECONDS);
+            password.get(10, TimeUnit.SECONDS);
+            profile.get(10, TimeUnit.SECONDS);
         }
         assertEquals(0, sessions.selectCount(Wrappers.lambdaQuery(LoginSession.class).eq(LoginSession::getUserId, user.id).isNull(LoginSession::getRevokedAt)));
         assertNull(users.selectById(user.id).nickname);
     }
 
-    long changeCount(UUID user) { return changes.selectCount(Wrappers.lambdaQuery(UserStatusChange.class).eq(UserStatusChange::getUserId, user)); }
-    URI uri(String path) { return URI.create("http://127.0.0.1:" + port + "/api/v1" + path); }
+    long changeCount(UUID user) {
+        return changes.selectCount(Wrappers.lambdaQuery(UserStatusChange.class).eq(UserStatusChange::getUserId, user));
+    }
+
+    URI uri(String path) {
+        return URI.create("http://127.0.0.1:" + port + "/api/v1" + path);
+    }
 
     class Browser {
         final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
@@ -265,6 +306,7 @@ class UserModuleTests extends InfrastructureTestSupport {
         String access;
         String username;
         UUID id;
+
         void register() throws Exception {
             username = "u_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
             var response = send("POST", "/auth/register", Map.of("username", username, "password", PASSWORD), true);
@@ -272,14 +314,17 @@ class UserModuleTests extends InfrastructureTestSupport {
             access = json(response).get("accessToken").asString();
             id = UUID.fromString(json(send("GET", "/users/me", null, false)).get("id").asString());
         }
+
         void login(String name) throws Exception {
             var response = send("POST", "/auth/login", Map.of("username", name, "password", PASSWORD), true);
             assertEquals(200, response.statusCode(), response.body());
             access = json(response).get("accessToken").asString();
         }
+
         HttpResponse<String> status(UUID target, String state, String reason) throws Exception {
             return send("PUT", "/admin/users/" + target + "/status", Map.of("status", state, "reason", reason), true);
         }
+
         HttpResponse<String> send(String method, String path, Object body, boolean csrf) throws Exception {
             var builder = HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(15)).header("Accept-Language", "zh-CN");
             if (access != null) builder.header("Authorization", "Bearer " + access);

@@ -24,23 +24,6 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AiUpstream {
     public static final DnsResolver PUBLIC_DNS = AiAddressPolicy.PUBLIC_DNS;
     private static final int MAX_BODY = 1_048_576;
-
-    public record Result(List<String> models, Long input, Long output) {}
-    public enum Auth { BEARER, RAW }
-    public record QuotaResponse(int status, byte[] body) {}
-    public record Message(String role, String content) {}
-    public record Completion(String content, Long input, Long output) {}
-    public record FunctionCall(String name, String arguments) {}
-    public record ToolCall(String id, String type, FunctionCall function) {}
-    public record Reasoning(String text, String kind, String state) {}
-    public record AgentCompletion(String content, List<ToolCall> toolCalls, Long input, Long output,
-                                  Reasoning reasoning, Map<String, Object> continuation) {
-        public AgentCompletion(String content, List<ToolCall> toolCalls, Long input, Long output) {
-            this(content, toolCalls, input, output, null, Map.of());
-        }
-    }
-    public record ModelEntry(String id, String name) {}
-
     private final AiHttpTransport transport;
     private final AiIconService icons;
     private final AiAddressPolicy addresses;
@@ -52,134 +35,14 @@ public class AiUpstream {
         this.addresses = addresses;
     }
 
-    /** Test/support constructor: no hidden executor or HTTP client; the caller owns the executor. */
+    /**
+     * Test/support constructor: no hidden executor or HTTP client; the caller owns the executor.
+     */
     public AiUpstream(AiProperties.Upstream properties, ExecutorService workers) {
         var full = new AiProperties(null, properties, null, null, null, null, null, null);
         this.addresses = new AiAddressPolicy(full);
         this.transport = new AiHttpTransport(workers, properties, addresses);
         this.icons = new AiIconService(addresses, workers);
-    }
-
-    public AgentCompletion agentStream(String baseUrl, String key, String model, List<Map<String, Object>> messages,
-                                       List<Object> tools, long deadline, Consumer<String> text) {
-        return agentStream(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, tools, deadline, text);
-    }
-
-    public AgentCompletion agentStream(String baseUrl, String key, String model, Protocol protocol,
-                                       List<Map<String, Object>> messages, List<Object> tools, long deadline,
-                                       Consumer<String> text) {
-        return agentStream(baseUrl, key, model, protocol, messages, tools, deadline, text, null);
-    }
-
-    public AgentCompletion agentStream(String baseUrl, String key, String model, Protocol protocol,
-                                       List<Map<String, Object>> messages, List<Object> tools, long deadline,
-                                       Consumer<String> text, String sessionId) {
-        if (deadline <= System.nanoTime()) throw problem(504, "AI_UPSTREAM_TIMEOUT");
-        var uri = uri(endpoint(baseUrl, protocol));
-        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), messages, tools, true, 8192);
-        return transport.stream(uri, key, protocol, sessionId, body, deadline,
-            stream -> AiProtocolStreams.read(protocol, stream, text));
-    }
-
-    public AgentCompletion agentComplete(String baseUrl, String key, String model, List<Map<String, Object>> messages,
-                                         List<Object> tools, long deadline) {
-        return agentComplete(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, tools, deadline);
-    }
-
-    public AgentCompletion agentComplete(String baseUrl, String key, String model, Protocol protocol,
-                                         List<Map<String, Object>> messages, List<Object> tools, long deadline) {
-        return agentComplete(baseUrl, key, model, protocol, messages, tools, deadline, null);
-    }
-
-    public AgentCompletion agentComplete(String baseUrl, String key, String model, Protocol protocol,
-                                         List<Map<String, Object>> messages, List<Object> tools, long deadline,
-                                         String sessionId) {
-        var uri = uri(endpoint(baseUrl, protocol));
-        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), messages, tools, false, 8192);
-        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
-            bytes -> AiProtocolCodec.decodeAgent(protocol, bytes));
-    }
-
-    public Completion complete(String baseUrl, String key, String model, List<Message> messages, long deadline) {
-        return complete(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, deadline);
-    }
-
-    public Completion complete(String baseUrl, String key, String model, Protocol protocol, List<Message> messages,
-                               long deadline) {
-        return complete(baseUrl, key, model, protocol, messages, deadline, null);
-    }
-
-    public Completion complete(String baseUrl, String key, String model, Protocol protocol, List<Message> messages,
-                               long deadline, String sessionId) {
-        var uri = uri(endpoint(baseUrl, protocol));
-        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), plainMessages(messages), null, false, 8192);
-        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
-            bytes -> AiProtocolCodec.decodeCompletion(protocol, bytes));
-    }
-
-    public List<ModelEntry> catalog(String catalogUrl, String key, Protocol protocol, long deadline) {
-        var uri = uri(catalogUrl);
-        return transport.get(uri, key, protocol, deadline, MAX_BODY,
-            bytes -> AiProtocolCodec.decodeModels(protocol, 200, bytes));
-    }
-
-    /** Fixed supplier quota endpoints; the caller has already matched the provider by host and path. */
-    public QuotaResponse quota(String url, String key, Auth auth, long deadline) {
-        var uri = uri(url);
-        String header = null;
-        String value = null;
-        if ("api.kimi.com".equalsIgnoreCase(uri.getHost()) || "api.kimi.ai".equalsIgnoreCase(uri.getHost())) {
-            header = "X-Msh-Platform";
-            value = "kimi_code_cli";
-        }
-        var response = transport.rawGet(uri, auth == Auth.RAW ? key : "Bearer " + key, header, value, deadline);
-        return new QuotaResponse(response.status(), response.body());
-    }
-
-    public Result call(String baseUrl, String key, String model, boolean check, long deadline) {
-        return call(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, check, deadline);
-    }
-
-    public Result call(String baseUrl, String key, String model, Protocol protocol, boolean check, long deadline) {
-        return call(baseUrl, key, model, protocol, check, deadline, null);
-    }
-
-    public Result call(String baseUrl, String key, String model, Protocol protocol, boolean check, long deadline,
-                       String sessionId) {
-        if (!check) {
-            var models = catalog(AiPresets.catalogUrl(baseUrl), key, protocol, deadline)
-                .stream().map(ModelEntry::id).toList();
-            return new Result(models, null, null);
-        }
-        var uri = uri(endpoint(baseUrl, protocol));
-        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model),
-            plainMessages(List.of(new Message("user", "Reply with OK."))), null, false,
-            "http".equalsIgnoreCase(uri.getScheme()) ? 512 : 32);
-        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
-            bytes -> AiProtocolCodec.decodeCheck(protocol, bytes));
-    }
-
-    public void validate(String baseUrl, long deadline) {
-        final URI uri;
-        try {
-            uri = addresses.parse(baseUrl);
-        } catch (IllegalArgumentException ex) {
-            throw problem(400, "AI_ENDPOINT_INVALID");
-        }
-        transport.validate(uri, deadline);
-    }
-
-    /** Looks up the provider's own logo; failures leave the connection without one. */
-    public String fetchIcon(String baseUrl) {
-        return icons.fetchIcon(baseUrl);
-    }
-
-    private URI uri(String value) {
-        try {
-            return addresses.parse(value);
-        } catch (IllegalArgumentException ex) {
-            throw problem(400, "AI_ENDPOINT_INVALID");
-        }
     }
 
     private static List<Map<String, Object>> plainMessages(List<Message> messages) {
@@ -216,13 +79,19 @@ public class AiUpstream {
     }
 
     static Result decode(Protocol protocol, int status, byte[] bytes, boolean check) {
-        if (!check) return new Result(AiProtocolCodec.decodeModels(protocol, status, bytes).stream().map(ModelEntry::id).toList(), null, null);
+        if (!check) {
+            return new Result(AiProtocolCodec.decodeModels(protocol, status, bytes).stream().map(ModelEntry::id).toList(), null, null);
+        }
         return AiProtocolCodec.decodeCheck(protocol, validated(status, bytes));
     }
 
     private static byte[] validated(int status, byte[] bytes) {
-        if (status < 200 || status >= 300) throw AiHttpErrors.httpError(status, bytes);
-        if (bytes.length > MAX_BODY) throw problem(502, "AI_RESPONSE_INVALID");
+        if (status < 200 || status >= 300) {
+            throw AiHttpErrors.httpError(status, bytes);
+        }
+        if (bytes.length > MAX_BODY) {
+            throw problem(502, "AI_RESPONSE_INVALID");
+        }
         return bytes;
     }
 
@@ -292,5 +161,166 @@ public class AiUpstream {
 
     static String iconDataUri(byte[] bytes) {
         return AiIconService.iconDataUri(bytes);
+    }
+
+    public AgentCompletion agentStream(String baseUrl, String key, String model, List<Map<String, Object>> messages,
+                                       List<Object> tools, long deadline, Consumer<String> text) {
+        return agentStream(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, tools, deadline, text);
+    }
+
+    public AgentCompletion agentStream(String baseUrl, String key, String model, Protocol protocol,
+                                       List<Map<String, Object>> messages, List<Object> tools, long deadline,
+                                       Consumer<String> text) {
+        return agentStream(baseUrl, key, model, protocol, messages, tools, deadline, text, null);
+    }
+
+    public AgentCompletion agentStream(String baseUrl, String key, String model, Protocol protocol,
+                                       List<Map<String, Object>> messages, List<Object> tools, long deadline,
+                                       Consumer<String> text, String sessionId) {
+        if (deadline <= System.nanoTime()) {
+            throw problem(504, "AI_UPSTREAM_TIMEOUT");
+        }
+        var uri = uri(endpoint(baseUrl, protocol));
+        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), messages, tools, true, 8192);
+        return transport.stream(uri, key, protocol, sessionId, body, deadline,
+            stream -> AiProtocolStreams.read(protocol, stream, text));
+    }
+
+    public AgentCompletion agentComplete(String baseUrl, String key, String model, List<Map<String, Object>> messages,
+                                         List<Object> tools, long deadline) {
+        return agentComplete(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, tools, deadline);
+    }
+
+    public AgentCompletion agentComplete(String baseUrl, String key, String model, Protocol protocol,
+                                         List<Map<String, Object>> messages, List<Object> tools, long deadline) {
+        return agentComplete(baseUrl, key, model, protocol, messages, tools, deadline, null);
+    }
+
+    public AgentCompletion agentComplete(String baseUrl, String key, String model, Protocol protocol,
+                                         List<Map<String, Object>> messages, List<Object> tools, long deadline,
+                                         String sessionId) {
+        var uri = uri(endpoint(baseUrl, protocol));
+        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), messages, tools, false, 8192);
+        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
+            bytes -> AiProtocolCodec.decodeAgent(protocol, bytes));
+    }
+
+    public Completion complete(String baseUrl, String key, String model, List<Message> messages, long deadline) {
+        return complete(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, messages, deadline);
+    }
+
+    public Completion complete(String baseUrl, String key, String model, Protocol protocol, List<Message> messages,
+                               long deadline) {
+        return complete(baseUrl, key, model, protocol, messages, deadline, null);
+    }
+
+    public Completion complete(String baseUrl, String key, String model, Protocol protocol, List<Message> messages,
+                               long deadline, String sessionId) {
+        var uri = uri(endpoint(baseUrl, protocol));
+        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), plainMessages(messages), null, false, 8192);
+        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
+            bytes -> AiProtocolCodec.decodeCompletion(protocol, bytes));
+    }
+
+    public List<ModelEntry> catalog(String catalogUrl, String key, Protocol protocol, long deadline) {
+        var uri = uri(catalogUrl);
+        return transport.get(uri, key, protocol, deadline, MAX_BODY,
+            bytes -> AiProtocolCodec.decodeModels(protocol, 200, bytes));
+    }
+
+    /**
+     * Fixed supplier quota endpoints; the caller has already matched the provider by host and path.
+     */
+    public QuotaResponse quota(String url, String key, Auth auth, long deadline) {
+        var uri = uri(url);
+        String header = null;
+        String value = null;
+        if ("api.kimi.com".equalsIgnoreCase(uri.getHost()) || "api.kimi.ai".equalsIgnoreCase(uri.getHost())) {
+            header = "X-Msh-Platform";
+            value = "kimi_code_cli";
+        }
+        var response = transport.rawGet(uri, auth == Auth.RAW ? key : "Bearer " + key, header, value, deadline);
+        return new QuotaResponse(response.status(), response.body());
+    }
+
+    public Result call(String baseUrl, String key, String model, boolean check, long deadline) {
+        return call(baseUrl, key, model, Protocol.CHAT_COMPLETIONS, check, deadline);
+    }
+
+    public Result call(String baseUrl, String key, String model, Protocol protocol, boolean check, long deadline) {
+        return call(baseUrl, key, model, protocol, check, deadline, null);
+    }
+
+    public Result call(String baseUrl, String key, String model, Protocol protocol, boolean check, long deadline,
+                       String sessionId) {
+        if (!check) {
+            var models = catalog(AiPresets.catalogUrl(baseUrl), key, protocol, deadline)
+                .stream().map(ModelEntry::id).toList();
+            return new Result(models, null, null);
+        }
+        var uri = uri(endpoint(baseUrl, protocol));
+        var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model),
+            plainMessages(List.of(new Message("user", "Reply with OK."))), null, false,
+            "http".equalsIgnoreCase(uri.getScheme()) ? 512 : 32);
+        return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
+            bytes -> AiProtocolCodec.decodeCheck(protocol, bytes));
+    }
+
+    public void validate(String baseUrl, long deadline) {
+        final URI uri;
+        try {
+            uri = addresses.parse(baseUrl);
+        } catch (IllegalArgumentException ex) {
+            throw problem(400, "AI_ENDPOINT_INVALID");
+        }
+        transport.validate(uri, deadline);
+    }
+
+    /**
+     * Looks up the provider's own logo; failures leave the connection without one.
+     */
+    public String fetchIcon(String baseUrl) {
+        return icons.fetchIcon(baseUrl);
+    }
+
+    private URI uri(String value) {
+        try {
+            return addresses.parse(value);
+        } catch (IllegalArgumentException ex) {
+            throw problem(400, "AI_ENDPOINT_INVALID");
+        }
+    }
+
+    public enum Auth {BEARER, RAW}
+
+    public record Result(List<String> models, Long input, Long output) {
+    }
+
+    public record QuotaResponse(int status, byte[] body) {
+    }
+
+    public record Message(String role, String content) {
+    }
+
+    public record Completion(String content, Long input, Long output) {
+    }
+
+    public record FunctionCall(String name, String arguments) {
+    }
+
+    public record ToolCall(String id, String type, FunctionCall function) {
+    }
+
+    public record Reasoning(String text, String kind, String state) {
+    }
+
+    public record AgentCompletion(String content, List<ToolCall> toolCalls, Long input, Long output,
+                                  Reasoning reasoning, Map<String, Object> continuation) {
+        public AgentCompletion(String content, List<ToolCall> toolCalls, Long input, Long output) {
+            this(content, toolCalls, input, output, null, Map.of());
+        }
+    }
+
+    public record ModelEntry(String id, String name) {
     }
 }

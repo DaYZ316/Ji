@@ -8,11 +8,14 @@ import java.util.Locale;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
-/** Stable, small upstream error taxonomy; never returns response bodies or request secrets. */
+/**
+ * Stable, small upstream error taxonomy; never returns response bodies or request secrets.
+ */
 public final class AiHttpErrors {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private AiHttpErrors() {}
+    private AiHttpErrors() {
+    }
 
     public static ApiProblem httpError(int status, byte[] bytes) {
         return switch (status) {
@@ -50,24 +53,31 @@ public final class AiHttpErrors {
 
     public static ApiProblem classify(String type, String code, String param, String message) {
         String all = (type + " " + code + " " + param + " " + message).toLowerCase(Locale.ROOT);
-        if (all.contains("authentication") || all.contains("invalid_api_key") || all.contains("unauthorized"))
+        if (all.contains("authentication") || all.contains("invalid_api_key") || all.contains("unauthorized")) {
             return problem(502, "AI_UPSTREAM_AUTH_FAILED");
+        }
         if (all.contains("permission") || all.contains("insufficient_quota") || all.contains("billing")
-            || all.contains("credit balance") || all.contains("quota"))
+            || all.contains("credit balance") || all.contains("quota")) {
             return problem(502, "AI_UPSTREAM_PERMISSION_DENIED");
+        }
         if (code.contains("model_not_found") || all.contains("model_not_found") || all.contains("model_not_supported")
             || (all.contains("model") && (all.contains("not found") || all.contains("does not exist")
-                || all.contains("not available") || all.contains("unsupported") || all.contains("invalid model"))))
+            || all.contains("not available") || all.contains("unsupported") || all.contains("invalid model")))) {
             return problem(502, "AI_MODEL_UNAVAILABLE");
-        if ((all.contains("stream") || all.contains("sse")) && (all.contains("unsupported") || all.contains("not supported")))
+        }
+        if ((all.contains("stream") || all.contains("sse")) && (all.contains("unsupported") || all.contains("not supported"))) {
             return problem(502, "AI_STREAM_UNSUPPORTED");
-        if ((all.contains("tool") || all.contains("function")) && (all.contains("unsupported") || all.contains("not supported")))
+        }
+        if ((all.contains("tool") || all.contains("function")) && (all.contains("unsupported") || all.contains("not supported"))) {
             return problem(502, "AI_TOOLS_UNSUPPORTED");
+        }
         return problem(502, "AI_REQUEST_INVALID");
     }
 
     public static ApiProblem streamError(JsonNode error) {
-        if (error == null || !error.isObject()) return problem(502, "AI_UPSTREAM_FAILED");
+        if (error == null || !error.isObject()) {
+            return problem(502, "AI_UPSTREAM_FAILED");
+        }
         return classify(error.path("type").asString(""), error.path("code").asString(""),
             error.path("param").asString(""), error.path("message").asString(""));
     }

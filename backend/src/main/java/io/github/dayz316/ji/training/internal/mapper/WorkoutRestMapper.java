@@ -5,4 +5,5 @@ import io.github.dayz316.ji.training.internal.entity.WorkoutRest;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface WorkoutRestMapper extends BaseMapper<WorkoutRest> {}
+public interface WorkoutRestMapper extends BaseMapper<WorkoutRest> {
+}

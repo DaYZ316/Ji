@@ -5,7 +5,9 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 
-/** Optional Redis cache for user profile projections; never stores authorization state. */
+/**
+ * Optional Redis cache for user profile projections; never stores authorization state.
+ */
 @ConfigurationProperties("app.identity.profile-cache")
 @Validated
 public record ProfileCacheProperties(boolean enabled, String namespace, Duration ttl, String redisUrl) {
@@ -16,12 +18,15 @@ public record ProfileCacheProperties(boolean enabled, String namespace, Duration
     }
 
     public void validate() {
-        if (ttl.compareTo(Duration.ofSeconds(1)) < 0 || ttl.compareTo(Duration.ofMinutes(5)) > 0)
+        if (ttl.compareTo(Duration.ofSeconds(1)) < 0 || ttl.compareTo(Duration.ofMinutes(5)) > 0) {
             throw new IllegalStateException("USER_PROFILE_CACHE_TTL must be between 1s and 5m");
-        if (enabled && redisUrl.isBlank())
+        }
+        if (enabled && redisUrl.isBlank()) {
             throw new IllegalStateException("启用资料缓存需要 REDIS_URL");
-        if (enabled && !namespace.matches("[a-zA-Z0-9:_-]+"))
+        }
+        if (enabled && !namespace.matches("[a-zA-Z0-9:_-]+")) {
             throw new IllegalStateException("USER_PROFILE_CACHE_NAMESPACE must contain only letters, digits, ':', '_' or '-'");
+        }
     }
 
     public String prefix() {

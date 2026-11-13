@@ -25,8 +25,9 @@ public class DefaultUserDirectory implements UserDirectory {
     @Override
     @Transactional(readOnly = true)
     public UserPage search(String query, int page, int size, UserStatus status) {
-        if (page < 0 || size < 1 || size > 100 || query.length() > 128 || (long) page * size > Integer.MAX_VALUE)
+        if (page < 0 || size < 1 || size > 100 || query.length() > 128 || (long) page * size > Integer.MAX_VALUE) {
             throw new ApiProblem(400, "INVALID_PAGINATION", "problem.invalidPagination");
+        }
         String escaped = query.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         var filter = Wrappers.lambdaQuery(UserAccount.class)
             .select(UserAccount::getId, UserAccount::getUsername, UserAccount::getRole, UserAccount::getCreatedAt, UserAccount::getNickname, UserAccount::getAvatarUrl, UserAccount::getStatus)
@@ -41,7 +42,8 @@ public class DefaultUserDirectory implements UserDirectory {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockExisting(UUID userId) {
-        if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE")) == null)
+        if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE")) == null) {
             throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
+        }
     }
 }

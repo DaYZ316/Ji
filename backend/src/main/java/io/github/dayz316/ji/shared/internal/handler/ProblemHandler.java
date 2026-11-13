@@ -32,14 +32,15 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiProblem.class)
     ResponseEntity<ProblemDetail> problem(ApiProblem exception, HttpServletRequest request) {
         var response = problems.response(request, exception.status, exception.code, exception.messageKey, exception.arguments);
-        if (exception.retryAfterSeconds > 0)
+        if (exception.retryAfterSeconds > 0) {
             response.getHeaders().set(HttpHeaders.RETRY_AFTER, Integer.toString(exception.retryAfterSeconds));
+        }
         return response;
     }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+                                                                  HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var response = problems.response(((ServletWebRequest) request).getRequest(), 400,
             "VALIDATION_ERROR", "problem.validation");
         var fields = new LinkedHashMap<String, String>();
@@ -68,7 +69,8 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> unexpected(Exception exception, HttpServletRequest request) throws Exception {
         // Let the security filter preserve its own 401/403 response handling.
         if (exception instanceof org.springframework.security.access.AccessDeniedException
-                || exception instanceof org.springframework.security.core.AuthenticationException) throw exception;
+            || exception instanceof org.springframework.security.core.AuthenticationException) { throw exception;
+        }
         // Never print an exception message: database and upstream messages may contain parameters.
         var requestId = (String) request.getAttribute(
             io.github.dayz316.ji.shared.internal.filter.RequestIdFilter.ATTRIBUTE);
@@ -80,7 +82,7 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
+                                                             HttpStatusCode status, WebRequest request) {
         var response = problems.response(((ServletWebRequest) request).getRequest(), status.value(), null,
             status.is5xxServerError() ? "problem.unexpected" : "problem.request");
         var merged = new HttpHeaders();

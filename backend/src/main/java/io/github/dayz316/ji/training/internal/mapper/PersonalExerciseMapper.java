@@ -5,4 +5,5 @@ import io.github.dayz316.ji.training.internal.entity.PersonalExercise;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface PersonalExerciseMapper extends BaseMapper<PersonalExercise> {}
+public interface PersonalExerciseMapper extends BaseMapper<PersonalExercise> {
+}

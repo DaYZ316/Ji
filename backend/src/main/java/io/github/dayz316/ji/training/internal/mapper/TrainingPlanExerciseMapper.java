@@ -11,9 +11,9 @@ import java.util.UUID;
 
 @Mapper
 public interface TrainingPlanExerciseMapper extends BaseMapper<TrainingPlanExercise> {
-    record PlanExerciseCount(UUID planId, long exerciseCount) {}
-
-    /** One grouped count for the current plan summaries; ids stay bound parameters. */
+    /**
+     * One grouped count for the current plan summaries; ids stay bound parameters.
+     */
     @Select("""
         <script>
         select plan_id, count(*) as exercise_count
@@ -24,4 +24,7 @@ public interface TrainingPlanExerciseMapper extends BaseMapper<TrainingPlanExerc
         </script>
         """)
     List<PlanExerciseCount> counts(@Param("ids") List<UUID> ids);
+
+    record PlanExerciseCount(UUID planId, long exerciseCount) {
+    }
 }

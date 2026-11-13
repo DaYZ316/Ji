@@ -1,12 +1,14 @@
 package io.github.dayz316.ji.identity.internal.controller;
 
-import io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest;
 import io.github.dayz316.ji.administration.internal.controller.AdminUsersController.StatusRequest;
 import io.github.dayz316.ji.identity.api.UserStatus;
+import io.github.dayz316.ji.identity.internal.controller.UserProfileController.ProfileRequest;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserProfileValidationTests {

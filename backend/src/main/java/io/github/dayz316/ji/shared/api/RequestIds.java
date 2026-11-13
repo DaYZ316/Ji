@@ -2,11 +2,14 @@ package io.github.dayz316.ji.shared.api;
 
 import org.slf4j.MDC;
 
-/** Public request-correlation helpers for async work outside the shared module. */
+/**
+ * Public request-correlation helpers for async work outside the shared module.
+ */
 public final class RequestIds {
     public static final String MDC_KEY = "requestId";
 
-    private RequestIds() {}
+    private RequestIds() {
+    }
 
     public static String current() {
         return MDC.get(MDC_KEY);
@@ -14,8 +17,11 @@ public final class RequestIds {
 
     public static Scope open(String id) {
         String previous = MDC.get(MDC_KEY);
-        if (id == null) MDC.remove(MDC_KEY);
-        else MDC.put(MDC_KEY, id);
+        if (id == null) {
+            MDC.remove(MDC_KEY);
+        } else {
+            MDC.put(MDC_KEY, id);
+        }
         return new Scope(previous);
     }
 
@@ -31,8 +37,11 @@ public final class RequestIds {
     public record Scope(String previous) implements AutoCloseable {
         @Override
         public void close() {
-            if (previous == null) MDC.remove(MDC_KEY);
-            else MDC.put(MDC_KEY, previous);
+            if (previous == null) {
+                MDC.remove(MDC_KEY);
+            } else {
+                MDC.put(MDC_KEY, previous);
+            }
         }
     }
 }
