@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
-import { JioIcon } from '@/shared/jio/JioIcon'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
@@ -409,19 +408,6 @@ export function JioChat({
             )}
           </div>
           <div className={styles.dock}>
-            <p className={styles.status} role="status" aria-live="polite">
-              <JioIcon
-                state={
-                  task.processing
-                    ? 'thinking'
-                    : ['ANSWERED', 'READY', 'COMPLETED'].includes(task.displayState)
-                      ? 'success'
-                      : 'idle'
-                }
-                active={active}
-              />
-              <span>{t(($) => $.states[task.displayState])}</span>
-            </p>
             {hasNew && (
               <Button
                 className={styles.newMessages}

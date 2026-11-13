@@ -134,8 +134,7 @@
   margin-inline-start: auto;
 }
 
-.caption,
-.status {
+.caption {
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
@@ -149,14 +148,6 @@
 .inlineAction,
 .inlineLink {
   margin-block-start: var(--space-4);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--space-8);
-  padding: var(--space-2) var(--space-6) 0;
 }
 
 .inlineAction {
@@ -226,8 +217,7 @@
 }
 
 @media (max-width: 480px) {
-  .context,
-  .status {
+  .context {
     padding-inline: var(--space-4);
   }
   .composerHost {
