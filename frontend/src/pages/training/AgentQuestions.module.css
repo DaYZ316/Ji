@@ -66,7 +66,7 @@
   background: var(--primary);
   clip-path: circle(0 at var(--question-click-x, 50%) var(--question-click-y, 50%));
   pointer-events: none;
-  transition: clip-path var(--motion-feedback) var(--ease-out);
+  transition: clip-path calc(var(--motion-feedback) * 2) var(--ease-out);
 }
 
 .option[aria-pressed='true']::after {
@@ -80,6 +80,8 @@
 }
 
 .otherChoice {
+  --question-join-overlap: 22px;
+
   display: flex;
   min-width: 0;
   overflow: hidden;
@@ -88,6 +90,7 @@
 }
 
 .otherChoice .otherButton {
+  z-index: 1;
   flex: 1 1 auto;
   width: auto;
   white-space: nowrap;
@@ -112,6 +115,9 @@
   height: auto;
   border: 0 solid var(--input-border);
   border-radius: var(--radius-button);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-inline-start: 0;
   padding: 0;
   background: var(--surface);
   color: var(--ink);
@@ -120,6 +126,7 @@
   pointer-events: none;
   transition:
     flex-grow var(--motion-resize) var(--ease-out),
+    margin-inline-start var(--motion-resize) var(--ease-out),
     border-width var(--motion-resize) var(--ease-out),
     padding var(--motion-resize) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out);
@@ -128,7 +135,10 @@
 .otherChoice[data-selected='true'] .otherInput {
   flex-grow: 1;
   border-width: var(--input-border-width);
+  border-inline-start-width: 0;
+  margin-inline-start: calc(-1 * var(--question-join-overlap));
   padding-inline: var(--space-3);
+  padding-inline-start: calc(var(--space-3) + var(--question-join-overlap));
   opacity: 1;
   pointer-events: auto;
 }
