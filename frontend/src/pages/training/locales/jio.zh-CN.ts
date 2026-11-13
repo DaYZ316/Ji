@@ -8,6 +8,9 @@ export default {
   toolGroupFailed: '有操作未完成',
   toolGroupComplete: '处理已结束',
   turnProcess: '处理过程',
+  turnTimingActive: '已用时',
+  turnTimingComplete: '用时约',
+  turnTimingSeconds: '{{seconds}} 秒',
   outputSettings: {
     title: 'AI 输出设置',
     intro: '按你的阅读习惯展示思考与工具过程，设置随账号同步',

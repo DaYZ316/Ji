@@ -60,8 +60,6 @@
   border-left: 1px solid var(--border);
 }
 .reasoning {
-  max-height: 320px;
-  overflow: auto;
   overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.7;
@@ -105,10 +103,30 @@
   height: 14px;
 }
 
-.process[data-appearance='reading'] .content {
+.process[data-appearance='reading'] > .disclosure > .clip > .content {
   padding: var(--space-2) 0 0;
   margin: 0;
   border: 0;
+}
+
+.process[data-appearance='reading'] > .trigger {
+  color: var(--ink);
+}
+
+.process[data-appearance='reading'] .content .trigger {
+  font-weight: normal;
+}
+
+.turnTiming {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.turnTiming time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -20,6 +20,7 @@ import { JioReply } from './JioReply'
 import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
 import { JioProcess } from './JioProcess'
+import { JioTurnTimer } from './JioTurnTimer'
 import styles from './JioChat.module.css'
 
 type RenderTools = (entryId?: string | null, operationId?: string | null) => ReactNode
@@ -303,6 +304,19 @@ export function JioChat({
                   ) : (
                     <ChatTurn
                       entries={turn.entries}
+                      startedAt={
+                        turn.operationId
+                          ? entries.find((entry) => entry.operationId === turn.operationId)
+                              ?.createdAt
+                          : turn.entries[0].createdAt
+                      }
+                      finishedAt={
+                        turn.operationId &&
+                        turn.operationId === task.lastTurnOperationId &&
+                        !task.processing
+                          ? task.updatedAt
+                          : undefined
+                      }
                       taskId={id}
                       liveIds={liveIds}
                       running={task.processing && turn.operationId === task.operationId}
@@ -328,14 +342,37 @@ export function JioChat({
                           turn.operationId === tool.operationId && turn.entries[0].kind !== 'USER',
                       ),
                   )
-                  .map((tool) => tool.operationId),
+                  .map((tool) => tool.operationId)
+                  .concat(
+                    task.processing &&
+                      task.operationId &&
+                      !turns.some(
+                        (turn) =>
+                          turn.operationId === task.operationId && turn.entries[0].kind !== 'USER',
+                      )
+                      ? [task.operationId]
+                      : [],
+                  ),
               ),
             ].map((operationId) => (
               <JioProcess
                 key={operationId}
                 appearance="reading"
-                title={t(($) => $.turnProcess)}
-                running={false}
+                title={
+                  <JioTurnTimer
+                    startedAt={
+                      entries.find((entry) => entry.operationId === operationId)?.createdAt ??
+                      tools.find((tool) => tool.operationId === operationId)?.createdAt
+                    }
+                    finishedAt={
+                      operationId === task.lastTurnOperationId && !task.processing
+                        ? task.updatedAt
+                        : undefined
+                    }
+                    running={task.processing && operationId === task.operationId}
+                  />
+                }
+                running={task.processing && operationId === task.operationId}
                 expand={false}
               >
                 {renderTools(undefined, operationId)}
@@ -425,6 +462,8 @@ export function JioChat({
 
 function ChatTurn({
   entries,
+  startedAt,
+  finishedAt,
   taskId,
   liveIds,
   running,
@@ -434,6 +473,8 @@ function ChatTurn({
   onProgress,
 }: {
   entries: Entry[]
+  startedAt?: string
+  finishedAt?: string
   taskId: string
   liveIds: Set<string>
   running: boolean
@@ -445,64 +486,59 @@ function ChatTurn({
   const { t } = useTranslation('jio')
   const { expandReasoning, expandTools } = useOutputPreferences()
   const final = entries.findLast((entry) => entry.kind === 'ASSISTANT')
-  const process = entries.filter((entry) => entry !== final)
-  const hasProcess =
-    process.length > 0 ||
-    tools.length > 0 ||
-    (final &&
-      typeof final.content !== 'string' &&
-      (final.content.reasoning?.text || liveIds.has(final.id)))
   return (
     <>
-      {hasProcess && (
-        <JioProcess
-          appearance="reading"
-          title={
-            <>
-              {t(($) => $.turnProcess)} ·{' '}
-              {t(($) =>
-                running
-                  ? $.toolGroupActive
-                  : tools.some((tool) => tool.state === 'WAITING')
-                    ? $.toolStates.WAITING
-                    : tools.some((tool) => tool.state === 'CLIENT')
-                      ? $.toolStates.CLIENT
+      <JioProcess
+        appearance="reading"
+        title={
+          <JioTurnTimer
+            startedAt={startedAt ?? entries[0]?.createdAt}
+            finishedAt={finishedAt}
+            running={running}
+            status={
+              running
+                ? undefined
+                : tools.some((tool) => tool.state === 'WAITING')
+                  ? t(($) => $.toolStates.WAITING)
+                  : tools.some((tool) => tool.state === 'CLIENT')
+                    ? t(($) => $.toolStates.CLIENT)
+                    : stopped
+                      ? t(($) => $.states.STOPPED)
                       : tools.some((tool) => tool.state === 'FAILED') ||
                           entries.some((entry) => entry.kind === 'ERROR')
-                        ? $.toolGroupFailed
-                        : $.toolGroupComplete,
-              )}
-            </>
-          }
-          running={running}
-          expand={expandReasoning || expandTools}
-          onProgress={onProgress}
-        >
-          <div className={styles.turnProcess}>
-            {entries.map((entry) => (
-              <ChatEntry
-                key={entry.id}
-                entry={entry}
-                taskId={taskId}
-                live={liveIds.has(entry.id)}
-                stopped={stopped}
-                hideReply={entry === final}
-                renderTools={renderTools}
-                onProgress={onProgress}
-              />
-            ))}
-            {[
-              ...new Set(
-                tools
-                  .filter((tool) => !entries.some((entry) => entry.id === tool.assistantEntryId))
-                  .map((tool) => tool.assistantEntryId ?? null),
-              ),
-            ].map((entryId) => (
-              <div key={entryId ?? 'unlinked'}>{renderTools(entryId, tools[0]?.operationId)}</div>
-            ))}
-          </div>
-        </JioProcess>
-      )}
+                        ? t(($) => $.toolGroupFailed)
+                        : undefined
+            }
+          />
+        }
+        running={running}
+        expand={expandReasoning || expandTools}
+        onProgress={onProgress}
+      >
+        <div className={styles.turnProcess}>
+          {entries.map((entry) => (
+            <ChatEntry
+              key={entry.id}
+              entry={entry}
+              taskId={taskId}
+              live={liveIds.has(entry.id)}
+              stopped={stopped}
+              hideReply={entry === final}
+              renderTools={renderTools}
+              onProgress={onProgress}
+            />
+          ))}
+          {[
+            ...new Set(
+              tools
+                .filter((tool) => !entries.some((entry) => entry.id === tool.assistantEntryId))
+                .map((tool) => tool.assistantEntryId ?? null),
+            ),
+          ].map((entryId) => (
+            <div key={entryId ?? 'unlinked'}>{renderTools(entryId, tools[0]?.operationId)}</div>
+          ))}
+        </div>
+      </JioProcess>
       {final && (
         <ChatReply
           entry={final}
