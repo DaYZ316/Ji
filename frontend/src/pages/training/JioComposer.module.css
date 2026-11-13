@@ -121,23 +121,33 @@
 
 .questionSwitch,
 .questionClose {
-  --motion-button-background: var(--raised);
+  --motion-button-background: transparent;
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--primary);
+
   display: grid;
   flex: none;
   place-items: center;
   justify-self: start;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  border: 0;
   padding: 0;
-  border-radius: 50%;
-  background: var(--raised);
-  color: var(--ink);
+  border-radius: var(--space-1);
+  background: transparent;
+  color: var(--muted);
+}
+
+.questionSwitch[data-button-motion]::before,
+.questionClose[data-button-motion]::before {
+  content: none;
 }
 
 .questionSwitch svg,
 .questionClose svg {
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
 }

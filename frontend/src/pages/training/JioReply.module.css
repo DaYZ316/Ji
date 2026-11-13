@@ -184,18 +184,29 @@
   margin-block-start: var(--space-2);
 }
 .copy {
-  --motion-button-background: var(--raised);
+  --motion-button-background: transparent;
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--primary);
+
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
   border: 0;
   padding: 0;
-  background: var(--raised);
+  border-radius: var(--space-1);
+  background: transparent;
   color: var(--muted);
+}
+.copy[data-button-motion]::before {
+  content: none;
+}
+.copy:disabled {
+  background: transparent;
 }
 .copyIcon,
 .checkIcon {
@@ -206,8 +217,8 @@
     transform var(--motion-move) var(--ease-out);
 }
 .copy svg {
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
 }
 .checkIcon {
   opacity: 0;
