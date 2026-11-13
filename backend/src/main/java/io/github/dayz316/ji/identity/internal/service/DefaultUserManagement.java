@@ -59,7 +59,7 @@ public class DefaultUserManagement implements UserManagement {
         if (user.role != UserRole.USER) {
             throw new ApiProblem(403, "ADMIN_ACCOUNT_PROTECTED", "problem.adminProtected");
         }
-        if (status == null || reason == null || reason.strip().isEmpty() || reason.strip().length() > 200) {
+        if (status == null || reason == null || reason.isBlank() || reason.strip().length() > 200) {
             throw new ApiProblem(400, "VALIDATION_ERROR", "problem.validation");
         }
         if (user.status == status) {

@@ -16,31 +16,7 @@ final class AgentStreamDecoder {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     static AiUpstream.AgentCompletion read(InputStream body, Consumer<String> text) throws IOException {
-        var bounded = new FilterInputStream(body) {
-            int count;
-
-            private void add(int size) {
-                count += Math.max(0, size);
-                if (count > 1_048_576) {
-                    throw problem(502, "AI_RESPONSE_INVALID");
-                }
-            }
-
-            @Override
-            public int read() throws IOException {
-                int value = in.read();
-                add(value < 0 ? 0 : 1);
-                return value;
-            }
-
-            @Override
-            public int read(byte[] b, int off, int len) throws IOException {
-                int n = in.read(b, off, len);
-                add(n);
-                return n;
-            }
-        };
-        var reader = new BufferedReader(new InputStreamReader(bounded, StandardCharsets.UTF_8));
+        var reader = boundedReader(body);
         var calls = new TreeMap<Integer, Call>();
         var content = new StringBuilder();
         var data = new StringBuilder();
@@ -143,7 +119,7 @@ final class AgentStreamDecoder {
         if (!done || !finished) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
-        var wire = new ArrayList<Object>();
+        var wire = new ArrayList<>();
         for (var call : calls.values()) {
             var item = new LinkedHashMap<String, Object>();
             item.put("id", call.id.toString());
@@ -156,8 +132,37 @@ final class AgentStreamDecoder {
         usage.put("completion_tokens", output);
         var result = AiUpstream.decodeAgent(200, JSON.writeValueAsBytes(Map.of("choices", List.of(Map.of("message", Map.of("content", content.toString(), "tool_calls", wire))), "usage", usage)));
         reasoning.finish();
-        return new AiUpstream.AgentCompletion(result.content(), result.toolCalls(), result.input(), result.output(), reasoning.value(),
-            reasoning.value() == null ? Map.of() : Map.of("reasoning_content", reasoning.value().text()));
+        AiUpstream.Reasoning reasoningValue = reasoning.value();
+        return new AiUpstream.AgentCompletion(result.content(), result.toolCalls(), result.input(), result.output(), reasoningValue,
+            reasoningValue == null ? Map.of() : Map.of("reasoning_content", reasoningValue.text()));
+    }
+
+    private static BufferedReader boundedReader(InputStream body) {
+        var bounded = new FilterInputStream(body) {
+            int count;
+
+            private void add(int size) {
+                count += Math.max(0, size);
+                if (count > 1_048_576) {
+                    throw problem(502, "AI_RESPONSE_INVALID");
+                }
+            }
+
+            @Override
+            public int read() throws IOException {
+                int value = in.read();
+                add(value < 0 ? 0 : 1);
+                return value;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                int n = in.read(b, off, len);
+                add(n);
+                return n;
+            }
+        };
+        return new BufferedReader(new InputStreamReader(bounded, StandardCharsets.UTF_8));
     }
 
     private static final class Call {

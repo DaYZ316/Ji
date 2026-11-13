@@ -197,7 +197,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         var items = details.stream().map(d -> new Summary(d.id(), d.name(), d.englishName(), d.origin(), d.status(),
             d.primaryMuscles(), d.equipment(), d.category(), d.recordType(), d.favorite(),
             d.media().isEmpty() ? null : d.media().getFirst().path(),
-            d.media().stream().limit(2).map(m -> m.path()).toList(), d.source(), d.sourceId(), d.difficulty(), d.provenance())).toList();
+            d.media().stream().limit(2).map(Media::path).toList(), d.source(), d.sourceId(), d.difficulty(), d.provenance())).toList();
         return new Page(items, page, size, found.getTotal(), (int) found.getPages());
     }
 
@@ -293,7 +293,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         }
         var preferredSet = new HashSet<>(preferred);
         available.stream().filter(d -> preferredSet.contains(d.id())).sorted(Comparator.comparing(Detail::name).thenComparing(Detail::id))
-            .limit(Math.min(40, Math.max(0, 100 - selected.size()))).forEach(d -> selected.put(d.id(), d));
+            .limit(Math.clamp(100 - selected.size(), 0, 40)).forEach(d -> selected.put(d.id(), d));
         var official = available.stream().filter(d -> d.origin() == Origin.SYSTEM)
             .sorted(Comparator.comparing(Detail::name).thenComparing(Detail::id)).toList();
         var personal = available.stream().filter(d -> d.origin() == Origin.CUSTOM)
@@ -343,7 +343,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             e.copiedFromName = detail(user, source.id).name();
             copyCredit(e, credit(source));
             // Provenance is stored separately; preserve the original credit text without truncation.
-            persist(e, input, id == null);
+            persist(e, input, true);
             for (var original : media.selectList(Wrappers.lambdaQuery(ExerciseMedia.class).eq(ExerciseMedia::getExerciseId, source.id))) {
                 original.id = UUID.randomUUID();
                 original.exerciseId = e.id;

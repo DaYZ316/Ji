@@ -105,7 +105,7 @@ public class AiHttpTransport {
 
     private static RestClient.RequestBodySpec authorize(RestClient.RequestBodySpec request, Protocol protocol, String key) {
         return protocol == Protocol.ANTHROPIC_MESSAGES
-            ? (RestClient.RequestBodySpec) request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
+            ? request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
             : request.header("Authorization", "Bearer " + key);
     }
 
@@ -278,7 +278,7 @@ public class AiHttpTransport {
 
     private int seconds(long deadline) {
         long remaining = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
-        return (int) Math.max(1, Math.min(requestTimeout.toSeconds(), remaining));
+        return (int) Math.clamp(remaining, 1L, Math.max(1L, requestTimeout.toSeconds()));
     }
 
     private org.apache.hc.client5.http.impl.classic.CloseableHttpClient client(URI uri, int seconds) {

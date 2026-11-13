@@ -99,7 +99,6 @@ public class IdentityService {
             throw invalidLogin();
         }
         user.failedAttempts = 0;
-        user.lockedUntil = null;
         updateLoginState(user);
         return user;
     }

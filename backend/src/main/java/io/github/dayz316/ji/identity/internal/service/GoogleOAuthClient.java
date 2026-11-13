@@ -13,6 +13,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -125,9 +126,11 @@ public class GoogleOAuthClient implements OAuthProvider {
             Jwt jwt = decoder.decode(token);
             String issuer = jwt.getClaimAsString("iss"), subject = jwt.getSubject();
             Instant expires = jwt.getExpiresAt();
-            if (!(ISSUER.equals(issuer) || "accounts.google.com".equals(issuer)) || !jwt.getAudience().contains(clientId)
+            List<String> audience = jwt.getAudience();
+            if (!(ISSUER.equals(issuer) || "accounts.google.com".equals(issuer)) || audience == null || !audience.contains(clientId)
                 || expires == null || !Instant.now().isBefore(expires) || !nonce(verifier).equals(jwt.getClaimAsString("nonce"))
-                || subject == null || subject.isBlank() || subject.length() > 255) { throw failed();
+                || subject == null || subject.isBlank() || subject.length() > 255) {
+                throw failed();
             }
             String name = bounded(jwt.getClaimAsString("name"), 128);
             String email = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")) ? bounded(jwt.getClaimAsString("email"), 254) : null;

@@ -18,6 +18,7 @@ public final class TrainingModels {
 
     public enum WorkoutStatus {
         IN_PROGRESS(0), PAUSED(1), COMPLETED(2), ENDED_EARLY(3), ABANDONED(4);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @EnumValue
         private final int code;
 
@@ -32,6 +33,7 @@ public final class TrainingModels {
 
     public enum SetStatus {
         PENDING(0), RUNNING(1), COMPLETED(2), SKIPPED(3), UNFINISHED(4);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @EnumValue
         private final int code;
 

@@ -4,6 +4,8 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.shared.api.ProblemResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,13 +41,16 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-                                                                  HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(@NonNull MethodArgumentNotValidException exception,
+                                                                  @NonNull HttpHeaders headers, @NonNull HttpStatusCode status,
+                                                                  @NonNull WebRequest request) {
         var response = problems.response(((ServletWebRequest) request).getRequest(), 400,
             "VALIDATION_ERROR", "problem.validation");
         var fields = new LinkedHashMap<String, String>();
         exception.getBindingResult().getFieldErrors().forEach(e -> fields.putIfAbsent(e.getField(), e.getDefaultMessage()));
-        response.getBody().setProperty("fields", fields);
+        if (response.getBody() != null) {
+            response.getBody().setProperty("fields", fields);
+        }
         return new ResponseEntity<>(response.getBody(), response.getHeaders(), response.getStatusCode());
     }
 
@@ -56,7 +61,9 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         exception.getConstraintViolations().stream()
             .sorted(java.util.Comparator.comparing(violation -> violation.getPropertyPath().toString() + violation.getMessageTemplate()))
             .forEach(violation -> fields.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
-        response.getBody().setProperty("fields", fields);
+        if (response.getBody() != null) {
+            response.getBody().setProperty("fields", fields);
+        }
         return response;
     }
 
@@ -69,7 +76,8 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> unexpected(Exception exception, HttpServletRequest request) throws Exception {
         // Let the security filter preserve its own 401/403 response handling.
         if (exception instanceof org.springframework.security.access.AccessDeniedException
-            || exception instanceof org.springframework.security.core.AuthenticationException) { throw exception;
+            || exception instanceof org.springframework.security.core.AuthenticationException) {
+            throw exception;
         }
         // Never print an exception message: database and upstream messages may contain parameters.
         var requestId = (String) request.getAttribute(
@@ -81,8 +89,9 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
-                                                             HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleExceptionInternal(@NonNull Exception exception, @Nullable Object body,
+                                                             @NonNull HttpHeaders headers, @NonNull HttpStatusCode status,
+                                                             @NonNull WebRequest request) {
         var response = problems.response(((ServletWebRequest) request).getRequest(), status.value(), null,
             status.is5xxServerError() ? "problem.unexpected" : "problem.request");
         var merged = new HttpHeaders();

@@ -132,10 +132,10 @@ public class AgentTools {
             if (!errors.isEmpty()) {
                 throw new InvalidArguments(errors);
             }
-            if (value instanceof AskUser ask) {
+            if (value instanceof AskUser(List<Question> questions)) {
                 var ids = new HashSet<String>();
-                for (int i = 0; i < ask.questions().size(); i++) {
-                    var q = ask.questions().get(i);
+                for (int i = 0; i < questions.size(); i++) {
+                    var q = questions.get(i);
                     if (!ids.add(q.id())) {
                         throw new InvalidArguments(List.of("questions[" + i + "].id: 问题编号不能重复"));
                     }
@@ -601,6 +601,10 @@ public class AgentTools {
         ToolFeedback.check(issues);
     }
 
+    private static String sizeKey(String kind, String arrayKey, String objectKey, String stringKey) {
+        return "array".equals(kind) ? arrayKey : "object".equals(kind) ? objectKey : stringKey;
+    }
+
     private Object schema(Type type) {
         if (type instanceof ParameterizedType p) {
             if (p.getRawType() == List.class) {
@@ -636,13 +640,13 @@ public class AgentTools {
             var size = accessor.getAnnotation(Size.class);
             String kind = Objects.toString(property.get("type"));
             if (size != null) {
-                String min = "array".equals(kind) ? "minItems" : "object".equals(kind) ? "minProperties" : "minLength";
-                String max = "array".equals(kind) ? "maxItems" : "object".equals(kind) ? "maxProperties" : "maxLength";
+                String min = sizeKey(kind, "minItems", "minProperties", "minLength");
+                String max = sizeKey(kind, "maxItems", "maxProperties", "maxLength");
                 property.put(min, size.min());
                 property.put(max, size.max());
             }
             if (accessor.isAnnotationPresent(NotEmpty.class)) {
-                property.put("array".equals(kind) ? "minItems" : "object".equals(kind) ? "minProperties" : "minLength", Math.max(1, size == null ? 0 : size.min()));
+                property.put(sizeKey(kind, "minItems", "minProperties", "minLength"), Math.max(1, size == null ? 0 : size.min()));
             }
             if (accessor.isAnnotationPresent(NotBlank.class)) {
                 property.put("minLength", Math.max(1, size == null ? 0 : size.min()));

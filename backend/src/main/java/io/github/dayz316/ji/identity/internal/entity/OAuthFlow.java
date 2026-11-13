@@ -65,6 +65,7 @@ public class OAuthFlow {
 
     public enum Purpose {
         LOGIN(0), BIND(1), PASSWORD_SETUP(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -75,6 +76,7 @@ public class OAuthFlow {
 
     public enum Stage {
         AUTHORIZING(0), EXCHANGING(1), PENDING(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 

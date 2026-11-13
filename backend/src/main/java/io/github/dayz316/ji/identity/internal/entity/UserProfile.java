@@ -70,6 +70,7 @@ public class UserProfile {
 
     public enum TrainingExperience {
         BEGINNER(0), SOME(1), REGULAR(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -80,6 +81,7 @@ public class UserProfile {
 
     public enum Gender {
         MALE(0), FEMALE(1), OTHER(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 

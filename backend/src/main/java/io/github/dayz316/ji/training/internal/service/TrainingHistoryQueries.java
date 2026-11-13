@@ -66,7 +66,7 @@ public class TrainingHistoryQueries {
                 throw invalid();
             }
         }
-        var found = workouts.selectPage(new Page<Workout>((long) page + 1, size),
+        var found = workouts.selectPage(new Page<>((long) page + 1, size),
             filter.orderByDesc(Workout::getStartedAt).orderByAsc(Workout::getId));
         var ids = found.getRecords().stream().map(w -> w.id).toList();
         Map<UUID, WorkoutMapper.SetCountRow> counts = ids.isEmpty() ? Map.of() :

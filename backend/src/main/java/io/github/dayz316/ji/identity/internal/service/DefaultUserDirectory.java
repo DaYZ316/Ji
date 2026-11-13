@@ -34,7 +34,7 @@ public class DefaultUserDirectory implements UserDirectory {
             .eq(status != null, UserAccount::getStatus, status)
             .like(UserAccount::getNormalizedUsername, escaped)
             .orderByDesc(UserAccount::getCreatedAt, UserAccount::getId);
-        var found = users.selectPage(new Page<UserAccount>((long) page + 1, size), filter);
+        var found = users.selectPage(new Page<>((long) page + 1, size), filter);
         var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt, u.nickname, u.avatarUrl, u.status)).toList();
         return new UserPage(items, page, size, found.getTotal(), Math.toIntExact(found.getPages()));
     }

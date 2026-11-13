@@ -59,7 +59,8 @@ public class AdminFlywayController {
 
     private static String sql(String script) {
         if (script == null || !script.endsWith(".sql") || script.contains("/") || script.contains("\\")
-            || script.contains("..")) { return null;
+            || script.contains("..")) {
+            return null;
         }
         try (var stream = AdminFlywayController.class.getResourceAsStream("/db/migration/" + script)) {
             return stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
@@ -88,7 +89,7 @@ public class AdminFlywayController {
         var safeSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
         var totalElements = filtered.size();
         var totalPages = (totalElements + safeSize - 1) / safeSize;
-        var safePage = totalPages == 0 ? 0 : Math.min(Math.max(0, page), totalPages - 1);
+        var safePage = totalPages == 0 ? 0 : Math.clamp(page, 0, totalPages - 1);
         var from = safePage * safeSize;
         var pageItems = filtered.subList(from, Math.min(from + safeSize, totalElements));
         var states = entry.migrations().stream().map(Migration::state).distinct().toList();

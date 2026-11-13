@@ -431,7 +431,7 @@ public class WorkoutService {
         int previousPosition = -1;
         boolean added = false;
         for (var item : input.exercises()) {
-            if (item == null || item.exerciseId() == null || item.recordType() == null || item.restSeconds() < 0 || item.restSeconds() > 3600
+            if (item == null || item.exerciseId() == null || item.recordType() == null
                 || item.sets() == null || item.sets().isEmpty() || item.sets().size() > 30 || item.notes() != null && item.notes().length() > 1000) {
                 throw invalid();
             }

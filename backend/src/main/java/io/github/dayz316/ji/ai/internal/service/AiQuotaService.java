@@ -372,7 +372,7 @@ public class AiQuotaService {
     }
 
     private static double clamp(double value) {
-        return Math.max(0, Math.min(100, value));
+        return Math.clamp(value, 0, 100);
     }
 
     private static Long number(JsonNode node, String field) {
@@ -505,7 +505,8 @@ public class AiQuotaService {
         }
         if (cached != null) {
             if (!refresh && cached.result().status() == QuotaStatus.OK
-                && now.isBefore(cached.outboundAt().plusSeconds(60))) { return cached.result();
+                && now.isBefore(cached.outboundAt().plusSeconds(60))) {
+                return cached.result();
             }
             if (now.isBefore(cached.outboundAt().plusSeconds(10))) {
                 return cached.result();
@@ -535,8 +536,6 @@ public class AiQuotaService {
                 new CredentialCipher.Encrypted(connection.keyVersion, connection.keyNonce, connection.keyCiphertext));
             var response = upstream.quota(target.url(), apiKey, target.auth(), System.nanoTime() + QUOTA_TIMEOUT_NANOS);
             result = parse(target.provider(), response.status(), response.body());
-        } catch (IllegalStateException e) {
-            result = failure(target.provider(), QuotaStatus.UNAVAILABLE);
         } catch (RuntimeException e) {
             result = failure(target.provider(), QuotaStatus.UNAVAILABLE);
         }
@@ -563,7 +562,8 @@ public class AiQuotaService {
     private record Key(UUID userId, UUID connectionId) {
         @Override
         public boolean equals(Object other) {
-            return other instanceof Key key && userId.equals(key.userId) && connectionId.equals(key.connectionId);
+            return other instanceof Key(UUID otherUserId, UUID otherConnectionId)
+                && userId.equals(otherUserId) && connectionId.equals(otherConnectionId);
         }
 
         @Override

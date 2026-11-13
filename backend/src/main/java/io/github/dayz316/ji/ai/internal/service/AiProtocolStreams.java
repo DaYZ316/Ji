@@ -308,31 +308,7 @@ final class AiProtocolStreams {
      * SSE frames may label their payload with an event name, a payload type, or both.
      */
     private static void readSse(InputStream body, Handler handler) throws IOException {
-        var bounded = new FilterInputStream(body) {
-            int count;
-
-            private void add(int size) {
-                count += Math.max(0, size);
-                if (count > 1_048_576) {
-                    throw problem(502, "AI_RESPONSE_INVALID");
-                }
-            }
-
-            @Override
-            public int read() throws IOException {
-                int value = in.read();
-                add(value < 0 ? 0 : 1);
-                return value;
-            }
-
-            @Override
-            public int read(byte[] b, int off, int len) throws IOException {
-                int n = in.read(b, off, len);
-                add(n);
-                return n;
-            }
-        };
-        var reader = new BufferedReader(new InputStreamReader(bounded, StandardCharsets.UTF_8));
+        var reader = boundedReader(body);
         String event = "";
         var data = new StringBuilder();
         String line;
@@ -360,6 +336,34 @@ final class AiProtocolStreams {
         if (!data.isEmpty()) {
             dispatch(event, data.toString(), handler);
         }
+    }
+
+    private static BufferedReader boundedReader(InputStream body) {
+        var bounded = new FilterInputStream(body) {
+            int count;
+
+            private void add(int size) {
+                count += Math.max(0, size);
+                if (count > 1_048_576) {
+                    throw problem(502, "AI_RESPONSE_INVALID");
+                }
+            }
+
+            @Override
+            public int read() throws IOException {
+                int value = in.read();
+                add(value < 0 ? 0 : 1);
+                return value;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                int n = in.read(b, off, len);
+                add(n);
+                return n;
+            }
+        };
+        return new BufferedReader(new InputStreamReader(bounded, StandardCharsets.UTF_8));
     }
 
     private static void dispatch(String event, String data, Handler handler) {

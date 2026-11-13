@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.identity.internal.cli;
 
 import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -31,7 +32,7 @@ public class IdentityCommand implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         UUID id;
         switch (option(args, "action")) {
             case "initialize" -> id = administration.initialize(environment.getProperty("ADMIN_INITIAL_PASSWORD"));

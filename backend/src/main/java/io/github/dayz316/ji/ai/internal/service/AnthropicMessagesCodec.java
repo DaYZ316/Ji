@@ -112,9 +112,9 @@ final class AnthropicMessagesCodec {
      * Converts the stored transcript to alternating Anthropic Messages turns.
      */
     static List<Object> anthropicMessages(List<Map<String, Object>> messages, StringBuilder system) {
-        var turns = new ArrayList<Object>();
+        var turns = new ArrayList<>();
         var roles = new ArrayList<String>();
-        var blocks = new ArrayList<Object>();
+        var blocks = new ArrayList<>();
         for (var message : messages) {
             String role = Objects.toString(message.get("role"), "");
             String content = Objects.toString(message.get("content"), "");
@@ -131,7 +131,7 @@ final class AnthropicMessagesCodec {
             if (!"user".equals(target) && !"assistant".equals(target)) {
                 continue;
             }
-            var converted = new ArrayList<Object>();
+            var converted = new ArrayList<>();
             if ("tool".equals(role)) {
                 converted.add(Map.of("type", "tool_result",
                     "tool_use_id", Objects.toString(message.get("tool_call_id"), ""),
@@ -176,7 +176,7 @@ final class AnthropicMessagesCodec {
     }
 
     static List<Object> anthropicTools(List<Object> tools) {
-        var result = new ArrayList<Object>();
+        var result = new ArrayList<>();
         for (var tool : tools) {
             var mapped = functionTool(tool);
             if (mapped == null) {

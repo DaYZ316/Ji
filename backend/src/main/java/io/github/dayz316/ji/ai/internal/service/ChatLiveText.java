@@ -25,7 +25,7 @@ public class ChatLiveText {
 
     public void open(UUID user, UUID task, UUID operation, UUID entry, Instant createdAt) {
         var slot = slots.computeIfAbsent(operation, Slot::new);
-        synchronized (slot) {
+        synchronized (slot.lock) {
             slot.user = user;
             slot.task = task;
             slot.entry = entry;
@@ -35,7 +35,7 @@ public class ChatLiveText {
             slot.state = "STREAMING";
             slot.touched = System.nanoTime();
             slot.revision++;
-            slot.notifyAll();
+            slot.lock.notifyAll();
         }
     }
 
@@ -47,7 +47,7 @@ public class ChatLiveText {
         if (slot == null) {
             return;
         }
-        synchronized (slot) {
+        synchronized (slot.lock) {
             if (slot.entry == null || !"STREAMING".equals(slot.state)) {
                 return;
             }
@@ -58,7 +58,7 @@ public class ChatLiveText {
             }
             slot.touched = System.nanoTime();
             slot.revision++;
-            slot.notifyAll();
+            slot.lock.notifyAll();
         }
     }
 
@@ -67,14 +67,14 @@ public class ChatLiveText {
         if (slot == null) {
             return;
         }
-        synchronized (slot) {
+        synchronized (slot.lock) {
             if (!"STREAMING".equals(slot.state)) {
                 return;
             }
             slot.reasoning = reasoning;
             slot.touched = System.nanoTime();
             slot.revision++;
-            slot.notifyAll();
+            slot.lock.notifyAll();
         }
     }
 
@@ -83,13 +83,13 @@ public class ChatLiveText {
         if (slot == null) {
             return;
         }
-        synchronized (slot) {
+        synchronized (slot.lock) {
             slot.text.setLength(0);
             slot.text.append(limit(text));
             slot.state = "COMPLETE";
             slot.touched = System.nanoTime();
             slot.revision++;
-            slot.notifyAll();
+            slot.lock.notifyAll();
         }
     }
 
@@ -98,7 +98,7 @@ public class ChatLiveText {
         if (slot == null) {
             return;
         }
-        synchronized (slot) {
+        synchronized (slot.lock) {
             if (slot.entry == null || !"STREAMING".equals(slot.state)) {
                 return;
             }
@@ -108,7 +108,7 @@ public class ChatLiveText {
             }
             slot.touched = System.nanoTime();
             slot.revision++;
-            slot.notifyAll();
+            slot.lock.notifyAll();
         }
     }
 
@@ -117,7 +117,7 @@ public class ChatLiveText {
         if (slot == null) {
             return null;
         }
-        synchronized (slot) {
+        synchronized (slot.lock) {
             return snapshot(slot);
         }
     }
@@ -125,7 +125,7 @@ public class ChatLiveText {
     // Waiters count keeps a slot that is being read from being swept by cleanup.
     public Snapshot await(UUID operation, long revision, long millis) throws InterruptedException {
         var slot = slots.computeIfAbsent(operation, Slot::new);
-        synchronized (slot) {
+        synchronized (slot.lock) {
             long end = System.nanoTime() + Math.max(1, millis) * 1_000_000L;
             slot.waiters++;
             try {
@@ -134,7 +134,7 @@ public class ChatLiveText {
                     if (remaining <= 0) {
                         break;
                     }
-                    slot.wait(remaining);
+                    slot.lock.wait(remaining);
                 }
             } finally {
                 slot.waiters--;
@@ -150,7 +150,7 @@ public class ChatLiveText {
 
     void cleanup(long now) {
         slots.forEach((operation, slot) -> {
-            synchronized (slot) {
+            synchronized (slot.lock) {
                 if (slot.waiters == 0 && now - slot.touched > IDLE_NANOS) {
                     slots.remove(operation, slot);
                 }
@@ -172,6 +172,7 @@ public class ChatLiveText {
 
     private static final class Slot {
         private final UUID operation;
+        private final Object lock = new Object();
         private final StringBuilder text = new StringBuilder();
         private UUID user, task, entry;
         private Instant createdAt;

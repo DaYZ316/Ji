@@ -14,7 +14,7 @@ import static io.github.dayz316.ji.ai.internal.service.ToolFeedback.issue;
 import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 import static io.github.dayz316.ji.training.api.TrainingModels.PlanItemInput;
 
-final class PrescriptionRules {
+public final class PrescriptionRules {
     static final Map<String, String> DEFAULTS = Map.of("time", "暂按30分钟", "experience", "暂按入门经验，采用保守安排", "equipment", "暂按无需额外器械");
 
     static List<Condition> conditions(PlanningModels.Assessment input, AgentModels.Context ctx, Map<String, PlanningModels.Fact> profile, List<Issue> issues) {
@@ -122,17 +122,21 @@ final class PrescriptionRules {
         var items = new ArrayList<>(draft.exercises());
         for (var p : policies) {
             var item = items.get(p.exerciseIndex());
-            String guidance = p.mode() == LoadMode.SELF_SELECT ? "训练时试重。" + p.steps() + " " + p.intensity() + " " + p.adjustment() : p.mode() == LoadMode.HISTORY_REFERENCE ? "重量为同动作历史参考，非本次实际完成值。" : "重量由用户提供，非本次实际完成值。";
-            String notes = Objects.toString(item.notes(), "");
-            if (!notes.contains(guidance)) {
-                notes = (notes.isBlank() ? "" : notes + "\n") + guidance;
-            }
-            if (notes.length() > 1000) {
-                notes = notes.substring(0, Math.max(0, 999 - guidance.length())) + "\n" + guidance;
-            }
-            items.set(p.exerciseIndex(), new PlanItemInput(item.exerciseId(), item.recordType(), item.restSeconds(), notes, item.sets()));
+            items.set(p.exerciseIndex(), new PlanItemInput(item.exerciseId(), item.recordType(), item.restSeconds(), notes(item, p), item.sets()));
         }
         return new TrainingPlanning.Draft(draft.name(), draft.notes(), List.copyOf(items));
+    }
+
+    private static String notes(PlanItemInput item, LoadPolicy policy) {
+        String guidance = policy.mode() == LoadMode.SELF_SELECT ? "训练时试重。" + policy.steps() + " " + policy.intensity() + " " + policy.adjustment() : policy.mode() == LoadMode.HISTORY_REFERENCE ? "重量为同动作历史参考，非本次实际完成值。" : "重量由用户提供，非本次实际完成值。";
+        String notes = Objects.toString(item.notes(), "");
+        if (!notes.contains(guidance)) {
+            notes = (notes.isBlank() ? "" : notes + "\n") + guidance;
+        }
+        if (notes.length() > 1000) {
+            notes = notes.substring(0, Math.max(0, 999 - guidance.length())) + "\n" + guidance;
+        }
+        return notes;
     }
 
     static boolean containsNumber(String text, BigDecimal number) {
@@ -149,7 +153,7 @@ final class PrescriptionRules {
 
     enum LoadMode {USER_PROVIDED, HISTORY_REFERENCE, SELF_SELECT}
 
-    record LoadPolicy(@Min(0) @Max(49) int exerciseIndex, @NotNull LoadMode mode,
+    public record LoadPolicy(@Min(0) @Max(49) int exerciseIndex, @NotNull LoadMode mode,
                       @Size(max = 1000) String evidence, UUID historyId,
                       @Size(max = 500) String steps, @Size(max = 300) String intensity,
                       @Size(max = 500) String adjustment) {

@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -65,7 +66,7 @@ public class UserProfileCache {
         // Only this startup probe retries; profile requests always fall back immediately.
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                String reply = redis.execute((RedisCallback<String>) connection -> connection.ping());
+                String reply = redis.execute((RedisCallback<String>) RedisConnection::ping);
                 if ("PONG".equals(reply)) {
                     LOG.info("User profile cache connected");
                 } else {
@@ -82,7 +83,8 @@ public class UserProfileCache {
 
     public UserProfileService.Profile getOrLoad(UUID userId, Instant startedAt, Supplier<UserProfileService.Profile> load) {
         if (!enabled || (TransactionSynchronizationManager.isActualTransactionActive()
-            && !TransactionSynchronizationManager.isCurrentTransactionReadOnly())) { return load.get();
+            && !TransactionSynchronizationManager.isCurrentTransactionReadOnly())) {
+            return load.get();
         }
         String value;
         try {

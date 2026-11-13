@@ -223,7 +223,7 @@ public class BufferedChatText implements AutoCloseable {
                         while (saved == revision && !closing) {
                             wait();
                         }
-                        if (saved == revision && closing) {
+                        if (saved == revision) {
                             return;
                         }
                         long remaining = 100_000_000L - (System.nanoTime() - last);
@@ -263,22 +263,25 @@ public class BufferedChatText implements AutoCloseable {
 
         // The final snapshot must not disappear because of one transient database failure.
         private void persist(String snapshot, String state, long target, AiUpstream.Reasoning reasoning) {
-            for (int attempt = 0; ; attempt++) {
-                try {
-                    chat.text(user, task, operation, entry, createdAt, snapshot, state, target, reasoning);
-                    return;
-                } catch (RuntimeException ex) {
-                    if (attempt > 0 || ex instanceof ApiProblem conflict && conflict.status < 500) {
-                        throw ex;
-                    }
-                    try {
-                        Thread.sleep(50);
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        throw problem(502, "AI_UPSTREAM_FAILED");
-                    }
+            try {
+                write(snapshot, state, target, reasoning);
+                return;
+            } catch (RuntimeException ex) {
+                if (ex instanceof ApiProblem conflict && conflict.status < 500) {
+                    throw ex;
                 }
             }
+            try {
+                TimeUnit.MILLISECONDS.sleep(50);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
+            write(snapshot, state, target, reasoning);
+        }
+
+        private void write(String snapshot, String state, long target, AiUpstream.Reasoning reasoning) {
+            chat.text(user, task, operation, entry, createdAt, snapshot, state, target, reasoning);
         }
     }
 }

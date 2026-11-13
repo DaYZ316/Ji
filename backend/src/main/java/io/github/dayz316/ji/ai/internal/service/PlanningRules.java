@@ -22,6 +22,7 @@ public final class PlanningRules {
         "load", "负重动作需要怎样填写重量？你可以提供熟悉的重量，也可以确认先留空。"
     );
     static final Set<String> KEYS = Set.of("goal", "experience", "time", "equipment", "limitations", "load");
+
     private PlanningRules() {
     }
 
@@ -59,7 +60,8 @@ public final class PlanningRules {
             if (KEYS.contains(key) && !fact.value().isBlank() && !fact.evidence().isBlank()
                 && !fact.value().strip().matches("(?i)(unknown|unsure|uncertain|未知|不知道|不清楚|不确定|待确认|未提供|未明确)")
                 && (userMessages.stream().anyMatch(message -> message.contains(fact.evidence()))
-                || fact.equals(profileFacts.get(key)))) { facts.put(key, fact);
+                || fact.equals(profileFacts.get(key)))) {
+                facts.put(key, fact);
             }
         });
         var equipment = assessment.equipment();
@@ -71,7 +73,7 @@ public final class PlanningRules {
     }
 
     public static List<Question> questions(Assessment assessment) {
-        var result = new ArrayList<Question>(assessment.questions());
+        var result = new ArrayList<>(assessment.questions());
         for (var key : REQUIRED) {
             if (result.size() >= 3) {
                 break;

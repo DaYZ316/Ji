@@ -17,6 +17,7 @@ public final class ExerciseModels {
 
     public enum Origin {
         SYSTEM(0), CUSTOM(1);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -27,6 +28,7 @@ public final class ExerciseModels {
 
     public enum Status {
         DRAFT(0), ACTIVE(1), ARCHIVED(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -37,6 +39,7 @@ public final class ExerciseModels {
 
     public enum Muscle {
         CHEST(0), BACK(1), SHOULDERS(2), BICEPS(3), TRICEPS(4), FOREARMS(5), GLUTES(6), QUADRICEPS(7), HAMSTRINGS(8), CALVES(9), CORE(10), ADDUCTORS(11), ABDUCTORS(12), FULL_BODY(13), NECK(14);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -47,6 +50,7 @@ public final class ExerciseModels {
 
     public enum Equipment {
         BARBELL(0), DUMBBELL(1), CABLE(2), SMITH(3), MACHINE(4), BODYWEIGHT(5), KETTLEBELL(6), BAND(7), BENCH(8), PULL_UP_BAR(9), PARALLETTES(10), RINGS(11), SUSPENSION(12), MEDICINE_BALL(13), STABILITY_BALL(14), AB_WHEEL(15), FOAM_ROLLER(16), BOX(17), CARDIO_MACHINE(18), ROPE(19), LANDMINE(20), TRAP_BAR(21), PLATE(22), EZ_BAR(23), OTHER(24), UNKNOWN(25);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -57,6 +61,7 @@ public final class ExerciseModels {
 
     public enum Category {
         STRENGTH(0), CARDIO(1), WARMUP(2), MOBILITY(3), STRETCHING(4);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 
@@ -67,6 +72,7 @@ public final class ExerciseModels {
 
     public enum RecordType {
         WEIGHT_REPS(0), BODYWEIGHT_REPS(1), ASSISTED_REPS(2), DURATION(3), WEIGHT_DURATION(4), DISTANCE_DURATION(5);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
         @com.baomidou.mybatisplus.annotation.EnumValue
         private final int code;
 

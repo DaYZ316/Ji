@@ -2,6 +2,7 @@ package io.github.dayz316.ji.membership.internal.cli;
 
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.internal.service.MembershipService;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,7 +34,7 @@ public class MembershipCommand implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         UUID userId = UUID.fromString(option(args, "user-id"));
         String reason = option(args, "reason");
         switch (option(args, "action")) {

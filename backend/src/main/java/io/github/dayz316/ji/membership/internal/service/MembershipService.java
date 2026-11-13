@@ -39,7 +39,7 @@ public class MembershipService implements MembershipQueries {
         var s = subscriptions.selectOne(Wrappers.lambdaQuery(Subscription.class)
             .eq(Subscription::getUserId, userId).isNull(Subscription::getRevokedAt));
         if (s == null) {
-            s = subscriptions.selectPage(new Page<Subscription>(1, 1, false), Wrappers.lambdaQuery(Subscription.class)
+            s = subscriptions.selectPage(new Page<>(1, 1, false), Wrappers.lambdaQuery(Subscription.class)
                 .eq(Subscription::getUserId, userId).orderByDesc(Subscription::getCreatedAt)).getRecords().stream().findFirst().orElse(null);
         }
         if (s == null) {

@@ -7,6 +7,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -14,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,18 +33,20 @@ public class AccessTokenFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 var jwt = tokens.decode(header.substring(7));
-                if (jwt.getSubject() == null || jwt.getClaimAsString("sid") == null || jwt.getExpiresAt() == null
-                    || !clock.instant().isBefore(jwt.getExpiresAt())) {
+                String subject = jwt.getSubject();
+                String sid = jwt.getClaimAsString("sid");
+                Instant expiresAt = jwt.getExpiresAt();
+                if (subject == null || sid == null || expiresAt == null || !clock.instant().isBefore(expiresAt)) {
                     throw new IllegalArgumentException("Invalid access claims");
                 }
-                UUID userId = UUID.fromString(jwt.getSubject());
-                var session = sessions.selectById(UUID.fromString(jwt.getClaimAsString("sid")));
+                UUID userId = UUID.fromString(subject);
+                var session = sessions.selectById(UUID.fromString(sid));
                 if (session != null && session.userId.equals(userId) && session.revokedAt == null && clock.instant().isBefore(session.expiresAt)) {
                     var user = users.selectById(userId);
                     if (user != null && user.status == UserStatus.ACTIVE) {

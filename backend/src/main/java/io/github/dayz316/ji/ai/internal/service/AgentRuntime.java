@@ -251,7 +251,8 @@ public class AgentRuntime {
             var row = planning.editable(user, task, input.version());
             var call = ownedCall(user, task, callId);
             if (call.state != WAITING || call.revision != input.previewVersion() || row.processingOperationId != null
-                || !Set.of("plan_create", "plan_update").contains(call.name)) { throw conflict();
+                || !Set.of("plan_create", "plan_update").contains(call.name)) {
+                throw conflict();
             }
             var original = (AgentTools.PlanWrite) tools.decode(call.name, call.arguments);
             String evidence = "用户手动填写方案：" + json.writeValueAsString(input.draft());
@@ -440,7 +441,7 @@ public class AgentRuntime {
         final ConsentReply reply;
         try {
             reply = ai.generate(user, ai.selectedTarget(user), planning.prompt(rules, Map.of("tool", call.name, "preview", tree(call.preview), "message", op.message)),
-                System.nanoTime() + Math.max(1, Math.min(requestLimit.toMillis(), activeLimit.toMillis() - original.activeMillis())) * 1_000_000L, c -> ConsentRules.grounded(planning.decode(c, ConsentReply.class), op.message), task);
+                System.nanoTime() + Math.clamp(activeLimit.toMillis() - original.activeMillis(), 1L, Math.max(1L, requestLimit.toMillis())) * 1_000_000L, c -> ConsentRules.grounded(planning.decode(c, ConsentReply.class), op.message), task);
         } finally {
             tx.executeWithoutResult(s -> {
                 users.lockExisting(user);

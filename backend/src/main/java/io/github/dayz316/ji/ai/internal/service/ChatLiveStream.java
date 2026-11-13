@@ -33,6 +33,7 @@ public class ChatLiveStream implements AutoCloseable {
     private final AiSseLimits limits;
     private final long heartbeatMillis;
     private final Set<SseEmitter> active = ConcurrentHashMap.newKeySet();
+
     @org.springframework.beans.factory.annotation.Autowired
     public ChatLiveStream(ChatLiveText live, PlanningService planning, Clock clock, AiProperties properties,
                           @Qualifier("aiSseExecutor") ExecutorService workers, AiSseLimits limits) {
@@ -187,7 +188,7 @@ public class ChatLiveStream implements AutoCloseable {
         void complete();
     }
 
-    private final class EmitterSink implements Sink {
+    private static final class EmitterSink implements Sink {
         private final SseEmitter emitter;
         private final AtomicBoolean closed;
 

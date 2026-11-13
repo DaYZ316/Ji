@@ -262,7 +262,7 @@ public class ResearchService {
         try {
             return tavily.request(endpoint, key(), body, Duration.ofMillis(reserved));
         } finally {
-            long actual = Math.min(reserved, Math.max(1, (System.nanoTime() - start) / 1_000_000));
+            long actual = Math.clamp((System.nanoTime() - start) / 1_000_000, 1L, Math.max(1L, reserved));
             tx.executeWithoutResult(s -> {
                 users.lockExisting(ctx.user());
                 var op = operations.selectById(ctx.operation());

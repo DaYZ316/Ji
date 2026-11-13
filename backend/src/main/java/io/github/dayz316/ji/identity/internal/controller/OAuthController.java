@@ -85,7 +85,7 @@ public class OAuthController {
                          HttpServletResponse response) {
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        String result = "failed";
+        String result;
         boolean consumed = false;
         try {
             var adapter = providers.require(provider);

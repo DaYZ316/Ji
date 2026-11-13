@@ -21,7 +21,7 @@ final class ResponsesCodec {
     static Map<String, Object> body(String model, List<Map<String, Object>> messages, List<Object> tools,
                                     boolean stream, int maxTokens) {
         var instructions = new StringBuilder();
-        var input = new ArrayList<Object>();
+        var input = new ArrayList<>();
         responsesInput(messages, instructions, input);
         var body = new LinkedHashMap<String, Object>();
         body.put("model", model);
@@ -136,7 +136,7 @@ final class ResponsesCodec {
     }
 
     static List<Object> responsesTools(List<Object> tools) {
-        var result = new ArrayList<Object>();
+        var result = new ArrayList<>();
         for (var tool : tools) {
             var mapped = functionTool(tool);
             if (mapped != null) {
