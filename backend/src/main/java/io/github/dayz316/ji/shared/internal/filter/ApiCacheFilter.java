@@ -19,7 +19,7 @@ public class ApiCacheFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest req, @NonNull HttpServletResponse res, FilterChain chain)
+    protected void doFilterInternal(@NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull FilterChain chain)
         throws ServletException, IOException {
         if (req.getRequestURI().startsWith("/api/")) {
             res.setHeader("Cache-Control", "no-store");

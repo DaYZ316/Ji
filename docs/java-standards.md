@@ -25,6 +25,7 @@
 - 使用 Java 21+ 的 `Math.clamp(value, min, max)` 替换 `Math.max(min, Math.min(max, value))`；若上界可能小于下界，先用 `Math.max(min, ...)` 保证边界，避免 `IllegalArgumentException`。
 - 不使用已弃用 API：Jackson 3 的 `JsonNode.asText()` 改用 `asString()`；MyBatis-Plus 的 `selectBatchIds` 改用 `selectByIds`。
 - 简单 lambda 优先方法引用，例如 `Media::path`、`RedisConnection::ping`。
+- 只有不可变字段和构造器的 `final class` 优先声明为 `record`（如实现接口的轻量包装类）。
 - 重复的条件表达式或键名提取为私有辅助方法，避免 DuplicateExpressions。
 - 长方法按检查建议提取只有一个输出变量的私有方法（如读取 `reader`、生成 `notes`）。
 

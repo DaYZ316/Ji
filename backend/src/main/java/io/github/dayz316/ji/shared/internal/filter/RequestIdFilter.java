@@ -34,7 +34,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, FilterChain chain)
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain chain)
         throws ServletException, IOException {
         String id = request.getHeader(HEADER);
         if (id == null || !ACCEPTED.matcher(id).matches()) {

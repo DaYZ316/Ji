@@ -188,15 +188,7 @@ public class ChatLiveStream implements AutoCloseable {
         void complete();
     }
 
-    private static final class EmitterSink implements Sink {
-        private final SseEmitter emitter;
-        private final AtomicBoolean closed;
-
-        private EmitterSink(SseEmitter emitter, AtomicBoolean closed) {
-            this.emitter = emitter;
-            this.closed = closed;
-        }
-
+    private record EmitterSink(SseEmitter emitter, AtomicBoolean closed) implements Sink {
         @Override
         public void send(String type, Object data) throws IOException {
             try {
