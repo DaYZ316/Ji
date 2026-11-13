@@ -129,9 +129,7 @@ export function JioTrustMenu({
     }
     // The trigger takes its new value from the owner; let that paint before the
     // base takes part in the close.
-    const deadline = performance.now() + 800
-    while (valueRef.current !== mode && performance.now() < deadline) await nextPaint()
-    await nextPaint()
+    await settleValue(() => valueRef.current, mode)
     choosing.current = false
     pendingRef.current = false
     setPending(undefined)
@@ -274,6 +272,13 @@ export function JioTrustMenu({
 
 function isPromise<T>(value: Promise<T> | void): value is Promise<T> {
   return typeof value === 'object' && value !== null
+}
+
+/** Waits for the owner to hand the trigger its new value, then for one more paint. */
+async function settleValue(current: () => AgentTrust, mode: AgentTrust) {
+  const deadline = performance.now() + 800
+  while (current() !== mode && performance.now() < deadline) await nextPaint()
+  await nextPaint()
 }
 
 function nextPaint() {
