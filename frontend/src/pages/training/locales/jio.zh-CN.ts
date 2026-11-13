@@ -82,6 +82,11 @@ export default {
   trust: '本次对话权限',
   defaultTrust: '新对话默认权限',
   trustLevels: { READ_ONLY: '只读建议', CONFIRM: '逐项确认', TRUSTED: '完全信任' },
+  trustDescriptions: {
+    READ_ONLY: '仅查询和提供建议，不修改数据',
+    CONFIRM: '修改前先展示预览，由你确认',
+    TRUSTED: '按你的要求直接执行修改',
+  },
   trustHelp:
     '只读建议不写入数据；逐项确认先预览；完全信任自动执行个人业务操作，仍保留权限和业务校验',
   toolProgress: '工具执行记录',

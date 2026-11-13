@@ -15,6 +15,7 @@ export function JioComposer({
   busy = false,
   stopping,
   options,
+  actions,
   onChange,
   onSubmit,
 }: {
@@ -25,6 +26,7 @@ export function JioComposer({
   busy?: boolean
   stopping?: { disabled: boolean; onStop: () => void }
   options: ReactNode
+  actions?: ReactNode
   onChange: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
@@ -46,26 +48,33 @@ export function JioComposer({
       />
       <div className={styles.controls}>
         <div className={styles.options}>{options}</div>
-        {stopping ? (
-          <Button
-            className={styles.action}
-            disabled={stopping.disabled}
-            aria-label={t(($) => $.stop)}
-            onClick={stopping.onStop}
-          >
-            <JioActionIcon name="stop" />
-          </Button>
-        ) : (
-          <Button
-            type="submit"
-            className={styles.action}
-            disabled={!canSend || busy}
-            aria-busy={busy}
-            aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
-          >
-            {busy ? <PageTransitionDots size="button" count={3} /> : <JioActionIcon name="send" />}
-          </Button>
-        )}
+        <div className={styles.actions}>
+          {actions}
+          {stopping ? (
+            <Button
+              className={styles.action}
+              disabled={stopping.disabled}
+              aria-label={t(($) => $.stop)}
+              onClick={stopping.onStop}
+            >
+              <JioActionIcon name="stop" />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              className={styles.action}
+              disabled={!canSend || busy}
+              aria-busy={busy}
+              aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
+            >
+              {busy ? (
+                <PageTransitionDots size="button" count={3} />
+              ) : (
+                <JioActionIcon name="send" />
+              )}
+            </Button>
+          )}
+        </div>
       </div>
     </form>
   )

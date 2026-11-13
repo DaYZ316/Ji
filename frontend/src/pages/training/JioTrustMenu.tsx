@@ -1,0 +1,240 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import styles from './JioTrustMenu.module.css'
+
+const modes = ['READ_ONLY', 'CONFIRM', 'TRUSTED'] as const
+
+/** Conversation-only permission menu; account settings keep their existing picker. */
+export function JioTrustMenu({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: AgentTrust
+  disabled: boolean
+  onChange: (value: AgentTrust) => void
+}) {
+  const { t } = useTranslation('jio')
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const openAtPress = useRef(false)
+  const [open, setOpen] = useState(false)
+  const position = useCallback(() => {
+    const button = trigger.current
+    const menu = panel.current
+    if (!button || !menu || !menu.matches(':popover-open')) return
+    const rect = button.getBoundingClientRect()
+    if (!rect.width || !rect.height) {
+      menu.hidePopover()
+      return
+    }
+    const width = Math.min(304, window.innerWidth - 24)
+    const above = rect.top - 20
+    const below = window.innerHeight - rect.bottom - 20
+    const top = above >= Math.min(260, below)
+    menu.dataset.side = top ? 'top' : 'bottom'
+    menu.style.setProperty('--trust-width', width + 'px')
+    menu.style.setProperty('--trust-height', Math.max(0, top ? above : below) + 'px')
+    menu.style.setProperty(
+      '--trust-left',
+      Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) + 'px',
+    )
+    const height = menu.getBoundingClientRect().height
+    menu.style.setProperty(
+      '--trust-top',
+      Math.max(12, top ? rect.top - height - 8 : rect.bottom + 8) + 'px',
+    )
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    position()
+    const observer = new ResizeObserver(position)
+    if (trigger.current) observer.observe(trigger.current)
+    if (panel.current) observer.observe(panel.current)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+    }
+  }, [open, position])
+
+  useEffect(() => {
+    if (disabled && panel.current?.matches(':popover-open')) panel.current.hidePopover()
+  }, [disabled])
+
+  function close() {
+    panel.current?.hidePopover()
+    trigger.current?.focus({ preventScroll: true })
+  }
+
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    const menu = panel.current
+    const wasOpen = event.detail > 0 && openAtPress.current
+    openAtPress.current = false
+    if (!menu || disabled) return
+    if (wasOpen || menu.matches(':popover-open')) {
+      if (menu.matches(':popover-open')) menu.hidePopover()
+      return
+    }
+    menu.showPopover()
+    position()
+  }
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+      return
+    }
+    if (event.key === 'Tab') {
+      close()
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const items = [
+      ...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
+    ]
+    const index = items.findIndex((item) => item === document.activeElement)
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next]?.focus()
+  }
+
+  return (
+    <>
+      <Button
+        ref={trigger}
+        className={styles.trigger}
+        aria-label={t(($) => $.trust) + '：' + t(($) => $.trustLevels[value])}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        disabled={disabled}
+        onPointerDown={() => {
+          openAtPress.current = panel.current?.matches(':popover-open') ?? false
+        }}
+        onClick={toggle}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+          event.preventDefault()
+          if (!panel.current?.matches(':popover-open')) {
+            panel.current?.showPopover()
+            position()
+          } else panel.current.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus()
+        }}
+      >
+        <TrustIcon mode={value} />
+        <span>{t(($) => $.trustLevels[value])}</span>
+        <svg
+          className={styles.chevron}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m8 10 4 4 4-4" />
+        </svg>
+      </Button>
+      <div
+        ref={panel}
+        id={id}
+        popover="auto"
+        role="menu"
+        className={styles.menu}
+        aria-label={t(($) => $.trust)}
+        aria-hidden={!open}
+        inert={!open}
+        onBeforeToggle={(event) => setOpen(event.newState === 'open')}
+        onToggle={(event) => {
+          if (event.newState === 'open') {
+            const menu = panel.current
+            const selected = menu?.querySelector<HTMLButtonElement>('[aria-checked="true"]')
+            selected?.focus({ preventScroll: true })
+            if (menu && selected)
+              menu.scrollTop = Math.max(
+                0,
+                selected.offsetTop + selected.offsetHeight - menu.clientHeight,
+              )
+          } else if (panel.current?.contains(document.activeElement))
+            trigger.current?.focus({ preventScroll: true })
+        }}
+        onKeyDown={navigate}
+      >
+        <p className={styles.heading}>{t(($) => $.trust)}</p>
+        {modes.map((mode) => (
+          <Button
+            key={mode}
+            role="menuitemradio"
+            tabIndex={-1}
+            aria-checked={value === mode}
+            disabled={disabled}
+            className={styles.option}
+            onClick={() => {
+              close()
+              if (!disabled && mode !== value) onChange(mode)
+            }}
+          >
+            <TrustIcon mode={mode} />
+            <span className={styles.copy}>
+              <span className={styles.name}>{t(($) => $.trustLevels[mode])}</span>
+              <span className={styles.description}>{t(($) => $.trustDescriptions[mode])}</span>
+            </span>
+            <span className={styles.selection} aria-hidden="true">
+              {value === mode && <JioActionIcon name="check" />}
+            </span>
+          </Button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function TrustIcon({ mode }: { mode: AgentTrust }) {
+  return (
+    <svg
+      className={styles.shield}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3.25 19.25 6v5.25c0 4.25-2.75 7.5-7.25 9.5-4.5-2-7.25-5.25-7.25-9.5V6L12 3.25Z" />
+      <path
+        d={
+          mode === 'READ_ONLY'
+            ? 'M9 11.75h6'
+            : mode === 'CONFIRM'
+              ? 'm8.75 11.75 2.25 2.5 4.5-4.75'
+              : 'm12.5 7.5-3.25 5h3l-.75 4 3.75-5h-3l.25-4Z'
+        }
+      />
+    </svg>
+  )
+}

@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useJio } from '@/shared/jio/context'
-import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -8,6 +7,7 @@ import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useTranslation } from 'react-i18next'
 import { AgentQuestions } from './AgentQuestions'
 import { JioComposer } from './JioComposer'
+import { JioTrustMenu } from './JioTrustMenu'
 import { mutation, readAgentQuestions, type AgentTool, type JioTask } from './jioApi'
 import styles from './JioComposer.module.css'
 
@@ -148,30 +148,29 @@ export const JioChatComposer = memo(function JioChatComposer({
               : undefined
           }
           options={
-            <>
-              <AgentTrustSelect
-                pill
-                value={task.trustLevel ?? 'CONFIRM'}
-                disabled={busy}
-                onChange={(trustLevel) => {
-                  void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-                }}
-              />
-              {asking && (
-                <Tooltip content={t(($) => $.questionAnswer)}>
-                  <Button
-                    className={styles.questionSwitch}
-                    motion="rise"
-                    aria-label={t(($) => $.questionAnswer)}
-                    aria-expanded={questionOpen}
-                    aria-controls={questionPanelId}
-                    onClick={() => toggleQuestions(true)}
-                  >
-                    <JioActionIcon name="back" />
-                  </Button>
-                </Tooltip>
-              )}
-            </>
+            <JioTrustMenu
+              value={task.trustLevel ?? 'CONFIRM'}
+              disabled={busy}
+              onChange={(trustLevel) => {
+                void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+              }}
+            />
+          }
+          actions={
+            asking && (
+              <Tooltip content={t(($) => $.questionAnswer)}>
+                <Button
+                  className={styles.questionSwitch}
+                  motion="rise"
+                  aria-label={t(($) => $.questionAnswer)}
+                  aria-expanded={questionOpen}
+                  aria-controls={questionPanelId}
+                  onClick={() => toggleQuestions(true)}
+                >
+                  <JioActionIcon name="question" />
+                </Button>
+              </Tooltip>
+            )
           }
         />
       </div>

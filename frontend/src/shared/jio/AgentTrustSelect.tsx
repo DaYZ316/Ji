@@ -11,14 +11,11 @@ export function AgentTrustSelect({
   disabled,
   onChange,
   account = false,
-  pill = false,
 }: {
   value: AgentTrust
   disabled: boolean
   onChange: (value: AgentTrust) => void
   account?: boolean
-  /** Compact pill with the shared popup, used inside the message box. */
-  pill?: boolean
 }) {
   const { t } = useTranslation('jio')
   const selectId = useId()
@@ -28,19 +25,6 @@ export function AgentTrustSelect({
       {t(($) => $.trustLevels[mode])}
     </option>
   ))
-  if (pill)
-    return (
-      <SearchSelect
-        className={styles.pill}
-        popupClassName={styles.popup}
-        aria-label={label}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value as AgentTrust)}
-      >
-        {options}
-      </SearchSelect>
-    )
   if (account)
     return (
       <div className={styles.account}>

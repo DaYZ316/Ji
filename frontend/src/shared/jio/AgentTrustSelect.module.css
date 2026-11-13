@@ -1,44 +1,3 @@
-/* Message-box pill: sized to its label, arrow tucked inside the right edge. */
-.pill {
-  display: inline-block;
-  width: auto;
-  max-width: 100%;
-}
-
-.pill > button[type='button'][role='combobox'] {
-  width: auto;
-  height: var(--space-8);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-button);
-  padding: 0 calc(var(--space-3) + var(--space-4)) 0 var(--space-3);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--font-small);
-  line-height: 1;
-}
-
-.pill > button[type='button'][role='combobox']:is(:hover, :focus-visible) {
-  border-color: var(--primary);
-}
-
-.pill > button[type='button'][role='combobox'][aria-expanded='true'] {
-  border-color: var(--primary);
-  background: var(--hover);
-}
-
-.pill > button[type='button'][role='combobox']:disabled {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--muted);
-}
-
-.pill > span[aria-hidden='true'] {
-  right: var(--space-3);
-  top: calc(50% - 4px);
-  width: 6px;
-  height: 6px;
-}
-
 /* Account settings: label left, shared picker right, same row height as other fields. */
 .account {
   display: flex;
@@ -78,22 +37,4 @@
     flex-basis: 100%;
     width: 100%;
   }
-}
-
-/* Popup may outgrow the short pill so option labels and checks stay on one line. */
-.popup[popover] {
-  min-width: 10rem;
-  padding: var(--space-1);
-  font-size: var(--font-small);
-}
-
-.popup [role='listbox'] [role='option'] {
-  min-height: 36px;
-  border-radius: calc(var(--radius-control) - var(--space-1));
-  padding: var(--space-2) var(--space-3);
-  white-space: nowrap;
-}
-
-.popup [role='listbox'] [role='option'] + [role='option'] {
-  margin-block-start: var(--space-0-5);
 }

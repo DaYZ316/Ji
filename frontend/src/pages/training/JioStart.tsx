@@ -13,7 +13,8 @@ import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { JioComposer } from './JioComposer'
 import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
-import { AgentTrustSelect, type AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import { JioTrustMenu } from './JioTrustMenu'
 import styles from './Jio.module.css'
 
 export function JioStart({
@@ -161,8 +162,7 @@ export function JioStart({
             }}
             onSubmit={submit}
             options={
-              <AgentTrustSelect
-                pill
+              <JioTrustMenu
                 value={trust}
                 disabled={busy || uncertain || !trustReady}
                 onChange={setTrust}
