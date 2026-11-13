@@ -1,5 +1,5 @@
-import {requestJson} from '@/shared/api/client'
-import {type Plan, planBody, type PlanItemInput} from './api'
+import { requestJson } from '@/shared/api/client'
+import { type Plan, planBody, type PlanItemInput } from './api'
 
 export type PlanningDraft = { name: string; notes: string; exercises: PlanItemInput[] }
 export type PlanningQuestion = { id: string; text: string; options: string[] }
@@ -46,7 +46,7 @@ export function planningDraft(
   plan: Pick<Plan, 'name' | 'notes' | 'exercises' | 'version'>,
 ): PlanningDraft {
   const body = planBody(plan)
-  return {name: body.name, notes: body.notes, exercises: body.exercises}
+  return { name: body.name, notes: body.notes, exercises: body.exercises }
 }
 
 export const sameDraft = (left: PlanningDraft | undefined, right: PlanningDraft | undefined) =>
@@ -56,7 +56,7 @@ export const planningWrite = <T>(
   method: string,
   body: unknown,
   signal: AbortSignal,
-) => requestJson<T>(path, {method, body: JSON.stringify(body), signal, timeoutMs: 125000})
+) => requestJson<T>(path, { method, body: JSON.stringify(body), signal, timeoutMs: 125000 })
 
 export function planningModel(settings: PlanningSettings | undefined) {
   if (!settings) return undefined
@@ -74,4 +74,4 @@ export type TrainingProfile = {
   trainingLimitations: string | null
 }
 export const getTrainingProfile = (signal?: AbortSignal) =>
-  requestJson<TrainingProfile>('/api/v1/users/me/profile', {signal})
+  requestJson<TrainingProfile>('/api/v1/users/me/profile', { signal })

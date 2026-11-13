@@ -1,6 +1,6 @@
-import type {ErrorDescription} from '@/shared/api/errors'
-import {createContext, useContext} from 'react'
-import type {OnboardingStep, User} from '@/shared/api/account'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { createContext, useContext } from 'react'
+import type { OnboardingStep, User } from '@/shared/api/account'
 
 export const CurrentUser = createContext<{
   user?: User
@@ -9,10 +9,9 @@ export const CurrentUser = createContext<{
   updateNickname: (nickname: string | null) => void
   updateOnboardingStep: (step: OnboardingStep) => void
 }>({
-  updateNickname() {
-  }, updateAvatar() {
-  }, updateOnboardingStep() {
-  }
+  updateNickname() {},
+  updateAvatar() {},
+  updateOnboardingStep() {},
 })
 
 export function useCurrentUser() {

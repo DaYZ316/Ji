@@ -1,30 +1,30 @@
-import {type FormEvent, useEffect, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Link} from 'react-router'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {Button} from '@/shared/ui/Button'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import type {JioContextRef} from '@/shared/jio/context'
-import {useJio} from '@/shared/jio/context'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {ApiError, describeError, requestJson} from '@/shared/api/client'
-import {usePageExitWarning} from './usePageExitWarning'
-import {type JioTask, mutation, taskPath, taskWrite} from './jioApi'
-import {registerAgentOrigin} from '@/shared/jio/agentOrigins'
-import {JioComposer} from './JioComposer'
-import {JioIcon} from '@/shared/jio/JioIcon'
-import type {AgentTrust} from '@/shared/jio/AgentTrustSelect'
-import {JioTrustMenu} from './JioTrustMenu'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Button } from '@/shared/ui/Button'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import type { JioContextRef } from '@/shared/jio/context'
+import { useJio } from '@/shared/jio/context'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { ApiError, describeError, requestJson } from '@/shared/api/client'
+import { usePageExitWarning } from './usePageExitWarning'
+import { type JioTask, mutation, taskPath, taskWrite } from './jioApi'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
+import { JioComposer } from './JioComposer'
+import { JioIcon } from '@/shared/jio/JioIcon'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import { JioTrustMenu } from './JioTrustMenu'
 import styles from './Jio.module.css'
 
 export function JioStart({
-                           context,
-                           parentTaskId,
-                           onCreated,
-                           initialMessage = '',
-                           compact = false,
-                           active = true,
-                         }: {
+  context,
+  parentTaskId,
+  onCreated,
+  initialMessage = '',
+  compact = false,
+  active = true,
+}: {
   context: JioContextRef
   compact?: boolean
   active?: boolean
@@ -32,7 +32,7 @@ export function JioStart({
   onCreated: (id: string) => void
   initialMessage?: string
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const toast = useToast()
   const jio = useJio()
   const [message, setMessage] = useState(
@@ -70,7 +70,7 @@ export function JioStart({
         })
         .catch((failure: unknown) => {
           if (!abort.signal.aborted)
-            toast.showError({id: 'jio-default-trust', error: describeError(failure)})
+            toast.showError({ id: 'jio-default-trust', error: describeError(failure) })
         })
     return () => abort.abort()
   }, [compact, toast])
@@ -99,7 +99,7 @@ export function JioStart({
       created.current = task
       setRecoverId(task.id)
       if (compact && task.trustLevel !== trust) {
-        trustWrite.current ??= {...mutation(task.version), trustLevel: trust}
+        trustWrite.current ??= { ...mutation(task.version), trustLevel: trust }
         task = await taskWrite<JioTask>(
           taskPath(task.id, 'permission'),
           'PUT',
@@ -109,7 +109,7 @@ export function JioStart({
         created.current = task
         trustWrite.current = undefined
       }
-      turn.current ??= {...mutation(task.version), message: message.trim()}
+      turn.current ??= { ...mutation(task.version), message: message.trim() }
       registerAgentOrigin(turn.current.operationId)
       await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
       if (!signal.aborted) {
@@ -126,7 +126,7 @@ export function JioStart({
           turn.current = undefined
           trustWrite.current = undefined
         }
-        toast.showError({id: 'jio-create', error: describeError(failure)})
+        toast.showError({ id: 'jio-create', error: describeError(failure) })
       })
       .finally(() => {
         lock.current = false

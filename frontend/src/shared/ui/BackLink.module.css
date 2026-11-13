@@ -19,8 +19,9 @@
   line-height: var(--button-line-height);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--button-motion-color) var(--button-ease),
-  background-color var(--button-motion-color) var(--button-ease);
+  transition:
+    color var(--button-motion-color) var(--button-ease),
+    background-color var(--button-motion-color) var(--button-ease);
 }
 
 .back:lang(en) {
@@ -35,8 +36,9 @@
   background: var(--button-hover-background);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-  background-color var(--button-motion-color) var(--button-ease);
+  transition:
+    transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
+    background-color var(--button-motion-color) var(--button-ease);
 }
 
 .arrow,

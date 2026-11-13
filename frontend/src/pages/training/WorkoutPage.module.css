@@ -228,14 +228,14 @@
 }
 
 .barAction:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-.actionArrow
-> span:first-child {
+  .actionArrow
+  > span:first-child {
   transform: translateX(110%);
 }
 
 .barAction:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-.actionArrow
-> span:last-child {
+  .actionArrow
+  > span:last-child {
   transform: none;
 }
 
@@ -402,8 +402,9 @@
   width: 20px;
   height: 20px;
   color: var(--muted);
-  transition: rotate var(--motion-move) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    rotate var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .exerciseSummary:is(:hover, :focus-visible) .chevron {
@@ -496,8 +497,9 @@
   text-align: start;
   text-transform: none;
   cursor: pointer;
-  transition: background var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .valueTrigger:is(:hover, :focus-visible) {
@@ -748,8 +750,9 @@
   content: '';
   transform: scaleX(0.6);
   transform-origin: left;
-  transition: transform var(--motion-move) var(--ease-out),
-  background var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background var(--motion-feedback) var(--ease-out);
 }
 
 .disclosureToggle {
@@ -760,9 +763,10 @@
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--ink);
-  transition: background var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-press) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .disclosureToggle::before,
@@ -775,8 +779,9 @@
   border-radius: var(--radius-button);
   background: currentcolor;
   content: '';
-  transition: transform var(--motion-move) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .disclosureToggle::after {
@@ -1002,9 +1007,10 @@
     height: 0;
     overflow: clip;
     opacity: 0;
-    transition: height var(--motion-resize) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out),
-    content-visibility var(--motion-resize) allow-discrete;
+    transition:
+      height var(--motion-resize) var(--ease-out),
+      opacity var(--motion-move) var(--ease-out),
+      content-visibility var(--motion-resize) allow-discrete;
   }
 
   .disclosure[open]::details-content,

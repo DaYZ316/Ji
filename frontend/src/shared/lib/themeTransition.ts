@@ -1,4 +1,4 @@
-import {flushSync} from 'react-dom'
+import { flushSync } from 'react-dom'
 import styles from './themeTransition.module.css'
 
 let transitioning = false
@@ -70,9 +70,9 @@ export function transitionTheme(update: () => void, origin?: HTMLElement) {
         animations.push(
           root.animate(
             [
-              {clipPath: `circle(0px at ${x}px ${y}px)`, offset: 0},
-              {clipPath: `circle(${radius * 0.12}px at ${x}px ${y}px)`, offset: 0.18},
-              {clipPath: `circle(${radius}px at ${x}px ${y}px)`, offset: 1},
+              { clipPath: `circle(0px at ${x}px ${y}px)`, offset: 0 },
+              { clipPath: `circle(${radius * 0.12}px at ${x}px ${y}px)`, offset: 0.18 },
+              { clipPath: `circle(${radius}px at ${x}px ${y}px)`, offset: 1 },
             ],
             {
               duration,
@@ -85,9 +85,9 @@ export function transitionTheme(update: () => void, origin?: HTMLElement) {
         animations.push(
           root.animate(
             [
-              {transform: 'scale(.45)', opacity: 0, offset: 0},
-              {transform: 'scale(1.25)', opacity: 1, offset: 0.14},
-              {transform: `scale(${(radius * 2) / 44})`, opacity: 0, offset: 1},
+              { transform: 'scale(.45)', opacity: 0, offset: 0 },
+              { transform: 'scale(1.25)', opacity: 1, offset: 0.14 },
+              { transform: `scale(${(radius * 2) / 44})`, opacity: 0, offset: 1 },
             ],
             {
               duration: duration * 0.91,
@@ -100,9 +100,9 @@ export function transitionTheme(update: () => void, origin?: HTMLElement) {
         animations.push(
           root.animate(
             [
-              {transform: 'scale(.6)', opacity: 0},
-              {transform: 'scale(2.5)', opacity: 0.94, offset: 0.25},
-              {transform: 'scale(.6)', opacity: 0},
+              { transform: 'scale(.6)', opacity: 0 },
+              { transform: 'scale(2.5)', opacity: 0.94, offset: 0.25 },
+              { transform: 'scale(.6)', opacity: 0 },
             ],
             {
               duration: duration * 0.48,

@@ -1,9 +1,9 @@
 import chinese from './locales/zh-CN'
 import english from './locales/en'
-import {readLocale} from '@/shared/i18n/locale'
+import { readLocale } from '@/shared/i18n/locale'
 import logo from './StartupLogo.svg?raw'
 import styles from './StartupScreen.module.css'
-import {startupProgress} from './startupProgress'
+import { startupProgress } from './startupProgress'
 
 // Match themeTransition.ts: cubic-bezier(.22,1,.35,1), then the 18% / 12% keyframe.
 function themeRevealProgress(progress: number) {
@@ -23,8 +23,7 @@ function themeRevealProgress(progress: number) {
 export function createStartupScreen(progress = startupProgress) {
   const locale = readLocale()
   const text = locale === 'en' ? english : chinese
-  let finish: () => void = () => {
-  }
+  let finish: () => void = () => {}
   const finished = new Promise<void>((resolve) => {
     finish = resolve
   })
@@ -64,7 +63,7 @@ export function createStartupScreen(progress = startupProgress) {
   let frame = 0
   let previousTime: number | undefined
   let announced = -1
-  let origin = {x: 0, y: 0, radius: 0}
+  let origin = { x: 0, y: 0, radius: 0 }
 
   function dispose() {
     if (stopped) return
@@ -76,7 +75,7 @@ export function createStartupScreen(progress = startupProgress) {
     root.inert = previousInert
     delete document.documentElement.dataset.startup
     if (previousFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
-      previousFocus.focus({preventScroll: true})
+      previousFocus.focus({ preventScroll: true })
     }
     finish()
   }
@@ -172,7 +171,7 @@ export function createStartupScreen(progress = startupProgress) {
       const reload = document.createElement('button')
       reload.className = styles.reload
       reload.textContent = text.reload
-      reload.addEventListener('click', () => window.location.reload(), {once: true})
+      reload.addEventListener('click', () => window.location.reload(), { once: true })
       screen.append(message, reload)
     },
   }

@@ -14,7 +14,8 @@
   );
   max-height: 100dvh;
   margin: 0;
-  padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right)) calc(var(--toast-edge) + env(safe-area-inset-bottom)) var(--toast-edge);
+  padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right))
+    calc(var(--toast-edge) + env(safe-area-inset-bottom)) var(--toast-edge);
   border: 0;
   background: transparent;
   color: inherit;

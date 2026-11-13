@@ -82,9 +82,10 @@
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-press) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .pageButton:enabled:is(:hover, :focus-visible) {

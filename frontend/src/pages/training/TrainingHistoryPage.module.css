@@ -394,8 +394,9 @@
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--ink);
-  transition: transform var(--motion-move) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .chevron .icon {
@@ -417,9 +418,10 @@
   overflow: clip;
   opacity: 0;
   interpolate-size: allow-keywords;
-  transition: block-size var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  content-visibility var(--motion-resize) allow-discrete;
+  transition:
+    block-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    content-visibility var(--motion-resize) allow-discrete;
 }
 
 .recordDisclosure[open]::details-content {

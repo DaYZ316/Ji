@@ -1,17 +1,17 @@
-import {lazy, type ReactNode, Suspense, useMemo, useRef, useState} from 'react'
-import {useLocation} from 'react-router'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {JioContext, type JioContextRef} from '@/shared/jio/context'
-import {CurrentUserProvider} from './CurrentUserProvider'
-import {useJioEvents} from '@/shared/jio/useJioEvents'
-import {useAgentPreferencesSession} from '@/shared/jio/outputPreferences'
+import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { JioContext, type JioContextRef } from '@/shared/jio/context'
+import { CurrentUserProvider } from './CurrentUserProvider'
+import { useJioEvents } from '@/shared/jio/useJioEvents'
+import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
 import styles from './JioProvider.module.css'
 
 const JioPanel = lazy(() =>
-  import('@/pages/training/JioPanel').then((module) => ({default: module.JioPanel})),
+  import('@/pages/training/JioPanel').then((module) => ({ default: module.JioPanel })),
 )
 
-function SessionJio({children, userId}: { children: ReactNode; userId: string }) {
+function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
   useJioEvents(userId)
   useAgentPreferencesSession(userId)
   const drafts = useRef(new Map<string, string>())
@@ -34,7 +34,7 @@ function SessionJio({children, userId}: { children: ReactNode; userId: string })
   const routeContext = useMemo(() => {
     const workout = /^\/training\/workouts\/([^/]+)$/.exec(location.pathname)
     const plan = /^\/training\/plans\/(?!new$)([^/]+)$/.exec(location.pathname)
-    return workout ? {workoutId: workout[1]} : plan ? {planId: plan[1]} : {}
+    return workout ? { workoutId: workout[1] } : plan ? { planId: plan[1] } : {}
   }, [location.pathname])
   const value = useMemo(
     () => ({
@@ -116,15 +116,15 @@ function SessionJio({children, userId}: { children: ReactNode; userId: string })
       </div>
       {userId && opened && (
         <Suspense fallback={null}>
-          <JioPanel/>
+          <JioPanel />
         </Suspense>
       )}
     </JioContext.Provider>
   )
 }
 
-export function JioProvider({children}: { children: ReactNode }) {
-  const {user} = useCurrentUser()
+export function JioProvider({ children }: { children: ReactNode }) {
+  const { user } = useCurrentUser()
   return (
     <SessionJio key={user?.id ?? 'anonymous'} userId={user?.id ?? ''}>
       {children}
@@ -132,7 +132,7 @@ export function JioProvider({children}: { children: ReactNode }) {
   )
 }
 
-export function ApplicationProviders({children}: { children: ReactNode }) {
+export function ApplicationProviders({ children }: { children: ReactNode }) {
   return (
     <CurrentUserProvider>
       <JioProvider>{children}</JioProvider>

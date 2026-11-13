@@ -1,15 +1,15 @@
-import {type ReactNode, useContext, useEffect, useState} from 'react'
-import {Skeleton} from '@/shared/ui/Skeleton'
-import {ProfileEntrance} from './profileEntrance'
+import { type ReactNode, useContext, useEffect, useState } from 'react'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { ProfileEntrance } from './profileEntrance'
 import styles from './Profile.module.css'
 
 // The placeholder leaves when this slot actually starts entering, including after startup pauses.
 export function ProfileReveal({
-                                children,
-                                beat,
-                                shape = 'text',
-                                placeholder,
-                              }: {
+  children,
+  beat,
+  shape = 'text',
+  placeholder,
+}: {
   children: ReactNode
   beat?: 2 | 3
   shape?: 'text' | 'circle' | 'rectangle'
@@ -40,7 +40,7 @@ export function ProfileReveal({
     >
       {(!ready || !entered) && (
         <span className={styles.revealPlaceholder}>
-          {placeholder ?? <Skeleton shape={shape}/>}
+          {placeholder ?? <Skeleton shape={shape} />}
         </span>
       )}
       <div

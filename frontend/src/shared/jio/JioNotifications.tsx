@@ -1,21 +1,21 @@
-import {useEffect, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {describeError} from '@/shared/api/client'
-import {Button} from '@/shared/ui/Button'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {Pagination} from '@/shared/ui/Pagination'
-import {formatDate} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {useJio} from './context'
-import {getNotices, type NoticePage, readNotice} from './chatApi'
-import {decrementUnread, useUnread} from './unread'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { describeError } from '@/shared/api/client'
+import { Button } from '@/shared/ui/Button'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { Pagination } from '@/shared/ui/Pagination'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useJio } from './context'
+import { getNotices, type NoticePage, readNotice } from './chatApi'
+import { decrementUnread, useUnread } from './unread'
 import styles from './JioNotifications.module.css'
 
 export function JioNotifications() {
-  const {user} = useCurrentUser()
-  const {t} = useTranslation('jio')
+  const { user } = useCurrentUser()
+  const { t } = useTranslation('jio')
   const jio = useJio()
   const toast = useToast()
   const [open, setOpen] = useState(false)
@@ -34,7 +34,7 @@ export function JioNotifications() {
         if (!abort.signal.aborted) setData(next)
       } catch (failure) {
         if (!abort.signal.aborted)
-          toast.showError({id: 'jio-notices', error: describeError(failure)})
+          toast.showError({ id: 'jio-notices', error: describeError(failure) })
       }
     }
     const refresh = () => {
@@ -66,13 +66,13 @@ export function JioNotifications() {
     }
   }, [open])
   if (!user) return null
-  const names = t(($) => $.toolNames, {returnObjects: true}) as Record<string, string>
+  const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
   return (
     <div className={styles.root} ref={root} inert={jio.open} aria-hidden={jio.open || undefined}>
       <Button
         ref={trigger}
         className={styles.trigger}
-        aria-label={unread ? t(($) => $.unreadCount, {count: unread}) : t(($) => $.notifications)}
+        aria-label={unread ? t(($) => $.unreadCount, { count: unread }) : t(($) => $.notifications)}
         aria-expanded={open}
         aria-controls="jio-notifications"
         data-unread={unread > 0 || undefined}
@@ -89,15 +89,15 @@ export function JioNotifications() {
           aria-hidden="true"
         >
           <g className={styles.waves}>
-            <path d="M5 10a13 13 0 0 0-1.5 6M27 10a13 13 0 0 1 1.5 6"/>
+            <path d="M5 10a13 13 0 0 0-1.5 6M27 10a13 13 0 0 1 1.5 6" />
           </g>
           <g className={styles.bell}>
-            <path d="M14 6V5a2 2 0 0 1 4 0v1"/>
-            <path d="M8.5 13a7.5 7.5 0 0 1 15 0v4.5c0 2.5 1.5 3.5 2 5H6.5c.5-1.5 2-2.5 2-5Z"/>
-            <path className={styles.clapper} d="M13 26a3.2 3.2 0 0 0 6 0"/>
+            <path d="M14 6V5a2 2 0 0 1 4 0v1" />
+            <path d="M8.5 13a7.5 7.5 0 0 1 15 0v4.5c0 2.5 1.5 3.5 2 5H6.5c.5-1.5 2-2.5 2-5Z" />
+            <path className={styles.clapper} d="M13 26a3.2 3.2 0 0 0 6 0" />
           </g>
         </svg>
-        <span className={styles.dot} aria-hidden="true"/>
+        <span className={styles.dot} aria-hidden="true" />
       </Button>
       <section
         className={styles.panel}
@@ -109,11 +109,11 @@ export function JioNotifications() {
         <header className={styles.heading}>
           <h2>{t(($) => $.notifications)}</h2>
           {unread > 0 && (
-            <span className={styles.count}>{t(($) => $.unreadCount, {count: unread})}</span>
+            <span className={styles.count}>{t(($) => $.unreadCount, { count: unread })}</span>
           )}
         </header>
         {!data ? (
-          <LoadingState label={t(($) => $.loadingNotices)}/>
+          <LoadingState label={t(($) => $.loadingNotices)} />
         ) : (
           <>
             {!data.items.length && <p className={styles.empty}>{t(($) => $.noNotifications)}</p>}
@@ -167,7 +167,7 @@ export function JioNotifications() {
                                     ...old,
                                     items: old.items.map((item) =>
                                       item.id === notice.id
-                                        ? {...item, readAt: new Date().toISOString()}
+                                        ? { ...item, readAt: new Date().toISOString() }
                                         : item,
                                     ),
                                   },

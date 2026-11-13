@@ -60,8 +60,9 @@
   max-height: calc(100svh - var(--space-12));
   overflow-y: auto;
   pointer-events: auto;
-  transition: transform var(--motion-move) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .profileTopbar > .githubAccount[data-collapsed='true'] {
@@ -380,8 +381,9 @@
   background: var(--button-hover-background);
   clip-path: circle(0 at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
   pointer-events: none;
-  transition: clip-path var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    clip-path var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
@@ -661,10 +663,11 @@
   font-size: var(--font-small);
   opacity: 0;
   overflow: hidden;
-  transition: color var(--motion-move) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  max-height var(--motion-resize) var(--ease-out),
-  margin-top var(--motion-resize) var(--ease-out);
+  transition:
+    color var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    max-height var(--motion-resize) var(--ease-out),
+    margin-top var(--motion-resize) var(--ease-out);
 }
 
 .choice:is(:hover, :focus-within, [data-selected='true']) p {
@@ -852,8 +855,9 @@
   font-size: var(--font-small);
   font-weight: 800;
   text-decoration: none;
-  text-shadow: 0.2px 0 currentcolor,
-  -0.2px 0 currentcolor;
+  text-shadow:
+    0.2px 0 currentcolor,
+    -0.2px 0 currentcolor;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 

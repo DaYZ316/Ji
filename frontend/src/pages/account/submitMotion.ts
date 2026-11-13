@@ -1,4 +1,4 @@
-import type {FocusEvent, PointerEvent} from 'react'
+import type { FocusEvent, PointerEvent } from 'react'
 
 // 复用 Welcome 主提交按钮的指针来源扩散与双箭头接替
 export function setSubmitOrigin(event: PointerEvent<HTMLButtonElement>) {

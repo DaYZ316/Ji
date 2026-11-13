@@ -1,5 +1,5 @@
-import {useState} from 'react'
-import {usePreferences} from '@/shared/lib/preferences'
+import { useState } from 'react'
+import { usePreferences } from '@/shared/lib/preferences'
 import styles from './ConnectionMark.module.css'
 
 /** Endpoints that point at the user's own machine or local network, not at a provider site. */
@@ -45,7 +45,7 @@ function hasVisibleIcon(image: HTMLImageElement) {
   if (!context) return true
   try {
     context.drawImage(image, 0, 0, size, size)
-    const {data} = context.getImageData(0, 0, size, size)
+    const { data } = context.getImageData(0, 0, size, size)
     let visible = 0
     for (let index = 0; index < data.length; index += 4) {
       if (data[index + 3] <= 24) continue
@@ -65,17 +65,17 @@ function hasVisibleIcon(image: HTMLImageElement) {
  * visible connection name.
  */
 export function ConnectionMark({
-                                 name,
-                                 baseUrl,
-                                 icon,
-                                 builtin = false,
-                               }: {
+  name,
+  baseUrl,
+  icon,
+  builtin = false,
+}: {
   name: string
   baseUrl: string
   icon?: string | null
   builtin?: boolean
 }) {
-  const {theme} = usePreferences()
+  const { theme } = usePreferences()
   const [blankIcon, setBlankIcon] = useState<string | null>(null)
   const showIcon = Boolean(icon) && blankIcon !== icon
   const local = !builtin && !showIcon && isLocalEndpoint(baseUrl)
@@ -92,7 +92,7 @@ export function ConnectionMark({
           }}
         />
       ) : builtin ? (
-        <img className={styles.logo} src={`/brand/ji-logo-${theme}.svg`} alt=""/>
+        <img className={styles.logo} src={`/brand/ji-logo-${theme}.svg`} alt="" />
       ) : local ? (
         <svg
           viewBox="0 0 24 24"
@@ -102,9 +102,9 @@ export function ConnectionMark({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <rect x="3.5" y="4.5" width="17" height="6" rx="2"/>
-          <rect x="3.5" y="13.5" width="17" height="6" rx="2"/>
-          <path d="M7 7.5h.01M7 16.5h.01"/>
+          <rect x="3.5" y="4.5" width="17" height="6" rx="2" />
+          <rect x="3.5" y="13.5" width="17" height="6" rx="2" />
+          <path d="M7 7.5h.01M7 16.5h.01" />
         </svg>
       ) : (
         <span className={styles.letter}>{markLetter(name)}</span>

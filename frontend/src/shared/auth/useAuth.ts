@@ -1,5 +1,5 @@
-import {useSyncExternalStore} from 'react'
-import {getAuthState, subscribeAuth} from '@/shared/api/client'
+import { useSyncExternalStore } from 'react'
+import { getAuthState, subscribeAuth } from '@/shared/api/client'
 
 export function useAuth() {
   return useSyncExternalStore(subscribeAuth, getAuthState)

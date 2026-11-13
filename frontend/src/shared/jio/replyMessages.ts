@@ -41,7 +41,7 @@ export function replyKey(taskId: string, entryId: string, scope = replyScope()) 
 export function replyChannel(key: string) {
   let channel = channels.get(key)
   if (!channel) {
-    channel = {listeners: new Set()}
+    channel = { listeners: new Set() }
     channels.set(key, channel)
   }
   const current = channel
@@ -68,7 +68,7 @@ export function replyChannel(key: string) {
           before.text === text &&
           before.state === state &&
           JSON.stringify(before.reasoning) ===
-          JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
+            JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
           (metadata?.revision === undefined || metadata.revision === before.sourceRevision)
         )
           return

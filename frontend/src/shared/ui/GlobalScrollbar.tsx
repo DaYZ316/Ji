@@ -1,13 +1,13 @@
-import {useEffect, useRef} from 'react'
-import {useTranslation} from 'react-i18next'
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import styles from './GlobalScrollbar.module.css'
-import {smoothPageScroll} from './smoothPageScroll'
-import {scrollbarVisibility} from './scrollbarVisibility'
-import {nestedScrollbars} from './nestedScrollbars'
+import { smoothPageScroll } from './smoothPageScroll'
+import { scrollbarVisibility } from './scrollbarVisibility'
+import { nestedScrollbars } from './nestedScrollbars'
 
 export function GlobalScrollbar() {
   const thumbRef = useRef<HTMLDivElement>(null)
-  const {t} = useTranslation('common')
+  const { t } = useTranslation('common')
 
   useEffect(() => {
     const thumb = thumbRef.current
@@ -18,9 +18,9 @@ export function GlobalScrollbar() {
     let hovered = false
     let drag: { pointerId: number; y: number; scrollTop: number } | null = null
     const controller = new AbortController()
-    const {signal} = controller
+    const { signal } = controller
 
-    const {show, hideLater, reset, dispose} = scrollbarVisibility(
+    const { show, hideLater, reset, dispose } = scrollbarVisibility(
       thumb,
       () => hovered || drag !== null || document.activeElement === thumb,
     )
@@ -59,7 +59,7 @@ export function GlobalScrollbar() {
         hovered = true
         show()
       },
-      {signal},
+      { signal },
     )
     thumb.addEventListener(
       'pointerleave',
@@ -67,7 +67,7 @@ export function GlobalScrollbar() {
         hovered = false
         hideLater()
       },
-      {signal},
+      { signal },
     )
     thumb.addEventListener(
       'pointerdown',
@@ -83,7 +83,7 @@ export function GlobalScrollbar() {
         thumb.dataset.dragging = 'true'
         show()
       },
-      {signal},
+      { signal },
     )
     thumb.addEventListener(
       'pointermove',
@@ -101,7 +101,7 @@ export function GlobalScrollbar() {
           behavior: 'instant',
         })
       },
-      {signal},
+      { signal },
     )
     const endDrag = (event: PointerEvent) => {
       if (!drag || event.pointerId !== drag.pointerId) return
@@ -118,11 +118,11 @@ export function GlobalScrollbar() {
         event.clientY < rect.bottom
       hideLater()
     }
-    thumb.addEventListener('pointerup', endDrag, {signal})
-    thumb.addEventListener('pointercancel', endDrag, {signal})
-    thumb.addEventListener('lostpointercapture', endDrag, {signal})
-    thumb.addEventListener('focus', show, {signal})
-    thumb.addEventListener('blur', hideLater, {signal})
+    thumb.addEventListener('pointerup', endDrag, { signal })
+    thumb.addEventListener('pointercancel', endDrag, { signal })
+    thumb.addEventListener('lostpointercapture', endDrag, { signal })
+    thumb.addEventListener('focus', show, { signal })
+    thumb.addEventListener('blur', hideLater, { signal })
     thumb.addEventListener(
       'keydown',
       (event) => {
@@ -153,9 +153,9 @@ export function GlobalScrollbar() {
         }
         event.preventDefault()
         show()
-        window.scrollTo({top: Math.min(range, Math.max(0, top)), behavior: 'instant'})
+        window.scrollTo({ top: Math.min(range, Math.max(0, top)), behavior: 'instant' })
       },
-      {signal},
+      { signal },
     )
 
     const stopSmoothScroll = smoothPageScroll()
@@ -164,7 +164,7 @@ export function GlobalScrollbar() {
     const observer = new ResizeObserver(scheduleUpdate)
     observer.observe(root)
     observer.observe(document.body)
-    window.addEventListener('scroll', onScroll, {passive: true})
+    window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
 
     return () => {

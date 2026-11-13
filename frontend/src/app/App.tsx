@@ -1,41 +1,41 @@
-import {lazy, Suspense, useEffect} from 'react'
-import {BrowserRouter, Navigate, Route, Routes, useLocation} from 'react-router'
-import {HomePage} from '@/pages/home/HomePage'
-import {AuthPage} from '@/pages/account/AuthPage'
-import {WelcomeProfilePage} from '@/pages/account/WelcomeProfilePage'
-import {OAuthCompletePage} from '@/pages/account/OAuthCompletePage'
-import {ProfilePage} from '@/pages/account/ProfilePage'
-import {AccountPage} from '@/pages/account/AccountPage'
-import {AiConnectionPage} from '@/pages/account/AiConnectionPage'
-import {AiOutputPage} from '@/pages/account/AiOutputPage'
-import {AiUsagePage} from '@/pages/account/AiUsagePage'
-import {AccountHomePage} from '@/pages/account/AccountHomePage'
-import {MembershipPage} from '@/pages/account/MembershipPage'
-import {UsersPage} from '@/pages/users/UsersPage'
-import {UserDetailPage} from '@/pages/users/UserDetailPage'
-import {FlywayPage} from '@/pages/users/FlywayPage'
-import {FlywayDetailPage} from '@/pages/users/FlywayDetailPage'
-import {NotFoundPage} from '@/pages/not-found/NotFoundPage'
-import {restoreSession} from '@/shared/api/client'
-import {GlobalScrollbar} from '@/shared/ui/GlobalScrollbar'
-import {PageTransition} from '@/shared/ui/PageTransition'
-import {useAuth} from '@/shared/auth/useAuth'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
-import {watchStartupAssets} from '@/shared/ui/startup/startupAssets'
-import {ApplicationProviders} from './providers/JioProvider'
-import {Protected} from './routing/Protected'
-import {RouteErrorBoundary, RouteLoading} from './routing/RouteLoading'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { HomePage } from '@/pages/home/HomePage'
+import { AuthPage } from '@/pages/account/AuthPage'
+import { WelcomeProfilePage } from '@/pages/account/WelcomeProfilePage'
+import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
+import { ProfilePage } from '@/pages/account/ProfilePage'
+import { AccountPage } from '@/pages/account/AccountPage'
+import { AiConnectionPage } from '@/pages/account/AiConnectionPage'
+import { AiOutputPage } from '@/pages/account/AiOutputPage'
+import { AiUsagePage } from '@/pages/account/AiUsagePage'
+import { AccountHomePage } from '@/pages/account/AccountHomePage'
+import { MembershipPage } from '@/pages/account/MembershipPage'
+import { UsersPage } from '@/pages/users/UsersPage'
+import { UserDetailPage } from '@/pages/users/UserDetailPage'
+import { FlywayPage } from '@/pages/users/FlywayPage'
+import { FlywayDetailPage } from '@/pages/users/FlywayDetailPage'
+import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
+import { restoreSession } from '@/shared/api/client'
+import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
+import { PageTransition } from '@/shared/ui/PageTransition'
+import { useAuth } from '@/shared/auth/useAuth'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
+import { ApplicationProviders } from './providers/JioProvider'
+import { Protected } from './routing/Protected'
+import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
 
 const ExercisesPage = lazy(() =>
-  import('@/pages/exercises/ExercisesPage').then((module) => ({default: module.ExercisesPage})),
+  import('@/pages/exercises/ExercisesPage').then((module) => ({ default: module.ExercisesPage })),
 )
 const TrainingPage = lazy(() =>
-  import('@/pages/training/TrainingPage').then((module) => ({default: module.TrainingPage})),
+  import('@/pages/training/TrainingPage').then((module) => ({ default: module.TrainingPage })),
 )
 const JioPage = lazy(() =>
-  import('@/pages/training/JioPage').then((module) => ({default: module.JioPage})),
+  import('@/pages/training/JioPage').then((module) => ({ default: module.JioPage })),
 )
 const JioMemoriesPage = lazy(() =>
   import('@/pages/training/JioMemoriesPage').then((module) => ({
@@ -43,7 +43,7 @@ const JioMemoriesPage = lazy(() =>
   })),
 )
 const PlanEditorPage = lazy(() =>
-  import('@/pages/training/PlanEditorPage').then((module) => ({default: module.PlanEditorPage})),
+  import('@/pages/training/PlanEditorPage').then((module) => ({ default: module.PlanEditorPage })),
 )
 const PlanReadingPage = lazy(() =>
   import('@/pages/training/PlanReadingPage').then((module) => ({
@@ -51,7 +51,7 @@ const PlanReadingPage = lazy(() =>
   })),
 )
 const WorkoutPage = lazy(() =>
-  import('@/pages/training/WorkoutPage').then((module) => ({default: module.WorkoutPage})),
+  import('@/pages/training/WorkoutPage').then((module) => ({ default: module.WorkoutPage })),
 )
 const TrainingHistoryPage = lazy(() =>
   import('@/pages/training/TrainingHistoryPage').then((module) => ({
@@ -81,20 +81,20 @@ const ExerciseEditorPage = lazy(() =>
 
 const LoadingPreview = import.meta.env.DEV
   ? lazy(() =>
-    import('@/pages/loading-preview/LoadingPreviewPage').then((module) => ({
-      default: module.LoadingPreviewPage,
-    })),
-  )
+      import('@/pages/loading-preview/LoadingPreviewPage').then((module) => ({
+        default: module.LoadingPreviewPage,
+      })),
+    )
   : null
 
 function LegacyOAuthRedirect() {
   const location = useLocation()
-  return <Navigate to={'/welcome' + location.search} replace/>
+  return <Navigate to={'/welcome' + location.search} replace />
 }
 
 function PublicHome() {
   const auth = useAuth()
-  const {user} = useCurrentUser()
+  const { user } = useCurrentUser()
   const location = useLocation()
   if (auth.status === 'ready' && user && user.onboardingStep !== 'COMPLETED') {
     const step = user.onboardingStep === 'BODY' ? 'body' : 'identity'
@@ -110,7 +110,7 @@ function PublicHome() {
       />
     )
   }
-  return <HomePage/>
+  return <HomePage />
 }
 
 function WelcomePage() {
@@ -118,10 +118,10 @@ function WelcomePage() {
   const step = new URLSearchParams(location.search).get('step')
   return step === 'identity' || step === 'body' ? (
     <Protected allowOnboarding>
-      <WelcomeProfilePage/>
+      <WelcomeProfilePage />
     </Protected>
   ) : (
-    <OAuthCompletePage/>
+    <OAuthCompletePage />
   )
 }
 
@@ -138,16 +138,16 @@ export function App() {
   }, [])
   return (
     <BrowserRouter>
-      <GlobalScrollbar/>
-      <PageTransition/>
+      <GlobalScrollbar />
+      <PageTransition />
       <ApplicationProviders>
         <Routes>
           <Route
             path="/ai"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="list"/>}>
-                  <JioPage/>
+                <Suspense fallback={<RouteLoading variant="list" />}>
+                  <JioPage />
                 </Suspense>
               </Protected>
             }
@@ -156,8 +156,8 @@ export function App() {
             path="/ai/tasks/:id"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="details"/>}>
-                  <JioPage/>
+                <Suspense fallback={<RouteLoading variant="details" />}>
+                  <JioPage />
                 </Suspense>
               </Protected>
             }
@@ -166,8 +166,8 @@ export function App() {
             path="/ai/memories"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="list"/>}>
-                  <JioMemoriesPage/>
+                <Suspense fallback={<RouteLoading variant="list" />}>
+                  <JioMemoriesPage />
                 </Suspense>
               </Protected>
             }
@@ -177,17 +177,17 @@ export function App() {
               path="/__loading-preview"
               element={
                 <Suspense fallback={null}>
-                  <LoadingPreview/>
+                  <LoadingPreview />
                 </Suspense>
               }
             />
           )}
-          <Route path="/" element={<PublicHome/>}/>
+          <Route path="/" element={<PublicHome />} />
           <Route
             path="/home"
             element={
               <Protected>
-                <AccountHomePage/>
+                <AccountHomePage />
               </Protected>
             }
           />
@@ -195,7 +195,7 @@ export function App() {
             path="/users"
             element={
               <Protected>
-                <UsersPage/>
+                <UsersPage />
               </Protected>
             }
           />
@@ -203,7 +203,7 @@ export function App() {
             path="/admin/flyway"
             element={
               <Protected>
-                <FlywayPage/>
+                <FlywayPage />
               </Protected>
             }
           />
@@ -211,7 +211,7 @@ export function App() {
             path="/admin/flyway/:id"
             element={
               <Protected>
-                <FlywayDetailPage/>
+                <FlywayDetailPage />
               </Protected>
             }
           />
@@ -219,18 +219,18 @@ export function App() {
             path="/users/:id"
             element={
               <Protected>
-                <UserDetailPage/>
+                <UserDetailPage />
               </Protected>
             }
           />
-          <Route path="/login" element={<AuthPage key="login" mode="login"/>}/>
+          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
           <Route
             path="/training"
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list"/>}>
-                    <TrainingPage/>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <TrainingPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -241,8 +241,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <PlanEditorPage/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <PlanEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -253,8 +253,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details"/>}>
-                    <PlanReadingPage/>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <PlanReadingPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -265,8 +265,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <PlanEditorPage/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <PlanEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -277,8 +277,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details"/>}>
-                    <WorkoutPage/>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <WorkoutPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -289,8 +289,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list"/>}>
-                    <TrainingHistoryPage/>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <TrainingHistoryPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -301,8 +301,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details"/>}>
-                    <ExerciseSourcePage/>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseSourcePage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -313,8 +313,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list"/>}>
-                    <ExercisesPage/>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <ExercisesPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -325,8 +325,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <ExerciseEditorPage/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -337,8 +337,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details"/>}>
-                    <ExerciseDetailPage/>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseDetailPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -349,8 +349,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <ExerciseEditorPage/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -361,8 +361,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list"/>}>
-                    <AdminExercisesPage/>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <AdminExercisesPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -373,8 +373,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <ExerciseEditorPage admin/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -385,8 +385,8 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details"/>}>
-                    <ExerciseDetailPage admin/>
+                  <Suspense fallback={<RouteLoading variant="details" />}>
+                    <ExerciseDetailPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
@@ -397,30 +397,30 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor"/>}>
-                    <ExerciseEditorPage admin/>
+                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                    <ExerciseEditorPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
             }
           />
-          <Route path="/register" element={<AuthPage key="register" mode="register"/>}/>
-          <Route path="/oauth/complete" element={<LegacyOAuthRedirect/>}/>
-          <Route path="/welcome" element={<WelcomePage/>}/>
+          <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+          <Route path="/oauth/complete" element={<LegacyOAuthRedirect />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route
             path="/profile"
             element={
               <Protected>
-                <ProfilePage/>
+                <ProfilePage />
               </Protected>
             }
           />
-          <Route path="/settings" element={<Navigate to="/account" replace/>}/>
+          <Route path="/settings" element={<Navigate to="/account" replace />} />
           <Route
             path="/account"
             element={
               <Protected>
-                <AccountPage/>
+                <AccountPage />
               </Protected>
             }
           />
@@ -428,7 +428,7 @@ export function App() {
             path="/account/ai/connections/new"
             element={
               <Protected>
-                <AiConnectionPage/>
+                <AiConnectionPage />
               </Protected>
             }
           />
@@ -436,7 +436,7 @@ export function App() {
             path="/account/ai/output"
             element={
               <Protected>
-                <AiOutputPage/>
+                <AiOutputPage />
               </Protected>
             }
           />
@@ -444,7 +444,7 @@ export function App() {
             path="/account/ai/usage"
             element={
               <Protected>
-                <AiUsagePage/>
+                <AiUsagePage />
               </Protected>
             }
           />
@@ -452,7 +452,7 @@ export function App() {
             path="/account/ai/connections/:id"
             element={
               <Protected>
-                <AiConnectionPage/>
+                <AiConnectionPage />
               </Protected>
             }
           />
@@ -460,11 +460,11 @@ export function App() {
             path="/membership"
             element={
               <Protected>
-                <MembershipPage/>
+                <MembershipPage />
               </Protected>
             }
           />
-          <Route path="*" element={<NotFoundPage/>}/>
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </ApplicationProviders>
     </BrowserRouter>

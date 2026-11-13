@@ -1,25 +1,25 @@
-import {AddIcon} from '@/shared/ui/AddIcon'
-import {Button} from '@/shared/ui/Button'
-import {EditIconButton} from '@/shared/ui/EditIconButton'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
-import {formatNumber} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {date} from '@/shared/lib/date'
-import {useEffect, useEffectEvent, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {useNavigate} from 'react-router'
-import {describeError, requestJson} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {type AgentTrust, AgentTrustSelect} from '@/shared/jio/AgentTrustSelect'
-import {JioIcon} from '@/shared/jio/JioIcon'
-import {acceptAgentPreferences, type AgentPreferences} from '@/shared/jio/outputPreferences'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {ConnectionMark} from './ConnectionMark'
-import {AiSourceIcon} from './AiSourceIcon'
-import {connectionName} from './presetNames'
-import {centerSubmitOrigin, setSubmitOrigin} from './submitMotion'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { date } from '@/shared/lib/date'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
+import { JioIcon } from '@/shared/jio/JioIcon'
+import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { ConnectionMark } from './ConnectionMark'
+import { AiSourceIcon } from './AiSourceIcon'
+import { connectionName } from './presetNames'
+import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
 
@@ -76,7 +76,7 @@ type Check = { model: string; durationMs: number; checkedAt: string }
 type Action = 'select' | 'fetch' | 'check' | 'delete' | 'trust'
 const closeDuration = 500 // 与详情区收放使用的 --motion-resize 保持一致
 
-export function SubmitContent({label}: { label: string }) {
+export function SubmitContent({ label }: { label: string }) {
   return (
     <span className={welcomeStyles.submitContent}>
       <span className={welcomeStyles.submitText}>{label}</span>
@@ -102,9 +102,9 @@ export function SubmitContent({label}: { label: string }) {
 }
 
 function LatencyReading({
-                          value,
-                          locale,
-                        }: {
+  value,
+  locale,
+}: {
   value: number
   locale: ReturnType<typeof getLocale>
 }) {
@@ -129,7 +129,7 @@ function LatencyReading({
 }
 
 // 单行文字超出时省略，并只在真的被截断时用 Tooltip 展示完整内容
-function OverflowText({text, className}: { text: string; className: string }) {
+function OverflowText({ text, className }: { text: string; className: string }) {
   const node = useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = useState(false)
   useEffect(() => {
@@ -149,9 +149,9 @@ function OverflowText({text, className}: { text: string; className: string }) {
   return truncated ? <Tooltip content={text}>{content}</Tooltip> : content
 }
 
-export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => void }) {
-  const {t} = useTranslation('ai')
-  const {t: jioText} = useTranslation('jio')
+export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
+  const { t } = useTranslation('ai')
+  const { t: jioText } = useTranslation('jio')
   const navigate = useNavigate()
   const locale = getLocale()
   const [agentPreference, setAgentPreference] = useState<{
@@ -180,7 +180,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
         try {
           const result = await requestJson<{ icon: string | null }>(
             '/api/v1/ai/connections/' + item.id + '/icon',
-            {method: 'POST', signal},
+            { method: 'POST', signal },
           )
           if (signal.aborted || !result.icon) return
           setSettings(
@@ -189,7 +189,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
                 ...current,
                 connections: current.connections.map((row) =>
                   row.id === item.id && row.baseUrl === item.baseUrl
-                    ? {...row, icon: result.icon}
+                    ? { ...row, icon: result.icon }
                     : row,
                 ),
               },
@@ -207,8 +207,8 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
     const abort = new AbortController()
     controller.current = abort
     void Promise.all([
-      requestJson<Settings>('/api/v1/ai/settings', {signal: abort.signal}),
-      requestJson<Usage[]>('/api/v1/ai/usage', {signal: abort.signal}),
+      requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal }),
+      requestJson<Usage[]>('/api/v1/ai/usage', { signal: abort.signal }),
       requestJson<{ trustLevel: AgentTrust; version: number }>('/api/v1/ai/agent-preferences', {
         signal: abort.signal,
       }),
@@ -268,8 +268,8 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
 
   async function reload(signal: AbortSignal) {
     const [data, counts] = await Promise.all([
-      requestJson<Settings>('/api/v1/ai/settings', {signal}),
-      requestJson<Usage[]>('/api/v1/ai/usage', {signal}),
+      requestJson<Settings>('/api/v1/ai/settings', { signal }),
+      requestJson<Usage[]>('/api/v1/ai/usage', { signal }),
     ])
     if (!signal.aborted) {
       setSettings(data)
@@ -295,7 +295,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
     } catch (failure) {
       if (!abort.signal.aborted) setError(describeError(failure))
       try {
-        const counts = await requestJson<Usage[]>('/api/v1/ai/usage', {signal: abort.signal})
+        const counts = await requestJson<Usage[]>('/api/v1/ai/usage', { signal: abort.signal })
         if (!abort.signal.aborted) setUsage(counts)
       } catch {
         // Preserve the original operation failure.
@@ -323,7 +323,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
 
   function remove(id: string) {
     void run('delete', async (signal) => {
-      await requestJson('/api/v1/ai/connections/' + id, {method: 'DELETE', signal})
+      await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
       setDeleting(undefined)
       dismissResults()
       await reload(signal)
@@ -410,7 +410,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
   }
 
   if (!settings)
-    return error ? <p className={styles.unavailable}>{t(($) => $.unavailable)}</p> : <AiLoading/>
+    return error ? <p className={styles.unavailable}>{t(($) => $.unavailable)}</p> : <AiLoading />
 
   const builtinName = settings.builtin.name || t(($) => $.builtin)
   const builtinActive = active?.source === 'BUILTIN'
@@ -443,7 +443,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
           onClick={() => void navigate('/account/ai/connections/new')}
         >
           {t(($) => $.add)}
-          <AddIcon/>
+          <AddIcon />
         </Button>
       </header>
 
@@ -486,10 +486,10 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
             <ul className={styles.list}>
               <li className={styles.entry}>
                 <div className={styles.source} data-active={builtinActive || undefined}>
-                  <ConnectionMark name={builtinName} baseUrl="" builtin/>
+                  <ConnectionMark name={builtinName} baseUrl="" builtin />
                   <div className={styles.details}>
                     <div className={styles.identity}>
-                      <OverflowText className={styles.name} text={builtinName}/>
+                      <OverflowText className={styles.name} text={builtinName} />
                       <span
                         className={styles.tag}
                         data-tone={settings.builtin.enabled ? undefined : 'warning'}
@@ -509,15 +509,15 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
                     {builtinActive ? (
                       <span className={styles.currentTag}>{t(($) => $.selected)}</span>
                     ) : (
-                      <Tooltip content={t(($) => $.useSource, {name: builtinName})}>
+                      <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
                         <Button
                           type="button"
                           className={styles.iconAction}
                           disabled={!settings.builtin.enabled}
-                          aria-label={t(($) => $.useSource, {name: builtinName})}
-                          onClick={() => choose({source: 'BUILTIN', connectionId: null})}
+                          aria-label={t(($) => $.useSource, { name: builtinName })}
+                          onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
                         >
-                          <AiSourceIcon action="use"/>
+                          <AiSourceIcon action="use" />
                         </Button>
                       </Tooltip>
                     )}
@@ -531,15 +531,15 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
                 return (
                   <li key={item.id} className={styles.entry}>
                     <div className={styles.source} data-active={selected || undefined}>
-                      <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon}/>
+                      <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
                       <div className={styles.details}>
                         <div className={styles.identity}>
-                          <OverflowText className={styles.name} text={displayName}/>
+                          <OverflowText className={styles.name} text={displayName} />
                           <span className={styles.tag}>
-                            <OverflowText className={styles.modelName} text={item.model}/>
+                            <OverflowText className={styles.modelName} text={item.model} />
                           </span>
                         </div>
-                        <OverflowText className={styles.url} text={item.baseUrl}/>
+                        <OverflowText className={styles.url} text={item.baseUrl} />
                       </div>
                       <div
                         className={styles.actionStage}
@@ -553,32 +553,32 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
                           {selected ? (
                             <span className={styles.currentTag}>{t(($) => $.selected)}</span>
                           ) : (
-                            <Tooltip content={t(($) => $.useSource, {name: displayName})}>
+                            <Tooltip content={t(($) => $.useSource, { name: displayName })}>
                               <Button
                                 type="button"
                                 className={styles.iconAction}
-                                aria-label={t(($) => $.useSource, {name: displayName})}
-                                onClick={() => choose({source: 'BYOK', connectionId: item.id})}
+                                aria-label={t(($) => $.useSource, { name: displayName })}
+                                onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
                               >
-                                <AiSourceIcon action="use"/>
+                                <AiSourceIcon action="use" />
                               </Button>
                             </Tooltip>
                           )}
-                          <Tooltip content={t(($) => $.editSource, {name: displayName})}>
+                          <Tooltip content={t(($) => $.editSource, { name: displayName })}>
                             <EditIconButton
-                              aria-label={t(($) => $.editSource, {name: displayName})}
+                              aria-label={t(($) => $.editSource, { name: displayName })}
                               onClick={() => void navigate('/account/ai/connections/' + item.id)}
                             />
                           </Tooltip>
-                          <Tooltip content={t(($) => $.deleteSource, {name: displayName})}>
+                          <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
                             <Button
                               id={'ai-delete-' + item.id}
                               type="button"
                               className={`${styles.iconAction} ${styles.deleteAction}`}
-                              aria-label={t(($) => $.deleteSource, {name: displayName})}
+                              aria-label={t(($) => $.deleteSource, { name: displayName })}
                               onClick={() => setDeleting(item.id)}
                             >
-                              <AiSourceIcon action="delete"/>
+                              <AiSourceIcon action="delete" />
                             </Button>
                           </Tooltip>
                         </div>
@@ -674,7 +674,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
                 onFocus={centerSubmitOrigin}
                 onClick={runCheck}
               >
-                <SubmitContent label={t(($) => $.check)}/>
+                <SubmitContent label={t(($) => $.check)} />
               </LoadingButton>
             </div>
           </div>
@@ -823,7 +823,7 @@ export function AiSettings({onBusyChange}: { onBusyChange: (busy: boolean) => vo
 }
 
 export function AiLoading() {
-  const {t} = useTranslation('ai')
+  const { t } = useTranslation('ai')
   return (
     <LoadingRegion
       pending
@@ -832,36 +832,36 @@ export function AiLoading() {
         <div className={`${styles.section} ${styles.loading}`} aria-hidden="true">
           <div className={styles.loadingHeading}>
             <div className={styles.loadingHeadingCopy}>
-              <Skeleton/>
-              <Skeleton/>
+              <Skeleton />
+              <Skeleton />
             </div>
-            <Skeleton shape="rectangle"/>
+            <Skeleton shape="rectangle" />
           </div>
           <div className={styles.loadingPreference}>
-            <Skeleton/>
-            <Skeleton shape="rectangle"/>
+            <Skeleton />
+            <Skeleton shape="rectangle" />
           </div>
           <div className={styles.group}>
             <span className={styles.loadingLegend}>
-              <Skeleton/>
+              <Skeleton />
             </span>
             <div className={styles.list}>
               {[0, 1].map((index) => (
                 <div className={styles.entry} key={index}>
                   <div className={styles.source}>
-                    <Skeleton shape="circle"/>
+                    <Skeleton shape="circle" />
                     <div className={styles.details}>
-                      <Skeleton/>
-                      <Skeleton/>
+                      <Skeleton />
+                      <Skeleton />
                       <div className={styles.meta}>
-                        <Skeleton/>
-                        <Skeleton/>
+                        <Skeleton />
+                        <Skeleton />
                       </div>
                     </div>
                     <div className={styles.actions}>
-                      <Skeleton shape="circle"/>
-                      <Skeleton shape="circle"/>
-                      <Skeleton shape="circle"/>
+                      <Skeleton shape="circle" />
+                      <Skeleton shape="circle" />
+                      <Skeleton shape="circle" />
                     </div>
                   </div>
                 </div>
@@ -870,33 +870,33 @@ export function AiLoading() {
           </div>
           <div className={styles.group}>
             <span className={styles.loadingLegend}>
-              <Skeleton/>
+              <Skeleton />
             </span>
             <div className={styles.bench}>
               <div className={styles.benchIdentity}>
-                <Skeleton shape="circle"/>
+                <Skeleton shape="circle" />
                 <div className={styles.benchCopy}>
-                  <Skeleton/>
-                  <Skeleton/>
+                  <Skeleton />
+                  <Skeleton />
                 </div>
               </div>
               <div className={styles.actions}>
-                <Skeleton shape="rectangle"/>
+                <Skeleton shape="rectangle" />
               </div>
             </div>
-            <Skeleton/>
+            <Skeleton />
           </div>
           <div className={styles.group}>
             <span className={styles.loadingLegend}>
-              <Skeleton/>
+              <Skeleton />
             </span>
             <div className={styles.usage}>
               {[0, 1].map((index) => (
                 <div className={styles.usageItem} key={index}>
-                  <Skeleton/>
-                  <Skeleton/>
-                  <Skeleton/>
-                  <Skeleton/>
+                  <Skeleton />
+                  <Skeleton />
+                  <Skeleton />
+                  <Skeleton />
                 </div>
               ))}
             </div>

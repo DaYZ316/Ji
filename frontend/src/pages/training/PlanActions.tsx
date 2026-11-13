@@ -1,18 +1,18 @@
-import {type KeyboardEvent, type MouseEvent, useEffect, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Button} from '@/shared/ui/Button'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import type {PlanSummary} from './api'
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import type { PlanSummary } from './api'
 import styles from './TrainingPage.module.css'
 
 export function PlanActions({
-                              plan,
-                              busy,
-                              pending,
-                              atCapacity,
-                              onCopy,
-                              onDelete,
-                            }: {
+  plan,
+  busy,
+  pending,
+  atCapacity,
+  onCopy,
+  onDelete,
+}: {
   plan: PlanSummary
   busy: boolean
   pending?: 'start' | 'copy' | 'delete'
@@ -20,7 +20,7 @@ export function PlanActions({
   onCopy: () => Promise<void>
   onDelete: () => void
 }) {
-  const {t} = useTranslation('training')
+  const { t } = useTranslation('training')
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const openAtPress = useRef(false)
@@ -48,10 +48,10 @@ export function PlanActions({
   useEffect(() => {
     if (!open) return
     const close = () => menu.current?.hidePopover()
-    window.addEventListener('scroll', close, {capture: true, passive: true})
+    window.addEventListener('scroll', close, { capture: true, passive: true })
     window.addEventListener('resize', close)
     return () => {
-      window.removeEventListener('scroll', close, {capture: true})
+      window.removeEventListener('scroll', close, { capture: true })
       window.removeEventListener('resize', close)
     }
   }, [open])
@@ -127,7 +127,7 @@ export function PlanActions({
         ref={trigger}
         className={styles.moreButton}
         motion="rise"
-        aria-label={t(($) => $.planMoreActions, {name: plan.name})}
+        aria-label={t(($) => $.planMoreActions, { name: plan.name })}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -140,9 +140,9 @@ export function PlanActions({
         }}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6"/>
-          <circle cx="12" cy="12" r="1.6"/>
-          <circle cx="19" cy="12" r="1.6"/>
+          <circle cx="5" cy="12" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="19" cy="12" r="1.6" />
         </svg>
       </Button>
       <div
@@ -150,7 +150,7 @@ export function PlanActions({
         id={id}
         popover="auto"
         role="menu"
-        aria-label={t(($) => $.planMoreActions, {name: plan.name})}
+        aria-label={t(($) => $.planMoreActions, { name: plan.name })}
         className={styles.menu}
         onKeyDown={navigate}
         onBlur={(event) => {

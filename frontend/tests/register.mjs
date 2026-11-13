@@ -1,6 +1,6 @@
-import {registerHooks} from 'node:module'
-import {existsSync, readFileSync} from 'node:fs'
-import {fileURLToPath} from 'node:url'
+import { registerHooks } from 'node:module'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 registerHooks({
@@ -25,7 +25,7 @@ registerHooks({
         shortCircuit: true,
         source: ts.transpileModule(readFileSync(new URL(url), 'utf8'), {
           fileName: fileURLToPath(url),
-          compilerOptions: {jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext},
+          compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
         }).outputText,
       }
     }

@@ -1,7 +1,7 @@
-import {Link} from 'react-router'
+import { Link } from 'react-router'
 import styles from './BackLink.module.css'
 
-function Arrow({className}: { className: string }) {
+function Arrow({ className }: { className: string }) {
   return (
     <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path
@@ -16,19 +16,19 @@ function Arrow({className}: { className: string }) {
 
 // In-page Back capsule shared by training and exercise details.
 export function BackLink({
-                           to,
-                           label,
-                           className,
-                         }: {
+  to,
+  label,
+  className,
+}: {
   to: string
   label: string
   className?: string
 }) {
   return (
     <Link className={`${styles.back}${className ? ' ' + className : ''}`} to={to}>
-      <Arrow className={styles.arrow}/>
+      <Arrow className={styles.arrow} />
       <span className={styles.text}>{label}</span>
-      <Arrow className={styles.arrowNext}/>
+      <Arrow className={styles.arrowNext} />
     </Link>
   )
 }

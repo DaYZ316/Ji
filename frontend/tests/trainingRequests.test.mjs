@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import {mock, test} from 'node:test'
+import { mock, test } from 'node:test'
 import * as React from 'react'
-import {ApiError, describeError} from '../src/shared/api/errors.ts'
+import { ApiError, describeError } from '../src/shared/api/errors.ts'
 
 let slots = [],
   cursor = 0,
   effects = [],
   calls = []
-let responder = async () => ({id: 'saved'})
+let responder = async () => ({ id: 'saved' })
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -24,7 +24,7 @@ mock.module('react', {
     },
     useRef(initial) {
       const i = cursor++
-      if (!Object.hasOwn(slots, i)) slots[i] = {current: initial}
+      if (!Object.hasOwn(slots, i)) slots[i] = { current: initial }
       return slots[i]
     },
     useCallback(fn) {
@@ -38,7 +38,7 @@ mock.module('react', {
         old = slots[i]
       if (!old || dependencies.some((value, n) => old.dependencies[n] !== value)) {
         old?.cleanup?.()
-        const effect = {dependencies, create}
+        const effect = { dependencies, create }
         slots[i] = effect
         effects.push(effect)
       }
@@ -50,27 +50,25 @@ mock.module('../src/shared/api/client.ts', {
     ApiError,
     describeError,
     requestJson(path, options) {
-      calls.push({path, options})
+      calls.push({ path, options })
       return responder(path, options)
     },
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: {
-    useErrorNotification() {
-    }
+    useErrorNotification() {},
   },
 })
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
-    useStartupTask() {
-    }
-  }
+    useStartupTask() {},
+  },
 })
-const {useTrainingMutation, useTrainingResource} =
+const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
-const {planBody, write, stamp} = await import('../src/pages/training/api.ts')
-const {useHistoryResource} = await import('../src/pages/training/useHistoryResource.ts')
+const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
+const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
 const reset = () => {
   slots = []
   cursor = 0
@@ -108,11 +106,11 @@ test('plan serialization sends only editable fields and preserves repeatable act
         notes: '',
         sets: [
           {
-            values: {reps: 8, weight: 20, durationSeconds: null, distanceMeters: null},
+            values: { reps: 8, weight: 20, durationSeconds: null, distanceMeters: null },
             restSeconds: 60,
           },
         ],
-        snapshot: {name: '不能改写官方'},
+        snapshot: { name: '不能改写官方' },
         ownerId: 'forged',
       },
     ],
@@ -139,7 +137,7 @@ test('simultaneous save clicks send once; a network failure is never automatical
     ...stamp(0),
     action: 'COMPLETE_SET',
     setId: 'set',
-    values: {reps: 8, weight: 25},
+    values: { reps: 8, weight: 25 },
   }
   const successes = []
   const task = mutation.run(
@@ -148,8 +146,7 @@ test('simultaneous save clicks send once; a network failure is never automatical
   )
   await mutation.run(
     (signal) => write('/api/v1/workouts/id/commands', 'POST', body, signal),
-    () => {
-    },
+    () => {},
   )
   assert.equal(calls.length, 1)
   reject(new TypeError('offline'))
@@ -158,7 +155,7 @@ test('simultaneous save clicks send once; a network failure is never automatical
   assert.equal(calls.length, 1)
   assert.equal(successes.length, 0)
   assert.equal(render(useTrainingMutation).busy, false)
-  responder = async () => ({version: 1})
+  responder = async () => ({ version: 1 })
   await render(useTrainingMutation).run(
     (signal) => write('/api/v1/workouts/id/commands', 'POST', body, signal),
     (value) => successes.push(value),
@@ -200,15 +197,15 @@ test('resource switching aborts stale reads and does not expose another session'
   const next = render(() => useTrainingResource('/api/v1/workouts/new'))
   assert.equal(next.data, undefined)
   assert.equal(calls[0].options.signal.aborted, true)
-  resolvers[0]({id: 'old'})
-  resolvers[1]({id: 'new'})
+  resolvers[0]({ id: 'old' })
+  resolvers[1]({ id: 'new' })
   await flush()
   assert.equal(render(() => useTrainingResource('/api/v1/workouts/new')).data.id, 'new')
   unmount()
 })
 test('a successful agent write refreshes training resources and unregisters on unmount', async () => {
   reset()
-  responder = async () => ({version: calls.length})
+  responder = async () => ({ version: calls.length })
   render(() => useTrainingResource('/api/v1/training-plans'))
   await flush()
   globalThis.window.dispatchEvent(new Event('ji:agent-data-updated'))
@@ -229,9 +226,9 @@ test('calendar and day reads never expose stale results after rapid switches or 
     false,
   )
   assert.equal(calls[0].options.signal.aborted, true)
-  pending[1]({month: '2026-11', days: []})
+  pending[1]({ month: '2026-11', days: [] })
   await flush()
-  pending[0]({month: '2026-10', days: [{date: '2026-10-01'}]})
+  pending[0]({ month: '2026-10', days: [{ date: '2026-10-01' }] })
   await flush()
   assert.equal(
     render(() => useHistoryResource('/workouts/calendar?month=2026-11', 0)).data.month,
@@ -241,7 +238,7 @@ test('calendar and day reads never expose stale results after rapid switches or 
     render(() => useHistoryResource('/workouts/calendar?month=2026-11', 1)).data,
     undefined,
   )
-  pending[2]({month: '2026-11', days: [{date: '2026-11-08'}]})
+  pending[2]({ month: '2026-11', days: [{ date: '2026-11-08' }] })
   await flush()
   assert.equal(
     render(() => useHistoryResource('/workouts/calendar?month=2026-11', 1)).data.days.length,
@@ -254,8 +251,8 @@ test('calendar and day reads never expose stale results after rapid switches or 
   responder = () => new Promise((resolve) => days.push(resolve))
   render(() => useHistoryResource('/workouts?date=2026-11-07', 0))
   assert.equal(render(() => useHistoryResource('/workouts?date=2026-11-08', 0)).data, undefined)
-  days[0]({items: [{id: 'wrong-day'}]})
-  days[1]({items: [{id: 'selected-day'}]})
+  days[0]({ items: [{ id: 'wrong-day' }] })
+  days[1]({ items: [{ id: 'selected-day' }] })
   await flush()
   assert.equal(
     render(() => useHistoryResource('/workouts?date=2026-11-08', 0)).data.items[0].id,
@@ -272,21 +269,21 @@ test('history detail loads only when expanded, caches completed reads and discar
   assert.equal(render(() => useHistoryResource(undefined, 0, cache)).loaded, true)
   assert.equal(calls.length, 0)
   render(() => useHistoryResource('/workouts/one', 0, cache))
-  pending[0]({id: 'one', exercises: []})
+  pending[0]({ id: 'one', exercises: [] })
   await flush()
   render(() => useHistoryResource(undefined, 0, cache))
   assert.equal(render(() => useHistoryResource('/workouts/one', 0, cache)).data.id, 'one')
   assert.equal(calls.length, 1)
   render(() => useHistoryResource('/workouts/two', 0, cache))
   render(() => useHistoryResource(undefined, 0, cache))
-  pending[1]({id: 'two'})
+  pending[1]({ id: 'two' })
   await flush()
   assert.equal(cache.has('/workouts/two'), false)
   cache.clear()
   assert.equal(render(() => useHistoryResource('/workouts/one', 1, cache)).data, undefined)
   assert.equal(calls.length, 3)
   unmount()
-  pending[2]({id: 'one'})
+  pending[2]({ id: 'one' })
   await flush()
   assert.equal(cache.size, 0)
 })

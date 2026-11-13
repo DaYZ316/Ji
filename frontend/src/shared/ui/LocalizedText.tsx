@@ -1,7 +1,7 @@
-import type {ReactNode} from 'react'
-import type {FlatNamespace, TFunction} from 'i18next'
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
+import type { ReactNode } from 'react'
+import type { FlatNamespace, TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 
 // The component translates when rendered, including while an existing notification is open.
 // Literal-namespace overloads keep contextual typing narrow; a single generic signature makes
@@ -22,11 +22,11 @@ export function LocalizedText(props: LocalizedProps<'users'>): ReactNode
 export function LocalizedText(props: LocalizedProps<'usersFeedback'>): ReactNode
 export function LocalizedText(props: LocalizedProps<'welcome'>): ReactNode
 export function LocalizedText(props: unknown) {
-  const {ns, children} = props as {
+  const { ns, children } = props as {
     ns: FlatNamespace
     children: (t: unknown) => ReactNode
   }
-  const {t} = useTranslation(ns)
+  const { t } = useTranslation(ns)
   return <span lang={getLocale()}>{children(t)}</span>
 }
 

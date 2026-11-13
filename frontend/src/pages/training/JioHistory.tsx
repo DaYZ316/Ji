@@ -1,28 +1,28 @@
-import {useEffect, useId, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
-import {Button} from '@/shared/ui/Button'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {describeError, requestJson} from '@/shared/api/client'
-import {formatDate} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {type JioTask, mutation, type Slice, type TaskCard, taskPath, taskWrite} from './jioApi'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { describeError, requestJson } from '@/shared/api/client'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { type JioTask, mutation, type Slice, type TaskCard, taskPath, taskWrite } from './jioApi'
 import styles from './Jio.module.css'
 
 export function JioHistory({
-                             active,
-                             current,
-                             onSelect,
-                             onDeleted,
-                           }: {
+  active,
+  current,
+  onSelect,
+  onDeleted,
+}: {
   active: boolean
   current?: string
   onSelect: (id: string) => void
   onDeleted: (id: string) => void
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const toast = useToast()
   const listRef = useRef<HTMLElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -33,7 +33,7 @@ export function JioHistory({
   useEffect(() => {
     if (!active) return
     const abort = new AbortController()
-    void requestJson<Slice<TaskCard>>(taskPath() + '?page=' + page, {signal: abort.signal})
+    void requestJson<Slice<TaskCard>>(taskPath() + '?page=' + page, { signal: abort.signal })
       .then((next) => {
         if (abort.signal.aborted) return
         setData((previous) => {
@@ -48,7 +48,7 @@ export function JioHistory({
       })
       .catch((failure: unknown) => {
         if (!abort.signal.aborted)
-          toast.showError({id: 'jio-history', error: describeError(failure)})
+          toast.showError({ id: 'jio-history', error: describeError(failure) })
       })
     return () => abort.abort()
   }, [page, active, toast])
@@ -66,7 +66,7 @@ export function JioHistory({
       ([entry]) => {
         if (entry?.isIntersecting) setPage(data.page + 1)
       },
-      {root, rootMargin: '0px 0px 160px'},
+      { root, rootMargin: '0px 0px 160px' },
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
@@ -82,7 +82,7 @@ export function JioHistory({
         <LoadingRegion
           pending
           label={t(($) => $.loadingHistory)}
-          fallback={<HistorySkeleton rows={6}/>}
+          fallback={<HistorySkeleton rows={6} />}
         />
       ) : (
         <>
@@ -129,7 +129,7 @@ export function JioHistory({
                     <Tooltip content={t(($) => $.deleteConversation)}>
                       <Button
                         className={styles.historyDelete}
-                        aria-label={t(($) => $.deleteConversationNamed, {title: task.title})}
+                        aria-label={t(($) => $.deleteConversationNamed, { title: task.title })}
                         onClick={() => {
                           setRemoving(task)
                           setConfirming(true)
@@ -157,7 +157,7 @@ export function JioHistory({
                 <LoadingRegion
                   pending
                   label={t(($) => $.loadingMoreTasks)}
-                  fallback={<HistorySkeleton rows={2}/>}
+                  fallback={<HistorySkeleton rows={2} />}
                 />
               )}
             </div>
@@ -188,18 +188,18 @@ export function JioHistory({
 // The list card has no version, so the dialog reads the task right before deleting it.
 // The last task stays rendered while the dialog plays its closing transition.
 function DeleteDialog({
-                        task,
-                        open,
-                        onClose,
-                        onDeleted,
-                      }: {
+  task,
+  open,
+  onClose,
+  onDeleted,
+}: {
   task?: TaskCard
   open: boolean
   onClose: () => void
   onDeleted: (id: string) => void
 }) {
-  const {t} = useTranslation('jio')
-  const {t: common} = useTranslation('common')
+  const { t } = useTranslation('jio')
+  const { t: common } = useTranslation('common')
   const toast = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -216,7 +216,7 @@ function DeleteDialog({
     return () => {
       abort.current?.abort()
       node.close()
-      if (trigger?.isConnected) trigger.focus({preventScroll: true})
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [open])
 
@@ -226,17 +226,17 @@ function DeleteDialog({
     abort.current = controller
     setBusy(true)
     try {
-      const latest = await requestJson<JioTask>(taskPath(task.id), {signal: controller.signal})
+      const latest = await requestJson<JioTask>(taskPath(task.id), { signal: controller.signal })
       await taskWrite<void>(
         taskPath(task.id),
         'DELETE',
-        {...mutation(latest.version), deleteMemories: withMemories},
+        { ...mutation(latest.version), deleteMemories: withMemories },
         controller.signal,
       )
       if (!controller.signal.aborted) onDeleted(task.id)
     } catch (failure) {
       if (!controller.signal.aborted)
-        toast.showError({id: 'jio-history-delete', error: describeError(failure)})
+        toast.showError({ id: 'jio-history-delete', error: describeError(failure) })
     } finally {
       if (!controller.signal.aborted) setBusy(false)
     }
@@ -303,26 +303,26 @@ function groupByDay(items: TaskCard[], now: Date) {
       days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? 'week' : 'earlier'
     groups.get(key)!.push(task)
   }
-  return [...groups].filter(([, list]) => list.length).map(([key, list]) => ({key, items: list}))
+  return [...groups].filter(([, list]) => list.length).map(([key, list]) => ({ key, items: list }))
 }
 
 // The group label already names the day, so rows only add what it leaves out.
 function timeFormat(group: HistoryGroup, task: TaskCard, now: Date): Intl.DateTimeFormatOptions {
-  if (group === 'today' || group === 'yesterday') return {hour: '2-digit', minute: '2-digit'}
-  if (group === 'week') return {weekday: 'short'}
+  if (group === 'today' || group === 'yesterday') return { hour: '2-digit', minute: '2-digit' }
+  if (group === 'week') return { weekday: 'short' }
   return new Date(task.updatedAt).getFullYear() === now.getFullYear()
-    ? {month: 'numeric', day: 'numeric'}
-    : {year: 'numeric', month: 'numeric', day: 'numeric'}
+    ? { month: 'numeric', day: 'numeric' }
+    : { year: 'numeric', month: 'numeric', day: 'numeric' }
 }
 
 // Mirrors one-line history rows: title on the left, state and time on the right.
-function HistorySkeleton({rows}: { rows: number }) {
+function HistorySkeleton({ rows }: { rows: number }) {
   return (
     <ol className={styles.historySkeleton} aria-hidden="true">
-      {Array.from({length: rows}, (_, row) => (
+      {Array.from({ length: rows }, (_, row) => (
         <li key={row}>
-          <Skeleton/>
-          <Skeleton/>
+          <Skeleton />
+          <Skeleton />
         </li>
       ))}
     </ol>

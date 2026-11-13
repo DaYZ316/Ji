@@ -1,15 +1,23 @@
-import {type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,} from 'react'
-import {createPortal} from 'react-dom'
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { createPortal } from 'react-dom'
 import * as Toast from '@radix-ui/react-toast'
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
-import {ErrorText} from '@/shared/ui/ErrorText'
-import {type ToastApi, ToastContext} from './toastContext'
-import {errorTone} from '@/shared/api/errors'
-import {createToastStore} from './toastStore'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
+import { ErrorText } from '@/shared/ui/ErrorText'
+import { type ToastApi, ToastContext } from './toastContext'
+import { errorTone } from '@/shared/api/errors'
+import { createToastStore } from './toastStore'
 import styles from './Toast.module.css'
 
-export function ToastProvider({children}: { children: ReactNode }) {
+export function ToastProvider({ children }: { children: ReactNode }) {
   const viewport = useRef<HTMLOListElement>(null)
   const [viewportHost, setViewportHost] = useState<HTMLElement>(document.body)
   useLayoutEffect(() => {
@@ -35,18 +43,18 @@ export function ToastProvider({children}: { children: ReactNode }) {
     document.documentElement.hasAttribute('data-startup'),
   )
   const entries = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const {t} = useTranslation('common')
+  const { t } = useTranslation('common')
   const api = useMemo<ToastApi>(
     () => ({
       show: store.show,
       update: store.update,
       dismiss: store.dismiss,
       clear: store.clear,
-      showError: ({id, context, error}) =>
+      showError: ({ id, context, error }) =>
         store.show({
           id,
           tone: errorTone(error),
-          title: <ErrorText error={error} context={context}/>,
+          title: <ErrorText error={error} context={context} />,
         }),
     }),
     [store],
@@ -112,18 +120,18 @@ export function ToastProvider({children}: { children: ReactNode }) {
             >
               {entry.tone === 'success' ? (
                 <>
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d="m8 12 3 3 5-6"/>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12 3 3 5-6" />
                 </>
               ) : entry.tone === 'warning' ? (
                 <>
-                  <path d="m12 3 10 18H2L12 3Z"/>
-                  <path d="M12 9v4m0 4h.01"/>
+                  <path d="m12 3 10 18H2L12 3Z" />
+                  <path d="M12 9v4m0 4h.01" />
                 </>
               ) : (
                 <>
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d={entry.tone === 'error' ? 'm9 9 6 6m0-6-6 6' : 'M12 11v6m0-10h.01'}/>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d={entry.tone === 'error' ? 'm9 9 6 6m0-6-6 6' : 'M12 11v6m0-10h.01'} />
                 </>
               )}
             </svg>

@@ -64,8 +64,9 @@
   height: 24px;
   border-radius: 50%;
   background: var(--surface);
-  transition: transform var(--motion-move) var(--ease-out),
-  background var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background var(--motion-feedback) var(--ease-out);
 }
 
 .switch:checked {

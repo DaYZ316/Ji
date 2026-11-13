@@ -1,24 +1,24 @@
-import type {FormEvent, ReactNode} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Button} from '@/shared/ui/Button'
-import {PageTransitionDots} from '@/shared/ui/PageTransition'
-import {JioActionIcon} from '@/shared/jio/JioActionIcon'
-import {submitOnEnter} from './submitOnEnter'
+import type { FormEvent, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { submitOnEnter } from './submitOnEnter'
 import styles from './JioComposer.module.css'
 
 // Sidebar message box shared by the empty state and an open conversation.
 export function JioComposer({
-                              id,
-                              value,
-                              disabled,
-                              canSend,
-                              busy = false,
-                              stopping,
-                              options,
-                              actions,
-                              onChange,
-                              onSubmit,
-                            }: {
+  id,
+  value,
+  disabled,
+  canSend,
+  busy = false,
+  stopping,
+  options,
+  actions,
+  onChange,
+  onSubmit,
+}: {
   id: string
   value: string
   disabled: boolean
@@ -30,7 +30,7 @@ export function JioComposer({
   onChange: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   return (
     <form className={styles.composer} data-disabled={disabled || undefined} onSubmit={onSubmit}>
       <label className={styles.label} htmlFor={id}>
@@ -57,7 +57,7 @@ export function JioComposer({
               aria-label={t(($) => $.stop)}
               onClick={stopping.onStop}
             >
-              <JioActionIcon name="stop"/>
+              <JioActionIcon name="stop" />
             </Button>
           ) : (
             <Button
@@ -68,9 +68,9 @@ export function JioComposer({
               aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
             >
               {busy ? (
-                <PageTransitionDots size="button" count={3}/>
+                <PageTransitionDots size="button" count={3} />
               ) : (
-                <JioActionIcon name="send"/>
+                <JioActionIcon name="send" />
               )}
             </Button>
           )}

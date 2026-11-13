@@ -1,33 +1,33 @@
-import {useLayoutEffect, useRef} from 'react'
-import {Link, NavigationType, NavLink, useLocation, useNavigationType} from 'react-router'
-import {Brand} from '@/shared/ui/Brand'
-import {useAuth} from '@/shared/auth/useAuth'
-import {useTranslation} from 'react-i18next'
-import {JioNotifications} from '@/shared/jio/JioNotifications'
-import {useJio} from '@/shared/jio/context'
-import {getLocale} from '@/shared/i18n/i18n'
-import {LanguageButton} from './LanguageButton'
-import {ThemeButton} from './ThemeButton'
+import { useLayoutEffect, useRef } from 'react'
+import { Link, NavigationType, NavLink, useLocation, useNavigationType } from 'react-router'
+import { Brand } from '@/shared/ui/Brand'
+import { useAuth } from '@/shared/auth/useAuth'
+import { useTranslation } from 'react-i18next'
+import { JioNotifications } from '@/shared/jio/JioNotifications'
+import { useJio } from '@/shared/jio/context'
+import { getLocale } from '@/shared/i18n/i18n'
+import { LanguageButton } from './LanguageButton'
+import { ThemeButton } from './ThemeButton'
 import styles from './Shell.module.css'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {useSessionLoading} from '@/shared/auth/useSessionLoading'
-import {AccountMenu} from './AccountMenu'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useSessionLoading } from '@/shared/auth/useSessionLoading'
+import { AccountMenu } from './AccountMenu'
 
 function MainNavigation() {
-  const {t} = useTranslation('common')
-  const {t: trainingText} = useTranslation('training')
+  const { t } = useTranslation('common')
+  const { t: trainingText } = useTranslation('training')
   const locale = getLocale()
   const location = useLocation()
   const navigationType = useNavigationType()
   const navRef = useRef<HTMLElement>(null)
   const previousPath = (location.state as { headerNavFrom?: string } | null)?.headerNavFrom
   const links = [
-    {path: '/home', label: t(($) => $.navigation.home)},
-    {path: '/training', label: trainingText(($) => $.title)},
-    {path: '/exercises', label: t(($) => $.navigation.exercises)},
+    { path: '/home', label: t(($) => $.navigation.home) },
+    { path: '/training', label: trainingText(($) => $.title) },
+    { path: '/exercises', label: t(($) => $.navigation.exercises) },
   ]
   const currentPath = links.find(
-    ({path}) => location.pathname === path || location.pathname.startsWith(path + '/'),
+    ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
   )?.path
 
   useLayoutEffect(() => {
@@ -42,7 +42,7 @@ function MainNavigation() {
       const style = getComputedStyle(link)
       const left = Number.parseFloat(style.paddingLeft)
       const right = Number.parseFloat(style.paddingRight)
-      return {x: link.offsetLeft + left, width: link.offsetWidth - left - right}
+      return { x: link.offsetLeft + left, width: link.offsetWidth - left - right }
     }
 
     const sync = () => {
@@ -77,34 +77,34 @@ function MainNavigation() {
 
   return (
     <nav ref={navRef} className={styles.mainNav} aria-label={t(($) => $.navigation.main)}>
-      {links.map(({path, label}) => (
-        <NavLink key={path} to={path} end={path === '/home'} state={{headerNavFrom: currentPath}}>
+      {links.map(({ path, label }) => (
+        <NavLink key={path} to={path} end={path === '/home'} state={{ headerNavFrom: currentPath }}>
           {label}
         </NavLink>
       ))}
-      <span key={location.key} className={styles.mainNavLine} aria-hidden="true"/>
+      <span key={location.key} className={styles.mainNavLine} aria-hidden="true" />
     </nav>
   )
 }
 
 export function PublicHeader({
-                               sessionLoadingInContent = false,
-                               account = false,
-                             }: {
+  sessionLoadingInContent = false,
+  account = false,
+}: {
   sessionLoadingInContent?: boolean
   account?: boolean
 }) {
   const auth = useAuth()
-  const {open: jioOpen, setTitleHost} = useJio()
+  const { open: jioOpen, setTitleHost } = useJio()
   const sessionLoading = useSessionLoading()
-  const {t} = useTranslation('common')
+  const { t } = useTranslation('common')
   const locale = getLocale()
 
   return (
     <header className={account ? styles.appHeader : styles.publicHeader} lang={locale}>
       <div className={styles.bar + ' ' + styles.publicBar + (account ? ' ' + styles.appBar : '')}>
-        <Brand showName={false}/>
-        {account && <MainNavigation/>}
+        <Brand showName={false} />
+        {account && <MainNavigation />}
         {account && (
           <div
             ref={setTitleHost}
@@ -116,13 +116,13 @@ export function PublicHeader({
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           {account ? (
             <>
-              <JioNotifications/>
-              <AccountMenu/>
+              <JioNotifications />
+              <AccountMenu />
             </>
           ) : (
             <>
-              <LanguageButton/>
-              <ThemeButton/>
+              <LanguageButton />
+              <ThemeButton />
               <Link className={styles.enterApp} to="/home">
                 <span className={styles.enterContent}>
                   <span className={styles.enterArrow} aria-hidden="true">
@@ -138,7 +138,7 @@ export function PublicHeader({
                   </span>
                   <span className={styles.enterText}>{t(($) => $.header.enter)}</span>
                   <span className={styles.enterDots} aria-hidden="true">
-                    <span className={styles.enterDot}/>
+                    <span className={styles.enterDot} />
                   </span>
                 </span>
               </Link>
@@ -147,7 +147,7 @@ export function PublicHeader({
         </div>
         {auth.status === 'loading' && !sessionLoadingInContent && (
           <div className={styles.publicState}>
-            <LoadingState label={sessionLoading.label}/>
+            <LoadingState label={sessionLoading.label} />
           </div>
         )}
       </div>

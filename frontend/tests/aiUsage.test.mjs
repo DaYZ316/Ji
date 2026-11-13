@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mock, test} from 'node:test'
+import { mock, test } from 'node:test'
 
 let requests = []
 let respond = async () => null
@@ -7,7 +7,7 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     describeError: (error) => error,
     requestJson: async (path, options) => {
-      requests.push({path, ...options})
+      requests.push({ path, ...options })
       return respond(path, options)
     },
   },
@@ -15,9 +15,9 @@ mock.module('../src/shared/api/client.ts', {
 const usage = await import('../src/pages/account/aiUsage.ts')
 
 const settings = {
-  selection: {source: 'BYOK', connectionId: 'a'},
-  builtin: {enabled: false, name: '', model: ''},
-  connections: [{id: 'a'}, {id: 'b'}],
+  selection: { source: 'BYOK', connectionId: 'a' },
+  builtin: { enabled: false, name: '', model: '' },
+  connections: [{ id: 'a' }, { id: 'b' }],
   presets: [],
 }
 const view = (connectionId) => ({
@@ -78,12 +78,12 @@ test('quota reads carry the refresh flag and one failing connection does not hid
 })
 
 test('a failed poll keeps the last success and marks it stale', () => {
-  const current = {a: view('a')}
+  const current = { a: view('a') }
   const merged = usage.mergeQuotas(current, [['a', null]])
   assert.equal(merged.a.stale, true)
   assert.equal(merged.a.windows[0].remainingPercent, 80)
   assert.equal(current.a.stale, false)
-  const fresh = usage.mergeQuotas(merged, [['a', {...view('a'), checkedAt: 'later'}]])
+  const fresh = usage.mergeQuotas(merged, [['a', { ...view('a'), checkedAt: 'later' }]])
   assert.equal(fresh.a.stale, false)
   assert.equal(fresh.a.checkedAt, 'later')
 })
@@ -143,7 +143,7 @@ test('usage refreshes on visibility without polling', () => {
 
 test('usage summary requests the selected period with the caller signal', async () => {
   requests = []
-  respond = async () => ({period: 'LAST_7_DAYS'})
+  respond = async () => ({ period: 'LAST_7_DAYS' })
   const controller = new AbortController()
   const result = await usage.loadUsageSummary('LAST_7_DAYS', controller.signal)
   assert.equal(requests[0].path, '/api/v1/ai/usage/summary?period=LAST_7_DAYS')

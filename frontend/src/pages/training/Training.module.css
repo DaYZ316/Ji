@@ -25,8 +25,9 @@
   font-size: var(--button-font-size);
   font-weight: var(--weight-semibold);
   text-decoration: none;
-  transition: background var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .smallButton:not(:disabled):hover,
@@ -569,9 +570,10 @@
     height: 0;
     opacity: 0;
     overflow: clip;
-    transition: height var(--motion-resize) var(--ease-out),
-    opacity var(--motion-move) var(--ease-out),
-    content-visibility var(--motion-resize) allow-discrete;
+    transition:
+      height var(--motion-resize) var(--ease-out),
+      opacity var(--motion-move) var(--ease-out),
+      content-visibility var(--motion-resize) allow-discrete;
   }
 
   .addPanel[open]::details-content {

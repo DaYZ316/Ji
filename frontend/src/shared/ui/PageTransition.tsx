@@ -1,25 +1,25 @@
-import {useLayoutEffect, useRef} from 'react'
-import {useLocation} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
+import { useLayoutEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import styles from './PageTransition.module.css'
 
 const LOGO_DOT_PATH =
   'M811,300 L797,304 L787,309 L780,314 L769,326 L762,338 L758,351 L758,356 L757,357 L758,376 L763,391 L765,393 L767,398 L774,407 L783,415 L796,422 L809,426 L815,426 L816,427 L833,426 L834,425 L844,423 L859,415 L870,405 L876,397 L880,390 L884,378 L885,364 L886,363 L885,361 L885,353 L881,339 L877,331 L868,319 L860,312 L848,305 L836,301 L831,301 L830,300Z'
 
 export function PageTransitionDots({
-                                     size = 'lg',
-                                     count = 4,
-                                   }: {
+  size = 'lg',
+  count = 4,
+}: {
   size?: 'sm' | 'md' | 'lg' | 'button'
   count?: 3 | 4
 }) {
   return (
     <span className={`${styles.dots}${size === 'md' ? '' : ' ' + styles[size]}`} aria-hidden="true">
-      {Array.from({length: count}, (_, index) => (
+      {Array.from({ length: count }, (_, index) => (
         <span key={index} className={styles.dot} data-page-transition-dot="">
           <svg viewBox="757 300 129 127" focusable="false">
-            <path fill="currentColor" fillRule="evenodd" d={LOGO_DOT_PATH}/>
+            <path fill="currentColor" fillRule="evenodd" d={LOGO_DOT_PATH} />
           </svg>
         </span>
       ))}
@@ -27,9 +27,9 @@ export function PageTransitionDots({
   )
 }
 
-export function PageTransition({enabled = false}: { enabled?: boolean } = {}) {
+export function PageTransition({ enabled = false }: { enabled?: boolean } = {}) {
   const location = useLocation()
-  const {t} = useTranslation('startup')
+  const { t } = useTranslation('startup')
   const overlayRef = useRef<HTMLDivElement>(null)
   const previousPathRef = useRef(location.pathname)
 
@@ -42,7 +42,7 @@ export function PageTransition({enabled = false}: { enabled?: boolean } = {}) {
     if (!overlay || document.documentElement.hasAttribute('data-startup')) return
 
     if (!location.hash) {
-      window.scrollTo({top: 0, left: 0, behavior: 'instant'})
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     }
 
     const from = (location.state as { accountNavFrom?: string } | null)?.accountNavFrom
@@ -99,7 +99,7 @@ export function PageTransition({enabled = false}: { enabled?: boolean } = {}) {
         aria-hidden="true"
         focusable="false"
       >
-        <path d="M0 130 C30 90 70 100 100 120 V280 C65 250 25 250 0 300 Z"/>
+        <path d="M0 130 C30 90 70 100 100 120 V280 C65 250 25 250 0 300 Z" />
       </svg>
     </div>
   )

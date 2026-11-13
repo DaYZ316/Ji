@@ -1,9 +1,9 @@
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useEffect, useState} from 'react'
-import {getMembership, getUser, type Membership, type User} from '@/shared/api/account'
-import {describeError} from '@/shared/api/client'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useEffect, useState } from 'react'
+import { getMembership, getUser, type Membership, type User } from '@/shared/api/account'
+import { describeError } from '@/shared/api/client'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function useAccountData() {
   const [revision, setRevision] = useState(0)
@@ -21,7 +21,7 @@ export function useAccountData() {
     Promise.all([getUser(controller.signal), getMembership(controller.signal)])
       .then(([user, membership]) => {
         if (!controller.signal.aborted) {
-          setData({user, membership})
+          setData({ user, membership })
           setError(undefined)
         }
       })
@@ -30,5 +30,5 @@ export function useAccountData() {
       })
     return () => controller.abort()
   }, [revision])
-  return {data, error}
+  return { data, error }
 }

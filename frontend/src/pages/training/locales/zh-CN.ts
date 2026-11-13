@@ -288,7 +288,7 @@ export default {
         habit: '恢复规律训练',
       },
       experience: '训练经验',
-      experiences: {beginner: '刚开始训练', some: '有一定训练经验', regular: '长期规律训练'},
+      experiences: { beginner: '刚开始训练', some: '有一定训练经验', regular: '长期规律训练' },
       duration: '本次可用时长',
       customDuration: '自定义时长',
       minutes: '分钟',

@@ -73,8 +73,9 @@
   height: var(--space-4);
   border-radius: var(--radius-label);
   background: var(--control);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .railNode[data-active='true'] {
@@ -100,10 +101,11 @@
   pointer-events: none;
   clip-path: inset(0 100% 0 0 round var(--radius-panel));
   transform: translate(calc(-1 * var(--space-2)), -50%);
-  transition: opacity var(--motion-move) var(--ease-out),
-  clip-path var(--motion-resize) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  visibility 0s linear var(--motion-resize);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    clip-path var(--motion-resize) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-resize);
 }
 
 .sidebar[data-open='true'] .contents {
@@ -166,8 +168,9 @@
   font-weight: var(--weight-semibold);
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .contents .overviewLink {
@@ -588,8 +591,9 @@
   background: var(--raised);
   color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .credits summary:is(:hover, :focus-visible) {
@@ -602,9 +606,10 @@
   overflow: hidden;
   block-size: 0;
   opacity: 0;
-  transition: block-size var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  content-visibility var(--motion-resize) allow-discrete;
+  transition:
+    block-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    content-visibility var(--motion-resize) allow-discrete;
   interpolate-size: allow-keywords;
 }
 

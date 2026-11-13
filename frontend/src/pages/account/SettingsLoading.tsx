@@ -1,15 +1,15 @@
-import {useTranslation} from 'react-i18next'
-import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
-import {AiLoading} from './AiSettings'
+import { useTranslation } from 'react-i18next'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { AiLoading } from './AiSettings'
 import styles from './AccountPage.module.css'
 
 export function SettingsEntryLoading({
-                                       section,
-                                     }: {
+  section,
+}: {
   section: 'appearance-title' | 'security-title' | 'connections' | 'ai'
 }) {
-  const {t} = useTranslation('common')
-  if (section === 'ai') return <AiLoading/>
+  const { t } = useTranslation('common')
+  if (section === 'ai') return <AiLoading />
   return (
     <LoadingRegion
       pending
@@ -18,7 +18,7 @@ export function SettingsEntryLoading({
         <div className={styles.entryLoading} aria-hidden="true">
           {section !== 'security-title' && (
             <div className={styles.entryIntro}>
-              <Skeleton/>
+              <Skeleton />
             </div>
           )}
           {section === 'appearance-title' ? (
@@ -26,29 +26,29 @@ export function SettingsEntryLoading({
               {[0, 1].map((index) => (
                 <div className={styles.entryPreference} key={index}>
                   <div className={styles.loadingIdentityText}>
-                    <Skeleton/>
-                    <Skeleton/>
+                    <Skeleton />
+                    <Skeleton />
                   </div>
                   <div className={styles.entryChoices}>
-                    <Skeleton shape="rectangle"/>
+                    <Skeleton shape="rectangle" />
                   </div>
                 </div>
               ))}
             </div>
           ) : section === 'security-title' ? (
-            <SecurityLoading/>
+            <SecurityLoading />
           ) : (
             <div className={styles.bindings}>
               <div className={`${styles.binding} ${styles.bindingSummary}`}>
                 <div className={styles.loadingIdentity}>
-                  <Skeleton shape="circle"/>
+                  <Skeleton shape="circle" />
                   <div className={styles.loadingIdentityText}>
-                    <Skeleton/>
-                    <Skeleton/>
+                    <Skeleton />
+                    <Skeleton />
                   </div>
                 </div>
                 <div className={styles.loadingAction}>
-                  <Skeleton shape="rectangle"/>
+                  <Skeleton shape="rectangle" />
                 </div>
               </div>
             </div>
@@ -60,7 +60,7 @@ export function SettingsEntryLoading({
 }
 
 export function SecurityLoading() {
-  const {t} = useTranslation('common')
+  const { t } = useTranslation('common')
   return (
     <LoadingRegion
       pending
@@ -68,33 +68,33 @@ export function SecurityLoading() {
       fallback={
         <div className={styles.securitySection} aria-hidden="true">
           <div className={`${styles.securityHeading} ${styles.securityLoadingHeading}`}>
-            <Skeleton/>
-            <Skeleton/>
+            <Skeleton />
+            <Skeleton />
           </div>
           <div className={styles.passwordPanel}>
             <div className={styles.form}>
               <div className={styles.passwordFields}>
                 {[0, 1, 2].map((index) => (
                   <div className={styles.passwordLoadingField} key={index}>
-                    <Skeleton shape="rectangle"/>
+                    <Skeleton shape="rectangle" />
                   </div>
                 ))}
               </div>
-              <Skeleton/>
+              <Skeleton />
               <div
                 className={`${styles.actions} ${styles.passwordActions} ${styles.securityLoading}`}
               >
-                <Skeleton shape="rectangle"/>
-                <Skeleton shape="rectangle"/>
+                <Skeleton shape="rectangle" />
+                <Skeleton shape="rectangle" />
               </div>
             </div>
           </div>
           <div className={styles.exit + ' ' + styles.securityLoading}>
             <div className={`${styles.sessionCopy} ${styles.loadingIdentityText}`}>
-              <Skeleton/>
-              <Skeleton/>
+              <Skeleton />
+              <Skeleton />
             </div>
-            <Skeleton shape="rectangle"/>
+            <Skeleton shape="rectangle" />
           </div>
         </div>
       }
@@ -103,7 +103,7 @@ export function SecurityLoading() {
 }
 
 export function ConnectionsLoading() {
-  const {t} = useTranslation('account')
+  const { t } = useTranslation('account')
   return (
     <LoadingRegion
       pending
@@ -112,14 +112,14 @@ export function ConnectionsLoading() {
         <div className={`${styles.bindings} ${styles.connectionsLoading}`} aria-hidden="true">
           <div className={`${styles.binding} ${styles.bindingSummary}`}>
             <div className={styles.loadingIdentity}>
-              <Skeleton shape="circle"/>
+              <Skeleton shape="circle" />
               <div className={styles.loadingIdentityText}>
-                <Skeleton/>
-                <Skeleton/>
+                <Skeleton />
+                <Skeleton />
               </div>
             </div>
             <div className={styles.loadingAction}>
-              <Skeleton shape="rectangle"/>
+              <Skeleton shape="rectangle" />
             </div>
           </div>
         </div>

@@ -1,18 +1,18 @@
-import {type MouseEvent, useEffect, useId, useRef, useState} from 'react'
-import {NavLink, useLocation, useNavigate} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {logout} from '@/shared/api/client'
-import {describeError, type ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {Avatar} from '@/shared/ui/Avatar'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {LanguageButton} from './LanguageButton'
-import {ThemeButton} from './ThemeButton'
-import {JioLauncher} from '@/shared/jio/JioLauncher'
-import {useJio} from '@/shared/jio/context'
+import { type MouseEvent, useEffect, useId, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { logout } from '@/shared/api/client'
+import { describeError, type ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { Avatar } from '@/shared/ui/Avatar'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { LanguageButton } from './LanguageButton'
+import { ThemeButton } from './ThemeButton'
+import { JioLauncher } from '@/shared/jio/JioLauncher'
+import { useJio } from '@/shared/jio/context'
 import styles from './Shell.module.css'
 
 // Each page mounts its own header, so a menu link would unmount the panel mid-close.
@@ -25,9 +25,9 @@ function matches(path: string | undefined, to: string, end = false) {
 }
 
 export function AccountMenu() {
-  const {open: jioOpen, displayMode: jioDisplayMode, setToolbarHost} = useJio()
-  const {user, error} = useCurrentUser()
-  const {t} = useTranslation('common')
+  const { open: jioOpen, displayMode: jioDisplayMode, setToolbarHost } = useJio()
+  const { user, error } = useCurrentUser()
+  const { t } = useTranslation('common')
   const location = useLocation()
   const [arrival] = useState(() => location.state as MenuState)
   const arrivedClosing = arrival?.accountMenuClosing === true
@@ -60,7 +60,7 @@ export function AccountMenu() {
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
-  const closingState = {accountMenuClosing: true, accountMenuFrom: location.pathname}
+  const closingState = { accountMenuClosing: true, accountMenuFrom: location.pathname }
   const previous = (to: string, end = false) =>
     (matches(previousPath, to, end) && !matches(location.pathname, to, end)) || undefined
 
@@ -84,14 +84,14 @@ export function AccountMenu() {
     setLeaving(true)
     try {
       await logout()
-      await navigate('/login', {replace: true})
+      await navigate('/login', { replace: true })
     } catch (error) {
       setLogoutError(describeError(error))
       setLeaving(false)
     }
   }
 
-  const {pathname, search, hash} = location
+  const { pathname, search, hash } = location
   const closePending = useRef(arrivedClosing)
   useEffect(() => {
     if (!closePending.current) return
@@ -107,7 +107,7 @@ export function AccountMenu() {
       setOpen(false)
       setPreviousPath(undefined)
       // Drop the mark so a reload or Back does not replay the close.
-      void navigate({pathname, search, hash}, {replace: true, state: null})
+      void navigate({ pathname, search, hash }, { replace: true, state: null })
     }
 
     function handOffDone(event: TransitionEvent) {
@@ -145,7 +145,7 @@ export function AccountMenu() {
     return () => {
       node.close()
       document.documentElement.style.overflow = previousOverflow
-      button?.focus({preventScroll: true})
+      button?.focus({ preventScroll: true })
     }
   }, [confirmingLogout])
 
@@ -159,7 +159,7 @@ export function AccountMenu() {
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       setOpen(false)
-      trigger.current?.focus({preventScroll: true})
+      trigger.current?.focus({ preventScroll: true })
     }
 
     document.addEventListener('pointerdown', outside)
@@ -193,7 +193,7 @@ export function AccountMenu() {
           inert={!jioOpen}
           aria-hidden={!jioOpen}
         />
-        <JioLauncher/>
+        <JioLauncher />
       </div>
       <Tooltip content={label} side="bottom">
         <button
@@ -208,28 +208,28 @@ export function AccountMenu() {
           onClick={() => setOpen((current) => !current)}
         >
           <svg className={styles.accountRing} viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="19" pathLength="1"/>
+            <circle cx="20" cy="20" r="19" pathLength="1" />
           </svg>
           <span className={styles.accountFace}>
-            <Avatar seed={user?.id} url={user?.avatarUrl}/>
+            <Avatar seed={user?.id} url={user?.avatarUrl} />
           </span>
         </button>
       </Tooltip>
       {/* Language and theme split off from the avatar while the menu is open. */}
       <div className={styles.accountGoo} aria-hidden="true">
-        <span/>
-        <span/>
-        <span/>
+        <span />
+        <span />
+        <span />
       </div>
       <svg className={styles.accountGooFilter} aria-hidden="true" focusable="false">
         <filter id="ji-account-split-goo" colorInterpolationFilters="sRGB">
-          <feGaussianBlur stdDeviation="5"/>
-          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+          <feGaussianBlur stdDeviation="5" />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8" />
         </filter>
       </svg>
       <div className={styles.accountTools} inert={jioOpen || !open}>
-        <LanguageButton/>
-        <ThemeButton/>
+        <LanguageButton />
+        <ThemeButton />
       </div>
       <div
         className={styles.accountPanel}

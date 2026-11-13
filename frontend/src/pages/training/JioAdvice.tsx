@@ -1,5 +1,5 @@
-import {useTranslation} from 'react-i18next'
-import {Link} from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import styles from './Jio.module.css'
 
 export type TrainingAdvice = {
@@ -29,20 +29,20 @@ export type TrainingAdvice = {
   }[]
 }
 
-export function JioAdvice({advice}: { advice?: TrainingAdvice | null }) {
-  const {t} = useTranslation('jio')
+export function JioAdvice({ advice }: { advice?: TrainingAdvice | null }) {
+  const { t } = useTranslation('jio')
   if (!advice) return null
   const defaults = advice.conditions?.filter((condition) => condition.source === 'DEFAULT') ?? []
   return (
     <div>
       {defaults.length > 0 && (
         <p className={styles.muted}>
-          {t(($) => $.advice.defaults, {values: defaults.map((item) => item.value).join('；')})}
+          {t(($) => $.advice.defaults, { values: defaults.map((item) => item.value).join('；') })}
         </p>
       )}
       {advice.loadPolicies?.map((policy) => (
         <p key={policy.exerciseIndex} className={styles.muted}>
-          {t(($) => $.advice.exercise, {number: policy.exerciseIndex + 1})}
+          {t(($) => $.advice.exercise, { number: policy.exerciseIndex + 1 })}
           {t(($) => $.advice.modes[policy.mode])}
           {policy.mode === 'HISTORY_REFERENCE' && policy.historyId && (
             <>
@@ -73,10 +73,10 @@ export function JioAdvice({advice}: { advice?: TrainingAdvice | null }) {
                   {[
                     source.author,
                     source.publishedDate,
-                    t(($) => $.advice.scopes, {returnObjects: true})[
+                    t(($) => $.advice.scopes, { returnObjects: true })[
                       source.scope as 'ABSTRACT' | 'CONTENT_EXTRACT' | 'TRANSCRIPT'
-                      ] ?? source.scope,
-                    t(($) => $.advice.retrieved, {date: source.retrievedAt}),
+                    ] ?? source.scope,
+                    t(($) => $.advice.retrieved, { date: source.retrievedAt }),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

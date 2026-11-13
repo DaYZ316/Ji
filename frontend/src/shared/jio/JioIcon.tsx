@@ -1,18 +1,18 @@
-import {useEffect, useRef} from 'react'
+import { useEffect, useRef } from 'react'
 import styles from './JioIcon.module.css'
 
 export function JioIcon({
-                          state = 'idle',
-                          active = true,
-                          className,
-                        }: {
+  state = 'idle',
+  active = true,
+  className,
+}: {
   state?: 'idle' | 'thinking' | 'success'
   active?: boolean
   className?: string
 }) {
   const icon = useRef<SVGSVGElement>(null)
   const previous = useRef(state)
-  const motion = useRef({time: 0, angle: 0, speed: 0, energy: 0, completedAt: -Infinity})
+  const motion = useRef({ time: 0, angle: 0, speed: 0, energy: 0, completedAt: -Infinity })
 
   useEffect(() => {
     const node = icon.current
@@ -103,7 +103,7 @@ export function JioIcon({
       aria-hidden="true"
       data-jio-icon=""
     >
-      <circle className={styles.echo} cx="120" cy="120" r="92"/>
+      <circle className={styles.echo} cx="120" cy="120" r="92" />
       <g className={styles.follow}>
         <g className={styles.press}>
           <g className={styles.breathe}>

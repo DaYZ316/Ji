@@ -1,11 +1,11 @@
-import {useState} from 'react'
-import {ExerciseBrowser} from './ExerciseBrowser'
-import type {ExerciseChoice} from './catalog'
+import { useState } from 'react'
+import { ExerciseBrowser } from './ExerciseBrowser'
+import type { ExerciseChoice } from './catalog'
 
 export function ExercisePicker({
-                                 onSelect,
-                                 disabled = false,
-                               }: {
+  onSelect,
+  disabled = false,
+}: {
   onSelect: (choice: ExerciseChoice) => void
   disabled?: boolean
 }) {

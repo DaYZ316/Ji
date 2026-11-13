@@ -1,15 +1,15 @@
-import {useLayoutEffect, useRef, useState} from 'react'
-import {Link} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {Skeleton} from '@/shared/ui/Skeleton'
-import {formatDate} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import buttonStyles from '@/shared/ui/Button.module.css'
-import {PlanActions} from './PlanActions'
-import {RecordLabel} from './ValuesFields'
-import {exerciseName} from './exerciseName'
-import type {Plan, PlanSummary} from './api'
+import { PlanActions } from './PlanActions'
+import { RecordLabel } from './ValuesFields'
+import { exerciseName } from './exerciseName'
+import type { Plan, PlanSummary } from './api'
 import styles from './TrainingPage.module.css'
 
 /** 组刻点名的总时长上限：组数再多，最后一道刻度也在此之前亮起 */
@@ -17,17 +17,17 @@ const ROLL_CALL_MS = 720
 const ROLL_CALL_STEP_MS = 28
 
 export function PlanStage({
-                            summary,
-                            detail,
-                            busy,
-                            pending,
-                            atCapacity,
-                            startDisabled,
-                            startReason,
-                            onStart,
-                            onCopy,
-                            onDelete,
-                          }: {
+  summary,
+  detail,
+  busy,
+  pending,
+  atCapacity,
+  startDisabled,
+  startReason,
+  onStart,
+  onCopy,
+  onDelete,
+}: {
   summary: PlanSummary
   detail?: Plan | 'error'
   busy: boolean
@@ -39,7 +39,7 @@ export function PlanStage({
   onCopy: () => Promise<void>
   onDelete: () => void
 }) {
-  const {t} = useTranslation('training')
+  const { t } = useTranslation('training')
   const [focused, setFocused] = useState<number>()
   const plan = detail && detail !== 'error' ? detail : undefined
   const emptyHint = 'empty-plan-' + summary.id
@@ -84,7 +84,7 @@ export function PlanStage({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M4 12 12 4M4 4h8v8"/>
+                  <path d="M4 12 12 4M4 4h8v8" />
                 </svg>
               ))}
             </span>
@@ -117,11 +117,11 @@ export function PlanStage({
           {t(($) => $.addExercisesFirst)}
         </p>
       ) : plan ? (
-        <Lineup plan={plan} focused={focused} onFocus={setFocused}/>
+        <Lineup plan={plan} focused={focused} onFocus={setFocused} />
       ) : detail === 'error' ? (
         <p className={styles.emptyLineup}>{t(($) => $.lineupUnavailable)}</p>
       ) : (
-        <LineupSkeleton label={t(($) => $.loadingLineup)}/>
+        <LineupSkeleton label={t(($) => $.loadingLineup)} />
       )}
 
       <footer className={styles.stageFoot}>
@@ -157,15 +157,15 @@ export function PlanStage({
 }
 
 function Lineup({
-                  plan,
-                  focused,
-                  onFocus,
-                }: {
+  plan,
+  focused,
+  onFocus,
+}: {
   plan: Plan
   focused?: number
   onFocus: (index?: number) => void
 }) {
-  const {t} = useTranslation('training')
+  const { t } = useTranslation('training')
   const strip = useRef<HTMLDivElement>(null)
   const totalSets = plan.exercises.reduce((sum, item) => sum + item.sets.length, 0)
   const restSeconds = plan.exercises
@@ -223,7 +223,7 @@ function Lineup({
             data-active={focused === index || undefined}
           >
             {item.sets.map((_, set) => (
-              <span key={set} className={styles.tick} data-tick/>
+              <span key={set} className={styles.tick} data-tick />
             ))}
           </span>
         ))}
@@ -241,18 +241,18 @@ function Lineup({
               {String(index + 1).padStart(2, '0')}
             </span>
             {item.snapshot.thumbnail ? (
-              <img className={styles.lineupThumb} src={item.snapshot.thumbnail} alt=""/>
+              <img className={styles.lineupThumb} src={item.snapshot.thumbnail} alt="" />
             ) : (
-              <span className={styles.lineupThumb} aria-hidden="true"/>
+              <span className={styles.lineupThumb} aria-hidden="true" />
             )}
             <span className={styles.lineupName}>
               <strong>{exerciseName(item, getLocale())}</strong>
               <span>
-                <RecordLabel type={item.recordType}/>
+                <RecordLabel type={item.recordType} />
               </span>
             </span>
             <span className={styles.lineupSets}>
-              {t(($) => $.setCount, {count: item.sets.length})}
+              {t(($) => $.setCount, { count: item.sets.length })}
             </span>
           </li>
         ))}
@@ -261,13 +261,13 @@ function Lineup({
   )
 }
 
-function LineupSkeleton({label}: { label: string }) {
+function LineupSkeleton({ label }: { label: string }) {
   return (
     <div className={styles.lineupSkeleton} role="status" aria-label={label}>
-      <Skeleton/>
-      <Skeleton/>
-      <Skeleton/>
-      <Skeleton/>
+      <Skeleton />
+      <Skeleton />
+      <Skeleton />
+      <Skeleton />
     </div>
   )
 }

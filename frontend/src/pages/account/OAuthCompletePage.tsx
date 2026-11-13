@@ -1,22 +1,22 @@
-import {getLocale} from '@/shared/i18n/i18n'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {transitionNavigation} from '@/shared/ui/startup/transitionNavigation'
-import {LocalizedText} from '@/shared/ui/LocalizedText'
-import {useFieldErrors} from '@/shared/ui/useFieldErrors'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
-import {type FormEvent, useEffect, useRef, useState} from 'react'
-import {Link, useLocation, useNavigate} from 'react-router'
-import {Trans, useTranslation} from 'react-i18next'
-import {ApiError, describeError} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useAuth} from '@/shared/auth/useAuth'
-import {Shell} from '@/shared/layout/Shell'
-import {Avatar} from '@/shared/ui/Avatar'
-import {Brand} from '@/shared/ui/Brand'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useToast} from '@/shared/ui/toast/toastContext'
+import { getLocale } from '@/shared/i18n/i18n'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Trans, useTranslation } from 'react-i18next'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useAuth } from '@/shared/auth/useAuth'
+import { Shell } from '@/shared/layout/Shell'
+import { Avatar } from '@/shared/ui/Avatar'
+import { Brand } from '@/shared/ui/Brand'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import {
   bindOAuth,
   cancelOAuth,
@@ -26,15 +26,15 @@ import {
   registerOAuth,
   setupOAuthPassword,
 } from './oauthApi'
-import {WelcomeJourney} from './WelcomeJourney'
-import {useWelcomeStepMotion} from './useWelcomeStepMotion'
+import { WelcomeJourney } from './WelcomeJourney'
+import { useWelcomeStepMotion } from './useWelcomeStepMotion'
 import accountStyles from './Account.module.css'
 import styles from './OAuth.module.css'
 
 function BackContent({
-                       label,
-                       direction = 'left',
-                     }: {
+  label,
+  direction = 'left',
+}: {
   label: string
   direction?: 'left' | 'right'
 }) {
@@ -51,7 +51,7 @@ function BackContent({
         fill="none"
         aria-hidden="true"
       >
-        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
       <span className={accountStyles.backText}>{label}</span>
       <svg
@@ -61,15 +61,15 @@ function BackContent({
         fill="none"
         aria-hidden="true"
       >
-        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     </>
   )
 }
 
 export function OAuthCompletePage() {
-  const {t} = useTranslation('welcome')
-  const {t: authText} = useTranslation('auth')
+  const { t } = useTranslation('welcome')
+  const { t: authText } = useTranslation('auth')
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -78,7 +78,7 @@ export function OAuthCompletePage() {
   const [mode, setMode] = useState<'bind' | 'register'>('bind')
   const [step, setStep] = useState<'choose' | 'account'>('choose')
   const [replacement, setReplacement] = useState<OAuthReplacement>()
-  const {panel, move} = useWelcomeStepMotion(`${step}-${replacement ? 'confirm' : 'normal'}`)
+  const { panel, move } = useWelcomeStepMotion(`${step}-${replacement ? 'confirm' : 'normal'}`)
   const [error, setError] = useState<ErrorDescription>()
   const [terminal, setTerminal] = useState(false)
   const [busy, setBusy] = useState<'save' | 'cancel'>()
@@ -191,7 +191,7 @@ export function OAuthCompletePage() {
           <LocalizedText ns="accountFeedback">{(text) => text(($) => $.cancelled)}</LocalizedText>
         ),
       })
-      await navigate(auth.status === 'ready' ? '/account#connections' : '/login', {replace: true})
+      await navigate(auth.status === 'ready' ? '/account#connections' : '/login', { replace: true })
     } catch (failure) {
       fail(failure)
     } finally {
@@ -209,7 +209,7 @@ export function OAuthCompletePage() {
     fieldErrors.clear()
     setError(undefined)
     if ((mode === 'register' || setup) && password !== values.get('confirmPassword')) {
-      fieldErrors.set('confirmPassword', {kind: 'local', key: 'passwordMismatch'})
+      fieldErrors.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
       return
     }
     setBusy('save')
@@ -226,7 +226,7 @@ export function OAuthCompletePage() {
           ),
           tone: 'success',
         })
-        await move(1, () => navigate('/account#connections', {replace: true}))
+        await move(1, () => navigate('/account#connections', { replace: true }))
       } else {
         const outcome =
           mode === 'register'
@@ -244,7 +244,7 @@ export function OAuthCompletePage() {
               id: 'oauth-saved',
               title: (
                 <LocalizedText ns="accountFeedback">
-                  {(text) => text(($) => $.connected, {provider: pending.providerName})}
+                  {(text) => text(($) => $.connected, { provider: pending.providerName })}
                 </LocalizedText>
               ),
               tone: 'success',
@@ -252,13 +252,13 @@ export function OAuthCompletePage() {
           return navigate(
             registering
               ? '/welcome?step=identity&returnTo=' +
-              encodeURIComponent(outcome.returnTo || '/home') +
-              '&name=' +
-              encodeURIComponent(pending.profileName || pending.displayName)
+                  encodeURIComponent(outcome.returnTo || '/home') +
+                  '&name=' +
+                  encodeURIComponent(pending.profileName || pending.displayName)
               : pending.purpose === 'BIND'
                 ? '/account#connections'
                 : outcome.returnTo || '/home',
-            {replace: true},
+            { replace: true },
           )
         })
       }
@@ -353,7 +353,7 @@ export function OAuthCompletePage() {
             onClick={() => void cancel()}
             disabled={!!busy}
           >
-            <BackContent label={t(($) => $.welcome.cancel)}/>
+            <BackContent label={t(($) => $.welcome.cancel)} />
           </button>
           {pending?.provider === 'google' && (
             <div className={styles.githubIdentity + ' ' + styles.githubAccount}>
@@ -361,7 +361,7 @@ export function OAuthCompletePage() {
                 <Trans
                   ns="welcome"
                   i18nKey={($) => $.welcome.googleIdentity}
-                  components={{provider: <span className={styles.githubProviderName}/>}}
+                  components={{ provider: <span className={styles.githubProviderName} /> }}
                 />
               </h2>
               <div className={styles.githubAvatar}>
@@ -392,7 +392,7 @@ export function OAuthCompletePage() {
                 <Trans
                   ns="welcome"
                   i18nKey={($) => $.welcome.githubIdentity}
-                  components={{provider: <span className={styles.githubProviderName}/>}}
+                  components={{ provider: <span className={styles.githubProviderName} /> }}
                 />
               </h2>
               <div className={styles.githubAvatar}>
@@ -432,7 +432,7 @@ export function OAuthCompletePage() {
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             >
-                              <path d="M7 17 17 7M7 7h10v10"/>
+                              <path d="M7 17 17 7M7 7h10v10" />
                             </svg>
                           ))}
                         </span>
@@ -454,13 +454,13 @@ export function OAuthCompletePage() {
         </header>
         <div className={styles.intro}>
           <div className={styles.welcomeLogo}>
-            <Brand showName={false}/>
+            <Brand showName={false} />
           </div>
           <h1>
             <Trans
               ns="welcome"
               i18nKey={($) => $.welcome.title}
-              components={{brand: <span className={styles.welcomeBrand}/>}}
+              components={{ brand: <span className={styles.welcomeBrand} /> }}
             />
           </h1>
           <p>{t(($) => $.welcome.intro)}</p>
@@ -484,7 +484,7 @@ export function OAuthCompletePage() {
                   disabled={!!busy}
                   onClick={backToChoices}
                 >
-                  <BackContent label={t(($) => $.oauth.back)}/>
+                  <BackContent label={t(($) => $.oauth.back)} />
                 </button>
               )}
               <h2 ref={heading} id="oauth-title" tabIndex={-1}>
@@ -502,7 +502,7 @@ export function OAuthCompletePage() {
             )}
           </div>
           {!pending ? (
-            <LoadingState label={t(($) => $.oauth.verifying)}/>
+            <LoadingState label={t(($) => $.oauth.verifying)} />
           ) : (
             <>
               {choosing ? (
@@ -594,7 +594,7 @@ export function OAuthCompletePage() {
                     >
                       <h2 id="oauth-replacement-title">{t(($) => $.oauth.replacementTitle)}</h2>
                       <p>
-                        {t(($) => $.oauth.replacementAccount, {username: replacement.username})}
+                        {t(($) => $.oauth.replacementAccount, { username: replacement.username })}
                       </p>
                       <p>
                         {t(($) => $.oauth.replacementOld, {
@@ -633,7 +633,7 @@ export function OAuthCompletePage() {
                         disabled={!!busy}
                       />
                     </FloatingField>
-                    <FieldFeedback name="username" error={fieldErrors.fields.username}/>
+                    <FieldFeedback name="username" error={fieldErrors.fields.username} />
                   </div>
                   <div className={accountStyles.field}>
                     <FloatingField
@@ -663,7 +663,7 @@ export function OAuthCompletePage() {
                         disabled={!!busy}
                       />
                     </FloatingField>
-                    <FieldFeedback name="password" error={fieldErrors.fields.password}/>
+                    <FieldFeedback name="password" error={fieldErrors.fields.password} />
                     {(registering || setup) && (
                       <small id="oauth-password-rule" hidden>
                         <LocalizedText ns="auth">

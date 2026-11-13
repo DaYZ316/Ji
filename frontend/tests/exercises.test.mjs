@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {mock, test} from 'node:test'
+import { mock, test } from 'node:test'
 import * as React from 'react'
-import {ApiError, describeError} from '../src/shared/api/errors.ts'
+import { ApiError, describeError } from '../src/shared/api/errors.ts'
 
 let slots = [],
   cursor = 0,
@@ -9,13 +9,12 @@ let slots = [],
   requests = [],
   shown = [],
   notices = []
-let responder = async () => ({id: 'saved'})
+let responder = async () => ({ id: 'saved' })
 globalThis.window = new EventTarget()
-const toast = {show: (value) => shown.push(value)}
+const toast = { show: (value) => shown.push(value) }
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
-    useStartupTask: () => {
-    }
+    useStartupTask: () => {},
   },
 })
 mock.module('react', {
@@ -33,7 +32,7 @@ mock.module('react', {
     },
     useRef(value) {
       const i = cursor++
-      if (!Object.hasOwn(slots, i)) slots[i] = {current: value}
+      if (!Object.hasOwn(slots, i)) slots[i] = { current: value }
       return slots[i]
     },
     useEffect(create, dependencies) {
@@ -41,7 +40,7 @@ mock.module('react', {
       const previous = slots[i]
       if (!previous || dependencies.some((value, n) => value !== previous.dependencies[n])) {
         previous?.cleanup?.()
-        const effect = {dependencies, create}
+        const effect = { dependencies, create }
         slots[i] = effect
         effects.push(effect)
       }
@@ -53,17 +52,17 @@ mock.module('../src/shared/api/client.ts', {
     ApiError,
     describeError,
     requestJson(path, options = {}) {
-      requests.push({path, options})
+      requests.push({ path, options })
       return responder(path, options)
     },
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
-  namedExports: {useErrorNotification: (...args) => notices.push(args)},
+  namedExports: { useErrorNotification: (...args) => notices.push(args) },
 })
-mock.module('../src/shared/ui/toast/toastContext.ts', {namedExports: {useToast: () => toast}})
+mock.module('../src/shared/ui/toast/toastContext.ts', { namedExports: { useToast: () => toast } })
 const api = await import('../src/shared/exercises/api.ts')
-const {useExerciseResource, useExerciseMutation} =
+const { useExerciseResource, useExerciseMutation } =
   await import('../src/shared/exercises/useExerciseResource.ts')
 
 function reset() {
@@ -73,7 +72,7 @@ function reset() {
   requests = []
   shown = []
   notices = []
-  responder = async () => ({id: 'saved'})
+  responder = async () => ({ id: 'saved' })
 }
 
 function render(fn) {
@@ -110,7 +109,7 @@ test('exercise API uses explicit input fields, shared client, cancellation and s
   reset()
   const controller = new AbortController()
   await api.saveExercise(
-    {...input, ownerId: 'other', origin: 'SYSTEM', status: 'ACTIVE'},
+    { ...input, ownerId: 'other', origin: 'SYSTEM', status: 'ACTIVE' },
     undefined,
     false,
     {},
@@ -121,7 +120,7 @@ test('exercise API uses explicit input fields, shared client, cancellation and s
   assert.equal(personal.path, '/api/v1/exercises')
   assert.deepEqual(JSON.parse(personal.options.body), input)
   assert.equal(personal.options.signal, controller.signal)
-  await api.saveExercise(input, 'existing', true, {author: '作者'}, [], controller.signal)
+  await api.saveExercise(input, 'existing', true, { author: '作者' }, [], controller.signal)
   assert.equal(requests.at(-1).path, '/api/v1/admin/exercises/existing')
   assert.equal(JSON.parse(requests.at(-1).options.body).credit.author, '作者')
   await api.setFavorite('id', true, controller.signal)
@@ -144,34 +143,34 @@ test('URL returns stay inside the correct exercise library and attribution rejec
 test('changing search aborts the old request and its late response cannot replace the new result', async () => {
   reset()
   const pending = []
-  responder = (path, options) => new Promise((resolve) => pending.push({path, options, resolve}))
+  responder = (path, options) => new Promise((resolve) => pending.push({ path, options, resolve }))
   render(() => useExerciseResource('/first'))
   render(() => useExerciseResource('/second'))
   assert.equal(pending[0].options.signal.aborted, true)
-  pending[1].resolve({items: ['second']})
+  pending[1].resolve({ items: ['second'] })
   await flush()
-  assert.deepEqual(render(() => useExerciseResource('/second')).data, {items: ['second']})
-  pending[0].resolve({items: ['first']})
+  assert.deepEqual(render(() => useExerciseResource('/second')).data, { items: ['second'] })
+  pending[0].resolve({ items: ['first'] })
   await flush()
-  assert.deepEqual(render(() => useExerciseResource('/second')).data, {items: ['second']})
+  assert.deepEqual(render(() => useExerciseResource('/second')).data, { items: ['second'] })
   unmount()
   assert.equal(pending[1].options.signal.aborted, true)
 })
 test('localized resources hide stale translations and ignore superseded responses', async () => {
   reset()
   const pending = []
-  responder = (path, options) => new Promise((resolve) => pending.push({path, options, resolve}))
+  responder = (path, options) => new Promise((resolve) => pending.push({ path, options, resolve }))
   render(() => useExerciseResource('/metadata', 'zh-CN'))
-  pending[0].resolve({muscle: '胸部'})
+  pending[0].resolve({ muscle: '胸部' })
   await flush()
   assert.equal(render(() => useExerciseResource('/metadata', 'en')).data, undefined)
   assert.equal(pending[0].options.signal.aborted, true)
   render(() => useExerciseResource('/metadata', 'zh-CN'))
   assert.equal(pending[1].options.signal.aborted, true)
-  pending[1].resolve({muscle: 'Chest'})
-  pending[2].resolve({muscle: '胸部'})
+  pending[1].resolve({ muscle: 'Chest' })
+  pending[2].resolve({ muscle: '胸部' })
   await flush()
-  assert.deepEqual(render(() => useExerciseResource('/metadata', 'zh-CN')).data, {muscle: '胸部'})
+  assert.deepEqual(render(() => useExerciseResource('/metadata', 'zh-CN')).data, { muscle: '胸部' })
   unmount()
 })
 test('writes reject duplicate submission, expose validation fields, and recover from failure', async () => {
@@ -187,8 +186,7 @@ test('writes reject duplicate submission, expose validation fields, and recover 
   }
   const successes = []
   const first = mutation.run(work, (value) => successes.push(value), '保存成功')
-  await mutation.run(work, () => {
-  }, '重复')
+  await mutation.run(work, () => {}, '重复')
   assert.equal(calls, 1)
   resolve('saved')
   await first
@@ -196,10 +194,9 @@ test('writes reject duplicate submission, expose validation fields, and recover 
   assert.equal(render(() => useExerciseMutation(['name'])).busy, false)
   await mutation.run(
     async () => {
-      throw new ApiError(400, {detail: '字段错误', fields: {name: '名称无效'}})
+      throw new ApiError(400, { detail: '字段错误', fields: { name: '名称无效' } })
     },
-    () => {
-    },
+    () => {},
     '',
   )
   assert.equal(render(() => useExerciseMutation(['name'])).fields.name.message, '名称无效')
@@ -250,12 +247,11 @@ test('an unrecognized exercise field produces a notification instead of silently
     async () => {
       throw new ApiError(
         400,
-        {detail: 'Check your information.', fields: {hidden: 'Invalid.'}},
+        { detail: 'Check your information.', fields: { hidden: 'Invalid.' } },
         'en',
       )
     },
-    () => {
-    },
+    () => {},
   )
   render(() => useExerciseMutation(['name']))
   assert.equal(notices.at(-1)[1].message, 'Check your information.')

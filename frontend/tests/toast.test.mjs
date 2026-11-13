@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import {test} from 'node:test'
-import {createCountdown} from '../src/shared/ui/toast/countdown.ts'
-import {createToastStore} from '../src/shared/ui/toast/toastStore.ts'
+import { test } from 'node:test'
+import { createCountdown } from '../src/shared/ui/toast/countdown.ts'
+import { createToastStore } from '../src/shared/ui/toast/toastStore.ts'
 
 function setup(t) {
-  t.mock.timers.enable({apis: ['Date', 'setTimeout']})
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
   const store = createToastStore()
   store.start()
   t.after(() => store.clear())
@@ -12,7 +12,7 @@ function setup(t) {
 }
 
 test('countdown resumes its remaining time and can be paused repeatedly', (t) => {
-  t.mock.timers.enable({apis: ['Date', 'setTimeout']})
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
   let expired = 0
   const clock = createCountdown(8000, () => expired++)
   clock.resume()
@@ -31,9 +31,9 @@ test('countdown resumes its remaining time and can be paused repeatedly', (t) =>
 
 test('tones use 4/5 second lifetimes and release space after exit', (t) => {
   const store = setup(t)
-  store.show({id: 'success', title: 'Saved', tone: 'success'})
-  store.show({id: 'info', title: 'Info'})
-  store.show({id: 'error', title: 'Failed', tone: 'error'})
+  store.show({ id: 'success', title: 'Saved', tone: 'success' })
+  store.show({ id: 'info', title: 'Info' })
+  store.show({ id: 'error', title: 'Failed', tone: 'error' })
   assert.deepEqual(
     store.getSnapshot().map((item) => item.duration),
     [4000, 5000, 5000],
@@ -54,7 +54,7 @@ test('tones use 4/5 second lifetimes and release space after exit', (t) => {
 test('only three messages count down, and queued messages get their full lifetime', (t) => {
   const store = setup(t)
   for (let i = 0; i < 4; i++)
-    store.show({id: `${i}`, title: `Message ${i}`, duration: i < 3 ? 1000 : 8000})
+    store.show({ id: `${i}`, title: `Message ${i}`, duration: i < 3 ? 1000 : 8000 })
   t.mock.timers.tick(1000)
   assert.deepEqual(
     store.getSnapshot().map((item) => item.open),
@@ -73,13 +73,13 @@ test('only three messages count down, and queued messages get their full lifetim
 
 test('hover/focus and window pauses compose, including notifications added while blurred', (t) => {
   const store = setup(t)
-  store.show({title: 'Error', tone: 'error'})
+  store.show({ title: 'Error', tone: 'error' })
   t.mock.timers.tick(3000)
   store.pause('interaction')
   store.pause('focus')
   store.pause('window')
   store.resume('interaction')
-  store.show({title: 'New message', tone: 'warning'})
+  store.show({ title: 'New message', tone: 'warning' })
   t.mock.timers.tick(20000)
   assert.ok(store.getSnapshot().every((item) => item.open))
   store.resume('window')
@@ -95,14 +95,14 @@ test('hover/focus and window pauses compose, including notifications added while
 
 test('same IDs update in place and reset timing; old exit callbacks cannot remove a replacement', (t) => {
   const store = setup(t)
-  store.show({id: 'a', title: 'Old', tone: 'error'})
-  store.show({id: 'b', title: 'Second'})
+  store.show({ id: 'a', title: 'Old', tone: 'error' })
+  store.show({ id: 'b', title: 'Second' })
   t.mock.timers.tick(3000)
-  store.update('a', {title: 'Updated'})
+  store.update('a', { title: 'Updated' })
   assert.equal(store.getSnapshot()[0].title, 'Updated')
   store.dismiss('a')
   const revision = store.getSnapshot()[0].revision
-  store.show({id: 'a', title: 'Replacement', tone: 'error'})
+  store.show({ id: 'a', title: 'Replacement', tone: 'error' })
   store.finish('a', revision)
   t.mock.timers.tick(120)
   assert.equal(store.getSnapshot()[0].title, 'Replacement')
@@ -116,12 +116,12 @@ test('manual dismissal, pending dismissal, clear and provider cleanup cancel tim
   const store = setup(t)
   let changes = 0
   const unsubscribe = store.subscribe(() => changes++)
-  for (let i = 0; i < 4; i++) store.show({id: `${i}`, title: 'Long-lived', duration: 60000})
+  for (let i = 0; i < 4; i++) store.show({ id: `${i}`, title: 'Long-lived', duration: 60000 })
   store.dismiss('3')
   assert.equal(store.getSnapshot().length, 3)
   store.pause('interaction')
   store.clear()
-  store.show({id: 'new', title: 'New', duration: 500})
+  store.show({ id: 'new', title: 'New', duration: 500 })
   t.mock.timers.tick(500)
   assert.equal(store.getSnapshot()[0].open, false)
   store.stop()
@@ -130,7 +130,7 @@ test('manual dismissal, pending dismissal, clear and provider cleanup cancel tim
   assert.equal(changes, stoppedChanges)
   assert.deepEqual(store.getSnapshot(), [])
   store.start()
-  store.show({title: 'After StrictMode effect restart', duration: 500})
+  store.show({ title: 'After StrictMode effect restart', duration: 500 })
   t.mock.timers.tick(500)
   assert.equal(store.getSnapshot()[0].open, false)
   unsubscribe()
@@ -142,11 +142,11 @@ test('manual dismissal, pending dismissal, clear and provider cleanup cancel tim
 
 test('closing a message while hovered does not leave the next message permanently paused', (t) => {
   const store = setup(t)
-  store.show({id: 'first', title: 'First'})
+  store.show({ id: 'first', title: 'First' })
   store.pause('interaction')
   store.dismiss('first')
   t.mock.timers.tick(120)
-  store.show({title: 'Next', duration: 1000})
+  store.show({ title: 'Next', duration: 1000 })
   t.mock.timers.tick(1000)
   assert.equal(store.getSnapshot()[0].open, false)
 })

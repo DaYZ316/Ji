@@ -104,8 +104,9 @@
   grid-row: 1;
   justify-self: start;
   translate: 0;
-  transition: translate var(--motion-resize) var(--ease-out),
-  opacity var(--motion-move) var(--ease-out);
+  transition:
+    translate var(--motion-resize) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
 }
 
 .appBar > .publicActions {
@@ -126,10 +127,11 @@
   opacity: 0;
   translate: var(--space-3) 0;
   pointer-events: none;
-  transition: inset-inline-start var(--motion-resize) var(--ease-out),
-  opacity var(--motion-move) var(--ease-out),
-  translate var(--motion-move) var(--ease-out),
-  visibility 0s linear var(--motion-move);
+  transition:
+    inset-inline-start var(--motion-resize) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-move);
 }
 
 .appBar:has(.accountMenu[data-jio-open]) .jioTitleHost {
@@ -325,9 +327,10 @@
   font-size: calc(var(--header-control-size) * 0.4);
   font-weight: var(--weight-semibold);
   line-height: 1;
-  transition: opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-  translate var(--motion-move) var(--ease-out) var(--motion-resize),
-  scale var(--motion-move) var(--ease-out) var(--motion-resize);
+  transition:
+    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+    translate var(--motion-move) var(--ease-out) var(--motion-resize),
+    scale var(--motion-move) var(--ease-out) var(--motion-resize);
 }
 
 .accountAvatar:is(:hover, :focus-visible, :active) {
@@ -349,8 +352,9 @@
   overflow: hidden;
   border-radius: inherit;
   background: var(--raised);
-  transition: transform var(--motion-move) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 /* Track ring: draws clockwise from twelve o'clock, echoing the brand trajectory. */
@@ -372,8 +376,9 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  transition: stroke-dashoffset var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    stroke-dashoffset var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace {
@@ -421,7 +426,8 @@
 .publicActions:has(.accountMenu[data-open]) {
   --account-shove-offset: calc(-2 * var(--account-shove-step));
   --account-shove: translate 620ms var(--account-shove-throw) 20ms;
-  --account-shove-next: translate 620ms var(--account-shove-throw) calc(20ms + var(--account-shove-beat));
+  --account-shove-next: translate 620ms var(--account-shove-throw)
+    calc(20ms + var(--account-shove-beat));
 }
 
 .publicActions > :not(.accountMenu),
@@ -458,10 +464,11 @@
 }
 
 .appBar > .publicActions > :not(.accountMenu) {
-  transition: var(--account-shove-next),
-  opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-  scale var(--motion-move) var(--ease-out) var(--motion-resize),
-  visibility 0s;
+  transition:
+    var(--account-shove-next),
+    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+    scale var(--motion-move) var(--ease-out) var(--motion-resize),
+    visibility 0s;
 }
 
 .publicActions:has(.accountMenu[data-jio-open]) > :not(.accountMenu) {
@@ -469,10 +476,11 @@
   opacity: 0;
   scale: 0.72;
   pointer-events: none;
-  transition: var(--account-shove-next),
-  opacity var(--motion-press) var(--ease-out),
-  scale var(--motion-move) var(--ease-out),
-  visibility 0s linear var(--motion-press);
+  transition:
+    var(--account-shove-next),
+    opacity var(--motion-press) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-press);
 }
 
 .accountJioTools {
@@ -495,9 +503,10 @@
   opacity: 0;
   translate: calc((var(--jio-tool-order) + 1) * var(--jio-tool-step)) 0;
   scale: 0.62;
-  transition: opacity var(--motion-press) var(--ease-out),
-  translate var(--motion-move) var(--ease-out),
-  scale var(--motion-move) var(--ease-out);
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
 }
 
 .accountJioTools > div > :first-child {
@@ -585,8 +594,9 @@
   pointer-events: none;
   translate: calc(var(--account-split-step) * var(--account-split-order)) 0;
   scale: 0.5;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  visibility 0s linear var(--motion-feedback);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
 }
 
 .accountMenu[data-open] .accountTools > * {
@@ -664,7 +674,7 @@
 }
 
 .accountMenu[data-instant][data-instant]
-:is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
+  :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
   animation: none;
 }
 
@@ -1188,7 +1198,8 @@
   transform-origin: top;
   transform: scaleY(0);
   pointer-events: none;
-  transition: transform var(--account-connector-duration) var(--ease-out) var(--account-exit-duration);
+  transition: transform var(--account-connector-duration) var(--ease-out)
+    var(--account-exit-duration);
 }
 
 .accountMenu[data-open]::after {
@@ -1212,16 +1223,18 @@
   background: var(--surface);
   color: var(--ink);
   opacity: 1;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  display var(--motion-feedback) allow-discrete;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete;
 }
 
 .accountPanel[hidden] {
   display: none;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 6),
-  display var(--account-exit-duration) allow-discrete;
+  transition:
+    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 6),
+    display var(--account-exit-duration) allow-discrete;
 }
 
 @starting-style {
@@ -1258,7 +1271,8 @@
   align-items: center;
   gap: var(--space-1) var(--space-2);
   margin: 0 0 var(--space-1);
-  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3) var(--space-4);
+  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3)
+    var(--space-4);
   overflow-wrap: anywhere;
   font-size: var(--font-small);
 }
@@ -1352,9 +1366,10 @@
   border-radius: var(--radius-circle);
   background: var(--surface);
   transform: translateY(-50%);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  border-color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .accountLinks a:is(:hover, :focus-visible, [aria-current='page']) {
@@ -1493,7 +1508,8 @@
 
 /* Opening beat: ring draws, the line drops, then stations light up in turn. */
 .accountPanel:not([hidden]) .accountTrack::before {
-  animation: accountTraceIn var(--motion-resize) var(--ease-out) var(--account-connector-duration) backwards;
+  animation: accountTraceIn var(--motion-resize) var(--ease-out) var(--account-connector-duration)
+    backwards;
 }
 
 .accountPanel:not([hidden]) :where(.accountIdentity, .accountLinks a, .accountLogout) {
@@ -1770,8 +1786,9 @@
 .themeCurrent,
 .themePreview {
   transform-origin: 16px 16px;
-  transition: opacity 240ms ease-out,
-  transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 240ms ease-out,
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .themeCurrent {
@@ -1931,7 +1948,8 @@
   align-items: center;
   justify-content: center;
   height: var(--button-height);
-  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block) var(--button-padding-start);
+  padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block)
+    var(--button-padding-start);
   border: var(--button-border-width) solid var(--button-background);
   border-radius: var(--radius-button);
   background: var(--button-background);
@@ -1946,8 +1964,9 @@
   user-select: none;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color var(--button-motion-color) var(--button-ease),
-  background-color var(--button-motion-color) var(--button-ease);
+  transition:
+    color var(--button-motion-color) var(--button-ease),
+    background-color var(--button-motion-color) var(--button-ease);
 }
 
 .enterApp:lang(en) {
@@ -2052,16 +2071,18 @@
   }
 
   .appBar .mainNav {
-    transition: opacity var(--motion-press) var(--ease-out) var(--motion-resize),
-    visibility 0s linear var(--motion-resize);
+    transition:
+      opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+      visibility 0s linear var(--motion-resize);
   }
 
   .appBar:has(.accountMenu[data-jio-open]) .mainNav {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--motion-press) var(--ease-out),
-    visibility 0s linear var(--motion-press);
+    transition:
+      opacity var(--motion-press) var(--ease-out),
+      visibility 0s linear var(--motion-press);
   }
 }
 
@@ -2117,8 +2138,9 @@
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--motion-feedback) var(--ease-out),
-    visibility 0s linear var(--motion-feedback);
+    transition:
+      opacity var(--motion-feedback) var(--ease-out),
+      visibility 0s linear var(--motion-feedback);
   }
 }
 
@@ -2216,7 +2238,7 @@
   }
 
   .accountMenu:is([data-open], [data-merging]):is([data-open], [data-merging])
-  :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
+    :is(.accountTools > *, .accountGoo, .accountGoo > *, .accountFace) {
     animation: none;
   }
 
@@ -2266,8 +2288,8 @@
    without this it stays invisible through its stagger delay and the row never shows. */
 .accountPanel[data-instant][data-instant]:not([hidden]) .accountLinks a[aria-current='page'],
 .accountPanel[data-instant][data-instant]:not([hidden])
-.accountLinks
-a[aria-current='page']::after {
+  .accountLinks
+  a[aria-current='page']::after {
   animation: none;
 }
 
@@ -2277,8 +2299,9 @@ a[aria-current='page']::after {
 }
 
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::before {
-  transition: background-color var(--motion-resize) var(--ease-out),
-  border-color var(--motion-resize) var(--ease-out);
+  transition:
+    background-color var(--motion-resize) var(--ease-out),
+    border-color var(--motion-resize) var(--ease-out);
 }
 
 .accountPanel[data-instant][data-instant][data-handoff] .accountLinks a::after {

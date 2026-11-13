@@ -1,26 +1,32 @@
-import {type FormEvent, useEffect, useEffectEvent, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {describeError, requestJson} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {BackLink} from '@/shared/ui/BackLink'
-import {Button} from '@/shared/ui/Button'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {SearchSelect} from '@/shared/ui/SearchSelect'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useFieldErrors} from '@/shared/ui/useFieldErrors'
-import {formatNumber} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {date} from '@/shared/lib/date'
-import {Shell} from '@/shared/layout/Shell'
-import {PageHeader} from '@/shared/layout/PageHeader'
-import {ConnectionMark} from './ConnectionMark'
-import {type Connection, type ModelOption, type Protocol, type Settings, SubmitContent,} from './AiSettings'
-import {connectionName, normalizedBaseUrl, presetName} from './presetNames'
-import {centerSubmitOrigin, setSubmitOrigin} from './submitMotion'
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { BackLink } from '@/shared/ui/BackLink'
+import { Button } from '@/shared/ui/Button'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { date } from '@/shared/lib/date'
+import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { ConnectionMark } from './ConnectionMark'
+import {
+  type Connection,
+  type ModelOption,
+  type Protocol,
+  type Settings,
+  SubmitContent,
+} from './AiSettings'
+import { connectionName, normalizedBaseUrl, presetName } from './presetNames'
+import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiConnectionPage.module.css'
 
@@ -50,11 +56,11 @@ const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
 
 export function AiConnectionPage() {
-  const {id} = useParams()
+  const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
-  const {t} = useTranslation('ai', {lng: 'zh-CN'})
-  const {t: text} = useTranslation('aiConnection')
+  const { t } = useTranslation('ai', { lng: 'zh-CN' })
+  const { t: text } = useTranslation('aiConnection')
   const localizedName = useEffectEvent((item: Connection, presets: Settings['presets']) =>
     connectionName(item, presets, t),
   )
@@ -88,7 +94,7 @@ export function AiConnectionPage() {
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
-    requestJson<Settings>('/api/v1/ai/settings', {signal: abort.signal})
+    requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal })
       .then((data) => {
         if (abort.signal.aborted) return
         setSettings(data)
@@ -124,8 +130,8 @@ export function AiConnectionPage() {
     if (!ready) return
     const frame = requestAnimationFrame(() => {
       if (invalidTarget.current) invalidTarget.current.focus()
-      else if (step === 0) nameInput.current?.focus({preventScroll: true})
-      else modelHeading.current?.focus({preventScroll: true})
+      else if (step === 0) nameInput.current?.focus({ preventScroll: true })
+      else modelHeading.current?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
   }, [ready, step])
@@ -143,7 +149,7 @@ export function AiConnectionPage() {
   const connection = settings?.connections.find((item) => item.id === id)
   const missing = ready && !adding && connection === undefined
   useEffect(() => {
-    if (missing) void navigate(sourcesPath, {replace: true})
+    if (missing) void navigate(sourcesPath, { replace: true })
   }, [missing, navigate])
 
   const addressChanged =
@@ -181,7 +187,7 @@ export function AiConnectionPage() {
     stopPreview()
     setKeyVisible(false)
     if (preset.id === 'custom') {
-      setForm((old) => ({...old, provider: 'custom'}))
+      setForm((old) => ({ ...old, provider: 'custom' }))
       setSettingsOpen(true)
       return
     }
@@ -201,7 +207,7 @@ export function AiConnectionPage() {
   }
 
   function update(field: keyof Form, value: string) {
-    setForm((old) => ({...old, [field]: value}))
+    setForm((old) => ({ ...old, [field]: value }))
     if (['baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl'].includes(field)) stopPreview()
   }
 
@@ -285,7 +291,7 @@ export function AiConnectionPage() {
       setDiscovered(true)
       setManual(
         !result.models.length ||
-        (!!form.model && !result.models.some((item) => item.id === form.model)),
+          (!!form.model && !result.models.some((item) => item.id === form.model)),
       )
       fields.clear('model')
     } catch (failure) {
@@ -333,8 +339,8 @@ export function AiConnectionPage() {
   }
 
   const steps = [
-    {title: text(($) => $.connectionStep), help: text(($) => $.connectionHelp)},
-    {title: text(($) => $.modelStep), help: text(($) => $.modelHelp)},
+    { title: text(($) => $.connectionStep), help: text(($) => $.connectionHelp) },
+    { title: text(($) => $.modelStep), help: text(($) => $.modelHelp) },
   ]
   const outsideList = !!form.model && !models.some((item) => item.id === form.model)
 
@@ -342,7 +348,7 @@ export function AiConnectionPage() {
     <Shell wide contentLang="zh-CN">
       <div className={styles.page}>
         <PageHeader
-          back={<BackLink to={sourcesPath} label={t(($) => $.title)}/>}
+          back={<BackLink to={sourcesPath} label={t(($) => $.title)} />}
           title={adding ? text(($) => $.addTitle) : text(($) => $.editTitle)}
           description={text(($) => $.intro)}
         />
@@ -351,10 +357,10 @@ export function AiConnectionPage() {
           error ? (
             <p className={styles.hint}>{t(($) => $.unavailable)}</p>
           ) : (
-            <LoadingState label={t(($) => $.loading)} layout="block"/>
+            <LoadingState label={t(($) => $.loading)} layout="block" />
           )
         ) : missing ? (
-          <LoadingState label={t(($) => $.loading)} layout="block"/>
+          <LoadingState label={t(($) => $.loading)} layout="block" />
         ) : (
           <div className={styles.workspace}>
             <aside className={styles.rail}>
@@ -490,7 +496,7 @@ export function AiConnectionPage() {
                               onChange={(event) => update('name', event.target.value)}
                             />
                           </FloatingField>
-                          <FieldFeedback name="name" error={fields.fields.name}/>
+                          <FieldFeedback name="name" error={fields.fields.name} />
                         </div>
                         <div className={styles.wideField}>
                           <FloatingField label={t(($) => $.baseUrl)}>
@@ -511,7 +517,7 @@ export function AiConnectionPage() {
                               onChange={(event) => update('baseUrl', event.target.value)}
                             />
                           </FloatingField>
-                          <FieldFeedback name="baseUrl" error={fields.fields.baseUrl}/>
+                          <FieldFeedback name="baseUrl" error={fields.fields.baseUrl} />
                           <p id="connection-address-help" className={styles.hint}>
                             {text(($) => $.addressHelp)}
                           </p>
@@ -547,8 +553,8 @@ export function AiConnectionPage() {
                                 onClick={() => setKeyVisible((visible) => !visible)}
                               >
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
-                                  <circle cx="12" cy="12" r="3"/>
+                                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                  <circle cx="12" cy="12" r="3" />
                                   <path
                                     className={styles.eyeSlash}
                                     data-visible={keyVisible || undefined}
@@ -558,7 +564,7 @@ export function AiConnectionPage() {
                               </Button>
                             </span>
                           </div>
-                          <FieldFeedback name="apiKey" error={fields.fields.apiKey}/>
+                          <FieldFeedback name="apiKey" error={fields.fields.apiKey} />
                           <p className={styles.hint} id="connection-key-help">
                             {addressChanged
                               ? text(($) => $.keyAddressChanged)
@@ -615,7 +621,7 @@ export function AiConnectionPage() {
                                     ))}
                                   </SearchSelect>
                                 </FloatingField>
-                                <FieldFeedback name="protocol" error={fields.fields.protocol}/>
+                                <FieldFeedback name="protocol" error={fields.fields.protocol} />
                               </div>
                               <div className={styles.field}>
                                 <FloatingField label={t(($) => $.modelCatalogUrl)}>
@@ -697,8 +703,8 @@ export function AiConnectionPage() {
                         {discovered &&
                           (models.length ? (
                             <>
-                              <span className={styles.statusDot} aria-hidden="true"/>
-                              {text(($) => $.found, {count: models.length})}
+                              <span className={styles.statusDot} aria-hidden="true" />
+                              {text(($) => $.found, { count: models.length })}
                             </>
                           ) : (
                             text(($) => $.emptyModels)
@@ -771,15 +777,15 @@ export function AiConnectionPage() {
                               />
                             )}
                           </FloatingField>
-                          <FieldFeedback name="model" error={fields.fields.model}/>
+                          <FieldFeedback name="model" error={fields.fields.model} />
                           <p className={styles.hint}>
                             {manual
                               ? discovered && models.length && outsideList
                                 ? text(($) => $.selectedOutsideList)
                                 : text(($) => $.modelHelpText)
                               : text(($) => $.modelRouting, {
-                                protocol: text(($) => $.protocols[form.protocol]),
-                              })}
+                                  protocol: text(($) => $.protocols[form.protocol]),
+                                })}
                           </p>
                         </div>
                       </div>

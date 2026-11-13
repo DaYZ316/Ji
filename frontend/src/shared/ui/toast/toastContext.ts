@@ -1,5 +1,5 @@
-import {createContext, useContext} from 'react'
-import type {createToastStore, ErrorToastOptions} from './toastStore'
+import { createContext, useContext } from 'react'
+import type { createToastStore, ErrorToastOptions } from './toastStore'
 
 export type ToastApi = Pick<
   ReturnType<typeof createToastStore>,

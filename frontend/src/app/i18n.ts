@@ -38,7 +38,7 @@ export const resources = {
     notFound: notFoundZh,
     home: homeZh,
     account: accountZh,
-    welcome: {welcome: accountZh.welcome, oauth: accountZh.oauth},
+    welcome: { welcome: accountZh.welcome, oauth: accountZh.oauth },
     auth: authZh,
     users: usersZh,
     startup: startupZh,

@@ -1,5 +1,5 @@
-import {requestJson} from '@/shared/api/client'
-import type {Membership, Tier, User, UserStatus} from '@/shared/api/account'
+import { requestJson } from '@/shared/api/client'
+import type { Membership, Tier, User, UserStatus } from '@/shared/api/account'
 
 export type AdminUser = User & { tier: Tier }
 export type UserPage = {
@@ -17,13 +17,13 @@ export const getUsers = (
 ) =>
   requestJson<UserPage>(
     '/api/v1/admin/users?' +
-    new URLSearchParams({
-      query,
-      page: String(page),
-      size: '10',
-      ...(status ? {status} : {}),
-    }).toString(),
-    {signal},
+      new URLSearchParams({
+        query,
+        page: String(page),
+        size: '10',
+        ...(status ? { status } : {}),
+      }).toString(),
+    { signal },
   )
 
 export type UserDetail = {
@@ -40,7 +40,7 @@ export type UserDetail = {
   membership: Membership
 }
 export const getUserDetail = (id: string, signal?: AbortSignal) =>
-  requestJson<UserDetail>('/api/v1/admin/users/' + encodeURIComponent(id), {signal})
+  requestJson<UserDetail>('/api/v1/admin/users/' + encodeURIComponent(id), { signal })
 
 export const changeUserStatus = (
   id: string,
@@ -50,7 +50,7 @@ export const changeUserStatus = (
 ) =>
   requestJson<UserDetail>('/api/v1/admin/users/' + encodeURIComponent(id) + '/status', {
     method: 'PUT',
-    body: JSON.stringify({status, reason}),
+    body: JSON.stringify({ status, reason }),
     signal,
   })
 
@@ -88,7 +88,7 @@ type SnapshotQuery = {
 }
 
 export async function getFlywaySnapshot(params: SnapshotQuery, signal?: AbortSignal) {
-  const search = new URLSearchParams({page: String(params.page), size: '10'})
+  const search = new URLSearchParams({ page: String(params.page), size: '10' })
   if (params.query.trim()) search.set('query', params.query.trim())
   if (params.status) search.set('status', params.status)
   if (params.refresh) search.set('refresh', 'true')

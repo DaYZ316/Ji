@@ -24,9 +24,10 @@
   line-height: var(--leading-control);
   text-align: center;
   text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-press) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .actionButton::before,
@@ -132,8 +133,9 @@
   cursor: pointer;
   opacity: 0;
   scale: 0.85;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  scale var(--motion-move) var(--ease-out);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
 }
 
 .detail .stageOpen:is(:hover, :focus-visible) {
@@ -195,8 +197,9 @@
   border-radius: var(--radius-circle);
   background: var(--motion-button-background);
   color: var(--ink);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .viewerClose svg {
@@ -337,9 +340,10 @@
   background: var(--raised);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  scale var(--motion-press) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 
 .quickButton svg {
@@ -552,8 +556,9 @@
   color: var(--muted);
   font-size: var(--font-small);
   text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .overview > :first-child {
@@ -575,8 +580,9 @@
   letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
-  transition: color var(--motion-feedback) var(--ease-out),
-  translate var(--motion-move) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
 }
 
 .overview > a:is(:hover, :focus-visible) .overviewFigure {
@@ -802,14 +808,16 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out),
-  border-color var(--motion-feedback) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
 }
 
 .detail .sourceIndex > span {
   color: var(--muted);
-  transition: color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .detail .sourceIndex:is(:hover, :focus-visible) {
@@ -885,9 +893,10 @@
   block-size: 0;
   overflow: clip;
   opacity: 0;
-  transition: block-size var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  content-visibility var(--motion-resize) allow-discrete;
+  transition:
+    block-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    content-visibility var(--motion-resize) allow-discrete;
 }
 
 .attribution[open]::details-content {

@@ -1,43 +1,43 @@
-import {type MouseEvent, useEffect, useRef, useState} from 'react'
-import {useParams} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {Shell} from '@/shared/layout/Shell'
-import {PageHeader} from '@/shared/layout/PageHeader'
-import {BackLink} from '@/shared/ui/BackLink'
-import {Button} from '@/shared/ui/Button'
-import {ContentSkeleton} from '@/shared/ui/Skeleton'
-import {formatDate, formatNumber} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import type {Credit} from '@/shared/exercises/api'
-import {sourceLink} from '@/shared/exercises/api'
-import {useTrainingResource} from './useTrainingResource'
-import {useReadingNavigation} from './useReadingNavigation'
-import {type Plan, type PlanItem, planPath} from './api'
-import {exerciseName} from './exerciseName'
-import {RecordLabel, ValuesText} from './ValuesFields'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { BackLink } from '@/shared/ui/BackLink'
+import { Button } from '@/shared/ui/Button'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import type { Credit } from '@/shared/exercises/api'
+import { sourceLink } from '@/shared/exercises/api'
+import { useTrainingResource } from './useTrainingResource'
+import { useReadingNavigation } from './useReadingNavigation'
+import { type Plan, type PlanItem, planPath } from './api'
+import { exerciseName } from './exerciseName'
+import { RecordLabel, ValuesText } from './ValuesFields'
 import styles from './PlanReadingPage.module.css'
 
 export function PlanReadingPage() {
-  const {id = ''} = useParams()
-  const {t} = useTranslation('training')
+  const { id = '' } = useParams()
+  const { t } = useTranslation('training')
   const resource = useTrainingResource<Plan>(planPath(id))
   return (
     <Shell wide>
       {resource.data ? (
-        <PlanReading key={id} plan={resource.data}/>
+        <PlanReading key={id} plan={resource.data} />
       ) : (
         <>
-          <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)}/>
-          {!resource.loaded && <ContentSkeleton label={t(($) => $.loadingPlan)}/>}
+          <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)} />
+          {!resource.loaded && <ContentSkeleton label={t(($) => $.loadingPlan)} />}
         </>
       )}
     </Shell>
   )
 }
 
-function PlanReading({plan}: { plan: Plan }) {
-  const {t} = useTranslation('training')
-  const {body, contents, track, thumb, rail, activeSection, selectSection} =
+function PlanReading({ plan }: { plan: Plan }) {
+  const { t } = useTranslation('training')
+  const { body, contents, track, thumb, rail, activeSection, selectSection } =
     useReadingNavigation(plan)
   const [directoryOpen, setDirectoryOpen] = useState(false)
   const sidebar = useRef<HTMLElement>(null)
@@ -47,9 +47,9 @@ function PlanReading({plan}: { plan: Plan }) {
     if (directoryOpen && document.activeElement === directoryToggle.current)
       contents.current
         ?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
-        ?.focus({preventScroll: true})
+        ?.focus({ preventScroll: true })
     if (!directoryOpen && returnDirectoryFocus.current) {
-      directoryToggle.current?.focus({preventScroll: true})
+      directoryToggle.current?.focus({ preventScroll: true })
       returnDirectoryFocus.current = false
     }
   }, [directoryOpen, contents])
@@ -83,13 +83,13 @@ function PlanReading({plan}: { plan: Plan }) {
       value: plan.exercises.length,
       unit: t(($) => $.itemsUnit),
     },
-    {label: t(($) => $.summarySets), value: totalSets, unit: t(($) => $.setsUnit)},
+    { label: t(($) => $.summarySets), value: totalSets, unit: t(($) => $.setsUnit) },
   ]
   return (
     <>
       <PageHeader
         back={
-          <BackLink to={'/training?plan=' + encodeURIComponent(plan.id)} label={t(($) => $.back)}/>
+          <BackLink to={'/training?plan=' + encodeURIComponent(plan.id)} label={t(($) => $.back)} />
         }
         title={plan.name}
         description={t(($) => $.reading.description)}
@@ -176,7 +176,7 @@ function PlanReading({plan}: { plan: Plan }) {
             inert={!directoryOpen}
           >
             <div ref={track} className={styles.contentsTrack}>
-              <span ref={thumb} className={styles.contentsThumb} aria-hidden="true"/>
+              <span ref={thumb} className={styles.contentsThumb} aria-hidden="true" />
               <a
                 className={styles.overviewLink}
                 href="#plan-reading-overview"
@@ -203,7 +203,7 @@ function PlanReading({plan}: { plan: Plan }) {
                         </span>
                         <span>{exerciseName(exercise, locale)}</span>
                         <span className={styles.count}>
-                          {t(($) => $.setCount, {count: exercise.sets.length})}
+                          {t(($) => $.setCount, { count: exercise.sets.length })}
                         </span>
                       </a>
                     </li>
@@ -235,7 +235,7 @@ function PlanReading({plan}: { plan: Plan }) {
               </p>
             </div>
             <dl className={styles.readings}>
-              {readings.map(({label, value, unit}) => (
+              {readings.map(({ label, value, unit }) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>
@@ -249,10 +249,10 @@ function PlanReading({plan}: { plan: Plan }) {
                 <dd className={styles.restTotal}>
                   {restSeconds >= 60
                     ? t(($) => $.reading.restMinutes, {
-                      minutes: Math.floor(restSeconds / 60),
-                      seconds: restSeconds % 60,
-                    })
-                    : t(($) => $.reading.restSeconds, {seconds: restSeconds})}
+                        minutes: Math.floor(restSeconds / 60),
+                        seconds: restSeconds % 60,
+                      })
+                    : t(($) => $.reading.restSeconds, { seconds: restSeconds })}
                 </dd>
               </div>
             </dl>
@@ -269,7 +269,7 @@ function PlanReading({plan}: { plan: Plan }) {
           </section>
           {plan.exercises.length ? (
             plan.exercises.map((exercise, index) => (
-              <ReadingExercise key={exercise.id} exercise={exercise} index={index}/>
+              <ReadingExercise key={exercise.id} exercise={exercise} index={index} />
             ))
           ) : (
             <section className={styles.empty} aria-labelledby="plan-reading-empty">
@@ -283,8 +283,8 @@ function PlanReading({plan}: { plan: Plan }) {
   )
 }
 
-function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number }) {
-  const {t} = useTranslation('training')
+function ReadingExercise({ exercise, index }: { exercise: PlanItem; index: number }) {
+  const { t } = useTranslation('training')
   const locale = getLocale()
   const name = exerciseName(exercise, locale)
   const snapshot = exercise.snapshot
@@ -293,7 +293,7 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
     const value =
       (snapshot.origin === 'SYSTEM'
         ? snapshot.translations?.[locale]?.[field]?.trim() ||
-        snapshot.translations?.en?.[field]?.trim()
+          snapshot.translations?.en?.[field]?.trim()
         : undefined) ||
       snapshot[field] ||
       ''
@@ -304,8 +304,8 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
   }
   const instructions = text('instructions')
   const notes = [
-    {key: 'tips', title: t(($) => $.reading.tips), lines: text('tips')},
-    {key: 'mistakes', title: t(($) => $.reading.mistakes), lines: text('mistakes')},
+    { key: 'tips', title: t(($) => $.reading.tips), lines: text('tips') },
+    { key: 'mistakes', title: t(($) => $.reading.mistakes), lines: text('mistakes') },
   ].filter((note) => note.lines.length > 0)
 
   return (
@@ -323,11 +323,11 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
         <div>
           <h2 id={sectionId + '-title'}>{name}</h2>
           <p>
-            <RecordLabel type={exercise.recordType}/>
+            <RecordLabel type={exercise.recordType} />
           </p>
         </div>
         <span className={styles.setCount}>
-          {t(($) => $.setCount, {count: exercise.sets.length})}
+          {t(($) => $.setCount, { count: exercise.sets.length })}
         </span>
       </header>
       {exercise.notes.trim() && (
@@ -339,7 +339,7 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
       <section className={styles.arrangement} aria-labelledby={sectionId + '-arrangement'}>
         <div className={styles.sectionHeading}>
           <h3 id={sectionId + '-arrangement'}>{t(($) => $.reading.arrangement)}</h3>
-          <p>{t(($) => $.reading.defaultRest, {seconds: exercise.restSeconds})}</p>
+          <p>{t(($) => $.reading.defaultRest, { seconds: exercise.restSeconds })}</p>
         </div>
         <table
           className={styles.sets}
@@ -347,36 +347,36 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
           aria-describedby={sectionId + '-targets-hint'}
         >
           <thead>
-          <tr>
-            <th scope="col">{t(($) => $.reading.setColumn)}</th>
-            <th scope="col">
-              {t(($) => $.target)}
-              <span className={styles.targetFields}>
-                  <RecordLabel type={exercise.recordType}/>
+            <tr>
+              <th scope="col">{t(($) => $.reading.setColumn)}</th>
+              <th scope="col">
+                {t(($) => $.target)}
+                <span className={styles.targetFields}>
+                  <RecordLabel type={exercise.recordType} />
                 </span>
-            </th>
-            <th scope="col">{t(($) => $.reading.restColumn)}</th>
-          </tr>
+              </th>
+              <th scope="col">{t(($) => $.reading.restColumn)}</th>
+            </tr>
           </thead>
           <tbody>
-          {exercise.sets.map((set, setIndex) => (
-            <tr key={setIndex}>
-              <th scope="row" aria-label={t(($) => $.set, {number: setIndex + 1})}>
-                {String(setIndex + 1).padStart(2, '0')}
-              </th>
-              <td>
-                <ValuesText type={exercise.recordType} value={set.values}/>
-              </td>
-              <td>
-                {t(($) => $.reading.restSeconds, {
-                  seconds: set.restSeconds ?? exercise.restSeconds,
-                })}
-                {set.restSeconds !== null && (
-                  <span className={styles.customRest}>{t(($) => $.reading.customRest)}</span>
-                )}
-              </td>
-            </tr>
-          ))}
+            {exercise.sets.map((set, setIndex) => (
+              <tr key={setIndex}>
+                <th scope="row" aria-label={t(($) => $.set, { number: setIndex + 1 })}>
+                  {String(setIndex + 1).padStart(2, '0')}
+                </th>
+                <td>
+                  <ValuesText type={exercise.recordType} value={set.values} />
+                </td>
+                <td>
+                  {t(($) => $.reading.restSeconds, {
+                    seconds: set.restSeconds ?? exercise.restSeconds,
+                  })}
+                  {set.restSeconds !== null && (
+                    <span className={styles.customRest}>{t(($) => $.reading.customRest)}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <p className={styles.hint} id={sectionId + '-targets-hint'}>
@@ -389,7 +389,7 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
           {snapshot.media?.length ? (
             <div className={styles.media}>
               {snapshot.media.map((image, mediaIndex) => (
-                <TeachingImage key={image.path} image={image} name={name} number={mediaIndex + 1}/>
+                <TeachingImage key={image.path} image={image} name={name} number={mediaIndex + 1} />
               ))}
             </div>
           ) : (
@@ -423,37 +423,37 @@ function ReadingExercise({exercise, index}: { exercise: PlanItem; index: number 
           </div>
         )}
       </section>
-      <ReadingCredits exercise={exercise}/>
+      <ReadingCredits exercise={exercise} />
     </article>
   )
 }
 
 function TeachingImage({
-                         image,
-                         name,
-                         number,
-                       }: {
+  image,
+  name,
+  number,
+}: {
   image: { path: string; caption: string }
   name: string
   number: number
 }) {
-  const {t} = useTranslation('training')
+  const { t } = useTranslation('training')
   const [failedPath, setFailedPath] = useState<string>()
-  const caption = image.caption.trim() || t(($) => $.reading.mediaLabel, {number})
+  const caption = image.caption.trim() || t(($) => $.reading.mediaLabel, { number })
   return (
     <figure>
       {failedPath === image.path ? (
         <p
           className={styles.mediaMissing}
           role="img"
-          aria-label={t(($) => $.reading.imageAlt, {name, caption})}
+          aria-label={t(($) => $.reading.imageAlt, { name, caption })}
         >
           {t(($) => $.reading.mediaUnavailable)}
         </p>
       ) : (
         <img
           src={image.path}
-          alt={t(($) => $.reading.imageAlt, {name, caption})}
+          alt={t(($) => $.reading.imageAlt, { name, caption })}
           width={640}
           height={480}
           loading="lazy"
@@ -466,8 +466,8 @@ function TeachingImage({
   )
 }
 
-function ReadingCredits({exercise}: { exercise: PlanItem }) {
-  const {t} = useTranslation('training')
+function ReadingCredits({ exercise }: { exercise: PlanItem }) {
+  const { t } = useTranslation('training')
   const snapshot = exercise.snapshot
   const groups = new Map<string, Credit>()
   for (const credit of [
@@ -494,7 +494,7 @@ function ReadingCredits({exercise}: { exercise: PlanItem }) {
               <div>
                 <dt>{t(($) => $.reading.source)}</dt>
                 <dd>
-                  <CreditLink value={credit.sourceName} url={credit.sourceUrl}/>
+                  <CreditLink value={credit.sourceName} url={credit.sourceUrl} />
                 </dd>
               </div>
             )}
@@ -508,7 +508,7 @@ function ReadingCredits({exercise}: { exercise: PlanItem }) {
               <div>
                 <dt>{t(($) => $.reading.license)}</dt>
                 <dd>
-                  <CreditLink value={credit.license} url={credit.licenseUrl}/>
+                  <CreditLink value={credit.license} url={credit.licenseUrl} />
                 </dd>
               </div>
             )}
@@ -525,7 +525,7 @@ function ReadingCredits({exercise}: { exercise: PlanItem }) {
   )
 }
 
-function CreditLink({value, url}: { value: string; url: string }) {
+function CreditLink({ value, url }: { value: string; url: string }) {
   const href = sourceLink(url)
   return href ? (
     <a href={href} target="_blank" rel="noreferrer">

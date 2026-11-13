@@ -57,7 +57,7 @@
     [data-search-select]
       > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true'])
   )
-> .label {
+  > .label {
   color: var(--primary);
 }
 
@@ -114,10 +114,11 @@
   transform: translateY(-50%);
   transform-origin: left center;
   pointer-events: none;
-  transition: top var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  margin-left var(--motion-move) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    top var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    margin-left var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .group > :is(input, textarea)::placeholder {
@@ -134,7 +135,7 @@
     > input[type='date'],
     > select
   )
-> .label {
+  > .label {
   top: 0;
   margin-left: 1.3em;
   transform: translateY(-50%) scale(0.9);
@@ -145,8 +146,8 @@
     > input[type='date'],
     > select
   )
-> .outline
-> .notch {
+  > .outline
+  > .notch {
   max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
 }
 
@@ -165,7 +166,7 @@
 .group:has(
     > :is(input, select, textarea):is(:hover, :focus, :open):not(:disabled, [aria-invalid='true'])
   )
-> .label {
+  > .label {
   color: var(--primary);
 }
 

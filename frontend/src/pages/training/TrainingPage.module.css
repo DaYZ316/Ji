@@ -144,8 +144,9 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 /* 选中标记：品牌橙竖条自中心伸出，取消选中时原路收回 */
@@ -302,8 +303,8 @@
   }
 
   .readingLink:not([aria-disabled='true']):is(:hover, :focus-visible)
-  .readingArrow
-  svg:first-child {
+    .readingArrow
+    svg:first-child {
     transform: none;
   }
 }
@@ -547,14 +548,14 @@ img.lineupThumb {
 }
 
 .startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-.startArrow
-> span:first-child {
+  .startArrow
+  > span:first-child {
   transform: translateX(110%);
 }
 
 .startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-.startArrow
-> span:last-child {
+  .startArrow
+  > span:last-child {
   transform: none;
 }
 
@@ -666,10 +667,11 @@ img.lineupThumb {
   opacity: 0;
   transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
   transform-origin: top right;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  display var(--motion-feedback) allow-discrete,
-  overlay var(--motion-feedback) allow-discrete;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
 }
 
 .menu[data-side='top'] {

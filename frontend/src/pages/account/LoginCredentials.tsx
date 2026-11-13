@@ -1,6 +1,6 @@
-import {FloatingField} from '@/shared/ui/FloatingField'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import {
   type FocusEvent,
   type InvalidEvent,
@@ -12,8 +12,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import {createPortal} from 'react-dom'
-import {useTranslation} from 'react-i18next'
+import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import styles from './Account.module.css'
 
 function highlightOrigin(event: PointerEvent<HTMLButtonElement>) {
@@ -34,7 +34,7 @@ function CredentialArrow() {
     <span aria-hidden="true">
       {[styles.credentialArrowCurrent, styles.credentialArrowIncoming].map((className) => (
         <svg key={className} className={className} viewBox="0 0 24 24" fill="none">
-          <path d="M5 12h14m-6-6 6 6-6 6"/>
+          <path d="M5 12h14m-6-6 6 6-6 6" />
         </svg>
       ))}
     </span>
@@ -42,10 +42,10 @@ function CredentialArrow() {
 }
 
 export function ValidationHint({
-                                 id,
-                                 message,
-                                 anchor,
-                               }: {
+  id,
+  message,
+  anchor,
+}: {
   id: string
   message: string
   anchor: RefObject<HTMLInputElement | null> | HTMLInputElement
@@ -118,7 +118,7 @@ export function ValidationHint({
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <path ref={outline}/>
+        <path ref={outline} />
       </svg>
       {message}
     </p>,
@@ -127,15 +127,15 @@ export function ValidationHint({
 }
 
 export function LoginCredentials({
-                                   mode = 'login',
-                                   registrationValidationField,
-                                   serverFields = {},
-                                   children,
-                                   step,
-                                   usernameValue,
-                                   onBack,
-                                   busy,
-                                 }: {
+  mode = 'login',
+  registrationValidationField,
+  serverFields = {},
+  children,
+  step,
+  usernameValue,
+  onBack,
+  busy,
+}: {
   mode?: 'login' | 'register'
   serverFields?: Record<string, ErrorDescription>
   registrationValidationField?: string
@@ -145,7 +145,7 @@ export function LoginCredentials({
   onBack: () => void
   busy: boolean
 }) {
-  const {t} = useTranslation('auth')
+  const { t } = useTranslation('auth')
   const username = useRef<HTMLInputElement>(null)
   const password = useRef<HTMLInputElement>(null)
   const previousStep = useRef(step)
@@ -173,14 +173,14 @@ export function LoginCredentials({
       : input.name === 'username'
         ? 'loginUsernameFormat'
         : 'loginPasswordFormat'
-    setHint({field: input.name, reason})
-    input.focus({preventScroll: true})
+    setHint({ field: input.name, reason })
+    input.focus({ preventScroll: true })
   }
 
   useEffect(() => {
     if (previousStep.current === step) return
     previousStep.current = step
-    ;(step === 'password' ? password : username).current?.focus({preventScroll: true})
+    ;(step === 'password' ? password : username).current?.focus({ preventScroll: true })
   }, [step])
   return (
     <div className={`${styles.field} ${styles.credentialFields}`} data-step={step}>
@@ -244,14 +244,14 @@ export function LoginCredentials({
             onPointerEnter={highlightOrigin}
             onFocus={highlightFocus}
           >
-            <CredentialArrow/>
+            <CredentialArrow />
           </button>
         </div>
         <span className={styles.credentialIdentity} aria-hidden={!passwordStep}>
           {usernameValue}
         </span>
       </div>
-      <FieldFeedback name="username" error={serverFields.username}/>
+      <FieldFeedback name="username" error={serverFields.username} />
       {!passwordStep && hint?.field === 'username' && (
         <ValidationHint
           id="username-validation"
@@ -275,7 +275,7 @@ export function LoginCredentials({
                 disabled={busy}
               >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M19 12H5m6-6-6 6 6 6"/>
+                  <path d="M19 12H5m6-6-6 6 6 6" />
                 </svg>
               </button>
               <FloatingField className={styles.credentialInput} label={t(($) => $.fields.password)}>
@@ -324,14 +324,14 @@ export function LoginCredentials({
                 disabled={busy}
               >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                  {visible && <path d="m4 4 16 16"/>}
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {visible && <path d="m4 4 16 16" />}
                 </svg>
               </button>
             </div>
           </div>
-          <FieldFeedback name="password" error={serverFields.password}/>
+          <FieldFeedback name="password" error={serverFields.password} />
           {children}
           {passwordStep && hint?.field === 'password' && (
             <ValidationHint

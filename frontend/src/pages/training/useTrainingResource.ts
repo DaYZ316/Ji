@@ -1,8 +1,8 @@
-import {useCallback, useEffect, useRef, useState} from 'react'
-import {describeError, requestJson} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function useTrainingResource<T>(path: string) {
   const [revision, setRevision] = useState(0)
@@ -22,17 +22,17 @@ export function useTrainingResource<T>(path: string) {
   useStartupTask('training:' + path, !!current?.loaded)
   useEffect(() => {
     const controller = new AbortController()
-    requestJson<T>(path, {signal: controller.signal})
+    requestJson<T>(path, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setResult({path, data, loaded: true})
+        if (!controller.signal.aborted) setResult({ path, data, loaded: true })
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
-          setResult({path, loaded: true, error: describeError(error)})
+          setResult({ path, loaded: true, error: describeError(error) })
       })
     return () => controller.abort()
   }, [path, revision])
-  return {...current, refresh}
+  return { ...current, refresh }
 }
 
 export function useTrainingMutation() {
@@ -64,5 +64,5 @@ export function useTrainingMutation() {
       if (!pending.signal.aborted) setBusy(false)
     }
   }
-  return {busy, run}
+  return { busy, run }
 }

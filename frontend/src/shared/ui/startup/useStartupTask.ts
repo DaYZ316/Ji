@@ -1,6 +1,6 @@
-import {useEffect, useSyncExternalStore} from 'react'
-import {startupProgress} from './startupProgress'
-import {getNavigationProgress, subscribeNavigationTransition} from './transitionNavigation'
+import { useEffect, useSyncExternalStore } from 'react'
+import { startupProgress } from './startupProgress'
+import { getNavigationProgress, subscribeNavigationTransition } from './transitionNavigation'
 
 export function useStartupTask(key: string, ready: boolean) {
   const navigation = useSyncExternalStore(subscribeNavigationTransition, getNavigationProgress)

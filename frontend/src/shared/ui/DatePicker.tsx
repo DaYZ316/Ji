@@ -1,7 +1,7 @@
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
-import {type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState} from 'react'
-import {FloatingField} from './FloatingField'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { FloatingField } from './FloatingField'
 import styles from './DatePicker.module.css'
 
 type Props = {
@@ -43,18 +43,18 @@ function parse(value: string) {
 }
 
 export function DatePicker({
-                             label,
-                             name,
-                             value,
-                             onValueChange,
-                             id,
-                             max,
-                             disabled,
-                             required,
-                             openOnInputClick = false,
-                             ...aria
-                           }: Props) {
-  const {t} = useTranslation('common')
+  label,
+  name,
+  value,
+  onValueChange,
+  id,
+  max,
+  disabled,
+  required,
+  openOnInputClick = false,
+  ...aria
+}: Props) {
+  const { t } = useTranslation('common')
   const locale = getLocale()
   const generated = useId()
   const inputId = id ?? generated
@@ -145,7 +145,7 @@ export function DatePicker({
     restoringFocus.current = true
     try {
       popup.current?.hidePopover()
-      if (restoreFocus) opener.current?.focus({preventScroll: true})
+      if (restoreFocus) opener.current?.focus({ preventScroll: true })
     } finally {
       restoringFocus.current = false
     }
@@ -178,17 +178,17 @@ export function DatePicker({
     const next =
       amount === undefined
         ? dateFromParts(
-          date.getFullYear(),
-          date.getMonth() + (event.key === 'PageUp' ? -1 : 1),
-          Math.min(
-            date.getDate(),
-            dateFromParts(
-              date.getFullYear(),
-              date.getMonth() + (event.key === 'PageUp' ? 0 : 2),
-              0,
-            ).getDate(),
-          ),
-        )
+            date.getFullYear(),
+            date.getMonth() + (event.key === 'PageUp' ? -1 : 1),
+            Math.min(
+              date.getDate(),
+              dateFromParts(
+                date.getFullYear(),
+                date.getMonth() + (event.key === 'PageUp' ? 0 : 2),
+                0,
+              ).getDate(),
+            ),
+          )
         : dateFromParts(date.getFullYear(), date.getMonth(), date.getDate() + amount)
     const day = localDate(next)
     if (next.getFullYear() < 1 || day > limit) return
@@ -199,20 +199,20 @@ export function DatePicker({
     )
   }
 
-  const monthTitle = new Intl.DateTimeFormat(locale, {year: 'numeric', month: 'long'}).format(
+  const monthTitle = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(
     dateFromParts(year, month - 1, 1),
   )
   const weekdays =
     locale === 'zh-CN'
       ? ['一', '二', '三', '四', '五', '六', '日']
-      : Array.from({length: 7}, (_, index) =>
-        new Intl.DateTimeFormat(locale, {weekday: 'short'}).format(
-          dateFromParts(2024, 0, index + 1),
-        ),
-      )
+      : Array.from({ length: 7 }, (_, index) =>
+          new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
+            dateFromParts(2024, 0, index + 1),
+          ),
+        )
   const first = dateFromParts(year, month - 1, 1)
   const offset = (first.getDay() + 6) % 7
-  const days = Array.from({length: 42}, (_, index) =>
+  const days = Array.from({ length: 42 }, (_, index) =>
     dateFromParts(year, month - 1, index + 1 - offset),
   )
   return (
@@ -279,8 +279,8 @@ export function DatePicker({
           strokeWidth="1.8"
           aria-hidden="true"
         >
-          <rect x="3" y="5" width="18" height="16" rx="3"/>
-          <path d="M7 3v4M17 3v4M3 10h18"/>
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M7 3v4M17 3v4M3 10h18" />
         </svg>
       </button>
       <div
@@ -337,10 +337,10 @@ export function DatePicker({
             onClick={() =>
               view === 'years'
                 ? setCursor(
-                  localDate(
-                    dateFromParts(Math.min(Number(limit.slice(0, 4)), year + 12), month - 1, 1),
-                  ),
-                )
+                    localDate(
+                      dateFromParts(Math.min(Number(limit.slice(0, 4)), year + 12), month - 1, 1),
+                    ),
+                  )
                 : shift(1)
             }
           >
@@ -361,7 +361,7 @@ export function DatePicker({
               role="grid"
               aria-label={monthTitle}
             >
-              {Array.from({length: 6}, (_, row) => (
+              {Array.from({ length: 6 }, (_, row) => (
                 <div key={row} role="row" className={styles.dayRow}>
                   {days.slice(row * 7, row * 7 + 7).map((date) => {
                     const day = localDate(date)
@@ -392,7 +392,7 @@ export function DatePicker({
           </>
         ) : view === 'years' ? (
           <div className={styles.years}>
-            {Array.from({length: 12}, (_, index) => yearStart + index).map((item) => (
+            {Array.from({ length: 12 }, (_, index) => yearStart + index).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -408,7 +408,7 @@ export function DatePicker({
           </div>
         ) : (
           <div className={styles.months}>
-            {Array.from({length: 12}, (_, index) => index + 1).map((item) => (
+            {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -418,7 +418,7 @@ export function DatePicker({
                   setView('days')
                 }}
               >
-                {new Intl.DateTimeFormat(locale, {month: 'short'}).format(
+                {new Intl.DateTimeFormat(locale, { month: 'short' }).format(
                   dateFromParts(2024, item - 1, 1),
                 )}
               </button>

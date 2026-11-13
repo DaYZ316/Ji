@@ -1,6 +1,6 @@
-import {useTranslation} from 'react-i18next'
-import {type ComponentProps, useEffect, useId, useLayoutEffect, useRef, useState} from 'react'
-import {FloatingField} from './FloatingField'
+import { useTranslation } from 'react-i18next'
+import { type ComponentProps, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { FloatingField } from './FloatingField'
 import styles from './NumberField.module.css'
 
 type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'children'> & {
@@ -15,19 +15,19 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
 }
 
 export function NumberField({
-                              label,
-                              unit,
-                              value,
-                              pickerDefaultValue,
-                              picker = true,
-                              autoOpen = false,
-                              onValueChange,
-                              onOpenChange,
-                              id,
-                              disabled,
-                              ...props
-                            }: Props) {
-  const {t} = useTranslation('common')
+  label,
+  unit,
+  value,
+  pickerDefaultValue,
+  picker = true,
+  autoOpen = false,
+  onValueChange,
+  onOpenChange,
+  id,
+  disabled,
+  ...props
+}: Props) {
+  const { t } = useTranslation('common')
   const generated = useId()
   const inputId = id ?? generated
   const unitId = `${inputId}-unit`
@@ -55,7 +55,7 @@ export function NumberField({
 
   function close() {
     popup.current?.hidePopover()
-    input.current?.focus({preventScroll: true})
+    input.current?.focus({ preventScroll: true })
   }
 
   function commit(next: string) {
@@ -114,7 +114,7 @@ export function NumberField({
     if (!node) return
     const frame = window.requestAnimationFrame(() => {
       if (node.matches(':disabled') || node.readOnly) return
-      node.focus({preventScroll: true})
+      node.focus({ preventScroll: true })
       node.click()
     })
     return () => window.cancelAnimationFrame(frame)
@@ -155,7 +155,7 @@ export function NumberField({
         data-number-picker-popup=""
         className={styles.popup}
         role="dialog"
-        aria-label={t(($) => $.picker.selectValue, {label})}
+        aria-label={t(($) => $.picker.selectValue, { label })}
         onToggle={(event) => {
           const next = event.currentTarget.matches(':popover-open')
           setOpen(next)
@@ -217,13 +217,13 @@ export function NumberField({
 }
 
 function WheelColumn({
-                       label,
-                       value,
-                       min,
-                       max,
-                       digits = 0,
-                       onValueChange,
-                     }: {
+  label,
+  value,
+  min,
+  max,
+  digits = 0,
+  onValueChange,
+}: {
   label: string
   value: number
   min: number
@@ -233,7 +233,7 @@ function WheelColumn({
 }) {
   const list = useRef<HTMLDivElement>(null)
   const listId = useId()
-  const values = Array.from({length: max - min + 1}, (_, index) => min + index)
+  const values = Array.from({ length: max - min + 1 }, (_, index) => min + index)
   useLayoutEffect(() => {
     const node = list.current
     if (!node) return

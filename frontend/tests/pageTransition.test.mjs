@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-import {mock, test} from 'node:test'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
 import * as React from 'react'
 
 let refs, cursor, effect, location
@@ -22,7 +22,7 @@ mock.module('react', {
     ...React,
     useRef: (value) => {
       const index = cursor++
-      return (refs[index] ??= {current: value})
+      return (refs[index] ??= { current: value })
     },
     useLayoutEffect: (callback) => {
       effect = callback
@@ -30,52 +30,52 @@ mock.module('react', {
   },
 })
 mock.module('react-router', {
-  namedExports: {useLocation: () => location},
+  namedExports: { useLocation: () => location },
 })
 mock.module('react-i18next', {
-  namedExports: {useTranslation: () => ({t: () => '正在加载'})},
+  namedExports: { useTranslation: () => ({ t: () => '正在加载' }) },
 })
 mock.module('../src/shared/i18n/i18n.ts', {
-  namedExports: {getLocale: () => 'zh-CN'},
+  namedExports: { getLocale: () => 'zh-CN' },
 })
-const {PageTransition} = await import('../src/shared/ui/PageTransition.tsx')
+const { PageTransition } = await import('../src/shared/ui/PageTransition.tsx')
 
-function setup(t, {reduced = false, startup = false, enabled = true} = {}) {
-  t.mock.timers.enable({apis: ['setTimeout']})
+function setup(t, { reduced = false, startup = false, enabled = true } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   refs = []
-  location = {pathname: '/', hash: ''}
+  location = { pathname: '/', hash: '' }
   const overlay = {
     hidden: true,
     dataset: {},
   }
   let scrolls = 0
   t.mock.property(globalThis, 'window', {
-    matchMedia: () => ({matches: reduced}),
+    matchMedia: () => ({ matches: reduced }),
     scrollTo: () => scrolls++,
     setTimeout,
     clearTimeout,
   })
   t.mock.property(globalThis, 'document', {
-    documentElement: {hasAttribute: () => startup},
+    documentElement: { hasAttribute: () => startup },
   })
   let cleanup
 
   function render(pathname, hash = '') {
     cleanup?.()
-    location = {pathname, hash}
+    location = { pathname, hash }
     cursor = 0
-    const element = PageTransition({enabled})
+    const element = PageTransition({ enabled })
     element.props.ref.current = overlay
     cleanup = effect()
   }
 
   render('/')
   t.after(() => cleanup?.())
-  return {overlay, render, stop: () => cleanup?.(), scrolls: () => scrolls}
+  return { overlay, render, stop: () => cleanup?.(), scrolls: () => scrolls }
 }
 
 test('disabled route animation keeps the overlay hidden and still resets scroll', (t) => {
-  const env = setup(t, {enabled: false})
+  const env = setup(t, { enabled: false })
   env.render('/account')
   assert.equal(env.scrolls(), 1)
   assert.equal(env.overlay.hidden, true)
@@ -125,7 +125,7 @@ test('unmount cancels the reveal and completion timers and hides the overlay', (
 })
 
 test('reduced motion skips the route animation entirely', (t) => {
-  const env = setup(t, {reduced: true})
+  const env = setup(t, { reduced: true })
   env.render('/account')
   assert.equal(env.overlay.hidden, true)
   assert.equal(env.overlay.dataset.state, undefined)
@@ -134,7 +134,7 @@ test('reduced motion skips the route animation entirely', (t) => {
 })
 
 test('active startup skips the route animation entirely', (t) => {
-  const env = setup(t, {startup: true})
+  const env = setup(t, { startup: true })
   env.render('/account')
   assert.equal(env.overlay.hidden, true)
   t.mock.timers.tick(2000)

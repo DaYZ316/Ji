@@ -1,5 +1,5 @@
-import {useSyncExternalStore} from 'react'
-import {transitionTheme} from './themeTransition'
+import { useSyncExternalStore } from 'react'
+import { transitionTheme } from './themeTransition'
 
 type Theme = 'light' | 'dark'
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
@@ -49,7 +49,7 @@ function publish() {
 function followSystem() {
   applyFavicon()
   if (themeOverride) return
-  preferences = {...preferences, theme: systemTheme.matches ? 'dark' : 'light'}
+  preferences = { ...preferences, theme: systemTheme.matches ? 'dark' : 'light' }
   publish()
 }
 
@@ -65,7 +65,7 @@ export function setTheme(theme: Theme, origin?: HTMLElement) {
   if (theme === preferences.theme) return
   transitionTheme(() => {
     themeOverride = theme
-    preferences = {...preferences, theme: themeOverride}
+    preferences = { ...preferences, theme: themeOverride }
     save('ji.theme', themeOverride)
     publish()
   }, origin)

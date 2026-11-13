@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react'
+import { useEffect, useRef } from 'react'
 import styles from './RhythmBackground.module.css'
 
 // Shader frequencies are multiples of 0.1: ten 8-second phase turns form a seamless loop.
@@ -128,7 +128,7 @@ export function RhythmBackground() {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const gl = canvas.getContext('webgl', {alpha: false, antialias: false})
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
     if (!gl) return
     const shaders: WebGLShader[] = []
     const program = gl.createProgram()
@@ -243,7 +243,7 @@ export function RhythmBackground() {
       const paletteStyles = getComputedStyle(canvas)
       gl.uniform1f(lightUniform, root.dataset.theme === 'dark' ? 0 : 1)
       // Rhythm palette tokens resolve to six-digit hex values in tokens.css.
-      for (const {token, uniform} of palette) {
+      for (const { token, uniform } of palette) {
         const value = Number.parseInt(paletteStyles.getPropertyValue(token).trim().slice(1), 16)
         gl.uniform3f(
           uniform,
@@ -259,7 +259,7 @@ export function RhythmBackground() {
     }
 
     const theme = new MutationObserver(syncTheme)
-    theme.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']})
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     const resize = new ResizeObserver(restart)
     resize.observe(canvas)
     const intersection = new IntersectionObserver(([entry]) => {
@@ -285,5 +285,5 @@ export function RhythmBackground() {
       release()
     }
   }, [])
-  return <canvas ref={ref} className={styles.canvas} aria-hidden="true"/>
+  return <canvas ref={ref} className={styles.canvas} aria-hidden="true" />
 }

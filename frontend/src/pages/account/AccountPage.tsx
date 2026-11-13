@@ -1,33 +1,33 @@
-import {AiSettings} from './AiSettings'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {LocalizedText} from '@/shared/ui/LocalizedText'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
-import {useFieldErrors} from '@/shared/ui/useFieldErrors'
-import {type ComponentProps, type FormEvent, useEffect, useRef, useState} from 'react'
-import {useLocation, useNavigate} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {changePassword, describeError, logout} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {Shell} from '@/shared/layout/Shell'
-import {useCircleHover} from '@/shared/layout/useCircleHover'
+import { AiSettings } from './AiSettings'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { changePassword, describeError, logout } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { Shell } from '@/shared/layout/Shell'
+import { useCircleHover } from '@/shared/layout/useCircleHover'
 import shellStyles from '@/shared/layout/Shell.module.css'
-import {Button} from '@/shared/ui/Button'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {useAccountData} from './useAccountData'
-import {ConnectionsLoading, SecurityLoading, SettingsEntryLoading} from './SettingsLoading'
-import {OAuthBindings} from './OAuthBindings'
-import {AccountNavigation} from './AccountNavigation'
-import {setTheme, usePreferences} from '@/shared/lib/preferences'
-import {getLocale, setLocale} from '@/shared/i18n/i18n'
-import {transitionLanguage} from '@/shared/ui/startup/transitionLanguage'
+import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useAccountData } from './useAccountData'
+import { ConnectionsLoading, SecurityLoading, SettingsEntryLoading } from './SettingsLoading'
+import { OAuthBindings } from './OAuthBindings'
+import { AccountNavigation } from './AccountNavigation'
+import { setTheme, usePreferences } from '@/shared/lib/preferences'
+import { getLocale, setLocale } from '@/shared/i18n/i18n'
+import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
 import welcomeStyles from './OAuth.module.css'
 import workspace from './AccountWorkspace.module.css'
 
-function ThemeChoice({tooltip, ...props}: ComponentProps<'button'> & { tooltip: string }) {
+function ThemeChoice({ tooltip, ...props }: ComponentProps<'button'> & { tooltip: string }) {
   const hover = useCircleHover()
   return (
     <Tooltip content={tooltip}>
@@ -42,13 +42,13 @@ function ThemeChoice({tooltip, ...props}: ComponentProps<'button'> & { tooltip: 
 }
 
 export function AccountPage() {
-  const {t} = useTranslation('common')
-  const {t: accountText} = useTranslation('account')
-  const {t: aiText} = useTranslation('ai')
-  const {data, error} = useAccountData()
+  const { t } = useTranslation('common')
+  const { t: accountText } = useTranslation('account')
+  const { t: aiText } = useTranslation('ai')
+  const { data, error } = useAccountData()
   const navigate = useNavigate()
   const location = useLocation()
-  const {theme} = usePreferences()
+  const { theme } = usePreferences()
   const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | 'ai' | null>(null)
@@ -80,9 +80,9 @@ export function AccountPage() {
       timer = setTimeout(() => setEntryLoading(false), 500)
     }
 
-    observer.observe(root, {attributes: true, attributeFilter: ['data-startup']})
+    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
     if (routeOverlay)
-      observer.observe(routeOverlay, {attributes: true, attributeFilter: ['hidden']})
+      observer.observe(routeOverlay, { attributes: true, attributeFilter: ['hidden'] })
     start()
     return () => {
       observer.disconnect()
@@ -174,7 +174,7 @@ export function AccountPage() {
   function selectSection(section: (typeof sections)[number]) {
     if (!busy && section !== current) {
       if (entryLoading && section === 'connections') setConnectionsVisited(true)
-      void navigate({hash: `#${section}`}, {replace: true})
+      void navigate({ hash: `#${section}` }, { replace: true })
     }
   }
 
@@ -202,7 +202,7 @@ export function AccountPage() {
     passwordFields.clear()
     const values = new FormData(event.currentTarget)
     if (values.get('newPassword') !== values.get('confirmPassword')) {
-      passwordFields.set('confirmPassword', {kind: 'local', key: 'passwordMismatch'})
+      passwordFields.set('confirmPassword', { kind: 'local', key: 'passwordMismatch' })
       return
     }
     setOperation('password')
@@ -211,7 +211,7 @@ export function AccountPage() {
         values.get('currentPassword') as string,
         values.get('newPassword') as string,
       )
-      await navigate('/login?passwordChanged=1', {replace: true})
+      await navigate('/login?passwordChanged=1', { replace: true })
     } catch (error) {
       setFormError(passwordFields.accept(error))
     } finally {
@@ -226,7 +226,7 @@ export function AccountPage() {
     setLogoutError(undefined)
     try {
       await logout()
-      await navigate('/login', {replace: true})
+      await navigate('/login', { replace: true })
     } catch (error) {
       setLogoutError(describeError(error))
     } finally {
@@ -241,7 +241,7 @@ export function AccountPage() {
           <h1>{accountText(($) => $.settings.title)}</h1>
           <p>{accountText(($) => $.settings.description)}</p>
         </div>
-        <AccountNavigation/>
+        <AccountNavigation />
       </div>
       <div className={workspace.settingsLayout}>
         <div
@@ -250,7 +250,7 @@ export function AccountPage() {
           role="tablist"
           aria-label={accountText(($) => $.settings.title)}
         >
-          <span className={styles.tabThumb} ref={tabThumb} aria-hidden="true"/>
+          <span className={styles.tabThumb} ref={tabThumb} aria-hidden="true" />
           {sections.map((section, index) => (
             <button
               key={section}
@@ -289,7 +289,7 @@ export function AccountPage() {
             </button>
           ))}
         </div>
-        {entryLoading && <SettingsEntryLoading section={current}/>}
+        {entryLoading && <SettingsEntryLoading section={current} />}
         <div className={styles.content} hidden={entryLoading}>
           <div
             role="tabpanel"
@@ -342,7 +342,7 @@ export function AccountPage() {
                                 d="M21.2 16c0 2.9-2.3 5.2-5.2 5.2s-5.2-2.3-5.2-5.2 2.3-5.2 5.2-5.2 5.2 2.3 5.2 5.2Z"
                               />
                               <g className={shellStyles.sunRays}>
-                                {Array.from({length: 8}, (_, index) => (
+                                {Array.from({ length: 8 }, (_, index) => (
                                   <path
                                     key={index}
                                     transform={`rotate(${index * 45} 16 16)`}
@@ -353,8 +353,7 @@ export function AccountPage() {
                             </>
                           ) : (
                             <>
-                              <path
-                                d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z"/>
+                              <path d="M18.2 2.4C10.3 2.7 3 9.3 3 17.2 3 24.6 8.9 30 16.3 30c5.9 0 11.3-3.4 13.7-10-2.5 3.5-5.9 5-9.9 5-6.7 0-10.2-4.8-9.9-10.9.3-5.2 3.7-9.2 8-11.7Z" />
                               <path
                                 className={shellStyles.moonStar}
                                 d="M23 6.5c.4 2.9 1.6 4.1 4.5 4.5-2.9.4-4.1 1.6-4.5 4.5-.4-2.9-1.6-4.1-4.5-4.5 2.9-.4 4.1-1.6 4.5-4.5Z"
@@ -397,10 +396,9 @@ export function AccountPage() {
                         <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
                           {value === 'zh-CN' ? (
                             <g transform="translate(6.5 1) translate(9.5 14.5) scale(1.12) translate(-9.5 -14.5)">
-                              <path
-                                d="M7.4 3.6c3.3-.8 5 1 3.8 4.1l-3.3.6c.6-2.2.5-3.6-.5-4.7ZM1.8 7.8c4.4 1.3 10.7.7 15.6-1l-1.2 4c-5 1.3-9.4 1.4-13.5 0Z"/>
-                              <path d="m11.1 10.7 3.3-.9C13.8 17.8 9 23.5 1.8 25.6l1-3.5c5.3-2.8 7.6-6.7 8.3-11.4Z"/>
-                              <path d="m4 12.2 3.3.5c1.8 4 5.4 6.4 9.7 7l-2.2 3.9C8.8 21.7 5.3 17.7 4 12.2Z"/>
+                              <path d="M7.4 3.6c3.3-.8 5 1 3.8 4.1l-3.3.6c.6-2.2.5-3.6-.5-4.7ZM1.8 7.8c4.4 1.3 10.7.7 15.6-1l-1.2 4c-5 1.3-9.4 1.4-13.5 0Z" />
+                              <path d="m11.1 10.7 3.3-.9C13.8 17.8 9 23.5 1.8 25.6l1-3.5c5.3-2.8 7.6-6.7 8.3-11.4Z" />
+                              <path d="m4 12.2 3.3.5c1.8 4 5.4 6.4 9.7 7l-2.2 3.9C8.8 21.7 5.3 17.7 4 12.2Z" />
                             </g>
                           ) : (
                             <path
@@ -437,7 +435,7 @@ export function AccountPage() {
               className={`${styles.settingsSection} ${styles.securitySection}`}
               aria-labelledby="tab-security-title"
             >
-              {!data && !error && <SecurityLoading/>}
+              {!data && !error && <SecurityLoading />}
               {(data || error) && (
                 <>
                   <div className={styles.securityHeading}>
@@ -601,14 +599,14 @@ export function AccountPage() {
             aria-hidden={current !== 'connections'}
             inert={current !== 'connections'}
           >
-            {connectionsIntro && <SettingsEntryLoading section="connections"/>}
+            {connectionsIntro && <SettingsEntryLoading section="connections" />}
             <div hidden={connectionsIntro}>
               {!data && !error && (
                 <section className={styles.settingsSection} aria-labelledby="tab-connections">
                   <p className={styles.sectionIntro}>
                     {accountText(($) => $.oauth.managementDescription)}
                   </p>
-                  <ConnectionsLoading/>
+                  <ConnectionsLoading />
                 </section>
               )}
               {data && (
@@ -631,7 +629,7 @@ export function AccountPage() {
             inert={current !== 'ai'}
           >
             {current === 'ai' && (
-              <AiSettings onBusyChange={(saving) => setOperation(saving ? 'ai' : null)}/>
+              <AiSettings onBusyChange={(saving) => setOperation(saving ? 'ai' : null)} />
             )}
           </div>
         </div>

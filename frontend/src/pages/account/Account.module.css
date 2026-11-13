@@ -87,8 +87,9 @@
   line-height: var(--button-line-height);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--button-motion-color) var(--button-ease),
-  background-color var(--button-motion-color) var(--button-ease);
+  transition:
+    color var(--button-motion-color) var(--button-ease),
+    background-color var(--button-motion-color) var(--button-ease);
 }
 
 .back:lang(en) {
@@ -103,8 +104,9 @@
   background: var(--button-hover-background);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-  background-color var(--button-motion-color) var(--button-ease);
+  transition:
+    transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
+    background-color var(--button-motion-color) var(--button-ease);
 }
 
 .back svg {
@@ -183,7 +185,8 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter) calc(var(--space-12) + var(--space-16));
+  padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter)
+    calc(var(--space-12) + var(--space-16));
   background: var(--surface);
 }
 
@@ -303,8 +306,9 @@
 .loginPasswordStage {
   grid-area: 1 / 1;
   min-width: 0;
-  transition: transform var(--motion-move) var(--ease-out),
-  opacity var(--motion-move) var(--ease-out);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
 }
 
 .loginOauthStage {
@@ -463,9 +467,10 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: left var(--motion-move) var(--ease-out),
-  font-size var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    left var(--motion-move) var(--ease-out),
+    font-size var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .credentialFields[data-step='password'] .credentialIdentity {
@@ -482,9 +487,10 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transform: translateX(100%);
-  transition: grid-template-rows var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  opacity var(--motion-move) var(--ease-out);
+  transition:
+    grid-template-rows var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
 }
 
 .passwordRevealContent {
@@ -694,8 +700,9 @@
   color: var(--ink);
   font-weight: 800;
   text-decoration: none;
-  text-shadow: 0.2px 0 currentcolor,
-  -0.2px 0 currentcolor;
+  text-shadow:
+    0.2px 0 currentcolor,
+    -0.2px 0 currentcolor;
 }
 
 .loginContent .switch a:is(:hover, :focus-visible) {
@@ -776,8 +783,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: transform var(--motion-feedback) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .providerLogo svg,
@@ -804,13 +812,15 @@
 .providerLabel,
 .providerName {
   font-weight: 900;
-  text-shadow: 0.25px 0 currentcolor,
-  -0.25px 0 currentcolor,
-  0 0.25px currentcolor,
-  0 -0.25px currentcolor;
+  text-shadow:
+    0.25px 0 currentcolor,
+    -0.25px 0 currentcolor,
+    0 0.25px currentcolor,
+    0 -0.25px currentcolor;
   pointer-events: none;
-  transition: opacity var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .providerName {
@@ -967,8 +977,9 @@
   opacity: 0;
   pointer-events: none;
   transform: translateX(0);
-  transition: opacity var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .loginSubmitArrow {

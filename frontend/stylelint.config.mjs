@@ -9,7 +9,7 @@ export default {
     'media-feature-range-notation': 'prefix',
     'declaration-block-no-redundant-longhand-properties': null,
     'keyframes-name-pattern': '^[a-z][a-zA-Z0-9]*$',
-    'selector-pseudo-class-no-unknown': [true, {ignorePseudoClasses: ['global']}],
+    'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }],
     // Component variants and global control defaults intentionally have different specificity.
     'no-descending-specificity': null,
     'declaration-no-important': true,
@@ -30,11 +30,11 @@ export default {
   overrides: [
     {
       files: ['src/**/*.module.css'],
-      rules: {'selector-class-pattern': '^[a-z][a-zA-Z0-9]*$'},
+      rules: { 'selector-class-pattern': '^[a-z][a-zA-Z0-9]*$' },
     },
     {
       files: ['src/styles/tokens.css'],
-      rules: {'color-no-hex': null, 'function-disallowed-list': null},
+      rules: { 'color-no-hex': null, 'function-disallowed-list': null },
     },
   ],
 }

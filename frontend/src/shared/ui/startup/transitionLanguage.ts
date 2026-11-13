@@ -1,6 +1,6 @@
-import {createStartupProgress} from './startupProgress'
-import {createStartupScreen} from './startupScreen'
-import {watchStartupAssets} from './startupAssets'
+import { createStartupProgress } from './startupProgress'
+import { createStartupScreen } from './startupScreen'
+import { watchStartupAssets } from './startupAssets'
 
 let active: Promise<void> | undefined
 

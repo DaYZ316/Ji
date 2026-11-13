@@ -1,6 +1,6 @@
-import {useEffect, useSyncExternalStore} from 'react'
-import {describeError, requestJson} from '@/shared/api/client'
-import {useToast} from '@/shared/ui/toast/toastContext'
+import { useEffect, useSyncExternalStore } from 'react'
+import { describeError, requestJson } from '@/shared/api/client'
+import { useToast } from '@/shared/ui/toast/toastContext'
 
 export type OutputPreferences = {
   expandReasoning: boolean
@@ -30,13 +30,13 @@ const subscribe = (listener: () => void) => {
 
 export function acceptAgentPreferences(value: AgentPreferences) {
   if (current && value.version < current.version) return
-  current = {...value, output: value.output ?? defaultOutput}
+  current = { ...value, output: value.output ?? defaultOutput }
   publish()
 }
 
 export async function refreshAgentPreferences(signal: AbortSignal) {
   const user = owner
-  const value = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', {signal})
+  const value = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', { signal })
   if (!signal.aborted && user === owner) acceptAgentPreferences(value)
   return value
 }
@@ -50,7 +50,7 @@ export async function saveOutputPreferences(
   const value = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', {
     method: 'PUT',
     signal,
-    body: JSON.stringify({operationId: crypto.randomUUID(), version, output}),
+    body: JSON.stringify({ operationId: crypto.randomUUID(), version, output }),
   })
   if (!signal.aborted && user === owner) acceptAgentPreferences(value)
   return value
@@ -72,7 +72,7 @@ export function useAgentPreferencesSession(userId: string) {
       if (document.hidden) return
       void refreshAgentPreferences(abort.signal).catch((failure: unknown) => {
         if (!abort.signal.aborted)
-          toast.showError({id: 'ai-output-preferences', error: describeError(failure)})
+          toast.showError({ id: 'ai-output-preferences', error: describeError(failure) })
       })
     }
     refresh()

@@ -1,22 +1,22 @@
-import {SegmentedControl} from '@/shared/ui/SegmentedControl'
-import {AddIcon} from '@/shared/ui/AddIcon'
-import {SearchSelect} from '@/shared/ui/SearchSelect'
-import {Pagination} from '@/shared/ui/Pagination'
-import {type FormEvent, useId, useLayoutEffect, useRef, useState} from 'react'
-import {Link, useNavigate} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
-import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {ExerciseDetail} from './ExerciseDetail'
-import {Button} from '@/shared/ui/Button'
-import {EditIconButton} from '@/shared/ui/EditIconButton'
-import type {ExerciseChoice} from './catalog'
-import {ExerciseRowMenu} from './ExerciseRowMenu'
-import {useExerciseResource} from './useExerciseResource'
-import {useExercisePreviewMotion} from './useExercisePreviewMotion'
-import type {ExercisePage, ExerciseSummary, Metadata} from './api'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Pagination } from '@/shared/ui/Pagination'
+import { type FormEvent, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { ExerciseDetail } from './ExerciseDetail'
+import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
+import type { ExerciseChoice } from './catalog'
+import { ExerciseRowMenu } from './ExerciseRowMenu'
+import { useExerciseResource } from './useExerciseResource'
+import { useExercisePreviewMotion } from './useExercisePreviewMotion'
+import type { ExercisePage, ExerciseSummary, Metadata } from './api'
 import styles from './ExerciseLibrary.module.css'
 
 const scrollPositions = new Map<string, number>()
@@ -26,24 +26,24 @@ type Turn = 'next' | 'previous' | undefined
 type ShownPage = { key: string; base: string; page: number; data: ExercisePage; turn: Turn }
 
 export function ExerciseBrowser({
-                                  params,
-                                  onParamsChange,
-                                  onSelect,
-                                  disabled = false,
-                                  admin = false,
-                                }: {
+  params,
+  onParamsChange,
+  onSelect,
+  disabled = false,
+  admin = false,
+}: {
   params: URLSearchParams
   onParamsChange: (params: URLSearchParams) => void
   onSelect?: (choice: ExerciseChoice) => void
   disabled?: boolean
   admin?: boolean
 }) {
-  const {t} = useTranslation('exercises')
-  const {t: trainingText} = useTranslation('training')
+  const { t } = useTranslation('exercises')
+  const { t: trainingText } = useTranslation('training')
   const filterPanelId = useId()
   const [positions] = useState(() => (onSelect ? new Map<string, number>() : scrollPositions))
   const query = params.get('query') || ''
-  const [draft, setDraft] = useState({query, value: query})
+  const [draft, setDraft] = useState({ query, value: query })
   const view = ['OFFICIAL', 'FAVORITES', 'MINE'].includes(params.get('view') || '')
     ? params.get('view') || 'OFFICIAL'
     : 'OFFICIAL'
@@ -58,7 +58,7 @@ export function ExerciseBrowser({
   } = useExercisePreviewMotion(selected)
   const resultsList = useRef<HTMLUListElement | null>(null)
   const scrollList = useRef<HTMLDivElement | null>(null)
-  const apiParams = new URLSearchParams({query, view, size: String(pageSize)})
+  const apiParams = new URLSearchParams({ query, view, size: String(pageSize) })
   for (const key of ['muscle', 'equipment', 'category', 'recordType', 'archived']) {
     const value = params.get(key)
     if (value) apiParams.set(key, value)
@@ -70,7 +70,7 @@ export function ExerciseBrowser({
   apiParams.set('page', String(page))
   const listKey = apiParams.toString()
   const resultKey = locale + '|' + apiPath + listKey
-  const {data, error} = useExerciseResource<ExercisePage>(apiPath + listKey, locale)
+  const { data, error } = useExerciseResource<ExercisePage>(apiPath + listKey, locale)
   // The last loaded page stays on screen long enough to leave in the direction of the page turn.
   const [shown, setShown] = useState<ShownPage>()
   const [departed, setDeparted] = useState('')
@@ -101,7 +101,7 @@ export function ExerciseBrowser({
   useLayoutEffect(() => {
     if (!leaving && scrollList.current) scrollList.current.scrollTop = positions.get(resultKey) || 0
   }, [resultKey, hasData, leaving, positions])
-  const {data: meta} = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
+  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const basePath = admin ? '/admin/exercises' : '/exercises'
   const returnTo = basePath + (params.size ? '?' + params.toString() : '')
   const createPath = officialAdmin ? '/admin/exercises/new' : '/exercises/new'
@@ -149,8 +149,8 @@ export function ExerciseBrowser({
   if (filterCount > 0 && countShown !== filterCount) setCountShown(filterCount)
 
   function clearFilters() {
-    setDraft({query: '', value: ''})
-    onParamsChange(new URLSearchParams(view === 'OFFICIAL' ? {} : {view}))
+    setDraft({ query: '', value: '' })
+    onParamsChange(new URLSearchParams(view === 'OFFICIAL' ? {} : { view }))
   }
 
   const filter = ([key, label, values]: (typeof filters)[number]) => (
@@ -180,7 +180,7 @@ export function ExerciseBrowser({
           </div>
           <div className={styles.actions}>
             <Link className="button" to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}>
-              {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon/>
+              {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
             </Link>
           </div>
         </div>
@@ -194,7 +194,7 @@ export function ExerciseBrowser({
                 maxLength={128}
                 value={draft.query === query ? draft.value : query}
                 placeholder={t(($) => $.searchPlaceholder)}
-                onChange={(event) => setDraft({query, value: event.target.value})}
+                onChange={(event) => setDraft({ query, value: event.target.value })}
               />
             </FloatingField>
           </div>
@@ -206,8 +206,8 @@ export function ExerciseBrowser({
               strokeWidth="1.7"
               aria-hidden="true"
             >
-              <circle cx="10.5" cy="10.5" r="6.5"/>
-              <path d="m16 16 4.5 4.5"/>
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
             </svg>
             {t(($) => $.search)}
           </button>
@@ -217,9 +217,9 @@ export function ExerciseBrowser({
             label={t(($) => $.title)}
             value={view}
             options={[
-              {value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial)},
-              {value: 'FAVORITES', label: t(($) => $.favorites)},
-              {value: 'MINE', label: trainingText(($) => $.sourceMine)},
+              { value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial) },
+              { value: 'FAVORITES', label: t(($) => $.favorites) },
+              { value: 'MINE', label: trainingText(($) => $.sourceMine) },
             ]}
             onChange={(value) => change('view', value)}
           />
@@ -239,9 +239,9 @@ export function ExerciseBrowser({
             strokeLinecap="round"
             aria-hidden="true"
           >
-            <path d="M4 7h16M4 17h16"/>
-            <circle className={styles.knobTop} cx="16" cy="7" r="2.25"/>
-            <circle className={styles.knobBottom} cx="9" cy="17" r="2.25"/>
+            <path d="M4 7h16M4 17h16" />
+            <circle className={styles.knobTop} cx="16" cy="7" r="2.25" />
+            <circle className={styles.knobBottom} cx="9" cy="17" r="2.25" />
           </svg>
           {t(($) => $.filterToggle)}
           <span className={styles.filterCount} data-empty={filterCount === 0} aria-hidden="true">
@@ -257,7 +257,7 @@ export function ExerciseBrowser({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="m4 6 4 4 4-4"/>
+            <path d="m4 6 4 4 4-4" />
           </svg>
         </button>
         <div
@@ -284,9 +284,9 @@ export function ExerciseBrowser({
           <div className={styles.activeFilters}>
             {query && (
               <button
-                aria-label={t(($) => $.removeFilter, {label: t(($) => $.query), value: query})}
+                aria-label={t(($) => $.removeFilter, { label: t(($) => $.query), value: query })}
                 onClick={() => {
-                  setDraft({query: '', value: ''})
+                  setDraft({ query: '', value: '' })
                   change('query', '')
                 }}
               >
@@ -326,7 +326,7 @@ export function ExerciseBrowser({
       <>
         <div className={styles.resultCount}>
           <h2 aria-live="polite" aria-atomic="true">
-            {pager ? t(($) => $.total, {count: pager.totalElements}) : t(($) => $.results)}
+            {pager ? t(($) => $.total, { count: pager.totalElements }) : t(($) => $.results)}
           </h2>
           <p className={styles.previewHint}>{t(($) => $.previewHint)}</p>
         </div>
@@ -420,7 +420,7 @@ export function ExerciseBrowser({
                       className="button"
                       to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}
                     >
-                      {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon/>
+                      {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
                     </Link>
                   )}
                 </div>
@@ -468,7 +468,7 @@ export function ExerciseBrowser({
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <path d="m4 12 8-8M5 4h7v7"/>
+                          <path d="m4 12 8-8M5 4h7v7" />
                         </svg>
                       </span>
                     ))}
@@ -492,7 +492,7 @@ export function ExerciseBrowser({
                       strokeWidth="1.7"
                       aria-hidden="true"
                     >
-                      <path d="m6 6 12 12M18 6 6 18"/>
+                      <path d="m6 6 12 12M18 6 6 18" />
                     </svg>
                   </button>
                 </Tooltip>
@@ -519,35 +519,35 @@ export function ExerciseBrowser({
   )
 }
 
-function ExerciseListSkeleton({turn, rows, label}: { turn: Turn; rows: number; label: string }) {
+function ExerciseListSkeleton({ turn, rows, label }: { turn: Turn; rows: number; label: string }) {
   return (
     <LoadingRegion
       pending
       label={label}
       fallback={
         <ul className={`${styles.list} ${styles.skeletonList}`} data-turn={turn} aria-hidden="true">
-          {Array.from({length: rows}, (_, index) => (
+          {Array.from({ length: rows }, (_, index) => (
             <li className={styles.skeletonRow} key={index}>
               <span className={styles.rowIdentity}>
                 <span className={styles.skeletonThumb}>
-                  <Skeleton shape="rectangle"/>
+                  <Skeleton shape="rectangle" />
                 </span>
                 <span className={styles.skeletonName}>
-                  <Skeleton/>
+                  <Skeleton />
                 </span>
               </span>
               <span className={styles.skeletonTerms}>
                 <span className={styles.skeletonTerm}>
-                  <Skeleton/>
+                  <Skeleton />
                 </span>
                 <span className={styles.skeletonTerm}>
-                  <Skeleton/>
+                  <Skeleton />
                 </span>
                 <span className={styles.skeletonPill}>
-                  <Skeleton/>
+                  <Skeleton />
                 </span>
                 <span className={styles.skeletonTerm}>
-                  <Skeleton/>
+                  <Skeleton />
                 </span>
               </span>
             </li>
@@ -559,15 +559,15 @@ function ExerciseListSkeleton({turn, rows, label}: { turn: Turn; rows: number; l
 }
 
 function ExerciseRow({
-                       item,
-                       meta,
-                       selected,
-                       returnTo,
-                       onSelect,
-                       onAdd,
-                       disabled,
-                       admin,
-                     }: {
+  item,
+  meta,
+  selected,
+  returnTo,
+  onSelect,
+  onAdd,
+  disabled,
+  admin,
+}: {
   item: ExerciseSummary
   meta?: Metadata
   selected: boolean
@@ -577,8 +577,8 @@ function ExerciseRow({
   disabled: boolean
   admin: boolean
 }) {
-  const {t} = useTranslation('exercises')
-  const {t: trainingText} = useTranslation('training')
+  const { t } = useTranslation('exercises')
+  const { t: trainingText } = useTranslation('training')
   const navigate = useNavigate()
   return (
     <li className={styles.compactRow} data-selected={selected}>
@@ -606,7 +606,7 @@ function ExerciseRow({
       >
         <span className={styles.rowIdentity}>
           {item.thumbnail ? (
-            <img src={item.thumbnail} alt="" width={40} height={40} loading="lazy"/>
+            <img src={item.thumbnail} alt="" width={40} height={40} loading="lazy" />
           ) : null}
           <span className={styles.rowName}>
             <span className={styles.rowTitle}>
@@ -656,7 +656,7 @@ function ExerciseRow({
           onClick={onAdd}
           aria-label={trainingText(($) => $.choose) + ' ' + item.name}
         >
-          <AddIcon/>
+          <AddIcon />
         </Button>
       ) : admin && item.origin === 'SYSTEM' ? (
         <Tooltip content={t(($) => $.edit)}>
@@ -670,7 +670,7 @@ function ExerciseRow({
           />
         </Tooltip>
       ) : (
-        <ExerciseRowMenu item={item} returnTo={returnTo}/>
+        <ExerciseRowMenu item={item} returnTo={returnTo} />
       )}
     </li>
   )

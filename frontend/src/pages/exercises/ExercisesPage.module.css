@@ -446,8 +446,9 @@
   height: 4px;
   border-radius: var(--radius-label);
   background: var(--border-strong);
-  transition: background-color var(--rep-flip) var(--ease-out),
-  width var(--motion-move) var(--ease-out);
+  transition:
+    background-color var(--rep-flip) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
 }
 
 .card:not([data-frame='1']) .frameRail > span:first-child,
@@ -802,9 +803,10 @@
     block-size: 0;
     opacity: 0;
     interpolate-size: allow-keywords;
-    transition: block-size var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    content-visibility var(--motion-resize) allow-discrete;
+    transition:
+      block-size var(--motion-resize) var(--ease-out),
+      opacity var(--motion-feedback) var(--ease-out),
+      content-visibility var(--motion-resize) allow-discrete;
   }
 
   .mobileFilters[open]::details-content {

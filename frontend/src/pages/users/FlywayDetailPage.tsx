@@ -1,18 +1,18 @@
-import {BackLink} from '@/shared/ui/BackLink'
-import {useEffect, useMemo, useState} from 'react'
-import {useLocation, useParams} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {ApiError, describeError} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {Shell} from '@/shared/layout/Shell'
-import {AdminNavigation} from '@/shared/layout/AdminNavigation'
-import {formatDate} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {ContentSkeleton} from '@/shared/ui/Skeleton'
-import {AdminOnly} from './AdminOnly'
-import {getFlywayMigration, type MigrationDetail} from './api'
-import {highlightSql, type SqlLine, type SqlTokenKind} from './sqlHighlight'
+import { BackLink } from '@/shared/ui/BackLink'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { Shell } from '@/shared/layout/Shell'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { AdminOnly } from './AdminOnly'
+import { getFlywayMigration, type MigrationDetail } from './api'
+import { highlightSql, type SqlLine, type SqlTokenKind } from './sqlHighlight'
 import styles from './FlywayDetailPage.module.css'
 
 const MAX_HIGHLIGHT_LENGTH = 128 * 1024
@@ -28,20 +28,20 @@ const SYNTAX_CLASS: Record<SqlTokenKind, string> = {
 }
 
 export function FlywayDetailPage() {
-  const {t} = useTranslation('exercises')
+  const { t } = useTranslation('exercises')
   return (
     <Shell wide>
       <AdminOnly title={t(($) => $.migrations)}>
-        <FlywayDetail/>
+        <FlywayDetail />
       </AdminOnly>
     </Shell>
   )
 }
 
 function FlywayDetail() {
-  const {id = ''} = useParams()
+  const { id = '' } = useParams()
   const location = useLocation()
-  const {t} = useTranslation('exercises')
+  const { t } = useTranslation('exercises')
   const routeState = location.state as { from?: string } | null
   const from =
     typeof routeState?.from === 'string' && /^\/admin\/flyway(?:\?|$)/.test(routeState.from)
@@ -61,28 +61,28 @@ function FlywayDetail() {
     return detail.sql
       .replace(/\r\n?/g, '\n')
       .split('\n')
-      .map((line) => (line ? [{text: line}] : []))
+      .map((line) => (line ? [{ text: line }] : []))
   }, [detail, largeSql])
   useEffect(() => {
     const controller = new AbortController()
     getFlywayMigration(id, controller.signal)
       .then((migration) => {
-        if (!controller.signal.aborted) setLoaded({id, migration})
+        if (!controller.signal.aborted) setLoaded({ id, migration })
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 404) setMissingId(id)
-        else setLoadFailure({id, error: describeError(reason)})
+        else setLoadFailure({ id, error: describeError(reason) })
       })
     return () => controller.abort()
   }, [id])
   const loading = !detail && !error && !missing
   return (
     <>
-      <AdminNavigation/>
-      <BackLink className={styles.back} to={from} label={t(($) => $.backToMigrations)}/>
+      <AdminNavigation />
+      <BackLink className={styles.back} to={from} label={t(($) => $.backToMigrations)} />
       {loading ? (
-        <ContentSkeleton label={t(($) => $.migrationLoading)}/>
+        <ContentSkeleton label={t(($) => $.migrationLoading)} />
       ) : !detail ? (
         <p className={styles.empty}>
           {error ? t(($) => $.migrationUnavailable) : t(($) => $.migrationNotFound)}

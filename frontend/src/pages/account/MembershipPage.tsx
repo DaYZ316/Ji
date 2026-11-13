@@ -1,16 +1,16 @@
-import {Link} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {statusName, tierName} from '@/shared/account/labels'
-import {date} from '@/shared/lib/date'
-import {useAccountData} from './useAccountData'
-import {LoadState} from './LoadState'
-import {Shell} from '@/shared/layout/Shell'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { statusName, tierName } from '@/shared/account/labels'
+import { date } from '@/shared/lib/date'
+import { useAccountData } from './useAccountData'
+import { LoadState } from './LoadState'
+import { Shell } from '@/shared/layout/Shell'
 import styles from './AccountWorkspace.module.css'
 
 export function MembershipPage() {
-  const {t} = useTranslation('account')
-  const {t: commonText} = useTranslation('common')
-  const {data, error} = useAccountData()
+  const { t } = useTranslation('account')
+  const { t: commonText } = useTranslation('common')
+  const { data, error } = useAccountData()
   const levels = [
     ['FREE', t(($) => $.membership.freeNote)],
     ['MEMBER', t(($) => $.membership.memberNote)],
@@ -31,7 +31,7 @@ export function MembershipPage() {
         <div className={styles.tierSummary}>
           <h2 id="membership-title">{t(($) => $.membership.current)}</h2>
           {!data ? (
-            <LoadState error={error}/>
+            <LoadState error={error} />
           ) : (
             <p className={styles.tierName}>{tierName(data.membership.tier)}</p>
           )}

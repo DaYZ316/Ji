@@ -1,23 +1,23 @@
-import {type FormEvent, useEffect, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Shell} from '@/shared/layout/Shell'
-import {PageHeader} from '@/shared/layout/PageHeader'
-import {BackLink} from '@/shared/ui/BackLink'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {describeError} from '@/shared/api/client'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { BackLink } from '@/shared/ui/BackLink'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { describeError } from '@/shared/api/client'
 import {
   type AgentPreferences,
   type OutputPreferences,
   refreshAgentPreferences,
   saveOutputPreferences,
 } from '@/shared/jio/outputPreferences'
-import {usePageExitWarning} from '@/shared/lib/usePageExitWarning'
+import { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
 import styles from './AiOutputPage.module.css'
 
 export function AiOutputPage() {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const toast = useToast()
   const [saved, setSaved] = useState<AgentPreferences>()
   const [draft, setDraft] = useState<OutputPreferences>()
@@ -41,7 +41,7 @@ export function AiOutputPage() {
       })
       .catch((failure: unknown) => {
         if (!abort.signal.aborted)
-          toast.showError({id: 'ai-output-load', error: describeError(failure)})
+          toast.showError({ id: 'ai-output-load', error: describeError(failure) })
       })
       .finally(() => {
         if (!abort.signal.aborted) setLoaded(true)
@@ -62,7 +62,7 @@ export function AiOutputPage() {
       }
     } catch (failure) {
       if (!signal.aborted) {
-        toast.showError({id: 'ai-output-save', error: describeError(failure)})
+        toast.showError({ id: 'ai-output-save', error: describeError(failure) })
         try {
           const value = await refreshAgentPreferences(signal)
           if (!signal.aborted) setSaved(value)
@@ -95,12 +95,12 @@ export function AiOutputPage() {
   return (
     <Shell>
       <PageHeader
-        back={<BackLink to="/account#ai" label={t(($) => $.outputSettings.back)}/>}
+        back={<BackLink to="/account#ai" label={t(($) => $.outputSettings.back)} />}
         title={t(($) => $.outputSettings.title)}
         description={t(($) => $.outputSettings.intro)}
       />
       {!loaded ? (
-        <LoadingState label={t(($) => $.outputSettings.loading)} layout="block"/>
+        <LoadingState label={t(($) => $.outputSettings.loading)} layout="block" />
       ) : (
         draft && (
           <form
@@ -110,7 +110,7 @@ export function AiOutputPage() {
             }}
           >
             <fieldset className={styles.fields} disabled={busy}>
-              {rows.map(({key, label, note}) => (
+              {rows.map(({ key, label, note }) => (
                 <label key={key} className={styles.row}>
                   <span className={styles.copy}>
                     <strong>{label}</strong>
@@ -122,7 +122,7 @@ export function AiOutputPage() {
                     role="switch"
                     checked={draft[key]}
                     aria-describedby={'output-' + key}
-                    onChange={(event) => setDraft({...draft, [key]: event.currentTarget.checked})}
+                    onChange={(event) => setDraft({ ...draft, [key]: event.currentTarget.checked })}
                   />
                 </label>
               ))}

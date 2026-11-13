@@ -1,4 +1,4 @@
-import {type Locale, normalizeLocale} from '@/shared/i18n/locale'
+import { type Locale, normalizeLocale } from '@/shared/i18n/locale'
 
 export type ProblemDetail = {
   title?: string
@@ -10,29 +10,29 @@ export type ProblemDetail = {
 export type ErrorDescription =
   | { kind: 'server'; message: string; locale: Locale; code?: string }
   | {
-  kind: 'local'
-  key:
-    | 'network'
-    | 'timeout'
-    | 'invalidResponse'
-    | 'unknownOutcome'
-    | 'request'
-    | 'sessionChanged'
-    | 'loginRequired'
-    | 'denied'
-    | 'notFound'
-    | 'conflict'
-    | 'passwordMismatch'
-    | 'unavailable'
-    | 'required'
-    | 'format'
-    | 'minLength'
-    | 'maxLength'
-    | 'minimum'
-    | 'maximum'
-    | 'step'
-  values?: Record<string, string | number>
-}
+      kind: 'local'
+      key:
+        | 'network'
+        | 'timeout'
+        | 'invalidResponse'
+        | 'unknownOutcome'
+        | 'request'
+        | 'sessionChanged'
+        | 'loginRequired'
+        | 'denied'
+        | 'notFound'
+        | 'conflict'
+        | 'passwordMismatch'
+        | 'unavailable'
+        | 'required'
+        | 'format'
+        | 'minLength'
+        | 'maxLength'
+        | 'minimum'
+        | 'maximum'
+        | 'step'
+      values?: Record<string, string | number>
+    }
 
 // Only the request boundary classifies transport failures. A programming error is not a network error.
 export class RequestFailure extends Error {
@@ -117,29 +117,29 @@ export class ApiError extends Error {
 
 export function describeError(error: unknown): ErrorDescription {
   if (error instanceof RequestFailure)
-    return {kind: 'local', key: error.outcomeUnknown ? 'unknownOutcome' : error.kind}
+    return { kind: 'local', key: error.outcomeUnknown ? 'unknownOutcome' : error.kind }
   if (error instanceof ApiError) {
-    if (error.outcomeUnknown) return {kind: 'local', key: 'unknownOutcome'}
-    if (error.code === 'SESSION_CHANGED') return {kind: 'local', key: 'sessionChanged'}
+    if (error.outcomeUnknown) return { kind: 'local', key: 'unknownOutcome' }
+    if (error.code === 'SESSION_CHANGED') return { kind: 'local', key: 'sessionChanged' }
     return error.message
-      ? {kind: 'server', message: error.message, locale: error.locale, code: error.code}
+      ? { kind: 'server', message: error.message, locale: error.locale, code: error.code }
       : {
-        kind: 'local',
-        key:
-          error.status === 401
-            ? 'loginRequired'
-            : error.status === 403
-              ? 'denied'
-              : error.status === 404
-                ? 'notFound'
-                : error.status === 409
-                  ? 'conflict'
-                  : error.status >= 500
-                    ? 'unavailable'
-                    : 'request',
-      }
+          kind: 'local',
+          key:
+            error.status === 401
+              ? 'loginRequired'
+              : error.status === 403
+                ? 'denied'
+                : error.status === 404
+                  ? 'notFound'
+                  : error.status === 409
+                    ? 'conflict'
+                    : error.status >= 500
+                      ? 'unavailable'
+                      : 'request',
+        }
   }
-  return {kind: 'local', key: 'request'}
+  return { kind: 'local', key: 'request' }
 }
 
 export function errorTone(error: ErrorDescription): 'info' | 'warning' | 'error' {
@@ -166,7 +166,7 @@ export function errorTone(error: ErrorDescription): 'info' | 'warning' | 'error'
 
 export function splitFieldErrors(error: unknown, names: readonly string[]) {
   const fields: Record<string, ErrorDescription> = {}
-  if (!(error instanceof ApiError)) return {fields, error: describeError(error)}
+  if (!(error instanceof ApiError)) return { fields, error: describeError(error) }
   const messages = error.fields || {}
   const inferred =
     error.code === 'USERNAME_TAKEN'
@@ -177,7 +177,7 @@ export function splitFieldErrors(error: unknown, names: readonly string[]) {
   if (inferred && names.includes(inferred) && error.message) fields[inferred] = describeError(error)
   let unmatched = false
   for (const [name, message] of Object.entries(messages)) {
-    if (names.includes(name)) fields[name] = {kind: 'server', message, locale: error.locale}
+    if (names.includes(name)) fields[name] = { kind: 'server', message, locale: error.locale }
     else unmatched = true
   }
   return {

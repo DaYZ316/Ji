@@ -1,4 +1,4 @@
-import {startupProgress} from './startupProgress'
+import { startupProgress } from './startupProgress'
 
 // Wait until the data-dependent content has painted before inspecting fonts/images.
 export function watchStartupAssets(progress = startupProgress) {
@@ -35,7 +35,7 @@ export function watchStartupAssets(progress = startupProgress) {
           release = progress.report('assets', true)
         }
 
-        current.signal.addEventListener('abort', () => window.clearTimeout(timeout), {once: true})
+        current.signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
         // Asset errors use the browser fallback and settle this phase too.
         Promise.allSettled([document.fonts.ready, ...images.map((image) => image.decode())])
           .then(finish)

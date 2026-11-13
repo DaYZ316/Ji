@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {mock, test} from 'node:test'
-import {registerHooks} from 'node:module'
+import { mock, test } from 'node:test'
+import { registerHooks } from 'node:module'
 import * as React from 'react'
 import {
   applyLive,
@@ -48,7 +48,7 @@ mock.module('react', {
     },
     useRef(initial) {
       const index = cursor++
-      if (!Object.hasOwn(slots, index)) slots[index] = {current: initial}
+      if (!Object.hasOwn(slots, index)) slots[index] = { current: initial }
       return slots[index]
     },
     useCallback(callback) {
@@ -58,7 +58,7 @@ mock.module('react', {
       const index = cursor++
       if (changed(slots[index], dependencies)) {
         slots[index]?.cleanup?.()
-        const effect = {create, dependencies}
+        const effect = { create, dependencies }
         slots[index] = effect
         effects.push(effect)
       }
@@ -79,12 +79,11 @@ mock.module('../src/pages/training/JioCopyButton.tsx', {
     },
   },
 })
-const {LiveReply} = await import('../src/pages/training/LiveReply.tsx')
-const grow = () => {
-}
+const { LiveReply } = await import('../src/pages/training/LiveReply.tsx')
+const grow = () => {}
 const render = () => {
   cursor = 0
-  const view = LiveReply({entryId: 'reply', onGrow: grow})
+  const view = LiveReply({ entryId: 'reply', onGrow: grow })
   for (const effect of effects.splice(0)) effect.cleanup = effect.create()
   return view.props.children[0].props
 }
@@ -118,7 +117,7 @@ function begin() {
       motionChange = undefined
     },
   }
-  globalThis.window = {matchMedia: () => media}
+  globalThis.window = { matchMedia: () => media }
   globalThis.document = {
     hidden: false,
     addEventListener(_, callback) {
@@ -128,7 +127,7 @@ function begin() {
       visibility = undefined
     },
   }
-  applyLive({type: 'entry', entryId: 'reply', operationId: 'turn', createdAt: ''})
+  applyLive({ type: 'entry', entryId: 'reply', operationId: 'turn', createdAt: '' })
 }
 
 const saved = (text, streamState = 'COMPLETE') => ({
@@ -136,7 +135,7 @@ const saved = (text, streamState = 'COMPLETE') => ({
   kind: 'ASSISTANT',
   operationId: 'turn',
   createdAt: '',
-  content: {rationale: text, streamState},
+  content: { rationale: text, streamState },
 })
 
 test('a terminal reply is retired only after its rendered version has committed', () => {
@@ -155,10 +154,10 @@ test('a terminal reply is retired only after its rendered version has committed'
 
 test('recovered snapshots are immediate; only new content enables a fade', () => {
   begin()
-  applyLive({type: 'snapshot', entryId: 'reply', text: '恢复内容', state: 'STREAMING'}, true)
+  applyLive({ type: 'snapshot', entryId: 'reply', text: '恢复内容', state: 'STREAMING' }, true)
   assert.equal(render().animate, false)
   assert.equal(tick().animate, false)
-  applyLive({type: 'append', entryId: 'reply', text: '新增内容'})
+  applyLive({ type: 'append', entryId: 'reply', text: '新增内容' })
   const markdown = tick()
   assert.equal(markdown.text, '恢复内容新增内容')
   assert.equal(markdown.animate, true)
@@ -168,10 +167,10 @@ test('burst events coalesce into one frame and stale render callbacks cannot ret
   begin()
   render()
   tick()
-  for (const text of ['a', 'b', 'c']) applyLive({type: 'append', entryId: 'reply', text})
+  for (const text of ['a', 'b', 'c']) applyLive({ type: 'append', entryId: 'reply', text })
   assert.equal(frames.size, 1)
   assert.equal(tick().text, 'abc')
-  applyLive({type: 'done', entryId: 'reply', text: '旧版', state: 'COMPLETE'})
+  applyLive({ type: 'done', entryId: 'reply', text: '旧版', state: 'COMPLETE' })
   const old = tick()
   syncSavedReplies([saved('最终修订')])
   old.onRendered()
@@ -185,7 +184,7 @@ test('stop, visibility and reduced motion cancel delayed presentation; cleanup r
   begin()
   render()
   tick()
-  applyLive({type: 'append', entryId: 'reply', text: '$$未闭合'})
+  applyLive({ type: 'append', entryId: 'reply', text: '$$未闭合' })
   globalThis.document.hidden = true
   visibility()
   assert.equal(frames.size, 0)

@@ -1,4 +1,4 @@
-import type {Pause} from './api'
+import type { Pause } from './api'
 
 export function activeSeconds(start: string, end: number, pauses: readonly Pause[]): number {
   const begin = Date.parse(start)

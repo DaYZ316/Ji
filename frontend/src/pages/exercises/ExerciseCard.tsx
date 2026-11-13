@@ -1,24 +1,24 @@
-import {type FocusEvent, type PointerEvent, useEffect, useRef} from 'react'
-import {Link} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {ExerciseRowMenu} from '@/shared/exercises/ExerciseRowMenu'
-import type {ExerciseSummary, Metadata} from '@/shared/exercises/api'
-import {Skeleton} from '@/shared/ui/Skeleton'
+import { type FocusEvent, type PointerEvent, useEffect, useRef } from 'react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { ExerciseRowMenu } from '@/shared/exercises/ExerciseRowMenu'
+import type { ExerciseSummary, Metadata } from '@/shared/exercises/api'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import styles from './ExercisesPage.module.css'
 
 const loopInterval = 900
 
 export function ExerciseCard({
-                               item,
-                               meta,
-                               returnTo,
-                             }: {
+  item,
+  meta,
+  returnTo,
+}: {
   item: ExerciseSummary
   meta?: Metadata
   returnTo: string
 }) {
-  const {t} = useTranslation('exercises')
-  const {t: trainingText} = useTranslation('training')
+  const { t } = useTranslation('exercises')
+  const { t: trainingText } = useTranslation('training')
   const loop = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearInterval(loop.current), [])
   const [start, end] = item.frames?.length ? item.frames : [item.thumbnail]
@@ -76,7 +76,7 @@ export function ExerciseCard({
         <span className={styles.stage} data-empty={!start || undefined}>
           {start ? (
             <span className={styles.photo}>
-              <img src={start} alt="" width={640} height={427} loading="lazy" decoding="async"/>
+              <img src={start} alt="" width={640} height={427} loading="lazy" decoding="async" />
               {end && (
                 <img
                   className={styles.frameEnd}
@@ -98,8 +98,8 @@ export function ExerciseCard({
           {category && <span className={styles.category}>{category}</span>}
           {end && (
             <span className={styles.frameRail} role="img" aria-label={t(($) => $.cardFrames)}>
-              <span/>
-              <span/>
+              <span />
+              <span />
             </span>
           )}
         </span>
@@ -125,11 +125,11 @@ export function ExerciseCard({
         {item.favorite && (
           <span className={styles.favoriteMark} role="img" aria-label={t(($) => $.favorited)}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 3.5h10v17l-5-3.8-5 3.8z"/>
+              <path d="M7 3.5h10v17l-5-3.8-5 3.8z" />
             </svg>
           </span>
         )}
-        <ExerciseRowMenu item={item} returnTo={returnTo} className={styles.cardMenu}/>
+        <ExerciseRowMenu item={item} returnTo={returnTo} className={styles.cardMenu} />
       </div>
     </li>
   )
@@ -139,13 +139,13 @@ export function ExerciseCardSkeleton() {
   return (
     <li className={styles.skeletonCard} aria-hidden="true">
       <span className={styles.skeletonStage}>
-        <Skeleton shape="rectangle"/>
+        <Skeleton shape="rectangle" />
       </span>
       <span className={styles.skeletonName}>
-        <Skeleton/>
+        <Skeleton />
       </span>
       <span className={styles.skeletonMeta}>
-        <Skeleton/>
+        <Skeleton />
       </span>
     </li>
   )

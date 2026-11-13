@@ -1,6 +1,6 @@
-import type {ReactNode} from 'react'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {createCountdown} from './countdown'
+import type { ReactNode } from 'react'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { createCountdown } from './countdown'
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'error'
 export type ToastOptions = {
@@ -22,7 +22,7 @@ export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration'> & {
   revision: number
   open: boolean
 }
-const durations = {success: 4000, info: 5000, warning: 5000, error: 5000}
+const durations = { success: 4000, info: 5000, warning: 5000, error: 5000 }
 
 export function createToastStore() {
   let entries: ToastEntry[] = []
@@ -105,7 +105,7 @@ export function createToastStore() {
     if (!visible().includes(entry)) {
       entries = entries.filter((item) => item !== entry)
     } else {
-      entries = entries.map((item) => (item === entry ? {...item, open: false} : item))
+      entries = entries.map((item) => (item === entry ? { ...item, open: false } : item))
       exits.set(
         id,
         setTimeout(() => finish(id, entry.revision), 120),
@@ -132,7 +132,7 @@ export function createToastStore() {
     show,
     update(this: void, id: string, options: Partial<Omit<ToastOptions, 'id'>>) {
       const entry = entries.find((item) => item.id === id)
-      if (entry) show({...entry, ...options, id})
+      if (entry) show({ ...entry, ...options, id })
     },
     dismiss,
     clear,

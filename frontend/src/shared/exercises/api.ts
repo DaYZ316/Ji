@@ -1,5 +1,5 @@
-import type {RecordType} from './catalog'
-import {requestJson} from '@/shared/api/client'
+import type { RecordType } from './catalog'
+import { requestJson } from '@/shared/api/client'
 
 export type Metadata = {
   muscles: Record<string, string>
@@ -59,15 +59,15 @@ export type ExerciseSummary = {
 }
 export type ExerciseDetail = Omit<ExerciseSummary, 'thumbnail' | 'frames'> &
   ExerciseInput & {
-  credit: Credit
-  media: Media[]
-  updatedAt: string
-  source?: string
-  sourceId?: string | null
-  difficulty?: string | null
-  sourceCredit?: Credit | null
-  translations?: Record<string, ExerciseTranslation>
-}
+    credit: Credit
+    media: Media[]
+    updatedAt: string
+    source?: string
+    sourceId?: string | null
+    difficulty?: string | null
+    sourceCredit?: Credit | null
+    translations?: Record<string, ExerciseTranslation>
+  }
 export type ExercisePage = {
   items: ExerciseSummary[]
   page: number
@@ -119,7 +119,7 @@ export function saveExercise(
     id ? exercisePath(id, admin) : `/api/v1/${admin ? 'admin/' : ''}exercises`,
     {
       method: id ? 'PUT' : 'POST',
-      body: JSON.stringify(admin ? {exercise, credit, media, translations} : exercise),
+      body: JSON.stringify(admin ? { exercise, credit, media, translations } : exercise),
       signal,
     },
   )
@@ -150,7 +150,7 @@ export const setExerciseStatus = (
 ) =>
   requestJson<ExerciseDetail>(exercisePath(id, admin) + '/status', {
     method: 'PUT',
-    body: JSON.stringify({status}),
+    body: JSON.stringify({ status }),
     signal,
   })
 

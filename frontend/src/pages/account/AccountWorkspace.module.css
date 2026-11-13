@@ -313,8 +313,9 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .linkRow > span:first-child {
@@ -383,8 +384,9 @@
   color: var(--muted);
   text-decoration: none;
   font-size: var(--font-control);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .sectionNav a:is(:hover, :focus-visible) {

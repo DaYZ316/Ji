@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-import {mock, test} from 'node:test'
-import {createElement} from 'react'
-import {renderToStaticMarkup} from 'react-dom/server'
-import {MemoryRouter} from 'react-router'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import home from '../src/pages/home/locales/zh-CN.ts'
 import common from '../src/shared/i18n/locales/zh-CN.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
 import training from '../src/pages/training/locales/zh-CN.ts'
 
-let auth = {status: 'anonymous'}
+let auth = { status: 'anonymous' }
 let data
 let error
 globalThis.BroadcastChannel = undefined
-const user = {username: 'PrivateAccount', role: 'USER', createdAt: '2026-10-29T00:00:00Z'}
+const user = { username: 'PrivateAccount', role: 'USER', createdAt: '2026-10-29T00:00:00Z' }
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/LanguageButton.tsx'))
@@ -64,56 +64,53 @@ registerHooks({
 mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
-      t: (selector) => selector({home, common, account, training}[namespace]),
+      t: (selector) => selector({ home, common, account, training }[namespace]),
     }),
   },
 })
-mock.module('../src/shared/auth/useAuth.ts', {namedExports: {useAuth: () => auth}})
+mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
 mock.module('../src/shared/auth/currentUser.ts', {
-  namedExports: {useCurrentUser: () => ({user})},
+  namedExports: { useCurrentUser: () => ({ user }) },
 })
 mock.module('../src/pages/account/useAccountData.ts', {
-  namedExports: {useAccountData: () => ({data, error})},
+  namedExports: { useAccountData: () => ({ data, error }) },
 })
 mock.module('../src/shared/lib/preferences.ts', {
-  namedExports: {usePreferences: () => ({theme: 'light'})},
+  namedExports: { usePreferences: () => ({ theme: 'light' }) },
 })
 mock.module('../src/shared/i18n/i18n.ts', {
-  namedExports: {getLocale: () => 'zh-CN', i18n: {t: (select) => select(common)}},
+  namedExports: { getLocale: () => 'zh-CN', i18n: { t: (select) => select(common) } },
 })
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
-    useStartupTask() {
-    }
+    useStartupTask() {},
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: {
-    useErrorNotification() {
-    }
+    useErrorNotification() {},
   },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
   namedExports: {
     useToast: () => ({
-      dismiss() {
-      }
-    })
+      dismiss() {},
+    }),
   },
 })
-const {HomePage} = await import('../src/pages/home/HomePage.tsx')
-const {AccountHomePage} = await import('../src/pages/account/AccountHomePage.tsx')
+const { HomePage } = await import('../src/pages/home/HomePage.tsx')
+const { AccountHomePage } = await import('../src/pages/account/AccountHomePage.tsx')
 
 function render(component, pathname) {
   return renderToStaticMarkup(
-    createElement(MemoryRouter, {initialEntries: [pathname]}, createElement(component)),
+    createElement(MemoryRouter, { initialEntries: [pathname] }, createElement(component)),
   )
 }
 
 test('public home keeps the same content and public header across authentication states', () => {
-  auth = {status: 'anonymous'}
+  auth = { status: 'anonymous' }
   const anonymous = render(HomePage, '/')
-  auth = {status: 'ready'}
+  auth = { status: 'ready' }
   const signedIn = render(HomePage, '/')
   assert.equal(signedIn, anonymous)
   assert.match(signedIn, /publicHeader/)
@@ -123,8 +120,8 @@ test('public home keeps the same content and public header across authentication
 })
 
 test('authenticated home shows actual account data and its own active home navigation', () => {
-  auth = {status: 'ready'}
-  data = {user, membership: {tier: 'FREE', status: 'NONE'}}
+  auth = { status: 'ready' }
+  data = { user, membership: { tier: 'FREE', status: 'NONE' } }
   error = undefined
   const html = render(AccountHomePage, '/home')
   assert.match(html, /我的主页/)
@@ -143,13 +140,13 @@ test('authenticated home shows actual account data and its own active home navig
 })
 
 test('authenticated home keeps its loading and request-failure states', () => {
-  auth = {status: 'ready'}
+  auth = { status: 'ready' }
   data = null
   error = undefined
   const loadingMain = render(AccountHomePage, '/home').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
   assert.ok(loadingMain)
   assert.match(loadingMain, /role="status"/)
-  error = {kind: 'local', key: 'network'}
+  error = { kind: 'local', key: 'network' }
   const failed = render(AccountHomePage, '/home')
   assert.match(failed, /我的主页/)
   const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]

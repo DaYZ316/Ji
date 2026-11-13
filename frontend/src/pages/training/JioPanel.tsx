@@ -1,19 +1,19 @@
-import {useCallback, useEffect, useEffectEvent, useRef, useState} from 'react'
-import {createPortal} from 'react-dom'
-import {useLocation} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {useJio} from '@/shared/jio/context'
-import {Button} from '@/shared/ui/Button'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {JioChat} from './JioChat'
-import {JioHistory} from './JioHistory'
-import {JioStart} from './JioStart'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { useJio } from '@/shared/jio/context'
+import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { JioChat } from './JioChat'
+import { JioHistory } from './JioHistory'
+import { JioStart } from './JioStart'
 import styles from './JioPanel.module.css'
 
 export function JioPanel() {
   const jio = useJio()
   const location = useLocation()
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const dialog = useRef<HTMLDialogElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -38,7 +38,7 @@ export function JioPanel() {
         : t(($) => $.newTask)
   const showTitle = useCallback(
     (value: string | undefined) => {
-      if (taskId) setTitle({id: taskId, value})
+      if (taskId) setTitle({ id: taskId, value })
     },
     [taskId],
   )
@@ -70,24 +70,24 @@ export function JioPanel() {
       if (!reduced)
         animation = node.animate(
           [
-            frame.current ?? {transform: 'translateX(100%)', opacity: '0'},
-            {transform: 'translateX(0)', opacity: '1'},
+            frame.current ?? { transform: 'translateX(100%)', opacity: '0' },
+            { transform: 'translateX(0)', opacity: '1' },
           ],
-          {duration, easing},
+          { duration, easing },
         )
-      headingRef.current?.focus({preventScroll: true})
+      headingRef.current?.focus({ preventScroll: true })
     } else if (node.open) {
       document
         .querySelector<HTMLButtonElement>('[data-jio-launcher]')
-        ?.focus({preventScroll: true})
+        ?.focus({ preventScroll: true })
       if (reduced) node.close()
       else {
         animation = node.animate(
           [
-            frame.current ?? {transform: 'translateX(0)', opacity: '1'},
-            {transform: 'translateX(100%)', opacity: '0'},
+            frame.current ?? { transform: 'translateX(0)', opacity: '1' },
+            { transform: 'translateX(100%)', opacity: '0' },
           ],
-          {duration, easing},
+          { duration, easing },
         )
         animation.onfinish = () => {
           node.close()
@@ -98,7 +98,7 @@ export function JioPanel() {
     return () => {
       if (animation?.playState === 'running') {
         const current = getComputedStyle(node)
-        frame.current = {transform: current.transform, opacity: current.opacity}
+        frame.current = { transform: current.transform, opacity: current.opacity }
       } else frame.current = undefined
       animation?.cancel()
     }
@@ -147,10 +147,10 @@ export function JioPanel() {
     document.addEventListener('keydown', escape)
     const backgrounds = modal
       ? Array.from(
-        document.querySelectorAll<HTMLElement>(
-          '#main-content, header:has(+ #main-content) nav, header:has(+ #main-content) .brand, #main-content ~ footer',
-        ),
-      )
+          document.querySelectorAll<HTMLElement>(
+            '#main-content, header:has(+ #main-content) nav, header:has(+ #main-content) .brand, #main-content ~ footer',
+          ),
+        )
       : []
     const previous = backgrounds.map((background) => background.inert)
     const overflow = document.documentElement.style.overflow
@@ -163,7 +163,7 @@ export function JioPanel() {
       !jio.toolbarHost?.contains(document.activeElement) &&
       !document.activeElement?.hasAttribute('data-jio-launcher')
     )
-      headingRef.current?.focus({preventScroll: true})
+      headingRef.current?.focus({ preventScroll: true })
     return () => {
       document.removeEventListener('keydown', escape)
       backgrounds.forEach((background, index) => {
@@ -174,7 +174,7 @@ export function JioPanel() {
   }, [open, modal, location.key, jio.toolbarHost])
 
   useEffect(() => {
-    if (open) headingRef.current?.focus({preventScroll: true})
+    if (open) headingRef.current?.focus({ preventScroll: true })
   }, [open, historyOpen, taskId, jio.titleHost])
 
   useEffect(() => {
@@ -195,7 +195,7 @@ export function JioPanel() {
     const observer = new ResizeObserver(schedule)
     if (header) observer.observe(header)
     place()
-    window.addEventListener('scroll', schedule, {passive: true})
+    window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     return () => {
       observer.disconnect()
@@ -288,9 +288,9 @@ export function JioPanel() {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path className={styles.expandTopLeft} d="M12 6H6v6"/>
-            <path className={`${styles.panelIconAccent} ${styles.expandTopRight}`} d="M20 6h6v6"/>
-            <path className={styles.expandBottomRight} d="M26 20v6h-6"/>
+            <path className={styles.expandTopLeft} d="M12 6H6v6" />
+            <path className={`${styles.panelIconAccent} ${styles.expandTopRight}`} d="M20 6h6v6" />
+            <path className={styles.expandBottomRight} d="M26 20v6h-6" />
             <path
               className={`${styles.panelIconAccent} ${styles.expandBottomLeft}`}
               d="M12 26H6v-6"

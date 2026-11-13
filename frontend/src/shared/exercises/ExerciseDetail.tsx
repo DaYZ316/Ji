@@ -1,17 +1,17 @@
-import {LocalizedText} from '@/shared/ui/LocalizedText'
-import {useEffect, useId, useRef, useState} from 'react'
-import {Link, useLocation, useSearchParams} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {getLocale} from '@/shared/i18n/i18n'
-import {AdminNavigation} from '@/shared/layout/AdminNavigation'
-import {LoadingRegion, Skeleton} from '@/shared/ui/Skeleton'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {Button} from '@/shared/ui/Button'
-import {BackLink} from '@/shared/ui/BackLink'
-import {AddIcon} from '@/shared/ui/AddIcon'
-import {CopyIcon} from '@/shared/ui/CopyIcon'
-import type {ExerciseChoice} from './catalog'
-import {useExerciseMutation, useExerciseResource} from './useExerciseResource'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { Button } from '@/shared/ui/Button'
+import { BackLink } from '@/shared/ui/BackLink'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import { CopyIcon } from '@/shared/ui/CopyIcon'
+import type { ExerciseChoice } from './catalog'
+import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
 import {
   type Credit,
   type ExerciseDetail,
@@ -27,49 +27,49 @@ import {
 import styles from './ExerciseDetail.module.css'
 
 export function ExerciseDetail({
-                                 id,
-                                 admin,
-                                 embedded = false,
-                                 onSelect,
-                                 disabled = false,
-                               }: {
+  id,
+  admin,
+  embedded = false,
+  onSelect,
+  disabled = false,
+}: {
   id: string
   admin: boolean
   embedded?: boolean
   onSelect?: (choice: ExerciseChoice) => void
   disabled?: boolean
 }) {
-  const {t} = useTranslation('exercises')
-  const {t: feedbackText} = useTranslation('exercisesFeedback')
-  const {t: trainingText} = useTranslation('training')
+  const { t } = useTranslation('exercises')
+  const { t: feedbackText } = useTranslation('exercisesFeedback')
+  const { t: trainingText } = useTranslation('training')
   const [params] = useSearchParams()
-  const {pathname} = useLocation()
+  const { pathname } = useLocation()
   const returnTo = embedded
     ? (pathname === '/admin/exercises' ? '/admin/exercises' : '/exercises') +
-    (params.size ? '?' + params.toString() : '')
+      (params.size ? '?' + params.toString() : '')
     : exerciseReturn(params.get('returnTo'), admin)
   const locale = getLocale()
-  const {data: original, error} = useExerciseResource<ExerciseDetail>(
+  const { data: original, error } = useExerciseResource<ExerciseDetail>(
     exercisePath(id, admin),
     locale,
   )
-  const {data: meta} = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
+  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const [updated, setUpdated] = useState<{ locale: string; data: ExerciseDetail }>()
   useEffect(() => {
     const refresh = () => setUpdated(undefined)
     return subscribeFavorites(refresh)
   }, [])
-  const {busy, run} = useExerciseMutation()
+  const { busy, run } = useExerciseMutation()
   const sectionId = 'exercise-' + useId().replace(/[^\w-]/g, '')
   const data = updated?.locale === locale ? updated.data : original
-  const acceptUpdate = (result: ExerciseDetail) => setUpdated({locale, data: result})
+  const acceptUpdate = (result: ExerciseDetail) => setUpdated({ locale, data: result })
   if (!data)
     return (
       <div className={styles.detail} data-embedded={embedded} data-loading>
-        {admin && !embedded && <AdminNavigation/>}
-        {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)}/>}
+        {admin && !embedded && <AdminNavigation />}
+        {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />}
         {!error && (
-          <LoadingRegion pending label={t(($) => $.loading)} fallback={<DetailSkeleton/>}/>
+          <LoadingRegion pending label={t(($) => $.loading)} fallback={<DetailSkeleton />} />
         )}
       </div>
     )
@@ -102,16 +102,16 @@ export function ExerciseDetail({
   const base = admin ? '/admin/exercises' : '/exercises'
   const missing = admin
     ? [
-      ['englishName', data.englishName, t(($) => $.englishName)],
-      ['instructions', data.instructions, t(($) => $.instructions)],
-      ['tips', data.tips, t(($) => $.tips)],
-      ['mistakes', data.mistakes, t(($) => $.mistakes)],
-      ['credit.sourceName', data.credit.sourceName, t(($) => $.sourceName)],
-      ['credit.author', data.credit.author, t(($) => $.author)],
-      ['credit.license', data.credit.license, t(($) => $.license)],
-      ['credit.sourceUrl', sourceLink(data.credit.sourceUrl), t(($) => $.sourceUrl)],
-      ['credit.licenseUrl', sourceLink(data.credit.licenseUrl), t(($) => $.licenseUrl)],
-    ].filter(([, value]) => !value?.trim())
+        ['englishName', data.englishName, t(($) => $.englishName)],
+        ['instructions', data.instructions, t(($) => $.instructions)],
+        ['tips', data.tips, t(($) => $.tips)],
+        ['mistakes', data.mistakes, t(($) => $.mistakes)],
+        ['credit.sourceName', data.credit.sourceName, t(($) => $.sourceName)],
+        ['credit.author', data.credit.author, t(($) => $.author)],
+        ['credit.license', data.credit.license, t(($) => $.license)],
+        ['credit.sourceUrl', sourceLink(data.credit.sourceUrl), t(($) => $.sourceUrl)],
+        ['credit.licenseUrl', sourceLink(data.credit.licenseUrl), t(($) => $.licenseUrl)],
+      ].filter(([, value]) => !value?.trim())
     : []
   const terms = (values: string[], labels?: Record<string, string>) =>
     values.map((value) => labels?.[value] || value).join(' / ')
@@ -140,14 +140,14 @@ export function ExerciseDetail({
       .map((line) => line.trim())
       .filter(Boolean)
   const stepLines = lines(data.instructions)
-  const steps = stepLines.length ? {label: t(($) => $.instructions), lines: stepLines} : undefined
+  const steps = stepLines.length ? { label: t(($) => $.instructions), lines: stepLines } : undefined
   const notes = [
-    {kind: 'tips', label: t(($) => $.tips), lines: lines(data.tips)},
-    {kind: 'mistakes', label: t(($) => $.mistakes), lines: lines(data.mistakes)},
+    { kind: 'tips', label: t(($) => $.tips), lines: lines(data.tips) },
+    { kind: 'mistakes', label: t(($) => $.mistakes), lines: lines(data.mistakes) },
   ].filter((note) => note.lines.length > 0)
   // Real counts double as jump links into the lesson below.
   const overview = [
-    ...(steps ? [{id: sectionId + '-steps', count: steps.lines.length, label: steps.label}] : []),
+    ...(steps ? [{ id: sectionId + '-steps', count: steps.lines.length, label: steps.label }] : []),
     ...notes.map((note) => ({
       id: sectionId + '-' + note.kind,
       count: note.lines.length,
@@ -156,12 +156,12 @@ export function ExerciseDetail({
   ]
   return (
     <article className={styles.detail} data-embedded={embedded}>
-      {admin && !embedded && <AdminNavigation/>}
-      {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)}/>}
+      {admin && !embedded && <AdminNavigation />}
+      {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />}
       <section className={styles.hero} data-media={data.media.length > 0}>
         {data.media.length > 0 && (
           <div className={styles.mediaColumn}>
-            <MediaStage media={data.media}/>
+            <MediaStage media={data.media} />
             {facts}
           </div>
         )}
@@ -191,7 +191,7 @@ export function ExerciseDetail({
                     onClick={() => {
                       void run(
                         (signal) => setFavorite(id, !data.favorite, signal),
-                        () => acceptUpdate({...data, favorite: !data.favorite}),
+                        () => acceptUpdate({ ...data, favorite: !data.favorite }),
                       )
                     }}
                   >
@@ -208,8 +208,8 @@ export function ExerciseDetail({
                         className={styles.favoriteBody}
                         d="M7.5 3.75h9A1.75 1.75 0 0 1 18.25 5.5v14.75L12 16.5l-6.25 3.75V5.5A1.75 1.75 0 0 1 7.5 3.75Z"
                       />
-                      <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5"/>
-                      <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4"/>
+                      <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
+                      <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
                     </svg>
                   </button>
                 </Tooltip>
@@ -224,7 +224,7 @@ export function ExerciseDetail({
                       encodeURIComponent(returnTo)
                     }
                   >
-                    <CopyIcon/>
+                    <CopyIcon />
                   </Link>
                 </Tooltip>
               </div>
@@ -238,7 +238,7 @@ export function ExerciseDetail({
           )}
           {onSelect && (
             <Button disabled={disabled || data.status !== 'ACTIVE'} onClick={() => onSelect(data)}>
-              {trainingText(($) => $.choose)} <AddIcon/>
+              {trainingText(($) => $.choose)} <AddIcon />
             </Button>
           )}
           {data.provenance && (
@@ -248,7 +248,7 @@ export function ExerciseDetail({
                 target={onSelect ? '_blank' : undefined}
                 rel={onSelect ? 'noreferrer' : undefined}
               >
-                {trainingText(($) => $.copiedFrom, {name: data.provenance.copiedFromName})}
+                {trainingText(($) => $.copiedFrom, { name: data.provenance.copiedFromName })}
               </Link>
             </p>
           )}
@@ -258,8 +258,8 @@ export function ExerciseDetail({
               <span className={styles.chips}>
                 {data.primaryMuscles.length
                   ? data.primaryMuscles.map((code) => (
-                    <span key={code}>{meta?.muscles[code] || code}</span>
-                  ))
+                      <span key={code}>{meta?.muscles[code] || code}</span>
+                    ))
                   : t(($) => $.none)}
               </span>
             </div>
@@ -277,7 +277,7 @@ export function ExerciseDetail({
           {data.media.length === 0 && facts}
           {overview.length > 0 && (
             <nav className={styles.overview} aria-label={t(($) => $.teachingSection)}>
-              {overview.map(({id: target, count, label}) => (
+              {overview.map(({ id: target, count, label }) => (
                 <a key={target} href={'#' + target}>
                   <span className={styles.overviewFigure}>{count}</span>
                   <span>{label}</span>
@@ -379,7 +379,7 @@ export function ExerciseDetail({
               )}
               {notes.length > 0 && (
                 <div className={styles.notes} data-split={notes.length > 1}>
-                  {notes.map(({label, lines, kind}) => (
+                  {notes.map(({ label, lines, kind }) => (
                     <section
                       className={styles.note}
                       data-kind={kind}
@@ -402,7 +402,7 @@ export function ExerciseDetail({
           )}
         </div>
       </section>
-      <Credits data={data}/>
+      <Credits data={data} />
     </article>
   )
 }
@@ -411,7 +411,7 @@ export function ExerciseDetail({
 function DetailSkeleton() {
   const bar = (className: string, key?: number) => (
     <span className={className} key={key}>
-      <Skeleton/>
+      <Skeleton />
     </span>
   )
   return (
@@ -421,13 +421,13 @@ function DetailSkeleton() {
           <div className={styles.stage}>
             <div className={styles.stageFrames}>
               <div className={styles.stageFrame} data-current="true">
-                <Skeleton shape="rectangle"/>
+                <Skeleton shape="rectangle" />
               </div>
             </div>
             <div className={styles.stageControls}>
               <div className={styles.frameTrack}>
                 {[0, 1].map((index) => (
-                  <span className={styles.frameTab} data-current={index === 0} key={index}/>
+                  <span className={styles.frameTab} data-current={index === 0} key={index} />
                 ))}
               </div>
             </div>
@@ -476,15 +476,15 @@ function DetailSkeleton() {
         </div>
       </div>
       <div className={`${styles.attribution} ${styles.skeletonAttribution}`}>
-        <Skeleton/>
+        <Skeleton />
       </div>
     </div>
   )
 }
 
 // All credits sit in one collapsed footer so licensing stays available without crowding the lesson.
-function Credits({data}: { data: ExerciseDetail }) {
-  const {t} = useTranslation('exercises')
+function Credits({ data }: { data: ExerciseDetail }) {
+  const { t } = useTranslation('exercises')
   const groups: {
     key: string
     label: string
@@ -492,10 +492,10 @@ function Credits({data}: { data: ExerciseDetail }) {
     sources?: { url: string; index: number }[]
   }[] = [
     ...(data.credit.sourceName
-      ? [{key: 'content', label: t(($) => $.creditContent), credit: data.credit}]
+      ? [{ key: 'content', label: t(($) => $.creditContent), credit: data.credit }]
       : []),
     ...(data.sourceCredit && data.sourceCredit.sourceUrl !== data.credit.sourceUrl
-      ? [{key: 'source', label: t(($) => $.creditContent), credit: data.sourceCredit}]
+      ? [{ key: 'source', label: t(($) => $.creditContent), credit: data.sourceCredit }]
       : []),
     ...creditGroups(data.media).map((group) => ({
       key: 'media:' + group.key,
@@ -503,7 +503,7 @@ function Credits({data}: { data: ExerciseDetail }) {
       credit: group.credit,
       sources: group.sources.length > 1 ? group.sources : undefined,
     })),
-  ].filter(({credit}) =>
+  ].filter(({ credit }) =>
     [credit.sourceName, credit.author, credit.license, credit.changes].some((value) =>
       value.trim(),
     ),
@@ -511,8 +511,8 @@ function Credits({data}: { data: ExerciseDetail }) {
   if (!groups.length) return null
   const hint = [
     ...new Set([
-      ...groups.map(({credit}) => credit.sourceName.split(' / ')[0]),
-      ...groups.map(({credit}) => credit.license),
+      ...groups.map(({ credit }) => credit.sourceName.split(' / ')[0]),
+      ...groups.map(({ credit }) => credit.license),
     ]),
   ]
     .filter(Boolean)
@@ -532,14 +532,14 @@ function Credits({data}: { data: ExerciseDetail }) {
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="m4 6 4 4 4-4"/>
+          <path d="m4 6 4 4 4-4" />
         </svg>
       </summary>
       <div className={styles.attributionBody}>
         {groups.map((group) => (
           <section className={styles.creditGroup} key={group.key} aria-label={group.label}>
             <p className={styles.creditLabel}>{group.label}</p>
-            <Attribution credit={group.credit} sources={group.sources}/>
+            <Attribution credit={group.credit} sources={group.sources} />
           </section>
         ))}
       </div>
@@ -548,8 +548,8 @@ function Credits({data}: { data: ExerciseDetail }) {
 }
 
 // Frames stack in one stage so the movement reads as a flipbook; playback only starts on request.
-function MediaStage({media}: { media: Media[] }) {
-  const {t} = useTranslation('exercises')
+function MediaStage({ media }: { media: Media[] }) {
+  const { t } = useTranslation('exercises')
   const [current, setCurrent] = useState(0)
   // Bumped on every manual pick so the autoplay timer restarts from the chosen frame.
   const [pick, setPick] = useState(0)
@@ -573,7 +573,7 @@ function MediaStage({media}: { media: Media[] }) {
     const importedIndex = item.path.startsWith('/exercise-media/free-exercise-db/')
       ? /^动作示范 ([1-9]\d*)$/.exec(item.caption)?.[1]
       : undefined
-    return importedIndex ? t(($) => $.mediaCaption, {index: importedIndex}) : item.caption
+    return importedIndex ? t(($) => $.mediaCaption, { index: importedIndex }) : item.caption
   }
   useEffect(() => {
     if (count < 2 || hovered || viewing) return
@@ -604,7 +604,7 @@ function MediaStage({media}: { media: Media[] }) {
               data-state={state}
               aria-hidden={index !== shown}
             >
-              {state === 'loading' && <Skeleton shape="rectangle"/>}
+              {state === 'loading' && <Skeleton shape="rectangle" />}
               <img
                 src={item.path}
                 alt={caption}
@@ -614,9 +614,9 @@ function MediaStage({media}: { media: Media[] }) {
                 decoding="async"
                 onLoad={(event) => {
                   if (index === 0) fit(event.currentTarget)
-                  setStates((value) => ({...value, [item.path]: 'loaded'}))
+                  setStates((value) => ({ ...value, [item.path]: 'loaded' }))
                 }}
-                onError={() => setStates((value) => ({...value, [item.path]: 'failed'}))}
+                onError={() => setStates((value) => ({ ...value, [item.path]: 'failed' }))}
               />
             </figure>
           )
@@ -639,7 +639,7 @@ function MediaStage({media}: { media: Media[] }) {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>
+            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
           </svg>
         </button>
       </div>
@@ -654,7 +654,7 @@ function MediaStage({media}: { media: Media[] }) {
             event.currentTarget.close()
         }}
       >
-        <img src={media[shown].path} alt={captionOf(media[shown])}/>
+        <img src={media[shown].path} alt={captionOf(media[shown])} />
         <Button
           type="button"
           className={styles.viewerClose}
@@ -668,7 +668,7 @@ function MediaStage({media}: { media: Media[] }) {
             strokeWidth="1.7"
             aria-hidden="true"
           >
-            <path d="m6 6 12 12M18 6 6 18"/>
+            <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </Button>
       </dialog>
@@ -682,7 +682,7 @@ function MediaStage({media}: { media: Media[] }) {
                 className={styles.frameTab}
                 data-current={index === shown}
                 aria-pressed={index === shown}
-                aria-label={t(($) => $.mediaFrame, {index: index + 1})}
+                aria-label={t(($) => $.mediaFrame, { index: index + 1 })}
                 onClick={() => {
                   setCurrent(index)
                   setPick((value) => value + 1)
@@ -702,7 +702,7 @@ function creditGroups(media: Media[]) {
     string,
     { key: string; credit: Credit; sources: { url: string; index: number }[] }
   >()
-  media.forEach(({credit}, index) => {
+  media.forEach(({ credit }, index) => {
     const key = [
       credit.sourceName,
       credit.author,
@@ -710,25 +710,25 @@ function creditGroups(media: Media[]) {
       credit.licenseUrl,
       credit.changes,
     ].join('\n')
-    const group = groups.get(key) ?? {key, credit, sources: []}
+    const group = groups.get(key) ?? { key, credit, sources: [] }
     if (
       sourceLink(credit.sourceUrl) &&
       !group.sources.some((source) => source.url === credit.sourceUrl)
     )
-      group.sources.push({url: credit.sourceUrl, index: index + 1})
+      group.sources.push({ url: credit.sourceUrl, index: index + 1 })
     groups.set(key, group)
   })
   return [...groups.values()]
 }
 
 function Attribution({
-                       credit,
-                       sources,
-                     }: {
+  credit,
+  sources,
+}: {
   credit: Credit
   sources?: { url: string; index: number }[]
 }) {
-  const {t} = useTranslation('exercises')
+  const { t } = useTranslation('exercises')
   const imported =
     credit.sourceName === 'free-exercise-db' || credit.sourceName.startsWith('free-exercise-db / ')
   const author =
@@ -788,7 +788,7 @@ function Attribution({
                 href={sourceLink(source.url)}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={t(($) => $.mediaSource, {index: source.index})}
+                aria-label={t(($) => $.mediaSource, { index: source.index })}
               >
                 {String(source.index).padStart(2, '0')}
                 <span aria-hidden="true">↗</span>

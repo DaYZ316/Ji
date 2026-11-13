@@ -247,8 +247,9 @@
   font-size: var(--font-control);
   font-weight: var(--weight-medium);
   text-decoration: none;
-  transition: background var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .consoleLink:hover,

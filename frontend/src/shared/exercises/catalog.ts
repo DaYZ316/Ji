@@ -1,5 +1,5 @@
-import {requestJson} from '@/shared/api/client'
-import type {Credit, ExerciseTranslation} from './api'
+import { requestJson } from '@/shared/api/client'
+import type { Credit, ExerciseTranslation } from './api'
 
 export type RecordType =
   | 'WEIGHT_REPS'
@@ -40,6 +40,6 @@ export type ChoicePage = {
 }
 
 export function searchExercises(query: string, view: string, page: number, signal: AbortSignal) {
-  const params = new URLSearchParams({query, view, page: String(page), size: '10'})
-  return requestJson<ChoicePage>('/api/v1/exercises?' + params.toString(), {signal})
+  const params = new URLSearchParams({ query, view, page: String(page), size: '10' })
+  return requestJson<ChoicePage>('/api/v1/exercises?' + params.toString(), { signal })
 }

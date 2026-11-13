@@ -1,14 +1,14 @@
-import {type FormEvent, useEffect, useId, useMemo, useState} from 'react'
-import {Link} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {describeError} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {NumberField} from '@/shared/ui/NumberField'
-import {SearchSelect} from '@/shared/ui/SearchSelect'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {getTrainingProfile} from './planningApi'
+import { type FormEvent, useEffect, useId, useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { NumberField } from '@/shared/ui/NumberField'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { getTrainingProfile } from './planningApi'
 import styles from './PlanningRequirementsForm.module.css'
 
 type Props = {
@@ -37,20 +37,20 @@ const blank = {
 type Values = typeof blank
 
 export function PlanningRequirementsForm({
-                                           busy,
-                                           disabled,
-                                           submitDisabled,
-                                           onSubmit,
-                                           onDirtyChange,
-                                         }: Props) {
-  const {t} = useTranslation('training')
+  busy,
+  disabled,
+  submitDisabled,
+  onSubmit,
+  onDirtyChange,
+}: Props) {
+  const { t } = useTranslation('training')
   const [values, setValues] = useState(blank)
   const [initial, setInitial] = useState(blank)
   const [profileError, setProfileError] = useState<ErrorDescription>()
   useErrorNotification('ai-training-profile', profileError)
   const title = useId()
   const set = (key: keyof Values) => (value: string) =>
-    setValues((old) => ({...old, [key]: value}))
+    setValues((old) => ({ ...old, [key]: value }))
   const goals = useMemo<string[]>(
     () => [
       t(($) => $.ai.requirements.goals.muscle),
@@ -62,30 +62,30 @@ export function PlanningRequirementsForm({
     [t],
   )
   const experiences = [
-    {value: 'BEGINNER', label: t(($) => $.ai.requirements.experiences.beginner)},
-    {value: 'SOME', label: t(($) => $.ai.requirements.experiences.some)},
-    {value: 'REGULAR', label: t(($) => $.ai.requirements.experiences.regular)},
-    {value: 'unknown', label: t(($) => $.ai.requirements.unknown)},
+    { value: 'BEGINNER', label: t(($) => $.ai.requirements.experiences.beginner) },
+    { value: 'SOME', label: t(($) => $.ai.requirements.experiences.some) },
+    { value: 'REGULAR', label: t(($) => $.ai.requirements.experiences.regular) },
+    { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
   ]
   const locations = useMemo(
     () => [
-      {value: 'home', label: t(($) => $.ai.requirements.home)},
-      {value: 'gym', label: t(($) => $.ai.requirements.gym)},
-      {value: 'outdoor', label: t(($) => $.ai.requirements.outdoor)},
-      {value: 'other', label: t(($) => $.ai.requirements.other)},
-      {value: 'unknown', label: t(($) => $.ai.requirements.unknown)},
+      { value: 'home', label: t(($) => $.ai.requirements.home) },
+      { value: 'gym', label: t(($) => $.ai.requirements.gym) },
+      { value: 'outdoor', label: t(($) => $.ai.requirements.outdoor) },
+      { value: 'other', label: t(($) => $.ai.requirements.other) },
+      { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
     ],
     [t],
   )
   const limitationOptions = [
-    {value: 'none', label: t(($) => $.ai.requirements.noLimitations)},
-    {value: 'some', label: t(($) => $.ai.requirements.hasLimitations)},
-    {value: 'unknown', label: t(($) => $.ai.requirements.unknown)},
+    { value: 'none', label: t(($) => $.ai.requirements.noLimitations) },
+    { value: 'some', label: t(($) => $.ai.requirements.hasLimitations) },
+    { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
   ]
   const loadOptions = [
-    {value: 'empty', label: t(($) => $.ai.requirements.emptyLoad)},
-    {value: 'known', label: t(($) => $.ai.requirements.knownLoad)},
-    {value: 'unknown', label: t(($) => $.ai.requirements.unknown)},
+    { value: 'empty', label: t(($) => $.ai.requirements.emptyLoad) },
+    { value: 'known', label: t(($) => $.ai.requirements.knownLoad) },
+    { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
   ]
   const dirty = (Object.keys(blank) as (keyof Values)[]).some((key) => values[key] !== initial[key])
   useEffect(() => {
@@ -105,18 +105,18 @@ export function PlanningRequirementsForm({
         const filled: Partial<Values> = {}
         if (goal) {
           if (goals.includes(goal)) filled.goal = goal
-          else Object.assign(filled, {goal: 'other', customGoal: goal})
+          else Object.assign(filled, { goal: 'other', customGoal: goal })
         }
         if (profile.trainingExperience) filled.experience = profile.trainingExperience
         if (location) {
           if (preset) filled.location = preset.value
-          else Object.assign(filled, {location: 'other', customLocation: location})
+          else Object.assign(filled, { location: 'other', customLocation: location })
         }
         if (limitations)
-          Object.assign(filled, {limitations: 'some', limitationDetails: limitations})
-        setInitial({...blank, ...filled})
+          Object.assign(filled, { limitations: 'some', limitationDetails: limitations })
+        setInitial({ ...blank, ...filled })
         setValues((old) => {
-          const next = {...old}
+          const next = { ...old }
           for (const key of Object.keys(filled) as (keyof Values)[])
             if (old[key] === blank[key]) next[key] = filled[key] ?? ''
           return next
@@ -136,38 +136,38 @@ export function PlanningRequirementsForm({
     const v = values
     const time =
       v.duration === 'custom'
-        ? t(($) => $.ai.requirements.minutesValue, {count: Number(v.minutes)})
+        ? t(($) => $.ai.requirements.minutesValue, { count: Number(v.minutes) })
         : v.duration === 'unknown'
           ? t(($) => $.ai.requirements.unknown)
-          : t(($) => $.ai.requirements.minutesValue, {count: Number(v.duration)})
+          : t(($) => $.ai.requirements.minutesValue, { count: Number(v.duration) })
     const lines: string[] = []
     if (v.goal)
       lines.push(
         t(($) => $.ai.requirements.goal) +
-        '：' +
-        (v.goal === 'other' ? v.customGoal.trim() : v.goal),
+          '：' +
+          (v.goal === 'other' ? v.customGoal.trim() : v.goal),
       )
     if (v.experience)
       lines.push(t(($) => $.ai.requirements.experience) + '：' + label(experiences, v.experience))
     lines.push(
       t(($) => $.ai.requirements.duration) + '：' + time,
       t(($) => $.ai.requirements.load) +
-      '：' +
-      (v.load === 'known' ? v.knownWeights.trim() : label(loadOptions, v.load)),
+        '：' +
+        (v.load === 'known' ? v.knownWeights.trim() : label(loadOptions, v.load)),
     )
     if (v.location)
       lines.push(
         t(($) => $.ai.requirements.location) +
-        '：' +
-        (v.location === 'other' ? v.customLocation.trim() : label(locations, v.location)),
+          '：' +
+          (v.location === 'other' ? v.customLocation.trim() : label(locations, v.location)),
       )
     if (v.limitations)
       lines.push(
         t(($) => $.ai.requirements.limitations) +
-        '：' +
-        (v.limitations === 'some'
-          ? v.limitationDetails.trim()
-          : label(limitationOptions, v.limitations)),
+          '：' +
+          (v.limitations === 'some'
+            ? v.limitationDetails.trim()
+            : label(limitationOptions, v.limitations)),
       )
     if (v.bodyPart.trim())
       lines.push(t(($) => $.ai.requirements.bodyPart) + '：' + v.bodyPart.trim())
@@ -232,7 +232,7 @@ export function PlanningRequirementsForm({
               </option>
               {[20, 30, 45, 60, 90].map((value) => (
                 <option key={value} value={value}>
-                  {t(($) => $.ai.requirements.minutesValue, {count: value})}
+                  {t(($) => $.ai.requirements.minutesValue, { count: value })}
                 </option>
               ))}
               <option value="custom">{t(($) => $.ai.requirements.customDuration)}</option>

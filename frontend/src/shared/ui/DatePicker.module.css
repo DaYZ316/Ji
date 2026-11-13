@@ -46,10 +46,11 @@
   overflow-y: auto;
   opacity: 0;
   transform: translateY(var(--space-1));
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-feedback) var(--ease-out),
-  display var(--motion-feedback) allow-discrete,
-  overlay var(--motion-feedback) allow-discrete;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
 }
 
 .popup:popover-open {
@@ -194,8 +195,9 @@
   background: var(--button-hover-background);
   clip-path: circle(0 at var(--clear-hover-x, 50%) var(--clear-hover-y, 50%));
   pointer-events: none;
-  transition: clip-path var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    clip-path var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .popup .clearButton:not(:disabled):is(:hover, :focus-visible, :active) {

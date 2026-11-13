@@ -1,9 +1,9 @@
-import {requestEvents, requestJson} from '@/shared/api/client'
-import type {Plan, PlanItemInput, Session, Target} from './api'
-import type {PlanningQuestion} from './planningApi'
-import type {AgentTrust} from '@/shared/jio/AgentTrustSelect'
-import type {Reasoning} from '@/shared/jio/replyMessages'
-import type {TrainingAdvice} from './JioAdvice'
+import { requestEvents, requestJson } from '@/shared/api/client'
+import type { Plan, PlanItemInput, Session, Target } from './api'
+import type { PlanningQuestion } from './planningApi'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import type { Reasoning } from '@/shared/jio/replyMessages'
+import type { TrainingAdvice } from './JioAdvice'
 
 export function readResearchAdvice(result: unknown): TrainingAdvice | undefined {
   if (!result || typeof result !== 'object' || !('data' in result)) return undefined
@@ -139,17 +139,17 @@ export type Entry = {
   content:
     | string
     | {
-    rationale?: string
-    memories?: MemoryOffer[]
-    questions?: PlanningQuestion[]
-    entryId?: string
-    proposalId?: string
-    accepted?: boolean
-    streamState?: string
-    reasoning?: Reasoning
-    revision?: number
-    message?: string
-  }
+        rationale?: string
+        memories?: MemoryOffer[]
+        questions?: PlanningQuestion[]
+        entryId?: string
+        proposalId?: string
+        accepted?: boolean
+        streamState?: string
+        reasoning?: Reasoning
+        revision?: number
+        message?: string
+      }
   createdAt: string
 }
 export type Artifact = {
@@ -171,22 +171,22 @@ export type Slice<T> = { items: T[]; page: number; totalPages: number; totalElem
 export type LiveEvent =
   | { type: 'entry'; entryId: string; operationId: string; createdAt: string }
   | {
-  type: 'snapshot'
-  entryId: string
-  text: string
-  state: string
-  reasoning?: Reasoning
-  revision?: number
-}
+      type: 'snapshot'
+      entryId: string
+      text: string
+      state: string
+      reasoning?: Reasoning
+      revision?: number
+    }
   | { type: 'append'; entryId: string; text: string }
   | {
-  type: 'done'
-  entryId: string
-  text: string
-  state: string
-  reasoning?: Reasoning
-  revision?: number
-}
+      type: 'done'
+      entryId: string
+      text: string
+      state: string
+      reasoning?: Reasoning
+      revision?: number
+    }
   | { type: 'reasoning'; entryId: string; reasoning?: Reasoning; revision?: number }
   | { type: 'idle' }
 
@@ -203,7 +203,7 @@ export function readLiveEvent(value: unknown): LiveEvent | undefined {
   const frame = record(value)
   const data = record(frame?.data)
   if (!frame || typeof frame.type !== 'string' || !data) return undefined
-  if (frame.type === 'idle') return {type: 'idle'}
+  if (frame.type === 'idle') return { type: 'idle' }
   const entryId = text(data.entryId)
   const body = text(data.text)
   const state = text(data.state)
@@ -214,30 +214,30 @@ export function readLiveEvent(value: unknown): LiveEvent | undefined {
     typeof rawReasoning.text === 'string' &&
     (rawReasoning.kind === 'THINKING' || rawReasoning.kind === 'SUMMARY') &&
     typeof rawReasoning.state === 'string'
-      ? {text: rawReasoning.text, kind: rawReasoning.kind, state: rawReasoning.state}
+      ? { text: rawReasoning.text, kind: rawReasoning.kind, state: rawReasoning.state }
       : undefined
   const metadata = {
-    ...(reasoning ? {reasoning} : {}),
-    ...(typeof data.revision === 'number' ? {revision: data.revision} : {}),
+    ...(reasoning ? { reasoning } : {}),
+    ...(typeof data.revision === 'number' ? { revision: data.revision } : {}),
   }
-  if (frame.type === 'reasoning') return {type: 'reasoning', entryId, ...metadata}
+  if (frame.type === 'reasoning') return { type: 'reasoning', entryId, ...metadata }
   if (frame.type === 'entry') {
     const operationId = text(data.operationId)
     const createdAt = text(data.createdAt)
     return operationId === undefined || createdAt === undefined
       ? undefined
-      : {type: 'entry', entryId, operationId, createdAt}
+      : { type: 'entry', entryId, operationId, createdAt }
   }
   if (frame.type === 'append')
-    return body === undefined ? undefined : {type: 'append', entryId, text: body}
+    return body === undefined ? undefined : { type: 'append', entryId, text: body }
   if (frame.type === 'snapshot')
     return body === undefined || state === undefined
       ? undefined
-      : {type: 'snapshot', entryId, text: body, state, ...metadata}
+      : { type: 'snapshot', entryId, text: body, state, ...metadata }
   if (frame.type === 'done')
     return body === undefined || state === undefined
       ? undefined
-      : {type: 'done', entryId, text: body, state, ...metadata}
+      : { type: 'done', entryId, text: body, state, ...metadata }
   return undefined
 }
 
@@ -256,9 +256,9 @@ export function taskLive(id: string, receive: (event: LiveEvent) => void, signal
   )
 }
 
-export const mutation = (version = 0) => ({operationId: crypto.randomUUID(), version})
+export const mutation = (version = 0) => ({ operationId: crypto.randomUUID(), version })
 export const taskWrite = <T>(path: string, method: string, body: unknown, signal?: AbortSignal) =>
-  requestJson<T>(path, {method, body: JSON.stringify(body), signal})
+  requestJson<T>(path, { method, body: JSON.stringify(body), signal })
 
 export function isAdjustmentPreview(value: Plan | AdjustmentPreview): value is AdjustmentPreview {
   return 'before' in value

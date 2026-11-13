@@ -1,11 +1,11 @@
-import {LocalizedText} from '@/shared/ui/LocalizedText'
-import {Trans, useTranslation} from 'react-i18next'
-import {useState} from 'react'
-import {describeError, startOAuthLogin} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {PageTransitionDots} from '@/shared/ui/PageTransition'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { Trans, useTranslation } from 'react-i18next'
+import { useState } from 'react'
+import { describeError, startOAuthLogin } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import styles from './Account.module.css'
 
 const providers: { name: string; path: string; oauthProvider?: string }[] = [
@@ -25,8 +25,8 @@ const providers: { name: string; path: string; oauthProvider?: string }[] = [
   },
 ]
 
-export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled: boolean }) {
-  const {t} = useTranslation('auth')
+export function LoginOptions({ returnTo, disabled }: { returnTo: string; disabled: boolean }) {
+  const { t } = useTranslation('auth')
   const toast = useToast()
   const [busyProvider, setBusyProvider] = useState<string>()
   const [error, setError] = useState<ErrorDescription>()
@@ -37,7 +37,7 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
     setError(undefined)
     setBusyProvider(provider)
     try {
-      const {authorizationUrl} = await startOAuthLogin(provider, returnTo)
+      const { authorizationUrl } = await startOAuthLogin(provider, returnTo)
       window.location.assign(authorizationUrl)
     } catch (error) {
       setError(describeError(error))
@@ -49,7 +49,7 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
     <div>
       <div className={styles.loginDivider}>{t(($) => $.providers.divider)}</div>
       <div className={styles.providerButtons} role="group" aria-label={t(($) => $.providers.label)}>
-        {providers.map(({name, path, oauthProvider}) => {
+        {providers.map(({ name, path, oauthProvider }) => {
           const provider = name === 'WeChat' ? t(($) => $.providers.wechat) : name
           return (
             <button
@@ -58,7 +58,7 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
               className={styles.providerButton}
               disabled={!!busyProvider || disabled}
               aria-busy={!!oauthProvider && busyProvider === oauthProvider}
-              aria-label={t(($) => $.providers.continueWith, {provider})}
+              aria-label={t(($) => $.providers.continueWith, { provider })}
               onClick={() => {
                 if (oauthProvider) {
                   void loginOAuth(oauthProvider)
@@ -81,13 +81,13 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
             >
               <span className={styles.providerLogo} aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d={path}/>
+                  <path d={path} />
                   {name === 'WeChat' && (
                     <g className={styles.providerEyes}>
-                      <circle cx="6.3" cy="7.5" r=".9"/>
-                      <circle cx="11.7" cy="7.5" r=".9"/>
-                      <circle cx="14.4" cy="11.8" r=".75"/>
-                      <circle cx="18.8" cy="11.8" r=".75"/>
+                      <circle cx="6.3" cy="7.5" r=".9" />
+                      <circle cx="11.7" cy="7.5" r=".9" />
+                      <circle cx="14.4" cy="11.8" r=".75" />
+                      <circle cx="18.8" cy="11.8" r=".75" />
                     </g>
                   )}
                 </svg>
@@ -96,8 +96,8 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
                 <Trans
                   ns="auth"
                   i18nKey={($) => $.providers.continueWithLabel}
-                  values={{provider}}
-                  components={{provider: <span/>}}
+                  values={{ provider }}
+                  components={{ provider: <span /> }}
                 />
               </span>
               <span className={styles.providerName} aria-hidden="true">
@@ -105,7 +105,7 @@ export function LoginOptions({returnTo, disabled}: { returnTo: string; disabled:
               </span>
               {oauthProvider && busyProvider === oauthProvider && (
                 <span className={styles.providerLoading} aria-hidden="true">
-                  <PageTransitionDots size="button" count={3}/>
+                  <PageTransitionDots size="button" count={3} />
                 </span>
               )}
               <span className={styles.providerArrow} aria-hidden="true">

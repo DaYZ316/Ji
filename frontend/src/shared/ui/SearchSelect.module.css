@@ -32,8 +32,9 @@
   text-transform: none;
   appearance: none;
   text-overflow: ellipsis;
-  transition: border-color var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .root > input[role='combobox'] {
@@ -99,8 +100,9 @@
   stroke-linejoin: round;
   rotate: 0deg;
   pointer-events: none;
-  transition: rotate var(--motion-move) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    rotate var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .arrow[data-open='true'] {
@@ -144,10 +146,11 @@
   opacity: 0;
   transform-origin: center var(--select-origin);
   transform: translateY(var(--select-shift)) scale(0.98, 0.96);
-  transition: opacity var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  display var(--motion-move) allow-discrete,
-  overlay var(--motion-move) allow-discrete;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
 }
 
 .popup[data-side='top'] {
@@ -196,8 +199,9 @@
   border-radius: 0;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .popup [role='option']::before {
@@ -208,8 +212,9 @@
   background: var(--raised);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .popup [role='option'][aria-selected='true'] {
@@ -219,7 +224,7 @@
 }
 
 .popup
-[role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
+  [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
   opacity: 1;
 }
 
@@ -248,8 +253,9 @@
   stroke-linejoin: round;
   opacity: 0;
   transform: scale(0.8);
-  transition: opacity var(--motion-move) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .check path {

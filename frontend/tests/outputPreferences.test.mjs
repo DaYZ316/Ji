@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import {mock, test} from 'node:test'
-import {registerHooks} from 'node:module'
+import { mock, test } from 'node:test'
+import { registerHooks } from 'node:module'
 import * as React from 'react'
-import {replyChannel, replyKey, setReplyOwner} from '../src/shared/jio/replyMessages.ts'
+import { replyChannel, replyKey, setReplyOwner } from '../src/shared/jio/replyMessages.ts'
 
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('.module.css'))
-      return {format: 'module', shortCircuit: true, source: 'export default {}'}
+      return { format: 'module', shortCircuit: true, source: 'export default {}' }
     if (url.endsWith('/toastContext.ts'))
       return {
         format: 'module',
@@ -46,55 +46,55 @@ let requests = []
 let respond = async () => ({
   trustLevel: 'CONFIRM',
   version: 0,
-  output: {expandReasoning: false, expandTools: false, autoCollapse: true},
+  output: { expandReasoning: false, expandTools: false, autoCollapse: true },
 })
 mock.module('../src/shared/api/client.ts', {
   namedExports: {
     describeError: (error) => error,
     requestJson: async (path, options) => {
-      requests.push({path, ...options})
+      requests.push({ path, ...options })
       return respond(path, options)
     },
   },
 })
 const preferences = await import('../src/shared/jio/outputPreferences.ts')
-const {JioProcess} = await import('../src/pages/training/JioProcess.tsx')
+const { JioProcess } = await import('../src/pages/training/JioProcess.tsx')
 
 function render(props) {
   cursor = 0
-  return JioProcess({title: '思考', children: '实际内容', ...props}).props.children[0]
+  return JioProcess({ title: '思考', children: '实际内容', ...props }).props.children[0]
 }
 
 function output(value) {
-  preferences.acceptAgentPreferences({trustLevel: 'CONFIRM', version: 100, output: value})
+  preferences.acceptAgentPreferences({ trustLevel: 'CONFIRM', version: 100, output: value })
 }
 
 test('process defaults, completion, history and manual choices follow independent preferences', () => {
   for (const expandReasoning of [false, true])
     for (const autoCollapse of [false, true]) {
       slots = []
-      output({expandReasoning, expandTools: false, autoCollapse})
+      output({ expandReasoning, expandTools: false, autoCollapse })
       assert.equal(
-        render({running: true, expand: expandReasoning}).props['aria-expanded'],
+        render({ running: true, expand: expandReasoning }).props['aria-expanded'],
         expandReasoning,
       )
       assert.equal(
-        render({running: false, expand: expandReasoning}).props['aria-expanded'],
+        render({ running: false, expand: expandReasoning }).props['aria-expanded'],
         expandReasoning && !autoCollapse,
       )
     }
   slots = []
-  output({expandReasoning: false, expandTools: false, autoCollapse: true})
-  render({running: true, expand: false}).props.onClick()
-  assert.equal(render({running: false, expand: false}).props['aria-expanded'], true)
-  render({running: false, expand: false}).props.onClick()
-  assert.equal(render({running: true, expand: true}).props['aria-expanded'], false)
+  output({ expandReasoning: false, expandTools: false, autoCollapse: true })
+  render({ running: true, expand: false }).props.onClick()
+  assert.equal(render({ running: false, expand: false }).props['aria-expanded'], true)
+  render({ running: false, expand: false }).props.onClick()
+  assert.equal(render({ running: true, expand: true }).props['aria-expanded'], false)
   slots = []
-  output({expandReasoning: true, expandTools: true, autoCollapse: false})
-  assert.equal(render({running: false, expand: true}).props['aria-expanded'], false)
+  output({ expandReasoning: true, expandTools: true, autoCollapse: false })
+  assert.equal(render({ running: false, expand: true }).props['aria-expanded'], false)
   slots = []
   assert.equal(
-    render({running: false, expand: true, historical: false}).props['aria-expanded'],
+    render({ running: false, expand: true, historical: false }).props['aria-expanded'],
     true,
   )
 })
@@ -102,39 +102,38 @@ test('process defaults, completion, history and manual choices follow independen
 test('reasoning growth and stale replay use source revisions even with an empty answer', () => {
   setReplyOwner('reasoning-owner')
   const channel = replyChannel(replyKey('task', 'entry'))
-  const reasoning = {text: '先核对', kind: 'SUMMARY', state: 'STREAMING'}
-  channel.publish('', 'STREAMING', true, {revision: 2, reasoning})
+  const reasoning = { text: '先核对', kind: 'SUMMARY', state: 'STREAMING' }
+  channel.publish('', 'STREAMING', true, { revision: 2, reasoning })
   channel.publish('', 'STREAMING', true, {
     revision: 3,
-    reasoning: {...reasoning, text: '先核对历史'},
+    reasoning: { ...reasoning, text: '先核对历史' },
   })
-  channel.publish('', 'STREAMING', false, {revision: 1, reasoning})
+  channel.publish('', 'STREAMING', false, { revision: 1, reasoning })
   assert.equal(channel.get().reasoning.text, '先核对历史')
   channel.publish('答案', 'COMPLETE', false, {
     revision: 4,
-    reasoning: {...reasoning, text: '先核对历史', state: 'COMPLETE'},
+    reasoning: { ...reasoning, text: '先核对历史', state: 'COMPLETE' },
   })
-  channel.publish('', 'STREAMING', true, {revision: 3, reasoning})
+  channel.publish('', 'STREAMING', true, { revision: 3, reasoning })
   assert.equal(channel.get().text, '答案')
   setReplyOwner('other-owner')
   assert.equal(channel.get(), undefined)
 })
 
 test('saved output preferences send only output and ignore late responses after account changes', async () => {
-  globalThis.document = {hidden: false}
+  globalThis.document = { hidden: false }
   globalThis.window = {
-    addEventListener() {
-    }, removeEventListener() {
-    }
+    addEventListener() {},
+    removeEventListener() {},
   }
   preferences.useAgentPreferencesSession('first')
   await new Promise((resolve) => setImmediate(resolve))
   requests = []
   respond = async (_, options) => {
     const body = JSON.parse(options.body)
-    return {trustLevel: 'TRUSTED', version: body.version + 1, output: body.output}
+    return { trustLevel: 'TRUSTED', version: body.version + 1, output: body.output }
   }
-  const next = {expandReasoning: true, expandTools: false, autoCollapse: false}
+  const next = { expandReasoning: true, expandTools: false, autoCollapse: false }
   await preferences.saveOutputPreferences(next, 5, new AbortController().signal)
   const body = JSON.parse(requests[0].body)
   assert.equal(body.version, 5)
@@ -150,9 +149,9 @@ test('saved output preferences send only output and ignore late responses after 
   const finishOld = finish
   cleanups.forEach((cleanup) => cleanup())
   cleanups = []
-  respond = async () => ({trustLevel: 'CONFIRM', version: 0, output: preferences.defaultOutput})
+  respond = async () => ({ trustLevel: 'CONFIRM', version: 0, output: preferences.defaultOutput })
   preferences.useAgentPreferencesSession('second')
-  finishOld({trustLevel: 'CONFIRM', version: 99, output: next})
+  finishOld({ trustLevel: 'CONFIRM', version: 99, output: next })
   await pending
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(preferences.useOutputPreferences(), preferences.defaultOutput)

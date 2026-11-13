@@ -1,13 +1,13 @@
-import type {ErrorDescription} from '@/shared/api/errors'
-import {type ReactNode, useCallback, useEffect, useState} from 'react'
-import {useAuth} from '@/shared/auth/useAuth'
-import {getUser, type OnboardingStep, type User} from '@/shared/api/account'
-import {describeError, requestJson} from '@/shared/api/client'
-import {bindLocalePersistence, getLocale, setLocale} from '@/shared/i18n/i18n'
-import {normalizeLocale} from '@/shared/i18n/locale'
-import {CurrentUser} from '@/shared/auth/currentUser'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { useAuth } from '@/shared/auth/useAuth'
+import { getUser, type OnboardingStep, type User } from '@/shared/api/account'
+import { describeError, requestJson } from '@/shared/api/client'
+import { bindLocalePersistence, getLocale, setLocale } from '@/shared/i18n/i18n'
+import { normalizeLocale } from '@/shared/i18n/locale'
+import { CurrentUser } from '@/shared/auth/currentUser'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 function useUserRequest() {
   const auth = useAuth()
@@ -25,10 +25,10 @@ function useUserRequest() {
         if (controller.signal.aborted) return
         if (user.locale && getLocale() === initialLocale)
           await setLocale(normalizeLocale(user.locale), false)
-        if (!controller.signal.aborted) setResult({auth, user})
+        if (!controller.signal.aborted) setResult({ auth, user })
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setResult({auth, error: describeError(error)})
+        if (!controller.signal.aborted) setResult({ auth, error: describeError(error) })
       })
     return () => controller.abort()
   }, [auth])
@@ -36,7 +36,7 @@ function useUserRequest() {
     (nickname: string | null) => {
       setResult((previous) =>
         previous?.auth === auth && previous.user
-          ? {...previous, user: {...previous.user, nickname}}
+          ? { ...previous, user: { ...previous.user, nickname } }
           : previous,
       )
     },
@@ -46,7 +46,7 @@ function useUserRequest() {
     (avatarUrl: string | null) => {
       setResult((previous) =>
         previous?.auth === auth && previous.user
-          ? {...previous, user: {...previous.user, avatarUrl}}
+          ? { ...previous, user: { ...previous.user, avatarUrl } }
           : previous,
       )
     },
@@ -56,7 +56,7 @@ function useUserRequest() {
     (onboardingStep: OnboardingStep) => {
       setResult((previous) =>
         previous?.auth === auth && previous.user
-          ? {...previous, user: {...previous.user, onboardingStep}}
+          ? { ...previous, user: { ...previous.user, onboardingStep } }
           : previous,
       )
     },
@@ -71,7 +71,7 @@ function useUserRequest() {
   }
 }
 
-export function CurrentUserProvider({children}: { children: ReactNode }) {
+export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const value = useUserRequest()
   const [languageError, setLanguageError] = useState<ErrorDescription>()
@@ -87,7 +87,7 @@ export function CurrentUserProvider({children}: { children: ReactNode }) {
         try {
           await requestJson<void>('/api/v1/users/me/language', {
             method: 'PUT',
-            body: JSON.stringify({locale: locale === 'en' ? 'en-US' : 'zh-CN'}),
+            body: JSON.stringify({ locale: locale === 'en' ? 'en-US' : 'zh-CN' }),
             signal: controller.signal,
           })
         } catch (failure) {

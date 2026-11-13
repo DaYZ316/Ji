@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {test} from 'node:test'
+import { test } from 'node:test'
 import {
   applyLive,
   clearLive,
@@ -19,7 +19,7 @@ const entry = (entryId = 'reply', createdAt = '2026-11-12T00:00:00Z') => ({
   operationId: 'turn',
   createdAt,
 })
-const append = (text, entryId = 'reply') => ({type: 'append', entryId, text})
+const append = (text, entryId = 'reply') => ({ type: 'append', entryId, text })
 const done = (text, state = 'COMPLETE', entryId = 'reply') => ({
   type: 'done',
   entryId,
@@ -31,7 +31,7 @@ const saved = (text, streamState = 'COMPLETE', id = 'reply', operationId = 'turn
   operationId,
   kind: 'ASSISTANT',
   createdAt: '2026-11-12T00:00:00Z',
-  content: {rationale: text, streamState},
+  content: { rationale: text, streamState },
 })
 
 test('entry, append, snapshot and done update one live reply', () => {
@@ -42,7 +42,7 @@ test('entry, append, snapshot and done update one live reply', () => {
   applyLive(append('你'))
   applyLive(append('好'))
   assert.equal(readLive('reply').text, '你好')
-  applyLive({type: 'snapshot', entryId: 'reply', text: '你好呀', state: 'STREAMING'})
+  applyLive({ type: 'snapshot', entryId: 'reply', text: '你好呀', state: 'STREAMING' })
   assert.equal(readLive('reply').text, '你好呀')
   applyLive(done('你好呀'))
   assert.equal(readLive('reply').state, 'COMPLETE')
@@ -83,7 +83,7 @@ test('saved completion arriving first cannot release the reply before the last f
   let notices = 0
   const off = subscribeLiveMeta(() => notices++)
   applyLive(entry('saved', '2026-11-12T00:00:00Z'))
-  applyLive({type: 'snapshot', entryId: 'saved', text: '已保存', state: 'COMPLETE'})
+  applyLive({ type: 'snapshot', entryId: 'saved', text: '已保存', state: 'COMPLETE' })
   syncSavedReplies([saved('已保存', 'COMPLETE', 'saved')])
   const before = notices
   assert.equal(releaseLive('saved'), false)
@@ -131,14 +131,14 @@ test('history is static, recovered running text is immediate, and new local turn
     [
       saved('历史正文', 'COMPLETE', 'history'),
       saved('已有片段', 'STREAMING', 'running'),
-      {...saved('旧消息', 'COMPLETE', 'legacy'), operationId: undefined},
+      { ...saved('旧消息', 'COMPLETE', 'legacy'), operationId: undefined },
     ],
     true,
   )
   assert.equal(readLive('history'), undefined)
   assert.equal(readLive('legacy'), undefined)
   assert.equal(readLive('running').initialText, '已有片段')
-  applyLive({type: 'snapshot', entryId: 'running', text: '已有片段继续', state: 'STREAMING'})
+  applyLive({ type: 'snapshot', entryId: 'running', text: '已有片段继续', state: 'STREAMING' })
   assert.equal(readLive('running').initialText, '已有片段')
   clearLive()
   syncSavedReplies([saved('本页新轮次', 'COMPLETE')], true, 'turn')
@@ -157,7 +157,7 @@ test('polling supplements streaming without rewinding a newer live prefix or reo
   assert.equal(readLive('reply').text, '轮询首段实时')
   syncSavedReplies([saved('最终正文')])
   const version = readLive('reply').version
-  applyLive({type: 'snapshot', entryId: 'reply', text: '轮询首段', state: 'STREAMING'})
+  applyLive({ type: 'snapshot', entryId: 'reply', text: '轮询首段', state: 'STREAMING' })
   syncSavedReplies([saved('轮询首段', 'STREAMING')])
   assert.equal(readLive('reply').version, version)
   assert.equal(readLive('reply').text, '最终正文')
@@ -166,7 +166,7 @@ test('polling supplements streaming without rewinding a newer live prefix or reo
 test('a polling snapshot ahead of SSE does not cause later append frames to duplicate its prefix', () => {
   clearLive()
   applyLive(entry())
-  applyLive({type: 'snapshot', entryId: 'reply', text: '', state: 'STREAMING'})
+  applyLive({ type: 'snapshot', entryId: 'reply', text: '', state: 'STREAMING' })
   syncSavedReplies([saved('你好世界', 'STREAMING')])
   applyLive(append('你好'))
   assert.equal(readLive('reply').text, '你好世界')
@@ -179,7 +179,7 @@ test('a polling snapshot ahead of SSE does not cause later append frames to dupl
 test('stop flushes only the initiating operation without inventing a server terminal state', () => {
   clearLive()
   applyLive(entry())
-  applyLive({...entry('other'), operationId: 'another-turn'})
+  applyLive({ ...entry('other'), operationId: 'another-turn' })
   flushLiveOperation('turn')
   assert.equal(readLive('reply').instant, true)
   assert.equal(readLive('reply').state, 'STREAMING')

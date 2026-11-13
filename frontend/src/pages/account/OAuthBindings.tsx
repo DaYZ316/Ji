@@ -1,15 +1,15 @@
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {LocalizedText} from '@/shared/ui/LocalizedText'
-import {useFieldErrors} from '@/shared/ui/useFieldErrors'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
-import {type FormEvent, useEffect, useRef, useState} from 'react'
-import {useTranslation} from 'react-i18next'
-import {describeError} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {ConnectionsLoading} from './SettingsLoading'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {useToast} from '@/shared/ui/toast/toastContext'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { ConnectionsLoading } from './SettingsLoading'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import {
   getOAuthBindings,
   getOAuthProviders,
@@ -29,17 +29,17 @@ const providerIcons: Record<string, string> = {
 }
 
 export function OAuthBindings({
-                                username,
-                                passwordEnabled,
-                                disabled,
-                                onBusyChange,
-                              }: {
+  username,
+  passwordEnabled,
+  disabled,
+  onBusyChange,
+}: {
   username: string
   passwordEnabled: boolean
   disabled: boolean
   onBusyChange: (busy: boolean) => void
 }) {
-  const {t} = useTranslation('account')
+  const { t } = useTranslation('account')
   const toast = useToast()
   const fieldErrors = useFieldErrors(['password'])
   const [data, setData] = useState<{ providers: OAuthProvider[]; bindings: OAuthBinding[] }>()
@@ -70,7 +70,7 @@ export function OAuthBindings({
     const controller = new AbortController()
     Promise.all([getOAuthProviders(controller.signal), getOAuthBindings(controller.signal)])
       .then(([providers, bindings]) => {
-        if (!controller.signal.aborted) setData({providers, bindings})
+        if (!controller.signal.aborted) setData({ providers, bindings })
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setError(describeError(failure))
@@ -141,7 +141,7 @@ export function OAuthBindings({
         id: 'oauth-unlinked',
         title: (
           <LocalizedText ns="accountFeedback">
-            {(text) => text(($) => $.disconnected, {provider: unlinking.providerName})}
+            {(text) => text(($) => $.disconnected, { provider: unlinking.providerName })}
           </LocalizedText>
         ),
         tone: 'success',
@@ -156,21 +156,21 @@ export function OAuthBindings({
 
   const rows = data
     ? [
-      ...data.providers.map((provider) => ({
-        provider: provider.id,
-        name: provider.displayName,
-        available: true,
-        binding: data.bindings.find((binding) => binding.provider === provider.id),
-      })),
-      ...data.bindings
-        .filter((binding) => !data.providers.some((provider) => provider.id === binding.provider))
-        .map((binding) => ({
-          provider: binding.provider,
-          name: binding.providerName,
-          available: false,
-          binding,
+        ...data.providers.map((provider) => ({
+          provider: provider.id,
+          name: provider.displayName,
+          available: true,
+          binding: data.bindings.find((binding) => binding.provider === provider.id),
         })),
-    ]
+        ...data.bindings
+          .filter((binding) => !data.providers.some((provider) => provider.id === binding.provider))
+          .map((binding) => ({
+            provider: binding.provider,
+            name: binding.providerName,
+            available: false,
+            binding,
+          })),
+      ]
     : []
   return (
     <section
@@ -188,7 +188,7 @@ export function OAuthBindings({
       </p>
       <div>
         {!data ? (
-          !error && <ConnectionsLoading/>
+          !error && <ConnectionsLoading />
         ) : (
           <>
             {rows.length === 0 && <p>{t(($) => $.oauth.noProviders)}</p>}
@@ -202,7 +202,7 @@ export function OAuthBindings({
                           <span className={accountStyles.providerAvatar} aria-hidden="true">
                             {providerIcons[row.provider] ? (
                               <svg viewBox="0 0 24 24" fill="currentColor">
-                                <path d={providerIcons[row.provider]}/>
+                                <path d={providerIcons[row.provider]} />
                               </svg>
                             ) : (
                               row.name.charAt(0).toUpperCase()

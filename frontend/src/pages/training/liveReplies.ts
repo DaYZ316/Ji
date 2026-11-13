@@ -1,4 +1,4 @@
-import type {Entry, LiveEvent} from './jioApi'
+import type { Entry, LiveEvent } from './jioApi'
 
 export type LiveReply = {
   entryId: string
@@ -149,7 +149,7 @@ export function markLivePainted(entryId: string, paintedVersion: number) {
 export function flushLiveOperation(operationId: string | null | undefined) {
   for (const [entryId, reply] of replies) {
     if (!operationId || reply.operationId !== operationId || reply.instant) continue
-    replies.set(entryId, {...reply, instant: true})
+    replies.set(entryId, { ...reply, instant: true })
     notify(entryId)
   }
 }

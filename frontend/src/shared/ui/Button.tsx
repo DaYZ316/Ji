@@ -1,14 +1,14 @@
-import type {ComponentProps} from 'react'
+import type { ComponentProps } from 'react'
 import styles from './Button.module.css'
 
 export function Button({
-                         motion = 'expand',
-                         type = 'button',
-                         className,
-                         onPointerEnter,
-                         onFocus,
-                         ...props
-                       }: ComponentProps<'button'> & { motion?: 'expand' | 'rise' | 'sweep' }) {
+  motion = 'expand',
+  type = 'button',
+  className,
+  onPointerEnter,
+  onFocus,
+  ...props
+}: ComponentProps<'button'> & { motion?: 'expand' | 'rise' | 'sweep' }) {
   return (
     <button
       {...props}

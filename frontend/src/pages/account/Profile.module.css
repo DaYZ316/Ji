@@ -98,7 +98,7 @@
 .nameplate .reveal {
   min-height: calc(
     var(--profile-name-size) * var(--leading-display) + var(--space-1) + var(--font-body) *
-    var(--leading-body)
+      var(--leading-body)
   );
 }
 
@@ -885,8 +885,9 @@ button.inlineBack:disabled > :last-child {
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--ink);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .editButton svg {

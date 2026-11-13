@@ -41,8 +41,9 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   opacity: 0;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  stroke var(--motion-feedback) var(--ease-out);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
 }
 
 .path[data-conditional='true'] {
@@ -90,12 +91,12 @@
 }
 
 .route[data-branching='true'][data-branch-preview='false'][data-branch-selected='bind']
-> .node:not([data-node-id='choose']) {
+  > .node:not([data-node-id='choose']) {
   align-self: start;
 }
 
 .route[data-branching='true'][data-branch-preview='false'][data-branch-selected='register']
-> .node:not([data-node-id='choose']) {
+  > .node:not([data-node-id='choose']) {
   align-self: end;
 }
 
@@ -213,10 +214,11 @@
   border: 1.5px solid var(--control);
   border-radius: var(--radius-circle);
   background: var(--ground);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  border-color var(--motion-feedback) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .node[data-node-state='passed'] .dot {
@@ -243,8 +245,8 @@
 }
 
 .map[data-direction='backward'][data-camera-phase='focusing']
-.node[data-node-state='current']
-.dot {
+  .node[data-node-state='current']
+  .dot {
   background: var(--primary);
 }
 

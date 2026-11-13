@@ -120,9 +120,10 @@
   color: var(--ink);
   font-size: var(--font-small);
   white-space: nowrap;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-press) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 /* Hover fills orange from the bottom like the Back capsule; the open state stays inverted. */
@@ -207,13 +208,14 @@
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  transition: min-width var(--motion-move) var(--ease-out),
-  margin var(--motion-move) var(--ease-out),
-  padding var(--motion-move) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out);
+  transition:
+    min-width var(--motion-move) var(--ease-out),
+    margin var(--motion-move) var(--ease-out),
+    padding var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .filterCount[data-empty='true'] {
@@ -247,9 +249,10 @@
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
-  transition: grid-template-rows var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  visibility var(--motion-resize) allow-discrete;
+  transition:
+    grid-template-rows var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    visibility var(--motion-resize) allow-discrete;
 }
 
 .filterPanel[data-open='true'] {
@@ -357,8 +360,9 @@
   gap: 0;
   align-items: start;
   overflow-x: clip;
-  transition: grid-template-columns var(--motion-resize) var(--ease-out),
-  column-gap var(--motion-resize) var(--ease-out);
+  transition:
+    grid-template-columns var(--motion-resize) var(--ease-out),
+    column-gap var(--motion-resize) var(--ease-out);
 }
 
 .workspace[data-preview='true'] {
@@ -375,7 +379,8 @@
 }
 
 .browser {
-  --exercise-columns: minmax(0, 2.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1fr) 36px;
+  --exercise-columns: minmax(0, 2.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr) minmax(0, 1fr)
+    36px;
   --exercise-column-gap: var(--space-6);
 
   container-type: inline-size;
@@ -693,11 +698,12 @@
   visibility: hidden;
   transform: translateX(var(--space-4));
   pointer-events: none;
-  transition: height var(--motion-resize) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  border-color var(--motion-feedback) var(--ease-out),
-  visibility var(--motion-resize);
+  transition:
+    height var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    visibility var(--motion-resize);
 }
 
 .workspace[data-preview='true'] .preview {
@@ -798,9 +804,10 @@
   background: var(--raised);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  transform var(--motion-press) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .previewToolbar .previewControl svg {
@@ -1160,10 +1167,11 @@
   border-radius: var(--radius-circle);
   background: transparent;
   color: var(--muted);
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  translate var(--motion-move) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  scale var(--motion-press) var(--ease-out);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
 }
 
 /* A disc grows from the centre behind the dots; it turns inverted while the menu is open. */
@@ -1176,9 +1184,10 @@
   background: color-mix(in srgb, var(--ink) 9%, transparent);
   opacity: 0;
   scale: 0.5;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  scale var(--motion-move) var(--ease-out),
-  background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 /* A translucent ink tint reads on the plain, hovered and orange-tinted selected rows alike. */
@@ -1271,10 +1280,11 @@
   opacity: 0;
   transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
   transform-origin: top right;
-  transition: opacity var(--motion-feedback) var(--ease-out),
-  transform var(--motion-move) var(--ease-out),
-  display var(--motion-move) allow-discrete,
-  overlay var(--motion-move) allow-discrete;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
 }
 
 .rowMenu:not(:popover-open) {
@@ -1316,10 +1326,11 @@
   white-space: nowrap;
   opacity: 0;
   translate: 0 calc(var(--space-1) * -1);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  opacity var(--motion-feedback) var(--ease-out),
-  translate var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-feedback) var(--ease-out);
 }
 
 /* On close the items fold back in reverse order while the panel shrinks toward the trigger. */
@@ -1359,9 +1370,10 @@
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--muted);
-  transition: background-color var(--motion-feedback) var(--ease-out),
-  color var(--motion-feedback) var(--ease-out),
-  scale var(--motion-move) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
 }
 
 .rowMenu .rowMenuItem:is(:hover, :focus-visible) {

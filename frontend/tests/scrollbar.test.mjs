@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-import {mock, test} from 'node:test'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
 import * as React from 'react'
 
 let currentThumb
@@ -23,25 +23,24 @@ registerHooks({
 mock.module('react', {
   namedExports: {
     ...React,
-    useRef: () => ({current: currentThumb}),
+    useRef: () => ({ current: currentThumb }),
     useEffect: (effect) => {
       effects.push(effect)
     },
   },
 })
 mock.module('react-i18next', {
-  namedExports: {useTranslation: () => ({t: () => 'Page scrollbar'})},
+  namedExports: { useTranslation: () => ({ t: () => 'Page scrollbar' }) },
 })
 mock.module('../src/shared/ui/nestedScrollbars.ts', {
   namedExports: {
-    nestedScrollbars: () => () => {
-    }
+    nestedScrollbars: () => () => {},
   },
 })
-const {GlobalScrollbar} = await import('../src/shared/ui/GlobalScrollbar.tsx')
+const { GlobalScrollbar } = await import('../src/shared/ui/GlobalScrollbar.tsx')
 
 function setup(t) {
-  t.mock.timers.enable({apis: ['setTimeout']})
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const thumb = new EventTarget()
   thumb.dataset = {}
   thumb.style = {
@@ -65,18 +64,18 @@ function setup(t) {
     scrollTop: 0,
     scrollHeight: 4000,
     clientHeight: 1000,
-    classList: {add: (name) => classes.add(name), remove: (name) => classes.delete(name)},
+    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
   }
-  thumb.getBoundingClientRect = () => ({left: 984, right: 1000, top: 0, bottom: 250, height: 250})
+  thumb.getBoundingClientRect = () => ({ left: 984, right: 1000, top: 0, bottom: 250, height: 250 })
   const win = new EventTarget()
-  const reduced = Object.assign(new EventTarget(), {matches: false})
+  const reduced = Object.assign(new EventTarget(), { matches: false })
   win.matchMedia = (query) =>
-    query.includes('reduce') ? reduced : Object.assign(new EventTarget(), {matches: false})
+    query.includes('reduce') ? reduced : Object.assign(new EventTarget(), { matches: false })
   win.setTimeout = (...args) => setTimeout(...args)
   win.clearTimeout = (...args) => clearTimeout(...args)
   win.requestAnimationFrame = (callback) => setTimeout(callback, 16)
   win.cancelAnimationFrame = (id) => clearTimeout(id)
-  win.scrollTo = ({top}) => {
+  win.scrollTo = ({ top }) => {
     root.scrollTop = top
     win.dispatchEvent(new Event('scroll'))
   }
@@ -96,11 +95,9 @@ function setup(t) {
         resize = callback
       }
 
-      observe() {
-      }
+      observe() {}
 
-      disconnect() {
-      }
+      disconnect() {}
     },
   )
   currentThumb = thumb
@@ -110,10 +107,10 @@ function setup(t) {
   const cleanup = () => cleanups.toReversed().forEach((stop) => stop?.())
   t.after(cleanup)
   const pointer = (type, extra = {}) => {
-    const event = new Event(type, {cancelable: true})
+    const event = new Event(type, { cancelable: true })
     Object.assign(
       event,
-      {button: 0, pointerId: 1, pointerType: 'mouse', clientX: 990, clientY: 100},
+      { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 990, clientY: 100 },
       extra,
     )
     thumb.dispatchEvent(event)
@@ -135,7 +132,7 @@ function setup(t) {
 }
 
 test('scroll feedback stays for 3 seconds, fades for 1.2 seconds and can be rescued while fading', (t) => {
-  const {thumb, win, pointer} = setup(t)
+  const { thumb, win, pointer } = setup(t)
   win.dispatchEvent(new Event('scroll'))
   t.mock.timers.tick(2999)
   assert.equal(thumb.dataset.visible, 'true')
@@ -157,7 +154,7 @@ test('scroll feedback stays for 3 seconds, fades for 1.2 seconds and can be resc
 })
 
 test('the shared visibility lifecycle drops the hit area immediately when reduced motion skips fading', (t) => {
-  const {thumb, win, reduced} = setup(t)
+  const { thumb, win, reduced } = setup(t)
   win.dispatchEvent(new Event('scroll'))
   t.mock.timers.tick(3000)
   assert.equal(thumb.dataset.active, 'true')
@@ -172,42 +169,42 @@ test('the shared visibility lifecycle drops the hit area immediately when reduce
 })
 
 test('captured pointer dragging uses page proportions, clamps endpoints and ignores other pointers', (t) => {
-  const {thumb, root, pointer} = setup(t)
+  const { thumb, root, pointer } = setup(t)
   assert.equal(pointer('pointerdown').defaultPrevented, true)
   assert.equal(thumb.hasPointerCapture(1), true)
-  pointer('pointermove', {clientY: 200, pointerId: 2})
+  pointer('pointermove', { clientY: 200, pointerId: 2 })
   assert.equal(root.scrollTop, 0)
-  pointer('pointermove', {clientY: 200})
+  pointer('pointermove', { clientY: 200 })
   assert.equal(root.scrollTop, 400)
   t.mock.timers.tick(10000)
   assert.equal(thumb.dataset.visible, 'true')
-  pointer('pointermove', {clientY: 2000})
+  pointer('pointermove', { clientY: 2000 })
   assert.equal(root.scrollTop, 3000)
-  pointer('pointermove', {clientY: -1000})
+  pointer('pointermove', { clientY: -1000 })
   assert.equal(root.scrollTop, 0)
-  pointer('pointerup', {clientX: 400, clientY: 400})
+  pointer('pointerup', { clientX: 400, clientY: 400 })
   assert.equal(thumb.hasPointerCapture(1), false)
   assert.equal(thumb.dataset.dragging, 'false')
-  pointer('pointermove', {clientY: 200})
+  pointer('pointermove', { clientY: 200 })
   assert.equal(root.scrollTop, 0)
   t.mock.timers.tick(3000)
   assert.equal(thumb.dataset.visible, 'false')
 })
 
 test('touch cancellation and capture loss end dragging, and right click does not start it', (t) => {
-  const {thumb, pointer} = setup(t)
-  pointer('pointerdown', {button: 2})
+  const { thumb, pointer } = setup(t)
+  pointer('pointerdown', { button: 2 })
   assert.equal(thumb.hasPointerCapture(1), false)
   for (const ending of ['pointercancel', 'lostpointercapture']) {
-    pointer('pointerdown', {pointerType: 'touch'})
-    pointer(ending, {pointerType: 'touch'})
+    pointer('pointerdown', { pointerType: 'touch' })
+    pointer(ending, { pointerType: 'touch' })
     assert.equal(thumb.dataset.dragging, 'false')
     assert.equal(thumb.hasPointerCapture(1), false)
   }
 })
 
 test('keyboard focus holds visibility and keyboard controls update the accessible position', (t) => {
-  const {thumb, root} = setup(t)
+  const { thumb, root } = setup(t)
   globalThis.document.activeElement = thumb
   thumb.dispatchEvent(new Event('focus'))
   for (const [key, expected] of [
@@ -217,8 +214,8 @@ test('keyboard focus holds visibility and keyboard controls update the accessibl
     ['Home', 0],
     ['ArrowUp', 0],
   ]) {
-    const event = new Event('keydown', {cancelable: true})
-    Object.assign(event, {key})
+    const event = new Event('keydown', { cancelable: true })
+    Object.assign(event, { key })
     thumb.dispatchEvent(event)
     t.mock.timers.tick(16)
     assert.equal(event.defaultPrevented, true)
@@ -234,7 +231,7 @@ test('keyboard focus holds visibility and keyboard controls update the accessibl
 })
 
 test('overflow changes and unmount clear interaction, scheduled work and native scrollbar override', (t) => {
-  const {thumb, root, win, pointer, resize, cleanup, classes} = setup(t)
+  const { thumb, root, win, pointer, resize, cleanup, classes } = setup(t)
   assert.equal(thumb.tabIndex, 0)
   root.scrollHeight = 1000
   resize()
@@ -251,14 +248,14 @@ test('overflow changes and unmount clear interaction, scheduled work and native 
   cleanup()
   assert.equal(thumb.hasPointerCapture(1), false)
   assert.equal(classes.has('scrollRoot'), false)
-  const before = {...thumb.dataset}
+  const before = { ...thumb.dataset }
   t.mock.timers.tick(10000)
   win.dispatchEvent(new Event('scroll'))
   pointer('pointerenter')
   assert.deepEqual(thumb.dataset, before)
 })
 
-const {smoothPageScroll} = await import('../src/shared/ui/smoothPageScroll.ts')
+const { smoothPageScroll } = await import('../src/shared/ui/smoothPageScroll.ts')
 globalThis.Element = undefined
 globalThis.getComputedStyle = undefined
 
@@ -280,13 +277,13 @@ function setupSmooth(t) {
   }
 
   t.mock.property(globalThis, 'Element', TestElement)
-  t.mock.property(globalThis, 'getComputedStyle', (node) => ({overflowY: node.overflowY}))
+  t.mock.property(globalThis, 'getComputedStyle', (node) => ({ overflowY: node.overflowY }))
   const root = new TestElement()
-  Object.assign(root, {scrollHeight: 4000, clientHeight: 1000, scrollTop: 0})
+  Object.assign(root, { scrollHeight: 4000, clientHeight: 1000, scrollTop: 0 })
   const body = new TestElement()
   const win = new EventTarget()
-  const desktop = Object.assign(new EventTarget(), {matches: true})
-  const reduced = Object.assign(new EventTarget(), {matches: false})
+  const desktop = Object.assign(new EventTarget(), { matches: true })
+  const reduced = Object.assign(new EventTarget(), { matches: false })
   win.matchMedia = (query) => (query.includes('reduce') ? reduced : desktop)
   let clock = 0
   let nextId = 0
@@ -296,12 +293,12 @@ function setupSmooth(t) {
     return nextId
   }
   win.cancelAnimationFrame = (id) => frames.delete(id)
-  win.scrollTo = ({top}) => {
+  win.scrollTo = ({ top }) => {
     root.scrollTop = top
   }
   t.mock.method(performance, 'now', () => clock)
   t.mock.property(globalThis, 'window', win)
-  t.mock.property(globalThis, 'document', {documentElement: root, scrollingElement: root, body})
+  t.mock.property(globalThis, 'document', { documentElement: root, scrollingElement: root, body })
   const cleanup = smoothPageScroll()
   t.after(cleanup)
   const advance = (count = 100) => {
@@ -313,41 +310,41 @@ function setupSmooth(t) {
     }
   }
   const dispatch = (type, values = {}, target) => {
-    const event = new Event(type, {cancelable: true})
-    Object.assign(event, {deltaX: 0, deltaY: 100, deltaMode: 0, key: 'ArrowDown'}, values)
-    if (target) Object.defineProperty(event, 'target', {value: target})
+    const event = new Event(type, { cancelable: true })
+    Object.assign(event, { deltaX: 0, deltaY: 100, deltaMode: 0, key: 'ArrowDown' }, values)
+    if (target) Object.defineProperty(event, 'target', { value: target })
     win.dispatchEvent(event)
     return event
   }
-  return {root, body, win, desktop, reduced, advance, dispatch, cleanup, frames, TestElement}
+  return { root, body, win, desktop, reduced, advance, dispatch, cleanup, frames, TestElement }
 }
 
 test('Auris easing accumulates wheel input, normalizes units and clamps keyboard endpoints', (t) => {
-  const {root, dispatch, advance} = setupSmooth(t)
+  const { root, dispatch, advance } = setupSmooth(t)
   assert.equal(dispatch('wheel').defaultPrevented, true)
   advance(1)
   assert.ok(root.scrollTop > 0 && root.scrollTop < 100)
   dispatch('wheel')
   advance()
   assert.equal(root.scrollTop, 200)
-  dispatch('wheel', {deltaMode: 1, deltaY: 2})
+  dispatch('wheel', { deltaMode: 1, deltaY: 2 })
   advance()
   assert.equal(root.scrollTop, 232)
-  dispatch('wheel', {deltaMode: 2, deltaY: 1})
+  dispatch('wheel', { deltaMode: 2, deltaY: 1 })
   advance()
   assert.equal(root.scrollTop, 1232)
-  dispatch('keydown', {key: 'End'})
+  dispatch('keydown', { key: 'End' })
   advance()
   assert.equal(root.scrollTop, 3000)
-  dispatch('keydown', {key: 'Home'})
+  dispatch('keydown', { key: 'Home' })
   advance()
   assert.equal(root.scrollTop, 0)
 })
 
 test('form controls, nested scroll, locked pages, touch and reduced motion stay native', (t) => {
-  const {root, body, desktop, reduced, dispatch, TestElement} = setupSmooth(t)
-  assert.equal(dispatch('wheel', {ctrlKey: true}).defaultPrevented, false)
-  assert.equal(dispatch('wheel', {deltaX: 200}).defaultPrevented, false)
+  const { root, body, desktop, reduced, dispatch, TestElement } = setupSmooth(t)
+  assert.equal(dispatch('wheel', { ctrlKey: true }).defaultPrevented, false)
+  assert.equal(dispatch('wheel', { deltaX: 200 }).defaultPrevented, false)
   const input = new TestElement()
   input.excluded = true
   assert.equal(dispatch('wheel', {}, input).defaultPrevented, false)
@@ -373,7 +370,7 @@ test('form controls, nested scroll, locked pages, touch and reduced motion stay 
 })
 
 test('external scroll, pointer interaction, media changes and unmount stop pending easing', (t) => {
-  const {root, win, reduced, dispatch, advance, cleanup, frames} = setupSmooth(t)
+  const { root, win, reduced, dispatch, advance, cleanup, frames } = setupSmooth(t)
   dispatch('wheel')
   advance(1)
   dispatch('pointerdown')

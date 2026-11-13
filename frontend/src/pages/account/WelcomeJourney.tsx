@@ -1,6 +1,6 @@
-import {useLayoutEffect, useMemo, useRef} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import styles from './WelcomeJourney.module.css'
 
 type Stage = 'choose' | 'account' | 'confirm' | 'identity' | 'body' | 'password'
@@ -27,18 +27,18 @@ function connection(from: Point, to: Point, reverseBow = false) {
     const lift = reverseBow ? Math.min(48, width * 0.22) : Math.min(28, width * 0.14)
     const controls = reverseBow
       ? [
-        {x: left.x + width * 0.3, y: left.y + lift},
-        {x: left.x + width * 0.8, y: right.y + lift},
-      ]
+          { x: left.x + width * 0.3, y: left.y + lift },
+          { x: left.x + width * 0.8, y: right.y + lift },
+        ]
       : drop > 0
         ? [
-          {x: left.x + width * 0.45, y: left.y + drop * 0.05},
-          {x: left.x + width * 0.86, y: left.y + drop * 0.45},
-        ]
+            { x: left.x + width * 0.45, y: left.y + drop * 0.05 },
+            { x: left.x + width * 0.86, y: left.y + drop * 0.45 },
+          ]
         : [
-          {x: left.x + width * 0.2, y: left.y - lift},
-          {x: left.x + width * 0.7, y: right.y - lift * 0.6},
-        ]
+            { x: left.x + width * 0.2, y: left.y - lift },
+            { x: left.x + width * 0.7, y: right.y - lift * 0.6 },
+          ]
     const [first, second] = distance >= 0 ? controls : controls.reverse()
     return `M ${from.x} ${from.y} C ${first.x} ${first.y}, ${second.x} ${second.y}, ${to.x} ${to.y}`
   }
@@ -46,8 +46,8 @@ function connection(from: Point, to: Point, reverseBow = false) {
   return `M ${from.x} ${from.y} C ${from.x + distance / 3} ${from.y - bend}, ${to.x - distance / 3} ${to.y - bend}, ${to.x} ${to.y}`
 }
 
-export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'register' }) {
-  const {t} = useTranslation('welcome')
+export function WelcomeJourney({ stage, mode }: { stage: Stage; mode?: 'bind' | 'register' }) {
+  const { t } = useTranslation('welcome')
   const rootRef = useRef<HTMLDivElement>(null)
   const previousNode = useRef<{ id: string; position: number } | undefined>(undefined)
   const previousTransform = useRef<string | undefined>(undefined)
@@ -89,7 +89,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
           title: t(($) => $.oauth.newPassword),
           note: t(($) => $.welcome.passwordShort),
         },
-        {id: 'end', title: t(($) => $.oauth.backAccount)},
+        { id: 'end', title: t(($) => $.oauth.backAccount) },
       )
     } else {
       const registering = mode === 'register'
@@ -157,29 +157,29 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
     const next = nodes[index + 1]?.id
     const branches: JourneyNode[] = nodes.some((node) => node.id === 'choose')
       ? [
-        {
-          id: 'bind',
-          title: t(($) => $.oauth.bindExisting),
-          note: t(($) => $.welcome.bindShort),
-          state:
-            current === 'bind'
-              ? 'current'
-              : index > 2 && branchId === 'bind'
-                ? 'passed'
-                : 'pending',
-        },
-        {
-          id: 'register',
-          title: t(($) => $.oauth.registerAndBind),
-          note: t(($) => $.welcome.registerShort),
-          state:
-            current === 'register'
-              ? 'current'
-              : index > 2 && branchId === 'register'
-                ? 'passed'
-                : 'pending',
-        },
-      ]
+          {
+            id: 'bind',
+            title: t(($) => $.oauth.bindExisting),
+            note: t(($) => $.welcome.bindShort),
+            state:
+              current === 'bind'
+                ? 'current'
+                : index > 2 && branchId === 'bind'
+                  ? 'passed'
+                  : 'pending',
+          },
+          {
+            id: 'register',
+            title: t(($) => $.oauth.registerAndBind),
+            note: t(($) => $.welcome.registerShort),
+            state:
+              current === 'register'
+                ? 'current'
+                : index > 2 && branchId === 'register'
+                  ? 'passed'
+                  : 'pending',
+          },
+        ]
       : []
     const edges: Edge[] = nodes.slice(1).map((node, position) => ({
       from: nodes[position].id,
@@ -189,7 +189,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
     }))
     for (const branch of branches) {
       if (!edges.some((edge) => edge.from === 'choose' && edge.to === branch.id))
-        edges.push({from: 'choose', to: branch.id})
+        edges.push({ from: 'choose', to: branch.id })
     }
     return {
       current,
@@ -219,7 +219,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
     let changed = !!departing && departing !== graph.current
     root.dataset.direction =
       previousNode.current && previousNode.current.position > position ? 'backward' : 'forward'
-    previousNode.current = {id: graph.current, position}
+    previousNode.current = { id: graph.current, position }
     for (const node of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
       node.dataset.departing = String(changed && node.dataset.nodeId === departing)
     }
@@ -299,7 +299,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
       stop()
       const before = previousLayout.current
       previousLayout.current = undefined
-      layout = {points, copies, height: viewport.getBoundingClientRect().height}
+      layout = { points, copies, height: viewport.getBoundingClientRect().height }
       const currentPoint = points.get(graph.current)
       const firstPoint = points.get(graph.nodes[0].id)
       const windowStart = points.get(
@@ -336,12 +336,12 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
         const duration = durationFor('--motion-move')
         const easing = computed.getPropertyValue('--ease-out').trim() || 'ease-out'
         const morph = (element: Element, keyframes: Keyframe[]) => {
-          const motion = element.animate(keyframes, {duration, easing, fill: 'both'})
+          const motion = element.animate(keyframes, { duration, easing, fill: 'both' })
           motion.onfinish = () => motion.cancel()
           layoutAnimations.push(motion)
         }
         if (before) {
-          morph(viewport, [{height: `${before.height}px`}, {height: `${layout.height}px`}])
+          morph(viewport, [{ height: `${before.height}px` }, { height: `${layout.height}px` }])
           for (const node of root.querySelectorAll<HTMLElement>('[data-node-id]')) {
             const id = node.dataset.nodeId || ''
             const from = before.points.get(id)
@@ -350,8 +350,8 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
             const dx = from.x - to.x
             const dy = from.y - to.y
             morph(node, [
-              {transform: `translate3d(${dx}px, ${dy}px, 0)`},
-              {transform: 'translate3d(0, 0, 0)'},
+              { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+              { transform: 'translate3d(0, 0, 0)' },
             ])
             const copy = node.querySelector<HTMLElement>('[data-node-copy]')
             const oldCopy = before.copies.get(id)
@@ -363,7 +363,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
                 {
                   transform: `translate3d(${oldCopy.x - newCopy.x - dx}px, ${oldCopy.y - newCopy.y - dy}px, 0) ${base}`,
                 },
-                {transform: transform === 'none' ? 'translate3d(0, 0, 0)' : transform},
+                { transform: transform === 'none' ? 'translate3d(0, 0, 0)' : transform },
               ])
             }
           }
@@ -373,8 +373,8 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
             const target = path.getAttribute('d')
             if (from && to && target)
               morph(path, [
-                {d: `path("${connection(from, to, path.dataset.reverseBow === 'true')}")`},
-                {d: `path("${target}")`},
+                { d: `path("${connection(from, to, path.dataset.reverseBow === 'true')}")` },
+                { d: `path("${target}")` },
               ])
           }
         }
@@ -385,7 +385,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
         const settled = `translate3d(${firstPoint.x - windowStart.x}px, ${cameraY}px, 0)`
         const play = (from: string, to: string, duration: number, done: () => void) => {
           stop()
-          animation = root.animate([{transform: from}, {transform: to}], {
+          animation = root.animate([{ transform: from }, { transform: to }], {
             duration,
             easing: computed.getPropertyValue('--ease-out').trim() || 'ease-out',
             fill: 'both',
@@ -440,7 +440,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
           const point = layout.points.get(id)
           if (!point) continue
           const delta = new DOMMatrixReadOnly(getComputedStyle(node).transform)
-          layout.points.set(id, {x: point.x + delta.e, y: point.y + delta.f})
+          layout.points.set(id, { x: point.x + delta.e, y: point.y + delta.f })
           const copy = node.querySelector<HTMLElement>('[data-node-copy]')
           const text = layout.copies.get(id)
           if (copy && text) {
@@ -484,9 +484,9 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
   const renderNode = (node: JourneyNode) => {
     const description = node.note || node.title
     const explanation = node.optional
-      ? t(($) => $.welcome.optionalTooltip, {description})
+      ? t(($) => $.welcome.optionalTooltip, { description })
       : node.conditional
-        ? t(($) => $.welcome.conditionalTooltip, {description})
+        ? t(($) => $.welcome.conditionalTooltip, { description })
         : description
     const status =
       node.state === 'current'
@@ -502,7 +502,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
     return (
       <Tooltip
         key={node.id}
-        content={t(($) => $.welcome.nodeTooltip, {status, description: explanation})}
+        content={t(($) => $.welcome.nodeTooltip, { status, description: explanation })}
       >
         <li
           className={styles.node}
@@ -523,7 +523,7 @@ export function WelcomeJourney({stage, mode}: { stage: Stage; mode?: 'bind' | 'r
           tabIndex={visible ? 0 : -1}
         >
           <span className={styles.anchor} data-anchor aria-hidden="true">
-            <span className={styles.dot}/>
+            <span className={styles.dot} />
           </span>
           <div className={styles.nodeCopy} data-node-copy>
             <div className={styles.nodeHeading}>

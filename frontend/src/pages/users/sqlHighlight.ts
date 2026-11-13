@@ -74,7 +74,7 @@ function appendToken(lines: SqlLine[], value: string, kind?: SqlTokenKind) {
     if (kind === undefined && last !== undefined && last.kind === undefined) {
       last.text += part
     } else {
-      line.push(kind === undefined ? {text: part} : {text: part, kind})
+      line.push(kind === undefined ? { text: part } : { text: part, kind })
     }
   }
 }
@@ -95,7 +95,7 @@ export function highlightSql(source: string): SqlLine[] {
     while (
       cursor < text.length &&
       (isLetter(text[cursor]) || isDigit(text[cursor]) || text[cursor] === '_')
-      ) {
+    ) {
       cursor += 1
     }
     if (text[cursor] !== '$') return undefined
@@ -106,7 +106,7 @@ export function highlightSql(source: string): SqlLine[] {
     const char = text[start]
     if (char === '-' && text[start + 1] === '-') {
       const end = text.indexOf('\n', start)
-      return {end: end < 0 ? text.length : end, kind: 'comment'}
+      return { end: end < 0 ? text.length : end, kind: 'comment' }
     }
     if (char === '/' && text[start + 1] === '*') {
       let cursor = start + 2
@@ -123,7 +123,7 @@ export function highlightSql(source: string): SqlLine[] {
           cursor += 1
         }
       }
-      return {end: cursor, kind: 'comment'}
+      return { end: cursor, kind: 'comment' }
     }
     if (char === "'") {
       let cursor = start + 1
@@ -139,7 +139,7 @@ export function highlightSql(source: string): SqlLine[] {
         cursor += 1
         break
       }
-      return {end: cursor, kind: 'string'}
+      return { end: cursor, kind: 'string' }
     }
     if (char === '"') {
       let cursor = start + 1
@@ -155,13 +155,13 @@ export function highlightSql(source: string): SqlLine[] {
         cursor += 1
         break
       }
-      return {end: cursor}
+      return { end: cursor }
     }
     if (char === '$') {
       const tag = dollarTag(start)
       if (!tag) return undefined
       const close = text.indexOf(tag, start + tag.length)
-      return {end: close < 0 ? text.length : close + tag.length, kind: 'string'}
+      return { end: close < 0 ? text.length : close + tag.length, kind: 'string' }
     }
     if (isDigit(char)) {
       let cursor = start + 1
@@ -178,7 +178,7 @@ export function highlightSql(source: string): SqlLine[] {
           while (isDigit(text[cursor])) cursor += 1
         }
       }
-      return {end: cursor, kind: 'number'}
+      return { end: cursor, kind: 'number' }
     }
     if (isIdentifierStart(char)) {
       let cursor = start + 1
@@ -192,12 +192,12 @@ export function highlightSql(source: string): SqlLine[] {
           : FUNCTIONS.has(lower)
             ? 'function'
             : undefined
-      return {end: cursor, kind}
+      return { end: cursor, kind }
     }
     if (OPERATORS.includes(char)) {
       let cursor = start + 1
       while (cursor < text.length && OPERATORS.includes(text[cursor])) cursor += 1
-      return {end: cursor, kind: 'operator'}
+      return { end: cursor, kind: 'operator' }
     }
     return undefined
   }

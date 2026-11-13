@@ -73,7 +73,7 @@ export default {
     title: '用量与额度',
     intro: '查看供应商套餐额度与迹内实际调用，两者口径不同',
     back: '返回 AI 设置',
-    tabs: {quota: '渠道额度', usage: '迹内用量'},
+    tabs: { quota: '渠道额度', usage: '迹内用量' },
     loading: '正在读取用量',
     unavailable: '暂时无法读取用量',
     quota: {
@@ -109,7 +109,7 @@ export default {
     },
     usage: {
       note: '仅统计迹内经此账号发起的实际模型请求，不包含其他应用',
-      periods: {TODAY: '今日', LAST_7_DAYS: '近 7 天', LAST_30_DAYS: '近 30 天'},
+      periods: { TODAY: '今日', LAST_7_DAYS: '近 7 天', LAST_30_DAYS: '近 30 天' },
       source: '来源',
       attempts: '调用',
       outcomes: '成功 / 失败',

@@ -1,9 +1,9 @@
-import type {Locale} from './locale.ts'
+import type { Locale } from './locale.ts'
 
 export function formatDate(value: string, locale: Locale, options?: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat(
     locale,
-    options ?? {dateStyle: 'medium', timeStyle: 'medium'},
+    options ?? { dateStyle: 'medium', timeStyle: 'medium' },
   ).format(new Date(value))
 }
 

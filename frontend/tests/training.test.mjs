@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {test} from 'node:test'
-import {activeSeconds, timerLabel} from '../src/pages/training/timing.ts'
-import {exerciseName} from '../src/pages/training/exerciseName.ts'
+import { test } from 'node:test'
+import { activeSeconds, timerLabel } from '../src/pages/training/timing.ts'
+import { exerciseName } from '../src/pages/training/exerciseName.ts'
 import {
   historyLocation,
   historyReturnTo,
@@ -53,8 +53,8 @@ test('initial history selection and monthly totals include all ended states with
   assert.equal(initialHistoryDay('2026-11', '2026-11-08', days), '2026-11-06')
   assert.equal(initialHistoryDay('2026-11', '2026-11-08', []), '2026-11-08')
   assert.equal(initialHistoryDay('2026-10', '2026-11-08', []), '2026-10-01')
-  assert.deepEqual(monthTotals(days), {days: 2, records: 3, sets: 5})
-  assert.deepEqual(monthTotals([]), {days: 0, records: 0, sets: 0})
+  assert.deepEqual(monthTotals(days), { days: 2, records: 3, sets: 5 })
+  assert.deepEqual(monthTotals([]), { days: 0, records: 0, sets: 0 })
 })
 
 test('workout detail returns to the same calendar date and page using a constrained local destination', () => {
@@ -80,8 +80,8 @@ test('saved exercise names follow the display language without changing the snap
       origin: 'SYSTEM',
       englishName: 'Barbell Bench Press',
       translations: {
-        'zh-CN': {name: '杠铃卧推'},
-        en: {name: 'Bench Press'},
+        'zh-CN': { name: '杠铃卧推' },
+        en: { name: 'Bench Press' },
       },
     },
   }
@@ -95,7 +95,7 @@ test('saved exercise names follow the display language without changing the snap
   assert.equal(exerciseName(item, 'zh-CN'), 'Bench Press')
   item.snapshot.translations.en.name = ''
   assert.equal(exerciseName(item, 'zh-CN'), 'Barbell Bench Press')
-  assert.equal(exerciseName({name: '旧动作', snapshot: {origin: 'SYSTEM'}}, 'en'), '旧动作')
+  assert.equal(exerciseName({ name: '旧动作', snapshot: { origin: 'SYSTEM' } }, 'en'), '旧动作')
   item.snapshot.origin = 'CUSTOM'
   item.name = '我的卧推'
   assert.equal(exerciseName(item, 'en'), '我的卧推')

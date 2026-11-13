@@ -1,22 +1,22 @@
-import {useEffect, useState} from 'react'
-import {Trans, useTranslation} from 'react-i18next'
-import type {Tier} from '@/shared/api/account'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {tierName} from '@/shared/account/labels'
-import {Shell} from '@/shared/layout/Shell'
-import {Avatar} from '@/shared/ui/Avatar'
-import {Skeleton} from '@/shared/ui/Skeleton'
-import {useAccountData} from './useAccountData'
-import {ProfileEditor} from './ProfileEditor'
-import {ProfileReveal} from './ProfileReveal'
-import {ProfileEntrance} from './profileEntrance'
-import {ProfileScoreboard} from './ProfileScoreboard'
-import {AccountNavigation} from './AccountNavigation'
+import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import type { Tier } from '@/shared/api/account'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { tierName } from '@/shared/account/labels'
+import { Shell } from '@/shared/layout/Shell'
+import { Avatar } from '@/shared/ui/Avatar'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { useAccountData } from './useAccountData'
+import { ProfileEditor } from './ProfileEditor'
+import { ProfileReveal } from './ProfileReveal'
+import { ProfileEntrance } from './profileEntrance'
+import { ProfileScoreboard } from './ProfileScoreboard'
+import { AccountNavigation } from './AccountNavigation'
 import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
 
 const dayLength = 86400000
-const tierLevel: Record<Tier, number> = {FREE: 1, MEMBER: 2, PREMIUM: 3}
+const tierLevel: Record<Tier, number> = { FREE: 1, MEMBER: 2, PREMIUM: 3 }
 
 // Calendar days in the viewer's time zone, counting the registration day as day one.
 function joinedDays(createdAt: string) {
@@ -53,7 +53,7 @@ function useCountUp(target: number) {
     }
 
     const observer = new MutationObserver(begin)
-    observer.observe(root, {attributes: true, attributeFilter: ['data-startup']})
+    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
     begin()
     return () => {
       observer.disconnect()
@@ -64,8 +64,8 @@ function useCountUp(target: number) {
 }
 
 // The caption and the particle board share one count so the digits and the text agree.
-function JoinedBoard({createdAt}: { createdAt: string }) {
-  const {t} = useTranslation('account')
+function JoinedBoard({ createdAt }: { createdAt: string }) {
+  const { t } = useTranslation('account')
   const days = useCountUp(joinedDays(createdAt))
   return (
     <>
@@ -75,21 +75,21 @@ function JoinedBoard({createdAt}: { createdAt: string }) {
           <Trans
             ns="account"
             i18nKey={($) => $.center.joinedDays}
-            values={{days}}
-            components={{value: <span className={styles.figure}/>}}
+            values={{ days }}
+            components={{ value: <span className={styles.figure} /> }}
           />
         </span>
       </p>
-      <ProfileScoreboard value={days}/>
+      <ProfileScoreboard value={days} />
     </>
   )
 }
 
 export function ProfilePage() {
-  const {t} = useTranslation('common')
-  const {t: accountText} = useTranslation('account')
-  const {data, error} = useAccountData()
-  const {user} = useCurrentUser()
+  const { t } = useTranslation('common')
+  const { t: accountText } = useTranslation('account')
+  const { data, error } = useAccountData()
+  const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
   const [profileReady, setProfileReady] = useState(false)
   const busy = operation !== null
@@ -103,7 +103,7 @@ export function ProfilePage() {
           <h1>{accountText(($) => $.center.title)}</h1>
           <p>{accountText(($) => $.center.description)}</p>
         </div>
-        <AccountNavigation/>
+        <AccountNavigation />
       </div>
       <div className={styles.page}>
         <ProfileEntrance value={ready}>
@@ -112,7 +112,7 @@ export function ProfilePage() {
               <ProfileReveal beat={2} shape="circle">
                 <span className={styles.dial} aria-hidden="true">
                   <span className={styles.avatar}>
-                    <Avatar seed={identity?.id} url={identity?.avatarUrl}/>
+                    <Avatar seed={identity?.id} url={identity?.avatarUrl} />
                   </span>
                 </span>
               </ProfileReveal>
@@ -121,8 +121,8 @@ export function ProfilePage() {
                   beat={3}
                   placeholder={
                     <span className={styles.loadingName}>
-                      <Skeleton/>
-                      <Skeleton/>
+                      <Skeleton />
+                      <Skeleton />
                     </span>
                   }
                 >
@@ -134,9 +134,9 @@ export function ProfilePage() {
             <div className={styles.board}>
               <ProfileReveal
                 shape="rectangle"
-                placeholder={<span className={styles.boardShimmer} aria-hidden="true"/>}
+                placeholder={<span className={styles.boardShimmer} aria-hidden="true" />}
               >
-                {ready && data && <JoinedBoard createdAt={data.user.createdAt}/>}
+                {ready && data && <JoinedBoard createdAt={data.user.createdAt} />}
               </ProfileReveal>
             </div>
             <ProfileEditor
@@ -159,9 +159,9 @@ export function ProfilePage() {
                           data-level={data ? tierLevel[data.membership.tier] : undefined}
                           aria-hidden="true"
                         >
-                          <span/>
-                          <span/>
-                          <span/>
+                          <span />
+                          <span />
+                          <span />
                         </span>
                       </ProfileReveal>
                     </dd>

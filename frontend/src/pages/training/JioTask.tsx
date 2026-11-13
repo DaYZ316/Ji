@@ -1,23 +1,23 @@
-import {type FormEvent, useCallback, useEffect, useRef, useState} from 'react'
-import {Link, useNavigate} from 'react-router'
-import {useTranslation} from 'react-i18next'
-import {Button} from '@/shared/ui/Button'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {useToast} from '@/shared/ui/toast/toastContext'
-import {useJio} from '@/shared/jio/context'
-import {PlanEditor} from './PlanEditor'
-import {planningDraft} from './planningApi'
-import {usePageExitWarning} from './usePageExitWarning'
-import {useJioTask} from './useJioTask'
-import {JioArtifact} from './JioArtifact'
-import {JioReply} from './JioReply'
-import {JioReasoning} from './JioReasoning'
-import {JioAdjustmentEditor} from './JioAdjustmentEditor'
-import {AgentTrustSelect} from '@/shared/jio/AgentTrustSelect'
-import {registerAgentOrigin} from '@/shared/jio/agentOrigins'
-import {AgentToolPanel} from './AgentToolPanel'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useJio } from '@/shared/jio/context'
+import { PlanEditor } from './PlanEditor'
+import { planningDraft } from './planningApi'
+import { usePageExitWarning } from './usePageExitWarning'
+import { useJioTask } from './useJioTask'
+import { JioArtifact } from './JioArtifact'
+import { JioReply } from './JioReply'
+import { JioReasoning } from './JioReasoning'
+import { JioAdjustmentEditor } from './JioAdjustmentEditor'
+import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
+import { AgentToolPanel } from './AgentToolPanel'
 import {
   type AdjustmentPreview,
   type AgentTool,
@@ -28,24 +28,24 @@ import {
   type Slice,
   taskPath,
 } from './jioApi'
-import {describeError, requestJson} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {submitOnEnter} from './submitOnEnter'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { submitOnEnter } from './submitOnEnter'
 import styles from './Jio.module.css'
 
 export function JioTask({
-                          id,
-                          compact = false,
-                          active = true,
-                        }: {
+  id,
+  compact = false,
+  active = true,
+}: {
   id: string
   compact?: boolean
   active?: boolean
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const data = useJioTask(id, active)
-  const {task, run} = data
+  const { task, run } = data
   const jio = useJio()
   const toast = useToast()
   const navigate = useNavigate()
@@ -105,7 +105,7 @@ export function JioTask({
       const value = draft.current
       void run('draft', 'PUT', {
         ...mutation(task.version),
-        ...(task.type === 'TRAINING_PLAN' ? {plan: value} : {adjustment: value}),
+        ...(task.type === 'TRAINING_PLAN' ? { plan: value } : { adjustment: value }),
       }).then((next) => {
         if (next && draft.current === value) setDirty(false)
       })
@@ -119,7 +119,7 @@ export function JioTask({
     const value = draft.current
     const next = await run('draft', 'PUT', {
       ...mutation(task.version),
-      ...(task.type === 'TRAINING_PLAN' ? {plan: value} : {adjustment: value}),
+      ...(task.type === 'TRAINING_PLAN' ? { plan: value } : { adjustment: value }),
     })
     if (next && draft.current === value) setDirty(false)
     return next
@@ -141,19 +141,19 @@ export function JioTask({
       const waiting =
         row?.agent && row.displayState === 'WAITING'
           ? (await requestJson<AgentTool[]>(taskPath(id, 'tools'))).find(
-            (tool) => tool.state === 'WAITING',
-          )
+              (tool) => tool.state === 'WAITING',
+            )
           : undefined
       const input = row
         ? {
-          ...mutation(row.version),
-          message: text,
-          ...(waiting
-            ? {
-              pendingConfirmation: {toolCallId: waiting.id, previewVersion: waiting.revision},
-            }
-            : {}),
-        }
+            ...mutation(row.version),
+            message: text,
+            ...(waiting
+              ? {
+                  pendingConfirmation: { toolCallId: waiting.id, previewVersion: waiting.revision },
+                }
+              : {}),
+          }
         : undefined
       if (input) registerAgentOrigin(input.operationId)
       if (input && (await run('turns', 'POST', input))) {
@@ -161,7 +161,7 @@ export function JioTask({
         setAnswers({})
       }
     } catch (failure) {
-      toast.showError({id: 'jio-send', error: describeError(failure)})
+      toast.showError({ id: 'jio-send', error: describeError(failure) })
     } finally {
       pipeline.current = false
       setWorking(false)
@@ -180,9 +180,9 @@ export function JioTask({
         artifactRevisionId: row.artifactRevisionId,
       })
       if (next) {
-        toast.show({tone: 'success', title: t(($) => $.appliedToast)})
+        toast.show({ tone: 'success', title: t(($) => $.appliedToast) })
         if (next.workoutId)
-          window.dispatchEvent(new CustomEvent('ji:workout-updated', {detail: next.workoutId}))
+          window.dispatchEvent(new CustomEvent('ji:workout-updated', { detail: next.workoutId }))
       }
     } finally {
       pipeline.current = false
@@ -195,14 +195,14 @@ export function JioTask({
     setDirty(JSON.stringify(value) !== JSON.stringify(task?.draft))
   }
 
-  if (!task) return !data.loaded ? <LoadingState label={t(($) => $.loading)}/> : null
+  if (!task) return !data.loaded ? <LoadingState label={t(($) => $.loading)} /> : null
   const locked = busy || !!data.blocked || task.status !== 'OPEN'
   const trust = task.status === 'OPEN' && (
     <AgentTrustSelect
       value={task.trustLevel ?? 'CONFIRM'}
       disabled={data.busy || working}
       onChange={(trustLevel) => {
-        void run('permission', 'PUT', {...mutation(task.version), trustLevel})
+        void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
       }}
     />
   )
@@ -369,7 +369,7 @@ export function JioTask({
           task.status === 'OPEN' ? (
             <PlanEditor
               key={id + ':' + editorRevision}
-              initial={{...task.preview, id: '', version: 0}}
+              initial={{ ...task.preview, id: '', version: 0 }}
               planning={{
                 onChange: (value) => changed(planningDraft(value)),
                 onSave: () => {
@@ -380,7 +380,7 @@ export function JioTask({
               }}
             />
           ) : (
-            <JioArtifact value={task.preview} compact={compact}/>
+            <JioArtifact value={task.preview} compact={compact} />
           )}
           {!compact &&
             task.type === 'WORKOUT_ADJUSTMENT' &&
@@ -438,7 +438,7 @@ export function JioTask({
           {t(($) => $.openTask)} ↗
         </Link>
       ) : (
-        <ArtifactHistory id={id} version={task.version}/>
+        <ArtifactHistory id={id} version={task.version} />
       )}
       <div className={styles.actions}>
         {task.status === 'OPEN' && (
@@ -478,7 +478,7 @@ export function JioTask({
             disabled={busy}
             onClick={() => {
               if (!window.confirm(t(($) => $.deleteConfirm))) return
-              void run('', 'DELETE', {...mutation(task.version), deleteMemories}).then((next) => {
+              void run('', 'DELETE', { ...mutation(task.version), deleteMemories }).then((next) => {
                 if (next) {
                   jio.newTask({})
                   jio.close()
@@ -497,14 +497,14 @@ export function JioTask({
 }
 
 function EntryBody({
-                     entry,
-                     taskId,
-                     entries,
-                     stopped,
-                     onProgress,
-                     disabled,
-                     onDecision,
-                   }: {
+  entry,
+  taskId,
+  entries,
+  stopped,
+  onProgress,
+  disabled,
+  onDecision,
+}: {
   entry: Entry
   taskId: string
   entries: Entry[]
@@ -513,7 +513,7 @@ function EntryBody({
   disabled: boolean
   onDecision: (id: string, accept: boolean) => void
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   if (entry.kind === 'USER')
     return (
       <>
@@ -552,7 +552,7 @@ function EntryBody({
               <h3>{t(($) => $.memoryOffer)}</h3>
               <p>{offer.value}</p>
               <blockquote>{offer.evidence}</blockquote>
-              {offer.previousValue && <p>{t(($) => $.previous, {value: offer.previousValue})}</p>}
+              {offer.previousValue && <p>{t(($) => $.previous, { value: offer.previousValue })}</p>}
               {decision || offer.decision !== undefined ? (
                 <p>
                   {offer.decision === true ||
@@ -592,14 +592,14 @@ function EntryBody({
                 : entry.kind === 'CANCEL'
                   ? 'cancelled'
                   : 'failed'
-            ],
+          ],
       )}
     </p>
   )
 }
 
-function ArtifactHistory({id, version}: { id: string; version: number }) {
-  const {t} = useTranslation('jio')
+function ArtifactHistory({ id, version }: { id: string; version: number }) {
+  const { t } = useTranslation('jio')
   const [page, setPage] = useState(0)
   const [history, setHistory] = useState<Slice<Artifact>>()
   const [error, setError] = useState<ErrorDescription>()
@@ -623,7 +623,7 @@ function ArtifactHistory({id, version}: { id: string; version: number }) {
       {history?.items.map((artifact, index) => (
         <details key={artifact.id}>
           <summary>
-            {t(($) => $.revision, {number: artifact.revision})} ·{' '}
+            {t(($) => $.revision, { number: artifact.revision })} ·{' '}
             {t(
               ($) =>
                 $[
@@ -632,7 +632,7 @@ function ArtifactHistory({id, version}: { id: string; version: number }) {
                     : artifact.source === 'USER'
                       ? 'userVersion'
                       : 'migratedVersion'
-                  ],
+                ],
             )}
           </summary>
           {history.items[index + 1] &&
@@ -641,15 +641,15 @@ function ArtifactHistory({id, version}: { id: string; version: number }) {
             <div className={styles.comparison}>
               <section>
                 <h3>{t(($) => $.before)}</h3>
-                <JioArtifact value={history.items[index + 1].payload}/>
+                <JioArtifact value={history.items[index + 1].payload} />
               </section>
               <section>
                 <h3>{t(($) => $.after)}</h3>
-                <JioArtifact value={artifact.payload}/>
+                <JioArtifact value={artifact.payload} />
               </section>
             </div>
           ) : (
-            <JioArtifact value={artifact.payload}/>
+            <JioArtifact value={artifact.payload} />
           )}
         </details>
       ))}

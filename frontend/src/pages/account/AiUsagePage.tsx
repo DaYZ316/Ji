@@ -1,21 +1,21 @@
-import {useEffect, useRef, useState} from 'react'
-import type {TFunction} from 'i18next'
-import {useTranslation} from 'react-i18next'
-import {Shell} from '@/shared/layout/Shell'
-import {PageHeader} from '@/shared/layout/PageHeader'
-import {BackLink} from '@/shared/ui/BackLink'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {SegmentedControl} from '@/shared/ui/SegmentedControl'
-import {describeError, requestJson} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {formatDate, formatNumber} from '@/shared/i18n/format'
-import {getLocale} from '@/shared/i18n/i18n'
-import {date} from '@/shared/lib/date'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {ConnectionMark} from './ConnectionMark'
-import {connectionName} from './presetNames'
-import type {Connection, Settings} from './AiSettings'
+import { useEffect, useRef, useState } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import { Shell } from '@/shared/layout/Shell'
+import { PageHeader } from '@/shared/layout/PageHeader'
+import { BackLink } from '@/shared/ui/BackLink'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { describeError, requestJson } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
+import { date } from '@/shared/lib/date'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { ConnectionMark } from './ConnectionMark'
+import { connectionName } from './presetNames'
+import type { Connection, Settings } from './AiSettings'
 import {
   type ConnectionUsage,
   createRequestGate,
@@ -36,9 +36,9 @@ import styles from './AiUsagePage.module.css'
 type Tab = 'quota' | 'usage'
 
 const periodOptions: { value: UsagePeriod; label: 'TODAY' | 'LAST_7_DAYS' | 'LAST_30_DAYS' }[] = [
-  {value: 'TODAY', label: 'TODAY'},
-  {value: 'LAST_7_DAYS', label: 'LAST_7_DAYS'},
-  {value: 'LAST_30_DAYS', label: 'LAST_30_DAYS'},
+  { value: 'TODAY', label: 'TODAY' },
+  { value: 'LAST_7_DAYS', label: 'LAST_7_DAYS' },
+  { value: 'LAST_30_DAYS', label: 'LAST_30_DAYS' },
 ]
 
 function count(value: number | null, locale: ReturnType<typeof getLocale>) {
@@ -84,10 +84,10 @@ function quotaStatusText(status: QuotaStatus, t: TFunction<'ai'>) {
 }
 
 function WindowReading({
-                         window,
-                         t,
-                         locale,
-                       }: {
+  window,
+  t,
+  locale,
+}: {
   window: QuotaWindow
   t: TFunction<'ai'>
   locale: ReturnType<typeof getLocale>
@@ -115,7 +115,7 @@ function WindowReading({
             <span className={styles.figure}>
               {window.remainingPercent === null
                 ? t(($) => $.usagePage.quota.unknown)
-                : formatNumber(window.remainingPercent, locale, {maximumFractionDigits: 1})}
+                : formatNumber(window.remainingPercent, locale, { maximumFractionDigits: 1 })}
             </span>
             {window.remainingPercent !== null && <span className={styles.unit}>%</span>}
           </p>
@@ -133,7 +133,7 @@ function WindowReading({
       )}
       {window.resetsAt && (
         <p className={styles.reset}>
-          {t(($) => $.usagePage.quota.resets, {time: date(window.resetsAt)})}
+          {t(($) => $.usagePage.quota.resets, { time: date(window.resetsAt) })}
         </p>
       )}
     </li>
@@ -141,10 +141,10 @@ function WindowReading({
 }
 
 function QuotaBody({
-                     view,
-                     t,
-                     locale,
-                   }: {
+  view,
+  t,
+  locale,
+}: {
   view: QuotaView
   t: TFunction<'ai'>
   locale: ReturnType<typeof getLocale>
@@ -162,7 +162,7 @@ function QuotaBody({
       {view.stale && (
         <p className={styles.stale}>
           {t(($) => $.usagePage.quota.stale)} ·{' '}
-          {t(($) => $.usagePage.quota.updated, {time: date(view.checkedAt)})}
+          {t(($) => $.usagePage.quota.updated, { time: date(view.checkedAt) })}
         </p>
       )}
       {!!view.windows.length && (
@@ -179,7 +179,7 @@ function QuotaBody({
       )}
       {view.status === 'OK' && !view.stale && (
         <p className={styles.meta}>
-          {t(($) => $.usagePage.quota.updated, {time: date(view.checkedAt)})}
+          {t(($) => $.usagePage.quota.updated, { time: date(view.checkedAt) })}
         </p>
       )}
       {view.status === 'CONSOLE_AUTH_REQUIRED' && view.consoleUrl && (
@@ -211,7 +211,7 @@ function usageName(row: ConnectionUsage, settings: Settings | undefined, t: TFun
 }
 
 function usageMark(row: ConnectionUsage, settings: Settings | undefined) {
-  if (row.key === 'builtin') return {name: '', baseUrl: '', icon: null, builtin: true}
+  if (row.key === 'builtin') return { name: '', baseUrl: '', icon: null, builtin: true }
   const connection = settings?.connections.find((item) => item.id === row.connectionId)
   return {
     name: row.name,
@@ -222,7 +222,7 @@ function usageMark(row: ConnectionUsage, settings: Settings | undefined) {
 }
 
 export function AiUsagePage() {
-  const {t} = useTranslation('ai')
+  const { t } = useTranslation('ai')
   const locale = getLocale()
   const [settings, setSettings] = useState<Settings>()
   const [settingsError, setSettingsError] = useState<ErrorDescription>()
@@ -241,7 +241,7 @@ export function AiUsagePage() {
 
   useEffect(() => {
     const abort = new AbortController()
-    void requestJson<Settings>('/api/v1/ai/settings', {signal: abort.signal})
+    void requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal })
       .then((value) => {
         if (!abort.signal.aborted) setSettings(value)
       })
@@ -316,16 +316,16 @@ export function AiUsagePage() {
   const connections = settings?.connections ?? []
   const orderedConnections: Connection[] = currentId
     ? [
-      ...connections.filter((item) => item.id === currentId),
-      ...connections.filter((item) => item.id !== currentId),
-    ]
+        ...connections.filter((item) => item.id === currentId),
+        ...connections.filter((item) => item.id !== currentId),
+      ]
     : connections
   const visibleSummary = summary?.period === period ? summary : undefined
 
   return (
     <Shell wide>
       <PageHeader
-        back={<BackLink to="/account#ai" label={t(($) => $.usagePage.back)}/>}
+        back={<BackLink to="/account#ai" label={t(($) => $.usagePage.back)} />}
         title={t(($) => $.usagePage.title)}
         description={t(($) => $.usagePage.intro)}
         actions={
@@ -347,13 +347,13 @@ export function AiUsagePage() {
           label={t(($) => $.usagePage.title)}
           value={tab}
           options={[
-            {value: 'quota', label: t(($) => $.usagePage.tabs.quota)},
-            {value: 'usage', label: t(($) => $.usagePage.tabs.usage)},
+            { value: 'quota', label: t(($) => $.usagePage.tabs.quota) },
+            { value: 'usage', label: t(($) => $.usagePage.tabs.usage) },
           ]}
           onChange={(value) => setTab(value as Tab)}
         />
         {!settings && !settingsError && (
-          <LoadingState label={t(($) => $.usagePage.loading)} layout="block"/>
+          <LoadingState label={t(($) => $.usagePage.loading)} layout="block" />
         )}
         {!settings && settingsError && (
           <p className={styles.empty}>{t(($) => $.usagePage.unavailable)}</p>
@@ -395,7 +395,7 @@ export function AiUsagePage() {
                         )}
                       </header>
                       {quota ? (
-                        <QuotaBody view={quota} t={t} locale={locale}/>
+                        <QuotaBody view={quota} t={t} locale={locale} />
                       ) : (
                         <p className={styles.loadingText}>{t(($) => $.usagePage.quota.loading)}</p>
                       )}
@@ -424,7 +424,7 @@ export function AiUsagePage() {
               onChange={(value) => setPeriod(value as UsagePeriod)}
             />
             {!visibleSummary && usageBusy && (
-              <LoadingState label={t(($) => $.usagePage.loading)} layout="block"/>
+              <LoadingState label={t(($) => $.usagePage.loading)} layout="block" />
             )}
             {visibleSummary && (
               <>

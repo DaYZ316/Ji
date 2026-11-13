@@ -2,7 +2,7 @@
 export function createStartupProgress(
   required = ['application', 'session', 'currentUser', 'route', 'assets'],
 ) {
-  const tasks = new Map(required.map((key) => [key, {ready: false, owner: Symbol()}]))
+  const tasks = new Map(required.map((key) => [key, { ready: false, owner: Symbol() }]))
   const listeners = new Set<() => void>()
   let closed = false
 
@@ -12,24 +12,23 @@ export function createStartupProgress(
 
   return {
     report(key: string, ready: boolean) {
-      if (closed) return () => {
-      }
+      if (closed) return () => {}
       // Each effect owns its report, including StrictMode's replacement effect.
       const owner = Symbol()
-      tasks.set(key, {ready, owner})
+      tasks.set(key, { ready, owner })
       publish()
       return () => {
         if (closed || tasks.get(key)?.owner !== owner) return
-        if (required.includes(key)) tasks.set(key, {ready: false, owner})
+        if (required.includes(key)) tasks.set(key, { ready: false, owner })
         else tasks.delete(key)
         publish()
       }
     },
     snapshot(exclude?: string) {
-      if (closed) return {progress: 1, ready: true}
+      if (closed) return { progress: 1, ready: true }
       const included = [...tasks].filter(([key]) => key !== exclude)
       const completed = included.filter(([, task]) => task.ready).length
-      return {progress: completed / included.length, ready: completed === included.length}
+      return { progress: completed / included.length, ready: completed === included.length }
     },
     subscribe(listener: () => void) {
       listeners.add(listener)

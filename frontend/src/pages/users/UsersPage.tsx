@@ -1,40 +1,40 @@
-import {SearchSelect} from '@/shared/ui/SearchSelect'
-import {Pagination} from '@/shared/ui/Pagination'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {type FormEvent, useEffect, useState} from 'react'
-import {Link, useNavigate} from 'react-router'
-import type {UserStatus} from '@/shared/api/account'
-import {AdminOnly} from './AdminOnly'
-import {describeError} from '@/shared/api/client'
-import {getUsers, type UserPage} from './api'
-import {tierName} from '@/shared/account/labels'
-import {date} from '@/shared/lib/date'
-import {Shell} from '@/shared/layout/Shell'
-import {AdminNavigation} from '@/shared/layout/AdminNavigation'
-import {Button} from '@/shared/ui/Button'
-import {Avatar} from '@/shared/ui/Avatar'
-import {Table} from '@/shared/ui/Table'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Pagination } from '@/shared/ui/Pagination'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { type FormEvent, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import type { UserStatus } from '@/shared/api/account'
+import { AdminOnly } from './AdminOnly'
+import { describeError } from '@/shared/api/client'
+import { getUsers, type UserPage } from './api'
+import { tierName } from '@/shared/account/labels'
+import { date } from '@/shared/lib/date'
+import { Shell } from '@/shared/layout/Shell'
+import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { Button } from '@/shared/ui/Button'
+import { Avatar } from '@/shared/ui/Avatar'
+import { Table } from '@/shared/ui/Table'
 import styles from './UsersPage.module.css'
-import {ContentSkeleton} from '@/shared/ui/Skeleton'
-import {useTranslation} from 'react-i18next'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
+import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { useTranslation } from 'react-i18next'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 export function UsersPage() {
   return (
     <Shell wide>
       <AdminOnly>
-        <AdminNavigation/>
-        <Users/>
+        <AdminNavigation />
+        <Users />
       </AdminOnly>
     </Shell>
   )
 }
 
 function Users() {
-  const {t} = useTranslation('users')
-  const {t: commonText} = useTranslation('common')
+  const { t } = useTranslation('users')
+  const { t: commonText } = useTranslation('common')
   const [status, setStatus] = useState<UserStatus | ''>('')
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
@@ -53,7 +53,7 @@ function Users() {
       <div className={styles.heading}>
         <h1>{t(($) => $.title)}</h1>
         <span className="numeric" role="status">
-          {total === undefined ? '' : t(($) => $.total, {count: total})}
+          {total === undefined ? '' : t(($) => $.total, { count: total })}
         </span>
       </div>
       <p className={styles.intro}>{t(($) => $.description)}</p>
@@ -113,19 +113,19 @@ function Users() {
 }
 
 function Results({
-                   query,
-                   status,
-                   page,
-                   setPage,
-                   setTotal,
-                 }: {
+  query,
+  status,
+  page,
+  setPage,
+  setTotal,
+}: {
   query: string
   status: UserStatus | ''
   page: number
   setPage: (page: number) => void
   setTotal: (total: number) => void
 }) {
-  const {t} = useTranslation('users')
+  const { t } = useTranslation('users')
   const navigate = useNavigate()
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<ErrorDescription>()
@@ -151,17 +151,17 @@ function Results({
       <div className={styles.loading}>
         <Table label={t(($) => $.caption)}>
           <thead>
-          <tr>
-            <th scope="col">{t(($) => $.identity)}</th>
-            <th scope="col">{t(($) => $.role)}</th>
-            <th scope="col">{t(($) => $.tier)}</th>
-            <th scope="col">{t(($) => $.createdAt)}</th>
-            <th scope="col">{t(($) => $.status)}</th>
-            <th scope="col">{t(($) => $.actions)}</th>
-          </tr>
+            <tr>
+              <th scope="col">{t(($) => $.identity)}</th>
+              <th scope="col">{t(($) => $.role)}</th>
+              <th scope="col">{t(($) => $.tier)}</th>
+              <th scope="col">{t(($) => $.createdAt)}</th>
+              <th scope="col">{t(($) => $.status)}</th>
+              <th scope="col">{t(($) => $.actions)}</th>
+            </tr>
           </thead>
         </Table>
-        <ContentSkeleton label={t(($) => $.loading)} variant="list"/>
+        <ContentSkeleton label={t(($) => $.loading)} variant="list" />
       </div>
     )
   return (
@@ -171,22 +171,22 @@ function Results({
       ) : (
         <Table className={styles.table} label={t(($) => $.caption)}>
           <thead>
-          <tr>
-            <th scope="col">{t(($) => $.identity)}</th>
-            <th scope="col">{t(($) => $.role)}</th>
-            <th scope="col">{t(($) => $.tier)}</th>
-            <th scope="col">{t(($) => $.createdAt)}</th>
-            <th scope="col">{t(($) => $.status)}</th>
-            <th scope="col">{t(($) => $.actions)}</th>
-          </tr>
+            <tr>
+              <th scope="col">{t(($) => $.identity)}</th>
+              <th scope="col">{t(($) => $.role)}</th>
+              <th scope="col">{t(($) => $.tier)}</th>
+              <th scope="col">{t(($) => $.createdAt)}</th>
+              <th scope="col">{t(($) => $.status)}</th>
+              <th scope="col">{t(($) => $.actions)}</th>
+            </tr>
           </thead>
           <tbody>
-          {data.items.map((user) => (
-            <tr key={user.id}>
-              <td>
+            {data.items.map((user) => (
+              <tr key={user.id}>
+                <td>
                   <span className={styles.identity}>
                     <span className={styles.avatar}>
-                      <Avatar seed={user.id} url={user.avatarUrl}/>
+                      <Avatar seed={user.id} url={user.avatarUrl} />
                     </span>
                     <span className={styles.user}>
                       <Link to={'/users/' + user.id} className={styles.username}>
@@ -197,29 +197,29 @@ function Results({
                       </small>
                     </span>
                   </span>
-              </td>
-              <td data-label={t(($) => $.role)}>
-                <span className="tag">{t(($) => $.roles[user.role])}</span>
-              </td>
-              <td data-label={t(($) => $.tier)}>
-                <span className="tag">{tierName(user.tier)}</span>
-              </td>
-              <td className="numeric" data-label={t(($) => $.createdAt)}>
-                {date(user.createdAt)}
-              </td>
-              <td data-label={t(($) => $.status)}>{t(($) => $.statuses[user.status])}</td>
-              <td>
-                <Button
-                  className={styles.rowAction}
-                  onClick={() => {
-                    void navigate('/users/' + user.id)
-                  }}
-                >
-                  {t(($) => $.detail)}
-                </Button>
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td data-label={t(($) => $.role)}>
+                  <span className="tag">{t(($) => $.roles[user.role])}</span>
+                </td>
+                <td data-label={t(($) => $.tier)}>
+                  <span className="tag">{tierName(user.tier)}</span>
+                </td>
+                <td className="numeric" data-label={t(($) => $.createdAt)}>
+                  {date(user.createdAt)}
+                </td>
+                <td data-label={t(($) => $.status)}>{t(($) => $.statuses[user.status])}</td>
+                <td>
+                  <Button
+                    className={styles.rowAction}
+                    onClick={() => {
+                      void navigate('/users/' + user.id)
+                    }}
+                  >
+                    {t(($) => $.detail)}
+                  </Button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </Table>
       )}
@@ -229,7 +229,7 @@ function Results({
         page={page}
         totalPages={data.totalPages}
         onPageChange={setPage}
-        summary={t(($) => $.total, {count: data.totalElements})}
+        summary={t(($) => $.total, { count: data.totalElements })}
       />
     </>
   )

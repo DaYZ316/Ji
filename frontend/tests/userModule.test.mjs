@@ -1,9 +1,9 @@
 import usersFeedback from '../src/pages/users/locales/feedback.zh-CN.ts'
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-import {mock, test} from 'node:test'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
 import * as React from 'react'
-import {ApiError, describeError, RequestFailure} from '../src/shared/api/errors.ts'
+import { ApiError, describeError, RequestFailure } from '../src/shared/api/errors.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
 import users from '../src/pages/users/locales/zh-CN.ts'
 import exercises from '../src/pages/exercises/locales/zh-CN.ts'
@@ -22,7 +22,7 @@ let failure
 let deferred
 let languagePersistence
 let appliedLanguages = []
-let auth = {status: 'ready'}
+let auth = { status: 'ready' }
 const initial = {
   nickname: null,
   email: null,
@@ -39,14 +39,14 @@ const initial = {
 mock.module('../src/shared/i18n/i18n.ts', {
   namedExports: {
     getLocale: () => 'zh-CN',
-    setLocale: async (locale, persist) => appliedLanguages.push({locale, persist}),
+    setLocale: async (locale, persist) => appliedLanguages.push({ locale, persist }),
     bindLocalePersistence: (save) => {
       languagePersistence = save
       return () => {
         languagePersistence = undefined
       }
     },
-    i18n: {t: (select) => select(common)},
+    i18n: { t: (select) => select(common) },
   },
 })
 const user = {
@@ -59,11 +59,11 @@ const user = {
   latestStatusChange: null,
 }
 let detail
-const editHoverRef = {current: null}
+const editHoverRef = { current: null }
 registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('/shared/layout/Shell.tsx'))
-      return {format: 'module', shortCircuit: true, source: 'export const Shell = "main"'}
+      return { format: 'module', shortCircuit: true, source: 'export const Shell = "main"' }
     if (url.endsWith('.module.css'))
       return {
         format: 'module',
@@ -91,7 +91,7 @@ mock.module('react', {
     },
     useRef(initialValue) {
       const index = cursor++
-      if (!Object.hasOwn(slots, index)) slots[index] = {current: initialValue}
+      if (!Object.hasOwn(slots, index)) slots[index] = { current: initialValue }
       return slots[index]
     },
     useCallback: (callback) => callback,
@@ -101,7 +101,7 @@ mock.module('react', {
       if (previous && deps.every((value, i) => value === previous.deps[i])) return
       effects.push(() => {
         previous?.cleanup?.()
-        slots[index] = {deps, cleanup: create()}
+        slots[index] = { deps, cleanup: create() }
       })
     },
   },
@@ -110,7 +110,7 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (select, values = {}) =>
-        select({account, users, exercises, common, training}[namespace]).replace(
+        select({ account, users, exercises, common, training }[namespace]).replace(
           /\{\{(\w+)\}\}/g,
           (_, key) => values[key],
         ),
@@ -121,69 +121,67 @@ mock.module('react-router', {
   namedExports: {
     Link: 'a',
     NavLink: 'a',
-    useParams: () => ({id: 'user-id'}),
-    useLocation: () => ({pathname: '/account'}),
-    useNavigate: () => () => {
-    },
+    useParams: () => ({ id: 'user-id' }),
+    useLocation: () => ({ pathname: '/account' }),
+    useNavigate: () => () => {},
   },
 })
-mock.module('../src/shared/auth/useAuth.ts', {namedExports: {useAuth: () => auth}})
+mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })
 mock.module('../src/shared/lib/preferences.ts', {
-  namedExports: {usePreferences: () => ({theme: 'light'})},
+  namedExports: { usePreferences: () => ({ theme: 'light' }) },
 })
 mock.module('../src/shared/layout/useCircleHover.ts', {
-  namedExports: {useCircleHover: () => ({ref: editHoverRef})},
+  namedExports: { useCircleHover: () => ({ ref: editHoverRef }) },
 })
 mock.module('../src/shared/auth/currentUser.ts', {
   namedExports: {
     CurrentUser: React.createContext({}),
-    useCurrentUser: () => ({user, updateNickname: (value) => nicknames.push(value)}),
+    useCurrentUser: () => ({ user, updateNickname: (value) => nicknames.push(value) }),
   },
 })
 mock.module('../src/shared/ui/toast/toastContext.ts', {
   namedExports: {
     useToast: () => ({
-      dismiss() {
-      }, show: (value) => shown.push(value)
-    })
+      dismiss() {},
+      show: (value) => shown.push(value),
+    }),
   },
 })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
-  namedExports: {useErrorNotification: (id, error) => notifications.push({id, error})},
+  namedExports: { useErrorNotification: (id, error) => notifications.push({ id, error }) },
 })
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
-    useStartupTask() {
-    }
-  }
+    useStartupTask() {},
+  },
 })
 mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
     describeError,
     requestJson: async (path, options = {}) => {
-      requests.push({path, ...options})
+      requests.push({ path, ...options })
       if (options.method) {
         if (deferred) return deferred
         if (failure) throw failure
         return path.includes('/admin/')
-          ? {...detail, user: {...detail.user, status: JSON.parse(options.body).status}}
-          : {...JSON.parse(options.body), updatedAt: '2026-10-26T01:00:00Z'}
+          ? { ...detail, user: { ...detail.user, status: JSON.parse(options.body).status } }
+          : { ...JSON.parse(options.body), updatedAt: '2026-10-26T01:00:00Z' }
       }
       if (path === '/api/v1/users/me') return user
       if (path.includes('/admin/users/')) return detail
       if (path.includes('/admin/users?'))
-        return {items: [], totalElements: 0, totalPages: 0, page: 0, size: 10}
+        return { items: [], totalElements: 0, totalPages: 0, page: 0, size: 10 }
       return initial
     },
   },
 })
-const {ProfileEditor} = await import('../src/pages/account/ProfileEditor.tsx')
-const {UserDetailPage} = await import('../src/pages/users/UserDetailPage.tsx')
-const {UsersPage} = await import('../src/pages/users/UsersPage.tsx')
-const {CurrentUserProvider} = await import('../src/app/providers/CurrentUserProvider.tsx')
-const {saveProfile} = await import('../src/pages/account/api.ts')
-const {getUsers} = await import('../src/pages/users/api.ts')
+const { ProfileEditor } = await import('../src/pages/account/ProfileEditor.tsx')
+const { UserDetailPage } = await import('../src/pages/users/UserDetailPage.tsx')
+const { UsersPage } = await import('../src/pages/users/UsersPage.tsx')
+const { CurrentUserProvider } = await import('../src/app/providers/CurrentUserProvider.tsx')
+const { saveProfile } = await import('../src/pages/account/api.ts')
+const { getUsers } = await import('../src/pages/users/api.ts')
 
 function reset() {
   editHoverRef.current = null
@@ -200,9 +198,9 @@ function reset() {
   deferred = undefined
   user.locale = null
   appliedLanguages = []
-  auth = {status: 'ready'}
-  detail = {user: {...user}, membership: {tier: 'FREE', status: 'NONE', expiresAt: null}}
-  globalThis.document = {documentElement: {style: {overflow: ''}}}
+  auth = { status: 'ready' }
+  detail = { user: { ...user }, membership: { tier: 'FREE', status: 'NONE', expiresAt: null } }
+  globalThis.document = { documentElement: { style: { overflow: '' } } }
 }
 
 function render(component, props = {}) {
@@ -255,8 +253,7 @@ const profileProps = {
   disabled: false,
   onBusyChange: (value) => busy.push(value),
   accountSummary: null,
-  onReadyChange() {
-  },
+  onReadyChange() {},
 }
 
 async function profile(edit = true) {
@@ -270,8 +267,7 @@ async function profile(edit = true) {
 
 async function submit(tree) {
   find(tree, (node) => node.type === 'form').props.onSubmit({
-    preventDefault() {
-    }
+    preventDefault() {},
   })
   await flush()
 }
@@ -279,7 +275,7 @@ async function submit(tree) {
 test('profile submits only editable fields, preserves optional nulls and updates the nickname context', async () => {
   reset()
   let tree = await profile()
-  byId(tree, 'profile-nickname').props.onChange({target: {value: '新昵称'}})
+  byId(tree, 'profile-nickname').props.onChange({ target: { value: '新昵称' } })
   tree = render(ProfileEditor, profileProps)
   byId(tree, 'profile-heightCm').props.onValueChange('180.5')
   await submit(render(ProfileEditor, profileProps))
@@ -307,7 +303,7 @@ test('profile submits only editable fields, preserves optional nulls and updates
     (node) => node.type.name === 'MeasurementReading' && node.props.unit === 'cm',
   )
   assert.equal(height.props.value, 180.5)
-  await saveProfile({...initial, nickname: null, role: 'ADMIN'})
+  await saveProfile({ ...initial, nickname: null, role: 'ADMIN' })
   assert.equal(JSON.parse(requests.at(-1).body).role, undefined)
   assert.equal(JSON.parse(requests.at(-1).body).updatedAt, undefined)
 })
@@ -315,8 +311,8 @@ test('profile submits only editable fields, preserves optional nulls and updates
 test('profile failure retains entered values, maps field feedback and cancel restores the saved draft', async () => {
   reset()
   let tree = await profile()
-  byId(tree, 'profile-nickname').props.onChange({target: {value: '保留输入'}})
-  failure = new ApiError(400, {fields: {nickname: '昵称无效'}})
+  byId(tree, 'profile-nickname').props.onChange({ target: { value: '保留输入' } })
+  failure = new ApiError(400, { fields: { nickname: '昵称无效' } })
   await submit(render(ProfileEditor, profileProps))
   tree = render(ProfileEditor, profileProps)
   assert.equal(byId(tree, 'profile-nickname').props.value, '保留输入')
@@ -355,10 +351,10 @@ test('profile displays unfilled measurements as zero with tapes and restores foc
   assert.equal(zeroTapes, 2)
   let editorFocus = 0
   let buttonFocus = 0
-  byId(tree, 'profile-edit').props.ref.current = {focus: () => buttonFocus++}
+  byId(tree, 'profile-edit').props.ref.current = { focus: () => buttonFocus++ }
   byId(tree, 'profile-edit').props.onClick()
   tree = render(ProfileEditor, profileProps)
-  byId(tree, 'profile-nickname').props.ref.current = {focus: () => editorFocus++}
+  byId(tree, 'profile-nickname').props.ref.current = { focus: () => editorFocus++ }
   await flush()
   assert.equal(editorFocus, 1)
   assert.equal(byId(tree, 'profile-editor').props.ref.current.open, true)
@@ -382,12 +378,10 @@ test('profile rejects duplicate submission and aborts a pending save on unmount'
   const tree = await profile()
   const form = find(tree, (node) => node.type === 'form')
   form.props.onSubmit({
-    preventDefault() {
-    }
+    preventDefault() {},
   })
   form.props.onSubmit({
-    preventDefault() {
-    }
+    preventDefault() {},
   })
   assert.equal(requests.filter((request) => request.method).length, 1)
   const signal = requests.at(-1).signal
@@ -402,15 +396,15 @@ test('profile rejects duplicate submission and aborts a pending save on unmount'
 test('administrator confirmation shows the account, keeps failed reasons and submits once', async () => {
   reset()
   const Detail = inner(UserDetailPage, 'Detail')
-  render(Detail, {id: 'user-id'})
+  render(Detail, { id: 'user-id' })
   await flush()
-  let tree = render(Detail, {id: 'user-id'})
+  let tree = render(Detail, { id: 'user-id' })
   find(tree, (node) => node.type === 'button').props.onClick()
-  tree = render(Detail, {id: 'user-id'})
-  byId(tree, 'status-reason').props.onChange({target: {value: '  测试原因  '}})
-  failure = new ApiError(400, {fields: {reason: '请填写原因'}})
-  await submit(render(Detail, {id: 'user-id'}))
-  tree = render(Detail, {id: 'user-id'})
+  tree = render(Detail, { id: 'user-id' })
+  byId(tree, 'status-reason').props.onChange({ target: { value: '  测试原因  ' } })
+  failure = new ApiError(400, { fields: { reason: '请填写原因' } })
+  await submit(render(Detail, { id: 'user-id' }))
+  tree = render(Detail, { id: 'user-id' })
   assert.equal(byId(tree, 'status-reason').props.value, '  测试原因  ')
   assert.equal(fieldFeedback(tree, 'reason').props.children.props.error.message, '请填写原因')
   failure = undefined
@@ -420,19 +414,17 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   })
   const form = find(tree, (node) => node.type === 'form')
   form.props.onSubmit({
-    preventDefault() {
-    }
+    preventDefault() {},
   })
   form.props.onSubmit({
-    preventDefault() {
-    }
+    preventDefault() {},
   })
   assert.equal(requests.filter((request) => request.method).length, 2)
-  assert.deepEqual(JSON.parse(requests.at(-1).body), {status: 'DISABLED', reason: '测试原因'})
-  finish({...detail, user: {...user, status: 'DISABLED'}})
+  assert.deepEqual(JSON.parse(requests.at(-1).body), { status: 'DISABLED', reason: '测试原因' })
+  finish({ ...detail, user: { ...user, status: 'DISABLED' } })
   await flush()
   assert.equal(
-    find(render(Detail, {id: 'user-id'}), (node) => node.type === 'form'),
+    find(render(Detail, { id: 'user-id' }), (node) => node.type === 'form'),
     undefined,
   )
   assert.equal(shown.at(-1).title.props.ns, 'usersFeedback')
@@ -442,10 +434,10 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   )
   reset()
   detail.user.role = 'ADMIN'
-  render(Detail, {id: 'user-id'})
+  render(Detail, { id: 'user-id' })
   await flush()
   assert.equal(
-    find(render(Detail, {id: 'user-id'}), (node) => node.type === 'button'),
+    find(render(Detail, { id: 'user-id' }), (node) => node.type === 'button'),
     undefined,
   )
 })
@@ -457,7 +449,7 @@ test('status filtering resets pagination and the API preserves the selected filt
   const results = find(tree, (node) => node.type.name === 'Results')
   results.props.setPage(3)
   tree = render(Users)
-  byId(tree, 'user-status').props.onChange({target: {value: 'DISABLED'}})
+  byId(tree, 'user-status').props.onChange({ target: { value: 'DISABLED' } })
   tree = render(Users)
   const filtered = find(tree, (node) => node.type.name === 'Results')
   assert.equal(filtered.props.page, 0)
@@ -470,29 +462,29 @@ test('status filtering resets pagination and the API preserves the selected filt
 
 test('current-user nickname updates are immediate and stale callbacks cannot overwrite a new session', async () => {
   reset()
-  render(CurrentUserProvider, {children: null})
+  render(CurrentUserProvider, { children: null })
   await flush()
-  let tree = render(CurrentUserProvider, {children: null})
+  let tree = render(CurrentUserProvider, { children: null })
   const oldUpdate = tree.props.value.updateNickname
   oldUpdate('即时昵称')
-  tree = render(CurrentUserProvider, {children: null})
+  tree = render(CurrentUserProvider, { children: null })
   assert.equal(tree.props.value.user.nickname, '即时昵称')
-  auth = {status: 'ready'}
-  render(CurrentUserProvider, {children: null})
+  auth = { status: 'ready' }
+  render(CurrentUserProvider, { children: null })
   await flush()
   oldUpdate('过期结果')
-  tree = render(CurrentUserProvider, {children: null})
+  tree = render(CurrentUserProvider, { children: null })
   assert.equal(tree.props.value.user.nickname, null)
 })
 
 test('account language wins on hydration and rapid changes save in order', async () => {
   reset()
   user.locale = 'en-US'
-  render(CurrentUserProvider, {children: null})
+  render(CurrentUserProvider, { children: null })
   await flush()
-  render(CurrentUserProvider, {children: null})
+  render(CurrentUserProvider, { children: null })
   await flush()
-  assert.deepEqual(appliedLanguages, [{locale: 'en', persist: false}])
+  assert.deepEqual(appliedLanguages, [{ locale: 'en', persist: false }])
   languagePersistence('en')
   languagePersistence('zh-CN')
   await flush()

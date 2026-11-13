@@ -1,25 +1,25 @@
-import {type FormEvent, memo, useEffect, useRef, useState} from 'react'
-import {useJio} from '@/shared/jio/context'
-import {registerAgentOrigin} from '@/shared/jio/agentOrigins'
-import {Button} from '@/shared/ui/Button'
-import {Tooltip} from '@/shared/ui/tooltip/Tooltip'
-import {JioActionIcon} from '@/shared/jio/JioActionIcon'
-import {useTranslation} from 'react-i18next'
-import {AgentQuestions} from './AgentQuestions'
-import {JioComposer} from './JioComposer'
-import {JioTrustMenu} from './JioTrustMenu'
-import {type AgentTool, type JioTask, mutation, readAgentQuestions} from './jioApi'
+import { type FormEvent, memo, useEffect, useRef, useState } from 'react'
+import { useJio } from '@/shared/jio/context'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
+import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { useTranslation } from 'react-i18next'
+import { AgentQuestions } from './AgentQuestions'
+import { JioComposer } from './JioComposer'
+import { JioTrustMenu } from './JioTrustMenu'
+import { type AgentTool, type JioTask, mutation, readAgentQuestions } from './jioApi'
 import styles from './JioComposer.module.css'
 
 export const JioChatComposer = memo(function JioChatComposer({
-                                                               task,
-                                                               busy,
-                                                               blocked,
-                                                               tools,
-                                                               ready,
-                                                               run,
-                                                               onSent,
-                                                             }: {
+  task,
+  busy,
+  blocked,
+  tools,
+  ready,
+  run,
+  onSent,
+}: {
   task: JioTask
   busy: boolean
   blocked: boolean
@@ -29,7 +29,7 @@ export const JioChatComposer = memo(function JioChatComposer({
   onSent: () => void
 }) {
   const jio = useJio()
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const [message, setMessage] = useState(() => jio.getDraft(task.id))
   const [dismissedQuestion, setDismissedQuestion] = useState<string>()
   const sending = useRef(false)
@@ -70,7 +70,7 @@ export const JioChatComposer = memo(function JioChatComposer({
       ...mutation(task.version),
       message: message.trim(),
       ...(waiting
-        ? {pendingConfirmation: {toolCallId: waiting.id, previewVersion: waiting.revision}}
+        ? { pendingConfirmation: { toolCallId: waiting.id, previewVersion: waiting.revision } }
         : {}),
     }
     registerAgentOrigin(input.operationId)
@@ -111,7 +111,7 @@ export const JioChatComposer = memo(function JioChatComposer({
                 aria-label={t(($) => $.questionClose)}
                 onClick={() => toggleQuestions(false)}
               >
-                <JioActionIcon name="close"/>
+                <JioActionIcon name="close" />
               </Button>
             </Tooltip>
           </div>
@@ -143,11 +143,11 @@ export const JioChatComposer = memo(function JioChatComposer({
           stopping={
             task.processing
               ? {
-                disabled: busy || blocked,
-                onStop: () => {
-                  void run('stop', 'POST', mutation(task.version))
-                },
-              }
+                  disabled: busy || blocked,
+                  onStop: () => {
+                    void run('stop', 'POST', mutation(task.version))
+                  },
+                }
               : undefined
           }
           options={
@@ -155,7 +155,7 @@ export const JioChatComposer = memo(function JioChatComposer({
               value={task.trustLevel ?? 'CONFIRM'}
               disabled={busy}
               onChange={(trustLevel) => {
-                void run('permission', 'PUT', {...mutation(task.version), trustLevel})
+                void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
               }}
             />
           }
@@ -170,7 +170,7 @@ export const JioChatComposer = memo(function JioChatComposer({
                   aria-controls={questionPanelId}
                   onClick={() => toggleQuestions(true)}
                 >
-                  <JioActionIcon name="question"/>
+                  <JioActionIcon name="question" />
                 </Button>
               </Tooltip>
             )

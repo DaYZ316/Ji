@@ -1,27 +1,33 @@
-import {SearchSelect} from '@/shared/ui/SearchSelect'
-import {getLocale} from '@/shared/i18n/i18n'
-import {FloatingField} from '@/shared/ui/FloatingField'
-import {DatePicker} from '@/shared/ui/DatePicker'
-import {NumberField} from '@/shared/ui/NumberField'
-import {useStartupTask} from '@/shared/ui/startup/useStartupTask'
-import {transitionNavigation} from '@/shared/ui/startup/transitionNavigation'
-import {useFieldErrors} from '@/shared/ui/useFieldErrors'
-import {FieldFeedback} from '@/shared/ui/FieldFeedback'
-import {type FormEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Trans, useTranslation} from 'react-i18next'
-import {Navigate, useLocation, useNavigate} from 'react-router'
-import {describeError, logout} from '@/shared/api/client'
-import type {ErrorDescription} from '@/shared/api/errors'
-import {useCurrentUser} from '@/shared/auth/currentUser'
-import {Shell} from '@/shared/layout/Shell'
-import {Avatar} from '@/shared/ui/Avatar'
-import {Brand} from '@/shared/ui/Brand'
-import {LoadingButton} from '@/shared/ui/LoadingButton'
-import {LoadingState} from '@/shared/ui/LoadingState'
-import {useErrorNotification} from '@/shared/ui/toast/useErrorNotification'
-import {getProfile, type Profile, saveOnboardingBody, saveOnboardingIdentity, skipOnboarding,} from './api'
-import {WelcomeJourney} from './WelcomeJourney'
-import {useWelcomeStepMotion} from './useWelcomeStepMotion'
+import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { getLocale } from '@/shared/i18n/i18n'
+import { FloatingField } from '@/shared/ui/FloatingField'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { NumberField } from '@/shared/ui/NumberField'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
+import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { type FormEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { describeError, logout } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { Shell } from '@/shared/layout/Shell'
+import { Avatar } from '@/shared/ui/Avatar'
+import { Brand } from '@/shared/ui/Brand'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import {
+  getProfile,
+  type Profile,
+  saveOnboardingBody,
+  saveOnboardingIdentity,
+  skipOnboarding,
+} from './api'
+import { WelcomeJourney } from './WelcomeJourney'
+import { useWelcomeStepMotion } from './useWelcomeStepMotion'
 import styles from './OAuth.module.css'
 import accountStyles from './Account.module.css'
 
@@ -52,22 +58,22 @@ function safeTarget(value: string | null) {
 }
 
 export function WelcomeProfilePage() {
-  const {t} = useTranslation('welcome')
-  const {t: commonText} = useTranslation('common')
+  const { t } = useTranslation('welcome')
+  const { t: commonText } = useTranslation('common')
   const location = useLocation()
   const navigate = useNavigate()
   const params = new URLSearchParams(location.search)
   const step = params.get('step') === 'body' ? 'body' : 'identity'
-  const {panel, move} = useWelcomeStepMotion(
+  const { panel, move } = useWelcomeStepMotion(
     step,
     (location.state as { welcomeSlide?: boolean } | null)?.welcomeSlide === true,
   )
-  const {account, avatar, facts} = useAvatarMotion()
+  const { account, avatar, facts } = useAvatarMotion()
   const page = useRef<HTMLElement>(null)
   const infoCollapsed = useInfoCardAvoidance(account, page)
   const target = safeTarget(params.get('returnTo'))
   const [initialName] = useState(() => params.get('name'))
-  const {user, updateNickname, updateAvatar, updateOnboardingStep} = useCurrentUser()
+  const { user, updateNickname, updateAvatar, updateOnboardingStep } = useCurrentUser()
   const [profile, setProfile] = useState<Profile>()
   const [nickname, setNickname] = useState('')
   const [email, setEmail] = useState('')
@@ -90,7 +96,7 @@ export function WelcomeProfilePage() {
       label: t(($) => $.welcome.providerUsername),
       value: user?.username ? '@' + user.username : '',
     },
-    {label: t(($) => $.welcome.profileEmail), value: email.trim()},
+    { label: t(($) => $.welcome.profileEmail), value: email.trim() },
     {
       label: t(($) => $.welcome.profileGender),
       value:
@@ -102,9 +108,9 @@ export function WelcomeProfilePage() {
               ? t(($) => $.welcome.other)
               : '',
     },
-    {label: t(($) => $.welcome.profileBirth), value: birthDate},
-    {label: t(($) => $.welcome.profileHeight), value: height.trim()},
-    {label: t(($) => $.welcome.profileWeight), value: weight.trim()},
+    { label: t(($) => $.welcome.profileBirth), value: birthDate },
+    { label: t(($) => $.welcome.profileHeight), value: height.trim() },
+    { label: t(($) => $.welcome.profileWeight), value: weight.trim() },
   ]
   const fieldErrors = useFieldErrors(
     step === 'identity' ? ['nickname', 'email'] : ['gender', 'birthDate', 'heightCm', 'weightKg'],
@@ -153,7 +159,7 @@ export function WelcomeProfilePage() {
     event.preventDefault()
     if (busy || signingOut || !profile) return
     if (step === 'identity' && !nickname.trim()) {
-      fieldErrors.set('nickname', {kind: 'local', key: 'required'})
+      fieldErrors.set('nickname', { kind: 'local', key: 'required' })
       event.currentTarget.querySelector<HTMLInputElement>('[name="nickname"]')?.focus()
       return
     }
@@ -164,13 +170,13 @@ export function WelcomeProfilePage() {
     try {
       const saved =
         step === 'identity'
-          ? await saveOnboardingIdentity({nickname: nickname.trim(), email: email.trim() || null})
+          ? await saveOnboardingIdentity({ nickname: nickname.trim(), email: email.trim() || null })
           : await saveOnboardingBody({
-            gender: gender ? (gender as 'MALE' | 'FEMALE' | 'OTHER') : null,
-            birthDate: birthDate || null,
-            heightCm: height ? Number(height) : null,
-            weightKg: weight ? Number(weight) : null,
-          })
+              gender: gender ? (gender as 'MALE' | 'FEMALE' | 'OTHER') : null,
+              birthDate: birthDate || null,
+              heightCm: height ? Number(height) : null,
+              weightKg: weight ? Number(weight) : null,
+            })
       setProfile(saved)
       setNickname(saved.nickname || '')
       setEmail(saved.email || '')
@@ -178,7 +184,7 @@ export function WelcomeProfilePage() {
       updateAvatar(saved.avatarUrl)
       updateOnboardingStep(saved.onboardingStep)
       if (saved.onboardingStep !== 'COMPLETED' && step === 'identity') await next('body')
-      else await move(1, () => transitionNavigation(() => navigate(target, {replace: true})))
+      else await move(1, () => transitionNavigation(() => navigate(target, { replace: true })))
     } catch (failure) {
       setError(fieldErrors.accept(failure))
     } finally {
@@ -194,7 +200,7 @@ export function WelcomeProfilePage() {
       const saved = await skipOnboarding()
       setProfile(saved)
       updateOnboardingStep(saved.onboardingStep)
-      await move(1, () => transitionNavigation(() => navigate(target, {replace: true})))
+      await move(1, () => transitionNavigation(() => navigate(target, { replace: true })))
     } catch (failure) {
       setError(describeError(failure))
     } finally {
@@ -208,7 +214,7 @@ export function WelcomeProfilePage() {
     setLogoutError(undefined)
     try {
       await logout()
-      await navigate('/login', {replace: true})
+      await navigate('/login', { replace: true })
     } catch (failure) {
       setLogoutError(describeError(failure))
     } finally {
@@ -217,11 +223,11 @@ export function WelcomeProfilePage() {
   }
 
   // Saved completion stays on screen until the explicit exit transition navigates away.
-  if (!busy && profile?.onboardingStep === 'COMPLETED') return <Navigate to={target} replace/>
+  if (!busy && profile?.onboardingStep === 'COMPLETED') return <Navigate to={target} replace />
   if (profile?.onboardingStep === 'IDENTITY' && step === 'body') {
     const query = new URLSearchParams(location.search)
     query.set('step', 'identity')
-    return <Navigate to={'/welcome?' + query.toString()} replace/>
+    return <Navigate to={'/welcome?' + query.toString()} replace />
   }
   return (
     <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
@@ -279,12 +285,12 @@ export function WelcomeProfilePage() {
           >
             <h2 className={styles.githubProvider}>{t(($) => $.welcome.accountInfo)}</h2>
             <div ref={avatar} className={styles.githubAvatar}>
-              <Avatar seed={user?.id} url={profile?.avatarUrl ?? user?.avatarUrl}/>
+              <Avatar seed={user?.id} url={profile?.avatarUrl ?? user?.avatarUrl} />
             </div>
             <div className={styles.githubDetails}>
               <dl ref={facts} className={styles.githubFacts}>
-                {accountFacts.map(({label, value}) => (
-                  <AccountFact key={label} label={label} value={value} editing={previewEditing}/>
+                {accountFacts.map(({ label, value }) => (
+                  <AccountFact key={label} label={label} value={value} editing={previewEditing} />
                 ))}
               </dl>
             </div>
@@ -292,19 +298,19 @@ export function WelcomeProfilePage() {
         </header>
         <div className={styles.intro}>
           <div className={styles.welcomeLogo}>
-            <Brand showName={false}/>
+            <Brand showName={false} />
           </div>
           <h1 id="welcome-title">
             <Trans
               ns="welcome"
               i18nKey={($) => $.welcome.title}
-              components={{brand: <span className={styles.welcomeBrand}/>}}
+              components={{ brand: <span className={styles.welcomeBrand} /> }}
             />
           </h1>
           <p>{t(($) => $.welcome.intro)}</p>
         </div>
         <aside className={styles.desktopJourney}>
-          <WelcomeJourney stage={step}/>
+          <WelcomeJourney stage={step} />
         </aside>
         <div className={styles.panel} ref={panel}>
           <div className={styles.profileHeading}>
@@ -358,7 +364,7 @@ export function WelcomeProfilePage() {
           </div>
           <p>{t(($) => $.welcome.description)}</p>
           {!profile ? (
-            !error && <LoadingState label={t(($) => $.welcome.loading)}/>
+            !error && <LoadingState label={t(($) => $.welcome.loading)} />
           ) : (
             <form
               key={step}
@@ -373,7 +379,7 @@ export function WelcomeProfilePage() {
                   <>
                     <div className={styles.avatarRow}>
                       <div className={styles.avatar}>
-                        <Avatar seed={user?.id} url={profile.avatarUrl}/>
+                        <Avatar seed={user?.id} url={profile.avatarUrl} />
                       </div>
                       <div className={styles.avatarActions}>
                         <button type="button" className="secondary" disabled>
@@ -391,7 +397,7 @@ export function WelcomeProfilePage() {
                           onChange={(event) => setNickname(event.target.value)}
                         />
                       </FloatingField>
-                      <FieldFeedback name="nickname" error={fieldErrors.fields.nickname}/>
+                      <FieldFeedback name="nickname" error={fieldErrors.fields.nickname} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <FloatingField label={t(($) => $.welcome.email)}>
@@ -404,7 +410,7 @@ export function WelcomeProfilePage() {
                           onChange={(event) => setEmail(event.target.value)}
                         />
                       </FloatingField>
-                      <FieldFeedback name="email" error={fieldErrors.fields.email}/>
+                      <FieldFeedback name="email" error={fieldErrors.fields.email} />
                     </div>
                   </>
                 ) : (
@@ -422,7 +428,7 @@ export function WelcomeProfilePage() {
                           <option value="OTHER">{t(($) => $.welcome.other)}</option>
                         </SearchSelect>
                       </FloatingField>
-                      <FieldFeedback name="gender" error={fieldErrors.fields.gender}/>
+                      <FieldFeedback name="gender" error={fieldErrors.fields.gender} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <DatePicker
@@ -437,7 +443,7 @@ export function WelcomeProfilePage() {
                           fieldErrors.clear('birthDate')
                         }}
                       />
-                      <FieldFeedback name="birthDate" error={fieldErrors.fields.birthDate}/>
+                      <FieldFeedback name="birthDate" error={fieldErrors.fields.birthDate} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <NumberField
@@ -455,7 +461,7 @@ export function WelcomeProfilePage() {
                           fieldErrors.clear('heightCm')
                         }}
                       />
-                      <FieldFeedback name="heightCm" error={fieldErrors.fields.heightCm}/>
+                      <FieldFeedback name="heightCm" error={fieldErrors.fields.heightCm} />
                     </div>
                     <div data-field className={accountStyles.field}>
                       <NumberField
@@ -473,7 +479,7 @@ export function WelcomeProfilePage() {
                           fieldErrors.clear('weightKg')
                         }}
                       />
-                      <FieldFeedback name="weightKg" error={fieldErrors.fields.weightKg}/>
+                      <FieldFeedback name="weightKg" error={fieldErrors.fields.weightKg} />
                     </div>
                   </>
                 )}
@@ -539,7 +545,7 @@ export function WelcomeProfilePage() {
         </div>
         <details className={styles.mobileJourney}>
           <summary>{t(($) => $.welcome.viewJourney)}</summary>
-          <WelcomeJourney stage={step}/>
+          <WelcomeJourney stage={step} />
         </details>
       </section>
     </Shell>
@@ -605,7 +611,7 @@ function useInfoCardAvoidance(
     observer.observe(element)
     observer.observe(content)
     targets.forEach((target) => observer.observe(target))
-    window.addEventListener('scroll', schedule, {capture: true, passive: true})
+    window.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('resize', schedule)
     document.addEventListener('toggle', schedule, true)
     window.visualViewport?.addEventListener('resize', schedule)
@@ -636,7 +642,7 @@ function useAvatarMotion() {
     const details = facts.current
     if (!element || !container || !details) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let position = {x: element.offsetLeft, y: element.offsetTop}
+    let position = { x: element.offsetLeft, y: element.offsetTop }
     let animation: Animation | undefined
 
     function stop() {
@@ -649,7 +655,7 @@ function useAvatarMotion() {
 
     function update() {
       if (!element || !element.isConnected) return
-      const next = {x: element.offsetLeft, y: element.offsetTop}
+      const next = { x: element.offsetLeft, y: element.offsetTop }
       if (motion.matches) {
         stop()
         position = next
@@ -666,7 +672,7 @@ function useAvatarMotion() {
       const timing = computed.getPropertyValue('--motion-move').trim()
       const duration = Number.parseFloat(timing) * (timing.endsWith('ms') ? 1 : 1000)
       animation = element.animate(
-        [{transform: `translate(${x}px, ${y}px)`}, {transform: 'translate(0, 0)'}],
+        [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'translate(0, 0)' }],
         {
           duration: Number.isFinite(duration) ? duration : 300,
           easing: computed.getPropertyValue('--ease-out').trim() || 'ease-out',
@@ -688,22 +694,22 @@ function useAvatarMotion() {
     }
   }, [])
 
-  return {account, avatar, facts}
+  return { account, avatar, facts }
 }
 
 function AccountFact({
-                       label,
-                       value,
-                       editing,
-                     }: {
+  label,
+  value,
+  editing,
+}: {
   label: string
   value: string
   editing: boolean
 }) {
-  const [text, setText] = useState({value, previous: '', changing: false})
+  const [text, setText] = useState({ value, previous: '', changing: false })
   const current = useRef<HTMLSpanElement>(null)
   const previous = useRef<HTMLSpanElement>(null)
-  if (text.value !== value) setText({value, previous: text.value, changing: editing})
+  if (text.value !== value) setText({ value, previous: text.value, changing: editing })
   const before = Array.from(text.previous)
   const after = Array.from(value)
   let start = 0
@@ -713,7 +719,7 @@ function AccountFact({
     end < before.length - start &&
     end < after.length - start &&
     before[before.length - 1 - end] === after[after.length - 1 - end]
-    )
+  )
     end++
   const prefix = after.slice(0, start).join('')
   const suffix = end ? after.slice(-end).join('') : ''
@@ -723,7 +729,7 @@ function AccountFact({
   useLayoutEffect(() => {
     if (!text.changing) return
     const finish = () =>
-      setText((latest) => (latest === text ? {...latest, changing: false} : latest))
+      setText((latest) => (latest === text ? { ...latest, changing: false } : latest))
     const element = current.current
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finish()
@@ -736,8 +742,8 @@ function AccountFact({
       easing: computed.getPropertyValue('--ease-out').trim() || 'ease-out',
       fill: 'forwards',
     }
-    const entrance = element.animate([{opacity: 0}, {opacity: 1}], options)
-    const exit = previous.current?.animate([{opacity: 1}, {opacity: 0}], options)
+    const entrance = element.animate([{ opacity: 0 }, { opacity: 1 }], options)
+    const exit = previous.current?.animate([{ opacity: 1 }, { opacity: 0 }], options)
     entrance.onfinish = finish
     return () => {
       entrance.onfinish = null

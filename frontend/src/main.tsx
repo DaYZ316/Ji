@@ -1,5 +1,5 @@
 import './styles/index.css'
-import {createStartupScreen} from '@/shared/ui/startup/startupScreen'
+import { createStartupScreen } from '@/shared/ui/startup/startupScreen'
 
 const screen = createStartupScreen()
 import('@/app/mountApp').catch(() => screen.fail())

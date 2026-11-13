@@ -1,23 +1,31 @@
-import {type KeyboardEvent, type MouseEvent, useCallback, useEffect, useId, useRef, useState,} from 'react'
-import {useTranslation} from 'react-i18next'
-import {Button} from '@/shared/ui/Button'
-import type {AgentTrust} from '@/shared/jio/AgentTrustSelect'
-import {JioActionIcon} from '@/shared/jio/JioActionIcon'
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/Button'
+import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import styles from './JioTrustMenu.module.css'
 
 const modes = ['READ_ONLY', 'CONFIRM', 'TRUSTED'] as const
 
 /** Conversation-only permission menu; account settings keep their existing picker. */
 export function JioTrustMenu({
-                               value,
-                               disabled,
-                               onChange,
-                             }: {
+  value,
+  disabled,
+  onChange,
+}: {
   value: AgentTrust
   disabled: boolean
   onChange: (value: AgentTrust) => void
 }) {
-  const {t} = useTranslation('jio')
+  const { t } = useTranslation('jio')
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -71,7 +79,7 @@ export function JioTrustMenu({
 
   function close() {
     panel.current?.hidePopover()
-    trigger.current?.focus({preventScroll: true})
+    trigger.current?.focus({ preventScroll: true })
   }
 
   function toggle(event: MouseEvent<HTMLButtonElement>) {
@@ -136,7 +144,7 @@ export function JioTrustMenu({
           } else panel.current.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus()
         }}
       >
-        <TrustIcon mode={value}/>
+        <TrustIcon mode={value} />
         <span>{t(($) => $.trustLevels[value])}</span>
         <svg
           className={styles.chevron}
@@ -148,7 +156,7 @@ export function JioTrustMenu({
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="m8 10 4 4 4-4"/>
+          <path d="m8 10 4 4 4-4" />
         </svg>
       </Button>
       <div
@@ -165,14 +173,14 @@ export function JioTrustMenu({
           if (event.newState === 'open') {
             const menu = panel.current
             const selected = menu?.querySelector<HTMLButtonElement>('[aria-checked="true"]')
-            selected?.focus({preventScroll: true})
+            selected?.focus({ preventScroll: true })
             if (menu && selected)
               menu.scrollTop = Math.max(
                 0,
                 selected.offsetTop + selected.offsetHeight - menu.clientHeight,
               )
           } else if (panel.current?.contains(document.activeElement))
-            trigger.current?.focus({preventScroll: true})
+            trigger.current?.focus({ preventScroll: true })
         }}
         onKeyDown={navigate}
       >
@@ -190,13 +198,13 @@ export function JioTrustMenu({
               if (!disabled && mode !== value) onChange(mode)
             }}
           >
-            <TrustIcon mode={mode}/>
+            <TrustIcon mode={mode} />
             <span className={styles.copy}>
               <span className={styles.name}>{t(($) => $.trustLevels[mode])}</span>
               <span className={styles.description}>{t(($) => $.trustDescriptions[mode])}</span>
             </span>
             <span className={styles.selection} aria-hidden="true">
-              {value === mode && <JioActionIcon name="check"/>}
+              {value === mode && <JioActionIcon name="check" />}
             </span>
           </Button>
         ))}
@@ -205,7 +213,7 @@ export function JioTrustMenu({
   )
 }
 
-function TrustIcon({mode}: { mode: AgentTrust }) {
+function TrustIcon({ mode }: { mode: AgentTrust }) {
   return (
     <svg
       className={styles.shield}
@@ -217,7 +225,7 @@ function TrustIcon({mode}: { mode: AgentTrust }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M12 3.25 19.25 6v5.25c0 4.25-2.75 7.5-7.25 9.5-4.5-2-7.25-5.25-7.25-9.5V6L12 3.25Z"/>
+      <path d="M12 3.25 19.25 6v5.25c0 4.25-2.75 7.5-7.25 9.5-4.5-2-7.25-5.25-7.25-9.5V6L12 3.25Z" />
       <path
         d={
           mode === 'READ_ONLY'
