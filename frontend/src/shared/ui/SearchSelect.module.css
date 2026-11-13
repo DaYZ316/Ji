@@ -123,11 +123,8 @@
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow:
-    0 12px 32px -12px color-mix(in srgb, var(--ink) 18%, transparent),
-    0 2px 6px -2px color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--ink);
   font-size: var(--font-control);
   opacity: 0;
@@ -179,8 +176,7 @@
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
-    box-shadow var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out);
 }
 .popup [role='option'][aria-selected='true'] {
   background: var(--selected);
@@ -189,7 +185,6 @@
 }
 .popup [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true']) {
   background: var(--raised);
-  box-shadow: inset 3px 0 var(--primary);
 }
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true']) {
   background: var(--selected);

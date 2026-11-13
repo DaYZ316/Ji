@@ -257,7 +257,7 @@ OAuth 绑定补充：登录页三个第三方按钮的现有展示、顺序、�
 
 2026-11-03 用户要求将普通与可搜索下拉合并：全站单选统一使用共享 SearchSelect，同一个面板由 `searchable` 参数控制是否允许输入匹配，默认关闭；实现与交互契约见[可搜索下拉选择](ui-components.md#可搜索下拉选择2026-11-01)。不再分别维护原生 `::picker(select)` 和可搜索 Portal 两套可见面板，旧原生面板专用 CSS 已移除；原生 select 仅保留表单值、事件与校验职责。
 
-两种模式沿用同一套 SearchSelect.module.css：纯色 surface 面板、border 细线与 radius-control 圆角，选中项使用 selected / brand-ink，当前导航项使用 raised，禁用项使用 disabled-text。输入框与浮动标签继续使用 FloatingField，悬停 / 聚焦时边框、标签及箭头统一 primary；错误与禁用状态优先。
+两种模式沿用同一套 SearchSelect.module.css：纯色 surface 面板、border 细线与 radius-panel 圆角，不使用光影（2026-11-13 用户纠正），选中项使用 selected / brand-ink，当前导航项使用 raised，禁用项使用 disabled-text。输入框与浮动标签继续使用 FloatingField，悬停 / 聚焦时边框、标签及箭头统一 primary；错误与禁用状态优先。
 
 面板以 motion-feedback / ease-out 淡入、淡出，并伴随 4px 位移，向上展开时反转位移方向。面板首次打开后常驻 DOM，关闭通过 data-open、display 与 overlay 的离散过渡保留退出过程，关闭后立即禁止交互，快速反向操作衔接当前进度；减少动态直接开合。箭头随开关往返翻转。长列表仅在内部 options 区域滚动，样式按用户要求以当前可搜索组件为准：3px 细线、透明轨道、主题滑块、悬停圆头及按下 muted，不延伸至面板圆角之外。本轮仅整理格式与审阅代码，未运行构建、测试或浏览器验收。
 
