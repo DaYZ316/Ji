@@ -76,6 +76,11 @@
   max-width: none;
 }
 .appBar {
+  --jio-header-edge: var(--space-4);
+  --jio-header-tools-width: calc(
+    var(--header-control-size) + 108px + 2 * var(--space-1) + var(--space-3)
+  );
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
@@ -88,6 +93,31 @@
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+}
+
+.jioTitleHost {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% - 480px + var(--space-6));
+  inset-inline-end: calc(var(--jio-header-edge) + var(--jio-header-tools-width) + var(--space-3));
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  translate: var(--space-3) 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-move);
+}
+
+.appBar:has(.accountMenu[data-jio-open]) .jioTitleHost {
+  visibility: visible;
+  opacity: 1;
+  translate: 0;
+  transition-delay: 100ms;
 }
 .mainNav {
   position: relative;
@@ -375,7 +405,7 @@
 }
 
 .accountMenu[data-jio-open] .accountShoved {
-  translate: var(--account-split-step) 0;
+  translate: calc(var(--account-split-step) + var(--page-gutter) - var(--jio-header-edge)) 0;
   transition: translate var(--motion-resize) var(--account-shove-throw) 40ms;
 }
 
@@ -467,6 +497,11 @@
 }
 
 @media (pointer: coarse) {
+  .appBar {
+    --jio-header-tools-width: calc(
+      var(--header-control-size) + 132px + 2 * var(--space-1) + var(--space-3)
+    );
+  }
   .accountJioTools > div > * {
     --jio-tool-step: 48px;
   }
@@ -1834,6 +1869,35 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
+@media (min-width: 1100px) {
+  .appBar .mainNav {
+    translate: 0;
+    transition: translate var(--motion-resize) var(--ease-out);
+  }
+  .appBar:has(.accountMenu[data-jio-open]) .mainNav {
+    translate: -240px 0;
+  }
+}
+
+@media (max-width: 1099px) {
+  .jioTitleHost {
+    inset-inline-start: calc(var(--page-gutter) + var(--header-control-size) + var(--space-3));
+  }
+  .appBar .mainNav {
+    transition:
+      opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+      visibility 0s linear var(--motion-resize);
+  }
+  .appBar:has(.accountMenu[data-jio-open]) .mainNav {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-press) var(--ease-out),
+      visibility 0s linear var(--motion-press);
+  }
+}
 @media (max-width: 1023px) {
   .bar {
     gap: var(--space-4);
@@ -1883,16 +1947,17 @@
       opacity var(--motion-feedback) var(--ease-out),
       visibility 0s linear var(--motion-feedback);
   }
-  .appBar:has(.accountMenu[data-jio-open]) .mainNav {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--motion-press) var(--ease-out),
-      visibility 0s linear var(--motion-press);
-  }
 }
 @media (max-width: 639px) {
+  .appBar > :global(.brand) {
+    transition: opacity var(--motion-move) var(--ease-out);
+  }
+  .appBar:has(.accountMenu[data-jio-open]) > :global(.brand) {
+    opacity: 0;
+  }
+  .appBar .jioTitleHost {
+    inset-inline-start: var(--space-4);
+  }
   .bar {
     padding-block: var(--space-2);
     column-gap: var(--space-3);
@@ -1925,6 +1990,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .jioTitleHost,
+  .appBar:has(.accountMenu[data-jio-open]) .jioTitleHost {
+    translate: none;
+    transition: none;
+  }
+  .appBar > :global(.brand) {
+    transition: none;
+  }
   .accountMenu[data-jio-open] .accountShoved,
   .accountAvatar,
   .accountMenu[data-jio-open] .accountAvatar,

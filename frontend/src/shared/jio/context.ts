@@ -5,6 +5,8 @@ export type JioState = {
   open: boolean
   toolbarHost: HTMLDivElement | null
   setToolbarHost: (node: HTMLDivElement | null) => void
+  titleHost: HTMLDivElement | null
+  setTitleHost: (node: HTMLDivElement | null) => void
   taskId?: string
   context: JioContextRef
   show: (context?: JioContextRef) => void

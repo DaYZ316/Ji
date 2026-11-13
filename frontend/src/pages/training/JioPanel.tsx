@@ -25,6 +25,13 @@ export function JioPanel() {
     [taskId],
   )
   const open = jio.open
+  const heading = historyOpen
+    ? t(($) => $.chatHistory)
+    : jio.taskId
+      ? title?.id === jio.taskId && title.value
+        ? title.value
+        : t(($) => $.name)
+      : t(($) => $.newTask)
   const close = useEffectEvent(() => jio.close())
   const frame = useRef<{ transform: string; opacity: string }>(undefined)
   useEffect(() => {
@@ -265,6 +272,13 @@ export function JioPanel() {
   return (
     <>
       {jio.toolbarHost && createPortal(actions, jio.toolbarHost)}
+      {jio.titleHost &&
+        createPortal(
+          <h2 id="jio-panel-title" className={styles.panelTitle} title={heading}>
+            {heading}
+          </h2>,
+          jio.titleHost,
+        )}
       {createPortal(
         <>
           <div
@@ -278,7 +292,8 @@ export function JioPanel() {
             id="jio-panel"
             inert={!open}
             className={styles.panel}
-            aria-label={t(($) => $.name)}
+            aria-labelledby={jio.titleHost ? 'jio-panel-title' : undefined}
+            aria-label={jio.titleHost ? undefined : heading}
             onCancel={(event) => {
               event.preventDefault()
               jio.close()
@@ -290,17 +305,6 @@ export function JioPanel() {
               }
             }}
           >
-            <header className={styles.panelHeading}>
-              <h2 className={styles.panelTitle}>
-                {historyOpen
-                  ? t(($) => $.chatHistory)
-                  : jio.taskId
-                    ? title?.id === jio.taskId && title.value
-                      ? title.value
-                      : t(($) => $.name)
-                    : t(($) => $.newTask)}
-              </h2>
-            </header>
             <div className={styles.panelBody}>
               {historyOpen && (
                 <JioHistory

@@ -23,12 +23,16 @@
   rotate: 360deg;
 }
 
+.launcher[aria-expanded='true'][data-button-motion]::before {
+  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+}
+
 .launcher:focus-visible {
   --jio-icon-lift: -5px;
   --jio-icon-turn: 5deg;
 }
 
-.launcher:is(:focus-visible, :active) {
+.launcher:is(:focus-visible, :active, [aria-expanded='true']) {
   --jio-icon-accent: var(--surface);
 }
 
