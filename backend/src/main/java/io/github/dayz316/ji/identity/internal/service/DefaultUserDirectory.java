@@ -40,6 +40,13 @@ public class DefaultUserDirectory implements UserDirectory {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public String language(UUID userId) {
+        var row = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).select(UserAccount::getLocale).eq(UserAccount::getId, userId));
+        return row == null ? null : row.locale;
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockExisting(UUID userId) {
         if (users.selectOne(Wrappers.lambdaQuery(UserAccount.class).eq(UserAccount::getId, userId).last("FOR UPDATE")) == null) {

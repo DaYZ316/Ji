@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Generates one internal Chinese title for a new chat after its first turn. The database row is the
@@ -46,6 +47,7 @@ public class ChatTitles {
     private final TransactionTemplate tx;
     private final ExecutorService executor;
     private final Semaphore slots = new Semaphore(2);
+    private final AtomicInteger pending = new AtomicInteger();
 
     public ChatTitles(AiPlanSessionMapper tasks, AiTaskEntryMapper entries, AiService ai, ChatUpdates chat,
                       UserDirectory users, JsonMapper json, PlatformTransactionManager manager,
@@ -94,10 +96,30 @@ public class ChatTitles {
             if (!firstTurn(user, task)) {
                 return;
             }
-            executor.submit(RequestIds.wrap(() -> generate(user, task, operation, reply)));
         } catch (RuntimeException ignored) {
             // Title work must never change the chat turn, including when the database check fails.
+            return;
         }
+        pending.incrementAndGet();
+        try {
+            executor.submit(RequestIds.wrap(() -> {
+                try {
+                    generate(user, task, operation, reply);
+                } finally {
+                    pending.decrementAndGet();
+                }
+            }));
+        } catch (RuntimeException ignored) {
+            // The original first-message title remains when the instance cannot accept the work.
+            pending.decrementAndGet();
+        }
+    }
+
+    /**
+     * Number of accepted title tasks that have not finished yet.
+     */
+    public int pending() {
+        return pending.get();
     }
 
     // Checked on the triggering thread so a fast second message cannot turn away a valid first turn.

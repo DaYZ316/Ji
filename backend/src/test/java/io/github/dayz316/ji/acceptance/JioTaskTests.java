@@ -9,6 +9,7 @@ import io.github.dayz316.ji.training.api.TrainingModels;
 import io.github.dayz316.ji.training.api.TrainingPlanning;
 import io.github.dayz316.ji.training.internal.service.ExerciseService;
 import io.github.dayz316.ji.training.internal.service.TrainingService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,8 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired
     BufferedChatText textBuffers;
     @Autowired
+    ChatTitles titles;
+    @Autowired
     io.github.dayz316.ji.identity.internal.security.TokenService tokens;
     @Autowired
     io.github.dayz316.ji.identity.internal.mapper.SessionMapper sessions;
@@ -82,6 +85,14 @@ class JioTaskTests extends InfrastructureTestSupport {
     @BeforeEach
     void prepare() {
         reset(upstream);
+    }
+
+    @AfterEach
+    void drainTitleTasks() throws InterruptedException {
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (titles.pending() > 0 && System.nanoTime() < end) {
+            Thread.sleep(20);
+        }
     }
 
     private UUID user() {
@@ -176,6 +187,22 @@ class JioTaskTests extends InfrastructureTestSupport {
                 return rows.getBoolean(1);
             }
         }
+    }
+
+    @Test
+    void agentLanguagePolicyUsesTheSavedInterfaceLanguageOnlyAsAReference() {
+        var owner = user();
+        identity.language(owner, "en-US");
+        var task = create(owner);
+        respond(answer());
+        turn(owner, task, "帮我安排深蹲，辅助动作加 RDL");
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
+        var prompt = jsonMapper.writeValueAsString(captor.getValue());
+        assertTrue(prompt.contains("使用用户当前消息的语言"));
+        assertTrue(prompt.contains("此前持续语言优先"));
+        assertTrue(prompt.contains("单个英文术语"));
+        assertTrue(prompt.contains("当前系统界面语言：en-US"));
     }
 
     @Test

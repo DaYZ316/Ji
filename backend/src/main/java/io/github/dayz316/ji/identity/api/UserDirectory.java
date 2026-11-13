@@ -11,6 +11,11 @@ public interface UserDirectory {
     UserPage search(String query, int page, int size, UserStatus status);
 
     /**
+     * The account's saved interface language, or null when the user has never chosen one.
+     */
+    String language(UUID userId);
+
+    /**
      * Requires an existing transaction; holds the user lock until it completes.
      */
     void lockExisting(UUID userId);
