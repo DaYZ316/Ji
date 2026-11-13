@@ -88,6 +88,10 @@
   grid-column: 1;
   grid-row: 1;
   justify-self: start;
+  translate: 0;
+  transition:
+    translate var(--motion-resize) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out);
 }
 .appBar > .publicActions {
   grid-column: 3;
@@ -108,6 +112,7 @@
   translate: var(--space-3) 0;
   pointer-events: none;
   transition:
+    inset-inline-start var(--motion-resize) var(--ease-out),
     opacity var(--motion-move) var(--ease-out),
     translate var(--motion-move) var(--ease-out),
     visibility 0s linear var(--motion-move);
@@ -117,7 +122,7 @@
   visibility: visible;
   opacity: 1;
   translate: 0;
-  transition-delay: 100ms;
+  transition-delay: 0s, 100ms, 100ms, 0s;
 }
 .mainNav {
   position: relative;
@@ -1949,9 +1954,6 @@
   }
 }
 @media (max-width: 639px) {
-  .appBar > :global(.brand) {
-    transition: opacity var(--motion-move) var(--ease-out);
-  }
   .appBar:has(.accountMenu[data-jio-open]) > :global(.brand) {
     opacity: 0;
   }
@@ -2092,8 +2094,12 @@
 }
 
 /* The shared header also owns the title and tools in the full-width reading mode. */
+.appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) > :global(.brand) {
+  translate: calc(var(--space-6) - var(--page-gutter)) 0;
+  opacity: 1;
+}
 .appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) .jioTitleHost {
-  inset-inline-start: var(--space-6);
+  inset-inline-start: calc(var(--space-6) + var(--header-control-size) + var(--space-3));
 }
 .appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) .mainNav {
   visibility: hidden;
