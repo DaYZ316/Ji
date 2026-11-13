@@ -58,6 +58,12 @@ export function JioTrustMenu({
       '--trust-top',
       Math.max(12, top ? rect.top - height - 8 : rect.bottom + 8) + 'px',
     )
+    const menuRect = menu.getBoundingClientRect()
+    menu.style.setProperty(
+      '--trust-origin-x',
+      Math.max(0, Math.min(rect.left + rect.width / 2 - menuRect.left, menuRect.width)) + 'px',
+    )
+    menu.style.setProperty('--trust-origin-y', (top ? menuRect.height : 0) + 'px')
   }, [])
 
   useEffect(() => {
@@ -79,8 +85,10 @@ export function JioTrustMenu({
     if (disabled && panel.current?.matches(':popover-open')) panel.current.hidePopover()
   }, [disabled])
 
-  function close() {
-    panel.current?.hidePopover()
+  function close(retract = false) {
+    const menu = panel.current
+    if (menu && retract) menu.dataset.retract = ''
+    menu?.hidePopover()
     trigger.current?.focus({ preventScroll: true })
   }
 
@@ -170,7 +178,10 @@ export function JioTrustMenu({
         aria-label={t(($) => $.trust)}
         aria-hidden={!open}
         inert={!open}
-        onBeforeToggle={(event) => setOpen(event.newState === 'open')}
+        onBeforeToggle={(event) => {
+          if (event.newState === 'open' && panel.current) delete panel.current.dataset.retract
+          setOpen(event.newState === 'open')
+        }}
         onToggle={(event) => {
           if (event.newState === 'open') {
             const menu = panel.current
@@ -198,7 +209,7 @@ export function JioTrustMenu({
             onPointerDown={setOptionOrigin}
             onFocus={resetOptionOrigin}
             onClick={() => {
-              close()
+              close(true)
               if (!disabled && mode !== value) onChange(mode)
             }}
           >

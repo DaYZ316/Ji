@@ -19,16 +19,6 @@
   text-transform: none;
 }
 
-.trigger > span,
-.trigger .chevron {
-  display: none;
-}
-
-.trigger[aria-expanded='true'] > span,
-.trigger[aria-expanded='true'] .chevron {
-  display: block;
-}
-
 .trigger > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -106,6 +96,52 @@
 
 .menu[aria-hidden='true'] {
   pointer-events: none;
+}
+
+/* Selecting an option pulls the panel back into its trigger, with a short
+   outward hold, acceleration and slight stretch along the travel direction. */
+.menu[data-retract] {
+  --trust-retract-duration: 460ms;
+
+  transform-origin: var(--trust-origin-x, 50%) var(--trust-origin-y, 100%);
+  animation: retract var(--trust-retract-duration) linear forwards;
+  pointer-events: none;
+  transition:
+    opacity var(--trust-retract-duration) linear,
+    transform var(--trust-retract-duration) linear,
+    display var(--trust-retract-duration) allow-discrete,
+    overlay var(--trust-retract-duration) allow-discrete;
+}
+
+@keyframes retract {
+  0% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+
+  10% {
+    transform: scale(1.008, 1.016);
+  }
+
+  30% {
+    opacity: 0.98;
+    transform: scale(0.965, 0.985);
+  }
+
+  55% {
+    opacity: 0.82;
+    transform: scale(0.905, 0.9);
+  }
+
+  78% {
+    opacity: 0.5;
+    transform: scale(0.82, 0.79);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.74, 0.7);
+  }
 }
 
 @starting-style {
@@ -236,10 +272,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .menu,
+  .menu[data-retract],
   .chevron,
   .shield,
   .option,
   .option[data-button-motion]::after {
     transition: none;
+  }
+
+  .menu[data-retract] {
+    animation: none;
   }
 }
