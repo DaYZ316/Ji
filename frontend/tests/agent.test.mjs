@@ -91,16 +91,16 @@ test('question choices keep recommendation optional, preserve custom input and s
   const choose = (index) => {
     const options = find(render(), (n) => n.type === 'fieldset').props.children[1].props.children
     const buttons = React.Children.toArray(options)
-    buttons[index].props.onClick()
+    find(buttons[index], (n) => n.props['aria-pressed'] !== undefined).props.onClick()
   }
   assert.equal(submit().props.disabled, true)
   render().props.onSubmit({ preventDefault() {} })
   assert.equal(requests.length, 0)
   choose(2)
-  find(render(), (n) => n.type === 'textarea').props.onChange({ target: { value: '35分钟' } })
+  find(render(), (n) => n.type === 'input').props.onChange({ target: { value: '35分钟' } })
   choose(0)
   choose(2)
-  assert.equal(find(render(), (n) => n.type === 'textarea').props.value, '35分钟')
+  assert.equal(find(render(), (n) => n.type === 'input').props.value, '35分钟')
   assert.equal(submit().props.disabled, false)
   render().props.onSubmit({ preventDefault() {} })
   render().props.onSubmit({ preventDefault() {} })
@@ -109,7 +109,7 @@ test('question choices keep recommendation optional, preserve custom input and s
   assert.equal(requests[0][2].pendingConfirmation, undefined)
   finish(undefined)
   await Promise.resolve()
-  assert.equal(find(render(), (n) => n.type === 'textarea').props.value, '35分钟')
+  assert.equal(find(render(), (n) => n.type === 'input').props.value, '35分钟')
   render({ current: false }).props.onSubmit({ preventDefault() {} })
   assert.equal(requests.length, 1)
   assert.equal(find(render({ current: false }), (n) => n.type === 'fieldset').props.disabled, true)

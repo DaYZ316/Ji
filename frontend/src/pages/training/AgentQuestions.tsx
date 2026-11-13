@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -27,6 +27,7 @@ export function AgentQuestions({
   const { t } = useTranslation('jio')
   const [choices, setChoices] = useState<Record<string, number>>({})
   const [custom, setCustom] = useState<Record<string, string>>({})
+  const focusCustom = useRef<string | undefined>(undefined)
   const sending = useRef(false)
   const answers = questions.map((q) =>
     choices[q.id] === -1 ? custom[q.id]?.trim() : q.options[choices[q.id]],
@@ -60,6 +61,8 @@ export function AgentQuestions({
                 key={option}
                 className={styles.option}
                 aria-pressed={choices[q.id] === index}
+                onPointerDown={setChoiceOrigin}
+                onFocus={resetChoiceOrigin}
                 onClick={() => setChoices((old) => ({ ...old, [q.id]: index }))}
               >
                 <span>{option}</span>
@@ -68,23 +71,38 @@ export function AgentQuestions({
                 )}
               </Button>
             ))}
-            <Button
-              className={styles.option}
-              aria-pressed={choices[q.id] === -1}
-              onClick={() => setChoices((old) => ({ ...old, [q.id]: -1 }))}
-            >
-              {t(($) => $.questionOther)}
-            </Button>
+            <div className={styles.otherChoice} data-selected={choices[q.id] === -1}>
+              <Button
+                className={`${styles.option} ${styles.otherButton}`}
+                aria-pressed={choices[q.id] === -1}
+                onPointerDown={setChoiceOrigin}
+                onFocus={resetChoiceOrigin}
+                onClick={() => {
+                  focusCustom.current = q.id
+                  setChoices((old) => ({ ...old, [q.id]: -1 }))
+                }}
+              >
+                {t(($) => $.questionOther)}
+              </Button>
+              <input
+                ref={(node) => {
+                  if (node && !node.disabled && focusCustom.current === q.id) {
+                    node.focus()
+                    focusCustom.current = undefined
+                  }
+                }}
+                className={styles.otherInput}
+                type="text"
+                disabled={choices[q.id] !== -1}
+                aria-hidden={choices[q.id] !== -1}
+                aria-label={t(($) => $.questionCustom)}
+                placeholder={t(($) => $.questionCustom)}
+                maxLength={2000}
+                value={custom[q.id] ?? ''}
+                onChange={(event) => setCustom((old) => ({ ...old, [q.id]: event.target.value }))}
+              />
+            </div>
           </div>
-          <label className={styles.custom} hidden={choices[q.id] !== -1}>
-            <span>{t(($) => $.questionCustom)}</span>
-            <textarea
-              rows={2}
-              maxLength={2000}
-              value={custom[q.id] ?? ''}
-              onChange={(event) => setCustom((old) => ({ ...old, [q.id]: event.target.value }))}
-            />
-          </label>
         </fieldset>
       ))}
       {current && (
@@ -112,4 +130,24 @@ export function AgentQuestions({
       )}
     </form>
   )
+}
+
+function setChoiceOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const button = event.currentTarget
+  const rect = button.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  button.style.setProperty(
+    '--question-click-x',
+    `${((event.clientX - rect.left) / rect.width) * 100}%`,
+  )
+  button.style.setProperty(
+    '--question-click-y',
+    `${((event.clientY - rect.top) / rect.height) * 100}%`,
+  )
+}
+
+function resetChoiceOrigin(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  event.currentTarget.style.setProperty('--question-click-x', '50%')
+  event.currentTarget.style.setProperty('--question-click-y', '50%')
 }
