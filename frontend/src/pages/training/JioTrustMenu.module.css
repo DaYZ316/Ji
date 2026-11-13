@@ -98,14 +98,13 @@
   pointer-events: none;
 }
 
-/* Selecting an option merges the panel back into its trigger with the avatar
-   menu's closing rhythm: a short outward lean, an accelerating pull along the
-   travel direction, then a settle and fade at the trigger. */
+/* Selecting an option leans the panel outward for a beat, then pulls it into
+   its trigger and fades; simple acceleration, origin at the trigger. */
 .menu[data-retract] {
-  --trust-retract-duration: 560ms;
+  --trust-retract-duration: 420ms;
 
   transform-origin: var(--trust-origin-x, 50%) var(--trust-origin-y, 100%);
-  animation: retract var(--trust-retract-duration) linear forwards;
+  animation: retract var(--trust-retract-duration) cubic-bezier(0.55, 0, 0.85, 0.35) forwards;
   pointer-events: none;
   transition:
     opacity var(--trust-retract-duration) linear,
@@ -117,50 +116,16 @@
 @keyframes retract {
   0% {
     opacity: 1;
-    transform: scale(1, 1);
+    transform: scale(1);
   }
 
-  16% {
-    transform: scale(1.01, 1.016);
-  }
-
-  28% {
-    transform: scale(1.004, 1.006);
-  }
-
-  40% {
-    opacity: 0.99;
-    transform: scale(0.972, 0.978);
-  }
-
-  54% {
-    opacity: 0.93;
-    transform: scale(0.9, 0.918);
-  }
-
-  66% {
-    opacity: 0.8;
-    transform: scale(0.79, 0.815);
-  }
-
-  78% {
-    opacity: 0.57;
-    transform: scale(0.62, 0.65);
-  }
-
-  86% {
-    opacity: 0.34;
-    transform: scale(0.44, 0.47);
-  }
-
-  92% {
-    opacity: 0.16;
-    transform: scale(0.33, 0.355);
+  14% {
+    transform: scale(1.008, 1.014);
   }
 
   100% {
     opacity: 0;
-    transform: scale(0.24, 0.26);
+    transform: scale(0.34);
   }
 }
 
