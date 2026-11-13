@@ -333,6 +333,7 @@ export function JioChat({
             ].map((operationId) => (
               <JioProcess
                 key={operationId}
+                appearance="reading"
                 title={t(($) => $.turnProcess)}
                 running={false}
                 expand={false}
@@ -455,6 +456,7 @@ function ChatTurn({
     <>
       {hasProcess && (
         <JioProcess
+          appearance="reading"
           title={
             <>
               {t(($) => $.turnProcess)} ·{' '}

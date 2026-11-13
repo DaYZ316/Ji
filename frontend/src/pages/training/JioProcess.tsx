@@ -8,6 +8,7 @@ export function JioProcess({
   running,
   expand,
   children,
+  appearance,
   onProgress,
   historical: initialHistorical,
 }: {
@@ -15,6 +16,7 @@ export function JioProcess({
   running: boolean
   expand: boolean
   children: ReactNode
+  appearance?: 'reading'
   onProgress?: () => void
   historical?: boolean
 }) {
@@ -24,7 +26,11 @@ export function JioProcess({
   const id = useId()
   const open = manual ?? (!historical && expand && (running || !autoCollapse))
   return (
-    <section className={styles.process} data-running={running || undefined}>
+    <section
+      className={styles.process}
+      data-appearance={appearance}
+      data-running={running || undefined}
+    >
       <Button
         className={styles.trigger}
         motion="rise"
