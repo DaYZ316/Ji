@@ -168,7 +168,7 @@ export function AgentToolPanel({
                 {questions.map((question) => (
                   <section key={question.id}>
                     <p>{question.text}</p>
-                    <ul>
+                    <ol>
                       {question.options.map((option) => (
                         <li key={option}>
                           {option}
@@ -177,7 +177,7 @@ export function AgentToolPanel({
                             : ''}
                         </li>
                       ))}
-                    </ul>
+                    </ol>
                   </section>
                 ))}
               </div>
@@ -340,22 +340,7 @@ export function AgentToolPanel({
                   expand={expandTools}
                   historical={group.every((tool) => history?.ids.has(tool.id))}
                   running={group.some((tool) => tool.state === 'NEW') && task.processing}
-                  title={
-                    <>
-                      {t(($) => $.toolGroup, { count: group.length })} ·{' '}
-                      {t(($) =>
-                        group.some((tool) => tool.state === 'NEW') && task.processing
-                          ? $.toolGroupActive
-                          : group.some((tool) => tool.state === 'FAILED')
-                            ? $.toolGroupFailed
-                            : group.some((tool) => tool.state === 'WAITING')
-                              ? $.toolStates.WAITING
-                              : group.some((tool) => tool.state === 'CLIENT')
-                                ? $.toolStates.CLIENT
-                                : $.toolGroupComplete,
-                      )}
-                    </>
-                  }
+                  title={t(($) => $.toolGroup, { count: group.length })}
                 >
                   {group.map((tool) =>
                     important(tool) ? (

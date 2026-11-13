@@ -646,16 +646,20 @@
   color: var(--ink);
 }
 
-.sentQuestions ul {
+.sentQuestions ol {
   display: grid;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
-  list-style: none;
+  padding-inline-start: var(--space-5);
+  list-style: decimal;
+  font-size: var(--font-small);
+  line-height: 1.7;
 }
 
 .sentQuestions li {
   margin: 0;
+  padding-inline-start: var(--space-1);
   overflow-wrap: anywhere;
 }
 
