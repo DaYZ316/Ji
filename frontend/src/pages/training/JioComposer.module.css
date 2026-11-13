@@ -108,7 +108,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-4);
-  border: 1px solid var(--input-border);
+  border: 0;
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
