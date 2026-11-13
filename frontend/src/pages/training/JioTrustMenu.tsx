@@ -25,7 +25,7 @@ export function JioTrustMenu({
 }: {
   value: AgentTrust
   disabled: boolean
-  onChange: (value: AgentTrust) => void
+  onChange: (value: AgentTrust) => void | Promise<boolean>
 }) {
   const { t } = useTranslation('jio')
   const id = useId()
@@ -33,6 +33,17 @@ export function JioTrustMenu({
   const panel = useRef<HTMLDivElement>(null)
   const openAtPress = useRef(false)
   const [open, setOpen] = useState(false)
+  // The clicked mode lights up at once, but the trigger keeps the old value and
+  // the panel stays open until the owner confirms the change.
+  const [pending, setPending] = useState<AgentTrust>()
+  const pendingRef = useRef(false)
+  const choosing = useRef(false)
+  const valueRef = useRef(value)
+  useEffect(() => {
+    valueRef.current = value
+  }, [value])
+  const shown = pending ?? value
+  const locked = disabled && !pending
   const position = useCallback(() => {
     const button = trigger.current
     const menu = panel.current
@@ -82,7 +93,9 @@ export function JioTrustMenu({
   }, [open, position])
 
   useEffect(() => {
-    if (disabled && panel.current?.matches(':popover-open')) panel.current.hidePopover()
+    // A pending change keeps the menu up while its own request locks the owner.
+    if (disabled && !pendingRef.current && panel.current?.matches(':popover-open'))
+      panel.current.hidePopover()
   }, [disabled])
 
   function close(retract = false) {
@@ -92,11 +105,44 @@ export function JioTrustMenu({
     trigger.current?.focus({ preventScroll: true })
   }
 
+  async function choose(mode: AgentTrust) {
+    if (choosing.current || disabled) return
+    if (mode === value) {
+      close(true)
+      return
+    }
+    choosing.current = true
+    pendingRef.current = true
+    setPending(mode)
+    let accepted = true
+    try {
+      const result = onChange(mode)
+      if (isPromise(result)) accepted = (await result) !== false
+    } catch {
+      accepted = false
+    }
+    if (!accepted) {
+      choosing.current = false
+      pendingRef.current = false
+      setPending(undefined)
+      return
+    }
+    // The trigger takes its new value from the owner; let that paint before the
+    // base takes part in the close.
+    const deadline = performance.now() + 800
+    while (valueRef.current !== mode && performance.now() < deadline) await nextPaint()
+    await nextPaint()
+    choosing.current = false
+    pendingRef.current = false
+    setPending(undefined)
+    if (panel.current?.matches(':popover-open')) close(true)
+  }
+
   function toggle(event: MouseEvent<HTMLButtonElement>) {
     const menu = panel.current
     const wasOpen = event.detail > 0 && openAtPress.current
     openAtPress.current = false
-    if (!menu || disabled) return
+    if (!menu || disabled || choosing.current) return
     if (wasOpen || menu.matches(':popover-open')) {
       if (menu.matches(':popover-open')) menu.hidePopover()
       return
@@ -140,13 +186,14 @@ export function JioTrustMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        disabled={disabled}
+        disabled={locked}
         onPointerDown={() => {
           openAtPress.current = panel.current?.matches(':popover-open') ?? false
         }}
         onClick={toggle}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+          if (disabled || choosing.current) return
           event.preventDefault()
           if (!panel.current?.matches(':popover-open')) {
             panel.current?.showPopover()
@@ -203,15 +250,12 @@ export function JioTrustMenu({
             key={mode}
             role="menuitemradio"
             tabIndex={-1}
-            aria-checked={value === mode}
-            disabled={disabled}
+            aria-checked={shown === mode}
+            disabled={locked}
             className={styles.option}
             onPointerDown={setOptionOrigin}
             onFocus={resetOptionOrigin}
-            onClick={() => {
-              close(true)
-              if (!disabled && mode !== value) onChange(mode)
-            }}
+            onClick={() => void choose(mode)}
           >
             <TrustIcon mode={mode} />
             <span className={styles.copy}>
@@ -219,13 +263,23 @@ export function JioTrustMenu({
               <span className={styles.description}>{t(($) => $.trustDescriptions[mode])}</span>
             </span>
             <span className={styles.selection} aria-hidden="true">
-              {value === mode && <JioActionIcon name="check" />}
+              {shown === mode && <JioActionIcon name="check" />}
             </span>
           </Button>
         ))}
       </div>
     </>
   )
+}
+
+function isPromise<T>(value: Promise<T> | void): value is Promise<T> {
+  return typeof value === 'object' && value !== null
+}
+
+function nextPaint() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve())
+  })
 }
 
 function setOptionOrigin(event: PointerEvent<HTMLButtonElement>) {

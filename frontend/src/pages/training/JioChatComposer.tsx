@@ -154,9 +154,9 @@ export const JioChatComposer = memo(function JioChatComposer({
             <JioTrustMenu
               value={task.trustLevel ?? 'CONFIRM'}
               disabled={busy}
-              onChange={(trustLevel) => {
-                void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
-              }}
+              onChange={(trustLevel) =>
+                run('permission', 'PUT', { ...mutation(task.version), trustLevel }).then(Boolean)
+              }
             />
           }
           actions={
