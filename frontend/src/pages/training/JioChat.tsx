@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/Button'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { requestJson, describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -13,12 +14,15 @@ import { useJioTask } from './useJioTask'
 import { useJioLive } from './useJioLive'
 import { flushLiveOperation } from './liveReplies'
 import { LiveReply } from './LiveReply'
-import { mutation, taskPath, type Entry, type Slice } from './jioApi'
+import { mutation, taskPath, type AgentTool, type Entry, type Slice } from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
 import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
+import { JioProcess } from './JioProcess'
 import styles from './JioChat.module.css'
+
+type RenderTools = (entryId?: string | null, operationId?: string | null) => ReactNode
 
 export function JioChat({
   id,
@@ -128,11 +132,36 @@ export function JioChat({
     [older, data.entries, live],
   )
   const liveIds = useMemo(() => new Set(live.map((reply) => reply.entryId)), [live])
-  const latestFailures = new Map(
-    entries
-      .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
-      .map((entry) => [entry.operationId, entry.id]),
-  )
+  const turns = useMemo(() => {
+    const failures = new Map(
+      entries
+        .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
+        .map((entry) => [entry.operationId, entry.id]),
+    )
+    const result: { id: string; operationId?: string | null; entries: Entry[] }[] = []
+    for (const entry of entries) {
+      if (!['USER', 'ASSISTANT', 'TOOL', 'ERROR'].includes(entry.kind)) continue
+      if (entry.kind === 'TOOL' && (typeof entry.content === 'string' || !entry.content.message))
+        continue
+      if (
+        entry.kind === 'ERROR' &&
+        entry.operationId &&
+        failures.get(entry.operationId) !== entry.id
+      )
+        continue
+      const previous = result.at(-1)
+      if (
+        entry.kind !== 'USER' &&
+        entry.operationId &&
+        previous &&
+        previous.entries[0].kind !== 'USER' &&
+        previous.operationId === entry.operationId
+      )
+        previous.entries.push(entry)
+      else result.push({ id: entry.id, operationId: entry.operationId, entries: [entry] })
+    }
+    return result
+  }, [entries])
   const latest = data.entries[0]
   useEffect(() => {
     followReply()
@@ -223,7 +252,7 @@ export function JioChat({
               if (pinned.current) setHasNew(false)
               const top = node.getBoundingClientRect().top
               const entry = Array.from(node.querySelectorAll<HTMLElement>('[data-entry-id]')).find(
-                (item) => item.getBoundingClientRect().bottom > top,
+                (item) => !item.closest('[inert]') && item.getBoundingClientRect().bottom > top,
               )
               const element =
                 entry &&
@@ -231,7 +260,9 @@ export function JioChat({
                   entry.querySelectorAll<HTMLElement>(
                     'p, pre, table, h1, h2, h3, [aria-busy="true"]',
                   ),
-                ).find((item) => item.getBoundingClientRect().bottom > top) ??
+                ).find(
+                  (item) => !item.closest('[inert]') && item.getBoundingClientRect().bottom > top,
+                ) ??
                   entry)
               readingAnchor.current =
                 !pinned.current && entry && element
@@ -258,39 +289,56 @@ export function JioChat({
               </Button>
             )}
             <ol className={styles.timeline} ref={timeline}>
-              {entries
-                .filter(
-                  (entry) =>
-                    entry.kind !== 'ERROR' ||
-                    !entry.operationId ||
-                    latestFailures.get(entry.operationId) === entry.id,
-                )
-                .map((entry) => (
-                  <ChatEntry
-                    key={entry.id}
-                    entry={entry}
-                    taskId={id}
-                    live={liveIds.has(entry.id)}
-                    stopped={task.displayState === 'STOPPED'}
-                    renderTools={renderTools}
-                    onProgress={followReply}
-                  />
-                ))}
+              {turns.map((turn) => (
+                <li key={turn.id}>
+                  {turn.entries[0].kind === 'USER' ? (
+                    <ChatEntry
+                      entry={turn.entries[0]}
+                      taskId={id}
+                      live={false}
+                      stopped={false}
+                      renderTools={renderTools}
+                      onProgress={followReply}
+                    />
+                  ) : (
+                    <ChatTurn
+                      entries={turn.entries}
+                      taskId={id}
+                      liveIds={liveIds}
+                      running={task.processing && turn.operationId === task.operationId}
+                      stopped={
+                        task.displayState === 'STOPPED' &&
+                        turn.operationId === task.lastTurnOperationId
+                      }
+                      tools={tools.filter((tool) => tool.operationId === turn.operationId)}
+                      renderTools={renderTools}
+                      onProgress={followReply}
+                    />
+                  )}
+                </li>
+              ))}
             </ol>
-            {tools.some((tool) => !tool.assistantEntryId) && renderTools(null)}
             {[
               ...new Set(
                 tools
                   .filter(
                     (tool) =>
-                      ['WAITING', 'CLIENT'].includes(tool.state) &&
-                      tool.assistantEntryId &&
-                      !entries.some((entry) => entry.id === tool.assistantEntryId),
+                      !turns.some(
+                        (turn) =>
+                          turn.operationId === tool.operationId && turn.entries[0].kind !== 'USER',
+                      ),
                   )
-                  .map((tool) => tool.assistantEntryId!),
+                  .map((tool) => tool.operationId),
               ),
-            ].map((entryId) => (
-              <div key={entryId}>{renderTools(entryId)}</div>
+            ].map((operationId) => (
+              <JioProcess
+                key={operationId}
+                title={t(($) => $.turnProcess)}
+                running={false}
+                expand={false}
+              >
+                {renderTools(undefined, operationId)}
+              </JioProcess>
             ))}
             {task.displayState === 'FAILED' && !data.blocked && (
               <Button
@@ -362,7 +410,9 @@ export function JioChat({
                   run={run}
                   onSent={onSent}
                 />
-                <p className={styles.composerHint}>{t(($) => $.composerHint)}</p>
+                {!(task.displayState === 'WAITING' && task.questions.length > 0) && (
+                  <p className={styles.composerHint}>{t(($) => $.composerHint)}</p>
+                )}
               </div>
             )}
           </div>
@@ -372,11 +422,103 @@ export function JioChat({
   )
 }
 
+function ChatTurn({
+  entries,
+  taskId,
+  liveIds,
+  running,
+  stopped,
+  tools,
+  renderTools,
+  onProgress,
+}: {
+  entries: Entry[]
+  taskId: string
+  liveIds: Set<string>
+  running: boolean
+  stopped: boolean
+  tools: AgentTool[]
+  renderTools: RenderTools
+  onProgress: () => void
+}) {
+  const { t } = useTranslation('jio')
+  const { expandReasoning, expandTools } = useOutputPreferences()
+  const final = entries.findLast((entry) => entry.kind === 'ASSISTANT')
+  const process = entries.filter((entry) => entry !== final)
+  const hasProcess =
+    process.length > 0 ||
+    tools.length > 0 ||
+    (final &&
+      typeof final.content !== 'string' &&
+      (final.content.reasoning?.text || liveIds.has(final.id)))
+  return (
+    <>
+      {hasProcess && (
+        <JioProcess
+          title={
+            <>
+              {t(($) => $.turnProcess)} ·{' '}
+              {t(($) =>
+                running
+                  ? $.toolGroupActive
+                  : tools.some((tool) => tool.state === 'WAITING')
+                    ? $.toolStates.WAITING
+                    : tools.some((tool) => tool.state === 'CLIENT')
+                      ? $.toolStates.CLIENT
+                      : tools.some((tool) => tool.state === 'FAILED') ||
+                          entries.some((entry) => entry.kind === 'ERROR')
+                        ? $.toolGroupFailed
+                        : $.toolGroupComplete,
+              )}
+            </>
+          }
+          running={running}
+          expand={expandReasoning || expandTools}
+          onProgress={onProgress}
+        >
+          <div className={styles.turnProcess}>
+            {entries.map((entry) => (
+              <ChatEntry
+                key={entry.id}
+                entry={entry}
+                taskId={taskId}
+                live={liveIds.has(entry.id)}
+                stopped={stopped}
+                hideReply={entry === final}
+                renderTools={renderTools}
+                onProgress={onProgress}
+              />
+            ))}
+            {[
+              ...new Set(
+                tools
+                  .filter((tool) => !entries.some((entry) => entry.id === tool.assistantEntryId))
+                  .map((tool) => tool.assistantEntryId ?? null),
+              ),
+            ].map((entryId) => (
+              <div key={entryId ?? 'unlinked'}>{renderTools(entryId, tools[0]?.operationId)}</div>
+            ))}
+          </div>
+        </JioProcess>
+      )}
+      {final && (
+        <ChatReply
+          entry={final}
+          live={liveIds.has(final.id)}
+          stopped={stopped}
+          onProgress={onProgress}
+        />
+      )}
+    </>
+  )
+}
+
 const ChatEntry = memo(function ChatEntry({
   entry,
   taskId,
   live,
   stopped,
+  hideReply = false,
   renderTools,
   onProgress,
 }: {
@@ -384,12 +526,13 @@ const ChatEntry = memo(function ChatEntry({
   taskId: string
   live: boolean
   stopped: boolean
-  renderTools: (id?: string | null) => ReactNode
+  hideReply?: boolean
+  renderTools: RenderTools
   onProgress: () => void
 }) {
   const { t } = useTranslation('jio')
   return (
-    <li data-kind={entry.kind} data-entry-id={entry.id}>
+    <div className={styles.entry} data-kind={entry.kind} data-entry-id={entry.id}>
       {entry.kind === 'USER' ? (
         <div className={styles.userMessage}>
           <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
@@ -404,16 +547,8 @@ const ChatEntry = memo(function ChatEntry({
             interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
             onProgress={onProgress}
           />
-          {live ? (
-            <LiveReply entryId={entry.id} onGrow={onProgress} />
-          ) : (
-            <JioReply
-              text={entry.content.rationale ?? ''}
-              interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
-            />
-          )}
-          {entry.content.streamState === 'INTERRUPTED' && (
-            <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+          {!hideReply && (
+            <ChatReply entry={entry} live={live} stopped={stopped} onProgress={onProgress} />
           )}
           <ChatTools entryId={entry.id} renderTools={renderTools} />
         </>
@@ -424,16 +559,46 @@ const ChatEntry = memo(function ChatEntry({
           {t(($) => $.chatFailed)}
         </p>
       ) : null}
-    </li>
+    </div>
   )
 })
+
+function ChatReply({
+  entry,
+  live,
+  stopped,
+  onProgress,
+}: {
+  entry: Entry
+  live: boolean
+  stopped: boolean
+  onProgress: () => void
+}) {
+  const { t } = useTranslation('jio')
+  if (typeof entry.content === 'string') return null
+  return (
+    <div data-entry-id={entry.id}>
+      {live ? (
+        <LiveReply entryId={entry.id} onGrow={onProgress} />
+      ) : (
+        <JioReply
+          text={entry.content.rationale ?? ''}
+          interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+        />
+      )}
+      {entry.content.streamState === 'INTERRUPTED' && (
+        <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+      )}
+    </div>
+  )
+}
 
 const ChatTools = memo(function ChatTools({
   entryId,
   renderTools,
 }: {
   entryId: string
-  renderTools: (id?: string | null) => ReactNode
+  renderTools: RenderTools
 }) {
   return renderTools(entryId)
 })

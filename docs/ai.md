@@ -78,7 +78,7 @@
 
 助手持久化消息及任务级 live 的 `snapshot`、`reasoning`、`done` 帧携带可选 `reasoning: {text, kind, state}`，kind 为 THINKING / SUMMARY，state 为 STREAMING / COMPLETE / INTERRUPTED；持久化消息的 `revision` 同时涵盖正文与思考增长；live 槽位修订仅用于连接唤醒，不与数据库修订比较。沿用立即投递、约 100ms 保存、终态及断线补取，停止保留已有部分；旧修订不能覆盖新内容。正文独立订阅并按帧合并渲染，思考独立订阅，不触发整条消息列表重复渲染。
 
-工具按助手消息分组折叠，显示调用数量和当前状态；参数及原始结果另保留手动详情。待确认、提问、待处理导航及失败状态始终可见。展开收起的视觉与可访问性规则见[视觉设计](visual-design.md#ai-输出过程2026-11-12)。
+工具按助手消息分组折叠，显示调用数量和当前状态；参数及原始结果另保留手动详情。侧栏在每轮外增加统一过程折叠，当前结构化提问覆盖输入区；任务详情的待确认、提问、待处理导航及失败状态保持可见。具体层级、展开收起与可访问性规则见[视觉设计](visual-design.md#ai-输出过程2026-11-12)。
 
 `GET /api/v1/ai/agent-preferences` 返回 `trustLevel`、`version` 和 `output: {expandReasoning, expandTools, autoCollapse}`；PUT 沿用 operationId 与 version，可仅更新 trustLevel 或完整 output，未提供的部分保持原值。输出对象三个布尔字段都必填；版本冲突不覆盖其他设置，前端保留草稿并刷新当前版本。单个对话授权接口仍使用原请求结构。存储见[数据库规范](database-standards.md#ai-输出显示偏好v30)。
 

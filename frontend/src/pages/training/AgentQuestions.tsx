@@ -11,12 +11,16 @@ export function AgentQuestions({
   current,
   disabled,
   run,
+  onAnswered,
+  inComposer = false,
 }: {
   questions: AgentQuestion[]
   task: JioTask
   current: boolean
   disabled: boolean
   run: (action: string, method: string, body: unknown) => Promise<JioTask | undefined>
+  onAnswered?: () => void
+  inComposer?: boolean
 }) {
   const { t } = useTranslation('jio')
   const [choices, setChoices] = useState<Record<string, number>>({})
@@ -36,9 +40,13 @@ export function AgentQuestions({
         sending.current = true
         const input = { ...mutation(task.version), message }
         registerAgentOrigin(input.operationId)
-        void run('turns', 'POST', input).finally(() => {
-          sending.current = false
-        })
+        void run('turns', 'POST', input)
+          .then((next) => {
+            if (next) onAnswered?.()
+          })
+          .finally(() => {
+            sending.current = false
+          })
       }}
     >
       {questions.map((q) => (
@@ -80,7 +88,13 @@ export function AgentQuestions({
       {current && (
         <>
           <p className={styles.hint}>
-            {t(($) => (message.length > 4000 ? $.questionTooLong : $.questionHint))}
+            {t(($) =>
+              message.length > 4000
+                ? $.questionTooLong
+                : inComposer
+                  ? $.questionComposerHint
+                  : $.questionHint,
+            )}
           </p>
           <Button type="submit" disabled={disabled || !complete}>
             {t(($) => $.questionSubmit)}

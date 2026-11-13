@@ -7,6 +7,7 @@ export default {
   toolGroupActive: '正在处理',
   toolGroupFailed: '有操作未完成',
   toolGroupComplete: '处理已结束',
+  turnProcess: '处理过程',
   outputSettings: {
     title: 'AI 输出设置',
     intro: '按你的阅读习惯展示思考与工具过程，设置随账号同步',
@@ -90,6 +91,8 @@ export default {
   questionOther: '其他',
   questionCustom: '填写你的回答',
   questionHint: '选好后发送，也可以直接在聊天框回复',
+  questionComposerHint: '选好后发送，也可以选择“其他”填写回答',
+  questionTypeAnswer: '改用输入框回答',
   questionTooLong: '回答总长度不能超过 4000 字，请精简后发送',
   questionSubmit: '发送回答',
   questionWaiting: '等待回答',

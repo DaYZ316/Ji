@@ -96,14 +96,17 @@
   list-style: none;
 }
 
-.timeline > li {
+.timeline > li,
+.entry,
+.turnProcess {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
 
-.timeline > li:empty {
+.timeline > li:empty,
+.entry:empty {
   display: none;
 }
 
@@ -112,7 +115,7 @@
   max-width: 100%;
   margin: 0 0 0 auto;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-panel) var(--radius-panel) var(--space-1) var(--radius-panel);
+  border-radius: var(--radius-control);
   background: var(--raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

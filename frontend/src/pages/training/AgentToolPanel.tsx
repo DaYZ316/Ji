@@ -40,7 +40,7 @@ export function AgentToolPanel({
   disabled: boolean
   run: Run
   children?: (
-    render: (entryId?: string | null) => ReactNode,
+    render: (entryId?: string | null, operationId?: string | null) => ReactNode,
     tools: AgentTool[],
     ready: boolean,
   ) => ReactNode
@@ -141,10 +141,14 @@ export function AgentToolPanel({
     [t],
   )
   const render = useCallback(
-    (entryId?: string | null) => {
+    (entryId?: string | null, operationId?: string | null) => {
       const selected = [...tools]
         .reverse()
-        .filter((tool) => entryId === undefined || (tool.assistantEntryId ?? null) === entryId)
+        .filter(
+          (tool) =>
+            (entryId === undefined || (tool.assistantEntryId ?? null) === entryId) &&
+            (!operationId || tool.operationId === operationId),
+        )
       if (embedded && !selected.length) return null
       const renderTool = (tool: AgentTool) => (
         <article key={tool.id} className={styles.agentTool} data-state={tool.state}>
@@ -164,6 +168,12 @@ export function AgentToolPanel({
           </div>
           {tool.name === 'ask_user' &&
             tool.state === 'SUCCEEDED' &&
+            !(
+              embedded &&
+              tool.operationId === task.lastTurnOperationId &&
+              task.questions.length > 0 &&
+              task.displayState === 'WAITING'
+            ) &&
             readAgentQuestions(tool.arguments) && (
               <AgentQuestions
                 questions={readAgentQuestions(tool.arguments)!}
