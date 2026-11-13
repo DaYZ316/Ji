@@ -42,8 +42,11 @@
   max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
 }
 
+/* The field border and label carry the focus state; the control's own
+   focus-visible outline would add a second ring outside it. */
 .group > [data-search-select] > [role='combobox'] {
   border: 0;
+  outline: none;
   padding-left: calc(0.8em + var(--input-border-width));
 }
 
