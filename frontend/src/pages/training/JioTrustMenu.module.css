@@ -19,6 +19,16 @@
   text-transform: none;
 }
 
+.trigger > span,
+.trigger .chevron {
+  display: none;
+}
+
+.trigger[aria-expanded='true'] > span,
+.trigger[aria-expanded='true'] .chevron {
+  display: block;
+}
+
 .trigger > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -60,16 +70,18 @@
 }
 
 .menu {
+  --trust-selected-foreground: var(--button-hover-foreground);
+
   display: none;
   position: fixed;
   inset: var(--trust-top, 0) auto auto var(--trust-left, 0);
   width: var(--trust-width, 304px);
   max-height: var(--trust-height, 360px);
   margin: 0;
-  padding: var(--space-2);
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--ink);
@@ -109,7 +121,7 @@
 
 .heading {
   margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2);
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
@@ -117,10 +129,13 @@
 
 .option {
   --motion-button-background: transparent;
-  --button-hover-background: var(--hover);
-  --button-active-background: var(--selected);
-  --button-hover-foreground: var(--ink);
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--primary);
+  --button-active-foreground: var(--primary);
 
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 16px;
   align-items: center;
@@ -128,23 +143,40 @@
   min-height: 64px;
   width: 100%;
   padding: var(--space-3);
+  overflow: hidden;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
   text-transform: none;
   white-space: normal;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.option[data-button-motion]::before {
+  content: none;
+}
+
+.option[data-button-motion]::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--primary);
+  clip-path: circle(0 at var(--trust-click-x, 50%) var(--trust-click-y, 50%));
+  pointer-events: none;
+  transition: clip-path calc(var(--motion-feedback) * 2) var(--ease-out);
 }
 
 .option[aria-checked='true'] {
-  --motion-button-background: var(--raised);
-  background: var(--raised);
+  --button-hover-foreground: var(--trust-selected-foreground);
+
+  color: var(--trust-selected-foreground);
 }
 
-.option[aria-checked='true'] .shield,
-.selection {
-  color: var(--brand-ink);
+.option[aria-checked='true']::after {
+  clip-path: circle(150% at var(--trust-click-x, 50%) var(--trust-click-y, 50%));
 }
 
 .copy {
@@ -167,6 +199,19 @@
   line-height: 1.5;
 }
 
+.option:not([aria-checked='true']):is(:hover, :focus-visible) .shield {
+  color: var(--primary);
+}
+
+.option[aria-checked='true'] .shield {
+  color: inherit;
+}
+
+.option[aria-checked='true'] .description {
+  color: inherit;
+  opacity: 0.82;
+}
+
 .selection {
   display: grid;
   place-items: center;
@@ -179,16 +224,22 @@
   height: 16px;
 }
 
-.trigger:focus-visible,
-.option:focus-visible {
+.trigger:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu,
   .chevron,
-  .shield {
+  .shield,
+  .option,
+  .option[data-button-motion]::after {
     transition: none;
   }
 }

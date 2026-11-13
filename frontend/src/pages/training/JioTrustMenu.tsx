@@ -1,6 +1,8 @@
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   useCallback,
   useEffect,
   useId,
@@ -193,6 +195,8 @@ export function JioTrustMenu({
             aria-checked={value === mode}
             disabled={disabled}
             className={styles.option}
+            onPointerDown={setOptionOrigin}
+            onFocus={resetOptionOrigin}
             onClick={() => {
               close()
               if (!disabled && mode !== value) onChange(mode)
@@ -211,6 +215,26 @@ export function JioTrustMenu({
       </div>
     </>
   )
+}
+
+function setOptionOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const button = event.currentTarget
+  const rect = button.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  button.style.setProperty(
+    '--trust-click-x',
+    `${((event.clientX - rect.left) / rect.width) * 100}%`,
+  )
+  button.style.setProperty(
+    '--trust-click-y',
+    `${((event.clientY - rect.top) / rect.height) * 100}%`,
+  )
+}
+
+function resetOptionOrigin(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  event.currentTarget.style.setProperty('--trust-click-x', '50%')
+  event.currentTarget.style.setProperty('--trust-click-y', '50%')
 }
 
 function TrustIcon({ mode }: { mode: AgentTrust }) {
