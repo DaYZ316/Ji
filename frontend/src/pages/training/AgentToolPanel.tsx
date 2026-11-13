@@ -184,20 +184,27 @@ export function AgentToolPanel({
             </JioProcess>
           )
         return (
-          <article key={tool.id} className={styles.agentTool} data-state={tool.state}>
+          <article
+            key={tool.id}
+            className={styles.agentTool}
+            data-state={tool.state}
+            data-presentation={embedded ? 'text' : undefined}
+          >
             <div className={styles.row}>
               <strong>{names[tool.name] ?? tool.name}</strong>
-              <span className={styles.agentState} role="status">
-                {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
-                  ? t(($) =>
-                      tool.operationId === task.lastTurnOperationId &&
-                      task.questions.length > 0 &&
-                      task.displayState === 'WAITING'
-                        ? $.questionWaiting
-                        : $.questionClosed,
-                    )
-                  : t(($) => $.toolStates[tool.state])}
-              </span>
+              {!embedded && (
+                <span className={styles.agentState} role="status">
+                  {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
+                    ? t(($) =>
+                        tool.operationId === task.lastTurnOperationId &&
+                        task.questions.length > 0 &&
+                        task.displayState === 'WAITING'
+                          ? $.questionWaiting
+                          : $.questionClosed,
+                      )
+                    : t(($) => $.toolStates[tool.state])}
+                </span>
+              )}
             </div>
             {tool.name === 'ask_user' &&
               tool.state === 'SUCCEEDED' &&
@@ -224,14 +231,14 @@ export function AgentToolPanel({
             {tool.preview &&
               ['WAITING', 'SUGGESTED'].includes(tool.state) &&
               tool.name !== 'navigate' && (
-                <div className={styles.comparison}>
+                <div className={embedded ? styles.agentTextComparison : styles.comparison}>
                   <section>
                     <h4>{t(($) => $.before)}</h4>
-                    <AgentValue value={tool.preview.before} />
+                    <AgentValue value={tool.preview.before} plain={embedded} />
                   </section>
                   <section>
                     <h4>{t(($) => $.after)}</h4>
-                    <AgentValue value={tool.preview.after} />
+                    <AgentValue value={tool.preview.after} plain={embedded} />
                   </section>
                 </div>
               )}
@@ -270,8 +277,13 @@ export function AgentToolPanel({
                 </Button>
               </div>
             )}
-            {tool.preview?.advice && <JioAdvice advice={tool.preview.advice} />}
-            {tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
+            {tool.preview?.advice &&
+              (embedded ? (
+                <AgentValue value={tool.preview.advice} plain />
+              ) : (
+                <JioAdvice advice={tool.preview.advice} />
+              ))}
+            {!embedded && tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
               <JioAdvice advice={readResearchAdvice(tool.result)} />
             )}
             {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
@@ -309,8 +321,8 @@ export function AgentToolPanel({
               </Button>
             )}
             {toolResource(tool) && <Link to={toolResource(tool)!}>{t(($) => $.toolOpen)} ↗</Link>}
-            {tool.result != null && tool.name !== 'research_advice' && (
-              <AgentValue value={tool.result} />
+            {tool.result != null && (embedded || tool.name !== 'research_advice') && (
+              <AgentValue value={tool.result} plain={embedded} />
             )}
           </article>
         )
@@ -340,7 +352,7 @@ export function AgentToolPanel({
                   expand={expandTools}
                   historical={group.every((tool) => history?.ids.has(tool.id))}
                   running={group.some((tool) => tool.state === 'NEW') && task.processing}
-                  title={t(($) => $.toolGroup, { count: group.length })}
+                  title={t(($) => $.toolGroup)}
                 >
                   {group.map((tool) =>
                     important(tool) ? (
@@ -432,34 +444,67 @@ function AgentPlanEditor({
     </details>
   )
 }
-function AgentValue({ value }: { value: unknown }) {
+function AgentValue({ value, plain = false }: { value: unknown; plain?: boolean }) {
   const { t } = useTranslation('jio')
   const fields = t(($) => $.valueFields, { returnObjects: true }) as Record<string, string>
-  if (value == null) return <p>{t(($) => $.toolEmpty)}</p>
-  if (isPlan(value)) return <JioArtifact value={value} />
+  if (value == null || (plain && Array.isArray(value) && !value.length))
+    return <p>{t(($) => (plain ? $.toolNoContent : $.toolEmpty))}</p>
+  if (!plain && isPlan(value)) return <JioArtifact value={value} />
   if (Array.isArray(value))
     return (
-      <ol>
+      <ol className={plain ? styles.agentTextList : undefined}>
         {value.map((item: unknown, index) => (
           <li key={index}>
-            <AgentValue value={item} />
+            <AgentValue value={item} plain={plain} />
           </li>
         ))}
       </ol>
     )
-  if (typeof value === 'object')
-    return (
-      <dl className={styles.agentValues}>
-        {Object.entries(value as Record<string, unknown>).map(([key, item]) => (
-          <div key={key}>
-            <dt>{fields[key] ?? key}</dt>
-            <dd>
-              <AgentValue value={item} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+  if (typeof value === 'object') {
+    const envelope = plain && 'status' in value && ('data' in value || 'message' in value)
+    const entries = Object.entries(value as Record<string, unknown>).filter(
+      ([key]) => !envelope || key !== 'status',
     )
+    if (plain && 'status' in value && value.status === 'SUCCEEDED' && 'data' in value)
+      return <AgentValue value={value.data} plain />
+    if (plain && !entries.length) return <p>{t(($) => $.toolNoContent)}</p>
+    const titleKey = plain
+      ? ['title', 'name'].find(
+          (key) => typeof entries.find(([field]) => field === key)?.[1] === 'string',
+        )
+      : undefined
+    const title = entries.find(([key]) => key === titleKey)?.[1]
+    const textEntries = plain
+      ? entries.filter(
+          ([key, item]) =>
+            ['content', 'text', 'summary', 'description', 'excerpt', 'message'].includes(key) &&
+            typeof item === 'string',
+        )
+      : []
+    const fieldsToShow = entries.filter(
+      ([key]) => key !== titleKey && !textEntries.some(([field]) => field === key),
+    )
+    return (
+      <section className={plain ? styles.agentTextValue : undefined}>
+        {typeof title === 'string' && <h4>{title}</h4>}
+        {textEntries.map(([key, item]) => (
+          <p key={key}>{String(item)}</p>
+        ))}
+        {fieldsToShow.length > 0 && (
+          <dl className={styles.agentValues}>
+            {fieldsToShow.map(([key, item]) => (
+              <div key={key}>
+                <dt>{fields[key] ?? key}</dt>
+                <dd>
+                  <AgentValue value={item} plain={plain} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+    )
+  }
   return (
     <p>
       {typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
@@ -468,6 +513,7 @@ function AgentValue({ value }: { value: unknown }) {
     </p>
   )
 }
+
 function isPlan(value: unknown): value is Plan {
   return (
     typeof value === 'object' &&

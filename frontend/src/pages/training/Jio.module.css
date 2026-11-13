@@ -679,6 +679,50 @@
   border-color: var(--primary);
 }
 
+.agentTool[data-presentation='text'] {
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.agentTool[data-presentation='text'] > .row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.agentTextComparison,
+.agentTextValue,
+.agentTextList {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.agentTool[data-presentation='text'] h4,
+.agentTool[data-presentation='text'] p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agentTool[data-presentation='text'] .agentTextValue > h4 {
+  color: var(--ink);
+}
+
+.agentTextList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agentTextValue .agentValues dt {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
 .agentTool > .row {
   align-items: baseline;
   min-width: 0;
