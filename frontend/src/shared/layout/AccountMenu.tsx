@@ -31,6 +31,10 @@ export function AccountMenu() {
   const location = useLocation()
   const [arrival] = useState(() => location.state as MenuState)
   const arrivedClosing = arrival?.accountMenuClosing === true
+  // A page switch remounts the header while the panel stays open; the AI tools
+  // are already out, so they settle in place instead of budding out again.
+  const [jioInstant, setJioInstant] = useState(jioOpen)
+  if (!jioOpen && jioInstant) setJioInstant(false)
   const fromPath = arrivedClosing ? arrival?.accountMenuFrom : undefined
   const swapPending = fromPath !== undefined
   // swap: the old page is still lit; handoff: the highlight is moving to the new page.
@@ -178,6 +182,7 @@ export function AccountMenu() {
       data-instant={instant || undefined}
       data-merging={(!open && opened) || undefined}
       data-jio-open={jioOpen || undefined}
+      data-jio-instant={jioInstant || undefined}
       data-jio-mode={jioDisplayMode}
       onBlur={(event) => {
         if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
