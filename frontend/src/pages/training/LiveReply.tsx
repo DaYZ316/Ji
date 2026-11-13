@@ -1,9 +1,10 @@
-import { memo, useEffect, useRef } from 'react'
-import styles from './JioReply.module.css'
-import { createLivePainter } from './livePainter'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { JioMarkdown } from './JioMarkdown'
+import { JioCopyButton } from './JioCopyButton'
 import { markLivePainted, readLive, subscribeLive } from './liveReplies'
+import styles from './JioReply.module.css'
 
-/** Paints one running reply directly into the DOM; React only owns the wrapper. */
+/** One reply subscribes to live text; the surrounding timeline never re-renders per token. */
 export const LiveReply = memo(function LiveReply({
   entryId,
   onGrow,
@@ -11,32 +12,32 @@ export const LiveReply = memo(function LiveReply({
   entryId: string
   onGrow: () => void
 }) {
-  const host = useRef<HTMLDivElement>(null)
+  const [snapshot, setSnapshot] = useState(() => ({ reply: readLive(entryId), animate: false }))
   const grow = useRef(onGrow)
-  grow.current = onGrow
   useEffect(() => {
-    const node = host.current
-    if (!node || !readLive(entryId)) return
+    grow.current = onGrow
+  }, [onGrow])
+  useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const painter = createLivePainter(node, {
-      characterClass: styles.character,
-      onGrow: () => grow.current(),
-    })
-    let seeded: string | undefined
+    let frame = 0
+    const commit = () => {
+      frame = 0
+      const reply = readLive(entryId)
+      if (reply)
+        setSnapshot({
+          reply,
+          animate:
+            !media.matches &&
+            !document.hidden &&
+            !reply.instant &&
+            reply.text !== reply.initialText,
+        })
+    }
     const update = () => {
-      const next = readLive(entryId)
-      if (!next) {
-        painter.dispose()
-        return
-      }
-      painter.setReduced(media.matches || document.hidden || next.instant)
-      if (seeded !== next.initialText) {
-        seeded = next.initialText
-        painter.push(seeded, true)
-      }
-      painter.push(next.text)
-      if (next.state === 'INTERRUPTED') painter.flush()
-      if (next.state !== 'STREAMING') painter.finish(() => markLivePainted(entryId, next.version))
+      if (document.hidden || media.matches || readLive(entryId)?.instant) {
+        cancelAnimationFrame(frame)
+        commit()
+      } else frame ||= requestAnimationFrame(commit)
     }
     const unsubscribe = subscribeLive(entryId, update)
     media.addEventListener('change', update)
@@ -44,10 +45,30 @@ export const LiveReply = memo(function LiveReply({
     update()
     return () => {
       unsubscribe()
+      cancelAnimationFrame(frame)
       media.removeEventListener('change', update)
       document.removeEventListener('visibilitychange', update)
-      painter.dispose()
     }
   }, [entryId])
-  return <div ref={host} className={styles.reply} aria-live="off" />
+  const reply = snapshot.reply
+  const onRendered = useCallback(() => {
+    grow.current()
+    if (reply && reply.state !== 'STREAMING') markLivePainted(entryId, reply.version)
+  }, [entryId, reply])
+  if (!reply) return null
+  return (
+    <div className={styles.reply} aria-live="off">
+      <JioMarkdown
+        text={reply.text}
+        streaming={reply.state === 'STREAMING'}
+        animate={snapshot.animate}
+        onRendered={onRendered}
+      />
+      {reply.state !== 'STREAMING' && reply.text && (
+        <div className={styles.messageActions}>
+          <JioCopyButton text={reply.text} />
+        </div>
+      )}
+    </div>
+  )
 })

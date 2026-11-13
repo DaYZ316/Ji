@@ -8,7 +8,7 @@
 
 仅文档调整执行链接与差异检查，不启动应用或运行业务测试。删除已跟踪文档时先暂存本次删除，再运行链接检查；检查脚本按 Git 文件列表读取文件。
 
-~~~sh
+```sh
 # 根目录：按任务选择
 node scripts/check-docs.mjs
 node scripts/version.mjs check
@@ -20,7 +20,7 @@ pnpm check
 
 # backend：完整 CI 检查；仅打包时使用 -DskipTests package
 bash ./mvnw verify
-~~~
+```
 
 使用 Node 24、pnpm 与 Java 25 的项目声明版本；Windows 后端使用 mvnw.cmd。切换 Java 或移动包后清理旧 class。后端集成测试只连接独立 Docker 测试容器，不连接开发数据卷或真实云端缓存。CI 定义见[工作流](../.github/workflows/ci.yml)。
 
@@ -49,7 +49,7 @@ Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使�
 | 训练 | TrainingRulesTests、TrainingModuleTests，前端 training / trainingRequests 随 test:users：容量、记录类型、暂停与时间点恢复、快照、去重、并发冲突；历史分页与计划摘要数据库往返上限；实际值覆盖默认只读、按需修改、隐藏禁用、零值及显式清空、部分 / 全空完成与仍保留的非法字段校验；历史月历覆盖闰日、跨年、时区与夏令时、完整月份聚合、当天分页与删除同步，前端覆盖默认选日、安全回跳、缓存与过期请求隔离 |
 | AI 基础与规划 | CredentialCipherTests、PublicEndpointTests、AiUpstreamTests、AiInfrastructureTests、AiQuotaServiceTests、AiQuotaServiceCacheTests、PlanningRulesTests、AiPlanningTests，前端 aiPlanning / aiUsage 随 test:users：加密、地址边界、额度、用户事实、追问、来源、迟到结果、幂等保存与恢复；三种协议的认证 / 编码、工具参数分片、截断、错误分类、目录与生成地址分离、预览密钥复用及 V29 旧连接迁移；四类供应商额度解析、状态映射、端点识别、60 秒缓存、10 秒刷新节流、并发合并、连接用量汇总、删除快照、隐藏暂停与可见刷新 |
 | 小迹协作 | JioTaskTests、AiUpstreamTests，前端 jio / agent 随 test:users：自主工具循环、三档授权、确认去重、归属与资料冲突、异步恢复、预览修订、跳转回报及训练调整的原子应用 |
-| Chat 与站内通知 | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests、BufferedChatTextTests、ChatLiveTextTests、ChatLiveStreamTests、ChatSignalsTests、ChatStreamsIntegrationTests，前端 chatTransport / jio / livePainter / liveReplies / liveReply 随 test:users：跨片段文字 / 工具参数、真实流式首段、慢保存不阻塞读流、live 槽位与增量事件序列、同 ID 合并与回退、逐字节奏 / 渐显 / 动态减少动态 / 临时节点归并、绘制与持久化版本交接、轮询抢先与 SSE 追加去重、按序完成及停止屏障、提交后唤醒 / 回滚隔离、隔离 Redis 的跨实例广播 / 降级恢复 / 数据库游标补读、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
+| Chat 与站内通知  | AgentStreamDecoderTests、ConsentRulesTests、JioTaskTests、BufferedChatTextTests、ChatLiveTextTests、ChatLiveStreamTests、ChatSignalsTests、ChatStreamsIntegrationTests，前端 chatTransport / jio / markdownStream / markdownRenderer / liveReplies / liveReply 随 test:users：跨片段文字 / 工具参数、真实流式首段、慢保存不阻塞读流、live 槽位与增量事件序列、同 ID 合并与回退、结构完成判定 / 骨架与原文降级 / 公式与代码转义 / HTML 与危险协议过滤 / 帧合并与减少动态、渲染提交与持久化版本交接、轮询抢先与 SSE 追加去重、按序完成及停止屏障、提交后唤醒 / 回滚隔离、隔离 Redis 的跨实例广播 / 降级恢复 / 数据库游标补读、Vite 同源代理、聊天确认 / 修改 / 含糊回复、停止与迟到内容、通知去重 / 已读 / 归属及删除后的回跳 |
 | 缓存 | UserProfileCacheTests、UserProfileCacheIntegrationTests：绝对截止时间、提交失效、旧读取回填、删除失败、慢查询、Mapper 查询次数与 Redis 故障降级 |
 | 数据库与认证清理 | DatabaseIntegrityTests、EnumMigrationTests、AuthCleanupTests、AuthCleanupJobTests、AuthCleanupConfigurationTests：新库 / 升级、约束、分批清理、锁跳过、回滚、调度与数据保留 |
 | 模块与事务 | ModularityTests、ModuleBoundaryTests：闭合边界、循环与显式依赖、包分层、事务内用户锁与会员批量查询 |
@@ -120,3 +120,7 @@ Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使�
 ## 记录要求
 
 检查事实记录日期、提交 / 范围、环境、命令、结果及未验证项。新的可复用策略更新本文或对应主题；只有独立部署证据、重要迁移验证或未完成验收值得单独留档，并加入[验收索引](verification/README.md)。不逐次追加格式整理、重复构建结果或聊天流水；过期过程从 Git 历史查阅。
+
+### 小迹侧栏 Markdown 验收（2026-11-13）
+
+专项用例已补充，本轮不执行测试、构建或浏览器验收；静态检查不代表运行通过。用户本地核对双主题、320px 窄屏、桌面和专注模式，重点体验结构骨架按块替换、停止后原文保留、历史不重播、长回复输入响应、阅读锚点、复制、草稿、输入法和焦点恢复。真实模型生成、公式字体实际加载和流畅度仍待用户验收。

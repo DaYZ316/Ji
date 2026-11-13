@@ -5,160 +5,205 @@ import * as React from 'react'
 import {
   applyLive,
   clearLive,
+  flushLiveOperation,
   readLive,
   syncSavedReplies,
-  flushLiveOperation,
 } from '../src/pages/training/liveReplies.ts'
 
 registerHooks({
-  load(url, context, nextLoad) {
+  load(url, context, next) {
     if (url.endsWith('/JioReply.module.css'))
       return {
         format: 'module',
         shortCircuit: true,
-        source: 'export default {reply: "reply", character: "character"}',
+        source: 'export default {reply:"reply",messageActions:"actions"}',
       }
-    return nextLoad(url, context)
+    return next(url, context)
   },
 })
-let cleanup, painter, media, visibility, motionChange
+let slots = [],
+  cursor = 0,
+  effects = [],
+  frames = new Map(),
+  sequence = 0,
+  media,
+  visibility,
+  motionChange
+const changed = (before, dependencies) =>
+  !before || dependencies.some((value, index) => before.dependencies[index] !== value)
 mock.module('react', {
   namedExports: {
     ...React,
     memo: (component) => component,
-    useRef: (current) => ({ current: current === null ? {} : current }),
-    useEffect: (create) => {
-      cleanup = create()
+    useState(initial) {
+      const index = cursor++
+      if (!Object.hasOwn(slots, index))
+        slots[index] = typeof initial === 'function' ? initial() : initial
+      return [
+        slots[index],
+        (value) => {
+          slots[index] = typeof value === 'function' ? value(slots[index]) : value
+        },
+      ]
+    },
+    useRef(initial) {
+      const index = cursor++
+      if (!Object.hasOwn(slots, index)) slots[index] = { current: initial }
+      return slots[index]
+    },
+    useCallback(callback) {
+      return callback
+    },
+    useEffect(create, dependencies) {
+      const index = cursor++
+      if (changed(slots[index], dependencies)) {
+        slots[index]?.cleanup?.()
+        const effect = { create, dependencies }
+        slots[index] = effect
+        effects.push(effect)
+      }
     },
   },
 })
-mock.module('../src/pages/training/livePainter.ts', {
+mock.module('../src/pages/training/JioMarkdown.tsx', {
   namedExports: {
-    createLivePainter(_, options) {
-      painter = {
-        pushes: [],
-        reduced: [],
-        callback: undefined,
-        disposed: false,
-        flushed: 0,
-        push(text, snap) {
-          this.pushes.push({ text, snap })
-        },
-        setReduced(value) {
-          this.reduced.push(value)
-        },
-        finish(callback) {
-          this.callback = callback
-        },
-        flush() {
-          this.flushed++
-        },
-        dispose() {
-          this.disposed = true
-        },
-        options,
-      }
-      return painter
+    JioMarkdown() {
+      return null
+    },
+  },
+})
+mock.module('../src/pages/training/JioCopyButton.tsx', {
+  namedExports: {
+    JioCopyButton() {
+      return null
     },
   },
 })
 const { LiveReply } = await import('../src/pages/training/LiveReply.tsx')
-function mount() {
+const grow = () => {}
+const render = () => {
+  cursor = 0
+  const view = LiveReply({ entryId: 'reply', onGrow: grow })
+  for (const effect of effects.splice(0)) effect.cleanup = effect.create()
+  return view.props.children[0].props
+}
+function tick() {
+  for (const [id, callback] of [...frames]) {
+    frames.delete(id)
+    callback()
+  }
+  return render()
+}
+function begin() {
+  slots.forEach((slot) => slot?.cleanup?.())
+  clearLive()
+  slots = []
+  effects = []
+  frames = new Map()
+  globalThis.requestAnimationFrame = (callback) => {
+    const id = ++sequence
+    frames.set(id, callback)
+    return id
+  }
+  globalThis.cancelAnimationFrame = (id) => frames.delete(id)
   media = {
     matches: false,
-    addEventListener(_, listener) {
-      motionChange = listener
+    addEventListener(_, callback) {
+      motionChange = callback
     },
-    removeEventListener(_, listener) {
-      if (motionChange === listener) motionChange = undefined
+    removeEventListener() {
+      motionChange = undefined
     },
   }
   globalThis.window = { matchMedia: () => media }
   globalThis.document = {
     hidden: false,
-    addEventListener(_, listener) {
-      visibility = listener
+    addEventListener(_, callback) {
+      visibility = callback
     },
-    removeEventListener(_, listener) {
-      if (visibility === listener) visibility = undefined
+    removeEventListener() {
+      visibility = undefined
     },
   }
-  LiveReply({ entryId: 'reply', onGrow() {} })
-  return painter
+  applyLive({ type: 'entry', entryId: 'reply', operationId: 'turn', createdAt: '' })
 }
 const saved = (text, streamState = 'COMPLETE') => ({
   id: 'reply',
   kind: 'ASSISTANT',
   operationId: 'turn',
-  createdAt: '2026-11-12T00:00:00Z',
+  createdAt: '',
   content: { rationale: text, streamState },
 })
-function begin() {
-  cleanup?.()
-  clearLive()
-  applyLive({ type: 'entry', entryId: 'reply', operationId: 'turn', createdAt: '' })
-}
 
-test('a final snapshot waits for the painter callback instead of forcing a flush', () => {
+test('a terminal reply is retired only after its rendered version has committed', () => {
   begin()
-  const view = mount()
-  applyLive({ type: 'append', entryId: 'reply', text: '逐字播放' })
-  syncSavedReplies([saved('逐字播放完毕')])
-  assert.equal(view.flushed, 0)
-  assert.equal(view.pushes.at(-1).text, '逐字播放完毕')
+  render()
+  tick()
+  syncSavedReplies([saved('完整 **正文**')])
   assert.ok(readLive('reply'))
-  view.callback()
+  const markdown = tick()
+  assert.equal(markdown.text, '完整 **正文**')
+  assert.equal(markdown.streaming, false)
+  assert.ok(readLive('reply'))
+  markdown.onRendered()
   assert.equal(readLive('reply'), undefined)
-  cleanup()
 })
 
-test('existing recovered text is snapped once and only the new suffix is animated', () => {
+test('recovered snapshots are immediate; only new content enables a fade', () => {
   begin()
-  applyLive({ type: 'snapshot', entryId: 'reply', text: '恢复正文', state: 'STREAMING' }, true)
-  const view = mount()
-  assert.deepEqual(view.pushes[0], { text: '恢复正文', snap: true })
-  applyLive({ type: 'append', entryId: 'reply', text: '新增文字' })
-  assert.deepEqual(view.pushes.at(-1), { text: '恢复正文新增文字', snap: undefined })
-  assert.equal(view.pushes.filter((push) => push.snap).length, 1)
-  cleanup()
+  applyLive({ type: 'snapshot', entryId: 'reply', text: '恢复内容', state: 'STREAMING' }, true)
+  assert.equal(render().animate, false)
+  assert.equal(tick().animate, false)
+  applyLive({ type: 'append', entryId: 'reply', text: '新增内容' })
+  const markdown = tick()
+  assert.equal(markdown.text, '恢复内容新增内容')
+  assert.equal(markdown.animate, true)
 })
 
-test('visibility, motion preference and stop update the painter and cleanup removes subscriptions', () => {
+test('burst events coalesce into one frame and stale render callbacks cannot retire revised text', () => {
   begin()
-  const view = mount()
+  render()
+  tick()
+  for (const text of ['a', 'b', 'c']) applyLive({ type: 'append', entryId: 'reply', text })
+  assert.equal(frames.size, 1)
+  assert.equal(tick().text, 'abc')
+  applyLive({ type: 'done', entryId: 'reply', text: '旧版', state: 'COMPLETE' })
+  const old = tick()
+  syncSavedReplies([saved('最终修订')])
+  old.onRendered()
+  assert.equal(readLive('reply').text, '最终修订')
+  const final = tick()
+  final.onRendered()
+  assert.equal(readLive('reply'), undefined)
+})
+
+test('stop, visibility and reduced motion cancel delayed presentation; cleanup removes listeners', () => {
+  begin()
+  render()
+  tick()
+  applyLive({ type: 'append', entryId: 'reply', text: '$$未闭合' })
   globalThis.document.hidden = true
   visibility()
-  assert.equal(view.reduced.at(-1), true)
+  assert.equal(frames.size, 0)
+  assert.equal(render().animate, false)
   globalThis.document.hidden = false
   visibility()
-  assert.equal(view.reduced.at(-1), false)
+  tick()
   media.matches = true
   motionChange()
-  assert.equal(view.reduced.at(-1), true)
+  assert.equal(render().animate, false)
   media.matches = false
   motionChange()
+  tick()
   flushLiveOperation('turn')
-  assert.equal(view.reduced.at(-1), true)
-  cleanup()
-  assert.equal(view.disposed, true)
-  assert.equal(motionChange, undefined)
-  assert.equal(visibility, undefined)
-  const before = view.pushes.length
-  applyLive({ type: 'append', entryId: 'reply', text: '卸载后的内容' })
-  assert.equal(view.pushes.length, before)
-})
-
-test('interrupted replies flush immediately and stale completion callbacks cannot retire revised text', () => {
-  begin()
-  const view = mount()
-  applyLive({ type: 'done', entryId: 'reply', text: '第一版', state: 'COMPLETE' })
-  const oldCallback = view.callback
-  syncSavedReplies([saved('修订版')])
-  oldCallback()
-  assert.equal(readLive('reply').text, '修订版')
-  syncSavedReplies([saved('保留的部分', 'INTERRUPTED')])
-  assert.equal(view.flushed, 1)
-  view.callback()
+  assert.equal(render().animate, false)
+  syncSavedReplies([saved('$$未闭合', 'INTERRUPTED')])
+  const interrupted = tick()
+  assert.equal(interrupted.streaming, false)
+  interrupted.onRendered()
   assert.equal(readLive('reply'), undefined)
-  cleanup()
+  slots.forEach((slot) => slot?.cleanup?.())
+  assert.equal(visibility, undefined)
+  assert.equal(motionChange, undefined)
+  assert.equal(frames.size, 0)
 })

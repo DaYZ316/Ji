@@ -19,7 +19,6 @@ export function JioNotifications() {
   const jio = useJio()
   const toast = useToast()
   const [open, setOpen] = useState(false)
-  if (jio.open && open) setOpen(false)
   const unread = useUnread()
   const [page, setPage] = useState(0)
   const [data, setData] = useState<NoticePage>()
@@ -68,7 +67,7 @@ export function JioNotifications() {
   if (!user) return null
   const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
   return (
-    <div className={styles.root} ref={root} inert={jio.open} aria-hidden={jio.open || undefined}>
+    <div className={styles.root} ref={root}>
       <Button
         ref={trigger}
         className={styles.trigger}

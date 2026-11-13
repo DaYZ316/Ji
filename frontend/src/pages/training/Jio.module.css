@@ -192,223 +192,43 @@
   flex: 1;
   min-width: 120px;
 }
-.panel {
-  --panel-top: var(--jio-top, var(--header-height));
-  position: fixed;
-  inset: var(--panel-top) 0 0 auto;
-  width: min(100%, 480px);
-  z-index: 4;
-  height: calc(100dvh - var(--panel-top));
-  max-width: 100%;
-  max-height: calc(100dvh - var(--panel-top));
-  margin: 0;
-  border: 0;
-  border-inline-start: 1px solid var(--border);
-  padding: 0;
-  background: var(--ground);
-  color: var(--ink);
-  overflow: hidden;
-  translate: none;
-  scale: 1;
-  transition: none;
-}
-
-/* A flex value would override the UA display: none of a closed dialog. */
-.panel[open] {
-  display: flex;
-  flex-direction: column;
-  translate: none;
-  scale: 1;
-}
-.panelBackdrop {
-  display: none;
-}
-/* The live conversation title is portaled into the global app header. */
-.panelTitle {
-  min-width: 0;
-  margin: 0;
-  color: var(--ink);
-  overflow: hidden;
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.panelActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-}
-.panelButton {
-  --button-background: transparent;
-  --button-foreground: var(--ink);
-  --button-hover-background: transparent;
-  --button-active-background: transparent;
-  --button-hover-foreground: var(--button-foreground);
-  --motion-button-background: transparent;
-  --panel-icon-accent: var(--primary);
-
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  min-height: 36px;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  background: var(--motion-button-background);
-  color: var(--ink);
-}
-.panelButton[data-button-motion]::before {
-  content: none;
-}
-.panelButton svg {
-  width: 22px;
-  height: 22px;
-  overflow: visible;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-.panelIconAccent {
-  color: var(--panel-icon-accent);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.historyOrbit,
-.newChatPlus {
-  transform-origin: 16px 16px;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.newChatPlus {
-  transform-origin: 16px 15px;
-}
-
-.expandButton path {
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.panelButton[aria-pressed='true'] {
-  --button-foreground: var(--brand-ink);
-
-  color: var(--brand-ink);
-}
-
-.panelButton:focus-visible {
-  --button-hover-foreground: var(--brand-ink);
-}
-
-.historyButton:is(:focus-visible, [aria-pressed='true']) .historyOrbit {
-  transform: rotate(-24deg);
-}
-
-.newChatButton:focus-visible svg {
-  transform: rotate(-6deg);
-}
-
-.newChatButton:focus-visible .newChatPlus {
-  transform: rotate(90deg);
-}
-
-.expandButton:focus-visible .expandTopLeft {
-  transform: translate(-1.5px, -1.5px);
-}
-
-.expandButton:focus-visible .expandTopRight {
-  transform: translate(1.5px, -1.5px);
-}
-
-.expandButton:focus-visible .expandBottomRight {
-  transform: translate(1.5px, 1.5px);
-}
-
-.expandButton:focus-visible .expandBottomLeft {
-  transform: translate(-1.5px, 1.5px);
-}
-
-@media (hover: hover) {
-  .historyButton:hover .historyOrbit {
-    transform: rotate(-24deg);
-  }
-  .newChatButton:hover svg {
-    transform: rotate(-6deg);
-  }
-  .newChatButton:hover .newChatPlus {
-    transform: rotate(90deg);
-  }
-  .expandButton:hover .expandTopLeft {
-    transform: translate(-1.5px, -1.5px);
-  }
-  .expandButton:hover .expandTopRight {
-    transform: translate(1.5px, -1.5px);
-  }
-  .expandButton:hover .expandBottomRight {
-    transform: translate(1.5px, 1.5px);
-  }
-  .expandButton:hover .expandBottomLeft {
-    transform: translate(-1.5px, 1.5px);
-  }
-}
-
-@media (pointer: coarse) {
-  .panelButton {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panelButton svg,
-  .panelButton path,
-  .historyOrbit,
-  .panelButton:is(:hover, :focus-visible, :active, [aria-pressed='true'])
-    :is(svg, path, .historyOrbit) {
-    /* Keep color and selection feedback, without moving the icon. */
-    transform: none;
-    transition: none;
-  }
-}
-
-.panelBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-.chatHost {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.chatHost[hidden] {
-  display: none;
-}
-
 .panelStart {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .panelIntro {
   display: grid;
   gap: var(--space-4);
-  margin-block: auto;
-  padding: var(--space-8) var(--space-6) var(--space-12);
+  flex: 1;
+  align-content: center;
+  min-height: 0;
+  width: 100%;
+  max-width: 848px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6);
+  overflow-y: auto;
+}
+
+.panelDescription {
+  max-width: 28rem;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: 1.7;
+  text-align: center;
+}
+.startDock {
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 848px;
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
 }
 
 .panelIcon {
@@ -420,7 +240,7 @@
 
 .panelHint {
   margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--tertiary);
+  color: var(--muted);
   font-size: var(--font-id);
   text-align: center;
 }
@@ -455,15 +275,15 @@
   background: var(--primary);
 }
 
-.panelIntro > p[role='status'] {
+.startDock > p[role='status'] {
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
   text-align: center;
 }
 
-.panelIntro > button,
-.panelIntro > a {
+.startDock > button,
+.startDock > a {
   justify-self: center;
 }
 
@@ -774,37 +594,6 @@
   }
 }
 
-@media (max-width: 1099px) {
-  .panel {
-    width: 100%;
-  }
-  .panelBackdrop {
-    position: fixed;
-    inset: var(--header-height) 0 0;
-    z-index: 3;
-    display: block;
-    visibility: hidden;
-    background: color-mix(in srgb, var(--ink) 20%, transparent);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--motion-resize) var(--ease-out),
-      visibility 0s linear var(--motion-resize);
-  }
-  .panelBackdrop[data-open] {
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
-    transition-delay: 0s;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panelBackdrop {
-    transition: none;
-  }
-}
-
 .trust {
   min-width: 0;
   color: var(--muted);
@@ -828,7 +617,8 @@
     border-block-start: 1px solid var(--border);
     padding-inline-start: 0;
   }
-  .panelIntro {
+  .panelIntro,
+  .startDock {
     padding-inline: var(--space-4);
   }
 }

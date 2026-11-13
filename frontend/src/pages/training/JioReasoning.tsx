@@ -9,6 +9,7 @@ import {
 } from '@/shared/jio/replyMessages'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { JioProcess } from './JioProcess'
+import { JioMarkdown } from './JioMarkdown'
 import styles from './JioProcess.module.css'
 
 export function JioReasoning({
@@ -57,7 +58,9 @@ export function JioReasoning({
         </>
       }
     >
-      <p className={styles.reasoning}>{value.text}</p>
+      <div className={styles.reasoning}>
+        <JioMarkdown text={value.text} streaming={running} compact onRendered={onProgress} />
+      </div>
     </JioProcess>
   )
 }

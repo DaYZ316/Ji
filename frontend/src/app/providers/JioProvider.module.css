@@ -3,16 +3,16 @@
   transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
-/* The panel docks below the app header, so the header keeps the full width. */
+/* Keep the shared header full width while the conversation owns its own toolbar. */
 .workspace :global(header:has(+ #main-content)) {
   transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
 @media (min-width: 1100px) {
-  .workspace[data-jio-open='true'] {
+  .workspace[data-jio-open='true'][data-jio-mode='docked'] {
     margin-inline-end: 480px;
   }
-  .workspace[data-jio-open='true'] :global(header:has(+ #main-content)) {
+  .workspace[data-jio-open='true'][data-jio-mode='docked'] :global(header:has(+ #main-content)) {
     margin-inline-end: -480px;
   }
 }

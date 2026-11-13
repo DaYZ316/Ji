@@ -22,9 +22,11 @@ export function JioStart({
   onCreated,
   initialMessage = '',
   compact = false,
+  active = true,
 }: {
   context: JioContextRef
   compact?: boolean
+  active?: boolean
   parentTaskId?: string
   onCreated: (id: string) => void
   initialMessage?: string
@@ -136,7 +138,7 @@ export function JioStart({
           <JioIcon
             className={styles.panelIcon}
             state={busy ? 'thinking' : 'idle'}
-            active={jio.open}
+            active={active}
           />
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>
@@ -144,6 +146,9 @@ export function JioStart({
             </p>
           )}
           <h3>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h3>
+          <p className={styles.panelDescription}>{t(($) => $.emptyDescription)}</p>
+        </div>
+        <div className={styles.startDock}>
           <JioComposer
             id="jio-message-new"
             value={message}

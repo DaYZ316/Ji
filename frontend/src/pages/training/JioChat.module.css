@@ -40,7 +40,7 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: var(--space-3) var(--space-6);
@@ -52,20 +52,46 @@
 }
 
 .context a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--raised);
   color: var(--ink);
   font-weight: var(--weight-semibold);
+  text-decoration: none;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .context a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
+  text-decoration: none;
+}
+
+.contextLink svg,
+.inlineLink svg,
+.newMessages svg {
+  width: 18px;
+  height: 18px;
+}
+
+.context,
+.dock {
+  width: 100%;
+  max-width: 848px;
+  margin-inline: auto;
 }
 
 .timeline {
+  width: 100%;
+  max-width: 800px;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  margin: var(--space-4) 0;
+  margin-block: var(--space-4);
+  margin-inline: auto;
   padding: 0;
   list-style: none;
 }
@@ -83,13 +109,21 @@
 
 .user {
   width: fit-content;
-  max-width: 88%;
+  max-width: 100%;
   margin: 0 0 0 auto;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-panel) var(--radius-panel) var(--space-1) var(--radius-panel);
   background: var(--raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.userMessage {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+  max-width: 88%;
+  margin-inline-start: auto;
 }
 
 .caption,
@@ -122,8 +156,15 @@
 }
 
 .inlineLink {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   width: fit-content;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  text-decoration: none;
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
@@ -132,6 +173,7 @@
 
 .inlineLink:is(:hover, :focus-visible) {
   color: var(--brand-ink);
+  text-decoration: none;
 }
 
 .dock {
@@ -142,13 +184,19 @@
 .composerHost {
   padding: var(--space-2) var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
 }
+.composerHint {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  text-align: center;
+}
 
 /* Compact pills in Back colors, filled from below like the other secondary actions. */
 .older,
 .newMessages,
 .inlineAction {
   --motion-button-background: var(--raised);
-  min-height: var(--space-8);
+  min-height: 44px;
   border: 0;
   padding: var(--space-1) var(--space-4);
   background: var(--raised);

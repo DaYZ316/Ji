@@ -4,7 +4,6 @@ import { Brand } from '@/shared/ui/Brand'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTranslation } from 'react-i18next'
 import { JioNotifications } from '@/shared/jio/JioNotifications'
-import { useJio } from '@/shared/jio/context'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LanguageButton } from './LanguageButton'
 import { ThemeButton } from './ThemeButton'
@@ -94,7 +93,6 @@ export function PublicHeader({
   account?: boolean
 }) {
   const auth = useAuth()
-  const jio = useJio()
   const sessionLoading = useSessionLoading()
   const { t } = useTranslation('common')
   const locale = getLocale()
@@ -104,14 +102,6 @@ export function PublicHeader({
       <div className={styles.bar + ' ' + styles.publicBar + (account ? ' ' + styles.appBar : '')}>
         <Brand showName={false} />
         {account && <MainNavigation />}
-        {account && (
-          <div
-            ref={jio.setTitleHost}
-            className={styles.jioTitleHost}
-            aria-hidden={!jio.open}
-            inert={!jio.open}
-          />
-        )}
         <div className={styles.publicActions} role="group" aria-label={t(($) => $.header.actions)}>
           {account ? (
             <>
