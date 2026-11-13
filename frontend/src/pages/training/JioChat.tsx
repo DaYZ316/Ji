@@ -31,7 +31,7 @@ export function JioChat({
 }: {
   id: string
   active: boolean
-  onTitle: (title: string | undefined) => void
+  onTitle: (title: string | undefined, pending: boolean) => void
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
@@ -101,6 +101,7 @@ export function JioChat({
     return () => abort.abort()
   }, [id])
   const title = data.task?.title
+  const titlePending = !!data.task?.titlePending
   useEffect(() => {
     const node = timeline.current
     if (!node || !active) return
@@ -110,8 +111,8 @@ export function JioChat({
     return () => observer.disconnect()
   }, [active, task?.id, followReply])
   useEffect(() => {
-    onTitle(title)
-  }, [title, onTitle])
+    onTitle(title, titlePending)
+  }, [title, titlePending, onTitle])
   const entries = useMemo(
     () =>
       [

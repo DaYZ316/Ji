@@ -222,6 +222,9 @@ V32 为 `ai_task` 增加 `title_attempted`（boolean NOT NULL，默认 true）�
 `title_connection_id`（uuid，可空）和 `title_model`（text，可空，1–255 字符）。默认值使历史任务直接视为已处理，不重跑标题生成；新小迹对话由应用显式写入
 `false`，其他任务继续使用默认值。会话标题、版本和内部认领标记互不替代。
 
-标题生成成功后只更新 `title` 与 `version`，不改 `updated_at`，避免历史排序变化；`title_attempted` 在调用模型前用条件更新认领，失败也保持已尝试。
-`title_source`、`title_connection_id` 和 `title_model` 固定首轮首次请求的目标，连接删除后不设外键、不回填。规则与失败边界见
+标题生成成功后只更新 `title` 与 `version`，不改 `updated_at`，避免历史排序变化；`title_attempted` 在提交首条消息时用条件更新认领，失败也保持已尝试。
+`title_source`、`title_connection_id` 和 `title_model` 固定提交时选择的连接与模型，连接删除后不设外键、不回填。
+
+V33 另增 `title_generating`（boolean NOT NULL，默认 false），只表示标题请求仍在进行，供任务响应的 `titlePending` 使用；历史任务默认不在生成中。提交时与认领一同置为
+`true`，成功后与标题、版本在同一事务清除，失败、超时或无法提交执行时也会清除。规则与失败边界见
 [AI 接入](ai.md#会话标题自动生成2026-11-13)。

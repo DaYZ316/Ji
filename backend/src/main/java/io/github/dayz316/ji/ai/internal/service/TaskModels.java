@@ -62,7 +62,7 @@ public final class TaskModels {
                        Object draft, Object preview, List<Question> questions, String rationale, boolean processing,
                        boolean canApply,
                        UUID operationId, UUID lastTurnOperationId, String errorCode, Instant updatedAt,
-                       AgentModels.Trust trustLevel, boolean agent, String errorMessage) {
+                       AgentModels.Trust trustLevel, boolean agent, boolean titlePending, String errorMessage) {
     }
 
     public record Card(UUID id, TaskType type, String title, String status, String displayState, String summary,

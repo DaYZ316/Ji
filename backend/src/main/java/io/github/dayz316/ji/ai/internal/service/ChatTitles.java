@@ -25,8 +25,8 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Generates one internal Chinese title for a new chat after its first turn. The database row is the
- * queue and the claim; failures only leave the original first-message title in place.
+ * Generates one internal Chinese title from the first accepted user message. The database row is the
+ * claim; failures only leave the original first-message title in place and never touch the chat turn.
  */
 @Service
 public class ChatTitles {
@@ -34,7 +34,7 @@ public class ChatTitles {
     private static final int MAX_TITLE = 20;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String SYSTEM = """
-        你是会话标题生成器。根据用户的首条问题和小迹的有效回复，生成一个简短的中文标题。
+        你是会话标题生成器。根据用户的首条问题生成一个简短的中文标题。
         只输出标题本身：建议 6 至 16 个汉字，最多 20 个字；不要引号、书名号、句号、冒号、解释、前缀或 Markdown。
         概括具体主题，不要照抄原句，不泄露用户身份或隐私信息。
         """;
@@ -63,48 +63,19 @@ public class ChatTitles {
     }
 
     /**
-     * Pins the first model request's connection and model before the streaming call, so a later
-     * selection change cannot change the title request's target.
+     * Claims and schedules the title as soon as the first user message is accepted. The same claim
+     * pins the connection and model selected at submission time, so a later selection change cannot
+     * move the request to another target. The trigger never waits for the model.
      */
-    public void pin(UUID user, UUID task) {
-        try {
-            var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
-            if (row == null || row.taskType == null || row.taskType != 2 || !Boolean.FALSE.equals(row.titleAttempted) || row.titleModel != null
-                || entries.selectCount(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")) != 1) {
-                return;
-            }
-            var target = ai.selectedTarget(user);
-            var model = ai.modelOf(user, target);
-            tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
-                .eq("title_attempted", false).isNull("title_model")
-                .set("title_source", target.source().code())
-                .set("title_connection_id", target.connectionId())
-                .set("title_model", model));
-        } catch (RuntimeException ignored) {
-            // A missing or invalid connection leaves the title request to fall back later.
-        }
-    }
-
-    /**
-     * Runs in the background; the trigger never waits for the model and never surfaces a failure.
-     */
-    public void request(UUID user, UUID task, UUID operation, String reply) {
-        if (reply == null || reply.isBlank()) {
-            return;
-        }
-        try {
-            if (!firstTurn(user, task)) {
-                return;
-            }
-        } catch (RuntimeException ignored) {
-            // Title work must never change the chat turn, including when the database check fails.
+    public void request(UUID user, UUID task, UUID operation) {
+        if (!claim(user, task)) {
             return;
         }
         pending.incrementAndGet();
         try {
             executor.submit(RequestIds.wrap(() -> {
                 try {
-                    generate(user, task, operation, reply);
+                    generate(user, task, operation);
                 } finally {
                     pending.decrementAndGet();
                 }
@@ -112,6 +83,7 @@ public class ChatTitles {
         } catch (RuntimeException ignored) {
             // The original first-message title remains when the instance cannot accept the work.
             pending.decrementAndGet();
+            finish(user, task);
         }
     }
 
@@ -122,23 +94,11 @@ public class ChatTitles {
         return pending.get();
     }
 
-    // Checked on the triggering thread so a fast second message cannot turn away a valid first turn.
-    private boolean firstTurn(UUID user, UUID task) {
-        var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
-        if (row == null || row.taskType == null || row.taskType != 2 || !Boolean.FALSE.equals(row.titleAttempted)) {
-            return false;
-        }
-        return entries.selectCount(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")) == 1;
-    }
-
-    private void generate(UUID user, UUID task, UUID operation, String reply) {
+    private void generate(UUID user, UUID task, UUID operation) {
         boolean acquired = false;
         try {
             slots.acquire();
             acquired = true;
-            if (!claim(user, task)) {
-                return;
-            }
             var question = firstQuestion(task);
             if (question == null || question.isBlank()) {
                 return;
@@ -149,7 +109,7 @@ public class ChatTitles {
             }
             var messages = List.of(
                 new AiUpstream.Message("system", SYSTEM),
-                new AiUpstream.Message("user", "用户首条问题：\n" + excerpt(question) + "\n\n小迹回复：\n" + excerpt(reply)));
+                new AiUpstream.Message("user", "用户首条问题：\n" + excerpt(question)));
             var title = ai.generate(user, pinned.target(), pinned.model(), messages,
                 System.nanoTime() + TIMEOUT.toNanos(), ChatTitles::title, task);
             if (title != null) {
@@ -163,13 +123,41 @@ public class ChatTitles {
             if (acquired) {
                 slots.release();
             }
+            finish(user, task);
         }
     }
 
-    // One conditional update is the claim: recovery, duplicate callbacks and other instances cannot win twice.
+    // One conditional update is the claim: replayed submissions and other instances cannot win twice.
     private boolean claim(UUID user, UUID task) {
-        return tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
-            .eq("task_type", 2).eq("title_attempted", false).set("title_attempted", true)) == 1;
+        try {
+            var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
+            if (row == null || row.taskType == null || row.taskType != 2 || !Boolean.FALSE.equals(row.titleAttempted)
+                || Boolean.TRUE.equals(row.titleGenerating)
+                || entries.selectCount(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")) != 1) {
+                return false;
+            }
+            var target = ai.selectedTarget(user);
+            var model = ai.modelOf(user, target);
+            return tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
+                .eq("task_type", 2).eq("title_attempted", false).eq("title_generating", false)
+                .set("title_attempted", true).set("title_generating", true)
+                .set("title_source", target.source().code())
+                .set("title_connection_id", target.connectionId())
+                .set("title_model", model)) == 1;
+        } catch (RuntimeException ignored) {
+            // Missing or invalid connections keep the original title and never block the chat.
+            return false;
+        }
+    }
+
+    // Clears the visible pending state after a failure or an unusable reply; the attempt is not retried.
+    private void finish(UUID user, UUID task) {
+        try {
+            tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
+                .eq("title_generating", true).set("title_generating", false));
+        } catch (RuntimeException ignored) {
+            // A deleted conversation or failed cleanup leaves no title work to retry.
+        }
     }
 
     private String firstQuestion(UUID task) {
@@ -197,7 +185,8 @@ public class ChatTitles {
                     return;
                 }
                 tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
-                    .set("title", title).set("version", (row.version == null ? 0 : row.version) + 1));
+                    .set("title", title).set("title_generating", false)
+                    .set("version", (row.version == null ? 0 : row.version) + 1));
                 chat.event(user, task, operation, "STATE", Map.of());
             });
         } catch (RuntimeException ignored) {

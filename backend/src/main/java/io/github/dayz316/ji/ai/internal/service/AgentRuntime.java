@@ -242,6 +242,7 @@ public class AgentRuntime {
             save(op, new RunState(messages, 0, 0, 0));
             chat.changed(claimed, op.id);
         });
+        titles.request(user, task, input.operationId());
     }
 
     public List<ToolView> list(UUID user, UUID task) {
@@ -520,8 +521,6 @@ public class AgentRuntime {
             var state = read(op);
             initialActive = state.activeMillis();
             long deadline = System.nanoTime() + Math.max(0, activeLimit.toMillis() - state.activeMillis()) * 1_000_000L;
-            titles.pin(user, task);
-            String visibleReply = "";
             while (true) {
                 requireActive(user, task, operation);
                 var pending = new ArrayList<>(operationCalls(operation));
@@ -539,13 +538,11 @@ public class AgentRuntime {
                     if (asking && call.state == SUCCEEDED) {
                         checkpoint(user, task, op, state, started);
                         waitForUser(user, task, operation, "QUESTIONS");
-                        titles.request(user, task, operation, visibleReply);
                         return;
                     }
                     if (call.state == WAITING || call.state == CLIENT) {
                         checkpoint(user, task, op, state, started);
                         waitForUser(user, task, operation, call.state == CLIENT ? "CLIENT" : "WAITING");
-                        titles.request(user, task, operation, visibleReply);
                         return;
                     }
                 }
@@ -567,9 +564,6 @@ public class AgentRuntime {
                         throw problem(502, "AI_TOOLS_UNSUPPORTED");
                     }
                     buffer.complete(reply);
-                }
-                if (reply.content() != null && !reply.content().isBlank()) {
-                    visibleReply = reply.content();
                 }
                 var wire = new LinkedHashMap<String, Object>();
                 wire.put("role", "assistant");
@@ -618,7 +612,6 @@ public class AgentRuntime {
                 });
                 state = savedState;
                 if (reply.toolCalls().isEmpty()) {
-                    titles.request(user, task, operation, visibleReply);
                     return;
                 }
             }

@@ -67,6 +67,7 @@ export type JioTask = {
   updatedAt: string
   trustLevel: AgentTrust
   agent: boolean
+  titlePending: boolean
 }
 export type AgentTool = {
   id: string

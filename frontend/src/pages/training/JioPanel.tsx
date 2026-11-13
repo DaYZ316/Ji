@@ -4,11 +4,15 @@ import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioChat } from './JioChat'
 import { JioHistory } from './JioHistory'
 import { JioStart } from './JioStart'
 import styles from './JioPanel.module.css'
+
+const TITLE_SKELETON_MIN = 650
+const TITLE_PENDING_MAX = 15_000
 
 export function JioPanel() {
   const jio = useJio()
@@ -24,6 +28,10 @@ export function JioPanel() {
     setHistoryOpen(false)
   }
   const [title, setTitle] = useState<{ id: string; value?: string }>()
+  const [titleLoading, setTitleLoading] = useState(false)
+  const titleLoadingSince = useRef(0)
+  const titleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const titleTask = useRef<string | undefined>(undefined)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 1099px)').matches)
   const taskId = jio.taskId
   const open = jio.open
@@ -36,9 +44,46 @@ export function JioPanel() {
       : taskId
         ? t(($) => $.name)
         : t(($) => $.newTask)
+  const titleShimmer = titleLoading && !historyOpen
   const showTitle = useCallback(
-    (value: string | undefined) => {
-      if (taskId) setTitle({ id: taskId, value })
+    (value: string | undefined, pending: boolean) => {
+      if (!taskId) return
+      if (titleTask.current !== taskId) {
+        titleTask.current = taskId
+        titleLoadingSince.current = 0
+        clearTimeout(titleTimer.current)
+        setTitleLoading(false)
+      }
+      setTitle((current) =>
+        current?.id === taskId && current.value === value ? current : { id: taskId, value },
+      )
+      if (pending) {
+        if (!titleLoadingSince.current) {
+          titleLoadingSince.current = performance.now()
+          setTitleLoading(true)
+        }
+        clearTimeout(titleTimer.current)
+        titleTimer.current = setTimeout(() => {
+          titleLoadingSince.current = 0
+          setTitleLoading(false)
+        }, TITLE_PENDING_MAX)
+        return
+      }
+      if (!titleLoadingSince.current) return
+      const remaining = Math.max(
+        0,
+        TITLE_SKELETON_MIN - (performance.now() - titleLoadingSince.current),
+      )
+      clearTimeout(titleTimer.current)
+      if (!remaining) {
+        titleLoadingSince.current = 0
+        setTitleLoading(false)
+        return
+      }
+      titleTimer.current = setTimeout(() => {
+        titleLoadingSince.current = 0
+        setTitleLoading(false)
+      }, remaining)
     },
     [taskId],
   )
@@ -48,6 +93,8 @@ export function JioPanel() {
   }, [expanded, narrow, jio])
   const dismissFromEffect = useEffectEvent(dismiss)
   const frame = useRef<{ transform: string; opacity: string }>(undefined)
+
+  useEffect(() => () => clearTimeout(titleTimer.current), [])
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 1099px)')
@@ -310,9 +357,17 @@ export function JioPanel() {
             tabIndex={-1}
             id="jio-panel-title"
             className={styles.panelTitle}
-            title={heading}
+            aria-busy={titleShimmer || undefined}
+            aria-label={titleShimmer ? t(($) => $.titleGenerating) : heading}
+            title={titleShimmer ? undefined : heading}
           >
-            {heading}
+            {titleShimmer ? (
+              <span className={styles.titleSkeleton}>
+                <Skeleton />
+              </span>
+            ) : (
+              <span className={styles.titleText}>{heading}</span>
+            )}
           </h2>,
           jio.titleHost,
         )}

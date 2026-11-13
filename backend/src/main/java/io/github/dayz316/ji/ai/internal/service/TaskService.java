@@ -162,6 +162,7 @@ public class TaskService {
             row.savedPlanId, row.currentArtifactId, tree(row.draft), tree(row.preview), questions(row), row.rationale, running, ready,
             row.processingOperationId, row.lastTurnOperationId, last != null && last.status == 2 ? last.errorCode : null, row.updatedAt,
             AgentModels.Trust.from(row.trustLevel == null ? 1 : row.trustLevel), isAgent,
+            row.taskType == 2 && Boolean.TRUE.equals(row.titleGenerating),
             last != null && last.status == 2 ? messages.getMessage(last.errorMessageKey == null ? "problem.ai.AI_UPSTREAM_FAILED" : last.errorMessageKey, null, org.springframework.context.i18n.LocaleContextHolder.getLocale()) : null);
     }
 

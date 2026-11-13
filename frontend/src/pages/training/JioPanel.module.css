@@ -43,6 +43,32 @@
   white-space: nowrap;
 }
 
+.titleSkeleton {
+  display: grid;
+  width: min(9rem, 100%);
+}
+
+.titleText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: titleReveal var(--motion-move) var(--ease-out) both;
+}
+
+@keyframes titleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.2em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titleText {
+    animation: none;
+  }
+}
+
 .panelActions {
   display: flex;
   flex: none;

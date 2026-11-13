@@ -179,6 +179,18 @@ class JioTaskTests extends InfrastructureTestSupport {
         return tasks.get(user, task);
     }
 
+    private Task awaitTitleSettled(UUID user, UUID task) throws InterruptedException {
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (System.nanoTime() < end) {
+            var current = tasks.get(user, task);
+            if (!current.titlePending()) {
+                return current;
+            }
+            Thread.sleep(20);
+        }
+        return tasks.get(user, task);
+    }
+
     private boolean titleAttempted(UUID task) throws Exception {
         try (var connection = dataSource.getConnection(); var select = connection.prepareStatement("select title_attempted from ai_task where id=?")) {
             select.setObject(1, task);
@@ -218,9 +230,11 @@ class JioTaskTests extends InfrastructureTestSupport {
         });
         turn(owner, task, "帮我安排深蹲训练，每周三次");
         var afterTurn = tasks.get(owner, task.id());
+        assertTrue(afterTurn.titlePending());
         release.countDown();
         var titled = awaitTitle(owner, task.id(), "深蹲训练安排");
         assertEquals("深蹲训练安排", titled.title());
+        assertFalse(titled.titlePending());
         assertEquals(afterTurn.updatedAt(), titled.updatedAt());
         assertEquals(afterTurn.version() + 1, titled.version());
         assertTrue(titleAttempted(task.id()));
@@ -229,7 +243,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         verify(upstream).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
         var prompt = jsonMapper.writeValueAsString(captor.getValue());
         assertTrue(prompt.contains("帮我安排深蹲训练"));
-        assertTrue(prompt.contains("已根据真实工具结果处理"));
+        assertFalse(prompt.contains("已根据真实工具结果处理"));
         respond(answer());
         turn(owner, titled, "继续说说恢复");
         Thread.sleep(300);
@@ -238,7 +252,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void firstTurnWaitingForUserUsesItsVisibleReplyForTitle() throws Exception {
+    void firstTurnWaitingForUserGeneratesTheTitleFromTheQuestion() throws Exception {
         var owner = user();
         var task = create(owner);
         var question = call("ask_user", Map.of("questions", List.of(Map.of("id", "time", "text", "训练多久？", "options", List.of("20分钟", "40分钟")))));
@@ -249,18 +263,40 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("WAITING", waiting.displayState());
         assertEquals("训练时间确认", awaitTitle(owner, task.id(), "训练时间确认").title());
         verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
+        var prompt = jsonMapper.writeValueAsString(captor.getValue());
+        assertTrue(prompt.contains("帮我安排训练"));
+        assertFalse(prompt.contains("我先确认一下训练时间"));
     }
 
     @Test
-    void emptyFirstReplyKeepsTheOriginalTitleWithoutACall() throws Exception {
+    void invalidTitleKeepsTheOriginalTitleWithoutRetry() throws Exception {
         var owner = user();
         var task = create(owner);
         respond(new AiUpstream.AgentCompletion("", List.of(), 10L, 5L));
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("Squat training plan", 3L, 1L));
         turn(owner, task, "帮我安排训练");
-        Thread.sleep(300);
-        assertEquals("帮我安排训练", tasks.get(owner, task.id()).title());
-        assertFalse(titleAttempted(task.id()));
-        verify(upstream, never()).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
+        var settled = awaitTitleSettled(owner, task.id());
+        assertEquals("帮我安排训练", settled.title());
+        assertTrue(titleAttempted(task.id()));
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
+    }
+
+    @Test
+    void firstMessageSchedulesTheTitleBeforeTheAgentTurnRuns() throws Exception {
+        var owner = user();
+        var task = create(owner);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("深蹲训练标题", 3L, 1L));
+        var input = new TurnInput(UUID.randomUUID(), task.version(), "帮我安排深蹲训练");
+        tasks.submit(owner, task.id(), input);
+        var titled = awaitTitle(owner, task.id(), "深蹲训练标题");
+        assertEquals("深蹲训练标题", titled.title());
+        assertFalse(titled.titlePending());
+        assertTrue(titleAttempted(task.id()));
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
     }
 
     @Test
@@ -977,7 +1013,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         spentBudget(input.operationId(), 0, 600000);
         runner.run(owner, task.id(), input.operationId(), input.message());
         assertEquals("AI_AGENT_LIMIT", tasks.get(owner, task.id()).errorCode());
-        verifyNoInteractions(upstream);
+        verify(upstream, never()).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
     }
 
     @Test
@@ -1032,7 +1068,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         runner.recover();
         var failed = tasks.get(owner, task.id());
         assertEquals("FAILED", failed.displayState());
-        verifyNoInteractions(upstream);
+        verify(upstream, never()).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
         respond(answer());
         agent.resume(owner, failed.id(), new PlanningModels.Mutation(UUID.randomUUID(), failed.version()));
         var queued = tasks.get(owner, failed.id());

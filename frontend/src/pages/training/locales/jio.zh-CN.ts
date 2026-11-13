@@ -61,6 +61,7 @@ export default {
   close: '关闭小迹',
   newTask: '新对话',
   chatHistory: '历史会话',
+  titleGenerating: '正在生成会话标题',
   stop: '停止',
   partialReply: '这条回复未完成',
   newMessages: '回到最新',

@@ -16,6 +16,7 @@ public class AiPlanSession {
     public Integer trustLevel;
     public String title;
     public Boolean titleAttempted;
+    public Boolean titleGenerating;
     public Integer titleSource;
     public UUID titleConnectionId;
     public String titleModel;
