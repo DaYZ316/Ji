@@ -1,0 +1,52 @@
+.icon {
+  width: 24px;
+  height: 24px;
+}
+
+.back,
+.front {
+  transition: translate var(--motion-move) var(--ease-out);
+}
+
+.fold {
+  stroke: var(--primary);
+  transition: stroke var(--motion-feedback) var(--ease-out);
+}
+
+:is(button, a):not(:disabled):focus-visible .back {
+  translate: -0.5px -0.5px;
+}
+
+:is(button, a):not(:disabled):focus-visible .front {
+  translate: 0.5px 0.5px;
+}
+
+button:not(:disabled):focus-visible .fold {
+  stroke: var(--button-hover-foreground);
+}
+
+@media (hover: hover) {
+  :is(button, a):not(:disabled):hover .back {
+    translate: -0.5px -0.5px;
+  }
+
+  :is(button, a):not(:disabled):hover .front {
+    translate: 0.5px 0.5px;
+  }
+
+  button:not(:disabled):hover .fold {
+    stroke: var(--button-hover-foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back,
+  .front {
+    translate: none;
+    transition: none;
+  }
+
+  :is(button, a):not(:disabled):is(:hover, :focus-visible) :is(.back, .front) {
+    translate: none;
+  }
+}

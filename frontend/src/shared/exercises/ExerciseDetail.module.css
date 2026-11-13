@@ -318,8 +318,7 @@
   fill: transparent;
   transition: fill var(--motion-feedback) var(--ease-out);
 }
-.favoriteRibbon,
-.copyFold {
+.favoriteRibbon {
   stroke: var(--primary);
 }
 .favoriteRibbon,
@@ -330,10 +329,6 @@
   opacity: 0;
   stroke: var(--surface);
 }
-.copyBack,
-.copyFront {
-  transition: translate var(--motion-move) var(--ease-out);
-}
 .detail .quickButton:not(:disabled):is(:hover, :focus-visible) {
   background: var(--selected);
   color: var(--brand-ink);
@@ -341,12 +336,6 @@
 }
 .quickButton:not(:disabled):is(:hover, :focus-visible) svg {
   translate: 0 -1px;
-}
-.quickButton:is(:hover, :focus-visible) .copyBack {
-  translate: -0.5px -0.5px;
-}
-.quickButton:is(:hover, :focus-visible) .copyFront {
-  translate: 0.5px 0.5px;
 }
 .detail .quickButton[aria-pressed='true'] {
   color: var(--primary);
@@ -1050,8 +1039,6 @@
   .favoriteBody,
   .favoriteRibbon,
   .favoriteCheck,
-  .copyBack,
-  .copyFront,
   .stageFrame,
   .stageFrame img,
   .detail .frameTab,

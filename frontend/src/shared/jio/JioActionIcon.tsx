@@ -1,3 +1,6 @@
+import { CopyIcon } from '@/shared/ui/CopyIcon'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
+
 export type JioAction =
   | 'history'
   | 'new'
@@ -12,21 +15,21 @@ export type JioAction =
   | 'down'
   | 'external'
 
-const paths: Record<Exclude<JioAction, 'stop'>, string> = {
+const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
   history: 'M4 9a8.5 8.5 0 1 1-.3 5M4 4v5h5M12 7v5l3 2',
   new: 'M14 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7M19 2v6M16 5h6',
   expand: 'M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5',
   collapse: 'M4 9h5V4M20 9h-5V4M15 20v-5h5M9 20v-5H4',
-  close: 'm6 6 12 12M18 6 6 18',
   back: 'M19 12H5m6-6-6 6 6 6',
   send: 'M12 20V4m-6 6 6-6 6 6',
-  copy: 'M9 8V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M5 8h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z',
   check: 'm5 12 4 4L19 6',
   down: 'M12 4v16m-6-6 6 6 6-6',
   external: 'M7 17 18 6M7 6h11v11',
 }
 
 export function JioActionIcon({ name }: { name: JioAction }) {
+  if (name === 'copy') return <CopyIcon />
+  if (name === 'close') return <CloseIcon />
   return (
     <svg
       viewBox="0 0 24 24"

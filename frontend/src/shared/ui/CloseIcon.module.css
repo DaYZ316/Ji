@@ -1,0 +1,36 @@
+.icon {
+  width: 24px;
+  height: 24px;
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+
+.accent {
+  stroke: var(--primary);
+  transition: stroke var(--motion-feedback) var(--ease-out);
+}
+
+button:not(:disabled):focus-visible .icon {
+  rotate: 90deg;
+}
+
+button:not(:disabled):focus-visible .accent {
+  stroke: var(--button-hover-foreground);
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover .icon {
+    rotate: 90deg;
+  }
+
+  button:not(:disabled):hover .accent {
+    stroke: var(--button-hover-foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  button:not(:disabled):is(:hover, :focus-visible) .icon {
+    rotate: none;
+    transition: none;
+  }
+}
