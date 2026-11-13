@@ -358,6 +358,7 @@ export function SearchSelect({
                 className={styles.options}
                 id={listId}
                 role="listbox"
+                onPointerLeave={() => setActive(-1)}
                 aria-label={props['aria-label']}
                 aria-labelledby={
                   props['aria-labelledby'] || (!props['aria-label'] ? inputId : undefined)
@@ -372,8 +373,8 @@ export function SearchSelect({
                       aria-selected={value === option.value}
                       aria-disabled={option.disabled}
                       data-active={active === index}
-                      onPointerMove={() => {
-                        if (!option.disabled) setActive(index)
+                      onPointerMove={(event) => {
+                        if (event.pointerType !== 'touch') setActive(option.disabled ? -1 : index)
                       }}
                       onClick={() => {
                         if (open) choose(option)
