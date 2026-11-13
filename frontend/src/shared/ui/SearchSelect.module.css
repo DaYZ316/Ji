@@ -187,12 +187,9 @@
   z-index: -1;
   background: var(--raised);
   opacity: 0;
-  transform: scaleX(0.92);
-  transform-origin: left center;
   pointer-events: none;
   transition:
-    opacity var(--motion-press) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
 .popup [role='option'][aria-selected='true'] {
@@ -202,7 +199,6 @@
 }
 .popup [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
   opacity: 1;
-  transform: scaleX(1);
 }
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true']) {
   background: var(--selected);
@@ -211,19 +207,9 @@
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true'])::before {
   background: var(--selected);
   opacity: 1;
-  transform: scaleX(1);
 }
 .optionLabel {
   min-width: 0;
-  transform: translateX(0);
-  transition: transform var(--motion-move) var(--ease-out);
-}
-.popup [role='option'][data-active='true']:not([aria-disabled='true']) .optionLabel {
-  transform: translateX(3px);
-}
-.popup [role='option']:active:not([aria-disabled='true']) .optionLabel {
-  transform: translateX(1px);
-  transition-duration: var(--motion-press);
 }
 .check {
   flex: 0 0 20px;
@@ -269,16 +255,12 @@
   .root > [role='combobox'],
   .check,
   .check path,
-  .optionLabel,
   .popup [role='option']::before,
   .popup [role='option'] {
     transition: none;
   }
   .popup,
   .popup[data-open='true'],
-  .popup [role='option'][data-active='true']:not([aria-disabled='true']) .optionLabel,
-  .popup [role='option']:active:not([aria-disabled='true']) .optionLabel,
-  .popup [role='option']::before,
   .check {
     transform: none;
   }
