@@ -110,6 +110,11 @@
   display: none;
 }
 
+.turnProcess,
+.turnProcess .entry {
+  gap: var(--space-2);
+}
+
 .user {
   width: fit-content;
   max-width: 100%;

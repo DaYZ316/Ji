@@ -101,9 +101,10 @@ export default {
   trustHelp:
     '只读建议不写入数据；逐项确认先预览；完全信任自动执行个人业务操作，仍保留权限和业务校验',
   toolProgress: '工具执行记录',
-  toolDetails: '查看调用详情',
   toolConfirm: '确认执行',
   questionRecommended: '推荐',
+  questionRecommendedSuffix: '（推荐）',
+  questionSent: '已发出提问',
   questionOther: '其他',
   questionCustom: '填写你的回答',
   questionHint: '选好后发送，也可以直接在聊天框回复',
@@ -117,8 +118,6 @@ export default {
   editToolPlan: '编辑待确认计划',
   toolReject: '拒绝操作',
   toolContinue: '继续处理',
-  toolArguments: '调用条件',
-  toolResult: '执行结果',
   toolEmpty: '无',
   toolOpen: '打开页面',
   toolStates: {

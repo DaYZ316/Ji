@@ -628,6 +628,37 @@
   min-width: 0;
 }
 
+.agentToolGroup {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sentQuestions,
+.sentQuestions > section {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sentQuestions > section > p {
+  margin: 0;
+  color: var(--ink);
+}
+
+.sentQuestions ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sentQuestions li {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Each tool call is a compact card; the one waiting for the user carries the brand edge. */
 .agentTool {
   display: grid;
@@ -747,21 +778,6 @@
 
 .agentTool > details > summary:is(:hover, :focus-visible) {
   color: var(--ink);
-}
-
-.agentTool > details > p {
-  margin: var(--space-2) 0;
-  color: var(--muted);
-  font-size: var(--font-id);
-}
-
-.agentJson {
-  max-height: 20rem;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: var(--font-small);
-  color: var(--muted);
 }
 
 .agentValues {

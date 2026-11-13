@@ -614,6 +614,8 @@ function ChatReply({
 }) {
   const { t } = useTranslation('jio')
   if (typeof entry.content === 'string') return null
+  const hasText = live ? !!entry.content.rationale : !!entry.content.rationale?.trim()
+  if (!hasText && entry.content.streamState !== 'INTERRUPTED') return null
   return (
     <div data-entry-id={entry.id}>
       {live ? (

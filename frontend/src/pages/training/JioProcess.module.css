@@ -98,8 +98,13 @@
   height: 14px;
 }
 
+.process[data-appearance='reading'] .content {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .process[data-appearance='reading'] > .disclosure > .clip > .content {
-  padding: var(--space-4) 0 0;
+  padding: var(--space-2) 0 0;
   margin: 0;
   border: 0;
 }
