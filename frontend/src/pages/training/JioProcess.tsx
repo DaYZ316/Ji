@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import styles from './JioProcess.module.css'
@@ -24,43 +24,63 @@ export function JioProcess({
   const [historical] = useState(initialHistorical ?? !running)
   const [manual, setManual] = useState<boolean>()
   const id = useId()
+  const content = useRef<HTMLDivElement>(null)
+  const [empty, setEmpty] = useState(false)
   const open = manual ?? (!historical && expand && (running || !autoCollapse))
+  useLayoutEffect(() => {
+    const node = content.current
+    if (!node) return
+    const update = () => {
+      setEmpty(![...node.children].some((child) => child.getBoundingClientRect().height > 0))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   return (
     <section
       className={styles.process}
       data-appearance={appearance}
       data-running={running || undefined}
     >
-      <Button
-        className={styles.trigger}
-        motion="rise"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => {
-          setManual(!open)
-        }}
-      >
-        <svg
-          className={styles.chevron}
-          data-open={open}
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
+      {empty ? (
+        <div className={styles.trigger}>
+          <span>{title}</span>
+          {running && <span className={styles.dot} aria-hidden="true" />}
+        </div>
+      ) : (
+        <Button
+          className={styles.trigger}
+          motion="rise"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => {
+            setManual(!open)
+          }}
         >
-          <path
-            d="m7 5 5 5-5 5"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span>{title}</span>
-        {running && <span className={styles.dot} aria-hidden="true" />}
-      </Button>
+          <svg
+            className={styles.chevron}
+            data-open={open}
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="m7 5 5 5-5 5"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{title}</span>
+          {running && <span className={styles.dot} aria-hidden="true" />}
+        </Button>
+      )}
       <div className={styles.disclosure} data-open={open} onTransitionEnd={onProgress}>
         <div className={styles.clip}>
-          <div id={id} className={styles.content} inert={!open} aria-hidden={!open}>
+          <div ref={content} id={id} className={styles.content} inert={!open} aria-hidden={!open}>
             {children}
           </div>
         </div>

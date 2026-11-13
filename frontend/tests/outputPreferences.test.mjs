@@ -35,8 +35,13 @@ mock.module('react', {
       ]
     },
     useId: () => 'process-content',
+    useRef: (initial) => ({ current: initial }),
     useSyncExternalStore: (_, get) => get(),
     useEffect: (effect) => {
+      const cleanup = effect()
+      if (cleanup) cleanups.push(cleanup)
+    },
+    useLayoutEffect: (effect) => {
       const cleanup = effect()
       if (cleanup) cleanups.push(cleanup)
     },
