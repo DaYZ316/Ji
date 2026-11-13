@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("31", rows.getString(1));
+                assertEquals("32", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND conrelid IN ('public.app_user'::regclass,'public.user_profile'::regclass,'public.login_session'::regclass,'public.oauth_flow'::regclass,'public.membership_subscription'::regclass,'public.exercise'::regclass,'public.exercise_alias'::regclass,'public.exercise_media'::regclass) AND conname IN ('app_user_avatar_url_length','user_profile_email_length','login_session_version_nonnegative','oauth_flow_field_bounds','membership_subscription_reason_length','membership_subscription_revocation_details','exercise_text_bounds','exercise_alias_name_bounds','exercise_media_text_bounds') AND convalidated")) {
                 assertTrue(rows.next());
@@ -44,6 +44,46 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
             try (var rows = sql.executeQuery("SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('login_session_expiry_idx','login_session_revoked_idx')")) {
                 assertTrue(rows.next());
                 assertEquals(2, rows.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void v32MarksHistoricalTasksAsTitleProcessedAndConstrainsPinnedTitleTargets() throws Exception {
+        String schema = "chat_titles_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "31").migrate();
+        UUID user = UUID.randomUUID(), task = UUID.randomUUID();
+        try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+            String original = database.getSchema();
+            try {
+                database.setSchema(schema);
+                sql.executeUpdate("insert into app_user(id,username,normalized_username,password_hash,created_at) values ('" + user + "','title_upgrade','title_upgrade','test-only',now())");
+                sql.executeUpdate("insert into ai_task(id,user_id,task_type,title,created_at,updated_at) values ('" + task + "','" + user + "',2,'和小迹对话',now(),now())");
+            } finally {
+                database.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+            String original = database.getSchema();
+            try {
+                database.setSchema(schema);
+                try (var rows = sql.executeQuery("select title_attempted,title_source,title_model from ai_task where id='" + task + "'")) {
+                    assertTrue(rows.next());
+                    assertTrue(rows.getBoolean(1));
+                    assertEquals(0, rows.getInt(2));
+                    assertTrue(rows.wasNull());
+                    assertNull(rows.getString(3));
+                }
+                sql.executeUpdate("update ai_task set title_attempted=false,title_source=1,title_model='first-model' where id='" + task + "'");
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update ai_task set title_source=2 where id='" + task + "'"));
+                assertThrows(SQLException.class, () -> sql.executeUpdate("update ai_task set title_model=' ' where id='" + task + "'"));
+            } finally {
+                database.setSchema(original);
+            }
+        } finally {
+            try (var database = dataSource.getConnection(); var sql = database.createStatement()) {
+                sql.execute("drop schema " + schema + " cascade");
             }
         }
     }

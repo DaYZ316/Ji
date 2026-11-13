@@ -15,6 +15,10 @@ public class AiPlanSession {
     public Integer taskType;
     public Integer trustLevel;
     public String title;
+    public Boolean titleAttempted;
+    public Integer titleSource;
+    public UUID titleConnectionId;
+    public String titleModel;
     public UUID workoutId;
     public UUID contextPlanId;
     public UUID parentTaskId;

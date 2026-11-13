@@ -125,6 +125,9 @@ public class TaskService {
                 case WORKOUT_ADJUSTMENT -> "调整本次训练";
                 case AGENT -> "和小迹对话";
             };
+            if (row.taskType == 2) {
+                row.titleAttempted = false;
+            }
             row.workoutId = input.workoutId();
             row.contextPlanId = input.planId();
             row.parentTaskId = input.parentTaskId();

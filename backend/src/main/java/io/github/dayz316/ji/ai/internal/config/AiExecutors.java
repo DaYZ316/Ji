@@ -37,6 +37,12 @@ public class AiExecutors {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
+    @Bean(name = "aiTitleExecutor", destroyMethod = "shutdownNow")
+    @Qualifier("aiTitleExecutor")
+    ExecutorService aiTitleExecutor() {
+        return Executors.newVirtualThreadPerTaskExecutor();
+    }
+
     @Bean(name = "aiRedisExecutor", destroyMethod = "shutdownNow")
     @Qualifier("aiRedisExecutor")
     ExecutorService aiRedisExecutor() {

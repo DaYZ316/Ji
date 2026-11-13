@@ -63,11 +63,12 @@ public class AgentRuntime {
     private final TransactionTemplate tx;
     private final ChatUpdates chat;
     private final BufferedChatText textBuffers;
+    private final ChatTitles titles;
     private final java.util.concurrent.ConcurrentHashMap<UUID, Thread> running = new java.util.concurrent.ConcurrentHashMap<>();
 
     public AgentRuntime(PlanningService planning, TaskHistory history, AiService ai, AgentTools tools, AiPlanOperationMapper operations,
                         AiToolCallMapper calls, AiAgentPreferenceMapper preferences, UserDirectory users, Clock clock, JsonMapper json,
-                        PlatformTransactionManager manager, ChatUpdates chat, BufferedChatText textBuffers, AiProperties properties) {
+                        PlatformTransactionManager manager, ChatUpdates chat, BufferedChatText textBuffers, ChatTitles titles, AiProperties properties) {
         this.planning = planning;
         this.history = history;
         this.ai = ai;
@@ -81,6 +82,7 @@ public class AgentRuntime {
         this.tx = new TransactionTemplate(manager);
         this.chat = chat;
         this.textBuffers = textBuffers;
+        this.titles = titles;
         this.activeLimit = properties.tasks().activeTimeout();
         this.requestLimit = properties.upstream().requestTimeout();
         // Keep the existing 30-second safety margin for the final short transaction and response commit.
@@ -512,6 +514,8 @@ public class AgentRuntime {
             var state = read(op);
             initialActive = state.activeMillis();
             long deadline = System.nanoTime() + Math.max(0, activeLimit.toMillis() - state.activeMillis()) * 1_000_000L;
+            titles.pin(user, task);
+            String visibleReply = "";
             while (true) {
                 requireActive(user, task, operation);
                 var pending = new ArrayList<>(operationCalls(operation));
@@ -529,11 +533,13 @@ public class AgentRuntime {
                     if (asking && call.state == SUCCEEDED) {
                         checkpoint(user, task, op, state, started);
                         waitForUser(user, task, operation, "QUESTIONS");
+                        titles.request(user, task, operation, visibleReply);
                         return;
                     }
                     if (call.state == WAITING || call.state == CLIENT) {
                         checkpoint(user, task, op, state, started);
                         waitForUser(user, task, operation, call.state == CLIENT ? "CLIENT" : "WAITING");
+                        titles.request(user, task, operation, visibleReply);
                         return;
                     }
                 }
@@ -555,6 +561,9 @@ public class AgentRuntime {
                         throw problem(502, "AI_TOOLS_UNSUPPORTED");
                     }
                     buffer.complete(reply);
+                }
+                if (reply.content() != null && !reply.content().isBlank()) {
+                    visibleReply = reply.content();
                 }
                 var wire = new LinkedHashMap<String, Object>();
                 wire.put("role", "assistant");
@@ -603,6 +612,7 @@ public class AgentRuntime {
                 });
                 state = savedState;
                 if (reply.toolCalls().isEmpty()) {
+                    titles.request(user, task, operation, visibleReply);
                     return;
                 }
             }

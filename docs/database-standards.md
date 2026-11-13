@@ -156,3 +156,13 @@ V29 为 `ai_connection` 增加 `provider`（非空，默认 `custom`，1–40 �
 V31 增加 `ai_connection_usage`，按用户、自然日、来源、连接标识、模型和请求类型聚合调用次数、成功 / 失败、已知输入 / 输出 Token 与未知 Token 次数。`connection_key` 为连接 UUID、`builtin` 或 `unsaved`；`connection_id` 可空，保存实际连接引用但不设外键，删除连接后保留快照并置 `deleted=true`。名称、供应商和模型为请求开始时的快照，旧行不回填或改写。
 
 主键覆盖完整聚合维度；`(user_id, usage_date)`、`(user_id, connection_id, usage_date)` 和 `usage_date` 索引分别服务区间汇总、连接失效与 90 天分批清理。请求类型编码 MODELS=0、CHECK=1、GENERATE=2、AGENT=3；来源沿用 BUILTIN=0、BYOK=1。新聚合与原 `ai_daily_usage` 占额在同一用户锁短事务写入，外部 HTTP 不持事务。旧来源表及接口保持兼容，历史记录只有来源总量，不补造连接细分。接口与状态语义见[AI 接入](ai.md#用量与额度2026-11-12)。
+
+## 会话标题生成标记（V32）
+
+V32 为 `ai_task` 增加 `title_attempted`（boolean NOT NULL，默认 true）、`title_source`（smallint，可空，0 BUILTIN / 1 BYOK）、
+`title_connection_id`（uuid，可空）和 `title_model`（text，可空，1–255 字符）。默认值使历史任务直接视为已处理，不重跑标题生成；新小迹对话由应用显式写入
+`false`，其他任务继续使用默认值。会话标题、版本和内部认领标记互不替代。
+
+标题生成成功后只更新 `title` 与 `version`，不改 `updated_at`，避免历史排序变化；`title_attempted` 在调用模型前用条件更新认领，失败也保持已尝试。
+`title_source`、`title_connection_id` 和 `title_model` 固定首轮首次请求的目标，连接删除后不设外键、不回填。规则与失败边界见
+[AI 接入](ai.md#会话标题自动生成2026-11-13)。

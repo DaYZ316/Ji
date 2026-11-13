@@ -101,6 +101,13 @@ public class AiService {
         return connections.selectedTarget(user);
     }
 
+    /**
+     * Resolves the model for a target without exposing the connection or its credential.
+     */
+    public String modelOf(UUID user, Target target) {
+        return connections.resolve(user, target).model();
+    }
+
     public List<String> models(UUID user, Target target) {
         long deadline = System.nanoTime() + 6_000_000_000L;
         var resolved = connections.resolve(user, target);
@@ -196,7 +203,19 @@ public class AiService {
 
     public <T> T generate(UUID user, Target target, List<AiUpstream.Message> messages, long deadline,
                           java.util.function.Function<String, T> decode, UUID conversation) {
+        return generate(user, target, null, messages, deadline, decode, conversation);
+    }
+
+    /**
+     * Generates with an optional pinned model so auxiliary work keeps the first request's target.
+     */
+    public <T> T generate(UUID user, Target target, String model, List<AiUpstream.Message> messages, long deadline,
+                          java.util.function.Function<String, T> decode, UUID conversation) {
         var resolved = connections.resolve(user, target);
+        if (model != null && !model.isBlank() && !model.equals(resolved.model())) {
+            resolved = new Resolved(resolved.url(), resolved.key(), model, resolved.protocol(), resolved.catalogUrl(),
+                resolved.catalogOverride(), resolved.connection());
+        }
         upstream.validate(resolved.url(), deadline);
         var usageTarget = targetOf(resolved, RequestKind.GENERATE);
         var date = ledger.reserve(user, target.source(), usageTarget);
