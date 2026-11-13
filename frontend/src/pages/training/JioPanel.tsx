@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
-import { JioIcon } from '@/shared/jio/JioIcon'
-import { JioActionIcon, type JioAction } from '@/shared/jio/JioActionIcon'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioChat } from './JioChat'
@@ -125,12 +123,15 @@ export function JioPanel() {
         return
       }
       if (event.key !== 'Tab' || !modal) return
-      const controls = Array.from(
-        node.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]',
-        ),
-      ).filter(
-        (control) => !control.closest('[hidden], [inert]') && control.getClientRects().length,
+      const selector =
+        'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]'
+      const controls = [
+        ...Array.from(jio.toolbarHost?.querySelectorAll<HTMLElement>(selector) ?? []),
+        document.querySelector<HTMLButtonElement>('[data-jio-launcher]'),
+        ...Array.from(node.querySelectorAll<HTMLElement>(selector)),
+      ].filter(
+        (control): control is HTMLElement =>
+          !!control && !control.closest('[hidden], [inert]') && control.getClientRects().length > 0,
       )
       if (!controls.length) {
         event.preventDefault()
@@ -147,7 +148,7 @@ export function JioPanel() {
     const backgrounds = modal
       ? Array.from(
           document.querySelectorAll<HTMLElement>(
-            '#main-content, header:has(+ #main-content), #main-content ~ footer',
+            '#main-content, header:has(+ #main-content) nav, header:has(+ #main-content) .brand, #main-content ~ footer',
           ),
         )
       : []
@@ -157,7 +158,12 @@ export function JioPanel() {
       background.inert = true
     })
     if (modal) document.documentElement.style.overflow = 'hidden'
-    if (!node.contains(document.activeElement)) headingRef.current?.focus({ preventScroll: true })
+    if (
+      !node.contains(document.activeElement) &&
+      !jio.toolbarHost?.contains(document.activeElement) &&
+      !document.activeElement?.hasAttribute('data-jio-launcher')
+    )
+      headingRef.current?.focus({ preventScroll: true })
     return () => {
       document.removeEventListener('keydown', escape)
       backgrounds.forEach((background, index) => {
@@ -165,11 +171,11 @@ export function JioPanel() {
       })
       if (modal) document.documentElement.style.overflow = overflow
     }
-  }, [open, modal, location.key])
+  }, [open, modal, location.key, jio.toolbarHost])
 
   useEffect(() => {
     if (open) headingRef.current?.focus({ preventScroll: true })
-  }, [open, historyOpen, taskId])
+  }, [open, historyOpen, taskId, jio.titleHost])
 
   useEffect(() => {
     const node = dialog.current
@@ -199,118 +205,183 @@ export function JioPanel() {
     }
   }, [open, location.key])
 
-  const action = (icon: JioAction, label: string, onClick: () => void, pressed?: boolean) => (
-    <Tooltip content={label} side="bottom">
-      <Button
-        className={styles.action}
-        motion="rise"
-        aria-label={label}
-        aria-pressed={pressed}
-        onClick={onClick}
-        data-action={icon}
-      >
-        <JioActionIcon name={icon} />
-      </Button>
-    </Tooltip>
+  const actions = (
+    <div className={styles.panelActions}>
+      <Tooltip content={t(($) => $.chatHistory)} side="bottom">
+        <Button
+          className={`${styles.panelButton} ${styles.historyButton}`}
+          aria-label={t(($) => $.chatHistory)}
+          aria-pressed={historyOpen}
+          onClick={() => {
+            if (!historyOpen) setHistoryVisit((visit) => visit + 1)
+            setHistoryOpen((old) => !old)
+          }}
+        >
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <g className={styles.historyOrbit}>
+              <path
+                d="M6.5 10a11 11 0 1 1-1.3 10"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+              <path
+                d="M5.8 4.8v6.7h6.7"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+            <path
+              className={styles.panelIconAccent}
+              d="M16 9.5V16l4.5 3"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </Button>
+      </Tooltip>
+      <Tooltip content={t(($) => $.newTask)} side="bottom">
+        <Button
+          className={`${styles.panelButton} ${styles.newChatButton}`}
+          aria-label={t(($) => $.newTask)}
+          onClick={() => {
+            setHistoryOpen(false)
+            jio.newTask()
+          }}
+        >
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path
+              d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
+              d="M16 10v10M11 15h10"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </svg>
+        </Button>
+      </Tooltip>
+      <Tooltip content={expanded ? t(($) => $.collapse) : t(($) => $.expand)} side="bottom">
+        <Button
+          className={`${styles.panelButton} ${styles.expandButton}`}
+          aria-label={expanded ? t(($) => $.collapse) : t(($) => $.expand)}
+          aria-pressed={expanded}
+          data-expanded={expanded || undefined}
+          onClick={() => jio.setDisplayMode(expanded ? 'docked' : 'expanded')}
+        >
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path className={styles.expandTopLeft} d="M12 6H6v6" />
+            <path className={`${styles.panelIconAccent} ${styles.expandTopRight}`} d="M20 6h6v6" />
+            <path className={styles.expandBottomRight} d="M26 20v6h-6" />
+            <path
+              className={`${styles.panelIconAccent} ${styles.expandBottomLeft}`}
+              d="M12 26H6v-6"
+            />
+          </svg>
+        </Button>
+      </Tooltip>
+    </div>
   )
-  return createPortal(
-    <dialog
-      ref={dialog}
-      id="jio-panel"
-      inert={!open}
-      className={styles.panel}
-      data-expanded={expanded || undefined}
-      aria-modal={modal && open ? true : undefined}
-      aria-labelledby="jio-panel-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        dismiss()
-      }}
-    >
-      <header className={styles.header}>
-        <div className={styles.identity}>
-          <JioIcon active={open && !historyOpen} />
-          <h2 ref={headingRef} tabIndex={-1} id="jio-panel-title" title={heading}>
+  return (
+    <>
+      {jio.toolbarHost && createPortal(actions, jio.toolbarHost)}
+      {jio.titleHost &&
+        createPortal(
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            id="jio-panel-title"
+            className={styles.panelTitle}
+            title={heading}
+          >
             {heading}
-          </h2>
-        </div>
-        <div className={styles.actions}>
-          {action(
-            historyOpen ? 'back' : 'history',
-            historyOpen ? t(($) => $.backToChat) : t(($) => $.chatHistory),
-            () => {
-              if (!historyOpen) setHistoryVisit((visit) => visit + 1)
-              setHistoryOpen((old) => !old)
-            },
-            historyOpen,
-          )}
-          {action(
-            'new',
-            t(($) => $.newTask),
-            () => {
-              setHistoryOpen(false)
-              jio.newTask()
-            },
-          )}
-          {!narrow &&
-            action(
-              expanded ? 'collapse' : 'expand',
-              expanded ? t(($) => $.collapse) : t(($) => $.expand),
-              () => jio.setDisplayMode(expanded ? 'docked' : 'expanded'),
-              expanded,
-            )}
-          {action(
-            'close',
-            t(($) => $.close),
-            jio.close,
-          )}
-        </div>
-      </header>
-      <div className={styles.body}>
-        <div
-          className={styles.historyHost}
-          data-visible={historyOpen}
-          inert={!historyOpen}
-          aria-hidden={!historyOpen}
+          </h2>,
+          jio.titleHost,
+        )}
+      {createPortal(
+        <dialog
+          ref={dialog}
+          id="jio-panel"
+          inert={!open}
+          className={styles.panel}
+          data-expanded={expanded || undefined}
+          aria-labelledby={jio.titleHost ? 'jio-panel-title' : undefined}
+          aria-label={jio.titleHost ? undefined : heading}
+          onCancel={(event) => {
+            event.preventDefault()
+            dismiss()
+          }}
         >
-          {historyVisit > 0 && (
-            <JioHistory
-              key={historyVisit}
-              active={open && historyOpen}
-              current={taskId}
-              onSelect={(id) => {
-                jio.select(id)
-                setHistoryOpen(false)
-              }}
-              onDeleted={(id) => {
-                if (id === taskId) {
-                  jio.newTask({})
-                  setHistoryOpen(false)
-                }
-              }}
-            />
-          )}
-        </div>
-        <div
-          className={styles.chatHost}
-          data-visible={!historyOpen}
-          inert={historyOpen}
-          aria-hidden={historyOpen}
-        >
-          {taskId ? (
-            <JioChat key={taskId} id={taskId} active={open && !historyOpen} onTitle={showTitle} />
-          ) : (
-            <JioStart
-              key={JSON.stringify(jio.context)}
-              onCreated={jio.select}
-              context={jio.context}
-              compact
-              active={open && !historyOpen}
-            />
-          )}
-        </div>
-      </div>
-    </dialog>,
-    document.body,
+          <div className={styles.body}>
+            <div
+              className={styles.historyHost}
+              data-visible={historyOpen}
+              inert={!historyOpen}
+              aria-hidden={!historyOpen}
+            >
+              {historyVisit > 0 && (
+                <JioHistory
+                  key={historyVisit}
+                  active={open && historyOpen}
+                  current={taskId}
+                  onSelect={(id) => {
+                    jio.select(id)
+                    setHistoryOpen(false)
+                  }}
+                  onDeleted={(id) => {
+                    if (id === taskId) {
+                      jio.newTask({})
+                      setHistoryOpen(false)
+                    }
+                  }}
+                />
+              )}
+            </div>
+            <div
+              className={styles.chatHost}
+              data-visible={!historyOpen}
+              inert={historyOpen}
+              aria-hidden={historyOpen}
+            >
+              {taskId ? (
+                <JioChat
+                  key={taskId}
+                  id={taskId}
+                  active={open && !historyOpen}
+                  onTitle={showTitle}
+                />
+              ) : (
+                <JioStart
+                  key={JSON.stringify(jio.context)}
+                  onCreated={jio.select}
+                  context={jio.context}
+                  compact
+                  active={open && !historyOpen}
+                />
+              )}
+            </div>
+          </div>
+        </dialog>,
+        document.body,
+      )}
+    </>
   )
 }

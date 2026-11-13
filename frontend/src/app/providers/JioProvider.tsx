@@ -17,6 +17,8 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
+  const [titleHost, setTitleHost] = useState<HTMLDivElement | null>(null)
   const [displayMode, setDisplayMode] = useState<'docked' | 'expanded'>('docked')
   const [conversationRequest, setConversationRequest] = useState(0)
   const storageKey = 'ji:jio:' + userId
@@ -36,6 +38,10 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const value = useMemo(
     () => ({
       open,
+      toolbarHost,
+      setToolbarHost,
+      titleHost,
+      setTitleHost,
       displayMode,
       setDisplayMode,
       conversationRequest,
@@ -86,7 +92,17 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
         setOpen(true)
       },
     }),
-    [open, taskId, context, routeContext, storageKey, displayMode, conversationRequest],
+    [
+      open,
+      taskId,
+      context,
+      routeContext,
+      storageKey,
+      displayMode,
+      conversationRequest,
+      toolbarHost,
+      titleHost,
+    ],
   )
   return (
     <JioContext.Provider value={value}>

@@ -3,7 +3,7 @@
   transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
-/* Keep the shared header full width while the conversation owns its own toolbar. */
+/* The shared header owns the conversation title and toolbar in both reading modes. */
 .workspace :global(header:has(+ #main-content)) {
   transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }

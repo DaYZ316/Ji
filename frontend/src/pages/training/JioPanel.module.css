@@ -30,84 +30,158 @@
 .panel[data-expanded] {
   width: 100%;
 }
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 72px;
-  padding: var(--space-3) var(--space-5);
-  border-block-end: 1px solid var(--border);
-  background: var(--ground);
-}
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.identity h2 {
+.panelTitle {
   min-width: 0;
   margin: 0;
   color: var(--ink);
+  overflow: hidden;
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.identity h2:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: var(--space-1);
-  border-radius: var(--radius-control);
-}
-.actions {
+.panelActions {
   display: flex;
   flex: none;
+  align-items: center;
   gap: var(--space-1);
 }
-.action {
-  --motion-button-background: var(--raised);
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
+.panelButton {
+  --button-background: transparent;
+  --button-foreground: var(--ink);
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--button-foreground);
+  --motion-button-background: transparent;
+  --panel-icon-accent: var(--primary);
+
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
   border: 0;
+  border-radius: 0;
   padding: 0;
-  background: var(--raised);
+  background: var(--motion-button-background);
   color: var(--ink);
 }
-.action svg {
-  width: 20px;
-  height: 20px;
+.panelButton[data-button-motion]::before {
+  content: none;
+}
+.panelButton svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
   transition: transform var(--motion-move) var(--ease-out);
 }
-.action[aria-pressed='true'] {
-  --motion-button-background: var(--button-background);
-  background: var(--button-background);
-  color: var(--button-foreground);
+.panelIconAccent {
+  color: var(--panel-icon-accent);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
-@media (hover: hover) and (pointer: fine) {
-  .action[data-action='history']:hover svg {
-    transform: rotate(-18deg);
+
+.historyOrbit,
+.newChatPlus {
+  transform-origin: 16px 16px;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.newChatPlus {
+  transform-origin: 16px 15px;
+}
+
+.expandButton path {
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.panelButton[aria-pressed='true'] {
+  --button-foreground: var(--brand-ink);
+
+  color: var(--brand-ink);
+}
+
+.panelButton:focus-visible {
+  --button-hover-foreground: var(--brand-ink);
+}
+
+.historyButton:is(:focus-visible, [aria-pressed='true']) .historyOrbit {
+  transform: rotate(-24deg);
+}
+
+.newChatButton:focus-visible svg {
+  transform: rotate(-6deg);
+}
+
+.newChatButton:focus-visible .newChatPlus {
+  transform: rotate(90deg);
+}
+
+.expandButton:focus-visible .expandTopLeft {
+  transform: translate(-1.5px, -1.5px);
+}
+
+.expandButton:focus-visible .expandTopRight {
+  transform: translate(1.5px, -1.5px);
+}
+
+.expandButton:focus-visible .expandBottomRight {
+  transform: translate(1.5px, 1.5px);
+}
+
+.expandButton:focus-visible .expandBottomLeft {
+  transform: translate(-1.5px, 1.5px);
+}
+
+@media (hover: hover) {
+  .historyButton:hover .historyOrbit {
+    transform: rotate(-24deg);
   }
-  .action[data-action='new']:hover svg {
-    transform: rotate(-8deg);
+  .newChatButton:hover svg {
+    transform: rotate(-6deg);
   }
-  .action[data-action='expand']:hover svg {
-    transform: scale(1.12);
-  }
-  .action[data-action='collapse']:hover svg {
-    transform: scale(0.88);
-  }
-  .action[data-action='close']:hover svg {
+  .newChatButton:hover .newChatPlus {
     transform: rotate(90deg);
   }
-  .action[data-action='back']:hover svg {
-    transform: translateX(-2px);
+  .expandButton:hover .expandTopLeft {
+    transform: translate(-1.5px, -1.5px);
+  }
+  .expandButton:hover .expandTopRight {
+    transform: translate(1.5px, -1.5px);
+  }
+  .expandButton:hover .expandBottomRight {
+    transform: translate(1.5px, 1.5px);
+  }
+  .expandButton:hover .expandBottomLeft {
+    transform: translate(-1.5px, 1.5px);
   }
 }
+
+@media (pointer: coarse) {
+  .panelButton {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelButton svg,
+  .panelButton path,
+  .historyOrbit,
+  .panelButton:is(:hover, :focus-visible, :active, [aria-pressed='true'])
+    :is(svg, path, .historyOrbit) {
+    /* Keep color and selection feedback, without moving the icon. */
+    transform: none;
+    transition: none;
+  }
+}
+
 .body {
   position: relative;
   display: grid;
@@ -149,21 +223,16 @@
     width: 100%;
   }
 }
-@media (max-width: 639px) {
-  .header {
-    gap: var(--space-2);
-    min-height: 64px;
-    padding-inline: var(--space-4);
-  }
-  .identity {
-    gap: var(--space-2);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .action svg,
   .chatHost,
   .historyHost {
     transition: none;
   }
+}
+
+.panelTitle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-control);
 }

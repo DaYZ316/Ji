@@ -12,6 +12,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { LanguageButton } from './LanguageButton'
 import { ThemeButton } from './ThemeButton'
 import { JioLauncher } from '@/shared/jio/JioLauncher'
+import { useJio } from '@/shared/jio/context'
 import styles from './Shell.module.css'
 
 // Each page mounts its own header, so a menu link would unmount the panel mid-close.
@@ -24,6 +25,7 @@ function matches(path: string | undefined, to: string, end = false) {
 }
 
 export function AccountMenu() {
+  const { open: jioOpen, displayMode: jioDisplayMode, setToolbarHost } = useJio()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const location = useLocation()
@@ -37,6 +39,7 @@ export function AccountMenu() {
   )
   const [previousPath, setPreviousPath] = useState(fromPath)
   const [open, setOpen] = useState(arrivedClosing)
+  if (jioOpen && open) setOpen(false)
   const [instant, setInstant] = useState(arrivedClosing)
   // Once opened, a close plays the merge; before the first open the tools simply rest hidden.
   const [opened, setOpened] = useState(arrivedClosing)
@@ -168,6 +171,8 @@ export function AccountMenu() {
       data-open={open || undefined}
       data-instant={instant || undefined}
       data-merging={(!open && opened) || undefined}
+      data-jio-open={jioOpen || undefined}
+      data-jio-mode={jioDisplayMode}
       onBlur={(event) => {
         if (!confirmingLogout && !leaving && !event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false)
@@ -176,6 +181,12 @@ export function AccountMenu() {
     >
       {/* The budding tools shove this wrapper, leaving the launcher's own transitions alone. */}
       <div className={styles.accountShoved}>
+        <div
+          ref={setToolbarHost}
+          className={styles.accountJioTools}
+          inert={!jioOpen}
+          aria-hidden={!jioOpen}
+        />
         <JioLauncher />
       </div>
       <Tooltip content={label} side="bottom">
@@ -186,6 +197,8 @@ export function AccountMenu() {
           aria-label={label}
           aria-expanded={open}
           aria-controls={navigationId}
+          disabled={jioOpen}
+          aria-hidden={jioOpen || undefined}
           onClick={() => setOpen((current) => !current)}
         >
           <svg className={styles.accountRing} viewBox="0 0 40 40" aria-hidden="true">
@@ -208,7 +221,7 @@ export function AccountMenu() {
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8" />
         </filter>
       </svg>
-      <div className={styles.accountTools} inert={!open}>
+      <div className={styles.accountTools} inert={jioOpen || !open}>
         <LanguageButton />
         <ThemeButton />
       </div>
@@ -217,7 +230,7 @@ export function AccountMenu() {
         ref={panel}
         id={navigationId}
         hidden={!open}
-        inert={!open}
+        inert={!open || jioOpen}
         data-instant={instant || undefined}
         data-swap={phase === 'swap' || undefined}
         data-handoff={phase === 'handoff' || undefined}

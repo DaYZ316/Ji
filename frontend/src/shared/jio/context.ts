@@ -3,6 +3,10 @@ import { createContext, useContext } from 'react'
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioState = {
   open: boolean
+  toolbarHost: HTMLDivElement | null
+  setToolbarHost: (node: HTMLDivElement | null) => void
+  titleHost: HTMLDivElement | null
+  setTitleHost: (node: HTMLDivElement | null) => void
   displayMode: 'docked' | 'expanded'
   setDisplayMode: (mode: 'docked' | 'expanded') => void
   conversationRequest: number
