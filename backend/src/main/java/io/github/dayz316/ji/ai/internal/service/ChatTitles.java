@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 
 /**
@@ -66,12 +65,12 @@ public class ChatTitles {
      * selection change cannot change the title request's target.
      */
     public void pin(UUID user, UUID task) {
-        var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
-        if (row == null || row.taskType == null || row.taskType != 2 || !Boolean.FALSE.equals(row.titleAttempted) || row.titleModel != null
-            || entries.selectCount(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")) != 1) {
-            return;
-        }
         try {
+            var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
+            if (row == null || row.taskType == null || row.taskType != 2 || !Boolean.FALSE.equals(row.titleAttempted) || row.titleModel != null
+                || entries.selectCount(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")) != 1) {
+                return;
+            }
             var target = ai.selectedTarget(user);
             var model = ai.modelOf(user, target);
             tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
@@ -88,13 +87,16 @@ public class ChatTitles {
      * Runs in the background; the trigger never waits for the model and never surfaces a failure.
      */
     public void request(UUID user, UUID task, UUID operation, String reply) {
-        if (reply == null || reply.isBlank() || !firstTurn(user, task)) {
+        if (reply == null || reply.isBlank()) {
             return;
         }
         try {
+            if (!firstTurn(user, task)) {
+                return;
+            }
             executor.submit(RequestIds.wrap(() -> generate(user, task, operation, reply)));
-        } catch (RejectedExecutionException ignored) {
-            // The original first-message title remains when the instance cannot accept the work.
+        } catch (RuntimeException ignored) {
+            // Title work must never change the chat turn, including when the database check fails.
         }
     }
 
