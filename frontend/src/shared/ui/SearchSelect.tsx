@@ -122,19 +122,19 @@ export function SearchSelect({
       if (!rect) return
       const below = window.innerHeight - rect.bottom - 12
       const above = rect.top - 12
-      const height = Math.min(320, Math.max(below, above))
-      const top =
-        below >= Math.min(240, above)
-          ? rect.bottom + 6
-          : Math.max(6, rect.top - Math.min(panel.scrollHeight, height) - 6)
-      panel.dataset.side = top < rect.top ? 'top' : 'bottom'
+      const opensBelow = below >= Math.min(240, above)
+      const height = Math.max(44, Math.min(320, opensBelow ? below : above))
+      panel.dataset.side = opensBelow ? 'bottom' : 'top'
       panel.style.setProperty(
         '--select-left',
         Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) + 'px',
       )
-      panel.style.setProperty('--select-top', top + 'px')
       panel.style.setProperty('--select-width', Math.min(rect.width, window.innerWidth - 16) + 'px')
-      panel.style.setProperty('--select-height', Math.max(44, height) + 'px')
+      panel.style.setProperty('--select-height', height + 'px')
+      const top = opensBelow
+        ? rect.bottom + 6
+        : Math.max(6, rect.top - Math.min(panel.scrollHeight, height) - 6)
+      panel.style.setProperty('--select-top', top + 'px')
     }
     if (panel.showPopover && !panel.matches(':popover-open')) panel.showPopover()
     position()
@@ -317,7 +317,15 @@ export function SearchSelect({
           onKeyDown={handleKeyDown}
         />
       )}
-      <span className={styles.arrow} data-open={open} aria-hidden="true" />
+      <svg
+        className={styles.arrow}
+        data-open={open}
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="m5 7.5 5 5 5-5" />
+      </svg>
       {portalHost &&
         createPortal(
           <div
@@ -371,8 +379,15 @@ export function SearchSelect({
                         if (open) choose(option)
                       }}
                     >
-                      {option.label}
-                      <span aria-hidden="true">{value === option.value ? '✓' : ''}</span>
+                      <span className={styles.optionLabel}>{option.label}</span>
+                      <svg
+                        className={styles.check}
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path d="m4.5 10 3.5 3.5 7.5-7.5" pathLength="1" />
+                      </svg>
                     </div>
                   ))}
                   {!matches.length && (
