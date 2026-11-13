@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mock, test } from 'node:test'
 import { registerHooks } from 'node:module'
 import { createElement } from 'react'
@@ -97,4 +98,107 @@ test('raw HTML, active protocols and data images are not activated', () => {
 test('currency remains text while numeric math still renders', () => {
   assert.ok(!render('价格是 $5 和 $10').includes('class="katex'))
   assert.ok(render('$2 x$').includes('class="katex'))
+})
+
+const fixture = readFileSync(new URL('./fixtures/markdown-reading.md', import.meta.url), 'utf8')
+const textOf = (html) => html.replace(/<[^>]*>/g, '')
+
+test('reading fixture preserves semantic emphasis, superscript, subscript and literal escapes', () => {
+  const html = render(fixture)
+  assert.match(html, /<strong>粗体<\/strong>/)
+  assert.match(html, /<em>斜体<\/em>/)
+  assert.match(html, /<em><strong>粗斜体<\/strong><\/em>/)
+  assert.match(html, /<del>删除线<\/del>/)
+  assert.match(html, /x<sup>2<\/sup>/)
+  assert.match(html, /H<sub>2<\/sub>O/)
+  assert.ok(textOf(html).includes('^不是上标^、~不是下标~'))
+  for (let level = 1; level <= 6; level++) assert.ok(html.includes('<h' + level))
+  assert.match(html, /<ol start="3">/)
+  assert.match(html, /class="taskItem"/)
+  assert.match(html, /type="checkbox" disabled="" checked=""/)
+  for (const align of ['left', 'center', 'right'])
+    assert.ok(html.includes('data-align="' + align + '"'))
+})
+
+test('safe HTML collapses by default, renders its Markdown body and never activates code examples', () => {
+  const html = render(fixture)
+  assert.match(html, /<details class="details">\s*<summary>可折叠内容<\/summary>/)
+  assert.ok(html.includes('<strong>折叠体粗体</strong>'))
+  assert.match(html, /<mark>标记<\/mark>/)
+  assert.match(html, /<kbd>Enter<\/kbd>/)
+  assert.ok(!html.includes('<details open'))
+  assert.ok(!html.includes('onclick='))
+  assert.ok(html.includes('&lt;details&gt;&lt;summary&gt;代码中的标签不激活'))
+  assert.equal((html.match(/<details /g) ?? []).length, 1)
+  assert.ok(html.includes('<math'))
+  assert.ok(!html.includes('katex-error'))
+})
+
+test('links, footnotes and backreferences retain safe attributes and use message-local anchors', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      'div',
+      null,
+      createElement(JioMarkdown, { text: fixture }),
+      createElement(JioMarkdown, { text: fixture }),
+    ),
+  )
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])
+  assert.equal(new Set(ids).size, ids.length)
+  const targets = [...html.matchAll(/href="#([^"]+)"/g)].map((match) => match[1])
+  assert.ok(targets.length >= 8)
+  for (const target of targets) assert.ok(ids.includes(target), target)
+  assert.ok(html.includes('data-footnote-ref="true"'))
+  assert.ok(html.includes('data-footnote-backref="true"'))
+  assert.ok(html.includes('脚注'))
+  assert.ok(html.includes('返回正文'))
+  assert.ok(!html.includes('Footnotes'))
+  assert.ok(html.includes('title="参考资料"'))
+  assert.ok(html.includes('rel="noopener noreferrer"'))
+})
+
+test(
+  'actual code plugin emits Ji syntax tokens, preserves copy text and handles unknown languages',
+  { timeout: 10000 },
+  async () => {
+    const { codeHighlighter } = await import('../src/pages/training/markdownCode.ts')
+    const source = '// 注释\nconst sum = (a, b) => "text" + 3;'
+    await new Promise((resolve) => {
+      const result = codeHighlighter.highlight(
+        { code: source, language: 'javascript', themes: codeHighlighter.getThemes() },
+        resolve,
+      )
+      if (result) resolve(result)
+    })
+    copies.length = 0
+    const html = render('```javascript\n' + source + '\n```')
+    for (const token of ['keyword', 'comment', 'string', 'number'])
+      assert.ok(html.includes('data-syntax="' + token + '"'), token)
+    assert.ok(copies.includes(source))
+    assert.ok(!html.includes('style='))
+    const unknown = render('```not-a-language\n<img onerror="alert(1)">\n```')
+    assert.ok(unknown.includes('&lt;img onerror='))
+    assert.ok(!unknown.includes('<img'))
+    assert.ok(render('    plain code').includes('纯文本'))
+  },
+)
+
+test('reading fixture survives streaming, terminal rendering and unsafe raw attributes', () => {
+  for (const streaming of [false, true]) {
+    const html = render(fixture, streaming)
+    const semantic = html.replace(/<\/?span\b[^>]*>/g, '')
+    assert.ok(semantic.includes('<strong>粗体</strong>'))
+    assert.ok(semantic.includes('<strong>折叠体粗体</strong>'))
+    assert.ok(html.includes('class="katex'))
+    assert.ok(!html.includes('aria-busy="true"'))
+    assert.ok(!html.includes('ji-pending-'))
+  }
+  const html = render(
+    '<details id="evil" style="color:red" open><summary onclick="bad()">标题</summary>\n正文\n</details>\n\n<iframe src="https://example.com"></iframe>\n\n<sup style="color:red">2</sup>',
+  )
+  assert.ok(!html.includes('id="evil"'))
+  assert.ok(!html.includes('style='))
+  assert.ok(!html.includes('<iframe'))
+  assert.ok(!html.includes('onclick='))
+  assert.ok(html.includes('<sup>2</sup>'))
 })

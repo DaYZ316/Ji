@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { createMarkdownBuffer, prepareMarkdown } from '../src/pages/training/markdownStream.ts'
 
@@ -98,4 +99,26 @@ test('long replies retain stable prefixes while the active structure is waiting'
   for (const tail of ['$$x', '$$x^2', '$$x^2$$\n\n结束']) {
     assert.deepEqual(prepare(prefix + tail, true), prepareMarkdown(prefix + tail, true))
   }
+})
+
+test('safe HTML boundaries preserve nested Markdown while fenced and inline HTML examples remain literal', () => {
+  const source = '<details><summary>标题</summary>\n**内容**\n</details>'
+  const prepared = prepareMarkdown(source, false)
+  assert.ok(prepared.text.includes('</summary>\n\n'))
+  assert.ok(prepared.text.includes('**内容**'))
+  const code = '```html\n' + source + '\n```\n'
+  assert.equal(prepareMarkdown(code, true).text, code)
+  const inline = '`<details><summary>标题</summary></details>`'
+  assert.equal(prepareMarkdown(inline, false).text, inline)
+})
+
+test('reading fixture incremental cache matches a fresh scan through every character and stop boundary', () => {
+  const source = readFileSync(new URL('./fixtures/markdown-reading.md', import.meta.url), 'utf8')
+  const prepare = createMarkdownBuffer()
+  for (let end = 1; end <= source.length; end++) {
+    const partial = source.slice(0, end)
+    assert.deepEqual(prepare(partial, true), prepareMarkdown(partial, true), 'offset ' + end)
+    if (partial.endsWith('\n')) assert.equal(prepareMarkdown(partial, false).pending.size, 0)
+  }
+  assert.deepEqual(prepare(source, false), prepareMarkdown(source, false))
 })

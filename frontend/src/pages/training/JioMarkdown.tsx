@@ -1,22 +1,37 @@
 import {
   Children,
+  Fragment,
+  type ComponentProps,
   createContext,
   isValidElement,
   memo,
+  type ReactNode,
   useContext,
+  useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
-  type ReactNode,
 } from 'react'
-import { Streamdown, defaultRehypePlugins } from 'streamdown'
+import {
+  defaultRehypePlugins,
+  Streamdown,
+  type Components,
+  type ExtraProps,
+  type HighlightResult,
+} from 'streamdown'
 import { createMathPlugin } from '@streamdown/math'
+import remarkGfm from 'remark-gfm'
+import supersub from 'remark-supersub'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { JioCopyButton } from './JioCopyButton'
 import { createMarkdownBuffer, type PendingStructure } from './markdownStream'
+import { codeHighlighter, codeTokenKind } from './markdownCode'
+import { rehypeFootnoteScope, remarkRestoreEscapes, remarkSafeHtml } from './markdownPlugins'
 import styles from './JioReply.module.css'
 
 const math = createMathPlugin({ singleDollarTextMath: true, errorColor: 'var(--muted)' })
@@ -26,7 +41,13 @@ if (Array.isArray(math.rehypePlugin))
     math.rehypePlugin[0],
     { errorColor: 'var(--muted)', trust: false, strict: 'ignore', maxExpand: 1000 },
   ]
-const plugins = { math }
+const plugins = { math, code: codeHighlighter }
+const remarkPlugins: ComponentProps<typeof Streamdown>['remarkPlugins'] = [
+  [remarkGfm, { singleTilde: false }],
+  supersub,
+  remarkRestoreEscapes,
+  remarkSafeHtml,
+]
 const remend = { katex: false, linkMode: 'text-only' as const }
 const fade = {
   animation: 'fadeIn',
@@ -37,10 +58,19 @@ const fade = {
   maxBacklogMs: 0,
 }
 const noLinkModal = { enabled: false }
-// Do not parse model-provided HTML; keep the sanitizer for generated Markdown nodes.
-const rehypePlugins = Object.entries(defaultRehypePlugins)
-  .filter(([name]) => name !== 'raw')
-  .map(([, plugin]) => plugin)
+// Raw model HTML is allowlisted and stripped of attributes by remarkSafeHtml first.
+const sanitize: NonNullable<ComponentProps<typeof Streamdown>['rehypePlugins']>[number] = [
+  rehypeSanitize,
+  {
+    ...defaultSchema,
+    clobberPrefix: '',
+    tagNames: [...(defaultSchema.tagNames ?? []), 'mark'],
+    attributes: {
+      ...defaultSchema.attributes,
+      code: [['className', /^language-./, 'math-inline', 'math-display']],
+    },
+  },
+]
 const emptyPending: ReadonlyMap<string, PendingStructure> = new Map()
 const PendingContext = createContext(emptyPending)
 
@@ -85,7 +115,7 @@ function StructureSkeleton({ structure }: { structure: PendingStructure }) {
   )
 }
 
-function InlineCode({ children, className }: ComponentProps<'code'>) {
+function InlineCode({ children, className }: ComponentProps<'code'> & ExtraProps) {
   const pending = useContext(PendingContext)
   const structure = pending.get(contentText(children).trim())
   return structure?.inline ? (
@@ -95,7 +125,8 @@ function InlineCode({ children, className }: ComponentProps<'code'>) {
   )
 }
 
-function CodeBlock({ children }: ComponentProps<'pre'>) {
+function CodeBlock({ children }: ComponentProps<'pre'> & ExtraProps) {
+  const { t } = useTranslation('jio')
   const pending = useContext(PendingContext)
   const code = Children.toArray(children).find((child) => isValidElement(child))
   const props = isValidElement<{ className?: string; children?: ReactNode }>(code)
@@ -109,33 +140,121 @@ function CodeBlock({ children }: ComponentProps<'pre'>) {
   return (
     <div className={styles.codeBlock}>
       <div className={styles.codeHeader}>
-        <span>{language}</span>
+        <span>{language || t(($) => $.plainText)}</span>
         <JioCopyButton text={source} code />
       </div>
       <pre tabIndex={0}>
-        <code>{source}</code>
+        <HighlightedCode source={source} language={language} />
       </pre>
     </div>
   )
 }
 
-function MarkdownLink({ href, children, title }: ComponentProps<'a'>) {
+function HighlightedCode({ source, language }: { source: string; language: string }) {
+  const supported = !!language && codeHighlighter.supportsLanguage(language)
+  const [highlight, setHighlight] = useState(() => ({
+    source,
+    language,
+    result: supported
+      ? codeHighlighter.highlight({ code: source, language, themes: codeHighlighter.getThemes() })
+      : null,
+  }))
+  useEffect(() => {
+    if (!supported) return
+    let active = true
+    const accept = (result: HighlightResult) => {
+      if (active) setHighlight({ source, language, result })
+    }
+    const cached = codeHighlighter.highlight(
+      { code: source, language, themes: codeHighlighter.getThemes() },
+      accept,
+    )
+    if (cached) accept(cached)
+    return () => {
+      active = false
+    }
+  }, [source, language, supported])
+  const result =
+    highlight.source === source && highlight.language === language ? highlight.result : null
+  return (
+    <code className={styles.codeContent}>
+      {result
+        ? result.tokens.map((line, row) => (
+            <Fragment key={row}>
+              {row > 0 ? '\n' : ''}
+              {line.map((token, index) => (
+                <span
+                  key={index}
+                  data-syntax={codeTokenKind(token.htmlStyle?.color ?? token.color)}
+                >
+                  {token.content}
+                </span>
+              ))}
+            </Fragment>
+          ))
+        : source}
+    </code>
+  )
+}
+
+function MarkdownLink({
+  href,
+  children,
+  title,
+  id,
+  node,
+  'aria-describedby': describedBy,
+  'aria-label': label,
+}: ComponentProps<'a'> & { node?: { properties: Record<string, unknown> } }) {
   if (!href) return <span>{children}</span>
   const external = /^https?:\/\//i.test(href)
   return (
     <a
       href={href}
       title={title}
+      id={id}
+      aria-describedby={describedBy}
+      aria-label={label}
+      data-footnote-ref={node?.properties.dataFootnoteRef != null || undefined}
+      data-footnote-backref={node?.properties.dataFootnoteBackref != null || undefined}
       target={external ? '_blank' : undefined}
       rel={external ? 'noopener noreferrer' : undefined}
+      onClick={(event) => {
+        if (!href.startsWith('#')) return
+        const target = document.getElementById(href.slice(1))
+        if (!target) return
+        event.preventDefault()
+        target.scrollIntoView({ block: 'nearest' })
+        target.focus({ preventScroll: true })
+      }}
     >
       {children}
     </a>
   )
 }
 
-function MarkdownImage({ alt, src }: ComponentProps<'img'>) {
-  return <img alt={alt ?? ''} src={src} loading="lazy" referrerPolicy="no-referrer" />
+export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & ExtraProps) {
+  const { t } = useTranslation('jio')
+  const [failed, setFailed] = useState<string>()
+  const label = alt || t(($) => $.image)
+  return !src || failed === src ? (
+    <span
+      className={styles.imageFallback}
+      role="img"
+      aria-label={t(($) => $.imageFailed) + '：' + label}
+    >
+      {t(($) => $.imageFailed)} · {label}
+    </span>
+  ) : (
+    <img
+      alt={alt ?? ''}
+      src={src}
+      title={title}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(src)}
+    />
+  )
 }
 
 function safeUrl(url: string) {
@@ -143,12 +262,65 @@ function safeUrl(url: string) {
   return /^(?:https?:\/\/|mailto:|\/(?!\/)|#)/i.test(value) ? value : ''
 }
 
-const components = {
+const components: Components = {
   pre: CodeBlock,
   code: InlineCode,
   inlineCode: InlineCode,
   a: MarkdownLink,
   img: MarkdownImage,
+  strong: ({ children }) => <strong>{children}</strong>,
+  em: ({ children }) => <em>{children}</em>,
+  del: ({ children }) => <del>{children}</del>,
+  h1: ({ children, id }) => <h1 id={id}>{children}</h1>,
+  h2: ({ children, id }) => <h2 id={id}>{children}</h2>,
+  h3: ({ children, id }) => <h3 id={id}>{children}</h3>,
+  h4: ({ children, id }) => <h4 id={id}>{children}</h4>,
+  h5: ({ children, id }) => <h5 id={id}>{children}</h5>,
+  h6: ({ children, id }) => <h6 id={id}>{children}</h6>,
+  p: ({ children }) => <p>{children}</p>,
+  ul: ({ children, className }) => (
+    <ul className={className?.includes('contains-task-list') ? styles.taskList : undefined}>
+      {children}
+    </ul>
+  ),
+  ol: ({ children, start }) => <ol start={start}>{children}</ol>,
+  li: ({ children, id, className }) => (
+    <li
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={className?.includes('task-list-item') ? styles.taskItem : undefined}
+    >
+      {children}
+    </li>
+  ),
+  blockquote: ({ children }) => <blockquote>{children}</blockquote>,
+  hr: () => <hr />,
+  sup: ({ children }) => <sup>{children}</sup>,
+  sub: ({ children }) => <sub>{children}</sub>,
+  section: ({ children, node }) => (
+    <section data-footnotes={node?.properties.dataFootnotes != null || undefined}>
+      {children}
+    </section>
+  ),
+  table: ({ children }) => (
+    <div className={styles.tableScroll} tabIndex={0}>
+      <table>{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead>{children}</thead>,
+  tbody: ({ children }) => <tbody>{children}</tbody>,
+  tr: ({ children }) => <tr>{children}</tr>,
+  th: ({ children, style, align }) => (
+    <th data-align={style?.textAlign ?? align ?? undefined}>{children}</th>
+  ),
+  td: ({ children, style, align }) => (
+    <td data-align={style?.textAlign ?? align ?? undefined}>{children}</td>
+  ),
+  details: ({ children }) => <details className={styles.details}>{children}</details>,
+  summary: ({ children }) => <summary>{children}</summary>,
+  mark: ({ children }) => <mark>{children}</mark>,
+  kbd: ({ children }) => <kbd>{children}</kbd>,
+  br: () => <br />,
 }
 
 export const JioMarkdown = memo(function JioMarkdown({
@@ -165,6 +337,26 @@ export const JioMarkdown = memo(function JioMarkdown({
   onRendered?: () => void
 }) {
   const [prepare] = useState(createMarkdownBuffer)
+  const { t } = useTranslation('jio')
+  const id = useId()
+  const footnotes = useMemo(
+    () => ({
+      clobberPrefix: 'jio-' + id.replace(/[^a-z0-9_-]/gi, '') + '-',
+      footnoteLabel: t(($) => $.footnotes),
+      footnoteBackLabel: t(($) => $.footnoteBackLabel),
+      footnoteBackContent: t(($) => $.footnoteBack),
+    }),
+    [id, t],
+  )
+  const rehypePlugins = useMemo<ComponentProps<typeof Streamdown>['rehypePlugins']>(
+    () => [
+      rehypeRaw,
+      sanitize,
+      defaultRehypePlugins.harden,
+      [rehypeFootnoteScope, { prefix: footnotes.clobberPrefix }],
+    ],
+    [footnotes],
+  )
   const host = useRef<HTMLDivElement>(null)
   const prepared = useMemo(() => prepare(text, streaming), [prepare, text, streaming])
   useLayoutEffect(() => {
@@ -190,13 +382,14 @@ export const JioMarkdown = memo(function JioMarkdown({
           components={components}
           plugins={plugins}
           rehypePlugins={rehypePlugins}
+          remarkPlugins={remarkPlugins}
+          remarkRehypeOptions={footnotes}
           remend={remend}
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
           animated={fade}
           controls={false}
           linkSafety={noLinkModal}
-          skipHtml
           urlTransform={safeUrl}
         >
           {prepared.text}

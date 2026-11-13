@@ -1,6 +1,8 @@
 export type StructureKind = 'table' | 'math' | 'code'
 export type PendingStructure = { kind: StructureKind; inline: boolean }
 export type PreparedMarkdown = { text: string; pending: ReadonlyMap<string, PendingStructure> }
+export const escapedCaret = '\uE000ji-caret\uE001'
+export const escapedTilde = '\uE000ji-tilde\uE001'
 
 function container(line: string) {
   const match = /^((?:[ \t]*> ?)*[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+)?)(.*)$/.exec(line)
@@ -126,6 +128,22 @@ function scanMarkdown(source: string, streaming: boolean, offset = 0) {
       else if (streaming) output += placeholder('code', cursor, false, line.prefix)
       else output += literal(source.slice(cursor), true, line.prefix)
       cursor = end
+      continue
+    }
+
+    // Blank lines at safe HTML container boundaries let remark parse their body
+    // as Markdown too. Fenced/inline code is left literal by the scanner.
+    if (/^\s*<\/?(?:details|summary)\b/i.test(line.body)) {
+      const continuation = line.continuation
+      const normalized = line.body.replace(
+        /(<details\b(?:"[^"]*"|'[^']*'|[^'">])*?>|<\/summary\s*>|<\/details\s*>)/gi,
+        (tag) =>
+          /^<\/details/i.test(tag)
+            ? '\n\n' + continuation + tag + '\n\n' + continuation
+            : tag + '\n\n' + continuation,
+      )
+      output += line.prefix + normalized + (line.complete ? '\n' : '')
+      cursor = line.end
       continue
     }
 
@@ -272,7 +290,12 @@ function scanMarkdown(source: string, streaming: boolean, offset = 0) {
         continue
       }
       if (char === '\\' && index + 1 < source.length) {
-        output += source.slice(index, index + 2)
+        output +=
+          source[index + 1] === '^'
+            ? escapedCaret
+            : source[index + 1] === '~'
+              ? escapedTilde
+              : source.slice(index, index + 2)
         index += 2
       } else {
         output += char
