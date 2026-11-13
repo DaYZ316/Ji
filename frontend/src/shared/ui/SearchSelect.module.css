@@ -197,7 +197,8 @@
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
-.popup [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
+.popup
+  [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true'])::before {
   opacity: 1;
 }
 .popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true']) {

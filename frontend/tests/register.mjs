@@ -18,7 +18,8 @@ registerHooks({
     return nextResolve(specifier, context)
   },
   load(url, context, nextLoad) {
-    if (url.endsWith('.tsx')) {
+    const pathname = new URL(url).pathname
+    if (pathname.endsWith('.tsx')) {
       return {
         format: 'module',
         shortCircuit: true,

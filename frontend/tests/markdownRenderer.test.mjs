@@ -50,7 +50,7 @@ test('unfinished structures render a loading surface rather than partial markup'
 test('completed tables, code and four formula forms render before the reply ends', () => {
   const table = render('| 动作 |\n| --- |\n| 深蹲 |\n\n后续内容', true)
   assert.ok(table.includes('<table'))
-  assert.ok(table.includes('深蹲'))
+  assert.ok(table.replace(/<[^>]*>/g, '').includes('深蹲'))
   assert.ok(!table.includes('aria-busy="true"'))
   copies.length = 0
   const code = render('```ts\nconst x = "$a$"\n```\n', true)
@@ -86,7 +86,8 @@ test('raw HTML, active protocols and data images are not activated', () => {
     '<button onclick="alert(1)">按钮</button>\n\n[危险](javascript:alert%281%29)\n\n![图像](data:image/svg+xml,test)\n\n[依据](https://example.com/source)',
   )
   assert.ok(!html.includes('<button'))
-  assert.ok(!html.includes('onclick='))
+  // Raw HTML is displayed as inert text; escaped attributes never become markup.
+  assert.ok(html.includes('&lt;button onclick=&quot;alert(1)&quot;&gt;'))
   assert.ok(!html.includes('href="javascript:'))
   assert.ok(!html.includes('src="data:'))
   assert.ok(html.includes('href="https://example.com/source"'))

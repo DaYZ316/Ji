@@ -40,6 +40,12 @@ registerHooks({
         shortCircuit: true,
         source: 'export const JioNotifications = () => null',
       }
+    if (url.endsWith('/shared/jio/context.ts'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const useJio = () => ({ open: false, setTitleHost() {} })',
+      }
     if (url.endsWith('/shared/ui/tooltip/Tooltip.tsx'))
       return {
         format: 'module',
