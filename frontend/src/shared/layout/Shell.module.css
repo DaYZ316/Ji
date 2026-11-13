@@ -260,6 +260,10 @@
   font-size: calc(var(--header-control-size) * 0.4);
   font-weight: var(--weight-semibold);
   line-height: 1;
+  transition:
+    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+    translate var(--motion-move) var(--ease-out) var(--motion-resize),
+    scale var(--motion-move) var(--ease-out) var(--motion-resize);
 }
 .accountAvatar:is(:hover, :focus-visible, :active) {
   border-color: transparent;
@@ -357,8 +361,115 @@
   transition: var(--account-shove-next);
 }
 .accountShoved {
+  position: relative;
   display: flex;
   transition: var(--account-shove);
+}
+
+/* The same launcher carries the header from account controls into AI tools. */
+.appHeader:has(.accountMenu[data-jio-open]) {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--ground);
+}
+
+.accountMenu[data-jio-open] .accountShoved {
+  translate: var(--account-split-step) 0;
+  transition: translate var(--motion-resize) var(--account-shove-throw) 40ms;
+}
+
+.accountMenu[data-jio-open] .accountAvatar {
+  opacity: 0;
+  translate: calc(-1 * var(--space-3)) 0;
+  scale: 0.72;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+.appBar > .publicActions > :not(.accountMenu) {
+  transition:
+    var(--account-shove-next),
+    opacity var(--motion-press) var(--ease-out) var(--motion-resize),
+    scale var(--motion-move) var(--ease-out) var(--motion-resize),
+    visibility 0s;
+}
+
+.publicActions:has(.accountMenu[data-jio-open]) > :not(.accountMenu) {
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.72;
+  pointer-events: none;
+  transition:
+    var(--account-shove-next),
+    opacity var(--motion-press) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-press);
+}
+
+.accountJioTools {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + var(--space-3));
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: var(--header-control-size);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--motion-move);
+}
+
+.accountJioTools > div > * {
+  --jio-tool-order: 0;
+  --jio-tool-step: 40px;
+
+  opacity: 0;
+  translate: calc((var(--jio-tool-order) + 1) * var(--jio-tool-step)) 0;
+  scale: 0.62;
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
+}
+
+.accountJioTools > div > :first-child {
+  --jio-tool-order: 2;
+}
+
+.accountJioTools > div > :nth-child(2) {
+  --jio-tool-order: 1;
+}
+
+.accountMenu[data-jio-open] .accountJioTools {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.accountMenu[data-jio-open] .accountJioTools > div > * {
+  opacity: 1;
+  translate: 0;
+  scale: 1;
+  transition-delay: calc(100ms + var(--jio-tool-order) * 45ms);
+}
+
+@starting-style {
+  .accountMenu[data-jio-open] .accountJioTools > div > * {
+    opacity: 0;
+    translate: calc((var(--jio-tool-order) + 1) * var(--jio-tool-step)) 0;
+    scale: 0.62;
+  }
+}
+
+.accountMenu[data-jio-open] :is(.accountTools, .accountGoo) {
+  visibility: hidden;
+}
+
+@media (pointer: coarse) {
+  .accountJioTools > div > * {
+    --jio-tool-step: 48px;
+  }
 }
 
 /*
@@ -1772,6 +1883,14 @@
       opacity var(--motion-feedback) var(--ease-out),
       visibility 0s linear var(--motion-feedback);
   }
+  .appBar:has(.accountMenu[data-jio-open]) .mainNav {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-press) var(--ease-out),
+      visibility 0s linear var(--motion-press);
+  }
 }
 @media (max-width: 639px) {
   .bar {
@@ -1806,6 +1925,18 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .accountMenu[data-jio-open] .accountShoved,
+  .accountAvatar,
+  .accountMenu[data-jio-open] .accountAvatar,
+  .accountJioTools,
+  .accountJioTools > div > *,
+  .accountMenu[data-jio-open] .accountJioTools,
+  .accountMenu[data-jio-open] .accountJioTools > div > *,
+  .appBar > .publicActions > :not(.accountMenu),
+  .publicActions:has(.accountMenu[data-jio-open]) > :not(.accountMenu),
+  .appBar:has(.accountMenu[data-jio-open]) .mainNav {
+    transition: none;
+  }
   .appBar .mainNav,
   .appBar:has(.accountMenu[data-open]) .mainNav,
   .publicActions > :not(.accountMenu),

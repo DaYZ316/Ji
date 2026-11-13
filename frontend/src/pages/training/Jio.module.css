@@ -210,15 +210,20 @@
   background: var(--ground);
   color: var(--ink);
   overflow: hidden;
+  translate: none;
+  scale: 1;
+  transition: none;
 }
 
 /* A flex value would override the UA display: none of a closed dialog. */
 .panel[open] {
   display: flex;
   flex-direction: column;
+  translate: none;
+  scale: 1;
 }
-.panel::backdrop {
-  background: color-mix(in srgb, var(--ink) 20%, transparent);
+.panelBackdrop {
+  display: none;
 }
 .panelHeading {
   display: flex;
@@ -302,10 +307,6 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.closeButton {
-  margin-inline-start: var(--space-1);
-}
-
 .panelButton[aria-pressed='true'] {
   --button-foreground: var(--brand-ink);
 
@@ -344,10 +345,6 @@
   transform: translate(-1.5px, 1.5px);
 }
 
-.closeButton:focus-visible svg {
-  transform: rotate(90deg);
-}
-
 @media (hover: hover) {
   .historyButton:hover .historyOrbit {
     transform: rotate(-24deg);
@@ -369,9 +366,6 @@
   }
   .expandButton:hover .expandBottomLeft {
     transform: translate(-1.5px, 1.5px);
-  }
-  .closeButton:hover svg {
-    transform: rotate(90deg);
   }
 }
 
@@ -796,8 +790,32 @@
 
 @media (max-width: 1099px) {
   .panel {
-    --panel-top: 0px;
     width: 100%;
+  }
+  .panelBackdrop {
+    position: fixed;
+    inset: var(--header-height) 0 0;
+    z-index: 3;
+    display: block;
+    visibility: hidden;
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-resize) var(--ease-out),
+      visibility 0s linear var(--motion-resize);
+  }
+  .panelBackdrop[data-open] {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBackdrop {
+    transition: none;
   }
 }
 

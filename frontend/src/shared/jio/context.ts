@@ -3,6 +3,8 @@ import { createContext, useContext } from 'react'
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioState = {
   open: boolean
+  toolbarHost: HTMLDivElement | null
+  setToolbarHost: (node: HTMLDivElement | null) => void
   taskId?: string
   context: JioContextRef
   show: (context?: JioContextRef) => void
