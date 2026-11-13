@@ -69,6 +69,9 @@ frontend/src/
   通过，无需禁用不可变性规则或改变动画行为。
 - 分步表单以 `key` 按步骤重新挂载时，原触发按钮随旧表单卸载，焦点会落回页面开头；切步后应主动聚焦新步骤的首个字段。若导航发生在提交仍忙碌期间，
   `fieldset disabled` 会让聚焦静默失败，需等忙碌状态结束后再聚焦（2026-10-30 Welcome 资料步骤排查结论）。
+- `react-hooks/purity` 也会检查组件体内定义、由事件处理器调用的嵌套函数：`performance.now()`、`Date.now()`
+  等非纯调用会报错。把计时与轮询等待抽成模块级函数，组件内只调用，不添加规则豁免（2026-11-13
+  `JioTrustMenu` 确认选择后等待新值绘制）。
 - Promise 使用 await 或明确的失败处理。只有被调用函数内部已经处理失败时才使用 void；不要用 void
   作为忽略错误的修复手段。参考 [React Effect 清理](https://react.dev/reference/react/useEffect)。
 - 原生 fetch 仅允许出现在[请求内核](../frontend/src/shared/api/client.ts)。页面调用语义明确的 API 函数，传递
