@@ -182,8 +182,6 @@
 
 .composerHost {
   padding: var(--space-2) var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
-  background: var(--ground);
-  background-clip: content-box;
 }
 
 .composerHint {
