@@ -1,8 +1,9 @@
-import { memo, useRef, useState, type FormEvent } from 'react'
+import { memo, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useJio } from '@/shared/jio/context'
 import { AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { Button } from '@/shared/ui/Button'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useTranslation } from 'react-i18next'
 import { AgentQuestions } from './AgentQuestions'
 import { JioComposer } from './JioComposer'
@@ -31,6 +32,8 @@ export const JioChatComposer = memo(function JioChatComposer({
   const [message, setMessage] = useState(() => jio.getDraft(task.id))
   const [dismissedQuestion, setDismissedQuestion] = useState<string>()
   const sending = useRef(false)
+  const root = useRef<HTMLDivElement>(null)
+  const restoreFocus = useRef(false)
   const questionKey = task.lastTurnOperationId + ':' + task.questions.map((q) => q.id).join(',')
   const asking = !task.processing && task.displayState === 'WAITING' && task.questions.length > 0
   const questionTool = tools.find(
@@ -40,6 +43,21 @@ export const JioChatComposer = memo(function JioChatComposer({
       tool.operationId === task.lastTurnOperationId,
   )
   const questions = readAgentQuestions(questionTool?.arguments) ?? task.questions
+  const questionOpen = asking && dismissedQuestion !== questionKey
+  const questionPanelId = 'jio-questions-' + task.id
+  useEffect(() => {
+    if (!restoreFocus.current) return
+    restoreFocus.current = false
+    root.current
+      ?.querySelector<HTMLElement>(
+        questionOpen ? '[data-question-close]' : '[data-question-input] textarea',
+      )
+      ?.focus()
+  }, [questionOpen])
+  function toggleQuestions(open: boolean) {
+    restoreFocus.current = true
+    setDismissedQuestion(open ? undefined : questionKey)
+  }
   async function send(event: FormEvent) {
     event.preventDefault()
     if (!ready || sending.current || task.processing || busy || blocked || !message.trim()) return
@@ -63,61 +81,94 @@ export const JioChatComposer = memo(function JioChatComposer({
       sending.current = false
     }
   }
-  if (asking && dismissedQuestion !== questionKey)
-    return (
-      <section className={styles.questionComposer} aria-label={t(($) => $.questionWaiting)}>
-        <AgentQuestions
-          key={questionKey}
-          questions={questions}
-          task={task}
-          current
-          disabled={busy || blocked || !ready}
-          run={run}
-          onAnswered={onSent}
-          inComposer
-        />
-        <Button
-          className={styles.questionSwitch}
-          motion="rise"
-          onClick={() => setDismissedQuestion(questionKey)}
-        >
-          {t(($) => $.questionTypeAnswer)}
-        </Button>
-      </section>
-    )
   return (
-    <JioComposer
-      id={'jio-message-' + task.id}
-      value={message}
-      disabled={busy || blocked}
-      canSend={!busy && !blocked && ready && !!message.trim()}
-      onChange={(value) => {
-        setMessage(value)
-        jio.saveDraft(task.id, value)
-      }}
-      onSubmit={(event) => {
-        void send(event)
-      }}
-      stopping={
-        task.processing
-          ? {
-              disabled: busy || blocked,
-              onStop: () => {
-                void run('stop', 'POST', mutation(task.version))
-              },
-            }
-          : undefined
-      }
-      options={
-        <AgentTrustSelect
-          pill
-          value={task.trustLevel ?? 'CONFIRM'}
-          disabled={busy}
-          onChange={(trustLevel) => {
-            void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+    <div ref={root}>
+      {asking && (
+        <section
+          id={questionPanelId}
+          className={styles.questionComposer}
+          hidden={!questionOpen}
+          inert={!questionOpen}
+          aria-label={t(($) => $.questionWaiting)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            event.stopPropagation()
+            toggleQuestions(false)
           }}
+        >
+          <div className={styles.questionHeader}>
+            <span>{t(($) => $.questionWaiting)}</span>
+            <Button
+              className={styles.questionClose}
+              motion="rise"
+              data-question-close
+              aria-label={t(($) => $.questionClose)}
+              onClick={() => toggleQuestions(false)}
+            >
+              <JioActionIcon name="close" />
+            </Button>
+          </div>
+          <AgentQuestions
+            key={questionKey}
+            questions={questions}
+            task={task}
+            current
+            disabled={busy || blocked || !ready}
+            run={run}
+            onAnswered={onSent}
+            inComposer
+          />
+        </section>
+      )}
+      <div data-question-input hidden={questionOpen} inert={questionOpen}>
+        <JioComposer
+          id={'jio-message-' + task.id}
+          value={message}
+          disabled={busy || blocked}
+          canSend={!busy && !blocked && ready && !!message.trim()}
+          onChange={(value) => {
+            setMessage(value)
+            jio.saveDraft(task.id, value)
+          }}
+          onSubmit={(event) => {
+            void send(event)
+          }}
+          stopping={
+            task.processing
+              ? {
+                  disabled: busy || blocked,
+                  onStop: () => {
+                    void run('stop', 'POST', mutation(task.version))
+                  },
+                }
+              : undefined
+          }
+          options={
+            <>
+              <AgentTrustSelect
+                pill
+                value={task.trustLevel ?? 'CONFIRM'}
+                disabled={busy}
+                onChange={(trustLevel) => {
+                  void run('permission', 'PUT', { ...mutation(task.version), trustLevel })
+                }}
+              />
+              {asking && (
+                <Button
+                  className={styles.questionSwitch}
+                  motion="rise"
+                  aria-expanded={questionOpen}
+                  aria-controls={questionPanelId}
+                  onClick={() => toggleQuestions(true)}
+                >
+                  {t(($) => $.questionAnswer)}
+                </Button>
+              )}
+            </>
+          }
         />
-      }
-    />
+      </div>
+    </div>
   )
 })
