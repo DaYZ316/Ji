@@ -7,6 +7,7 @@ target/
 work/
 .taste-skill/
 .idea/
+.mcp.json
 *.iml
 .DS_Store
 *.log
