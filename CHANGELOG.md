@@ -14,6 +14,7 @@
 
 - 按 Alibaba 规约修复后端控制语句大括号、equals 调用方、@Override、Map/Set 键相等性及弃用 API 调用。
 - 恢复已执行 Flyway 迁移原文以避免校验和变化，修复 AiPresets 静态初始化顺序，并补充 prod 测试环境排查说明。
+- 修复 Qodana 高优先级检查：潜在空值、忙等待、局部变量同步、重复 catch、常量条件及 Math.clamp 等，并新增 Java 规范文档。
 
 ### 小迹与界面
 

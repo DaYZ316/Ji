@@ -24,6 +24,7 @@
 | 共享控件、通知、表单、对话框与加载反馈 | [基础组件](docs/ui-components.md)、[加载动画](docs/loading-animation.md) |
 | 国际化、资源及双语反馈 | [国际化架构](docs/internationalization.md) |
 | 后端分层、模块依赖、接口与迁移浏览 | [架构约定](docs/architecture.md) |
+| 后端 Java 格式、空值、集合与静态检查        | [Java 规范](docs/java-standards.md)                                                                     |
 | 数据库约束、固定枚举、清理与迁移 | [数据库规范](docs/database-standards.md)、[迁移说明](backend/src/main/resources/db/migration/README.md) |
 | 启动、环境、Docker、OAuth 配置与部署 | [开发环境](docs/development.md)、[云平台 AI 工具](docs/cloud-ai-tools.md) |
 | 提交、分支、推送、版本与发布 | [Git 协作](docs/git-workflow.md)、[版本管理](docs/versioning.md) |
