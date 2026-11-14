@@ -315,6 +315,14 @@ const components: Components = {
       {children}
     </li>
   ),
+  input: ({ checked }) => (
+    <span className={styles.taskCheckbox}>
+      <input type="checkbox" checked={Boolean(checked)} disabled />
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M5.5 12.2c1.2.6 2.1 2.1 3.4 4.2C12 11.2 15.6 7.1 19.5 4.5" />
+      </svg>
+    </span>
+  ),
   blockquote: ({ children }) => <blockquote>{children}</blockquote>,
   hr: () => <hr />,
   sup: ({ children }) => <sup>{children}</sup>,
