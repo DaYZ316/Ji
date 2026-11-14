@@ -648,6 +648,123 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void resubmitRebuildsContextFromBeforeTheLastRequestAndKeepsOneBubble() throws Exception {
+        UUID owner = user();
+        var task = create(owner);
+        when(upstream.agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any()))
+            .thenReturn(new AiUpstream.AgentCompletion("第一轮回答", List.of(), 10L, 5L))
+            .thenReturn(new AiUpstream.AgentCompletion("原始第二轮回答", List.of(), 10L, 5L))
+            .thenReturn(new AiUpstream.AgentCompletion("修改后回答", List.of(), 10L, 5L));
+        var first = turn(owner, task, "第一轮问题");
+        var second = awaitTitleSettled(owner, first.id());
+        var waiting = turn(owner, second, "原始第二轮问题");
+        var taskId = waiting.id();
+        var before = tasks.entries(owner, taskId, 0).items();
+        var lastUser = before.stream()
+            .filter(e -> e.kind().equals("USER") && "原始第二轮问题".equals(e.content())).findFirst().orElseThrow();
+        var firstAnswer = before.stream().filter(e -> e.kind().equals("ASSISTANT"))
+            .filter(e -> jsonMapper.writeValueAsString(e.content()).contains("第一轮回答")).findFirst().orElseThrow();
+
+        var input = new Resubmit(UUID.randomUUID(), waiting.version(), "修改后的请求");
+        var accepted = tasks.resubmit(owner, taskId, lastUser.id(), input);
+        assertTrue(accepted.processing());
+        var replay = tasks.resubmit(owner, taskId, lastUser.id(), input);
+        assertEquals(accepted.version(), replay.version());
+        runner.run(owner, taskId, accepted.operationId(), "修改后的请求");
+        var done = tasks.get(owner, taskId);
+        assertEquals("ANSWERED", done.displayState());
+
+        var after = tasks.entries(owner, taskId, 0).items();
+        assertEquals(2, after.stream().filter(e -> e.kind().equals("USER")).count());
+        var edited = after.stream().filter(e -> e.id().equals(lastUser.id())).findFirst().orElseThrow();
+        assertEquals("修改后的请求", edited.content());
+        assertTrue(after.stream().anyMatch(e -> e.id().equals(firstAnswer.id())));
+        assertFalse(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("原始第二轮回答")));
+        assertTrue(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("修改后回答")));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(3)).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
+        var prompt = jsonMapper.writeValueAsString(captor.getAllValues().get(2));
+        assertTrue(prompt.contains("第一轮问题"));
+        assertTrue(prompt.contains("第一轮回答"));
+        assertTrue(prompt.contains("修改后的请求"));
+        assertFalse(prompt.contains("原始第二轮问题"));
+        assertFalse(prompt.contains("原始第二轮回答"));
+
+        assertThrows(ApiProblem.class, () -> tasks.resubmit(owner, taskId, lastUser.id(),
+            new Resubmit(UUID.randomUUID(), done.version() - 1, "过期版本")));
+        assertThrows(ApiProblem.class, () -> tasks.resubmit(user(), taskId, lastUser.id(),
+            new Resubmit(UUID.randomUUID(), done.version(), "越权修改")));
+    }
+
+    @Test
+    void resubmitInvalidatesPendingToolsAndDoesNotReuseTheConfirmation() throws Exception {
+        UUID owner = user();
+        var task = create(owner);
+        when(upstream.agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any()))
+            .thenReturn(call("memory_create", Map.of("version", 0, "content", "先练俯卧撑", "evidence", "以后先练俯卧撑")))
+            .thenReturn(answer());
+        var initial = turn(owner, task, "以后先练俯卧撑");
+        var waiting = awaitTitleSettled(owner, initial.id());
+        var pending = latest(owner, waiting);
+        assertEquals("WAITING", pending.state());
+        var entry = tasks.entries(owner, waiting.id(), 0).items().stream()
+            .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+        var accepted = tasks.resubmit(owner, waiting.id(), entry.id(),
+            new Resubmit(UUID.randomUUID(), waiting.version(), "改成先练深蹲"));
+        assertTrue(accepted.processing());
+        assertTrue(agent.list(owner, waiting.id()).isEmpty());
+        assertThrows(ApiProblem.class, () -> agent.decision(owner, waiting.id(), pending.id(),
+            new Decision(UUID.randomUUID(), accepted.version(), pending.revision(), true)));
+        runner.run(owner, waiting.id(), accepted.operationId(), "改成先练深蹲");
+        assertTrue(memories.list(owner).isEmpty());
+        var entries = tasks.entries(owner, waiting.id(), 0).items();
+        assertEquals(1, entries.stream().filter(e -> e.kind().equals("USER")).count());
+        assertEquals("改成先练深蹲", entries.stream().filter(e -> e.kind().equals("USER")).findFirst().orElseThrow().content());
+    }
+
+    @Test
+    void resubmitWhileGeneratingStopsTheOldThreadAndKeepsLateTextOut() throws Exception {
+        UUID owner = user();
+        var task = create(owner);
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(upstream.agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any()))
+            .thenAnswer(invocation -> {
+                java.util.function.Consumer<String> sink = invocation.getArgument(6);
+                sink.accept("旧回答");
+                entered.countDown();
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new ApiProblem(502, "AI_UPSTREAM_FAILED", "problem.ai.AI_UPSTREAM_FAILED");
+                }
+                return new AiUpstream.AgentCompletion("旧回答最终", List.of(), 10L, 5L);
+            })
+            .thenReturn(new AiUpstream.AgentCompletion("新回答", List.of(), 10L, 5L));
+        var input = new TurnInput(UUID.randomUUID(), task.version(), "原始问题");
+        tasks.submit(owner, task.id(), input);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var job = executor.submit(() -> runner.run(owner, task.id(), input.operationId(), input.message()));
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            var current = awaitTitleSettled(owner, task.id());
+            var entry = tasks.entries(owner, task.id(), 0).items().stream()
+                .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+            var accepted = tasks.resubmit(owner, task.id(), entry.id(),
+                new Resubmit(UUID.randomUUID(), current.version(), "修改后的问题"));
+            assertTrue(accepted.processing());
+            release.countDown();
+            job.get(5, TimeUnit.SECONDS);
+            runner.run(owner, task.id(), accepted.operationId(), "修改后的问题");
+        }
+        var entries = tasks.entries(owner, task.id(), 0).items();
+        assertEquals(1, entries.stream().filter(e -> e.kind().equals("USER")).count());
+        assertTrue(entries.stream().noneMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("旧回答")));
+        assertTrue(entries.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("新回答")));
+    }
+
+    @Test
     void terminalFailureReportsCompletedWritesAndReplayKeepsOneNotice() {
         UUID owner = user();
         var task = permission(owner, create(owner), Trust.TRUSTED);

@@ -15,8 +15,11 @@ import tools.jackson.databind.json.JsonMapper;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -103,6 +106,38 @@ public class TaskHistory {
         return row;
     }
 
+    public AiTaskEntry lastUserEntry(UUID task) {
+        return entries.selectOne(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")
+            .orderByDesc("created_at", "id").last("LIMIT 1"));
+    }
+
+    public void replaceUserEntry(AiTaskEntry entry, String message, UUID operation) {
+        entry.content = json.writeValueAsString(message);
+        entry.operationId = operation;
+        entries.updateById(entry);
+    }
+
+    public void removeTurnEntries(UUID task, Collection<UUID> operations, Instant from) {
+        if (operations.isEmpty()) {
+            return;
+        }
+        // Keep invisible tool decision records for audit; remove displayed captions and the old conversation.
+        var rows = entries.selectList(new QueryWrapper<AiTaskEntry>().eq("task_id", task).in("operation_id", operations)
+            .ge("created_at", from).in("kind", List.of("ASSISTANT", "ERROR", "TOOL")));
+        var display = rows.stream().filter(e -> !"TOOL".equals(e.kind) || hasMessage(e.content)).map(e -> e.id).toList();
+        if (!display.isEmpty()) {
+            entries.deleteByIds(display);
+        }
+    }
+
+    private boolean hasMessage(String content) {
+        try {
+            return !json.readTree(content).path("message").asString("").isBlank();
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
     public boolean decided(UUID task, UUID entry, String proposal) {
         return entries.selectList(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "MEMORY")).stream().anyMatch(e -> {
             var value = json.readTree(e.content);
@@ -146,7 +181,7 @@ public class TaskHistory {
         operations.insert(row);
     }
 
-    private String hash(Object input) {
+    public String hash(Object input) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(input)));
         } catch (NoSuchAlgorithmException ex) {

@@ -8,6 +8,7 @@ import {
   clearLive,
   liveReplies,
   type LiveReply,
+  pruneSavedReplies,
   subscribeLiveMeta,
   syncSavedReplies,
 } from './liveReplies'
@@ -48,6 +49,7 @@ export function useJioLive(id: string, active: boolean) {
         if (seenOperations.size > 200) seenOperations.delete(seenOperations.values().next().value!)
       }
       syncSavedReplies(saved, initial, freshOperation)
+      pruneSavedReplies(saved, currentOperation)
       setConnection((before) =>
         !initial && before?.operation === operation ? before : { operation },
       )

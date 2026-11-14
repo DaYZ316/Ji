@@ -135,6 +135,17 @@ operationId，工具记录增加可空 assistantEntryId；旧历史不补造工�
 - 成功后只更新标题和版本号，保留原 `updated_at` 以免改变历史排序，并发布现有 `STATE` 事件同步页头和历史列表；会话已删除时条件更新不命中，不回写。首轮目标在 `title_source`、`title_connection_id`、`title_model` 中固定，连接删除或不可用时同样保留原标题。
 - 不新增公开接口、手动重命名或重新生成入口，也不新增模型配置项。标题清理只接受单行中文，去掉常见引号、Markdown 包裹和句末标点，超过 20 字视为无效。结构与迁移见[数据库规范](database-standards.md#会话标题生成标记v32)；定向检查见[标题生成验收](verification/2026-11-13-chat-titles.md)。
 
+## 用户消息编辑与重新发送（2026-11-14）
+
+- 适用范围：小迹自由对话（`AGENT`）中最后一条用户请求。用户气泡的复制按钮默认隐藏，悬停气泡或键盘聚焦时显示，触屏设备保持可见；仅最后一条请求显示编辑按钮，沿用现有铅笔图标与 24px 操作区。点击后在原气泡位置展开多行文本框、取消与「保存并重新发送」，底部输入区草稿不受影响；取消只恢复原气泡，不停止正在生成的回复。
+- 提交前去掉首尾空白，空白或超过 4000 字符不发送；提交期间禁用编辑区和操作，失败保留编辑内容并走现有全局通知。重新发送后仍只有一个用户气泡，消息 ID 与历史位置不变。编辑区提示「重新发送不会撤销已完成的操作」，样式兼顾明暗主题、手机、键盘焦点与减少动态。
+- 新增 `POST /api/v1/ai/tasks/{id}/entries/{entryId}/resubmit`（登录、CSRF，202），请求体为 `operationId`、`version` 和 `message`，返回更新后的任务。服务端校验消息归属、任务仍可编辑、版本一致、目标仍是最后一条用户请求，并要求该请求属于带 `agent_state` 的 `TURN`；重复操作沿用现有 operationId 幂等机制。VERSION 不变，无数据库迁移。
+- 保存时在同一用户锁内失效旧生成与 `NEW` / `WAITING` / `CLIENT` 工具调用，标记相关轮次结束，删除该请求之后生成的助手回复、错误、工具展示条目和未执行工具记录；此前对话、`APPLY` / `EDIT` / `MEMORY` 记录、已执行的业务修改、额外记忆和方案修订继续保留。旧用户条目的 `operation_id` 改为新轮次，不追加用户气泡，并清空待回答状态。
+- 模型上下文从原请求所处的状态恢复：普通请求截取原 `agent_state` 中该请求之前的消息；若被编辑的是待确认回复，则取原工具轮次并在失效工具结果前截断旧续写。随后追加修改后的用户消息，按新请求处理，不携带 `pendingConfirmation`。旧待执行调用即使保留展示也已失效，不能继续执行。
+- 新轮次写入 `QUEUED` 的 `TURN` 操作与首轮状态，复用现有数据库队列、任务执行器、任务级 live SSE、事件游标与通知流程；编辑不重新触发标题生成。旧操作标记结束后，旧执行线程被中断，异步正文保存和迟到分片因 `processing_operation_id` 不匹配无法再写入旧回复。
+- 前端复用同一条用户条目，重新拉取任务与第一页条目；累积缓存中本轮已删除的条目被清理，已加载的更早分页保留，旧 live 回复从缓存移除并标记为不可恢复，其他打开的会话通过现有 `STATE` 事件重新同步。工具面板按新版本重新读取，不显示被替换轮次的工具。
+- 回归用例见 `JioTaskTests`：`resubmitRebuildsContextFromBeforeTheLastRequestAndKeepsOneBubble`、`resubmitInvalidatesPendingToolsAndDoesNotReuseTheConfirmation`、`resubmitWhileGeneratingStopsTheOldThreadAndKeepsLateTextOut`，覆盖上下文不含旧回答、重复提交、版本冲突、越权、待确认失效与生成中替换；前端 `jio` / `liveReplies` 覆盖不确定结果回读、累积缓存清理和旧 live 回复不可恢复。默认由 CI 执行，真实页面体验由用户验收。
+
 ## 聊天流式输出（2026-11-11）
 
 - 模型每产生文字，`BufferedChatText` 追加有界内存并立即写入本实例 `ChatLiveText`；侧栏在轮次运行期间订阅

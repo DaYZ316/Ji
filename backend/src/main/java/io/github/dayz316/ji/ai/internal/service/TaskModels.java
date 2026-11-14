@@ -34,6 +34,10 @@ public final class TaskModels {
                               @Valid Adjustment adjustment) {
     }
 
+    public record Resubmit(@NotNull UUID operationId, @Min(0) long version,
+                           @NotBlank @Size(max = 4000) String message) {
+    }
+
     public record MemoryUpdate(@NotNull UUID operationId, @Min(0) long version,
                                @NotBlank @Size(max = 1000) String content) {
     }

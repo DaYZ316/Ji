@@ -161,6 +161,90 @@ test('uncertain writes are read back without replaying model requests', async ()
   unmount()
 })
 
+test('uncertain resubmit reads back the edited request as accepted', async () => {
+  let hook = await setup()
+  responder = async (path, options) => {
+    if (options.method) throw new RequestFailure('timeout', true)
+    if (path.includes('/entries'))
+      return {
+        items: [
+          {
+            id: 'user',
+            operationId: 'resubmitted',
+            kind: 'USER',
+            content: '修改后',
+            createdAt: '2026-11-05T03:00:00Z',
+          },
+        ],
+        totalPages: 1,
+      }
+    return task({ version: 1, lastTurnOperationId: 'resubmitted' })
+  }
+  await hook.run('entries/user/resubmit', 'POST', {
+    operationId: 'resubmitted',
+    version: 0,
+    message: '修改后',
+  })
+  hook = render()
+  assert.equal(hook.blocked, 'uncertain')
+  const recovered = await hook.reconcile()
+  assert.equal(recovered.turnAccepted, true)
+  assert.equal(calls.filter((call) => call.options.method === 'POST').length, 1)
+  unmount()
+})
+
+test('stale accumulated entries disappear while loaded older pages remain', async () => {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  let page = [
+    {
+      id: 'stale',
+      operationId: 'turn',
+      kind: 'ASSISTANT',
+      content: { rationale: '旧回复' },
+      createdAt: '2026-11-05T03:00:02Z',
+    },
+    {
+      id: 'older',
+      operationId: 'old',
+      kind: 'USER',
+      content: '更早',
+      createdAt: '2026-11-05T03:00:00Z',
+    },
+  ]
+  responder = async (path) =>
+    path.includes('/entries') ? { items: page, totalPages: 2 } : task({ version: 1 })
+  render(true, true)
+  await flush()
+  page = [
+    {
+      id: 'fresh',
+      operationId: 'new',
+      kind: 'USER',
+      content: '新请求',
+      createdAt: '2026-11-05T03:00:04Z',
+    },
+    {
+      id: 'boundary',
+      operationId: 'old',
+      kind: 'USER',
+      content: '边界',
+      createdAt: '2026-11-05T03:00:01Z',
+    },
+  ]
+  globalThis.window.dispatchEvent({ type: 'focus' })
+  await flush()
+  const hook = render(true, true)
+  const ids = hook.entries.map((entry) => entry.id)
+  assert.ok(ids.includes('fresh'))
+  assert.ok(ids.includes('older'))
+  assert.equal(ids.includes('stale'), false)
+  unmount()
+})
+
 test('version conflicts block further writes until the user reads latest state', async () => {
   let hook = await setup()
   responder = async (path, options) => {

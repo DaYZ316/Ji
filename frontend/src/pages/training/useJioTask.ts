@@ -82,9 +82,15 @@ export function useJioTask(
         if (entry.kind === 'USER' && entry.operationId) seenTurns.current.add(entry.operationId)
       }
       const merged = new Map(timeline.items.map((entry) => [entry.id, entry]))
+      const boundary = oldestEntry(timeline.items)
       setEntries((old) => {
         const source =
-          accumulate && page === 0 ? [...old, ...merged.values()] : [...merged.values()]
+          accumulate && page === 0
+            ? [
+                ...old.filter((entry) => merged.has(entry.id) || isOlderThan(entry, boundary)),
+                ...merged.values(),
+              ]
+            : [...merged.values()]
         const nextEntries = [...new Map(source.map((entry) => [entry.id, entry])).values()].sort(
           (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
         )
@@ -211,7 +217,7 @@ export function useJioTask(
         const request = pending.current
         const input = request?.body as { operationId?: string } | undefined
         const accepted =
-          request?.path.endsWith('/turns') &&
+          (request?.path.endsWith('/turns') || request?.path.endsWith('/resubmit')) &&
           !!input?.operationId &&
           (input.operationId === next?.lastTurnOperationId ||
             seenTurns.current.has(input.operationId))
@@ -225,4 +231,19 @@ export function useJioTask(
     }
   }
   return { task, entries, loaded, busy, blocked, run, reconcile, page, pages, setPage }
+}
+
+function isOlderThan(entry: Entry, boundary?: Entry) {
+  return (
+    !boundary ||
+    entry.createdAt < boundary.createdAt ||
+    (entry.createdAt === boundary.createdAt && entry.id < boundary.id)
+  )
+}
+
+function oldestEntry(entries: Entry[]) {
+  return entries.reduce<Entry | undefined>(
+    (oldest, entry) => (!oldest || isOlderThan(entry, oldest) ? entry : oldest),
+    undefined,
+  )
 }

@@ -181,6 +181,119 @@
   margin-inline-start: auto;
 }
 
+.userMessage[data-editing='true'] {
+  width: 100%;
+  max-width: 100%;
+}
+
+.userActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.userMessage:is(:hover, :focus-within) .userActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.editHost {
+  display: inline-flex;
+}
+
+.editAction.editAction {
+  --motion-button-background: transparent;
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--primary);
+
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: var(--space-1);
+  background: transparent;
+  color: var(--muted);
+}
+
+.editAction.editAction[data-button-motion]::before {
+  content: none;
+}
+
+.editAction.editAction svg {
+  width: 16px;
+  height: 16px;
+}
+
+.userEditor {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  border-radius: var(--radius-medium);
+  padding: var(--space-3) var(--space-4);
+  background: var(--raised);
+  box-shadow: 0 0 0 2px transparent;
+  transition: box-shadow var(--motion-feedback) var(--ease-out);
+}
+
+.userEditor:focus-within {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.userEditor textarea {
+  display: block;
+  width: 100%;
+  min-height: calc(3lh + var(--space-1));
+  max-height: min(40dvh, 16rem);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.6;
+  resize: none;
+  field-sizing: content;
+  overflow-y: auto;
+}
+
+.userEditor textarea:focus-visible {
+  outline: 0;
+}
+
+.userEditor textarea:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.editHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .caption {
   margin: 0;
   color: var(--muted);
@@ -265,6 +378,20 @@
   width: fit-content;
   margin-inline: auto;
   padding: var(--space-1) var(--space-4);
+}
+
+@media (hover: none) {
+  .userActions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userActions,
+  .userEditor {
+    transition: none;
+  }
 }
 
 @media (max-width: 480px) {

@@ -181,6 +181,11 @@ public class TaskService {
         return get(user, id);
     }
 
+    public Task resubmit(UUID user, UUID id, UUID entryId, Resubmit input) {
+        agent.resubmit(user, id, entryId, input);
+        return get(user, id);
+    }
+
     public Task draft(UUID user, UUID id, DraftUpdate input) {
         if (planning.owned(user, id).taskType == 0) {
             if (input.plan() == null || input.adjustment() != null) {

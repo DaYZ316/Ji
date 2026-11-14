@@ -139,6 +139,19 @@ export function syncSavedReplies(entries: Entry[], initial = false, freshOperati
   }
 }
 
+/** Removes live replies that are neither saved nor owned by the current operation. */
+export function pruneSavedReplies(saved: Entry[], operation?: string | null) {
+  const kept = new Set(saved.map((entry) => entry.id))
+  let changed = false
+  for (const [entryId, reply] of replies) {
+    if (kept.has(entryId) || (operation && reply.operationId === operation)) continue
+    retired.add(entryId)
+    replies.delete(entryId)
+    changed = true
+  }
+  if (changed) notifyMeta()
+}
+
 export function markLivePainted(entryId: string, paintedVersion: number) {
   const reply = replies.get(entryId)
   if (!reply || reply.version !== paintedVersion || reply.state === 'STREAMING') return

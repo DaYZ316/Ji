@@ -1,10 +1,24 @@
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type FormEvent,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { TextButton } from '@/shared/ui/TextButton'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { describeError, requestJson } from '@/shared/api/client'
@@ -187,6 +201,21 @@ export function JioChat({
   }, [entries])
   const latest = data.entries[0]
   const requests = useMemo(() => entries.filter((entry) => entry.kind === 'USER'), [entries])
+  const lastRequestId = requests.at(-1)?.id
+  const resubmit = useCallback(
+    async (entry: Entry, message: string) => {
+      if (!task || task.status !== 'OPEN' || !task.agent) return false
+      const text = message.trim()
+      if (!text || text.length > 4000) return false
+      const input = { ...mutation(task.version), message: text }
+      registerAgentOrigin(input.operationId)
+      if (!(await run('entries/' + encodeURIComponent(entry.id) + '/resubmit', 'POST', input)))
+        return false
+      onSent()
+      return true
+    },
+    [task, run, onSent],
+  )
   useEffect(() => {
     followReply()
   }, [latest, task?.version, older, followReply])
@@ -343,6 +372,11 @@ export function JioChat({
                       taskId={id}
                       live={false}
                       stopped={false}
+                      canEdit={
+                        task.agent && task.status === 'OPEN' && turn.entries[0].id === lastRequestId
+                      }
+                      disabled={data.busy || !!data.blocked}
+                      onResubmit={resubmit}
                       renderTools={renderTools}
                       onProgress={followReply}
                     />
@@ -629,6 +663,9 @@ const ChatEntry = memo(function ChatEntry({
   live,
   stopped,
   hideReply = false,
+  canEdit = false,
+  disabled = false,
+  onResubmit,
   renderTools,
   onProgress,
 }: {
@@ -638,6 +675,9 @@ const ChatEntry = memo(function ChatEntry({
   live: boolean
   stopped: boolean
   hideReply?: boolean
+  canEdit?: boolean
+  disabled?: boolean
+  onResubmit?: (entry: Entry, message: string) => Promise<boolean>
   renderTools: RenderTools
   onProgress: () => void
 }) {
@@ -645,24 +685,13 @@ const ChatEntry = memo(function ChatEntry({
   return (
     <div className={styles.entry} data-kind={entry.kind} data-entry-id={entry.id}>
       {entry.kind === 'USER' ? (
-        <div className={styles.userMessage}>
-          {answers ? (
-            <dl className={`${styles.user} ${styles.userAnswers}`}>
-              {answers.map(({ title, answer }, index) => (
-                <div key={index}>
-                  <dt>
-                    {answers.length > 1 && `${index + 1}. `}
-                    {title}
-                  </dt>
-                  <dd>{answer}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
-          )}
-          <JioCopyButton text={typeof entry.content === 'string' ? entry.content : ''} />
-        </div>
+        <UserMessage
+          entry={entry}
+          answers={answers}
+          canEdit={canEdit}
+          disabled={disabled}
+          onResubmit={onResubmit}
+        />
       ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (
         <>
           <JioReasoning
@@ -687,6 +716,160 @@ const ChatEntry = memo(function ChatEntry({
     </div>
   )
 })
+
+function UserMessage({
+  entry,
+  answers,
+  canEdit,
+  disabled,
+  onResubmit,
+}: {
+  entry: Entry
+  answers?: { title: string; answer: string }[]
+  canEdit: boolean
+  disabled: boolean
+  onResubmit?: (entry: Entry, message: string) => Promise<boolean>
+}) {
+  const { t } = useTranslation('jio')
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const sending = useRef(false)
+  const textarea = useRef<HTMLTextAreaElement>(null)
+  const editHost = useRef<HTMLSpanElement>(null)
+  const restoreFocus = useRef(false)
+  const inputId = useId()
+  const hintId = useId()
+  const text = typeof entry.content === 'string' ? entry.content : ''
+  const edit = canEdit && !!onResubmit
+
+  useEffect(() => {
+    if (!editing) return
+    const node = textarea.current
+    if (!node) return
+    node.focus()
+    node.setSelectionRange(node.value.length, node.value.length)
+  }, [editing])
+
+  useEffect(() => {
+    if (editing || !restoreFocus.current) return
+    restoreFocus.current = false
+    editHost.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+  }, [editing])
+
+  function cancel() {
+    if (sending.current) return
+    restoreFocus.current = true
+    setEditing(false)
+    setDraft('')
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const message = draft.trim()
+    if (sending.current || disabled || !message || message.length > 4000 || !onResubmit) return
+    sending.current = true
+    setSubmitting(true)
+    try {
+      if (await onResubmit(entry, message)) {
+        restoreFocus.current = true
+        setEditing(false)
+        setDraft('')
+      }
+    } catch {
+      // Request failures already surface through the shared notification; keep the edit draft.
+    } finally {
+      sending.current = false
+      setSubmitting(false)
+    }
+  }
+
+  if (editing && canEdit)
+    return (
+      <div className={styles.userMessage} data-editing="true">
+        <form
+          className={styles.userEditor}
+          aria-label={t(($) => $.editMessage)}
+          onSubmit={(event) => {
+            void submit(event)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || sending.current) return
+            event.preventDefault()
+            event.stopPropagation()
+            cancel()
+          }}
+        >
+          <label className={styles.srOnly} htmlFor={inputId}>
+            {t(($) => $.editInput)}
+          </label>
+          <textarea
+            id={inputId}
+            ref={textarea}
+            rows={3}
+            maxLength={4000}
+            value={draft}
+            disabled={disabled || submitting}
+            aria-describedby={hintId}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <p id={hintId} className={styles.editHint}>
+            {t(($) => $.editResendHint)}
+          </p>
+          <div className={styles.editActions}>
+            <TextButton disabled={disabled || submitting} onClick={cancel}>
+              {t(($) => $.editCancel)}
+            </TextButton>
+            <LoadingButton
+              type="submit"
+              busy={submitting}
+              busyLabel={t(($) => $.editResending)}
+              disabled={disabled || !draft.trim()}
+            >
+              {t(($) => $.editResend)}
+            </LoadingButton>
+          </div>
+        </form>
+      </div>
+    )
+
+  return (
+    <div className={styles.userMessage}>
+      {answers ? (
+        <dl className={`${styles.user} ${styles.userAnswers}`}>
+          {answers.map(({ title, answer }, index) => (
+            <div key={index}>
+              <dt>
+                {answers.length > 1 && `${index + 1}. `}
+                {title}
+              </dt>
+              <dd>{answer}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className={styles.user}>{text}</p>
+      )}
+      <div className={styles.userActions}>
+        <JioCopyButton text={text} />
+        {edit && (
+          <span ref={editHost} className={styles.editHost}>
+            <Tooltip content={t(($) => $.editMessage)}>
+              <EditIconButton
+                className={styles.editAction}
+                aria-label={t(($) => $.editMessage)}
+                onClick={() => {
+                  setDraft(text)
+                  setEditing(true)
+                }}
+              />
+            </Tooltip>
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function ChatReply({
   entry,

@@ -253,6 +253,156 @@ public class AgentRuntime {
         titles.request(user, task, input.operationId());
     }
 
+    public void resubmit(UUID user, UUID task, UUID entryId, TaskModels.Resubmit input) {
+        var stopped = tx.execute(s -> {
+            users.lockExisting(user);
+            var replayInput = List.of(entryId, input);
+            if (history.replay(user, input.operationId(), task, "TURN", replayInput) != null) {
+                return List.<UUID>of();
+            }
+            var row = planning.editable(user, task, input.version());
+            var entry = history.ownedEntry(user, task, entryId);
+            var last = history.lastUserEntry(task);
+            if (!"USER".equals(entry.kind) || entry.operationId == null || last == null || !entry.id.equals(last.id)) {
+                throw conflict();
+            }
+            var edited = operations.selectById(entry.operationId);
+            if (edited == null || !"TURN".equals(edited.kind) || edited.agentState == null || !task.equals(edited.sessionId)) {
+                throw conflict();
+            }
+            UUID origin = null;
+            if (edited.confirmationContext != null) {
+                var value = json.readTree(edited.confirmationContext).path("originOperationId").asString("");
+                if (value.isBlank()) {
+                    throw conflict();
+                }
+                try {
+                    origin = UUID.fromString(value);
+                } catch (IllegalArgumentException ignored) {
+                    throw conflict();
+                }
+            }
+            var affected = new LinkedHashSet<UUID>();
+            affected.add(edited.id);
+            if (origin != null) {
+                affected.add(origin);
+            }
+            if (row.processingOperationId != null) {
+                affected.add(row.processingOperationId);
+            }
+            if (row.lastTurnOperationId != null) {
+                affected.add(row.lastTurnOperationId);
+            }
+            var pendingIds = new LinkedHashSet<String>();
+            for (var pending : calls.selectList(new QueryWrapper<AiToolCall>().eq("task_id", task).in("state", NEW, WAITING, CLIENT))) {
+                pendingIds.add(pending.callId);
+                affected.add(pending.operationId);
+                finish(pending, INVALIDATED, Map.of("status", "INVALIDATED", "message", "消息已修改，旧操作未执行"));
+            }
+
+            var messages = new ArrayList<Map<String, Object>>();
+            messages.add(message("system", SYSTEM));
+            List<Map<String, Object>> base;
+            if (origin != null) {
+                var source = operations.selectById(origin);
+                if (source == null || source.agentState == null) {
+                    throw conflict();
+                }
+                base = read(source).messages();
+                // Stop before the old continuation so invalidated tool results still follow their calls.
+                int cut = -1;
+                for (int i = 0; i < base.size(); i++) {
+                    if (hasToolCall(base.get(i), pendingIds)) {
+                        cut = i + 1;
+                    }
+                }
+                if (cut >= 0 && cut < base.size()) {
+                    base = new ArrayList<>(base.subList(0, cut));
+                }
+                appendResults(base, origin);
+            } else {
+                base = read(edited).messages();
+                var previousMessage = previousMessage(entry.content);
+                // Restore the state at the edited request, excluding its old reply and tool continuation.
+                int request = -1;
+                for (int i = 0; i < base.size(); i++) {
+                    if ("user".equals(base.get(i).get("role")) && Objects.equals(base.get(i).get("content"), previousMessage)) {
+                        request = i;
+                    }
+                }
+                if (request < 0) {
+                    throw conflict();
+                }
+                base = new ArrayList<>(base.subList(0, request));
+            }
+            messages.addAll(base.stream().filter(m -> !"system".equals(m.get("role"))).toList());
+            var context = new LinkedHashMap<String, Object>();
+            context.put("workoutId", row.workoutId);
+            context.put("planId", row.contextPlanId);
+            messages.add(message("system", "当前页面引用（只作为查询入口，不代表已读取数据）：" + json.writeValueAsString(context)));
+            var language = users.language(user);
+            if (language != null && !language.isBlank()) {
+                messages.add(message("system", "当前系统界面语言：" + language + "。仅用于判断语言，不代表用户要求切换。"));
+            }
+            messages.add(message("user", input.message()));
+            trim(messages);
+
+            for (var id : affected) {
+                operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", id).eq("session_id", task)
+                    .set("status", 1).set("stage", "DONE").set("completed_at", clock.instant()));
+            }
+            history.removeTurnEntries(task, affected, entry.createdAt);
+            calls.delete(new QueryWrapper<AiToolCall>().eq("task_id", task).in("operation_id", affected)
+                .ge("created_at", entry.createdAt));
+
+            var op = new AiPlanOperation();
+            op.id = input.operationId();
+            op.userId = user;
+            op.sessionId = task;
+            op.kind = "TURN";
+            op.requestHash = history.hash(replayInput);
+            op.status = 0;
+            op.stage = "QUEUED";
+            op.message = input.message();
+            op.agentState = json.writeValueAsString(new RunState(messages, 0, 0, 0));
+            op.createdAt = clock.instant();
+            operations.insert(op);
+            history.replaceUserEntry(entry, input.message(), op.id);
+
+            row.questions = "[]";
+            row.rationale = "";
+            row.processingOperationId = op.id;
+            row.processingUntil = clock.instant().plus(processingLease);
+            row.lastTurnOperationId = op.id;
+            planning.touch(row);
+            chat.changed(row, op.id);
+            return List.copyOf(affected);
+        });
+        for (var id : stopped) {
+            var thread = running.get(id);
+            if (thread != null) {
+                thread.interrupt();
+            }
+        }
+    }
+
+    private boolean hasToolCall(Map<String, Object> message, Set<String> ids) {
+        for (var call : json.valueToTree(message).path("tool_calls")) {
+            if (ids.contains(call.path("id").asString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String previousMessage(String content) {
+        try {
+            return json.readValue(content, String.class);
+        } catch (RuntimeException ex) {
+            return content;
+        }
+    }
+
     public List<ToolView> list(UUID user, UUID task) {
         planning.owned(user, task);
         return calls.selectList(new QueryWrapper<AiToolCall>().eq("user_id", user).eq("task_id", task).orderByDesc("created_at", "id").last("LIMIT 200"))

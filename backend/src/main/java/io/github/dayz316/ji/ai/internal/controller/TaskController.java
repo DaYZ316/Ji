@@ -123,6 +123,13 @@ public class TaskController {
         return tasks.submit(user, id, input);
     }
 
+    @PostMapping("/tasks/{id}/entries/{entryId}/resubmit")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Task resubmit(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @PathVariable UUID entryId,
+                         @Valid @RequestBody Resubmit input) {
+        return tasks.resubmit(user, id, entryId, input);
+    }
+
     @PutMapping("/tasks/{id}/draft")
     public Task draft(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody DraftUpdate input) {
         return tasks.draft(user, id, input);

@@ -6,6 +6,7 @@ import {
   flushLiveOperation,
   liveReplies,
   markLivePainted,
+  pruneSavedReplies,
   readLive,
   releaseLive,
   subscribeLive,
@@ -32,6 +33,36 @@ const saved = (text, streamState = 'COMPLETE', id = 'reply', operationId = 'turn
   kind: 'ASSISTANT',
   createdAt: '2026-11-12T00:00:00Z',
   content: { rationale: text, streamState },
+})
+
+test('replaced operations lose live replies and cannot revive them from late frames', () => {
+  clearLive()
+  applyLive(entry('old', '2026-11-12T00:00:01Z'))
+  applyLive({ type: 'snapshot', entryId: 'old', text: '旧回复', state: 'COMPLETE' })
+  applyLive({
+    type: 'entry',
+    entryId: 'next',
+    operationId: 'next-turn',
+    createdAt: '2026-11-12T00:00:02Z',
+  })
+  applyLive({ type: 'snapshot', entryId: 'next', text: '新回复', state: 'STREAMING' })
+  pruneSavedReplies(
+    [
+      {
+        id: 'next',
+        operationId: 'next-turn',
+        kind: 'ASSISTANT',
+        createdAt: '2026-11-12T00:00:02Z',
+        content: { rationale: '新回复', streamState: 'STREAMING' },
+      },
+    ],
+    'next-turn',
+  )
+  assert.equal(readLive('old'), undefined)
+  assert.equal(readLive('next').text, '新回复')
+  applyLive(entry('old', '2026-11-12T00:00:01Z'))
+  assert.equal(readLive('old'), undefined)
+  clearLive()
 })
 
 test('entry, append, snapshot and done update one live reply', () => {
