@@ -6,7 +6,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
@@ -182,7 +182,7 @@ export function ExerciseDetail({
             {!admin && !onSelect && (
               <div className={styles.quickActions}>
                 <Tooltip content={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}>
-                  <button
+                  <Button
                     type="button"
                     className={styles.quickButton}
                     aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
@@ -212,10 +212,10 @@ export function ExerciseDetail({
                       <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
                       <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
                     </svg>
-                  </button>
+                  </Button>
                 </Tooltip>
                 <Tooltip content={t(($) => $.copy)}>
-                  <Link
+                  <ButtonLink
                     className={styles.quickButton}
                     aria-label={t(($) => $.copy)}
                     to={
@@ -226,7 +226,7 @@ export function ExerciseDetail({
                     }
                   >
                     <CopyIcon />
-                  </Link>
+                  </ButtonLink>
                 </Tooltip>
               </div>
             )}

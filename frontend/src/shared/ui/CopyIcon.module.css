@@ -9,7 +9,7 @@
 }
 
 .fold {
-  stroke: var(--primary);
+  stroke: var(--icon-accent, var(--primary));
   transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
