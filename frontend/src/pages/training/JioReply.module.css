@@ -7,15 +7,20 @@
 }
 
 .markdown {
+  --markdown-block-gap: var(--space-4);
+  --markdown-heading-gap: var(--space-6);
+  --markdown-section-gap: var(--space-8);
+
   min-width: 0;
   color: inherit;
   white-space: normal;
   font-size: var(--font-body);
   line-height: 1.75;
+  overflow-wrap: anywhere;
 }
 
 .markdown p {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--markdown-block-gap);
 }
 
 .markdown h1,
@@ -24,18 +29,21 @@
 .markdown h4,
 .markdown h5,
 .markdown h6 {
-  margin: var(--space-6) 0 var(--space-2);
+  margin: var(--markdown-heading-gap) 0 var(--space-2);
   color: var(--ink);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-heading);
+  line-height: var(--leading-lead);
+  letter-spacing: var(--tracking-heading);
   text-wrap: balance;
 }
 
 .markdown h1 {
+  margin-block-start: var(--markdown-section-gap);
   font-size: var(--font-lead);
 }
 
 .markdown h2 {
+  margin-block-start: var(--markdown-section-gap);
   font-size: var(--font-section);
 }
 
@@ -65,7 +73,7 @@
 }
 
 .markdown :is(ul, ol) {
-  margin: var(--space-3) 0;
+  margin: var(--markdown-block-gap) 0;
   padding-inline-start: var(--space-6);
 }
 
@@ -85,6 +93,11 @@
 
 .markdown li {
   margin-block: var(--space-1);
+}
+
+.markdown li::marker {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .markdown li > p {
@@ -108,9 +121,11 @@
 }
 
 .markdown blockquote {
-  margin: var(--space-3) 0;
-  border-inline-start: 2px solid var(--border);
-  padding-inline-start: var(--space-4);
+  margin: var(--markdown-block-gap) 0;
+  border-inline-start: 2px solid var(--primary);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--raised);
   color: var(--muted);
 }
 .markdown blockquote blockquote {
@@ -130,8 +145,25 @@
 .markdown a {
   color: var(--brand-ink);
   overflow-wrap: anywhere;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+.markdown .textLink {
+  border-radius: var(--space-1);
+  font-weight: var(--weight-semibold);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.markdown .textLink:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--brand-ink) 82%, var(--ink));
+}
+
+.linkIcon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.12em;
 }
 
 .markdown a:focus-visible,
@@ -167,7 +199,7 @@
 
 .markdown :not(pre) > code {
   border-radius: var(--space-1);
-  padding: var(--space-0-5) var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
   background: var(--raised);
   color: var(--ink);
   font-size: 0.9em;
@@ -189,11 +221,13 @@
 
 .tableScroll {
   width: 100%;
-  margin-block: var(--space-4);
+  max-width: 100%;
+  margin-block: var(--markdown-block-gap);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .markdown table {
@@ -201,20 +235,36 @@
   border-collapse: collapse;
   font-size: var(--font-small);
   line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
 
 .markdown th,
 .markdown td {
   min-width: 6rem;
   border-block-end: 1px solid var(--border);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   text-align: start;
   vertical-align: top;
 }
 
 .markdown th {
+  border-block-end-color: var(--border-strong);
   background: var(--raised);
+  color: var(--muted);
+  font-size: inherit;
   font-weight: var(--weight-semibold);
+  line-height: inherit;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.markdown tbody tr {
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+.markdown tbody tr:has(:focus-visible) {
+  background: var(--brand-soft);
+}
+.markdown :is(th, td) > :last-child {
+  margin-block-end: 0;
 }
 .markdown tr:last-child td {
   border-block-end: 0;
@@ -248,6 +298,10 @@
 }
 
 .markdown[data-compact] {
+  --markdown-block-gap: var(--space-2);
+  --markdown-heading-gap: var(--space-4);
+  --markdown-section-gap: var(--space-4);
+
   font-size: var(--font-small);
   line-height: 1.7;
 }
@@ -256,9 +310,20 @@
   font-size: var(--font-body);
 }
 
+.markdown[data-compact] blockquote,
+.markdown[data-compact] :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+}
+
+@media (hover: hover) {
+  .markdown tbody tr:hover {
+    background: var(--brand-soft);
+  }
+}
+
 .codeBlock {
   max-width: 100%;
-  margin-block: var(--space-4);
+  margin-block: var(--markdown-block-gap);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -340,13 +405,15 @@
 .markdown [data-footnote-ref],
 .markdown [data-footnote-backref] {
   padding-inline: var(--space-1);
+  border-radius: var(--space-1);
+  font-weight: var(--weight-semibold);
   text-decoration: none;
 }
 .markdown [data-footnote-backref] {
   font-size: var(--font-id);
 }
 .markdown mark {
-  border-radius: var(--space-0-5);
+  border-radius: var(--space-1);
   padding-inline: var(--space-1);
   background: var(--selected);
   color: var(--ink);
@@ -563,6 +630,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .markdown .textLink,
+  .markdown tbody tr,
   .copyIcon,
   .checkIcon {
     transition: none;

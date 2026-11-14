@@ -205,12 +205,17 @@ function MarkdownLink({
   node,
   'aria-describedby': describedBy,
   'aria-label': label,
-}: ComponentProps<'a'> & { node?: { properties: Record<string, unknown> } }) {
+}: ComponentProps<'a'> & ExtraProps) {
   if (!href) return <span>{children}</span>
   const external = /^https?:\/\//i.test(href)
+  const textLink =
+    node?.properties.dataFootnoteRef == null &&
+    node?.properties.dataFootnoteBackref == null &&
+    !node?.children.some((child) => child.type === 'element' && child.tagName === 'img')
   return (
     <a
       href={href}
+      className={textLink ? styles.textLink : undefined}
       title={title}
       id={id}
       aria-describedby={describedBy}
@@ -228,6 +233,23 @@ function MarkdownLink({
         target.focus({ preventScroll: true })
       }}
     >
+      {textLink && (
+        <svg
+          className={styles.linkIcon}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <ellipse cx="12" cy="12" rx="4" ry="9" />
+          <path d="M3 12h18M5 6.5c4.5 2 9.5 2 14 0M5 17.5c4.5-2 9.5-2 14 0" />
+        </svg>
+      )}
       {children}
     </a>
   )
