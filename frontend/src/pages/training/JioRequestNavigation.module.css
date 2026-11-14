@@ -30,6 +30,7 @@
 .marker span {
   width: calc(28px / (1 + var(--request-distance, 0) * 0.5));
   height: 2px;
+  border-radius: var(--radius-label);
   background: currentColor;
   transition: width var(--motion-resize) var(--ease-out);
 }

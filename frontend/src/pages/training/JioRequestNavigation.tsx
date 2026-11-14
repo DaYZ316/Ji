@@ -74,6 +74,7 @@ export function JioRequestNavigation({
     0,
     requests.findIndex((request) => request.id === current),
   )
+  const distanceOffset = requests.length === 1 ? 2 : requests.length <= 3 ? 1 : 0
   if (!requests.length) return null
   return (
     <nav
@@ -94,7 +95,10 @@ export function JioRequestNavigation({
             (typeof request.content === 'string' ? ': ' + request.content.slice(0, 80) : '')
           }
           ref={(node) => {
-            node?.style.setProperty('--request-distance', String(Math.abs(index - currentIndex)))
+            node?.style.setProperty(
+              '--request-distance',
+              String(Math.min(2, Math.abs(index - currentIndex) + distanceOffset)),
+            )
           }}
           onClick={() => {
             const scroller = scrollerRef.current
