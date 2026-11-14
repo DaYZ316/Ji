@@ -146,6 +146,12 @@ operationId，工具记录增加可空 assistantEntryId；旧历史不补造工�
 - 前端复用同一条用户条目，重新拉取任务与第一页条目；累积缓存中本轮已删除的条目被清理，已加载的更早分页保留，旧 live 回复从缓存移除并标记为不可恢复，其他打开的会话通过现有 `STATE` 事件重新同步。工具面板按新版本重新读取，不显示被替换轮次的工具。
 - 回归用例见 `JioTaskTests`：`resubmitRebuildsContextFromBeforeTheLastRequestAndKeepsOneBubble`、`resubmitInvalidatesPendingToolsAndDoesNotReuseTheConfirmation`、`resubmitWhileGeneratingStopsTheOldThreadAndKeepsLateTextOut`，覆盖上下文不含旧回答、重复提交、版本冲突、越权、待确认失效与生成中替换；前端 `jio` / `liveReplies` 覆盖不确定结果回读、累积缓存清理和旧 live 回复不可恢复。默认由 CI 执行，真实页面体验由用户验收。
 
+## 回复时间、复制与评价（2026-11-14）
+
+- 小迹聊天与任务详情的 AI 正文下方左侧显示消息创建时间（本地时区、时分），完整日期时间放在时间提示中；右侧为复制、点赞与点踩。桌面悬停正文或键盘聚焦后显示操作，触屏保持可见；流式回复交接为持久化内容后提供操作。
+- 点赞与点踩互斥，再次点击已选项取消，保存期间禁用评价按钮，失败走全局通知并保留原选择。评价随账号和消息持久化，不修改正文、对话版本或模型上下文，也不计模型用量。
+- `PUT /api/v1/ai/tasks/{id}/entries/{entryId}/feedback` 接受并返回 `{feedback: NONE | LIKE | DISLIKE}`，沿用登录与 CSRF 保护，校验任务、消息及用户归属，仅允许 `ASSISTANT` 条目；相同值重复提交幂等。V34 为 `ai_task_entry.feedback` 增加非空 smallint，0 未评价、1 点赞、2 点踩；历史及新增条目默认 0，具名约束禁止越界及评价非助手条目。普通条目更新忽略该字段，评价只通过定向更新写入，避免流式正文覆盖选择。
+
 ## 聊天流式输出（2026-11-11）
 
 - 模型每产生文字，`BufferedChatText` 追加有界内存并立即写入本实例 `ChatLiveText`；侧栏在轮次运行期间订阅

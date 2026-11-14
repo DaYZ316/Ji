@@ -20,6 +20,29 @@ public final class TaskModels {
 
     public enum TaskType {TRAINING_PLAN, WORKOUT_ADJUSTMENT, AGENT}
 
+    public enum Feedback {
+        NONE(0), LIKE(1), DISLIKE(2);
+
+        public final int code;
+
+        Feedback(int code) {
+            this.code = code;
+        }
+
+        public static Feedback from(Integer code) {
+            return switch (code) {
+                case null -> NONE;
+                case 0 -> NONE;
+                case 1 -> LIKE;
+                case 2 -> DISLIKE;
+                default -> throw new IllegalArgumentException("Unknown feedback code: " + code);
+            };
+        }
+    }
+
+    public record FeedbackUpdate(@NotNull Feedback feedback) {
+    }
+
     public record Create(@NotNull UUID operationId, @Min(0) long version, @NotNull TaskType type,
                          UUID workoutId, UUID planId, UUID parentTaskId) {
     }
@@ -73,7 +96,7 @@ public final class TaskModels {
                        Instant updatedAt) {
     }
 
-    public record Entry(UUID id, String kind, Object content, Instant createdAt, UUID operationId) {
+    public record Entry(UUID id, String kind, Object content, Instant createdAt, UUID operationId, Feedback feedback) {
     }
 
     public record Artifact(UUID id, long revision, String source, Object payload, Instant createdAt) {

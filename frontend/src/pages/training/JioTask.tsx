@@ -533,6 +533,8 @@ function EntryBody({
           onProgress={onProgress}
         />
         <JioReply
+          taskId={taskId}
+          entry={entry}
           text={entry.content.rationale ?? ''}
           interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
         />

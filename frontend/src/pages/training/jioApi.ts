@@ -193,6 +193,8 @@ export type MemoryOffer = {
   previousValue: string | null
   decision?: boolean
 }
+export type Feedback = 'NONE' | 'LIKE' | 'DISLIKE'
+
 export type Entry = {
   id: string
   operationId?: string | null
@@ -212,6 +214,14 @@ export type Entry = {
         message?: string
       }
   createdAt: string
+  feedback?: Feedback
+}
+
+export function updateReplyFeedback(taskId: string, entryId: string, feedback: Feedback) {
+  return requestJson<{ feedback: Feedback }>(
+    taskPath(taskId, 'entries/' + encodeURIComponent(entryId) + '/feedback'),
+    { method: 'PUT', body: JSON.stringify({ feedback }) },
+  )
 }
 export type Artifact = {
   id: string

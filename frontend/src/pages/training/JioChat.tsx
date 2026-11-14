@@ -647,6 +647,7 @@ function ChatTurn({
       {final && (
         <ChatReply
           entry={final}
+          taskId={taskId}
           live={liveIds.has(final.id)}
           stopped={stopped}
           onProgress={onProgress}
@@ -726,7 +727,13 @@ const ChatEntry = memo(function ChatEntry({
             onProgress={onProgress}
           />
           {!hideReply && (
-            <ChatReply entry={entry} live={live} stopped={stopped} onProgress={onProgress} />
+            <ChatReply
+              taskId={taskId}
+              entry={entry}
+              live={live}
+              stopped={stopped}
+              onProgress={onProgress}
+            />
           )}
           <ChatTools entryId={entry.id} renderTools={renderTools} />
         </>
@@ -897,11 +904,13 @@ function UserMessage({
 
 function ChatReply({
   entry,
+  taskId,
   live,
   stopped,
   onProgress,
 }: {
   entry: Entry
+  taskId: string
   live: boolean
   stopped: boolean
   onProgress: () => void
@@ -916,6 +925,8 @@ function ChatReply({
         <LiveReply entryId={entry.id} onGrow={onProgress} />
       ) : (
         <JioReply
+          taskId={taskId}
+          entry={entry}
           text={entry.content.rationale ?? ''}
           interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
         />

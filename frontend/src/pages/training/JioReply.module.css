@@ -519,7 +519,75 @@
 
 .messageActions {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-block-start: var(--space-2);
+}
+
+.messageTime {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.messageAction,
+.actionButtons .copy {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-circle);
+  padding: 0;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.messageAction svg {
+  width: 16px;
+  height: 16px;
+}
+
+.messageAction[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionButtons {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .reply:hover .actionButtons,
+  .reply:focus-within .actionButtons,
+  .actionButtons[data-pending] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .messageAction,
+  .actionButtons .copy {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .actionButtons {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .copy {
@@ -663,7 +731,8 @@
   .markdown .textLink,
   .markdown tbody tr,
   .copyIcon,
-  .checkIcon {
+  .checkIcon,
+  .actionButtons {
     transition: none;
   }
 

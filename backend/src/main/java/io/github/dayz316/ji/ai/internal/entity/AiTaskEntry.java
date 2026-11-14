@@ -1,6 +1,8 @@
 package io.github.dayz316.ji.ai.internal.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -16,5 +18,7 @@ public class AiTaskEntry {
     public UUID operationId;
     public String kind;
     public String content;
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    public Integer feedback;
     public Instant createdAt;
 }

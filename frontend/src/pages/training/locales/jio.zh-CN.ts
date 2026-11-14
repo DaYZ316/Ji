@@ -1,4 +1,8 @@
 export default {
+  likeReply: '点赞',
+  unlikeReply: '取消点赞',
+  dislikeReply: '点踩',
+  undoDislikeReply: '取消点踩',
   reasoningActive: '正在思考',
   reasoningComplete: '思考已完成',
   reasoningInterrupted: '思考已中断',

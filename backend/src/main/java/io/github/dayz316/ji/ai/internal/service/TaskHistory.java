@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.ai.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.dayz316.ji.ai.internal.entity.AiArtifactRevision;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
@@ -89,7 +90,7 @@ public class TaskHistory {
                     }
                 }
             }
-            return new Entry(e.id, e.kind, value, e.createdAt, e.operationId);
+            return new Entry(e.id, e.kind, value, e.createdAt, e.operationId, Feedback.from(e.feedback));
         }).toList(), page, (int) found.getPages(), found.getTotal());
     }
 
@@ -109,6 +110,19 @@ public class TaskHistory {
     public AiTaskEntry lastUserEntry(UUID task) {
         return entries.selectOne(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")
             .orderByDesc("created_at", "id").last("LIMIT 1"));
+    }
+
+    public FeedbackUpdate feedback(UUID user, UUID task, UUID id, FeedbackUpdate input) {
+        var row = ownedEntry(user, task, id);
+        if (!"ASSISTANT".equals(row.kind)) {
+            throw problem(400, "AI_RESPONSE_INVALID");
+        }
+        int changed = entries.update(new UpdateWrapper<AiTaskEntry>().eq("id", id).eq("task_id", task)
+            .eq("user_id", user).eq("kind", "ASSISTANT").set("feedback", input.feedback().code));
+        if (changed != 1) {
+            throw problem(404, "AI_PLANNING_NOT_FOUND");
+        }
+        return input;
     }
 
     public void replaceUserEntry(AiTaskEntry entry, String message, UUID operation) {

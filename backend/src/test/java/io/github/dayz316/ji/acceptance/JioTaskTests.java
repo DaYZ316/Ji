@@ -46,6 +46,8 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired
     TaskService tasks;
     @Autowired
+    io.github.dayz316.ji.ai.internal.mapper.AiTaskEntryMapper entryRows;
+    @Autowired
     TaskRunner runner;
     @Autowired
     AgentRuntime agent;
@@ -213,6 +215,58 @@ class JioTaskTests extends InfrastructureTestSupport {
                 return rows.getBoolean(1);
             }
         }
+    }
+
+    @Test
+    void replyFeedbackPersistsSwitchesAndClearsWithoutChangingTheConversation() {
+        var owner = user();
+        var task = create(owner);
+        var reply = feedbackEntry(owner, task.id(), "ASSISTANT");
+        var stale = entryRows.selectById(reply.id);
+        assertEquals(Feedback.NONE, tasks.entries(owner, task.id(), 0).items().getFirst().feedback());
+
+        tasks.feedback(owner, task.id(), reply.id, new FeedbackUpdate(Feedback.LIKE));
+        tasks.feedback(owner, task.id(), reply.id, new FeedbackUpdate(Feedback.LIKE));
+        // A previously read streaming row must not overwrite a newer user rating.
+        stale.content = "{\"rationale\":\"回复完成\",\"streamState\":\"COMPLETE\"}";
+        entryRows.updateById(stale);
+        assertEquals(Feedback.LIKE, tasks.entries(owner, task.id(), 0).items().getFirst().feedback());
+
+        tasks.feedback(owner, task.id(), reply.id, new FeedbackUpdate(Feedback.DISLIKE));
+        assertEquals(Feedback.DISLIKE, tasks.entries(owner, task.id(), 0).items().getFirst().feedback());
+        tasks.feedback(owner, task.id(), reply.id, new FeedbackUpdate(Feedback.NONE));
+        var saved = tasks.entries(owner, task.id(), 0).items().getFirst();
+        assertEquals(Feedback.NONE, saved.feedback());
+        assertEquals("回复完成", jsonMapper.valueToTree(saved.content()).path("rationale").asString());
+        assertEquals(reply.createdAt, saved.createdAt());
+        assertEquals(task.version(), tasks.get(owner, task.id()).version());
+    }
+
+    @Test
+    void replyFeedbackRejectsOtherUsersOtherTasksAndNonAssistantEntries() {
+        var owner = user();
+        var task = create(owner);
+        var reply = feedbackEntry(owner, task.id(), "ASSISTANT");
+        var request = feedbackEntry(owner, task.id(), "USER");
+        var like = new FeedbackUpdate(Feedback.LIKE);
+        assertEquals(404, assertThrows(ApiProblem.class, () -> tasks.feedback(user(), task.id(), reply.id, like)).status);
+        var other = create(owner);
+        assertEquals(404, assertThrows(ApiProblem.class, () -> tasks.feedback(owner, other.id(), reply.id, like)).status);
+        assertEquals(400, assertThrows(ApiProblem.class, () -> tasks.feedback(owner, task.id(), request.id, like)).status);
+        assertFalse(validator.validate(new FeedbackUpdate(null)).isEmpty());
+        assertEquals(0, entryRows.selectById(reply.id).feedback);
+    }
+
+    private io.github.dayz316.ji.ai.internal.entity.AiTaskEntry feedbackEntry(UUID user, UUID task, String kind) {
+        var row = new io.github.dayz316.ji.ai.internal.entity.AiTaskEntry();
+        row.id = UUID.randomUUID();
+        row.userId = user;
+        row.taskId = task;
+        row.kind = kind;
+        row.content = "USER".equals(kind) ? "\"请求\"" : "{\"rationale\":\"回复\"}";
+        row.createdAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        entryRows.insert(row);
+        return row;
     }
 
     @Test

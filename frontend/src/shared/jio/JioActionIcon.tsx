@@ -16,6 +16,8 @@ export type JioAction =
   | 'down'
   | 'external'
   | 'question'
+  | 'like'
+  | 'dislike'
 
 const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
   history: 'M4 9a8.5 8.5 0 1 1-.3 5M4 4v5h5M12 7v5l3 2',
@@ -27,6 +29,9 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
   send: 'M12 18.25V5.75m-5.25 5.25L12 5.75l5.25 5.25',
   check: 'm5 12 4 4L19 6',
   down: 'M12 4v16m-6-6 6 6 6-6',
+  like: 'M7.5 10H4v10h3.5V10Zm0 0 5-7a2 2 0 0 1 2 2v4h4a2 2 0 0 1 2 2.4l-1.2 6A3.25 3.25 0 0 1 16.1 20H7.5',
+  dislike:
+    'M7.5 14H4V4h3.5v10Zm0 0 5 7a2 2 0 0 0 2-2v-4h4a2 2 0 0 0 2-2.4l-1.2-6A3.25 3.25 0 0 0 16.1 4H7.5',
   external: 'M7 17 18 6M7 6h11v11',
   question:
     'M8 3.75h8A4.25 4.25 0 0 1 20.25 8v7A4.25 4.25 0 0 1 16 19.25H9l-4.75 2V8A4.25 4.25 0 0 1 8 3.75ZM9.75 9a2.25 2.25 0 1 1 3.6 1.8c-.85.6-1.35.95-1.35 2.2M12 16h.01',

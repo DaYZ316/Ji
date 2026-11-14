@@ -135,6 +135,12 @@ public class TaskController {
         return tasks.draft(user, id, input);
     }
 
+    @PutMapping("/tasks/{id}/entries/{entryId}/feedback")
+    public FeedbackUpdate feedback(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                   @PathVariable UUID entryId, @Valid @RequestBody FeedbackUpdate input) {
+        return tasks.feedback(user, id, entryId, input);
+    }
+
     @PostMapping("/tasks/{id}/apply")
     public Task apply(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Apply input) {
         return tasks.apply(user, id, input);

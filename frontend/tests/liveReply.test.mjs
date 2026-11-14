@@ -72,20 +72,13 @@ mock.module('../src/pages/training/JioMarkdown.tsx', {
     },
   },
 })
-mock.module('../src/pages/training/JioCopyButton.tsx', {
-  namedExports: {
-    JioCopyButton() {
-      return null
-    },
-  },
-})
 const { LiveReply } = await import('../src/pages/training/LiveReply.tsx')
 const grow = () => {}
 const render = () => {
   cursor = 0
   const view = LiveReply({ entryId: 'reply', onGrow: grow })
   for (const effect of effects.splice(0)) effect.cleanup = effect.create()
-  return view.props.children[0].props
+  return view.props.children.props
 }
 
 function tick() {

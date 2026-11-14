@@ -176,6 +176,11 @@ public class TaskService {
         return history.artifacts(id, page);
     }
 
+    public FeedbackUpdate feedback(UUID user, UUID id, UUID entryId, FeedbackUpdate input) {
+        planning.owned(user, id);
+        return history.feedback(user, id, entryId, input);
+    }
+
     public Task submit(UUID user, UUID id, TurnInput input) {
         agent.submit(user, id, input);
         return get(user, id);

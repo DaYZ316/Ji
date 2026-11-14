@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { JioMarkdown } from './JioMarkdown'
-import { JioCopyButton } from './JioCopyButton'
 import { markLivePainted, readLive, subscribeLive } from './liveReplies'
 import styles from './JioReply.module.css'
 
@@ -64,11 +63,6 @@ export const LiveReply = memo(function LiveReply({
         animate={snapshot.animate}
         onRendered={onRendered}
       />
-      {reply.state !== 'STREAMING' && reply.text && (
-        <div className={styles.messageActions}>
-          <JioCopyButton text={reply.text} />
-        </div>
-      )}
     </div>
   )
 })
