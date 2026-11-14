@@ -43,7 +43,7 @@
   width: 14px;
   height: 2px;
   border-radius: var(--radius-label);
-  background: currentColor;
+  background: currentcolor;
   transition: width var(--motion-resize) var(--ease-out);
 }
 
