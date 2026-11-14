@@ -144,16 +144,6 @@
   font-weight: normal;
 }
 
-.process[data-appearance='reading'] > .trigger::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 1px;
-  background: var(--border);
-  pointer-events: none;
-}
-
 .process[data-appearance='reading'] > .trigger > .chevron {
   order: 1;
   rotate: 90deg;

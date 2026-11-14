@@ -22,11 +22,16 @@ export function JioProcess({
 }) {
   const { autoCollapse } = useOutputPreferences()
   const [historical] = useState(initialHistorical ?? !running)
-  const [manual, setManual] = useState<boolean>()
+  const [manual, setManual] = useState<{ open: boolean; running: boolean }>()
   const id = useId()
   const content = useRef<HTMLDivElement>(null)
   const [empty, setEmpty] = useState(false)
-  const open = manual ?? (!historical && expand && (running || !autoCollapse))
+  const manualOpen =
+    appearance === 'reading' && manual?.running !== running ? undefined : manual?.open
+  const open =
+    !empty &&
+    (manualOpen ??
+      (appearance === 'reading' ? running : !historical && expand && (running || !autoCollapse)))
   useLayoutEffect(() => {
     const node = content.current
     if (!node) return
@@ -56,7 +61,7 @@ export function JioProcess({
           aria-expanded={open}
           aria-controls={id}
           onClick={() => {
-            setManual(!open)
+            setManual({ open: !open, running })
           }}
         >
           <svg
