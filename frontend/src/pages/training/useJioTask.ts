@@ -15,7 +15,9 @@ export function useJioTask(
   onSnapshot?: (task: JioTask, entries: Entry[]) => void,
 ) {
   const [task, setTask] = useState<JioTask>()
-  const [entries, setEntries] = useState<Entry[]>([])
+  const [saved, setSaved] = useState<{ operationId?: string | null; entries: Entry[] }>({
+    entries: [],
+  })
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(0)
   const [loaded, setLoaded] = useState(false)
@@ -27,6 +29,7 @@ export function useJioTask(
   const lock = useRef(false)
   const pending = useRef<{ path: string; method: string; body: unknown }>(undefined)
   const seenTurns = useRef(new Set<string>())
+  const refreshSequence = useRef(0)
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -54,11 +57,17 @@ export function useJioTask(
   )
   const refresh = useCallback(
     async (signal: AbortSignal) => {
+      const sequence = ++refreshSequence.current
       const [next, timeline] = await Promise.all([
         requestJson<JioTask>(taskPath(id), { signal }),
         requestJson<Slice<Entry>>(taskPath(id, 'entries') + '?page=' + page, { signal }),
       ])
-      if (signal.aborted) return
+      if (
+        signal.aborted ||
+        sequence !== refreshSequence.current ||
+        (current.current && next.version < current.current.version)
+      )
+        return
       onSnapshot?.(next, timeline.items)
       const previous = current.current
       if (
@@ -83,26 +92,30 @@ export function useJioTask(
       }
       const merged = new Map(timeline.items.map((entry) => [entry.id, entry]))
       const boundary = oldestEntry(timeline.items)
-      setEntries((old) => {
+      setSaved((old) => {
+        const sameOperation = old.operationId === next.lastTurnOperationId
         const source =
-          accumulate && page === 0
+          accumulate && page === 0 && sameOperation
             ? [
-                ...old.filter((entry) => merged.has(entry.id) || isOlderThan(entry, boundary)),
+                ...old.entries.filter(
+                  (entry) => merged.has(entry.id) || isOlderThan(entry, boundary),
+                ),
                 ...merged.values(),
               ]
             : [...merged.values()]
         const nextEntries = [...new Map(source.map((entry) => [entry.id, entry])).values()].sort(
           (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
         )
-        const previousEntries = new Map(old.map((entry) => [entry.id, entry]))
+        const previousEntries = new Map(old.entries.map((entry) => [entry.id, entry]))
         const mergedEntries = nextEntries.map((entry) => {
           const before = previousEntries.get(entry.id)
           return before && JSON.stringify(before) === JSON.stringify(entry) ? before : entry
         })
-        return mergedEntries.length === old.length &&
-          mergedEntries.every((entry, index) => entry === old[index])
+        return sameOperation &&
+          mergedEntries.length === old.entries.length &&
+          mergedEntries.every((entry, index) => entry === old.entries[index])
           ? old
-          : mergedEntries
+          : { operationId: next.lastTurnOperationId, entries: mergedEntries }
       })
       setPages(timeline.totalPages)
       if (next.errorCode) {
@@ -230,7 +243,18 @@ export function useJioTask(
       if (!abort.signal.aborted) setError(describeError(failure))
     }
   }
-  return { task, entries, loaded, busy, blocked, run, reconcile, page, pages, setPage }
+  return {
+    task,
+    entries: saved.operationId === task?.lastTurnOperationId ? saved.entries : [],
+    loaded,
+    busy,
+    blocked,
+    run,
+    reconcile,
+    page,
+    pages,
+    setPage,
+  }
 }
 
 function isOlderThan(entry: Entry, boundary?: Entry) {

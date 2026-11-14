@@ -51,7 +51,14 @@ export function AgentToolPanel({
   const navigate = useNavigate()
   const toast = useToast()
   const { expandTools } = useOutputPreferences()
-  const [tools, setTools] = useState<AgentTool[]>([])
+  const [savedTools, setSavedTools] = useState<{
+    operationId?: string | null
+    items: AgentTool[]
+  }>({ items: [] })
+  const tools = useMemo(
+    () => (savedTools.operationId === task.lastTurnOperationId ? savedTools.items : []),
+    [savedTools, task.lastTurnOperationId],
+  )
   const [loadedVersion, setLoadedVersion] = useState(-1)
   const [error, setError] = useState<ErrorDescription>()
   const link = useRef<HTMLAnchorElement>(null)
@@ -73,7 +80,7 @@ export function AgentToolPanel({
                   ids: new Set(task.processing ? [] : items.map((item) => item.id)),
                 },
           )
-          setTools(items)
+          setSavedTools({ operationId: task.lastTurnOperationId, items })
           setLoadedVersion(task.version)
         }
       })
@@ -81,7 +88,7 @@ export function AgentToolPanel({
         if (!abort.signal.aborted) setError(describeError(failure))
       })
     return () => abort.abort()
-  }, [task.id, task.version, task.processing, active])
+  }, [task.id, task.version, task.processing, task.lastTurnOperationId, active])
   const client = tools.find(
     (tool) => tool.state === 'CLIENT' && tool.operationId === task.lastTurnOperationId,
   )

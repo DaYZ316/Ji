@@ -85,14 +85,28 @@ export function JioChat({
     return () => setActivity('idle')
   }, [activity, setActivity])
   const run = useCallback(
-    (action: string, method: string, body: unknown) => {
+    async (action: string, method: string, body: unknown) => {
       if (action === 'stop') flushLiveOperation(task?.operationId)
-      return writeTask(action, method, body)
+      const next = await writeTask(action, method, body)
+      if (next && action.endsWith('/resubmit')) acceptSaved(next, [])
+      return next
     },
-    [writeTask, task?.operationId],
+    [writeTask, task?.operationId, acceptSaved],
   )
-  const [older, setOlder] = useState<Entry[]>([])
-  const [olderPage, setOlderPage] = useState(0)
+  const [history, setHistory] = useState<{
+    operationId?: string | null
+    entries: Entry[]
+    page: number
+  }>({ entries: [], page: 0 })
+  const historyOperation = useRef(task?.lastTurnOperationId)
+  useEffect(() => {
+    historyOperation.current = task?.lastTurnOperationId
+  }, [task?.lastTurnOperationId])
+  const older = useMemo(
+    () => (history.operationId === task?.lastTurnOperationId ? history.entries : []),
+    [history, task?.lastTurnOperationId],
+  )
+  const olderPage = history.operationId === task?.lastTurnOperationId ? history.page : 0
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [hasNew, setHasNew] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
@@ -222,10 +236,9 @@ export function JioChat({
   }, [entries])
   const latest = data.entries[0]
   const requests = useMemo(() => entries.filter((entry) => entry.kind === 'USER'), [entries])
-  const lastRequestId = requests.at(-1)?.id
   const resubmit = useCallback(
     async (entry: Entry, message: string) => {
-      if (!task || task.status !== 'OPEN' || !task.agent) return false
+      if (!task || task.status !== 'OPEN' || !task.agent || task.processing) return false
       const text = message.trim()
       if (!text || text.length > 4000) return false
       const input = { ...mutation(task.version), message: text }
@@ -271,6 +284,7 @@ export function JioChat({
   async function loadOlder() {
     const signal = controller.current?.signal
     if (!signal || olderLock.current) return
+    const operationId = task?.lastTurnOperationId
     olderLock.current = true
     setLoadingOlder(true)
     try {
@@ -278,11 +292,14 @@ export function JioChat({
         taskPath(id, 'entries') + '?page=' + (olderPage + 1),
         { signal },
       )
-      if (signal.aborted) return
+      if (signal.aborted || historyOperation.current !== operationId) return
       const node = scroller.current
       if (node) anchor.current = { height: node.scrollHeight, top: node.scrollTop }
-      setOlder((old) => [...old, ...page.items])
-      setOlderPage((old) => old + 1)
+      setHistory((old) => ({
+        operationId,
+        entries: [...(old.operationId === operationId ? old.entries : []), ...page.items],
+        page: olderPage + 1,
+      }))
     } catch (failure) {
       if (!signal.aborted) toast.showError({ id: 'jio-older', error: describeError(failure) })
     } finally {
@@ -393,12 +410,7 @@ export function JioChat({
                       taskId={id}
                       live={false}
                       stopped={false}
-                      canEdit={
-                        task.agent &&
-                        task.status === 'OPEN' &&
-                        !task.processing &&
-                        turn.entries[0].id === lastRequestId
-                      }
+                      canEdit={task.agent && task.status === 'OPEN' && !task.processing}
                       disabled={data.busy || !!data.blocked}
                       onResubmit={resubmit}
                       renderTools={renderTools}

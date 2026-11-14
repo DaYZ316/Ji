@@ -706,16 +706,18 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void resubmitRebuildsContextFromBeforeTheLastRequestAndKeepsOneBubble() throws Exception {
+    void resubmitHistoricalRequestRemovesLaterTurnsAndKeepsThePrefix() throws Exception {
         UUID owner = user();
         var task = create(owner);
         when(upstream.agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any()))
             .thenReturn(new AiUpstream.AgentCompletion("第一轮回答", List.of(), 10L, 5L))
             .thenReturn(new AiUpstream.AgentCompletion("原始第二轮回答", List.of(), 10L, 5L))
+            .thenReturn(new AiUpstream.AgentCompletion("第三轮回答", List.of(), 10L, 5L))
             .thenReturn(new AiUpstream.AgentCompletion("修改后回答", List.of(), 10L, 5L));
         var first = turn(owner, task, "第一轮问题");
         var second = awaitTitleSettled(owner, first.id());
-        var waiting = turn(owner, second, "原始第二轮问题");
+        var third = turn(owner, second, "原始第二轮问题");
+        var waiting = turn(owner, third, "第三轮问题");
         var taskId = waiting.id();
         var before = tasks.entries(owner, taskId, 0).items();
         var lastUser = before.stream()
@@ -736,23 +738,111 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(2, after.stream().filter(e -> e.kind().equals("USER")).count());
         var edited = after.stream().filter(e -> e.id().equals(lastUser.id())).findFirst().orElseThrow();
         assertEquals("修改后的请求", entryText(edited));
+        assertEquals(lastUser.createdAt(), edited.createdAt());
         assertTrue(after.stream().anyMatch(e -> e.id().equals(firstAnswer.id())));
         assertFalse(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("原始第二轮回答")));
+        assertFalse(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("第三轮")));
         assertTrue(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("修改后回答")));
 
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(upstream, times(3)).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
-        var prompt = jsonMapper.writeValueAsString(captor.getAllValues().get(2));
+        verify(upstream, times(4)).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
+        var prompt = jsonMapper.writeValueAsString(captor.getAllValues().get(3));
         assertTrue(prompt.contains("第一轮问题"));
         assertTrue(prompt.contains("第一轮回答"));
         assertTrue(prompt.contains("修改后的请求"));
         assertFalse(prompt.contains("原始第二轮问题"));
         assertFalse(prompt.contains("原始第二轮回答"));
+        assertFalse(prompt.contains("第三轮"));
 
         assertThrows(ApiProblem.class, () -> tasks.resubmit(owner, taskId, lastUser.id(),
             new Resubmit(UUID.randomUUID(), done.version() - 1, "过期版本")));
         assertThrows(ApiProblem.class, () -> tasks.resubmit(user(), taskId, lastUser.id(),
             new Resubmit(UUID.randomUUID(), done.version(), "越权修改")));
+    }
+
+    @Test
+    void resubmitFirstRequestFromAnOlderPageCanBeEditedAgain() throws Exception {
+        UUID owner = user();
+        respond(answer());
+        var current = awaitTitleSettled(owner, turn(owner, create(owner), "第一条历史请求").id());
+        var first = tasks.entries(owner, current.id(), 0).items().stream()
+            .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+        var beforeId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        var afterId = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        for (var id : List.of(beforeId, afterId)) {
+            var entry = new io.github.dayz316.ji.ai.internal.entity.AiTaskEntry();
+            entry.id = id;
+            entry.userId = owner;
+            entry.taskId = current.id();
+            entry.kind = "ERROR";
+            entry.content = "{}";
+            entry.createdAt = first.createdAt();
+            entryRows.insert(entry);
+        }
+        for (int i = 0; i < 16; i++) {
+            current = turn(owner, current, "后续请求" + i);
+        }
+        assertTrue(tasks.entries(owner, current.id(), 0).totalPages() > 1);
+        assertTrue(tasks.entries(owner, current.id(), 1).items().stream().anyMatch(e -> e.id().equals(first.id())));
+        var accepted = tasks.resubmit(owner, current.id(), first.id(), new Resubmit(UUID.randomUUID(), current.version(), "第一遍修改"));
+        runner.run(owner, current.id(), accepted.operationId(), "第一遍修改");
+        current = tasks.get(owner, current.id());
+        assertEquals(1, tasks.entries(owner, current.id(), 0).totalPages());
+        current = turn(owner, current, "修改后的后续请求");
+        accepted = tasks.resubmit(owner, current.id(), first.id(), new Resubmit(UUID.randomUUID(), current.version(), "再次修改"));
+        runner.run(owner, current.id(), accepted.operationId(), "再次修改");
+        var entries = tasks.entries(owner, current.id(), 0).items();
+        assertEquals(1, entries.stream().filter(e -> e.kind().equals("USER")).count());
+        var edited = entries.stream().filter(e -> e.id().equals(first.id())).findFirst().orElseThrow();
+        assertEquals(first.createdAt(), edited.createdAt());
+        assertEquals("再次修改", entryText(edited));
+        assertTrue(entries.stream().anyMatch(e -> e.id().equals(beforeId)));
+        assertFalse(entries.stream().anyMatch(e -> e.id().equals(afterId)));
+        assertFalse(entries.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("后续请求")));
+    }
+
+    @Test
+    void resubmitKeepsCompletedBusinessWritesButHidesTheirDeletedConversation() throws Exception {
+        UUID owner = user();
+        var task = permission(owner, create(owner), Trust.TRUSTED);
+        respond(answer());
+        var first = awaitTitleSettled(owner, turn(owner, task, "先聊聊训练").id());
+        var request = tasks.entries(owner, first.id(), 0).items().stream()
+            .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+        respond(call("profile_update", Map.of("field", "weightKg", "value", "70", "evidence", "体重70")), answer());
+        var changed = turn(owner, first, "体重70，请保存");
+        var completed = latest(owner, changed);
+        assertEquals("SUCCEEDED", completed.state());
+        respond(answer());
+        var accepted = tasks.resubmit(owner, changed.id(), request.id(), new Resubmit(UUID.randomUUID(), changed.version(), "改聊休息"));
+        runner.run(owner, changed.id(), accepted.operationId(), "改聊休息");
+        assertEquals(0, profiles.trainingProfile(owner).weightKg().compareTo(new java.math.BigDecimal("70")));
+        assertTrue(agent.list(owner, changed.id()).isEmpty());
+        assertTrue(tasks.entries(owner, changed.id(), 0).items().stream()
+            .anyMatch(e -> e.kind().equals("APPLY") && jsonMapper.writeValueAsString(e.content()).contains(completed.id().toString())));
+    }
+
+    @Test
+    void resubmitHistoricalConsentDoesNotReuseLaterConsentOrExecutedResults() throws Exception {
+        UUID owner = user();
+        respond(call("profile_update", Map.of("field", "weightKg", "value", "70", "evidence", "体重70")), answer());
+        var initial = awaitTitleSettled(owner, turn(owner, create(owner), "体重70，请保存").id());
+        var unclear = chatDecision(owner, initial, "这是长期修改吗？", Consent.UNCLEAR);
+        var request = tasks.entries(owner, unclear.id(), 0).items().stream()
+            .filter(e -> e.kind().equals("USER") && "这是长期修改吗？".equals(entryText(e))).findFirst().orElseThrow();
+        var confirmed = chatDecision(owner, unclear, "同意当前方案", Consent.ACCEPT);
+        respond(new AiUpstream.AgentCompletion("改为说明修改范围", List.of(), 10L, 5L));
+        var accepted = tasks.resubmit(owner, confirmed.id(), request.id(), new Resubmit(UUID.randomUUID(), confirmed.version(), "只说明，不要执行"));
+        runner.run(owner, confirmed.id(), accepted.operationId(), "只说明，不要执行");
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(3)).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
+        var prompt = jsonMapper.writeValueAsString(captor.getAllValues().getLast());
+        assertTrue(prompt.contains("只说明，不要执行"));
+        assertFalse(prompt.contains("同意当前方案"));
+        assertFalse(prompt.contains("这是长期修改吗？"));
+        assertTrue(prompt.contains("INVALIDATED"));
+        assertEquals(0, profiles.trainingProfile(owner).weightKg().compareTo(new java.math.BigDecimal("70")));
+        assertEquals(2, tasks.entries(owner, confirmed.id(), 0).items().stream().filter(e -> e.kind().equals("USER")).count());
     }
 
     @Test
@@ -782,7 +872,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void resubmitWhileGeneratingStopsTheOldThreadAndKeepsLateTextOut() throws Exception {
+    void resubmitRequiresStoppingAndKeepsInterruptedTextUntilItIsSaved() throws Exception {
         UUID owner = user();
         var task = create(owner);
         var entered = new CountDownLatch(1);
@@ -809,8 +899,19 @@ class JioTaskTests extends InfrastructureTestSupport {
             var current = awaitTitleSettled(owner, task.id());
             var entry = tasks.entries(owner, task.id(), 0).items().stream()
                 .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+            assertThrows(ApiProblem.class, () -> tasks.resubmit(owner, task.id(), entry.id(),
+                new Resubmit(UUID.randomUUID(), current.version(), "修改后的问题")));
+            agent.stop(owner, task.id(), new PlanningModels.Mutation(UUID.randomUUID(), current.version()));
+            var stopped = tasks.get(owner, task.id());
+            assertFalse(stopped.processing());
+            assertEquals("STOPPED", stopped.displayState());
+            var partial = tasks.entries(owner, task.id(), 0).items().stream()
+                .filter(e -> e.kind().equals("ASSISTANT")).findFirst().orElseThrow();
+            assertTrue(jsonMapper.writeValueAsString(partial.content()).contains("旧回答"));
+            assertTrue(jsonMapper.writeValueAsString(partial.content()).contains("INTERRUPTED"));
+            assertTrue(tasks.entries(owner, task.id(), 0).items().stream().anyMatch(e -> e.id().equals(partial.id())));
             var accepted = tasks.resubmit(owner, task.id(), entry.id(),
-                new Resubmit(UUID.randomUUID(), current.version(), "修改后的问题"));
+                new Resubmit(UUID.randomUUID(), stopped.version(), "修改后的问题"));
             assertTrue(accepted.processing());
             release.countDown();
             job.get(5, TimeUnit.SECONDS);

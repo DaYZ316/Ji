@@ -261,9 +261,11 @@ public class AgentRuntime {
                 return List.<UUID>of();
             }
             var row = planning.editable(user, task, input.version());
+            if (!Integer.valueOf(2).equals(row.taskType) || row.processingOperationId != null) {
+                throw conflict();
+            }
             var entry = history.ownedEntry(user, task, entryId);
-            var last = history.lastUserEntry(task);
-            if (!"USER".equals(entry.kind) || entry.operationId == null || last == null || !entry.id.equals(last.id)) {
+            if (!"USER".equals(entry.kind) || entry.operationId == null) {
                 throw conflict();
             }
             var edited = operations.selectById(entry.operationId);
@@ -271,6 +273,7 @@ public class AgentRuntime {
                 throw conflict();
             }
             UUID origin = null;
+            AiToolCall confirmation = null;
             if (edited.confirmationContext != null) {
                 var value = json.readTree(edited.confirmationContext).path("originOperationId").asString("");
                 if (value.isBlank()) {
@@ -278,24 +281,22 @@ public class AgentRuntime {
                 }
                 try {
                     origin = UUID.fromString(value);
+                    confirmation = ownedCall(user, task, UUID.fromString(json.readTree(edited.confirmationContext).path("toolCallId").asString()));
                 } catch (IllegalArgumentException ignored) {
                     throw conflict();
                 }
             }
             var affected = new LinkedHashSet<UUID>();
             affected.add(edited.id);
+            var following = history.followingEntries(task, entry);
+            following.stream().map(e -> e.operationId).filter(Objects::nonNull).forEach(affected::add);
             if (origin != null) {
                 affected.add(origin);
-            }
-            if (row.processingOperationId != null) {
-                affected.add(row.processingOperationId);
             }
             if (row.lastTurnOperationId != null) {
                 affected.add(row.lastTurnOperationId);
             }
-            var pendingIds = new LinkedHashSet<String>();
             for (var pending : calls.selectList(new QueryWrapper<AiToolCall>().eq("task_id", task).in("state", NEW, WAITING, CLIENT))) {
-                pendingIds.add(pending.callId);
                 affected.add(pending.operationId);
                 finish(pending, INVALIDATED, Map.of("status", "INVALIDATED", "message", "消息已修改，旧操作未执行"));
             }
@@ -309,25 +310,43 @@ public class AgentRuntime {
                     throw conflict();
                 }
                 base = read(source).messages();
-                // Stop before the old continuation so invalidated tool results still follow their calls.
+                // The origin can contain later confirmations; stop at this request's own tool group.
                 int cut = -1;
                 for (int i = 0; i < base.size(); i++) {
-                    if (hasToolCall(base.get(i), pendingIds)) {
+                    if (hasToolCall(base.get(i), Set.of(confirmation.callId))) {
                         cut = i + 1;
+                        break;
                     }
                 }
-                if (cut >= 0 && cut < base.size()) {
-                    base = new ArrayList<>(base.subList(0, cut));
+                if (cut < 0) {
+                    throw conflict();
                 }
-                appendResults(base, origin);
+                base = new ArrayList<>(base.subList(0, cut));
+                // Preserve tool pairing without bringing later executions or consent back into context.
+                var group = base.getLast();
+                for (var call : operationCalls(origin)) {
+                    if (!hasToolCall(group, Set.of(call.callId))) {
+                        continue;
+                    }
+                    var result = call.result != null && call.updatedAt.isBefore(entry.createdAt)
+                        ? call.result : json.writeValueAsString(Map.of("status", "INVALIDATED", "message", "请求已修改，请重新判断用户意图"));
+                    base.add(Map.of("role", "tool", "tool_call_id", call.callId, "content", result));
+                }
             } else {
                 base = read(edited).messages();
                 var previousMessage = previousMessage(entry.content);
                 // Restore the state at the edited request, excluding its old reply and tool continuation.
                 int request = -1;
+                int context = 0;
                 for (int i = 0; i < base.size(); i++) {
+                    if ("system".equals(base.get(i).get("role"))) {
+                        context = i + 1;
+                    }
+                }
+                for (int i = context; i < base.size(); i++) {
                     if ("user".equals(base.get(i).get("role")) && Objects.equals(base.get(i).get("content"), previousMessage)) {
                         request = i;
+                        break;
                     }
                 }
                 if (request < 0) {
@@ -348,12 +367,17 @@ public class AgentRuntime {
             trim(messages);
 
             for (var id : affected) {
-                operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", id).eq("session_id", task)
+                operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", id).eq("session_id", task).eq("kind", "TURN").eq("status", 0)
                     .set("status", 1).set("stage", "DONE").set("completed_at", clock.instant()));
             }
-            history.removeTurnEntries(task, affected, entry.createdAt);
+            var replies = following.stream().filter(e -> "ASSISTANT".equals(e.kind)).map(e -> e.id).toList();
+            if (!replies.isEmpty()) {
+                // Delete before the entry FK clears assistant_entry_id, keeping earlier tool groups intact.
+                calls.delete(new QueryWrapper<AiToolCall>().eq("task_id", task).in("assistant_entry_id", replies));
+            }
             calls.delete(new QueryWrapper<AiToolCall>().eq("task_id", task).in("operation_id", affected)
-                .ge("created_at", entry.createdAt));
+                .isNull("assistant_entry_id").ge("created_at", entry.createdAt));
+            history.removeTurnEntries(following);
 
             var op = new AiPlanOperation();
             op.id = input.operationId();

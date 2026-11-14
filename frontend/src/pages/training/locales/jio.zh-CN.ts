@@ -57,7 +57,7 @@ export default {
   editCancel: '取消',
   editResend: '保存并重新发送',
   editResending: '正在重新发送',
-  editResendHint: '重新发送不会撤销已完成的操作',
+  editResendHint: '重新发送将删除此后的对话，不会撤销已完成的操作',
   copyCode: '复制代码',
   copied: '已复制',
   copyFailed: '复制失败，请选中文字手动复制',

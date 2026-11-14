@@ -16,7 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -107,9 +106,10 @@ public class TaskHistory {
         return row;
     }
 
-    public AiTaskEntry lastUserEntry(UUID task) {
-        return entries.selectOne(new QueryWrapper<AiTaskEntry>().eq("task_id", task).eq("kind", "USER")
-            .orderByDesc("created_at", "id").last("LIMIT 1"));
+    public List<AiTaskEntry> followingEntries(UUID task, AiTaskEntry entry) {
+        return entries.selectList(new QueryWrapper<AiTaskEntry>().eq("task_id", task)
+            .and(q -> q.gt("created_at", entry.createdAt)
+                .or(t -> t.eq("created_at", entry.createdAt).gt("id", entry.id))));
     }
 
     public FeedbackUpdate feedback(UUID user, UUID task, UUID id, FeedbackUpdate input) {
@@ -131,14 +131,12 @@ public class TaskHistory {
         entries.updateById(entry);
     }
 
-    public void removeTurnEntries(UUID task, Collection<UUID> operations, Instant from) {
-        if (operations.isEmpty()) {
-            return;
-        }
-        // Keep invisible tool decision records for audit; remove displayed captions and the old conversation.
-        var rows = entries.selectList(new QueryWrapper<AiTaskEntry>().eq("task_id", task).in("operation_id", operations)
-            .ge("created_at", from).in("kind", List.of("ASSISTANT", "ERROR", "TOOL")));
-        var display = rows.stream().filter(e -> !"TOOL".equals(e.kind) || hasMessage(e.content)).map(e -> e.id).toList();
+    public void removeTurnEntries(Collection<AiTaskEntry> rows) {
+        // Keep business decisions for audit; remove every later conversational entry.
+        var display = rows.stream()
+            .filter(e -> List.of("USER", "ASSISTANT", "ERROR").contains(e.kind)
+                || "TOOL".equals(e.kind) && hasMessage(e.content))
+            .map(e -> e.id).toList();
         if (!display.isEmpty()) {
             entries.deleteByIds(display);
         }

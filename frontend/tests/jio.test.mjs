@@ -245,6 +245,99 @@ test('stale accumulated entries disappear while loaded older pages remain', asyn
   unmount()
 })
 
+test('a replaced historical turn discards accumulated pages even when the request left page zero', async () => {
+  await setup()
+  const stale = {
+    id: 'deleted-user',
+    operationId: 'deleted-turn',
+    kind: 'USER',
+    content: '已删除的后续请求',
+    createdAt: '2026-11-05T03:00:00Z',
+  }
+  let server = task({ agent: true, version: 1, lastTurnOperationId: 'deleted-turn' })
+  let items = [stale]
+  responder = async (path) => (path.includes('/entries') ? { items, totalPages: 3 } : server)
+  render(true, true)
+  await flush()
+  assert.equal(render(true, true).entries[0].id, stale.id)
+  server = task({ agent: true, version: 2, lastTurnOperationId: 'replacement' })
+  items = [{ ...stale, id: 'new-reply', kind: 'ASSISTANT', createdAt: '2026-11-05T04:00:00Z' }]
+  window.dispatchEvent({ type: 'focus' })
+  await flush()
+  assert.deepEqual(
+    render(true, true).entries.map((entry) => entry.id),
+    ['new-reply'],
+  )
+  unmount()
+})
+
+test('a late snapshot cannot restore deleted messages after an accepted resubmit', async () => {
+  let hook = await setup()
+  let finishOld
+  let readingOld = true
+  let server = task()
+  const observations = []
+  const observe = (row) => observations.push(row.version)
+  responder = async (path, options) => {
+    if (options.method) {
+      server = task({ agent: true, version: 2, lastTurnOperationId: 'replacement' })
+      return server
+    }
+    if (path.includes('/entries')) {
+      if (readingOld)
+        return new Promise((resolve) => {
+          finishOld = resolve
+        })
+      return { items: [], totalPages: 0 }
+    }
+    return server
+  }
+  hook = render(true, true, observe)
+  readingOld = false
+  await hook.run('entries/user/resubmit', 'POST', {
+    operationId: 'replacement',
+    version: 0,
+    message: '修改后',
+  })
+  finishOld({ items: [{ id: 'deleted', kind: 'USER', createdAt: '' }], totalPages: 1 })
+  await flush()
+  hook = render(true, true, observe)
+  assert.equal(hook.task.version, 2)
+  assert.equal(hook.entries.length, 0)
+  assert.equal(observations.includes(0), false)
+  unmount()
+})
+
+test('stopping keeps partial output with its interrupted state in subsequent reads', async () => {
+  await setup()
+  const partial = {
+    id: 'partial',
+    operationId: 'stopped-turn',
+    kind: 'ASSISTANT',
+    content: { rationale: '已经输出的部分', streamState: 'INTERRUPTED' },
+    createdAt: '2026-11-05T03:00:00Z',
+  }
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [partial], totalPages: 1 }
+      : task({
+          agent: true,
+          version: 2,
+          displayState: 'STOPPED',
+          lastTurnOperationId: 'stopped-turn',
+        })
+  render(true, true)
+  await flush()
+  window.dispatchEvent({ type: 'focus' })
+  await flush()
+  const hook = render(true, true)
+  assert.equal(hook.task.processing, false)
+  assert.equal(hook.task.displayState, 'STOPPED')
+  assert.equal(hook.entries[0].content.rationale, '已经输出的部分')
+  assert.equal(hook.entries[0].content.streamState, 'INTERRUPTED')
+  unmount()
+})
+
 test('version conflicts block further writes until the user reads latest state', async () => {
   let hook = await setup()
   responder = async (path, options) => {
