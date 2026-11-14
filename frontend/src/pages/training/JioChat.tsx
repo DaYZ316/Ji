@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { TextButton } from '@/shared/ui/TextButton'
-import { PageTransitionDots } from '@/shared/ui/PageTransition'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
@@ -242,9 +242,24 @@ export function JioChat({
 
   if (!task)
     return !data.loaded ? (
-      <div className={styles.loading} role="status">
-        <PageTransitionDots size="md" />
+      <div className={styles.chat} role="status" aria-busy="true">
         <span className={styles.loadingLabel}>{t(($) => $.loadingChat)}</span>
+        <div className={`${styles.messages} ${styles.loadingMessages}`} aria-hidden="true">
+          <div className={styles.loadingUser}>
+            <Skeleton />
+          </div>
+          <div className={styles.loadingReply}>
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+        </div>
+        <div className={`${styles.dock} ${styles.composerHost}`} aria-hidden="true">
+          <div className={styles.loadingComposer}>
+            <Skeleton shape="rectangle" />
+          </div>
+        </div>
       </div>
     ) : null
   return (
