@@ -28,7 +28,6 @@
 .history,
 .memoryOffer {
   padding: var(--panel-padding);
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -77,6 +76,12 @@
   margin-block-start: var(--space-4);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.detailLink:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--brand-ink) 82%, var(--ink));
 }
 
 .task {
@@ -737,20 +742,19 @@
   overflow-wrap: anywhere;
 }
 
-/* Each tool call is a compact card; the one waiting for the user carries the brand edge. */
+/* Each tool call is a compact card; the one waiting for the user carries the brand tint. */
 .agentTool {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
   border-radius: var(--radius-group);
   background: var(--surface);
-  transition: border-color var(--motion-feedback) var(--ease-out);
+  transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
 .agentTool[data-state='WAITING'] {
-  border-color: var(--primary);
+  background: var(--brand-soft);
 }
 
 .agentTool[data-presentation='text'] {

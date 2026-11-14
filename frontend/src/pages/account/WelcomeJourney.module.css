@@ -131,9 +131,10 @@
   pointer-events: none;
 }
 
-.node:focus-visible .nodeHeading strong {
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+.node:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-control);
 }
 
 .fork {

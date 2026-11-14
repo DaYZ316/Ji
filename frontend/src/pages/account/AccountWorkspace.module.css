@@ -81,12 +81,6 @@
   cursor: default;
 }
 
-.accountNav a[aria-current='page']:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: var(--focus-width);
-  text-underline-offset: var(--space-1);
-}
-
 /* Arriving through the switch, the thumb and both labels replay the move from the previous segment. */
 .accountNav[data-from]::before,
 .accountNav[data-from] a {

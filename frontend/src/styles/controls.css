@@ -195,9 +195,8 @@ input::placeholder {
 
 a:focus-visible,
 summary:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: var(--focus-width);
-  text-underline-offset: var(--space-1);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-1);
 }
 
 input:focus,

@@ -645,7 +645,6 @@
 .publishNotice {
   margin-top: var(--space-4);
   padding: var(--space-5);
-  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
@@ -660,7 +659,12 @@
   align-items: center;
   min-height: 44px;
   color: var(--brand-ink);
+  transition: color var(--motion-feedback) var(--ease-out);
   font-size: var(--font-small);
+}
+
+.publishNotice a:is(:hover, :focus-visible) {
+  color: var(--primary);
 }
 
 /* The lesson continues the info column: numbered steps on a track, notes side by side below. */
@@ -958,6 +962,15 @@
   margin: 0;
   color: var(--ink);
   font-weight: var(--weight-medium);
+}
+
+.credit a {
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.credit a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 
 .credit .creditChanges {

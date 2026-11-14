@@ -253,7 +253,6 @@
   padding: var(--space-8);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  border: var(--stroke-width) solid var(--border);
 }
 
 .workoutTop {
@@ -308,7 +307,6 @@
 .nutrition {
   background: var(--surface);
   padding: var(--space-6);
-  border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-panel);
 }
 

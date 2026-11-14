@@ -171,11 +171,6 @@
   text-decoration: none;
 }
 
-.aiLink:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
 .aiArrow {
   position: relative;
   display: inline-block;
@@ -481,10 +476,6 @@
 .outline a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
   text-decoration: none;
-}
-
-.outline a:focus-visible .outlineName {
-  text-decoration: underline;
 }
 
 .outlineIndex,

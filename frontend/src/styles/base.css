@@ -64,11 +64,6 @@ th {
 
 a {
   color: inherit;
-  text-underline-offset: var(--space-1);
-}
-
-a:hover {
-  text-decoration: underline;
 }
 
 button,

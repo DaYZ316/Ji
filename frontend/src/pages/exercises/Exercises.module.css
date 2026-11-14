@@ -245,10 +245,10 @@
 }
 
 .mediaEditor {
-  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: 20px;
   min-width: 0;
+  background: var(--surface);
 }
 
 .mediaEditor button {

@@ -250,7 +250,6 @@
   margin-block: var(--markdown-block-gap);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -357,7 +356,6 @@
 .codeBlock {
   max-width: 100%;
   margin-block: var(--markdown-block-gap);
-  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   overflow: hidden;
@@ -587,7 +585,6 @@
   min-height: 112px;
   max-height: 180px;
   margin-block: var(--space-4);
-  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: var(--space-4);
   background: var(--surface);

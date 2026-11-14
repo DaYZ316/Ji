@@ -61,7 +61,6 @@
   align-items: center;
   gap: 0 var(--space-4);
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -354,7 +353,6 @@
 .browser,
 .preview {
   min-width: 0;
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }

@@ -583,6 +583,15 @@
   font-size: var(--font-small);
 }
 
+.credits a {
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.credits a:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+}
+
 .credits summary {
   width: fit-content;
   min-height: 44px;

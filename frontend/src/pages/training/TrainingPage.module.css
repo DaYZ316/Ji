@@ -26,7 +26,6 @@
   gap: var(--space-6);
   padding: var(--panel-padding);
   margin-bottom: var(--layout-gap);
-  border: 1px solid var(--control);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }

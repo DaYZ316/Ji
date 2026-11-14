@@ -55,8 +55,8 @@
 }
 
 .track button[aria-pressed='true']:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
 }
 
 .track button:active {

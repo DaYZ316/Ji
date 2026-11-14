@@ -201,12 +201,6 @@
   overflow-wrap: anywhere;
 }
 
-.currentLine h2:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: var(--primary);
-  text-underline-offset: var(--space-2);
-}
-
 .barAction {
   min-width: 11rem;
 }
@@ -775,11 +769,6 @@
 .disclosure[open] > summary .disclosureToggle::after {
   opacity: 0;
   transform: rotate(0deg) scaleX(0);
-}
-
-.disclosure > summary:focus-visible .disclosureTitle > span {
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
 }
 
 .disclosure > summary:focus-visible .disclosureToggle {
