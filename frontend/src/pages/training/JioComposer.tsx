@@ -1,7 +1,6 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
-import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { submitOnEnter } from './submitOnEnter'
 import styles from './JioComposer.module.css'
@@ -68,7 +67,7 @@ export function JioComposer({
               aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
             >
               {busy ? (
-                <PageTransitionDots size="button" count={3} />
+                <span className={styles.loadingDot} aria-hidden="true" />
               ) : (
                 <JioActionIcon name="send" />
               )}

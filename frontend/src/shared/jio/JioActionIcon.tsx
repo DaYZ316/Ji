@@ -24,7 +24,7 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
   collapse: 'M4 9h5V4M20 9h-5V4M15 20v-5h5M9 20v-5H4',
   back: 'M19 12H5m6-6-6 6 6 6',
   chevronLeft: 'm15 6-6 6 6 6',
-  send: 'M12 20V4m-6 6 6-6 6 6',
+  send: 'M12 18.25V5.75m-5.25 5.25L12 5.75l5.25 5.25',
   check: 'm5 12 4 4L19 6',
   down: 'M12 4v16m-6-6 6 6 6-6',
   external: 'M7 17 18 6M7 6h11v11',
@@ -40,13 +40,13 @@ export function JioActionIcon({ name }: { name: JioAction }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth={name === 'send' ? '2.5' : '1.7'}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
       {name === 'stop' ? (
-        <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />
+        <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none" />
       ) : (
         <path d={paths[name]} />
       )}

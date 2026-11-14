@@ -31,6 +31,7 @@ export const JioChatComposer = memo(function JioChatComposer({
   const jio = useJio()
   const { t } = useTranslation('jio')
   const [message, setMessage] = useState(() => jio.getDraft(task.id))
+  const [submitting, setSubmitting] = useState(false)
   const [dismissedQuestion, setDismissedQuestion] = useState<string>()
   const sending = useRef(false)
   const root = useRef<HTMLDivElement>(null)
@@ -65,6 +66,7 @@ export const JioChatComposer = memo(function JioChatComposer({
     event.preventDefault()
     if (!ready || sending.current || task.processing || busy || blocked || !message.trim()) return
     sending.current = true
+    setSubmitting(true)
     const waiting = tools.find((tool) => tool.state === 'WAITING')
     const input = {
       ...mutation(task.version),
@@ -82,6 +84,7 @@ export const JioChatComposer = memo(function JioChatComposer({
       }
     } finally {
       sending.current = false
+      setSubmitting(false)
     }
   }
 
@@ -119,6 +122,7 @@ export const JioChatComposer = memo(function JioChatComposer({
           id={'jio-message-' + task.id}
           value={message}
           disabled={busy || blocked}
+          busy={submitting}
           canSend={!busy && !blocked && ready && !!message.trim()}
           onChange={(value) => {
             setMessage(value)

@@ -70,6 +70,7 @@
   flex: none;
   width: 36px;
   min-width: 36px;
+  max-width: 36px;
   height: 36px;
   min-height: 36px;
   border-radius: 50%;
@@ -77,15 +78,40 @@
 }
 
 .action > svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
-/* Three dots do not fit a circle, so the busy button widens into a pill. */
-.action[aria-busy='true'] {
-  width: auto;
-  border-radius: var(--radius-button);
-  padding-inline: var(--space-3);
+.action[aria-busy='true']:disabled {
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+
+.loadingDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: loadingPulse 1200ms ease-in-out infinite;
+}
+
+@keyframes loadingPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.75);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingDot {
+    animation: none;
+  }
 }
 
 .label {
