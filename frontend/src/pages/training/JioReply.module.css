@@ -121,11 +121,9 @@
 }
 
 .markdown blockquote {
-  margin: var(--markdown-block-gap) 0;
-  border-inline-start: 2px solid var(--primary);
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--raised);
+  margin: var(--space-3) 0;
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: var(--space-4);
   color: var(--muted);
 }
 .markdown blockquote blockquote {
@@ -310,7 +308,6 @@
   font-size: var(--font-body);
 }
 
-.markdown[data-compact] blockquote,
 .markdown[data-compact] :is(th, td) {
   padding: var(--space-2) var(--space-3);
 }
