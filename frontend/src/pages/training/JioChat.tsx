@@ -22,6 +22,7 @@ import { JioCopyButton } from './JioCopyButton'
 import { JioProcess } from './JioProcess'
 import { JioTurnTimer } from './JioTurnTimer'
 import { JioRequestNavigation } from './JioRequestNavigation'
+import { smoothChatScroll } from './smoothChatScroll'
 import styles from './JioChat.module.css'
 
 type RenderTools = (entryId?: string | null, operationId?: string | null) => ReactNode
@@ -107,6 +108,13 @@ export function JioChat({
   }, [id])
   const title = data.task?.title
   const titlePending = !!data.task?.titlePending
+  useEffect(() => {
+    const node = scroller.current
+    if (!node || !active) return
+    return smoothChatScroll(node, () => {
+      pinned.current = false
+    })
+  }, [active, task?.id])
   useEffect(() => {
     const node = timeline.current
     if (!node || !active) return
