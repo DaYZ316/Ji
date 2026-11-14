@@ -8,11 +8,17 @@
   text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  interpolate-size: allow-keywords;
 }
 
 * {
   box-sizing: border-box;
   scrollbar-width: none;
+}
+
+/* Component transitions take precedence over this geometry-only default. */
+:where(*, *::before, *::after) {
+  transition: var(--transition-shape);
 }
 
 /* Overlay scrollbars never reserve space, including before discovery. */

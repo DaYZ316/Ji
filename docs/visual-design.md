@@ -490,6 +490,10 @@ control。禁用控件与正常控件分开验收。
 100ms、主题全屏切换与图标律动、已确认的 Tooltip 出入场等专用动画继续遵循其各自规格；滚动条停留 3 秒、1.2
 秒淡出等等待和显隐节奏也单独保留。减少动态偏好仍关闭过渡与动画。
 
+2026-11-14 用户要求所有 UI 形变都有过渡：`styles/base.css` 为元素与前后伪元素提供零优先级的全局默认过渡，复用 `tokens.css` 的 `--transition-shape`。宽高及上下限、逻辑尺寸、内外边距、间距、Flex / Grid 轨道、边框宽度与圆角按 motion-resize，裁切、位移、旋转与缩放按 motion-move；进入与退出共用参数。通用按钮、按钮图标与输入框的全局规则显式合并此列表，按压缩放继续以 motion-press 覆盖。组件自己的 transition 或 animation 保持优先；局部规则需要同时支持通用形变时，将 `var(--transition-shape)` 放在 transition 列表开头，专用属性放在后面覆盖。
+
+根元素启用 `interpolate-size: allow-keywords`，支持的浏览器允许数值尺寸与 auto / 内容尺寸之间过渡；不支持时保留浏览器原行为。同为 auto 的内容增删、DOM 卸载与列表重排仍需组件保留退出阶段、测量或专用布局动画。全局默认只列举形变属性，不使用 transition: all，不对定位坐标、滚动位置或显示状态统一延迟；连续测量 / 拖拽等需要即时跟随的组件可在局部明确关闭过渡。减少动态沿用全局关闭规则。本轮仅做定向样式与差异检查，实际流畅度由用户本地体验。
+
 2026-10-26 检索依据：[IBM Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) 将小幅展开列为
 150ms、展开为 240ms、较大展开为 400ms；[Fluent 2](https://fluent2.microsoft.design/motion/)
 要求按元素大小与移动距离决定时长，兼顾自然与响应速度。500ms 是结合用户希望尺寸变化更慢的项目取值，不是这些规范对小型悬停的统一建议。

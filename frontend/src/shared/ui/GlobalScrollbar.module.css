@@ -25,6 +25,9 @@
     var(--scrollbar-track-clip-top) var(--scrollbar-track-clip-right)
       var(--scrollbar-track-clip-bottom) var(--scrollbar-track-clip-left)
   );
+
+  /* Track geometry follows scrolling and clipping measurements without lag. */
+  transition: none;
 }
 
 .thumb {

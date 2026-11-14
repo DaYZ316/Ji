@@ -25,6 +25,7 @@ button,
   text-decoration: none;
   cursor: pointer;
   transition:
+    var(--transition-shape),
     background-color var(--button-motion-color) var(--button-ease),
     border-color var(--button-motion-color) var(--button-ease),
     color var(--button-motion-color) var(--button-ease),
@@ -135,7 +136,9 @@ button:disabled {
 .button svg {
   width: var(--button-icon-size);
   height: var(--button-icon-size);
-  transition: transform var(--button-motion-content) var(--button-ease);
+  transition:
+    var(--transition-shape),
+    transform var(--button-motion-content) var(--button-ease);
 }
 
 .button:hover svg {
@@ -154,6 +157,7 @@ textarea {
   color: var(--ink);
   background: var(--input-background);
   transition:
+    var(--transition-shape),
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
