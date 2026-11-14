@@ -21,6 +21,22 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
   `absolute` 等定位时，须用父级限定（如 `.historyRow .historyDelete`
   ）提高优先级，相应的悬停、触屏和减少动态覆盖也要同级限定；否则按钮会退回文档流另起一行。小迹历史删除按钮曾因此落到条目下方。
 
+## 勾选组件（2026-11-14）
+
+全站可交互的复选项统一使用 `@/shared/ui/Checkbox` 的 `Checkbox`，文字通过 `children` 提供，组件自身包含关联的 label，不再外套
+label。`className` 仅用于标签容器的布局与文字样式；其余原生 input 属性、事件和 ref 直接透传，支持 `checked` / `defaultChecked`、
+`disabled`、`required`、`name`、`value` 与 `aria-*`。业务状态和变更回调继续由调用方维护，不增加内部状态。
+
+外观为 20px 圆角勾选框与至少 44px 高的整行点击区域，选中使用主题反色底和 SVG 勾形，悬停使用品牌橙反馈；保留清晰的键盘焦点、错误与禁用状态，包括父
+fieldset 禁用。颜色和双向过渡复用语义变量，减少动态时直接切换，高对比度模式回退原生复选框。已接入动作筛选、动作编辑多选、训练提示音、小迹删除选项和加载预览；设置页的
+switch 与 Markdown 只读任务列表保留各自语义。
+
+~~~tsx
+<Checkbox checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)}>
+  显示已归档动作
+</Checkbox>
+~~~
+
 ## 分页组件（2026-11-03）
 
 全站分页统一从 `@/shared/ui/Pagination` 具名导入 [Pagination](../frontend/src/shared/ui/Pagination.tsx)，样式集中在相邻

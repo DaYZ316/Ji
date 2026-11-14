@@ -11,6 +11,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ExerciseDetail } from './ExerciseDetail'
 import { Button } from '@/shared/ui/Button'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import type { ExerciseChoice } from './catalog'
 import { ExerciseRowMenu } from './ExerciseRowMenu'
@@ -269,14 +270,13 @@ export function ExerciseBrowser({
           <div className={styles.filterPanelInner}>
             <div className={styles.filterGrid}>{filters.map(filter)}</div>
             {view === 'MINE' && (
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={params.get('archived') === 'true'}
-                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-                />
+              <Checkbox
+                className={styles.check}
+                checked={params.get('archived') === 'true'}
+                onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+              >
                 {t(($) => $.archived)}
-              </label>
+              </Checkbox>
             )}
           </div>
         </div>

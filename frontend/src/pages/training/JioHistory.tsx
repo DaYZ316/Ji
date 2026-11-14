@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Button } from '@/shared/ui/Button'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { describeError, requestJson } from '@/shared/api/client'
@@ -256,15 +257,14 @@ function DeleteDialog({
       <h2 id={titleId}>{t(($) => $.deleteConversationTitle)}</h2>
       <p className={styles.historyDialogName}>{task?.title}</p>
       <p id={descriptionId}>{t(($) => $.deleteConfirm)}</p>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={withMemories}
-          disabled={busy}
-          onChange={(event) => setMemoriesFor(event.target.checked ? task?.id : undefined)}
-        />
+      <Checkbox
+        className={styles.check}
+        checked={withMemories}
+        disabled={busy}
+        onChange={(event) => setMemoriesFor(event.target.checked ? task?.id : undefined)}
+      >
         {t(($) => $.deleteMemories)}
-      </label>
+      </Checkbox>
       <div className={styles.historyDialogActions}>
         <Button className="secondary" disabled={busy} autoFocus onClick={onClose}>
           {common(($) => $.picker.cancel)}

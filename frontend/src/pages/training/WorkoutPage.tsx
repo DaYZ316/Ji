@@ -9,6 +9,7 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import type { ExerciseChoice } from '@/shared/exercises/catalog'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -629,14 +630,13 @@ function Workout({ initial }: { initial: Session }) {
                 {t(($) => $.pause)}
               </LoadingButton>
             )}
-            <label className={styles.sound}>
-              <input
-                type="checkbox"
-                checked={sound}
-                onChange={(event) => void enableSound(event.target.checked)}
-              />
+            <Checkbox
+              className={styles.sound}
+              checked={sound}
+              onChange={(event) => void enableSound(event.target.checked)}
+            >
               {t(($) => $.sound)}
-            </label>
+            </Checkbox>
           </footer>
         )}
       </section>

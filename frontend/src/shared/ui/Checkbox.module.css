@@ -1,0 +1,123 @@
+.checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--font-control);
+  line-height: var(--leading-control);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox .input {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border: var(--stroke-width) solid var(--control);
+  border-radius: var(--space-1);
+  color: var(--button-foreground);
+  background: var(--input-background);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.control svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.input:checked + .control {
+  border-color: var(--button-background);
+  background: var(--button-background);
+}
+
+.input:checked + .control svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.input:focus-visible + .control {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.input[aria-invalid='true'] + .control {
+  border-color: var(--negative);
+}
+
+.checkbox:has(.input:disabled) {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.input:disabled + .control {
+  border-color: var(--disabled-text);
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+}
+
+@media (hover: hover) {
+  .checkbox:hover .input:enabled:not([aria-invalid='true']) + .control {
+    border-color: var(--primary);
+    background: var(--selected);
+  }
+
+  .checkbox:hover .input:enabled:checked:not([aria-invalid='true']) + .control {
+    color: var(--on-primary);
+    background: var(--primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control,
+  .control svg {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .checkbox .input {
+    position: static;
+    flex: 0 0 20px;
+    opacity: 1;
+  }
+
+  .control {
+    display: none;
+  }
+
+  .input:focus-visible {
+    outline: var(--focus-width) solid var(--ink);
+    outline-offset: var(--focus-offset);
+  }
+}

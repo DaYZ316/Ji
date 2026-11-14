@@ -205,28 +205,6 @@
   margin: var(--space-1);
 }
 
-.choices input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary);
-}
-
-.choices span {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-}
-
-.choices input:checked + span {
-  background: var(--selected);
-  color: var(--brand-ink);
-}
-
-.choices input:focus-visible + span {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
 .editor > fieldset {
   border: 0;
   padding: 0;

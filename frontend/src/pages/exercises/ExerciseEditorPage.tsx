@@ -4,6 +4,7 @@ import { AddIcon } from '@/shared/ui/AddIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -346,26 +347,25 @@ function Editor({
                   >
                     <legend>{label}</legend>
                     {Object.entries(options).map(([code, text], index) => (
-                      <label key={code}>
-                        <input
-                          type="checkbox"
-                          name={fieldName(key)}
-                          checked={input[key].includes(code)}
-                          required={
-                            key !== 'secondaryMuscles' && input[key].length === 0 && index === 0
-                          }
-                          onChange={(event) => {
-                            clear(fieldName(key))
-                            update(
-                              key,
-                              event.target.checked
-                                ? [...input[key], code]
-                                : input[key].filter((value) => value !== code),
-                            )
-                          }}
-                        />
-                        <span>{text}</span>
-                      </label>
+                      <Checkbox
+                        key={code}
+                        name={fieldName(key)}
+                        checked={input[key].includes(code)}
+                        required={
+                          key !== 'secondaryMuscles' && input[key].length === 0 && index === 0
+                        }
+                        onChange={(event) => {
+                          clear(fieldName(key))
+                          update(
+                            key,
+                            event.target.checked
+                              ? [...input[key], code]
+                              : input[key].filter((value) => value !== code),
+                          )
+                        }}
+                      >
+                        {text}
+                      </Checkbox>
                     ))}
                   </fieldset>
                   {feedback(fieldName(key))}

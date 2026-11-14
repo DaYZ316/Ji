@@ -276,20 +276,9 @@
 }
 
 .check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
   margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
-  cursor: pointer;
-}
-
-.check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary);
 }
 
 .activeFilters {
@@ -916,7 +905,7 @@
   }
 }
 
-.controls :is(button, input[type='checkbox']):focus-visible,
+.controls button:focus-visible,
 .workspace :is(button, a):focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;

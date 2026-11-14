@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Shell } from '@/shared/layout/Shell'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -26,14 +27,9 @@ export function LoadingPreviewPage() {
           <button type="button" className="secondary" onClick={toggleTheme}>
             {theme === 'dark' ? t(($) => $.header.themeLight) : t(($) => $.header.themeDark)}
           </button>
-          <label className={styles.checkbox}>
-            <input
-              type="checkbox"
-              checked={still}
-              onChange={(event) => setStill(event.target.checked)}
-            />
+          <Checkbox checked={still} onChange={(event) => setStill(event.target.checked)}>
             {t(($) => $.loadingPreview.static)}
-          </label>
+          </Checkbox>
         </div>
         <div className={styles.examples}>
           <section>

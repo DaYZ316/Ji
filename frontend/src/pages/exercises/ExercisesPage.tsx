@@ -7,6 +7,7 @@ import type { ExercisePage, Metadata } from '@/shared/exercises/api'
 import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Pagination } from '@/shared/ui/Pagination'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
@@ -251,14 +252,13 @@ export function ExercisesPage() {
                 </FloatingField>
               ))}
               {view === 'MINE' && (
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={archived}
-                    onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-                  />
+                <Checkbox
+                  className={styles.check}
+                  checked={archived}
+                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                >
                   {t(($) => $.archived)}
-                </label>
+                </Checkbox>
               )}
               <Button
                 onClick={() => {
@@ -342,14 +342,13 @@ export function ExercisesPage() {
                 </FloatingField>
               </div>
               {view === 'MINE' && (
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={archived}
-                    onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-                  />
+                <Checkbox
+                  className={styles.check}
+                  checked={archived}
+                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                >
                   {t(($) => $.archived)}
-                </label>
+                </Checkbox>
               )}
             </Rail>
           </div>

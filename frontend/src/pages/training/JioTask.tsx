@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
@@ -466,14 +467,13 @@ export function JioTask({
         )}
         <details>
           <summary>{t(($) => $.delete)}</summary>
-          <label className={styles.check}>
-            <input
-              type="checkbox"
-              checked={deleteMemories}
-              onChange={(event) => setDeleteMemories(event.target.checked)}
-            />
+          <Checkbox
+            className={styles.check}
+            checked={deleteMemories}
+            onChange={(event) => setDeleteMemories(event.target.checked)}
+          >
             {t(($) => $.deleteMemories)}
-          </label>
+          </Checkbox>
           <Button
             disabled={busy}
             onClick={() => {
