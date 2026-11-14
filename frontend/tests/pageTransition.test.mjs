@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 import * as React from 'react'
 
-let refs, cursor, effect, location
+let refs, cursor, effect, location, displayedLocation
 globalThis.window = undefined
 globalThis.document = undefined
 registerHooks({
@@ -20,6 +20,10 @@ registerHooks({
 mock.module('react', {
   namedExports: {
     ...React,
+    useState: (value) => {
+      displayedLocation ??= value
+      return [displayedLocation, (next) => (displayedLocation = next)]
+    },
     useRef: (value) => {
       const index = cursor++
       return (refs[index] ??= { current: value })
@@ -29,124 +33,159 @@ mock.module('react', {
     },
   },
 })
+mock.module('react-dom', {
+  namedExports: { flushSync: (callback) => callback() },
+})
 mock.module('react-router', {
-  namedExports: { useLocation: () => location },
-})
-mock.module('react-i18next', {
-  namedExports: { useTranslation: () => ({ t: () => '正在加载' }) },
-})
-mock.module('../src/shared/i18n/i18n.ts', {
-  namedExports: { getLocale: () => 'zh-CN' },
+  namedExports: { useLocation: () => location, Routes: () => null },
 })
 const { PageTransition } = await import('../src/shared/ui/PageTransition.tsx')
 
-function setup(t, { reduced = false, startup = false, enabled = true } = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout'] })
+function setup(t, { reduced = false, startup = false, supported = true, busy = false } = {}) {
   refs = []
+  displayedLocation = undefined
   location = { pathname: '/', hash: '' }
-  const overlay = {
-    hidden: true,
-    dataset: {},
-  }
+  const attributes = new Set(startup ? ['data-startup'] : [])
+  const transitions = []
   let scrolls = 0
   t.mock.property(globalThis, 'window', {
     matchMedia: () => ({ matches: reduced }),
     scrollTo: () => scrolls++,
-    setTimeout,
-    clearTimeout,
   })
   t.mock.property(globalThis, 'document', {
-    documentElement: { hasAttribute: () => startup },
+    documentElement: {
+      hasAttribute: (name) => attributes.has(name),
+      setAttribute: (name) => attributes.add(name),
+      removeAttribute: (name) => attributes.delete(name),
+      matches: () => startup || busy,
+    },
+    startViewTransition: supported
+      ? (update) => {
+          let finish
+          const transition = {
+            update,
+            captured: displayedLocation.pathname,
+            ready: Promise.resolve(),
+            finished: new Promise((resolve) => (finish = resolve)),
+            finish: () => finish(),
+            skipped: false,
+            skipTransition() {
+              this.skipped = true
+            },
+          }
+          transitions.push(transition)
+          return transition
+        }
+      : undefined,
   })
   let cleanup
-
-  function render(pathname, hash = '') {
+  function render(pathname, hash = '', search = '') {
     cleanup?.()
-    location = { pathname, hash }
+    location = { pathname, hash, search }
     cursor = 0
-    const element = PageTransition({ enabled })
-    element.props.ref.current = overlay
+    const element = PageTransition({ children: 'routes' })
     cleanup = effect()
+    return element
   }
 
   render('/')
   t.after(() => cleanup?.())
-  return { overlay, render, stop: () => cleanup?.(), scrolls: () => scrolls }
+  return {
+    render,
+    transitions,
+    attributes,
+    stop: () => cleanup?.(),
+    displayed: () => displayedLocation,
+    scrolls: () => scrolls,
+  }
 }
 
-test('disabled route animation keeps the overlay hidden and still resets scroll', (t) => {
-  const env = setup(t, { enabled: false })
-  env.render('/account')
-  assert.equal(env.scrolls(), 1)
-  assert.equal(env.overlay.hidden, true)
-  t.mock.timers.tick(2000)
-  assert.equal(env.overlay.dataset.state, undefined)
+test('initial entry keeps the startup screen and renders routes without a transition', (t) => {
+  const env = setup(t)
+  assert.equal(env.transitions.length, 0)
+  const element = env.render('/')
+  assert.equal(element.props.children, 'routes')
+  assert.equal(env.scrolls(), 0)
 })
 
-test('route starts the orange wave immediately, then reveals and removes the overlay', (t) => {
+test('route snapshot captures the old page before committing and scrolling the destination', async (t) => {
   const env = setup(t)
-  assert.equal(env.overlay.hidden, true, 'initial entry keeps the startup transition')
-  env.render('/account')
-  assert.equal(env.overlay.hidden, false)
-  assert.equal(env.overlay.dataset.state, 'wave')
+  const element = env.render('/account')
+  const transition = env.transitions[0]
+  assert.equal(element.props.location.pathname, '/')
+  assert.equal(transition.captured, '/')
+  assert.equal(env.displayed().pathname, '/')
+  assert.equal(env.scrolls(), 0)
+  assert.equal(env.attributes.has('data-route-transition'), true)
+  transition.update()
+  assert.equal(env.displayed().pathname, '/account')
   assert.equal(env.scrolls(), 1)
-  t.mock.timers.tick(93)
-  assert.equal(env.overlay.dataset.state, 'wave')
-  t.mock.timers.tick(1)
-  assert.equal(env.overlay.dataset.state, 'revealing')
-  assert.equal(env.overlay.hidden, false)
-  t.mock.timers.tick(626)
-  assert.equal(env.overlay.hidden, true)
-  assert.equal(env.overlay.dataset.state, undefined)
+  transition.finish()
+  await transition.finished
+  assert.equal(env.attributes.has('data-route-transition'), false)
 })
 
-test('a second route restarts the sequence without an old timer hiding the new transition', (t) => {
+test('a superseded snapshot callback cannot commit a stale destination', async (t) => {
   const env = setup(t)
   env.render('/account')
-  t.mock.timers.tick(600)
+  const first = env.transitions[0]
   env.render('/membership')
-  assert.equal(env.overlay.dataset.state, 'wave')
-  t.mock.timers.tick(120)
-  assert.equal(env.overlay.hidden, false)
-  assert.equal(env.overlay.dataset.state, 'revealing')
-  t.mock.timers.tick(600)
-  assert.equal(env.overlay.hidden, true)
+  const second = env.transitions[1]
+  assert.equal(first.skipped, true)
+  first.update()
+  assert.equal(env.displayed().pathname, '/')
+  first.finish()
+  await first.finished
+  assert.equal(env.attributes.has('data-route-transition'), true)
+  second.update()
+  assert.equal(env.displayed().pathname, '/membership')
+  assert.equal(env.scrolls(), 1)
 })
 
-test('unmount cancels the reveal and completion timers and hides the overlay', (t) => {
+test('back navigation captures the last committed page', (t) => {
   const env = setup(t)
   env.render('/account')
-  t.mock.timers.tick(100)
+  env.transitions[0].update()
+  env.render('/')
+  assert.equal(env.transitions[1].captured, '/account')
+  env.transitions[1].update()
+  assert.equal(env.displayed().pathname, '/')
+})
+
+test('unmount skips the transition and prevents pending route commits', (t) => {
+  const env = setup(t)
+  env.render('/account')
   env.stop()
-  assert.equal(env.overlay.hidden, true)
-  assert.equal(env.overlay.dataset.state, undefined)
-  t.mock.timers.tick(2000)
-  assert.equal(env.overlay.dataset.state, undefined)
+  const transition = env.transitions[0]
+  assert.equal(transition.skipped, true)
+  assert.equal(env.attributes.has('data-route-transition'), false)
+  transition.update()
+  assert.equal(env.displayed().pathname, '/')
 })
 
-test('reduced motion skips the route animation entirely', (t) => {
-  const env = setup(t, { reduced: true })
-  env.render('/account')
-  assert.equal(env.overlay.hidden, true)
-  assert.equal(env.overlay.dataset.state, undefined)
-  t.mock.timers.tick(2000)
-  assert.equal(env.overlay.dataset.state, undefined)
-})
+for (const [label, options] of [
+  ['reduced motion', { reduced: true }],
+  ['unsupported browser', { supported: false }],
+  ['active startup', { startup: true }],
+  ['another active transition', { busy: true }],
+]) {
+  test(`${label} commits the destination without starting a page transition`, (t) => {
+    const env = setup(t, options)
+    env.render('/account')
+    assert.equal(env.transitions.length, 0)
+    assert.equal(env.displayed().pathname, '/account')
+    assert.equal(env.scrolls(), options.startup ? 0 : 1)
+  })
+}
 
-test('active startup skips the route animation entirely', (t) => {
-  const env = setup(t, { startup: true })
-  env.render('/account')
-  assert.equal(env.overlay.hidden, true)
-  t.mock.timers.tick(2000)
-  assert.equal(env.overlay.dataset.state, undefined)
-})
-
-test('hash navigation keeps scroll position and does not trigger a new pathname transition', (t) => {
+test('hash and query navigation update routes without a transition or scroll reset', (t) => {
   const env = setup(t)
   env.render('/account', '#password')
+  env.transitions[0].update()
   assert.equal(env.scrolls(), 0)
-  env.render('/account', '#profile')
-  assert.equal(env.overlay.hidden, true)
-  t.mock.timers.tick(2000)
-  assert.equal(env.overlay.dataset.state, undefined)
+  env.render('/account', '#profile', '?tab=profile')
+  assert.equal(env.transitions.length, 1)
+  assert.equal(env.displayed().hash, '#profile')
+  assert.equal(env.displayed().search, '?tab=profile')
+  assert.equal(env.scrolls(), 0)
 })

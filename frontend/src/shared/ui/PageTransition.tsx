@@ -1,7 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { Routes, useLocation } from 'react-router'
 import styles from './PageTransition.module.css'
 
 const LOGO_DOT_PATH =
@@ -27,80 +26,51 @@ export function PageTransitionDots({
   )
 }
 
-export function PageTransition({ enabled = false }: { enabled?: boolean } = {}) {
+export function PageTransition({ children }: { children: ReactNode }) {
   const location = useLocation()
-  const { t } = useTranslation('startup')
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const previousPathRef = useRef(location.pathname)
+  const [displayLocation, setDisplayLocation] = useState(location)
+  const displayed = useRef(location)
 
   useLayoutEffect(() => {
-    if (previousPathRef.current === location.pathname) return
-    const previousPath = previousPathRef.current
-    previousPathRef.current = location.pathname
-
-    const overlay = overlayRef.current
-    if (!overlay || document.documentElement.hasAttribute('data-startup')) return
-
-    if (!location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    if (displayed.current === location) return
+    const pathChanged = displayed.current.pathname !== location.pathname
+    const root = document.documentElement
+    let cancelled = false
+    const update = () => {
+      if (cancelled) return
+      displayed.current = location
+      setDisplayLocation(location)
+      if (pathChanged && !location.hash && !root.hasAttribute('data-startup')) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      }
     }
 
-    const from = (location.state as { accountNavFrom?: string } | null)?.accountNavFrom
-    const accountSwitch =
-      (previousPath === '/profile' && location.pathname === '/account' && from === 'profile') ||
-      (previousPath === '/account' && location.pathname === '/profile' && from === 'settings')
-
     if (
-      !enabled ||
-      accountSwitch ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      !pathChanged ||
+      !document.startViewTransition ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      root.matches(
+        '[data-startup], [data-theme-transition], [data-plan-switch], [data-history-turn], [data-workout-step]',
+      )
     ) {
-      overlay.hidden = true
-      delete overlay.dataset.state
+      update()
       return
     }
 
-    overlay.hidden = false
-    overlay.dataset.state = 'wave'
-
-    // The theme curve reaches half the wave's travel about 94ms after it starts.
-    const revealTimer = window.setTimeout(() => {
-      overlay.dataset.state = 'revealing'
-    }, 94)
-    const hideTimer = window.setTimeout(() => {
-      overlay.hidden = true
-      delete overlay.dataset.state
-    }, 720)
+    root.setAttribute('data-route-transition', '')
+    const transition = document.startViewTransition(() => flushSync(update))
+    const cleanup = () => {
+      if (!cancelled) root.removeAttribute('data-route-transition')
+    }
+    void transition.ready.catch(() => transition.skipTransition())
+    void transition.finished.then(cleanup, cleanup)
 
     return () => {
-      window.clearTimeout(revealTimer)
-      window.clearTimeout(hideTimer)
-      overlay.hidden = true
-      delete overlay.dataset.state
+      cancelled = true
+      transition.skipTransition()
+      root.removeAttribute('data-route-transition')
     }
-  }, [enabled, location.pathname, location.hash, location.state])
+  }, [location])
 
-  return (
-    <div
-      ref={overlayRef}
-      hidden
-      data-route-transition=""
-      className={styles.overlay}
-      role="status"
-      aria-live="polite"
-      aria-label={t(($) => $.loading)}
-      lang={getLocale()}
-    >
-      <svg
-        key={location.pathname}
-        className={styles.wave}
-        viewBox="0 0 100 300"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M0 130 C30 90 70 100 100 120 V280 C65 250 25 250 0 300 Z" />
-      </svg>
-    </div>
-  )
+  return <Routes location={displayLocation}>{children}</Routes>
 }

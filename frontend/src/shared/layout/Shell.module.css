@@ -74,6 +74,10 @@
   pointer-events: none;
 }
 
+:global(:root[data-route-transition]) :is(.publicHeader, .appHeader) {
+  view-transition-name: ji-route-header;
+}
+
 .publicHeader {
   position: sticky;
   top: 0;

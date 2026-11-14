@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, useLocation } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
 import { WelcomeProfilePage } from '@/pages/account/WelcomeProfilePage'
@@ -139,9 +139,8 @@ export function App() {
   return (
     <BrowserRouter>
       <GlobalScrollbar />
-      <PageTransition />
       <ApplicationProviders>
-        <Routes>
+        <PageTransition>
           <Route
             path="/ai"
             element={
@@ -465,7 +464,7 @@ export function App() {
             }
           />
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        </PageTransition>
       </ApplicationProviders>
     </BrowserRouter>
   )

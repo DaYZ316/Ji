@@ -69,20 +69,20 @@ export function AccountPage() {
   useEffect(() => {
     if (typeof document === 'undefined') return
     const root = document.documentElement
-    const routeOverlay = document.querySelector<HTMLElement>('[data-route-transition]')
     let timer: ReturnType<typeof setTimeout> | undefined
     const observer = new MutationObserver(() => start())
 
     function start() {
-      if (timer || root.hasAttribute('data-startup') || (routeOverlay && !routeOverlay.hidden))
+      if (timer || root.hasAttribute('data-startup') || root.hasAttribute('data-route-transition'))
         return
       observer.disconnect()
       timer = setTimeout(() => setEntryLoading(false), 500)
     }
 
-    observer.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
-    if (routeOverlay)
-      observer.observe(routeOverlay, { attributes: true, attributeFilter: ['hidden'] })
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-startup', 'data-route-transition'],
+    })
     start()
     return () => {
       observer.disconnect()
