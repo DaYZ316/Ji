@@ -1722,6 +1722,10 @@
   --button-active-foreground: var(--surface);
 }
 
+.logoutConfirm :global([data-page-transition-dot]) {
+  color: var(--loading-dot-on-accent);
+}
+
 .quietButton {
   --circle-hover-ink: var(--header-hover-light-ink);
   --circle-hover-accent: var(--on-primary);

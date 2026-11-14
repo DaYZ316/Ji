@@ -30,6 +30,7 @@
   --button-foreground: var(--surface);
   --button-hover-background: var(--primary);
   --button-hover-foreground: #fff;
+  --loading-dot-on-accent: #fff;
   --button-active-background: var(--primary-pressed);
   --button-active-foreground: var(--button-hover-foreground);
   --button-font-size: calc(clamp(1rem, 1vw, 1.5rem) * 0.875);
