@@ -12,7 +12,6 @@ import { usePageExitWarning } from './usePageExitWarning'
 import { type JioTask, mutation, taskPath, taskWrite } from './jioApi'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { JioComposer } from './JioComposer'
-import { JioIcon } from '@/shared/jio/JioIcon'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import { JioTrustMenu } from './JioTrustMenu'
 import styles from './Jio.module.css'
@@ -35,6 +34,7 @@ export function JioStart({
   const { t } = useTranslation('jio')
   const toast = useToast()
   const jio = useJio()
+  const { setActivity } = jio
   const [message, setMessage] = useState(
     () => initialMessage || (compact ? jio.getDraft('new') : ''),
   )
@@ -55,6 +55,11 @@ export function JioStart({
     !compact && !!message.trim() && !busy,
     t(($) => $.unsynced),
   )
+  useEffect(() => {
+    if (!compact) return
+    setActivity(active && busy ? 'thinking' : 'idle')
+    return () => setActivity('idle')
+  }, [active, busy, compact, setActivity])
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -138,11 +143,6 @@ export function JioStart({
     return (
       <section className={styles.panelStart}>
         <div className={styles.panelIntro}>
-          <JioIcon
-            className={styles.panelIcon}
-            state={busy ? 'thinking' : 'idle'}
-            active={active}
-          />
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>
               {context.workoutId ? t(($) => $.contextWorkout) : t(($) => $.contextPlan)}

@@ -33,7 +33,7 @@ export function JioLauncher() {
         event.currentTarget.style.setProperty('--jio-icon-y', '0px')
       }}
     >
-      <JioIcon />
+      <JioIcon state={jio.activity} />
     </Button>
   )
 }

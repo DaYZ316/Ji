@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { JioActivity } from './context'
 import styles from './JioIcon.module.css'
 
 export function JioIcon({
@@ -6,7 +7,7 @@ export function JioIcon({
   active = true,
   className,
 }: {
-  state?: 'idle' | 'thinking' | 'success'
+  state?: JioActivity | 'success'
   active?: boolean
   className?: string
 }) {
@@ -22,7 +23,7 @@ export function JioIcon({
     const waves = node.querySelectorAll<SVGGElement>('[data-jio-wave]')
     // Carry the live pose across states. Historical replies never celebrate.
     const completed =
-      previous.current === 'thinking' &&
+      (previous.current === 'thinking' || previous.current === 'streaming') &&
       state === 'success' &&
       active &&
       !document.hidden &&
@@ -64,9 +65,10 @@ export function JioIcon({
       const dt = lastTime === undefined ? 0 : Math.min((now - lastTime) / 1000, 0.04)
       lastTime = now
       const thinking = state === 'thinking'
+      const streaming = state === 'streaming'
       const response = 1 - Math.exp(-dt / (thinking ? 0.24 : 0.16))
-      pose.speed += ((thinking ? 78 : 0) - pose.speed) * response
-      pose.energy += ((thinking ? 1 : 0) - pose.energy) * response
+      pose.speed += ((thinking ? 240 : streaming ? 72 : 0) - pose.speed) * response
+      pose.energy += ((thinking ? 1 : streaming ? 0.35 : 0) - pose.energy) * response
       pose.angle = (pose.angle + pose.speed * dt) % 360
       pose.time += dt
       paint()

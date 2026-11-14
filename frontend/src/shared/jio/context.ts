@@ -1,8 +1,11 @@
 import { createContext, useContext } from 'react'
 
 export type JioContextRef = { workoutId?: string; planId?: string }
+export type JioActivity = 'idle' | 'thinking' | 'streaming'
 export type JioState = {
   open: boolean
+  activity: JioActivity
+  setActivity: (activity: JioActivity) => void
   toolbarHost: HTMLDivElement | null
   setToolbarHost: (node: HTMLDivElement | null) => void
   titleHost: HTMLDivElement | null

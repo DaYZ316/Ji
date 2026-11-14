@@ -1,7 +1,7 @@
 import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { JioContext, type JioContextRef } from '@/shared/jio/context'
+import { JioContext, type JioActivity, type JioContextRef } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
 import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
@@ -17,6 +17,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const drafts = useRef(new Map<string, string>())
   const location = useLocation()
   const [open, setOpen] = useState(false)
+  const [activity, setActivity] = useState<JioActivity>('idle')
   const [opened, setOpened] = useState(false)
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
   const [titleHost, setTitleHost] = useState<HTMLDivElement | null>(null)
@@ -39,6 +40,8 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const value = useMemo(
     () => ({
       open,
+      activity,
+      setActivity,
       toolbarHost,
       setToolbarHost,
       titleHost,
@@ -95,6 +98,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
     }),
     [
       open,
+      activity,
       taskId,
       context,
       routeContext,

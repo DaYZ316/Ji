@@ -18,6 +18,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { useJio } from '@/shared/jio/context'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
@@ -60,9 +61,29 @@ export function JioChat({
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
+  const { setActivity } = useJio()
   const { entries: live, acceptSaved } = useJioLive(id, active)
   const data = useJioTask(id, active, true, acceptSaved)
   const { task, run: writeTask } = data
+  const streaming =
+    !!task?.processing &&
+    live.some(
+      (reply) =>
+        reply.operationId === task.operationId &&
+        reply.state === 'STREAMING' &&
+        !!reply.text.length,
+    )
+  const activity = !active
+    ? 'idle'
+    : streaming
+      ? 'streaming'
+      : task?.processing || data.busy
+        ? 'thinking'
+        : 'idle'
+  useEffect(() => {
+    setActivity(activity)
+    return () => setActivity('idle')
+  }, [activity, setActivity])
   const run = useCallback(
     (action: string, method: string, body: unknown) => {
       if (action === 'stop') flushLiveOperation(task?.operationId)
