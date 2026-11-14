@@ -11,6 +11,18 @@
   padding-block: var(--space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1200ms var(--ease-out);
+}
+
+.navigation[data-scrollable='true'][data-active='true'] {
+  pointer-events: auto;
+}
+
+.navigation[data-scrollable='true'][data-visible='true'] {
+  opacity: 1;
+  transition-duration: 280ms;
 }
 
 .marker {
@@ -28,7 +40,7 @@
 }
 
 .marker span {
-  width: calc(28px / (1 + var(--request-distance, 0) * 0.5));
+  width: 14px;
   height: 2px;
   border-radius: var(--radius-label);
   background: currentColor;
@@ -36,12 +48,16 @@
 }
 
 .marker[aria-current] {
-  color: var(--ink);
+  color: var(--primary);
+}
+
+.marker[aria-current] span {
+  width: calc(28px / 1.5);
 }
 
 .marker:is(:hover, :focus-visible, :active) {
   background: transparent;
-  color: var(--brand-ink);
+  color: var(--primary);
   transform: none;
 }
 
@@ -51,6 +67,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .navigation,
   .marker span {
     transition: none;
   }

@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { scrollbarVisibility } from '@/shared/ui/scrollbarVisibility'
 import type { Entry } from './jioApi'
 import styles from './JioRequestNavigation.module.css'
 
@@ -23,10 +24,21 @@ export function JioRequestNavigation({
   useEffect(() => {
     const scroller = scrollerRef.current
     const timeline = timelineRef.current
-    if (!active || !scroller || !timeline) return
+    const navigation = rail.current
+    if (!active || !scroller || !timeline || !navigation) return
     let frame = 0
+    let hovered = false
+    let focused = navigation.contains(document.activeElement)
+    const controller = new AbortController()
+    const { signal } = controller
+    const visibility = scrollbarVisibility(navigation, () => hovered || focused)
     const update = () => {
       frame = 0
+      const scrollable = scroller.scrollHeight > scroller.clientHeight + 1
+      navigation.dataset.scrollable = String(scrollable)
+      for (const button of navigation.querySelectorAll('button'))
+        button.tabIndex = scrollable ? 0 : -1
+      if (!scrollable) visibility.reset()
       if (!scroller.clientHeight) return
       const items = Array.from(
         timeline.querySelectorAll<HTMLElement>('[data-kind="USER"][data-entry-id]'),
@@ -44,11 +56,10 @@ export function JioRequestNavigation({
       )
         selected = items.at(-1)
       setCurrent(selected?.dataset.entryId)
-      const navigation = rail.current
-      const marker = Array.from(navigation?.querySelectorAll('button') ?? []).find(
+      const marker = Array.from(navigation.querySelectorAll('button')).find(
         (button) => button.dataset.requestId === selected?.dataset.entryId,
       )
-      if (navigation && marker) {
+      if (marker) {
         const bounds = navigation.getBoundingClientRect()
         const rect = marker.getBoundingClientRect()
         if (rect.top < bounds.top) navigation.scrollTop += rect.top - bounds.top
@@ -58,15 +69,60 @@ export function JioRequestNavigation({
     const schedule = () => {
       frame ||= requestAnimationFrame(update)
     }
+    const reveal = () => {
+      visibility.show()
+      visibility.hideLater()
+    }
     const observer = new ResizeObserver(schedule)
     observer.observe(scroller)
     observer.observe(timeline)
-    scroller.addEventListener('scroll', schedule, { passive: true })
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        schedule()
+        reveal()
+      },
+      { passive: true, signal },
+    )
+    navigation.addEventListener(
+      'pointerenter',
+      (event) => {
+        if (event.pointerType === 'touch') return
+        hovered = true
+        visibility.show()
+      },
+      { signal },
+    )
+    navigation.addEventListener(
+      'pointerleave',
+      () => {
+        hovered = false
+        visibility.hideLater()
+      },
+      { signal },
+    )
+    navigation.addEventListener(
+      'focusin',
+      () => {
+        focused = true
+        visibility.show()
+      },
+      { signal },
+    )
+    navigation.addEventListener(
+      'focusout',
+      () => {
+        focused = false
+        visibility.hideLater()
+      },
+      { signal },
+    )
     schedule()
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
-      scroller.removeEventListener('scroll', schedule)
+      controller.abort()
+      visibility.dispose()
     }
   }, [active, requestIds, scrollerRef, timelineRef])
 
@@ -74,8 +130,7 @@ export function JioRequestNavigation({
     0,
     requests.findIndex((request) => request.id === current),
   )
-  const distanceOffset = requests.length === 1 ? 2 : requests.length <= 3 ? 1 : 0
-  if (!requests.length) return null
+  if (requests.length < 2) return null
   return (
     <nav
       ref={rail}
@@ -94,12 +149,6 @@ export function JioRequestNavigation({
             t(($) => $.jumpToRequest, { number: index + 1 }) +
             (typeof request.content === 'string' ? ': ' + request.content.slice(0, 80) : '')
           }
-          ref={(node) => {
-            node?.style.setProperty(
-              '--request-distance',
-              String(Math.min(2, Math.abs(index - currentIndex) + distanceOffset)),
-            )
-          }}
           onClick={() => {
             const scroller = scrollerRef.current
             const target = Array.from(
