@@ -9,7 +9,7 @@ import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { AgentToolPanel } from './AgentToolPanel'
+import { AgentFailureNotice, AgentToolPanel } from './AgentToolPanel'
 import { useJioTask } from './useJioTask'
 import { useJioLive } from './useJioLive'
 import { flushLiveOperation } from './liveReplies'
@@ -17,6 +17,7 @@ import { LiveReply } from './LiveReply'
 import {
   type AgentTool,
   type Entry,
+  agentToolFailureOutcome,
   mutation,
   readAgentQuestions,
   type Slice,
@@ -422,6 +423,7 @@ export function JioChat({
                 {renderTools(undefined, operationId)}
               </JioProcess>
             ))}
+            <AgentFailureNotice task={task} tools={tools} />
             {task.displayState === 'FAILED' && !data.blocked && (
               <Button
                 className={styles.inlineAction}
@@ -526,6 +528,10 @@ function ChatTurn({
   const { t } = useTranslation('jio')
   const { expandReasoning, expandTools } = useOutputPreferences()
   const final = entries.findLast((entry) => entry.kind === 'ASSISTANT')
+  const failure = agentToolFailureOutcome(tools, {
+    processing: false,
+    lastTurnOperationId: tools[0]?.operationId,
+  })
   return (
     <>
       <JioProcess
@@ -544,8 +550,7 @@ function ChatTurn({
                     ? t(($) => $.toolStates.CLIENT)
                     : stopped
                       ? t(($) => $.states.STOPPED)
-                      : tools.some((tool) => tool.state === 'FAILED') ||
-                          entries.some((entry) => entry.kind === 'ERROR')
+                      : failure || entries.some((entry) => entry.kind === 'ERROR')
                         ? t(($) => $.toolGroupFailed)
                         : undefined
             }

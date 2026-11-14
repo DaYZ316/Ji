@@ -58,7 +58,8 @@ mock.module('../src/shared/api/client.ts', {
   },
 })
 const { AgentQuestions } = await import('../src/pages/training/AgentQuestions.tsx')
-const { readAgentQuestions } = await import('../src/pages/training/jioApi.ts')
+const { agentToolFailureOutcome, readAgentQuestions, readAgentToolOutcome } =
+  await import('../src/pages/training/jioApi.ts')
 
 function find(node, predicate) {
   if (!React.isValidElement(node)) return
@@ -166,6 +167,72 @@ test('questions without a recommendation render choices without a badge or an au
   for (const recommendedOption of ['', '未知选项', 20]) {
     assert.equal(readAgentQuestions({ questions: [{ ...question, recommendedOption }] }), undefined)
   }
+})
+
+test('tool failures expose only safe outcomes and choose one terminal prompt', () => {
+  const task = (processing = false) => ({ processing, lastTurnOperationId: 'turn' })
+  const tool = (name, state, outcome, createdAt, id = name) => ({
+    name,
+    state,
+    operationId: 'turn',
+    createdAt,
+    id,
+    result: outcome ? { status: 'FAILED', outcome } : { status: 'SUCCEEDED' },
+  })
+  assert.equal(
+    readAgentToolOutcome({ status: 'ERROR', code: 'AI_TOOL_VALIDATION_FAILED' }),
+    undefined,
+  )
+  assert.equal(
+    readAgentToolOutcome({ status: 'FAILED', outcome: 'AI_TOOL_REPAIR_LIMIT' }),
+    undefined,
+  )
+  assert.equal(
+    agentToolFailureOutcome([tool('profile_get', 'FAILED', 'STEP_INCOMPLETE', '1')], task()),
+    undefined,
+  )
+  assert.equal(
+    agentToolFailureOutcome([tool('ask_user', 'FAILED', 'QUESTION_UNAVAILABLE', '1')], task()),
+    'QUESTION_UNAVAILABLE',
+  )
+  assert.equal(
+    agentToolFailureOutcome(
+      [
+        tool('ask_user', 'SUCCEEDED', undefined, '2', 'ask-2'),
+        tool('ask_user', 'FAILED', 'QUESTION_UNAVAILABLE', '1'),
+      ],
+      task(),
+    ),
+    undefined,
+  )
+  assert.equal(
+    agentToolFailureOutcome([tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1')], task()),
+    'WRITE_INCOMPLETE',
+  )
+  assert.equal(
+    agentToolFailureOutcome(
+      [
+        tool('profile_update', 'SUCCEEDED', undefined, '2', 'write-2'),
+        tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1'),
+      ],
+      task(),
+    ),
+    undefined,
+  )
+  assert.equal(
+    agentToolFailureOutcome(
+      [
+        tool('navigate', 'FAILED', 'REPAIR_STOPPED', '2', 'repair'),
+        tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1'),
+      ],
+      task(),
+    ),
+    'REPAIR_STOPPED',
+  )
+  assert.equal(
+    agentToolFailureOutcome([tool('ask_user', 'FAILED', 'QUESTION_UNAVAILABLE', '1')], task(true)),
+    undefined,
+  )
 })
 
 test('restored history cannot navigate without an in-memory originating request', () => {

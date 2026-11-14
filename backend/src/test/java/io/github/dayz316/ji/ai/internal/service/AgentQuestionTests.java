@@ -34,6 +34,12 @@ class AgentQuestionTests {
                 .filter(d -> d.path("function").path("name").asString().equals("ask_user")).findFirst().orElseThrow();
             var required = definition.path("function").path("parameters").path("properties").path("questions").path("items").path("required");
             assertFalse(required.valueStream().anyMatch(field -> field.asString().equals("recommendedOption")));
+            var description = definition.path("function").path("description").asString();
+            assertTrue(description.contains("字段名是 text，不是 question"));
+            assertTrue(description.contains("\"text\":\"本次训练多久？\""));
+            var wrongField = Map.of("id", "time", "question", "本次训练多久？", "options", List.of("20分钟", "40分钟"));
+            assertThrows(AgentTools.InvalidArguments.class,
+                () -> tools.decode("ask_user", json.writeValueAsString(Map.of("questions", List.of(wrongField)))));
         }
     }
 }

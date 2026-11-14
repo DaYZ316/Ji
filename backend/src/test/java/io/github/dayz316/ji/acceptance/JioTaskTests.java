@@ -167,6 +167,16 @@ class JioTaskTests extends InfrastructureTestSupport {
         return agent.list(user, task.id()).getFirst();
     }
 
+    private String storedResult(UUID call) throws Exception {
+        try (var connection = dataSource.getConnection(); var select = connection.prepareStatement("select result from ai_tool_call where id=?")) {
+            select.setObject(1, call);
+            try (var rows = select.executeQuery()) {
+                assertTrue(rows.next());
+                return rows.getString(1);
+            }
+        }
+    }
+
     private Task awaitTitle(UUID user, UUID task, String expected) throws InterruptedException {
         long end = System.nanoTime() + 5_000_000_000L;
         while (System.nanoTime() < end) {
@@ -218,16 +228,6 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void firstAgentTurnGeneratesOneTitleWithoutChangingActivityTime() throws Exception {
-        var owner = user();
-        var task = create(owner);
-        assertFalse(titleAttempted(task.id()));
-        respond(answer());
-        var release = new CountDownLatch(1);
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong())).thenAnswer(invocation -> {
-            release.await(5, TimeUnit.SECONDS);
-            return new AiUpstream.Completion("深蹲训练安排", 7L, 2L);
-    @Test
     void visibleReasoningLanguageIsReinforcedAfterToolsAndAcrossTurns() {
         var owner = user();
         identity.language(owner, "zh-CN");
@@ -253,6 +253,16 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertTrue(jsonMapper.writeValueAsString(captor.getAllValues().get(2)).contains("再说说 RDL"));
     }
 
+    @Test
+    void firstAgentTurnGeneratesOneTitleWithoutChangingActivityTime() throws Exception {
+        var owner = user();
+        var task = create(owner);
+        assertFalse(titleAttempted(task.id()));
+        respond(answer());
+        var release = new CountDownLatch(1);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong())).thenAnswer(invocation -> {
+            release.await(5, TimeUnit.SECONDS);
+            return new AiUpstream.Completion("深蹲训练安排", 7L, 2L);
         });
         turn(owner, task, "帮我安排深蹲训练，每周三次");
         var afterTurn = tasks.get(owner, task.id());
@@ -354,6 +364,56 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertTrue(answered.questions().isEmpty());
         assertEquals("ANSWERED", answered.displayState());
         verify(upstream, times(2)).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
+    }
+
+    @Test
+    void questionFieldIsRepairedInternallyButOnlyTextQuestionsReachTheUser() throws Exception {
+        var owner = user();
+        var task = create(owner);
+        var invalid = call("ask_user", Map.of("questions", List.of(Map.of(
+            "id", "time", "question", "训练多久？", "options", List.of("20分钟", "40分钟")))));
+        var valid = call("ask_user", Map.of("questions", List.of(Map.of(
+            "id", "time", "text", "训练多久？", "options", List.of("20分钟", "40分钟")))));
+        respond(invalid, valid);
+        var waiting = turn(owner, task, "帮我安排训练");
+        assertEquals("WAITING", waiting.displayState());
+        assertEquals("训练多久？", waiting.questions().getFirst().text());
+        var prompts = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(2)).agentStream(anyString(), anyString(), anyString(), prompts.capture(), anyList(), anyLong(), any());
+        var repairContext = jsonMapper.writeValueAsString(prompts.getAllValues().get(1));
+        assertTrue(repairContext.contains("questions"));
+        assertTrue(repairContext.contains("issues"));
+        assertTrue(repairContext.contains("repair"));
+        var views = agent.list(owner, task.id());
+        var failed = views.stream().filter(tool -> tool.state().equals("FAILED")).findFirst().orElseThrow();
+        var accepted = views.stream().filter(tool -> tool.state().equals("SUCCEEDED")).findFirst().orElseThrow();
+        assertNull(failed.arguments());
+        assertEquals("QUESTION_UNAVAILABLE", jsonMapper.valueToTree(failed.result()).path("outcome").asString());
+        assertTrue(storedResult(failed.id()).contains("issues"));
+        var questions = jsonMapper.valueToTree(accepted.arguments()).path("questions");
+        assertEquals("训练多久？", questions.get(0).path("text").asString());
+        assertFalse(questions.get(0).has("recommendedOption"));
+        var displayed = jsonMapper.writeValueAsString(views);
+        assertFalse(displayed.contains("AI_TOOL"));
+        assertFalse(displayed.contains("\"issues\""));
+        assertFalse(displayed.contains("\"repair\""));
+        assertFalse(displayed.contains("questions[0]"));
+        assertFalse(displayed.contains("字段名称"));
+        assertFalse(displayed.contains("\"question\""));
+    }
+
+    @Test
+    void successfulEmptyQueryStaysCompletedWithoutAFailureOutcome() {
+        var owner = user();
+        respond(call("plan_list", Map.of("page", 0, "size", 3)), answer());
+        var done = turn(owner, create(owner), "看看我的计划");
+        var tool = latest(owner, done);
+        assertEquals("SUCCEEDED", tool.state());
+        var result = jsonMapper.valueToTree(tool.result());
+        assertEquals("SUCCEEDED", result.path("status").asString());
+        assertTrue(result.path("outcome").isMissingNode());
+        assertFalse(result.has("data"));
+        assertNull(tool.arguments());
     }
 
     @Test
@@ -801,16 +861,19 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void concurrentManualChangesMakeTheApprovedPreviewFailWithoutOverwrite() {
+    void concurrentManualChangesMakeTheApprovedPreviewFailWithoutOverwrite() throws Exception {
         UUID owner = user();
         respond(call("profile_update", Map.of("field", "weightKg", "value", "73", "evidence", "体重73")), answer());
         var waiting = turn(owner, create(owner), "体重73，请保存");
         var tool = latest(owner, waiting);
         profiles.patch(owner, Map.of("weightKg", 75), validator, jsonMapper);
         var done = decide(owner, waiting, tool, true);
-        assertEquals("FAILED", latest(owner, done).state());
+        var failed = latest(owner, done);
+        assertEquals("FAILED", failed.state());
         assertEquals(0, new java.math.BigDecimal("75").compareTo(profiles.trainingProfile(owner).weightKg()));
-        assertTrue(jsonMapper.writeValueAsString(latest(owner, done).result()).contains("AI_PLANNING_CONFLICT"));
+        assertEquals("WRITE_INCOMPLETE", jsonMapper.valueToTree(failed.result()).path("outcome").asString());
+        assertFalse(jsonMapper.writeValueAsString(failed).contains("AI_PLANNING_CONFLICT"));
+        assertTrue(storedResult(failed.id()).contains("AI_PLANNING_CONFLICT"));
     }
 
     @Test
@@ -835,7 +898,10 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(2, agent.list(owner, task.id()).size());
         assertTrue(agent.list(owner, task.id()).stream().allMatch(t -> t.state().equals("FAILED")));
         assertThrows(ApiProblem.class, () -> agent.list(other, task.id()));
-        assertFalse(jsonMapper.writeValueAsString(agent.list(owner, task.id())).contains("自重教学"));
+        var displayed = jsonMapper.writeValueAsString(agent.list(owner, task.id()));
+        assertFalse(displayed.contains("自重教学"));
+        assertFalse(displayed.contains("issues"));
+        assertFalse(displayed.contains("repair"));
     }
 
     @Test
@@ -873,7 +939,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void invalidPlanningFactsAreReturnedToTheModelAndCorrectedBeforeConfirmation() {
+    void invalidPlanningFactsAreReturnedToTheModelAndCorrectedBeforeConfirmation() throws Exception {
         UUID owner = user();
         var d = draft(exercise(owner).id(), 3);
         var facts = new LinkedHashMap<String, Fact>(Map.of("goal", new Fact("增肌", "增肌"), "experience", new Fact("初学者", "初学者"), "time", new Fact("30分钟", "30分钟"), "equipment", new Fact("家里", "家里"), "limitations", new Fact("无", "没有限制"), "load", new Fact("LEAVE_EMPTY", "重量先留空")));
@@ -885,7 +951,11 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("WAITING", waiting.displayState());
         assertTrue(training.plans(owner).isEmpty());
         var failed = agent.list(owner, waiting.id()).stream().filter(t -> t.state().equals("FAILED")).findFirst().orElseThrow();
-        assertTrue(jsonMapper.valueToTree(failed.result()).path("errors").get(0).asString().startsWith("conditions.facts:"));
+        var result = jsonMapper.valueToTree(failed.result());
+        assertEquals("WRITE_INCOMPLETE", result.path("outcome").asString());
+        assertFalse(result.has("errors"));
+        assertFalse(jsonMapper.writeValueAsString(failed).contains("conditions.facts"));
+        assertTrue(storedResult(failed.id()).contains("conditions.facts"));
         verify(upstream, atLeastOnce()).agentStream(anyString(), anyString(), anyString(), argThat(messages -> messages.stream().anyMatch(m -> "tool".equals(m.get("role")) && Objects.toString(m.get("content")).contains("conditions.facts"))), anyList(), anyLong(), any());
     }
 
@@ -925,24 +995,29 @@ class JioTaskTests extends InfrastructureTestSupport {
         var tool = latest(owner, waiting);
         assertEquals("WAITING", tool.state());
         var preview = jsonMapper.valueToTree(tool.preview());
+        assertTrue(preview.path("guard").isMissingNode());
         assertEquals(50, preview.path("after").path("exercises").get(0).path("sets").get(0).path("values").path("weight").asInt());
         assertTrue(preview.path("after").path("exercises").get(1).path("notes").asString().contains("训练时试重"));
         assertEquals(2, preview.path("advice").path("conditions").valueStream().filter(c -> c.path("source").asString().equals("DEFAULT")).count());
         var done = decide(owner, waiting, tool, true);
         assertNotNull(done.savedPlanId());
+        assertEquals(done.savedPlanId().toString(), jsonMapper.valueToTree(latest(owner, done).result()).path("data").path("id").asString());
         assertTrue(training.plan(owner, done.savedPlanId()).exercises().get(1).notes().contains("训练时试重"));
         assertTrue(jsonMapper.valueToTree(tasks.artifacts(owner, done.id(), 0).items().getFirst().payload()).has("advice"));
     }
 
     @Test
-    void sameInvalidFieldStopsAfterTwoAttemptsAndDoesNotConsumeTheWholeBudget() {
+    void sameInvalidFieldStopsAfterTwoAttemptsAndDoesNotConsumeTheWholeBudget() throws Exception {
         UUID owner = user();
         var invalid = call("navigate", Map.of("page", "INVALID"));
         respond(invalid, call("navigate", Map.of("page", "INVALID")), answer());
         var done = turn(owner, create(owner), "打开页面");
         assertFalse(done.processing());
         assertEquals(2, agent.list(owner, done.id()).size());
-        assertEquals("AI_TOOL_REPAIR_LIMIT", jsonMapper.valueToTree(latest(owner, done).result()).path("code").asString());
+        var failed = latest(owner, done);
+        assertEquals("REPAIR_STOPPED", jsonMapper.valueToTree(failed.result()).path("outcome").asString());
+        assertFalse(jsonMapper.writeValueAsString(failed).contains("AI_TOOL_REPAIR_LIMIT"));
+        assertTrue(storedResult(failed.id()).contains("AI_TOOL_REPAIR_LIMIT"));
         verify(upstream, times(2)).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
     }
 

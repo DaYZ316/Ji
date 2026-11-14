@@ -46,7 +46,8 @@ public class AgentRuntime {
         搜索结果不是已读证据；仅按实际 scope/status 说明摘要、节选或字幕。没有字幕不能声称看过视频。research_advice 展示带来源的建议；计划/调整用 recommendations 关联具体建议。每项写明适用条件和局限，引用只用已读 sourceId、snapshotHash 与连续短摘录；字面匹配不等于结论得到支持。
         联网未配置、限额、超时或不可读时不自动重试；使用仍适用的项目基础资料继续并说明限制，不能编造新结论。重要建议应带依据；项目保守默认值明确标注，不伪装成文献结论。
         用户事实、历史参考、系统暂定条件与模型建议必须区分。非关键缺项可使用明确标注的默认值，目标无法判断或限制未知才询问。loadPolicies 逐动作处理，已知重量和试重可混用，不从身体资料编造公斤数。
-        工具错误的 issues/nextAction/retryable 是修复入口；模型能修正的字段不要转交用户。不要重复相同无效调用；STOP 时保留已完成内容并说明未完成部分。
+        工具错误的 issues/nextAction/retryable 只供你修复，不向用户输出错误对象、参数路径或修复指令；模型能修正的字段不要转交用户。不要重复相同无效调用；STOP 时保留已完成内容并说明未完成部分。
+        用日常语言说明结论，必要的训练术语首次出现时简要解释。成功、未执行、部分完成和等待确认必须准确区分。
         实际训练数值只能来自用户明确输入，不能把计划目标或历史数值当作本次实际值。actualEvidence 每个数值须有同名 {value,evidence}。
         只在用户明确要求长期保存时调用记忆工具，临时状态只属于对话。修改计划、动作时先读取完整内容，保留未要求改变的部分。
         自然理解用户意图，只询问真正缺失或有歧义的信息，不重复确认已经表达的条件。“今天累、今天少练”只属于本次，不能永久修改模板或保存为长期记忆。
@@ -67,6 +68,7 @@ public class AgentRuntime {
     private final UserDirectory users;
     private final Clock clock;
     private final JsonMapper json;
+    private final ToolPresentation presentation;
     private final TransactionTemplate tx;
     private final ChatUpdates chat;
     private final BufferedChatText textBuffers;
@@ -86,6 +88,7 @@ public class AgentRuntime {
         this.users = users;
         this.clock = clock;
         this.json = json;
+        this.presentation = new ToolPresentation(json);
         this.tx = new TransactionTemplate(manager);
         this.chat = chat;
         this.textBuffers = textBuffers;
@@ -253,7 +256,10 @@ public class AgentRuntime {
     public List<ToolView> list(UUID user, UUID task) {
         planning.owned(user, task);
         return calls.selectList(new QueryWrapper<AiToolCall>().eq("user_id", user).eq("task_id", task).orderByDesc("created_at", "id").last("LIMIT 200"))
-            .stream().map(c -> new ToolView(c.id, c.operationId, c.name, tree(c.arguments), tree(c.preview), tree(c.result), state(c.state), c.revision, c.createdAt, c.assistantEntryId)).toList();
+            .stream().map(c -> new ToolView(c.id, c.operationId, c.name,
+                presentation.arguments(c.name, c.state, c.arguments), presentation.preview(c.name, c.preview),
+                presentation.result(c.name, c.state, tools.knownWrite(c.name), c.result), state(c.state),
+                c.revision, c.createdAt, c.assistantEntryId)).toList();
     }
 
     public void draft(UUID user, UUID task, UUID callId, ToolDraft input) {
@@ -781,9 +787,7 @@ public class AgentRuntime {
                     finish(pending, INVALIDATED, Map.of("status", "STOPPED", "message", "本轮已停止无效修复，未执行"));
                 }
             }
-            String reply = "这次方案尚有工具问题未能修正，已停止重复尝试；已保存的操作和方案预览仍保留。可以调整需求后继续。";
-            history.entry(row, "ASSISTANT", new TaskModels.Reply(List.of(), reply, List.of()), operation);
-            row.rationale = reply;
+            row.rationale = "";
             operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", operation).set("status", 1).set("stage", "DONE").set("completed_at", clock.instant()));
             planning.clearProcessing(row);
             planning.touch(row);

@@ -97,6 +97,59 @@ export type AgentQuestion = {
   options: string[]
   recommendedOption?: string | null
 }
+export type AgentToolOutcome =
+  'STEP_INCOMPLETE' | 'QUESTION_UNAVAILABLE' | 'WRITE_INCOMPLETE' | 'REPAIR_STOPPED'
+
+const toolOutcomes = new Set<AgentToolOutcome>([
+  'STEP_INCOMPLETE',
+  'QUESTION_UNAVAILABLE',
+  'WRITE_INCOMPLETE',
+  'REPAIR_STOPPED',
+])
+
+// Tool results are a server boundary: only the safe status/outcome contract is rendered.
+export function readAgentToolOutcome(value: unknown): AgentToolOutcome | undefined {
+  const result = record(value)
+  return result?.status === 'FAILED' &&
+    typeof result.outcome === 'string' &&
+    toolOutcomes.has(result.outcome as AgentToolOutcome)
+    ? (result.outcome as AgentToolOutcome)
+    : undefined
+}
+
+export function agentToolFailureOutcome(
+  tools: AgentTool[],
+  task: Pick<JioTask, 'processing' | 'lastTurnOperationId'>,
+): AgentToolOutcome | undefined {
+  if (task.processing || !task.lastTurnOperationId) return
+  const current = tools
+    .filter((tool) => tool.operationId === task.lastTurnOperationId)
+    .sort(
+      (left, right) =>
+        left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
+    )
+  if (current.some((tool) => readAgentToolOutcome(tool.result) === 'REPAIR_STOPPED'))
+    return 'REPAIR_STOPPED'
+  for (const [index, tool] of current.entries()) {
+    if (readAgentToolOutcome(tool.result) !== 'WRITE_INCOMPLETE') continue
+    const recovered = current
+      .slice(index + 1)
+      .some(
+        (later) =>
+          later.name === tool.name &&
+          ['WAITING', 'SUCCEEDED', 'CLIENT', 'SUGGESTED'].includes(later.state),
+      )
+    if (!recovered) return 'WRITE_INCOMPLETE'
+  }
+  if (
+    current.some(
+      (tool) =>
+        tool.name === 'ask_user' && readAgentToolOutcome(tool.result) === 'QUESTION_UNAVAILABLE',
+    ) &&
+    !current.some((tool) => tool.name === 'ask_user' && tool.state === 'SUCCEEDED')
+  )
+    return 'QUESTION_UNAVAILABLE'
+}
 
 // Tool arguments are external data; keep the narrowing at the API boundary.
 export function readAgentQuestions(value: unknown): AgentQuestion[] | undefined {

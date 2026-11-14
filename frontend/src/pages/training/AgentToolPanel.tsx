@@ -10,6 +10,7 @@ import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins
 import {
   type AgentTool,
   type JioTask,
+  agentToolFailureOutcome,
   mutation,
   readAgentQuestions,
   readResearchAdvice,
@@ -197,7 +198,7 @@ export function AgentToolPanel({
                   (embedded && tool.state === 'NEW' && task.processing) || undefined
                 }
               >
-                {names[tool.name] ?? tool.name}
+                {names[tool.name] ?? t(($) => $.toolUnknown)}
               </strong>
               {!embedded && (
                 <span className={styles.agentState} role="status">
@@ -284,13 +285,10 @@ export function AgentToolPanel({
                 </Button>
               </div>
             )}
-            {tool.preview?.advice &&
-              (embedded ? (
-                <AgentValue value={tool.preview.advice} plain />
-              ) : (
-                <JioAdvice advice={tool.preview.advice} />
-              ))}
-            {!embedded && tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
+            {tool.preview?.advice && ['WAITING', 'SUCCEEDED', 'SUGGESTED'].includes(tool.state) && (
+              <JioAdvice advice={tool.preview.advice} />
+            )}
+            {tool.name === 'research_advice' && tool.state === 'SUCCEEDED' && (
               <JioAdvice advice={readResearchAdvice(tool.result)} />
             )}
             {tool.state === 'WAITING' && isPlan(tool.preview?.after) && (
@@ -328,14 +326,11 @@ export function AgentToolPanel({
               </Button>
             )}
             {toolResource(tool) && <Link to={toolResource(tool)!}>{t(($) => $.toolOpen)} ↗</Link>}
-            {tool.result != null && (embedded || tool.name !== 'research_advice') && (
-              <AgentValue value={tool.result} plain={embedded} />
-            )}
           </article>
         )
       }
       const important = (tool: AgentTool) =>
-        ['WAITING', 'CLIENT', 'FAILED'].includes(tool.state) ||
+        ['WAITING', 'CLIENT'].includes(tool.state) ||
         (tool.name === 'ask_user' &&
           tool.operationId === task.lastTurnOperationId &&
           task.questions.length > 0 &&
@@ -364,7 +359,7 @@ export function AgentToolPanel({
                   {group.map((tool) =>
                     important(tool) ? (
                       <div key={tool.id} className={styles.row}>
-                        <strong>{names[tool.name] ?? tool.name}</strong>
+                        <strong>{names[tool.name] ?? t(($) => $.toolUnknown)}</strong>
                         <span>{t(($) => $.toolStates[tool.state])}</span>
                       </div>
                     ) : (
@@ -376,6 +371,7 @@ export function AgentToolPanel({
               </div>
             ),
           )}
+          {!embedded && <AgentFailureNotice task={task} tools={tools} />}
           {!embedded && task.displayState === 'FAILED' && (
             <Button
               disabled={disabled || task.processing}
@@ -393,6 +389,17 @@ export function AgentToolPanel({
   )
   if (!children && tools.length === 0 && task.displayState !== 'FAILED') return null
   return children ? children(render, tools, loadedVersion === task.version) : render()
+}
+
+export function AgentFailureNotice({ task, tools }: { task: JioTask; tools: AgentTool[] }) {
+  const { t } = useTranslation('jio')
+  const outcome = agentToolFailureOutcome(tools, task)
+  if (!outcome) return null
+  return (
+    <p className={styles.muted} role="status">
+      {t(($) => $.toolFailure[outcome])}
+    </p>
+  )
 }
 
 function toolResource(tool: AgentTool): string | undefined {
@@ -492,7 +499,7 @@ function AgentValue({ value, plain = false }: { value: unknown; plain?: boolean 
         )
       : []
     const fieldsToShow = entries.filter(
-      ([key]) => key !== titleKey && !textEntries.some(([field]) => field === key),
+      ([key]) => key !== titleKey && !!fields[key] && !textEntries.some(([field]) => field === key),
     )
     return (
       <section className={plain ? styles.agentTextValue : undefined}>
@@ -504,7 +511,7 @@ function AgentValue({ value, plain = false }: { value: unknown; plain?: boolean 
           <dl className={styles.agentValues}>
             {fieldsToShow.map(([key, item]) => (
               <div key={key}>
-                <dt>{fields[key] ?? key}</dt>
+                <dt>{fields[key]}</dt>
                 <dd>
                   <AgentValue value={item} plain={plain} />
                 </dd>
