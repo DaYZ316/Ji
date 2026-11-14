@@ -379,18 +379,22 @@ button.inlineBack:disabled > :last-child {
   margin: 0;
 }
 
-.personalDetails dt {
+.trainingDetails {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+}
+
+.personalDetails dt,
+.trainingDetails dt {
   color: var(--muted);
   font-size: var(--font-small);
 }
 
-.personalDetails dd {
+.personalDetails dd,
+.trainingDetails dd {
   min-width: 0;
   margin: 0;
-}
-
-.wideDetail {
-  grid-column: 1 / -1;
 }
 
 .metrics {
@@ -675,6 +679,22 @@ button.inlineBack:disabled > :last-child {
   --beat: 9;
 }
 
+.personalDetails > :nth-child(4) {
+  --beat: 13;
+}
+
+.personalDetails > :nth-child(5) {
+  --beat: 14;
+}
+
+.trainingDetails > :nth-child(1) {
+  --beat: 18;
+}
+
+.trainingDetails > :nth-child(2) {
+  --beat: 19;
+}
+
 /* Hold the entrance while the startup curtain covers the page so the build-up plays in view. */
 :global(:root[data-startup]) .page * {
   animation-play-state: paused;
@@ -753,7 +773,8 @@ button.inlineBack:disabled > :last-child {
     align-content: center;
   }
 
-  .personalDetails {
+  .personalDetails,
+  .trainingDetails {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
@@ -785,6 +806,10 @@ button.inlineBack:disabled > :last-child {
     padding-left: var(--layout-gap);
     border-top: 0;
     border-left: var(--stroke-width) solid var(--border);
+  }
+
+  .trainingDetails {
+    padding-left: var(--layout-gap);
   }
 
   .metric {

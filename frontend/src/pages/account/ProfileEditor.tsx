@@ -399,7 +399,9 @@ export function ProfileEditor({
             lang="zh-CN"
           >
             <dt>{trainingText(($) => $.ai.requirements.goal)}</dt>
-            <dd>{profile?.trainingGoal || t(($) => $.profile.unset)}</dd>
+            <dd>
+              <ProfileReveal>{profile?.trainingGoal || t(($) => $.profile.unset)}</ProfileReveal>
+            </dd>
           </div>
           <div
             className={board.detail}
@@ -408,30 +410,16 @@ export function ProfileEditor({
           >
             <dt>{trainingText(($) => $.ai.requirements.experience)}</dt>
             <dd>
-              {profile?.trainingExperience === 'BEGINNER'
-                ? trainingText(($) => $.ai.requirements.experiences.beginner)
-                : profile?.trainingExperience === 'SOME'
-                  ? trainingText(($) => $.ai.requirements.experiences.some)
-                  : profile?.trainingExperience === 'REGULAR'
-                    ? trainingText(($) => $.ai.requirements.experiences.regular)
-                    : t(($) => $.profile.unset)}
+              <ProfileReveal>
+                {profile?.trainingExperience === 'BEGINNER'
+                  ? trainingText(($) => $.ai.requirements.experiences.beginner)
+                  : profile?.trainingExperience === 'SOME'
+                    ? trainingText(($) => $.ai.requirements.experiences.some)
+                    : profile?.trainingExperience === 'REGULAR'
+                      ? trainingText(($) => $.ai.requirements.experiences.regular)
+                      : t(($) => $.profile.unset)}
+              </ProfileReveal>
             </dd>
-          </div>
-          <div
-            className={board.detail}
-            data-empty={!profile?.trainingLocation || undefined}
-            lang="zh-CN"
-          >
-            <dt>{trainingText(($) => $.ai.requirements.usualLocation)}</dt>
-            <dd>{profile?.trainingLocation || t(($) => $.profile.unset)}</dd>
-          </div>
-          <div
-            className={`${board.detail} ${board.wideDetail}`}
-            data-empty={!profile?.trainingLimitations || undefined}
-            lang="zh-CN"
-          >
-            <dt>{trainingText(($) => $.ai.requirements.longTermLimitations)}</dt>
-            <dd>{profile?.trainingLimitations || t(($) => $.profile.unset)}</dd>
           </div>
         </dl>
         {accountSummary}
@@ -476,6 +464,32 @@ export function ProfileEditor({
                   ) : (
                     <MeasurementReading value={profile.weightKg} unit="kg" />
                   )}
+                </ProfileReveal>
+              </dd>
+            </div>
+          </dl>
+          <dl className={board.trainingDetails}>
+            <div
+              className={board.detail}
+              data-empty={!profile?.trainingLocation || undefined}
+              lang="zh-CN"
+            >
+              <dt>{trainingText(($) => $.ai.requirements.usualLocation)}</dt>
+              <dd>
+                <ProfileReveal>
+                  {profile?.trainingLocation || t(($) => $.profile.unset)}
+                </ProfileReveal>
+              </dd>
+            </div>
+            <div
+              className={board.detail}
+              data-empty={!profile?.trainingLimitations || undefined}
+              lang="zh-CN"
+            >
+              <dt>{trainingText(($) => $.ai.requirements.longTermLimitations)}</dt>
+              <dd>
+                <ProfileReveal>
+                  {profile?.trainingLimitations || t(($) => $.profile.unset)}
                 </ProfileReveal>
               </dd>
             </div>
