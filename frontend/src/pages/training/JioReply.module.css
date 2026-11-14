@@ -339,12 +339,6 @@
   padding: var(--space-2) var(--space-3);
 }
 
-@media (hover: hover) {
-  .markdown tbody tr:hover {
-    background: var(--brand-soft);
-  }
-}
-
 @media (forced-colors: active) {
   .taskCheckbox {
     border: 0;
