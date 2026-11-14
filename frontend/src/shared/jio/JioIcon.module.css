@@ -32,10 +32,6 @@
   transform: scale(var(--jio-breath-scale, 1)) rotate(var(--jio-breath-turn, 0deg));
 }
 
-.rotor {
-  transform: rotate(var(--jio-orbit, 0deg));
-}
-
 .petal {
   transform: translateY(var(--jio-icon-lift, 0)) rotate(var(--jio-icon-turn, 0deg));
   transition: transform var(--jio-icon-feedback, var(--motion-feedback)) var(--ease-out);
