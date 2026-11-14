@@ -46,6 +46,7 @@ header 或其他密钥。
 
 - 先读取当前工具清单和参数，再读取目标项目、部署和日志；不凭记忆猜测工具名。Render 先核对当前 workspace；目标仍是现有
   ji-backend，不能因名称相似操作其他服务。
+- Render 工作区（2026-11-15 用户确认）：原 `My Workspace` 已更名为 `Ji`，ID 为 `tea-dbdbrb0ae00c73fkmc80`。后续 Ji 任务直接使用此工作区，在工具调用中显式传入 `workspaceId`，无需重复询问选择；后端服务 ID 为 `srv-dbdcfunb9u1s7397c9eg`。
 - 使用 Vercel frontend 项目和当前部署，保留保护设置；公众验收使用开发环境验收记录中的公开生产域名，受保护的部署 URL
   不能作为匿名可访问证据。
 - Supabase 先读取结构和 advisories，仅查询必要元数据，避免无目的读取用户行数据。数据库迁移继续使用 Flyway，不能照搬 Skill 的
