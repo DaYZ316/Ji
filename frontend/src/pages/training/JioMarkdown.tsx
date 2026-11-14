@@ -34,6 +34,11 @@ import { codeHighlighter, codeTokenKind } from './markdownCode'
 import { rehypeFootnoteScope, remarkRestoreEscapes, remarkSafeHtml } from './markdownPlugins'
 import styles from './JioReply.module.css'
 
+type MarkdownNode = {
+  properties: Record<string, unknown>
+  children: { type?: string; tagName?: string }[]
+}
+
 const math = createMathPlugin({ singleDollarTextMath: true, errorColor: 'var(--muted)' })
 // KaTeX's trust default is false; keep that boundary explicit for AI-generated input.
 if (Array.isArray(math.rehypePlugin))
@@ -207,11 +212,12 @@ function MarkdownLink({
   'aria-label': label,
 }: ComponentProps<'a'> & ExtraProps) {
   if (!href) return <span>{children}</span>
+  const markdown = node as unknown as MarkdownNode | undefined
   const external = /^https?:\/\//i.test(href)
   const textLink =
-    node?.properties.dataFootnoteRef == null &&
-    node?.properties.dataFootnoteBackref == null &&
-    !node?.children.some((child) => child.type === 'element' && child.tagName === 'img')
+    markdown?.properties.dataFootnoteRef == null &&
+    markdown?.properties.dataFootnoteBackref == null &&
+    !markdown?.children.some((child) => child.type === 'element' && child.tagName === 'img')
   return (
     <a
       href={href}
@@ -220,8 +226,8 @@ function MarkdownLink({
       id={id}
       aria-describedby={describedBy}
       aria-label={label}
-      data-footnote-ref={node?.properties.dataFootnoteRef != null || undefined}
-      data-footnote-backref={node?.properties.dataFootnoteBackref != null || undefined}
+      data-footnote-ref={markdown?.properties.dataFootnoteRef != null || undefined}
+      data-footnote-backref={markdown?.properties.dataFootnoteBackref != null || undefined}
       target={external ? '_blank' : undefined}
       rel={external ? 'noopener noreferrer' : undefined}
       onClick={(event) => {
@@ -328,11 +334,14 @@ const components: Components = {
   hr: () => <hr />,
   sup: ({ children }) => <sup>{children}</sup>,
   sub: ({ children }) => <sub>{children}</sub>,
-  section: ({ children, node }) => (
-    <section data-footnotes={node?.properties.dataFootnotes != null || undefined}>
-      {children}
-    </section>
-  ),
+  section: ({ children, node }) => {
+    const markdown = node as unknown as MarkdownNode | undefined
+    return (
+      <section data-footnotes={markdown?.properties.dataFootnotes != null || undefined}>
+        {children}
+      </section>
+    )
+  },
   table: ({ children }) => (
     <div className={styles.tableScroll} tabIndex={0}>
       <table>{children}</table>
