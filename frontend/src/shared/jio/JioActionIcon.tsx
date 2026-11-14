@@ -8,6 +8,7 @@ export type JioAction =
   | 'collapse'
   | 'close'
   | 'back'
+  | 'chevronLeft'
   | 'send'
   | 'stop'
   | 'copy'
@@ -22,6 +23,7 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
   expand: 'M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5',
   collapse: 'M4 9h5V4M20 9h-5V4M15 20v-5h5M9 20v-5H4',
   back: 'M19 12H5m6-6-6 6 6 6',
+  chevronLeft: 'm15 6-6 6 6 6',
   send: 'M12 20V4m-6 6 6-6 6 6',
   check: 'm5 12 4 4L19 6',
   down: 'M12 4v16m-6-6 6 6 6-6',

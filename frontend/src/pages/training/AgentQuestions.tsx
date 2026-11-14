@@ -76,7 +76,7 @@ export function AgentQuestions({
                     disabled={disabled || currentPage === 0}
                     onClick={() => changePage(currentPage - 1)}
                   >
-                    <JioActionIcon name="back" />
+                    <JioActionIcon name="chevronLeft" />
                   </Button>
                 </Tooltip>
                 <span className={styles.page} aria-live="polite" aria-atomic="true">
@@ -89,7 +89,7 @@ export function AgentQuestions({
                     disabled={disabled || currentPage === questions.length - 1}
                     onClick={() => changePage(currentPage + 1)}
                   >
-                    <JioActionIcon name="back" />
+                    <JioActionIcon name="chevronLeft" />
                   </Button>
                 </Tooltip>
               </>
