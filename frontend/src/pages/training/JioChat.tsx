@@ -528,10 +528,12 @@ function ChatTurn({
   const { t } = useTranslation('jio')
   const { expandReasoning, expandTools } = useOutputPreferences()
   const final = entries.findLast((entry) => entry.kind === 'ASSISTANT')
-  const failure = agentToolFailureOutcome(tools, {
-    processing: false,
-    lastTurnOperationId: tools[0]?.operationId,
-  })
+  const failure = tools.some((tool) => ['WAITING', 'CLIENT'].includes(tool.state))
+    ? undefined
+    : agentToolFailureOutcome(tools, {
+        processing: false,
+        lastTurnOperationId: tools[0]?.operationId,
+      })
   return (
     <>
       <JioProcess

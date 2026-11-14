@@ -119,9 +119,11 @@ export function readAgentToolOutcome(value: unknown): AgentToolOutcome | undefin
 
 export function agentToolFailureOutcome(
   tools: AgentTool[],
-  task: Pick<JioTask, 'processing' | 'lastTurnOperationId'>,
+  task: Pick<JioTask, 'processing' | 'lastTurnOperationId'> & {
+    displayState?: JioTask['displayState']
+  },
 ): AgentToolOutcome | undefined {
-  if (task.processing || !task.lastTurnOperationId) return
+  if (task.processing || task.displayState === 'WAITING' || !task.lastTurnOperationId) return
   const current = tools
     .filter((tool) => tool.operationId === task.lastTurnOperationId)
     .sort(

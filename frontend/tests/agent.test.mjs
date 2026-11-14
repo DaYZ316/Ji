@@ -170,7 +170,11 @@ test('questions without a recommendation render choices without a badge or an au
 })
 
 test('tool failures expose only safe outcomes and choose one terminal prompt', () => {
-  const task = (processing = false) => ({ processing, lastTurnOperationId: 'turn' })
+  const task = (processing = false, displayState) => ({
+    processing,
+    lastTurnOperationId: 'turn',
+    displayState,
+  })
   const tool = (name, state, outcome, createdAt, id = name) => ({
     name,
     state,
@@ -231,6 +235,13 @@ test('tool failures expose only safe outcomes and choose one terminal prompt', (
   )
   assert.equal(
     agentToolFailureOutcome([tool('ask_user', 'FAILED', 'QUESTION_UNAVAILABLE', '1')], task(true)),
+    undefined,
+  )
+  assert.equal(
+    agentToolFailureOutcome(
+      [tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1')],
+      task(false, 'WAITING'),
+    ),
     undefined,
   )
 })
