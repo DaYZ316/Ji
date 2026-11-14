@@ -53,7 +53,7 @@ label。`className` 用于标签容器的布局；其余原生 input 属性、�
 SVG 黏合滤镜按实例生成独立 ID，避免同页多个复选项互相引用。
 
 选项文字统一使用 `ink`、15px 控件字号与 700 字重，避免继承页面的浅色辅助文字样式。参考
-[Animated Task Checkbox](https://uiverse.io/MattiaCode-IT/wise-elephant-53) 的划线思路，选中时 2px 橙色笔画从左向右划过文字，两端各超出文字 4px，取消时反向收回，文字保持清晰。
+[Animated Task Checkbox](https://uiverse.io/MattiaCode-IT/wise-elephant-53) 的划线思路，选中时 1px、65% 不透明度的橙色笔画从左向右划过文字，两端各超出文字 4px，取消时反向收回，降低划线对文字的干扰。
 划线使用纯色背景绘制并按换行片段延续；减少动态时直接切换，禁用文字和划线沿用禁用色。
 
 保留清晰的键盘焦点、错误与禁用状态，包括父 fieldset 禁用。颜色和双向过渡复用语义变量，减少动态时直接切换，高对比度模式回退原生复选框。
