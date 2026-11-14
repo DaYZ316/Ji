@@ -123,7 +123,12 @@ export function agentToolFailureOutcome(
     displayState?: JioTask['displayState']
   },
 ): AgentToolOutcome | undefined {
-  if (task.processing || task.displayState === 'WAITING' || !task.lastTurnOperationId) return
+  if (
+    task.processing ||
+    (task.displayState && !['ANSWERED', 'FAILED'].includes(task.displayState)) ||
+    !task.lastTurnOperationId
+  )
+    return
   const current = tools
     .filter((tool) => tool.operationId === task.lastTurnOperationId)
     .sort(

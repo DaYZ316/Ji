@@ -237,13 +237,15 @@ test('tool failures expose only safe outcomes and choose one terminal prompt', (
     agentToolFailureOutcome([tool('ask_user', 'FAILED', 'QUESTION_UNAVAILABLE', '1')], task(true)),
     undefined,
   )
-  assert.equal(
-    agentToolFailureOutcome(
-      [tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1')],
-      task(false, 'WAITING'),
-    ),
-    undefined,
-  )
+  for (const displayState of ['WAITING', 'STOPPED', 'GENERATING']) {
+    assert.equal(
+      agentToolFailureOutcome(
+        [tool('profile_update', 'FAILED', 'WRITE_INCOMPLETE', '1')],
+        task(false, displayState),
+      ),
+      undefined,
+    )
+  }
 })
 
 test('restored history cannot navigate without an in-memory originating request', () => {
