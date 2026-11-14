@@ -22,7 +22,6 @@ import { useExercisePreviewMotion } from './useExercisePreviewMotion'
 import type { ExercisePage, ExerciseSummary, Metadata } from './api'
 import styles from './ExerciseLibrary.module.css'
 
-const scrollPositions = new Map<string, number>()
 const pageSize = 10
 
 type Turn = 'next' | 'previous' | undefined
@@ -44,7 +43,7 @@ export function ExerciseBrowser({
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
   const filterPanelId = useId()
-  const [positions] = useState(() => (onSelect ? new Map<string, number>() : scrollPositions))
+  const [positions] = useState(() => new Map<string, number>())
   const query = params.get('query') || ''
   const [draft, setDraft] = useState({ query, value: query })
   const view = ['OFFICIAL', 'FAVORITES', 'MINE'].includes(params.get('view') || '')
@@ -100,7 +99,7 @@ export function ExerciseBrowser({
   // Page turns keep the count and pagination in place; other condition changes wait for fresh totals.
   const pager = data ?? (shown?.base === base ? shown.data : undefined)
   const hasData = !!data
-  // Leaving rows hold their scroll position; the skeleton and the next result set start where that set was left.
+  // Only the picker scrolls independently and restores each result set's position.
   useLayoutEffect(() => {
     if (!leaving && scrollList.current) scrollList.current.scrollTop = positions.get(resultKey) || 0
   }, [resultKey, hasData, leaving, positions])
@@ -332,11 +331,15 @@ export function ExerciseBrowser({
         <div className={styles.workspace} data-preview={!!selected}>
           <section className={styles.browser} aria-label={t(($) => $.results)}>
             <div
-              className={styles.scrollList}
-              ref={scrollList}
-              onScroll={(event) => {
-                if (data) positions.set(resultKey, event.currentTarget.scrollTop)
-              }}
+              className={onSelect ? styles.scrollList : undefined}
+              ref={onSelect ? scrollList : undefined}
+              onScroll={
+                onSelect
+                  ? (event) => {
+                      if (data) positions.set(resultKey, event.currentTarget.scrollTop)
+                    }
+                  : undefined
+              }
               aria-busy={!data && !error}
             >
               <div className={styles.listHeading} aria-hidden="true">
