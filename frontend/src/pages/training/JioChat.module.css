@@ -76,8 +76,7 @@
 }
 
 .contextLink svg,
-.inlineLink svg,
-.newMessages svg {
+.inlineLink svg {
   width: 18px;
   height: 18px;
 }
@@ -199,7 +198,6 @@
 
 /* Compact pills in Back colors, filled from below like the other secondary actions. */
 .older,
-.newMessages,
 .inlineAction {
   --motion-button-background: var(--raised);
   min-height: 44px;
@@ -216,11 +214,34 @@
 }
 
 .newMessages {
-  position: absolute;
-  bottom: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: 1;
-  translate: -50% 0;
+  --motion-button-background: transparent;
+  --button-hover-foreground: var(--brand-ink);
+
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-small);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.newMessages::before {
+  content: none;
+}
+
+.newMessages:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newMessages {
+    transition: none;
+  }
 }
 
 @media (max-width: 480px) {

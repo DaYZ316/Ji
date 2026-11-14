@@ -442,7 +442,6 @@ export function JioChat({
                 }}
               >
                 {t(($) => $.newMessages)}
-                <JioActionIcon name="down" />
               </Button>
             )}
             {task.status === 'OPEN' && (
