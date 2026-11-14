@@ -12,6 +12,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ExerciseDetail } from './ExerciseDetail'
 import { Button } from '@/shared/ui/Button'
+import { TextButton } from '@/shared/ui/TextButton'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import type { ExerciseChoice } from './catalog'
@@ -317,9 +318,7 @@ export function ExerciseBrowser({
                 {t(($) => $.archived)} <CloseIcon />
               </button>
             )}
-            <button className={styles.clearButton} onClick={clearFilters}>
-              {t(($) => $.clear)}
-            </button>
+            <TextButton onClick={clearFilters}>{t(($) => $.clear)}</TextButton>
           </div>
         )}
       </section>

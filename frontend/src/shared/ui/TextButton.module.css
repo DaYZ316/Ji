@@ -1,0 +1,48 @@
+.button[data-text-button] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  text-transform: none;
+  transform: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.button[data-text-button]:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
+}
+
+.button[data-text-button]:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.button[data-text-button]:disabled {
+  background: transparent;
+  color: var(--disabled-text);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-text-button] {
+    transition: none;
+  }
+}

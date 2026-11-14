@@ -2,6 +2,7 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { TextButton } from '@/shared/ui/TextButton'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
@@ -432,8 +433,7 @@ export function JioChat({
           />
           <div className={styles.dock}>
             {hasNew && (
-              <button
-                type="button"
+              <TextButton
                 className={styles.newMessages}
                 onClick={() => {
                   pinned.current = true
@@ -443,7 +443,7 @@ export function JioChat({
               >
                 {t(($) => $.newMessages)}
                 <JioActionIcon name="down" />
-              </button>
+              </TextButton>
             )}
             {task.status === 'OPEN' && (
               <div className={styles.composerHost}>

@@ -692,8 +692,7 @@
   justify-content: center;
 }
 
-.loginContent .switch a,
-.passwordRecovery {
+.loginContent .switch a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -706,21 +705,6 @@
 }
 
 .loginContent .switch a:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-}
-
-.passwordRecovery {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: var(--font-small);
-  text-transform: none;
-  transform: none;
-}
-
-.passwordRecovery:is(:hover, :focus-visible) {
-  background: transparent;
   color: var(--brand-ink);
 }
 

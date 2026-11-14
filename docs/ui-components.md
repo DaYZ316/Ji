@@ -21,6 +21,23 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
   `absolute` 等定位时，须用父级限定（如 `.historyRow .historyDelete`
   ）提高优先级，相应的悬停、触屏和减少动态覆盖也要同级限定；否则按钮会退回文档流另起一行。小迹历史删除按钮曾因此落到条目下方。
 
+## 文字按钮（2026-11-14）
+
+普通无底色文字操作统一使用 `@/shared/ui/TextButton`，不再通过覆盖 `Button` 的填色动画实现。`TextButton` 默认
+`type="button"`，直接转发原生按钮属性、事件及 ref；表单提交按需显式指定 `type="submit"`。图标作为 children 放在文字旁，颜色随文字继承。
+
+组件统一使用 14px 字号、中等字重、muted 常态文字和至少 44px 点击高度；悬停、键盘聚焦及按下只转为品牌高亮，不填色、不缩放、不加下划线。
+保留清晰键盘焦点、原生 disabled 及父 fieldset 禁用状态，减少动态时取消颜色过渡。页面的 className 只处理位置、宽度、间距等局部布局，不重复定义交互皮肤。
+普通实底操作继续使用 Button / LoadingButton，导航保留链接语义，选项、折叠、菜单及图标专属控件保持各自的状态与反馈。
+
+已接入登录忘记密码、Welcome 跳过资料、训练跳过动作与组、共享动作浏览器清空筛选及 AI 回到最新入口。
+
+~~~tsx
+<TextButton disabled={busy} onClick={onSkip}>
+  跳过
+</TextButton>
+~~~
+
 ## 勾选组件（2026-11-14）
 
 全站可交互的复选项统一使用 `@/shared/ui/Checkbox` 的 `Checkbox`，文字通过 `children` 提供，组件自身包含关联的 label，不再外套

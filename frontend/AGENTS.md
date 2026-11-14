@@ -33,6 +33,7 @@
 
 - 普通圆角与圆形按钮使用共享 `Button`，默认从指针进入点扩散填满；向上填充、横向铺开通过 `motion`
   选择，加载按钮复用相同实现。不要在页面重复编写通用填色动画；图标专属反馈继续留在原组件，详见[共享按钮动画](../docs/ui-components.md#共享按钮动画2026-11-04)。
+- 普通无底色文字操作统一使用共享 `TextButton`，页面只保留布局样式，不再覆盖 `Button` 的伪元素模拟文字按钮；规则见[文字按钮](../docs/ui-components.md#文字按钮2026-11-14)。
 - `main.tsx` 只加载一次 `styles/index.css`。公共变量放 `styles/tokens.css`，组件和页面使用相邻的 `*.module.css`。
 - CSS Module 类名 camelCase；优先引用现有语义变量。组件特有布局和动效参数保留局部，不把每个数值提升为 Token。
 - 普通控件过渡统一遵循[系统过渡标准](../docs/visual-design.md#系统过渡标准)，复用 motion-* 与

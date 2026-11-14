@@ -310,11 +310,6 @@
   height: 16px;
 }
 
-.activeFilters .clearButton {
-  background: transparent;
-  color: var(--muted);
-}
-
 .activeFilters button:is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--ink);

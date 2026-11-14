@@ -254,30 +254,6 @@
   margin-top: var(--space-2);
 }
 
-.skipButton {
-  --button-background: transparent;
-  --button-foreground: var(--muted);
-  --button-hover-background: var(--raised);
-  --button-hover-foreground: var(--ink);
-
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-}
-
-.skipButton:focus-visible {
-  outline: 2px solid var(--brand-ink);
-  outline-offset: -2px;
-}
-
-.skipButton:disabled {
-  border-color: transparent;
-  background: transparent;
-  color: var(--disabled-text);
-}
-
 .focusControls {
   justify-content: space-between;
   padding-top: var(--space-4);

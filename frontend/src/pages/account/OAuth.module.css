@@ -486,10 +486,6 @@
   width: fit-content;
 }
 
-.panel .skipButton:not(:disabled):is(:hover, :focus-visible) {
-  color: var(--primary);
-}
-
 .choiceStep {
   display: grid;
   gap: var(--space-6);

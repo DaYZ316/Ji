@@ -19,6 +19,7 @@ import { RhythmBackground } from './RhythmBackground'
 import { LoginOptions } from './LoginOptions'
 import { LoginCredentials, ValidationHint } from './LoginCredentials'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { TextButton } from '@/shared/ui/TextButton'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -415,9 +416,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                       <AuthSubmitContent label={authText(($) => $.login.submit)} />
                     </LoadingButton>
                     <div className={styles.loginRecoveryMotion}>
-                      <button
-                        type="button"
-                        className={styles.passwordRecovery}
+                      <TextButton
                         onClick={() =>
                           toast.show({
                             id: 'password-recovery-unavailable',
@@ -431,7 +430,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                         }
                       >
                         {authText(($) => $.login.recovery)}
-                      </button>
+                      </TextButton>
                     </div>
                   </div>
                 </div>

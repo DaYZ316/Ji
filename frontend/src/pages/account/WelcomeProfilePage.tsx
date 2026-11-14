@@ -17,6 +17,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Brand } from '@/shared/ui/Brand'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { TextButton } from '@/shared/ui/TextButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import {
@@ -531,14 +532,13 @@ export function WelcomeProfilePage() {
                 </span>
               </LoadingButton>
               {step === 'body' && (
-                <button
-                  type="button"
-                  className={accountStyles.passwordRecovery + ' ' + styles.skipButton}
+                <TextButton
+                  className={styles.skipButton}
                   disabled={busy || signingOut}
                   onClick={() => void skip()}
                 >
                   {t(($) => $.welcome.skip)}
-                </button>
+                </TextButton>
               )}
             </form>
           )}

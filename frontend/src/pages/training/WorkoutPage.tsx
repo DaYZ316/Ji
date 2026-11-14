@@ -35,6 +35,7 @@ import { NumberField } from '@/shared/ui/NumberField'
 import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
 import { Button } from '@/shared/ui/Button'
+import { TextButton } from '@/shared/ui/TextButton'
 import { useJio } from '@/shared/jio/context'
 
 const nowMs = () => Date.now()
@@ -719,14 +720,12 @@ function Workout({ initial }: { initial: Session }) {
                         </Link>
                       )}
                       {open && isActive && !paused && current && (
-                        <Button
-                          className={styles.skipButton}
-                          motion="rise"
+                        <TextButton
                           disabled={frozen}
                           onClick={() => act({ action: 'SKIP_EXERCISE', exerciseId: exercise.id })}
                         >
                           {t(($) => $.skipExercise)}
-                        </Button>
+                        </TextButton>
                       )}
                       {open && exercise.sets.every((set) => set.status === 'PENDING') && (
                         <Button
@@ -818,14 +817,12 @@ function Workout({ initial }: { initial: Session }) {
                                   </span>
                                 )}
                                 {isCurrent && !paused && (
-                                  <Button
-                                    className={styles.skipButton}
-                                    motion="rise"
+                                  <TextButton
                                     disabled={frozen}
                                     onClick={() => act({ action: 'SKIP_SET', setId: set.id })}
                                   >
                                     {t(($) => $.skipSet)}
-                                  </Button>
+                                  </TextButton>
                                 )}
                                 {isCurrent && !paused && (
                                   <LoadingButton
