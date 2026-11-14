@@ -318,8 +318,9 @@ const components: Components = {
   input: ({ checked }) => (
     <span className={styles.taskCheckbox}>
       <input type="checkbox" checked={Boolean(checked)} disabled />
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-        <path d="M5.5 12.2c1.2.6 2.1 2.1 3.4 4.2C12 11.2 15.6 7.1 19.5 4.5" />
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M2.4 10.7c1.3.3 2.8 1.5 4.1 2.8l2.2 2.3C12 11.2 16.9 6.1 22 3.1c-2.7 3.6-5.7 7.4-8.5 11.4l-3.3 5.1c-.4.7-1.2 1-1.8.5-1.6-1.3-3.6-4.8-5-7.1l-.9-2.3Z" />
+        <path d="M12.1 17.1c2.5-3.9 5.6-7.9 8.8-10.8-2.5 3.4-5.1 7.2-7.6 10.9l-2 2.8Z" />
       </svg>
     </span>
   ),
