@@ -149,7 +149,7 @@
   min-width: 0;
 }
 
-/* Chips use the shared rise fill; the selected one turns inverted and stops reacting to hover. */
+/* Chips use the shared rise fill; the selected one stays orange on hover. */
 .chip {
   --motion-button-background: var(--raised);
 
@@ -163,14 +163,12 @@
 }
 
 .chip[aria-pressed='true'] {
-  --motion-button-background: var(--button-background);
-  --button-hover-background: var(--button-background);
-  --button-hover-foreground: var(--button-foreground);
-  --button-active-background: var(--button-background);
-  --button-active-foreground: var(--button-foreground);
+  --motion-button-background: var(--primary);
+  --button-hover-background: var(--primary);
+  --button-active-background: var(--primary);
 
-  background: var(--button-background);
-  color: var(--button-foreground);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   cursor: default;
 }
 
