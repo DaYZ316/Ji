@@ -14,6 +14,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import buttonStyles from '@/shared/ui/Button.module.css'
 import { PlanStage } from './PlanStage'
+import { showAiPlanEntry } from './aiPlanEntry'
 import { useTrainingMutation, useTrainingResource } from './useTrainingResource'
 import {
   type Plan,
@@ -377,13 +378,15 @@ export function TrainingPage() {
               {t(($) => $.createFirstPlan)}
               <AddIcon />
             </Link>
-            <Link className={emptyStyles.aiLink} to="/training/plans/new?method=ai">
-              {t(($) => $.emptyPlansAi)}
-              <span className={emptyStyles.aiArrow} aria-hidden="true">
-                <span>↗</span>
-                <span>↗</span>
-              </span>
-            </Link>
+            {showAiPlanEntry && (
+              <Link className={emptyStyles.aiLink} to="/training/plans/new?method=ai">
+                {t(($) => $.emptyPlansAi)}
+                <span className={emptyStyles.aiArrow} aria-hidden="true">
+                  <span>↗</span>
+                  <span>↗</span>
+                </span>
+              </Link>
+            )}
           </div>
         </section>
       )}

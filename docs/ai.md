@@ -318,7 +318,8 @@ Agent 工具提供自由对话与训练业务操作；饮食 AI、周计划仍�
 
 ## 旧单次训练规划兼容协议（2026-11-04）
 
-`/training/plans/new` 的“AI 制定”现已使用上文 Agent；手动制定和已有计划编辑保留。以下描述为旧 `/plan-sessions` HTTP
+`/training/plans/new` 的“AI 制定”已于 2026-11-14 改为打开小迹侧栏的跳转按钮，并暂时隐藏，手动编排和已有计划编辑保留；规划仍使用上文
+Agent。以下描述为旧 `/plan-sessions` HTTP
 兼容协议及其固定编排规则，新页面不再调用该流程。旧检查见[规划记录](verification/2026-11-04-ai-training-planning.md)。
 
 ### 已确认的追问与数据边界

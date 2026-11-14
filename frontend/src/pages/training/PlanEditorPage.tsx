@@ -1,24 +1,20 @@
-import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Button } from '@/shared/ui/Button'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { useJio } from '@/shared/jio/context'
 import { useTrainingResource } from './useTrainingResource'
 import { type Plan, planPath } from './api'
 import { PlanEditor } from './PlanEditor'
-import { AiPlanBuilder } from './AiPlanBuilder'
 import { BackLink } from '@/shared/ui/BackLink'
+import { showAiPlanEntry } from './aiPlanEntry'
 import styles from './Training.module.css'
 
 export function PlanEditorPage() {
   const { id } = useParams()
   const { t } = useTranslation('training')
-  const [params] = useSearchParams()
-  const startsWithAi = params.get('method') === 'ai'
-  const [method, setMethod] = useState(startsWithAi ? 'ai' : 'manual')
-  const [aiOpened, setAiOpened] = useState(startsWithAi)
   return (
     <Shell wide contentLang="zh-CN">
       {id ? (
@@ -28,39 +24,46 @@ export function PlanEditorPage() {
           <PageHeader
             back={<BackLink to="/training" label={t(($) => $.back)} />}
             title={t(($) => $.newPlan)}
-            description={
-              method === 'ai' ? t(($) => $.ai.description) : t(($) => $.manualDescription)
-            }
-            actions={
-              <div className={styles.methodSwitch}>
-                <SegmentedControl
-                  label={t(($) => $.ai.method)}
-                  value={method}
-                  options={[
-                    { value: 'manual', label: t(($) => $.ai.manual) },
-                    { value: 'ai', label: t(($) => $.ai.title) },
-                  ]}
-                  onChange={(value) => {
-                    setMethod(value)
-                    if (value === 'ai') setAiOpened(true)
-                  }}
-                />
-              </div>
-            }
+            description={t(($) => $.manualDescription)}
+            actions={showAiPlanEntry ? <AiPlanEntry /> : undefined}
           />
-          <section className={styles.methodPanel} data-method="manual" hidden={method !== 'manual'}>
-            <PlanEditor
-              initial={{ id: '', name: '', notes: '', version: 0, updatedAt: '', exercises: [] }}
-            />
-          </section>
-          {aiOpened && (
-            <section className={styles.methodPanel} data-method="ai" hidden={method !== 'ai'}>
-              <AiPlanBuilder active={method === 'ai'} />
-            </section>
-          )}
+          <PlanEditor
+            initial={{ id: '', name: '', notes: '', version: 0, updatedAt: '', exercises: [] }}
+          />
         </>
       )}
     </Shell>
+  )
+}
+
+function AiPlanEntry() {
+  const { t } = useTranslation('training')
+  const jio = useJio()
+  return (
+    <Button
+      className={styles.aiPlanEntry}
+      aria-haspopup="dialog"
+      aria-expanded={jio.open}
+      aria-controls="jio-panel"
+      onClick={() => jio.show()}
+    >
+      {t(($) => $.ai.title)}
+      <span className={styles.aiPlanArrow} aria-hidden="true">
+        {[0, 1].map((index) => (
+          <svg
+            key={index}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M7 17 17 7M7 7h10v10" />
+          </svg>
+        ))}
+      </span>
+    </Button>
   )
 }
 

@@ -227,10 +227,7 @@ export default {
   leavePlan: '还有未保存的计划修改，确定离开？',
   ai: {
     history: '在小迹中查看完整协作记录',
-    method: '制定方式',
-    manual: '手动制定',
     title: 'AI 制定',
-    description: '先填写这次的训练条件，AI 会在需要时继续向你确认',
     draft: '训练草稿',
     conversation: '训练规划对话',
     loading: '正在读取规划进度',
