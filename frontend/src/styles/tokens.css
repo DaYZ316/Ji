@@ -26,6 +26,7 @@
   --primary-hover: #ff845f;
   --primary-pressed: #e5542a;
   --on-primary: #191c20;
+  --checkbox-strike-color: #000;
   --button-background: var(--ink);
   --button-foreground: var(--surface);
   --button-hover-background: var(--primary);

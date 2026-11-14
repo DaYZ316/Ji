@@ -99,7 +99,7 @@
 }
 
 .text {
-  --checkbox-strike: color-mix(in srgb, var(--primary) 65%, transparent);
+  --checkbox-strike: var(--checkbox-strike-color);
   padding-inline: var(--space-1);
   margin-inline: calc(-1 * var(--space-1));
   box-decoration-break: clone;
