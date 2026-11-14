@@ -23,10 +23,7 @@ export function Checkbox({ children, className, ...props }: CheckboxProps) {
               colorInterpolationFilters="sRGB"
             >
               <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="blur" />
-              <feColorMatrix
-                in="blur"
-                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"
-              />
+              <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
             </filter>
           </defs>
           <g filter={`url(#${filterId})`}>
