@@ -107,7 +107,12 @@ final class ToolPresentation {
                         if (favorite != null && favorite.isBoolean()) {
                             safe.put("after", Map.of("favorite", favorite.asBoolean()));
                         }
-                    } else if (!Set.of("plan_delete", "exercise_status").contains(name)) {
+                    } else if ("exercise_status".equals(name)) {
+                        var status = after.get("status");
+                        if (status != null && !status.isNull()) {
+                            safe.put("after", Map.of("status", status));
+                        }
+                    } else if (!"plan_delete".equals(name)) {
                         var projected = "workout_command".equals(name) ? command(after) : after;
                         if (projected != null) {
                             safe.put("after", projected);
