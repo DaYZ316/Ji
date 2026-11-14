@@ -24,13 +24,17 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
 ## 勾选组件（2026-11-14）
 
 全站可交互的复选项统一使用 `@/shared/ui/Checkbox` 的 `Checkbox`，文字通过 `children` 提供，组件自身包含关联的 label，不再外套
-label。`className` 仅用于标签容器的布局与文字样式；其余原生 input 属性、事件和 ref 直接透传，支持 `checked` / `defaultChecked`、
+label。`className` 用于标签容器的布局；其余原生 input 属性、事件和 ref 直接透传，支持 `checked` / `defaultChecked`、
 `disabled`、`required`、`name`、`value` 与 `aria-*`。业务状态和变更回调继续由调用方维护，不增加内部状态。
 
 外观采用 24px 圆形勾选框与至少 44px 高的整行点击区域，参考
 [Gooey Checkbox](https://codepen.io/avstorm/pen/LYEobqZ) 的液滴扩散与画勾效果，使用现有主题色，不添加品牌名。
 选中时圆心填充、六向液滴散开消隐并画出白色勾形，明暗主题一致；取消时反向收拢并擦除勾形。填充、液滴与勾形由同一个 CSS 注册进度变量驱动，快速反向衔接当前进度，初始选中不重播；
 SVG 黏合滤镜按实例生成独立 ID，避免同页多个复选项互相引用。
+
+选项文字统一使用 `ink`、15px 控件字号与 700 字重，避免继承页面的浅色辅助文字样式。参考
+[Animated Task Checkbox](https://uiverse.io/MattiaCode-IT/wise-elephant-53) 的划线思路，选中时细线从左向右划过文字，取消时反向收回，文字保持清晰。
+划线使用同色背景绘制并按换行片段延续；减少动态时直接切换，禁用文字沿用禁用色。
 
 保留清晰的键盘焦点、错误与禁用状态，包括父 fieldset 禁用。颜色和双向过渡复用语义变量，减少动态时直接切换，高对比度模式回退原生复选框。
 已接入动作筛选、动作编辑多选、训练提示音、小迹删除选项和加载预览；设置页的 switch 与 Markdown 只读任务列表保留各自语义。

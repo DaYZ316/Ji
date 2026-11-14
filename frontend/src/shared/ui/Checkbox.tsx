@@ -42,7 +42,9 @@ export function Checkbox({ children, className, ...props }: CheckboxProps) {
           <path d="m5 10 3.25 3.25L15 6.5" pathLength="1" />
         </svg>
       </span>
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label}>
+        <span className={styles.text}>{children}</span>
+      </span>
     </label>
   )
 }

@@ -92,7 +92,23 @@
 
 .label {
   min-width: 0;
+  color: var(--ink);
+  font-size: var(--font-control);
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
+}
+
+.text {
+  box-decoration-break: clone;
+  background-image: linear-gradient(currentcolor, currentcolor);
+  background-position: left center;
+  background-size: 0 var(--stroke-width);
+  background-repeat: no-repeat;
+  transition: background-size var(--motion-move) var(--ease-out);
+}
+
+.input:checked ~ .label .text {
+  background-size: 100% var(--stroke-width);
 }
 
 .input:checked + .control {
@@ -123,6 +139,14 @@
   transition: none;
 }
 
+.input:disabled ~ .label {
+  color: var(--disabled-text);
+}
+
+.input:disabled ~ .label .text {
+  transition: none;
+}
+
 @media (hover: hover) {
   .checkbox:hover .input:enabled:not(:checked, [aria-invalid='true']) + .control {
     border-color: var(--primary);
@@ -131,7 +155,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .control {
+  .control,
+  .text {
     transition: none;
   }
 }
@@ -150,5 +175,10 @@
   .input:focus-visible {
     outline: var(--focus-width) solid var(--ink);
     outline-offset: var(--focus-offset);
+  }
+
+  .input:checked ~ .label .text {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--stroke-width);
   }
 }
