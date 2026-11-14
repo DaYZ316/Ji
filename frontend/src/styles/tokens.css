@@ -182,6 +182,7 @@
   --input-border: var(--control);
   --primary-pressed: #ff5a2b;
   --on-primary: #191c20;
+  --checkbox-strike-color: #fff;
   --brand-ink: #ff9a74;
   --brand-soft: #2e1b17;
   --selected: #2a1b17;
