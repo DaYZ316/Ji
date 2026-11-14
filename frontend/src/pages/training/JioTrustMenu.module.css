@@ -19,7 +19,31 @@
   text-transform: none;
 }
 
-.trigger > span {
+.triggerValue {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.triggerMode {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  opacity: 0;
+  translate: 0 var(--space-1);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
+}
+
+.triggerMode[data-active='true'] {
+  opacity: 1;
+  translate: 0;
+}
+
+.triggerMode > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -258,6 +282,7 @@
 @media (prefers-reduced-motion: reduce) {
   .menu,
   .menu[data-retract],
+  .triggerMode,
   .chevron,
   .shield,
   .option,
@@ -267,5 +292,9 @@
 
   .menu[data-retract] {
     animation: none;
+  }
+
+  .triggerMode {
+    translate: none;
   }
 }

@@ -199,8 +199,14 @@ export function JioTrustMenu({
           } else panel.current.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus()
         }}
       >
-        <TrustIcon mode={value} />
-        <span>{t(($) => $.trustLevels[value])}</span>
+        <span className={styles.triggerValue} aria-hidden="true">
+          {modes.map((mode) => (
+            <span key={mode} className={styles.triggerMode} data-active={mode === value}>
+              <TrustIcon mode={mode} />
+              <span>{t(($) => $.trustLevels[mode])}</span>
+            </span>
+          ))}
+        </span>
         <svg
           className={styles.chevron}
           viewBox="0 0 24 24"

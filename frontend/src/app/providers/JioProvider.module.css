@@ -1,11 +1,5 @@
 .workspace {
   min-width: 0;
-  transition: margin-inline-end var(--motion-resize) var(--ease-out);
-}
-
-/* The shared header owns the conversation title and toolbar in both reading modes. */
-.workspace :global(header:has(+ #main-content)) {
-  transition: margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
 @media (min-width: 1100px) {
@@ -15,12 +9,5 @@
 
   .workspace[data-jio-open='true'][data-jio-mode='docked'] :global(header:has(+ #main-content)) {
     margin-inline-end: -480px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workspace,
-  .workspace :global(header:has(+ #main-content)) {
-    transition: none;
   }
 }

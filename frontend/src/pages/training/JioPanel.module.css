@@ -17,7 +17,7 @@
   overflow: hidden;
   translate: none;
   scale: 1;
-  transition: width var(--motion-resize) var(--ease-out);
+  transition: none;
 }
 
 .panel[open] {
@@ -269,7 +269,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel,
   .chatHost,
   .historyHost {
     transition: none;
