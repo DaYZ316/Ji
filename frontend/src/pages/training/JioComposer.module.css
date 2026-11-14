@@ -112,17 +112,7 @@
   display: none;
 }
 
-.questionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-.questionSwitch,
-.questionClose {
+.questionSwitch {
   --motion-button-background: transparent;
   --button-hover-background: transparent;
   --button-active-background: transparent;
@@ -143,13 +133,11 @@
   color: var(--muted);
 }
 
-.questionSwitch[data-button-motion]::before,
-.questionClose[data-button-motion]::before {
+.questionSwitch[data-button-motion]::before {
   content: none;
 }
 
-.questionSwitch svg,
-.questionClose svg {
+.questionSwitch svg {
   width: 16px;
   height: 16px;
 }

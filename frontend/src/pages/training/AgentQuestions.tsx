@@ -1,6 +1,8 @@
 import { useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
 import { type AgentQuestion, type JioTask, mutation } from './jioApi'
 import styles from './AgentQuestions.module.css'
@@ -13,6 +15,7 @@ export function AgentQuestions({
   run,
   onAnswered,
   inComposer = false,
+  onClose,
 }: {
   questions: AgentQuestion[]
   task: JioTask
@@ -21,10 +24,13 @@ export function AgentQuestions({
   run: (action: string, method: string, body: unknown) => Promise<JioTask | undefined>
   onAnswered?: () => void
   inComposer?: boolean
+  onClose?: () => void
 }) {
   const { t } = useTranslation('jio')
   const [choices, setChoices] = useState<Record<string, number>>({})
   const [custom, setCustom] = useState<Record<string, string>>({})
+  const [page, setPage] = useState(0)
+  const focusQuestion = useRef(false)
   const focusCustom = useRef<string | undefined>(undefined)
   const sending = useRef(false)
   const answers = questions.map((q) =>
@@ -32,6 +38,13 @@ export function AgentQuestions({
   )
   const message = questions.map((q, i) => q.text + '\n' + (answers[i] ?? '')).join('\n\n')
   const complete = answers.every((answer) => !!answer) && message.length <= 4000
+  const currentPage = Math.min(page, Math.max(0, questions.length - 1))
+
+  function changePage(next: number) {
+    focusQuestion.current = true
+    setPage(next)
+  }
+
   return (
     <form
       className={styles.questions}
@@ -50,9 +63,66 @@ export function AgentQuestions({
           })
       }}
     >
-      {questions.map((q) => (
+      {(inComposer || questions.length > 1) && (
+        <div className={styles.header}>
+          {inComposer && <span>{t(($) => $.questionWaiting)}</span>}
+          <div className={styles.headerActions}>
+            {questions.length > 1 && (
+              <>
+                <Tooltip content={t(($) => $.questionPrevious)}>
+                  <Button
+                    className={styles.iconButton}
+                    aria-label={t(($) => $.questionPrevious)}
+                    disabled={disabled || currentPage === 0}
+                    onClick={() => changePage(currentPage - 1)}
+                  >
+                    <JioActionIcon name="back" />
+                  </Button>
+                </Tooltip>
+                <span className={styles.page} aria-live="polite" aria-atomic="true">
+                  {t(($) => $.questionPage, { page: currentPage + 1, total: questions.length })}
+                </span>
+                <Tooltip content={t(($) => $.questionNext)}>
+                  <Button
+                    className={`${styles.iconButton} ${styles.nextButton}`}
+                    aria-label={t(($) => $.questionNext)}
+                    disabled={disabled || currentPage === questions.length - 1}
+                    onClick={() => changePage(currentPage + 1)}
+                  >
+                    <JioActionIcon name="back" />
+                  </Button>
+                </Tooltip>
+              </>
+            )}
+            {onClose && (
+              <Tooltip content={t(($) => $.questionClose)}>
+                <Button
+                  className={styles.iconButton}
+                  motion="rise"
+                  data-question-close
+                  aria-label={t(($) => $.questionClose)}
+                  onClick={onClose}
+                >
+                  <JioActionIcon name="close" />
+                </Button>
+              </Tooltip>
+            )}
+          </div>
+        </div>
+      )}
+      {questions.slice(currentPage, currentPage + 1).map((q) => (
         <fieldset key={q.id} disabled={!current || disabled}>
-          <legend>{q.text}</legend>
+          <legend
+            tabIndex={-1}
+            ref={(node) => {
+              if (node && focusQuestion.current) {
+                node.focus()
+                focusQuestion.current = false
+              }
+            }}
+          >
+            {q.text}
+          </legend>
           <div className={styles.options}>
             {q.options.map((option, index) => (
               <Button

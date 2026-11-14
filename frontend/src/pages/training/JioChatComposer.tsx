@@ -101,20 +101,6 @@ export const JioChatComposer = memo(function JioChatComposer({
             toggleQuestions(false)
           }}
         >
-          <div className={styles.questionHeader}>
-            <span>{t(($) => $.questionWaiting)}</span>
-            <Tooltip content={t(($) => $.questionClose)}>
-              <Button
-                className={styles.questionClose}
-                motion="rise"
-                data-question-close
-                aria-label={t(($) => $.questionClose)}
-                onClick={() => toggleQuestions(false)}
-              >
-                <JioActionIcon name="close" />
-              </Button>
-            </Tooltip>
-          </div>
           <AgentQuestions
             key={questionKey}
             questions={questions}
@@ -124,6 +110,7 @@ export const JioChatComposer = memo(function JioChatComposer({
             run={run}
             onAnswered={onSent}
             inComposer
+            onClose={() => toggleQuestions(false)}
           />
         </section>
       )}

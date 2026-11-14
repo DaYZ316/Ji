@@ -20,6 +20,60 @@
   overflow-wrap: anywhere;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.page {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.iconButton {
+  --motion-button-background: transparent;
+  --button-hover-background: transparent;
+  --button-active-background: transparent;
+  --button-hover-foreground: var(--primary);
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: var(--space-1);
+  background: transparent;
+  color: var(--muted);
+}
+
+.iconButton[data-button-motion]::before {
+  content: none;
+}
+
+.iconButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nextButton svg {
+  rotate: 180deg;
+}
+
 .options {
   display: grid;
   gap: var(--space-2);
