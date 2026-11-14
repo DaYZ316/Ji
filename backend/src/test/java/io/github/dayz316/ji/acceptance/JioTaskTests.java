@@ -227,6 +227,32 @@ class JioTaskTests extends InfrastructureTestSupport {
         when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong())).thenAnswer(invocation -> {
             release.await(5, TimeUnit.SECONDS);
             return new AiUpstream.Completion("深蹲训练安排", 7L, 2L);
+    @Test
+    void visibleReasoningLanguageIsReinforcedAfterToolsAndAcrossTurns() {
+        var owner = user();
+        identity.language(owner, "zh-CN");
+        var task = create(owner);
+        var read = call("profile_get", Map.of());
+        String oldReasoning = "Read the profile before answering.";
+        respond(new AiUpstream.AgentCompletion("", read.toolCalls(), 10L, 5L,
+            new AiUpstream.Reasoning(oldReasoning, "THINKING", "COMPLETE"), Map.of("reasoning_content", oldReasoning)), answer(), answer());
+        task = turn(owner, task, "查看我的训练资料");
+        turn(owner, task, "再说说 RDL");
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(3)).agentStream(anyString(), anyString(), anyString(), captor.capture(), anyList(), anyLong(), any());
+        for (var request : captor.getAllValues()) {
+            var last = jsonMapper.valueToTree(request.getLast());
+            assertEquals("system", last.path("role").asString());
+            assertTrue(last.path("content").asString().contains("可见思考"));
+            assertTrue(last.path("content").asString().contains("参数修复"));
+            assertTrue(last.path("content").asString().contains("历史英文思考"));
+            long reminders = request.stream().filter(m -> jsonMapper.valueToTree(m).path("content").asString("").contains("本次输出的语言要求")).count();
+            assertEquals(1L, reminders);
+        }
+        assertTrue(jsonMapper.writeValueAsString(captor.getAllValues().get(1)).contains(oldReasoning));
+        assertTrue(jsonMapper.writeValueAsString(captor.getAllValues().get(2)).contains("再说说 RDL"));
+    }
+
         });
         turn(owner, task, "帮我安排深蹲训练，每周三次");
         var afterTurn = tasks.get(owner, task.id());
