@@ -65,6 +65,11 @@
   content: none;
 }
 
+.iconButton:disabled {
+  background: transparent;
+  color: var(--disabled-text);
+}
+
 .iconButton svg {
   width: 16px;
   height: 16px;
