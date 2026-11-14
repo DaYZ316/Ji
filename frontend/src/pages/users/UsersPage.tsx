@@ -20,6 +20,7 @@ import styles from './UsersPage.module.css'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 
 export function UsersPage() {
   return (
@@ -35,6 +36,8 @@ export function UsersPage() {
 function Users() {
   const { t } = useTranslation('users')
   const { t: commonText } = useTranslation('common')
+  const headingReveal = useReveal<HTMLDivElement>()
+  const searchReveal = useReveal<HTMLFormElement>()
   const [status, setStatus] = useState<UserStatus | ''>('')
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
@@ -50,14 +53,14 @@ function Users() {
 
   return (
     <>
-      <div className={styles.heading}>
+      <div ref={headingReveal} className={styles.heading}>
         <h1>{t(($) => $.title)}</h1>
         <span className="numeric" role="status">
           {total === undefined ? '' : t(($) => $.total, { count: total })}
         </span>
       </div>
       <p className={styles.intro}>{t(($) => $.description)}</p>
-      <form className={styles.search} onSubmit={search}>
+      <form ref={searchReveal} className={styles.search} onSubmit={search}>
         <div>
           <FloatingField label={t(($) => $.username)}>
             <input

@@ -7,6 +7,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
@@ -224,6 +225,8 @@ function usageMark(row: ConnectionUsage, settings: Settings | undefined) {
 export function AiUsagePage() {
   const { t } = useTranslation('ai')
   const locale = getLocale()
+  const quotaReveal = useReveal<HTMLElement>()
+  const usageReveal = useReveal<HTMLElement>()
   const [settings, setSettings] = useState<Settings>()
   const [settingsError, setSettingsError] = useState<ErrorDescription>()
   const [tab, setTab] = useState<Tab>('quota')
@@ -359,7 +362,7 @@ export function AiUsagePage() {
           <p className={styles.empty}>{t(($) => $.usagePage.unavailable)}</p>
         )}
         {settings && tab === 'quota' && (
-          <section className={styles.panel} aria-labelledby="ai-quota-title">
+          <section ref={quotaReveal} className={styles.panel} aria-labelledby="ai-quota-title">
             <div className={styles.panelHead}>
               <div>
                 <h2 id="ai-quota-title">{t(($) => $.usagePage.tabs.quota)}</h2>
@@ -407,7 +410,7 @@ export function AiUsagePage() {
           </section>
         )}
         {settings && tab === 'usage' && (
-          <section className={styles.panel} aria-labelledby="ai-usage-title">
+          <section ref={usageReveal} className={styles.panel} aria-labelledby="ai-usage-title">
             <div className={styles.panelHead}>
               <div>
                 <h2 id="ai-usage-title">{t(($) => $.usagePage.tabs.usage)}</h2>

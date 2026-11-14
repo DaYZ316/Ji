@@ -15,6 +15,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { Table } from '@/shared/ui/Table'
 import { AdminOnly } from './AdminOnly'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type FlywaySnapshot, getFlywaySnapshot, type Migration } from './api'
 import styles from './FlywayPage.module.css'
 
@@ -32,6 +33,8 @@ export function FlywayPage() {
 function Browser() {
   const { t } = useTranslation('exercises')
   const navigate = useNavigate()
+  const headingReveal = useReveal<HTMLDivElement>()
+  const overviewReveal = useReveal<HTMLDListElement>()
   const [params, setParams] = useSearchParams()
   const [snapshot, setSnapshot] = useState<FlywaySnapshot>()
   const [error, setError] = useState<ErrorDescription>()
@@ -113,7 +116,7 @@ function Browser() {
   return (
     <>
       <AdminNavigation />
-      <div className={styles.heading}>
+      <div ref={headingReveal} className={styles.heading}>
         <h1>Flyway · {t(($) => $.migrations)}</h1>
         <button
           className={styles.quietButton}
@@ -129,7 +132,7 @@ function Browser() {
           {t(($) => $.refresh)}
         </button>
       </div>
-      <dl className={styles.overview} data-validation={snapshot?.validation}>
+      <dl ref={overviewReveal} className={styles.overview} data-validation={snapshot?.validation}>
         {[
           [t(($) => $.schema), snapshot?.schema],
           [t(($) => $.currentVersion), snapshot ? snapshot.currentVersion || '—' : undefined],

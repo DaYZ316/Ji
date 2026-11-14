@@ -5,6 +5,7 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { statusName, tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import styles from './AccountWorkspace.module.css'
@@ -13,11 +14,14 @@ export function AccountHomePage() {
   const { t } = useTranslation('account')
   const { data, error } = useAccountData()
   const { user } = useCurrentUser()
+  const headingReveal = useReveal<HTMLDivElement>()
+  const gridReveal = useReveal<HTMLDivElement>()
+  const shortcutsReveal = useReveal<HTMLElement>()
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
   return (
     <Shell wide>
-      <div className={styles.heading}>
+      <div ref={headingReveal} className={styles.heading}>
         <div>
           <h1>{t(($) => $.home.title)}</h1>
           <p>{t(($) => $.home.description)}</p>
@@ -32,7 +36,7 @@ export function AccountHomePage() {
           </Link>
         )}
       </div>
-      <div className={styles.homeGrid}>
+      <div ref={gridReveal} className={styles.homeGrid}>
         <section className={styles.libraryFeature} aria-labelledby="home-library-title">
           <div>
             <h2 id="home-library-title">{t(($) => $.home.libraryTitle)}</h2>
@@ -76,7 +80,11 @@ export function AccountHomePage() {
           )}
         </section>
       </div>
-      <section className={styles.homeSection} aria-labelledby="home-shortcuts-title">
+      <section
+        ref={shortcutsReveal}
+        className={styles.homeSection}
+        aria-labelledby="home-shortcuts-title"
+      >
         <h2 id="home-shortcuts-title">{t(($) => $.home.shortcuts)}</h2>
         <div className={styles.shortcuts}>
           <Link className={styles.linkRow} to="/profile">

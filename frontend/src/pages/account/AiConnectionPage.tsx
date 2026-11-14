@@ -17,6 +17,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ConnectionMark } from './ConnectionMark'
 import {
   type Connection,
@@ -59,6 +60,7 @@ export function AiConnectionPage() {
   const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
+  const workspaceReveal = useReveal<HTMLDivElement>()
   const { t } = useTranslation('ai', { lng: 'zh-CN' })
   const { t: text } = useTranslation('aiConnection')
   const localizedName = useEffectEvent((item: Connection, presets: Settings['presets']) =>
@@ -362,7 +364,7 @@ export function AiConnectionPage() {
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
         ) : (
-          <div className={styles.workspace}>
+          <div ref={workspaceReveal} className={styles.workspace}>
             <aside className={styles.rail}>
               <nav className={styles.steps} aria-label={text(($) => $.steps)}>
                 {steps.map((item, index) => (

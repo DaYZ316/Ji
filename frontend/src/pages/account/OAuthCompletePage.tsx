@@ -17,6 +17,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import {
   bindOAuth,
   cancelOAuth,
@@ -79,6 +80,10 @@ export function OAuthCompletePage() {
   const [step, setStep] = useState<'choose' | 'account'>('choose')
   const [replacement, setReplacement] = useState<OAuthReplacement>()
   const { panel, move } = useWelcomeStepMotion(`${step}-${replacement ? 'confirm' : 'normal'}`)
+  const topbarReveal = useReveal<HTMLElement>()
+  const introReveal = useReveal<HTMLDivElement>()
+  const desktopJourneyReveal = useReveal<HTMLElement>()
+  const mobileJourneyReveal = useReveal<HTMLDetailsElement>()
   const [error, setError] = useState<ErrorDescription>()
   const [terminal, setTerminal] = useState(false)
   const [busy, setBusy] = useState<'save' | 'cancel'>()
@@ -346,7 +351,7 @@ export function OAuthCompletePage() {
   return (
     <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
       <section className={styles.complete} aria-labelledby="oauth-title">
-        <header className={styles.topbar}>
+        <header ref={topbarReveal} className={styles.topbar}>
           <button
             type="button"
             className={accountStyles.back + ' ' + styles.back}
@@ -452,7 +457,7 @@ export function OAuthCompletePage() {
             </div>
           )}
         </header>
-        <div className={styles.intro}>
+        <div ref={introReveal} className={styles.intro}>
           <div className={styles.welcomeLogo}>
             <Brand showName={false} />
           </div>
@@ -465,7 +470,7 @@ export function OAuthCompletePage() {
           </h1>
           <p>{t(($) => $.welcome.intro)}</p>
         </div>
-        <aside className={styles.desktopJourney}>
+        <aside ref={desktopJourneyReveal} className={styles.desktopJourney}>
           {pending && (
             <WelcomeJourney
               stage={setup ? 'password' : replacement ? 'confirm' : step}
@@ -766,7 +771,7 @@ export function OAuthCompletePage() {
           )}
         </div>
         {pending && (
-          <details className={styles.mobileJourney}>
+          <details ref={mobileJourneyReveal} className={styles.mobileJourney}>
             <summary>{t(($) => $.welcome.viewJourney)}</summary>
             <WelcomeJourney
               stage={setup ? 'password' : replacement ? 'confirm' : step}

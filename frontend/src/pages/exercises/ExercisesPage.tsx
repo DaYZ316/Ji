@@ -14,6 +14,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ExerciseCard, ExerciseCardSkeleton } from './ExerciseCard'
 import { useRepWave } from './useRepWave'
 import styles from './ExercisesPage.module.css'
@@ -26,6 +27,11 @@ const commonEquipment = ['BARBELL', 'DUMBBELL', 'CABLE', 'SMITH', 'MACHINE', 'BO
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
+  const headingReveal = useReveal<HTMLElement>()
+  const finderReveal = useReveal<HTMLElement>()
+  const filtersReveal = useReveal<HTMLDivElement>()
+  const skeletonReveal = useReveal<HTMLUListElement>()
+  const emptyReveal = useReveal<HTMLDivElement>()
   const [params, setParams] = useSearchParams()
   const query = params.get('query') || ''
   const [draft, setDraft] = useState({ query, value: query })
@@ -162,7 +168,7 @@ export function ExercisesPage() {
   return (
     <Shell wide>
       <div className={styles.page}>
-        <header className={styles.heading}>
+        <header ref={headingReveal} className={styles.heading}>
           <div>
             <h1>{t(($) => $.title)}</h1>
             <p>{t(($) => $.intro)}</p>
@@ -184,7 +190,7 @@ export function ExercisesPage() {
           </div>
         </header>
 
-        <section className={styles.finder} aria-label={t(($) => $.filters)}>
+        <section ref={finderReveal} className={styles.finder} aria-label={t(($) => $.filters)}>
           <form className={styles.search} role="search" onSubmit={search}>
             <div className={styles.searchField}>
               <FloatingField label={t(($) => $.query)}>
@@ -356,7 +362,11 @@ export function ExercisesPage() {
         </section>
 
         {hasConditions && (
-          <div className={styles.activeFilters} aria-label={t(($) => $.filters)}>
+          <div
+            ref={filtersReveal}
+            className={styles.activeFilters}
+            aria-label={t(($) => $.filters)}
+          >
             {[
               ...(query
                 ? [{ key: 'query', label: t(($) => $.query), value: query, text: query }]
@@ -434,7 +444,7 @@ export function ExercisesPage() {
                   pending
                   label={t(($) => $.loading)}
                   fallback={
-                    <ul className={styles.grid} aria-hidden="true">
+                    <ul ref={skeletonReveal} className={styles.grid} aria-hidden="true">
                       {Array.from({ length: pageSize }, (_, index) => (
                         <ExerciseCardSkeleton key={index} />
                       ))}
@@ -444,7 +454,7 @@ export function ExercisesPage() {
               )}
 
           {data?.items.length === 0 && (
-            <div className={styles.empty}>
+            <div ref={emptyReveal} className={styles.empty}>
               <p>{emptyText}</p>
               {page > 0 ? (
                 <Button motion="rise" className={styles.chip} onClick={() => change('page', '')}>

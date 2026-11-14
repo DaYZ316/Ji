@@ -16,6 +16,7 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { Pagination } from '@/shared/ui/Pagination'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useTrainingMutation } from './useTrainingResource'
 import { useHistoryResource } from './useHistoryResource'
 import {
@@ -48,6 +49,8 @@ const statusFields = ['completed', 'endedEarly', 'abandoned'] as const
 
 export function TrainingHistoryPage() {
   const { t } = useTranslation('training')
+  const calendarReveal = useReveal<HTMLElement>()
+  const dayPlaceholderReveal = useReveal<HTMLElement>()
   const [params, setParams] = useSearchParams()
   const today = localDay()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -140,7 +143,11 @@ export function TrainingHistoryPage() {
         description={t(($) => $.historyDescription)}
       />
       <div className={styles.workspace}>
-        <section className={styles.calendarPanel} aria-label={t(($) => $.calendar.month)}>
+        <section
+          ref={calendarReveal}
+          className={styles.calendarPanel}
+          aria-label={t(($) => $.calendar.month)}
+        >
           <div className={styles.monthHeading}>
             <div>
               <p className={styles.eyebrow}>{t(($) => $.calendar.month)}</p>
@@ -304,7 +311,11 @@ export function TrainingHistoryPage() {
             }
           />
         ) : (
-          <section className={styles.dayPanel} aria-label={t(($) => $.calendar.dayRecords)}>
+          <section
+            ref={dayPlaceholderReveal}
+            className={styles.dayPanel}
+            aria-label={t(($) => $.calendar.dayRecords)}
+          >
             {!calendar.loaded && <HistorySkeleton />}
           </section>
         )}
@@ -333,6 +344,7 @@ function DayRecords({
   onPageChange: (page: number, replace?: boolean) => void
 }) {
   const { t } = useTranslation('training')
+  const dayReveal = useReveal<HTMLElement>()
   const history = useHistoryResource<History>(
     workoutPath() +
       '?' +
@@ -362,7 +374,7 @@ function DayRecords({
   }, [lastPage, page, onPageChange])
   const returnTo = new URLSearchParams({ returnTo: historyLocation(month, date, page) })
   return (
-    <section className={styles.dayPanel} aria-labelledby="history-day-title">
+    <section ref={dayReveal} className={styles.dayPanel} aria-labelledby="history-day-title">
       <header className={styles.dayHeading}>
         <div>
           <p className={styles.eyebrow}>{t(($) => $.calendar.dayRecords)}</p>

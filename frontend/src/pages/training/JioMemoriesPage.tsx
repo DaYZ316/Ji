@@ -10,11 +10,13 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingState } from '@/shared/ui/LoadingState'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Memory, mutation, taskWrite } from './jioApi'
 import styles from './Jio.module.css'
 
 export function JioMemoriesPage() {
   const { t } = useTranslation('jio')
+  const listReveal = useReveal<HTMLElement>()
   const [memories, setMemories] = useState<Memory[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ErrorDescription>()
@@ -68,9 +70,11 @@ export function JioMemoriesPage() {
       {memories === undefined ? (
         <LoadingState label={t(($) => $.loading)} />
       ) : !memories.length ? (
-        <p className={styles.empty}>{t(($) => $.memoryEmpty)}</p>
+        <p ref={listReveal} className={styles.empty}>
+          {t(($) => $.memoryEmpty)}
+        </p>
       ) : (
-        <div className={styles.memoryList}>
+        <div ref={listReveal} className={styles.memoryList}>
           {memories.map((memory) => (
             <MemoryEditor
               key={memory.id + ':' + memory.version}

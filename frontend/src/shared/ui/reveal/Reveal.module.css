@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-reveal-kind]:not([data-revealed]) {
+    opacity: 0;
+  }
+
+  .reveal[data-reveal-kind='rise']:not([data-revealed]) {
+    transform: translateY(var(--space-2));
+  }
+
+  .reveal[data-revealed] {
+    opacity: 1;
+    transition: opacity var(--motion-move) var(--ease-out);
+  }
+
+  .reveal[data-reveal-kind='rise'][data-revealed] {
+    transform: none;
+    transition:
+      opacity var(--motion-move) var(--ease-out),
+      transform var(--motion-move) var(--ease-out);
+  }
+}

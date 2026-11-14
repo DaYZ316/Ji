@@ -5,12 +5,16 @@ import { date } from '@/shared/lib/date'
 import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { Shell } from '@/shared/layout/Shell'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './AccountWorkspace.module.css'
 
 export function MembershipPage() {
   const { t } = useTranslation('account')
   const { t: commonText } = useTranslation('common')
   const { data, error } = useAccountData()
+  const headingReveal = useReveal<HTMLDivElement>()
+  const summaryReveal = useReveal<HTMLElement>()
+  const levelsReveal = useReveal<HTMLElement>()
   const levels = [
     ['FREE', t(($) => $.membership.freeNote)],
     ['MEMBER', t(($) => $.membership.memberNote)],
@@ -18,7 +22,7 @@ export function MembershipPage() {
   ] as const
   return (
     <Shell wide>
-      <div className={styles.heading}>
+      <div ref={headingReveal} className={styles.heading}>
         <div>
           <h1>{t(($) => $.membership.title)}</h1>
           <p>{t(($) => $.membership.description)}</p>
@@ -27,7 +31,11 @@ export function MembershipPage() {
           {t(($) => $.membership.account)}
         </Link>
       </div>
-      <section className={styles.membershipSummary} aria-labelledby="membership-title">
+      <section
+        ref={summaryReveal}
+        className={styles.membershipSummary}
+        aria-labelledby="membership-title"
+      >
         <div className={styles.tierSummary}>
           <h2 id="membership-title">{t(($) => $.membership.current)}</h2>
           {!data ? (
@@ -76,7 +84,7 @@ export function MembershipPage() {
           </dl>
         )}
       </section>
-      <section className={styles.homeSection} aria-labelledby="tiers-title">
+      <section ref={levelsReveal} className={styles.homeSection} aria-labelledby="tiers-title">
         <div className={styles.sectionHeading}>
           <h2 id="tiers-title">{t(($) => $.membership.levels)}</h2>
           <p>{t(($) => $.membership.levelsNote)}</p>

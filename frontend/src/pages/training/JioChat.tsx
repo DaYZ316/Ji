@@ -17,6 +17,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useJio } from '@/shared/jio/context'
 import { registerAgentOrigin } from '@/shared/jio/agentOrigins'
@@ -62,6 +63,7 @@ export function JioChat({
   const { t } = useTranslation('jio')
   const toast = useToast()
   const { setActivity } = useJio()
+  const turnReveal = useReveal<HTMLLIElement>()
   const { entries: live, acceptSaved } = useJioLive(id, active)
   const data = useJioTask(id, active, true, acceptSaved)
   const { task, run: writeTask } = data
@@ -402,7 +404,7 @@ export function JioChat({
             )}
             <ol className={styles.timeline} ref={timeline}>
               {turns.map((turn) => (
-                <li key={turn.id}>
+                <li key={turn.id} ref={turnReveal}>
                   {turn.entries[0].kind === 'USER' ? (
                     <ChatEntry
                       entry={turn.entries[0]}

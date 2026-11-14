@@ -273,6 +273,17 @@
   background: var(--raised);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  p.notice[data-closing],
+  div.notice[data-closing] {
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1));
+    transition:
+      opacity var(--motion-move) var(--ease-out),
+      transform var(--motion-move) var(--ease-out);
+  }
+}
+
 .lineup {
   min-width: 0;
 }

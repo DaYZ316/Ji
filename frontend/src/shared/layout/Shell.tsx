@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 
 export function Shell({
   children,
@@ -27,6 +28,7 @@ export function Shell({
 }) {
   const auth = useAuth()
   useStartupTask('route', true)
+  const footerReveal = useReveal<HTMLElement>()
   const location = useLocation()
   const publicHome = location.pathname === '/'
   const publicLayout = publicHome || auth.status !== 'ready'
@@ -56,6 +58,7 @@ export function Shell({
       </main>
       {footer && (
         <footer
+          ref={footerReveal}
           lang={contentLang ?? locale}
           className={
             styles.footer +

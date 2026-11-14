@@ -13,6 +13,7 @@ import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import buttonStyles from '@/shared/ui/Button.module.css'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { PlanStage } from './PlanStage'
 import { showAiPlanEntry } from './aiPlanEntry'
 import { useTrainingMutation, useTrainingResource } from './useTrainingResource'
@@ -38,6 +39,10 @@ export function TrainingPage() {
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const current = useTrainingResource<Session | undefined>(workoutPath('current'))
   const { busy, run } = useTrainingMutation()
+  const headingReveal = useReveal<HTMLElement>()
+  const resumeReveal = useReveal<HTMLElement>()
+  const emptyReveal = useReveal<HTMLElement>()
+  const boardReveal = useReveal<HTMLDivElement>()
   const [pending, setPending] = useState<{ id: string; action: 'start' | 'copy' | 'delete' }>()
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -282,7 +287,7 @@ export function TrainingPage() {
 
   return (
     <Shell wide>
-      <header className={styles.heading}>
+      <header ref={headingReveal} className={styles.heading}>
         <div>
           <h1>{t(($) => $.plans)}</h1>
           <p>{t(($) => $.plansDescription)}</p>
@@ -314,7 +319,11 @@ export function TrainingPage() {
         </div>
       </header>
       {current.data && (
-        <section className={styles.resume} aria-labelledby="current-workout-title">
+        <section
+          ref={resumeReveal}
+          className={styles.resume}
+          aria-labelledby="current-workout-title"
+        >
           <div>
             <div className={styles.resumeLabel}>
               <span
@@ -344,7 +353,11 @@ export function TrainingPage() {
         </p>
       )}
       {hasNoPlans && (
-        <section className={emptyStyles.emptyPlans} aria-labelledby="empty-plans-title">
+        <section
+          ref={emptyReveal}
+          className={emptyStyles.emptyPlans}
+          aria-labelledby="empty-plans-title"
+        >
           <svg
             className={emptyStyles.emptyPlansIcon}
             viewBox="0 0 120 64"
@@ -396,7 +409,7 @@ export function TrainingPage() {
           label={t(($) => $.loadingPlans)}
           fallback={<BoardSkeleton />}
         >
-          <div className={styles.board}>
+          <div ref={boardReveal} className={styles.board}>
             <section className={styles.roster} aria-labelledby="plan-library-title">
               <div className={styles.rosterHeading}>
                 <h2 id="plan-library-title">{t(($) => $.savedPlans)}</h2>
@@ -513,8 +526,9 @@ export function TrainingPage() {
 }
 
 function BoardSkeleton() {
+  const reveal = useReveal<HTMLDivElement>()
   return (
-    <div className={`${styles.board} ${styles.boardSkeleton}`} aria-hidden="true">
+    <div ref={reveal} className={`${styles.board} ${styles.boardSkeleton}`} aria-hidden="true">
       <div className={styles.roster}>
         <div className={styles.rosterList}>
           {[0, 1, 2].map((row) => (

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +15,8 @@ import type { ExerciseChoice } from '@/shared/exercises/catalog'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useTrainingResource } from './useTrainingResource'
 import { usePageExitWarning } from './usePageExitWarning'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { usePresence } from '@/shared/ui/reveal/usePresence'
 import {
   type Command,
   defaultTarget,
@@ -79,6 +81,19 @@ function Workout({ initial }: { initial: Session }) {
   const finishDialog = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
   const lineup = useRef<HTMLElement>(null)
+  const lineupReveal = useReveal<HTMLElement>()
+  const recordsReveal = useReveal<HTMLDivElement>()
+  const noticeReveal = useReveal<HTMLElement>()
+  const offlineNotice = usePresence(offline && open)
+  const pendingNotice = usePresence(!!pending && !busy && !finishOpen)
+  const conflictNotice = usePresence(conflict)
+  const setLineup = useCallback(
+    (node: HTMLElement | null) => {
+      lineup.current = node
+      lineupReveal(node)
+    },
+    [lineupReveal],
+  )
   const stepTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
@@ -642,30 +657,50 @@ function Workout({ initial }: { initial: Session }) {
         )}
       </section>
 
-      {offline && open && (
-        <p className={styles.notice} role="status">
+      {offlineNotice.mounted && (
+        <p
+          ref={noticeReveal}
+          className={styles.notice}
+          role="status"
+          data-closing={offlineNotice.closing || undefined}
+          inert={offlineNotice.closing}
+        >
           {t(($) => $.offline)}
         </p>
       )}
-      {pending && !busy && !finishOpen && (
-        <div className={styles.notice} role="status">
+      {pendingNotice.mounted && (
+        <div
+          ref={noticeReveal}
+          className={styles.notice}
+          role="status"
+          data-closing={pendingNotice.closing || undefined}
+          inert={pendingNotice.closing}
+        >
           <p>{t(($) => $.unsaved)}</p>
           <LoadingButton
             busy={busy}
             busyLabel={t(($) => $.saving)}
-            onClick={() => void perform(pending)}
+            onClick={() => {
+              if (pending) void perform(pending)
+            }}
           >
             {t(($) => $.retrySave)}
           </LoadingButton>
         </div>
       )}
-      {conflict && (
-        <p className={styles.notice} role="status">
+      {conflictNotice.mounted && (
+        <p
+          ref={noticeReveal}
+          className={styles.notice}
+          role="status"
+          data-closing={conflictNotice.closing || undefined}
+          inert={conflictNotice.closing}
+        >
           {t(($) => $.conflict)}
         </p>
       )}
 
-      <section ref={lineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
+      <section ref={setLineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
         <div className={styles.sectionHeading}>
           <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
           <span>{t(($) => $.workoutExerciseCount, { count: session.exercises.length })}</span>
@@ -918,7 +953,7 @@ function Workout({ initial }: { initial: Session }) {
         )}
       </section>
 
-      <div className={styles.records}>
+      <div ref={recordsReveal} className={styles.records}>
         <details className={styles.disclosure}>
           <summary>
             <DisclosureLabel>{t(($) => $.workoutNotes)}</DisclosureLabel>

@@ -10,6 +10,7 @@ import { AddIcon } from '@/shared/ui/AddIcon'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { usePageExitWarning } from './usePageExitWarning'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import type { ExerciseChoice } from '@/shared/exercises/catalog'
 import { useTrainingMutation } from './useTrainingResource'
 import { defaultTarget, type Plan, planBody, type PlanItem, planPath, write } from './api'
@@ -29,6 +30,7 @@ type PlanningEditor = {
 
 export function PlanEditor({ initial, planning }: { initial: Plan; planning?: PlanningEditor }) {
   const { t } = useTranslation('training')
+  const reveal = useReveal<HTMLDivElement>()
   const toast = useToast()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(initial)
@@ -204,7 +206,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
   return (
     <>
       {planning && <h2 className={styles.draftTitle}>{t(($) => $.ai.draft)}</h2>}
-      <div className={planning ? styles.editorStack : styles.editorLayout}>
+      <div ref={reveal} className={planning ? styles.editorStack : styles.editorLayout}>
         <div className={styles.editorMain}>
           <form id={formId} ref={form} onSubmit={save}>
             <fieldset className={styles.formFields} disabled={busy || !!pending}>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useReveal } from './reveal/useReveal'
 import styles from './Skeleton.module.css'
 
 export function Skeleton({ shape = 'text' }: { shape?: 'text' | 'circle' | 'rectangle' }) {
@@ -37,12 +38,13 @@ export function ContentSkeleton({
   label: string
   variant?: 'details' | 'list' | 'editor'
 }) {
+  const skeleton = useReveal<HTMLDivElement>()
   return (
     <LoadingRegion
       pending
       label={label}
       fallback={
-        <div className={styles[variant]} aria-hidden="true">
+        <div ref={skeleton} className={styles[variant]} aria-hidden="true">
           {Array.from({ length: variant === 'list' ? 6 : variant === 'editor' ? 5 : 4 }, (_, i) => (
             <div className={styles.row} key={i}>
               {variant === 'list' && <Skeleton shape="rectangle" />}

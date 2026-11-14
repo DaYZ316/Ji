@@ -12,6 +12,7 @@ import type { Credit } from '@/shared/exercises/api'
 import { sourceLink } from '@/shared/exercises/api'
 import { useTrainingResource } from './useTrainingResource'
 import { useReadingNavigation } from './useReadingNavigation'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanItem, planPath } from './api'
 import { exerciseName } from './exerciseName'
 import { RecordLabel, ValuesText } from './ValuesFields'
@@ -37,6 +38,7 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
+  const layoutReveal = useReveal<HTMLDivElement>()
   const { body, contents, track, thumb, rail, activeSection, selectSection } =
     useReadingNavigation(plan)
   const [directoryOpen, setDirectoryOpen] = useState(false)
@@ -94,7 +96,7 @@ function PlanReading({ plan }: { plan: Plan }) {
         title={plan.name}
         description={t(($) => $.reading.description)}
       />
-      <div className={styles.layout}>
+      <div ref={layoutReveal} className={styles.layout}>
         <aside
           ref={sidebar}
           className={styles.sidebar}

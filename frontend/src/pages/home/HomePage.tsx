@@ -12,6 +12,7 @@ import { Brand } from '@/shared/ui/Brand'
 import { HistoryConcept, NutritionConcept, OverviewConcept, TrainingConcept } from './HomeConcepts'
 import styles from './HomePage.module.css'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 
 type ConnectionState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'unavailable'; error: ErrorDescription }
@@ -20,6 +21,7 @@ export function HomePage() {
   const auth = useAuth()
   const { t: common } = useTranslation('common')
   const { t } = useTranslation('home')
+  const headingReveal = useReveal<HTMLDivElement>()
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section className={styles.hero} aria-labelledby="home-title">
-        <div className={styles.heading}>
+        <div ref={headingReveal} className={styles.heading}>
           <h1 id="home-title">
             {t(($) => $.heroFirst)}
             <br />

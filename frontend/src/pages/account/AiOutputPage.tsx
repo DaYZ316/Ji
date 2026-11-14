@@ -5,6 +5,7 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { describeError } from '@/shared/api/client'
 import {
@@ -23,6 +24,7 @@ export function AiOutputPage() {
   const [draft, setDraft] = useState<OutputPreferences>()
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const formReveal = useReveal<HTMLFormElement>()
   const controller = useRef<AbortController>(undefined)
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved?.output)
   usePageExitWarning(
@@ -104,6 +106,7 @@ export function AiOutputPage() {
       ) : (
         draft && (
           <form
+            ref={formReveal}
             className={styles.form}
             onSubmit={(event) => {
               void save(event)

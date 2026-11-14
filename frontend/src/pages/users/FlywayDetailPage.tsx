@@ -11,6 +11,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { AdminOnly } from './AdminOnly'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { getFlywayMigration, type MigrationDetail } from './api'
 import { highlightSql, type SqlLine, type SqlTokenKind } from './sqlHighlight'
 import styles from './FlywayDetailPage.module.css'
@@ -42,6 +43,7 @@ function FlywayDetail() {
   const { id = '' } = useParams()
   const location = useLocation()
   const { t } = useTranslation('exercises')
+  const pageReveal = useReveal<HTMLDivElement>()
   const routeState = location.state as { from?: string } | null
   const from =
     typeof routeState?.from === 'string' && /^\/admin\/flyway(?:\?|$)/.test(routeState.from)
@@ -88,7 +90,7 @@ function FlywayDetail() {
           {error ? t(($) => $.migrationUnavailable) : t(($) => $.migrationNotFound)}
         </p>
       ) : (
-        <div className={styles.page}>
+        <div ref={pageReveal} className={styles.page}>
           <header className={styles.heading}>
             <div className={styles.identity}>
               <p className={styles.eyebrow}>Flyway · {t(($) => $.migrationDetail)}</p>

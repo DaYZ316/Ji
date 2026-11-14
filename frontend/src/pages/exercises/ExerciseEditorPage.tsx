@@ -15,6 +15,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ExerciseAdminGuard } from './ExerciseAdminGuard'
 import {
   type Credit,
@@ -118,6 +119,7 @@ function Editor({
 }) {
   const { t } = useTranslation('exercises')
   const navigate = useNavigate()
+  const editorReveal = useReveal<HTMLFormElement>()
   const [editorParams] = useSearchParams()
   const requestedField = editorParams.get('field') || ''
   const [section, setSection] = useState(() =>
@@ -255,6 +257,7 @@ function Editor({
         description={admin ? t(($) => $.publishHelp) : t(($) => $.customHelp)}
       />
       <form
+        ref={editorReveal}
         className={styles.editor}
         onSubmit={submit}
         onInputCapture={onInput}

@@ -20,6 +20,7 @@ import { LoginOptions } from './LoginOptions'
 import { LoginCredentials, ValidationHint } from './LoginCredentials'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useTranslation } from 'react-i18next'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -81,6 +82,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const storyReveal = useReveal<HTMLElement>()
+  const panelReveal = useReveal<HTMLElement>()
   const [error, setError] = useState<ErrorDescription>()
   const fieldErrors = useFieldErrors(
     mode === 'register' ? ['username', 'password', 'confirmPassword'] : ['username', 'password'],
@@ -222,6 +225,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <div className={`${styles.auth} ${register ? styles.registerPage : ''}`}>
         {!register && (
           <section
+            ref={storyReveal}
             className={`${styles.story} ${styles.storyRhythm}`}
             aria-labelledby="brand-statement"
           >
@@ -234,7 +238,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <p>{authText(($) => $.story.description)}</p>
           </section>
         )}
-        <section className={styles.authPanel} aria-labelledby="auth-title">
+        <section ref={panelReveal} className={styles.authPanel} aria-labelledby="auth-title">
           <Link className={styles.back} to="/">
             <svg className={styles.backArrow} viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path

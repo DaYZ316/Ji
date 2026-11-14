@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useReveal } from './reveal/useReveal'
 import styles from './Table.module.css'
 
 /**
@@ -14,8 +15,9 @@ export function Table({
   className?: string
   children: ReactNode
 }) {
+  const frame = useReveal<HTMLDivElement>(true)
   return (
-    <div className={`${styles.frame}${className ? ' ' + className : ''}`}>
+    <div ref={frame} className={`${styles.frame}${className ? ' ' + className : ''}`}>
       <table>
         <caption className={styles.caption}>{label}</caption>
         {children}

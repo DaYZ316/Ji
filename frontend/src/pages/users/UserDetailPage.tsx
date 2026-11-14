@@ -17,6 +17,7 @@ import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { AdminOnly } from './AdminOnly'
 import { changeUserStatus, getUserDetail, type UserDetail } from './api'
 import styles from './UsersPage.module.css'
@@ -35,6 +36,7 @@ export function UserDetailPage() {
 function Detail({ id }: { id: string }) {
   const { t } = useTranslation('users')
   const toast = useToast()
+  const panelReveal = useReveal<HTMLElement>()
   const [data, setData] = useState<UserDetail>()
   const [error, setError] = useState<ErrorDescription>()
   const [editing, setEditing] = useState(false)
@@ -114,7 +116,7 @@ function Detail({ id }: { id: string }) {
         !error && <ContentSkeleton label={t(($) => $.loading)} />
       ) : (
         <>
-          <section className={styles.detailPanel}>
+          <section ref={panelReveal} className={styles.detailPanel}>
             <h2>{user.nickname || user.username}</h2>
             <dl className={styles.details}>
               <dt>{t(($) => $.username)}</dt>
@@ -143,7 +145,7 @@ function Detail({ id }: { id: string }) {
               </dd>
             </dl>
           </section>
-          <section className={styles.detailPanel}>
+          <section ref={panelReveal} className={styles.detailPanel}>
             <h2>{t(($) => $.latestChange)}</h2>
             {!change ? (
               <p>{t(($) => $.noChanges)}</p>
@@ -166,7 +168,7 @@ function Detail({ id }: { id: string }) {
               </dl>
             )}
           </section>
-          <section className={styles.detailPanel}>
+          <section ref={panelReveal} className={styles.detailPanel}>
             {user.role === 'ADMIN' ? (
               <p>{t(($) => $.protected)}</p>
             ) : (

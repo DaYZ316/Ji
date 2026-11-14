@@ -8,6 +8,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useJio } from '@/shared/jio/context'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { PlanEditor } from './PlanEditor'
 import { planningDraft } from './planningApi'
 import { usePageExitWarning } from './usePageExitWarning'
@@ -60,6 +61,14 @@ export function JioTask({
   const pipeline = useRef(false)
   const wasProcessing = useRef(false)
   const root = useRef<HTMLDivElement>(null)
+  const reveal = useReveal<HTMLDivElement>()
+  const setRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      root.current = node
+      reveal(node)
+    },
+    [reveal],
+  )
   const pinned = useRef(true)
   const scrollFrame = useRef<number>(undefined)
   const followReply = useCallback(() => {
@@ -208,7 +217,7 @@ export function JioTask({
     />
   )
   return (
-    <div ref={root} className={styles.task}>
+    <div ref={setRoot} className={styles.task}>
       <header className={styles.taskHeading}>
         <p className={styles.eyebrow} role="status">
           {t(($) => $.states[task.displayState])}

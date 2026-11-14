@@ -20,6 +20,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import {
   getProfile,
   type Profile,
@@ -70,6 +71,10 @@ export function WelcomeProfilePage() {
     (location.state as { welcomeSlide?: boolean } | null)?.welcomeSlide === true,
   )
   const { account, avatar, facts } = useAvatarMotion()
+  const topbarReveal = useReveal<HTMLElement>()
+  const introReveal = useReveal<HTMLDivElement>()
+  const desktopJourneyReveal = useReveal<HTMLElement>()
+  const mobileJourneyReveal = useReveal<HTMLDetailsElement>()
   const page = useRef<HTMLElement>(null)
   const infoCollapsed = useInfoCardAvoidance(account, page)
   const target = safeTarget(params.get('returnTo'))
@@ -237,7 +242,7 @@ export function WelcomeProfilePage() {
         className={styles.complete + ' ' + styles.profileComplete}
         aria-labelledby="welcome-title"
       >
-        <header className={styles.topbar + ' ' + styles.profileTopbar}>
+        <header ref={topbarReveal} className={styles.topbar + ' ' + styles.profileTopbar}>
           <button
             type="button"
             className={accountStyles.back + ' ' + styles.back}
@@ -297,7 +302,7 @@ export function WelcomeProfilePage() {
             </div>
           </div>
         </header>
-        <div className={styles.intro}>
+        <div ref={introReveal} className={styles.intro}>
           <div className={styles.welcomeLogo}>
             <Brand showName={false} />
           </div>
@@ -310,7 +315,7 @@ export function WelcomeProfilePage() {
           </h1>
           <p>{t(($) => $.welcome.intro)}</p>
         </div>
-        <aside className={styles.desktopJourney}>
+        <aside ref={desktopJourneyReveal} className={styles.desktopJourney}>
           <WelcomeJourney stage={step} />
         </aside>
         <div className={styles.panel} ref={panel}>
@@ -543,7 +548,7 @@ export function WelcomeProfilePage() {
             </form>
           )}
         </div>
-        <details className={styles.mobileJourney}>
+        <details ref={mobileJourneyReveal} className={styles.mobileJourney}>
           <summary>{t(($) => $.welcome.viewJourney)}</summary>
           <WelcomeJourney stage={step} />
         </details>
