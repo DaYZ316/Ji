@@ -872,6 +872,28 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void resubmitAcceptsAnExpiredGenerationLease() throws Exception {
+        UUID owner = user();
+        var task = create(owner);
+        respond(answer());
+        tasks.submit(owner, task.id(), new TurnInput(UUID.randomUUID(), task.version(), "租约到期的请求"));
+        awaitTitleSettled(owner, task.id());
+        try (var connection = dataSource.getConnection();
+             var update = connection.prepareStatement("update ai_task set processing_until = now() - interval '1 minute' where id = ?")) {
+            update.setObject(1, task.id());
+            assertEquals(1, update.executeUpdate());
+        }
+        var expired = tasks.get(owner, task.id());
+        assertFalse(expired.processing());
+        var request = tasks.entries(owner, task.id(), 0).items().stream()
+            .filter(e -> e.kind().equals("USER")).findFirst().orElseThrow();
+        var accepted = tasks.resubmit(owner, task.id(), request.id(), new Resubmit(UUID.randomUUID(), expired.version(), "过期后修改"));
+        assertTrue(accepted.processing());
+        runner.run(owner, task.id(), accepted.operationId(), "过期后修改");
+        assertEquals("ANSWERED", tasks.get(owner, task.id()).displayState());
+    }
+
+    @Test
     void resubmitRequiresStoppingAndKeepsInterruptedTextUntilItIsSaved() throws Exception {
         UUID owner = user();
         var task = create(owner);

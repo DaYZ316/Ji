@@ -261,7 +261,8 @@ public class AgentRuntime {
                 return List.<UUID>of();
             }
             var row = planning.editable(user, task, input.version());
-            if (!Integer.valueOf(2).equals(row.taskType) || row.processingOperationId != null) {
+            if (!Integer.valueOf(2).equals(row.taskType)
+                || row.processingOperationId != null && clock.instant().isBefore(row.processingUntil)) {
                 throw conflict();
             }
             var entry = history.ownedEntry(user, task, entryId);
@@ -292,6 +293,9 @@ public class AgentRuntime {
             following.stream().map(e -> e.operationId).filter(Objects::nonNull).forEach(affected::add);
             if (origin != null) {
                 affected.add(origin);
+            }
+            if (row.processingOperationId != null) {
+                affected.add(row.processingOperationId);
             }
             if (row.lastTurnOperationId != null) {
                 affected.add(row.lastTurnOperationId);

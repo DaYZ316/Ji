@@ -262,7 +262,7 @@ test('a replaced historical turn discards accumulated pages even when the reques
   assert.equal(render(true, true).entries[0].id, stale.id)
   server = task({ agent: true, version: 2, lastTurnOperationId: 'replacement' })
   items = [{ ...stale, id: 'new-reply', kind: 'ASSISTANT', createdAt: '2026-11-05T04:00:00Z' }]
-  window.dispatchEvent({ type: 'focus' })
+  globalThis.window.dispatchEvent({ type: 'focus' })
   await flush()
   assert.deepEqual(
     render(true, true).entries.map((entry) => entry.id),
@@ -272,7 +272,7 @@ test('a replaced historical turn discards accumulated pages even when the reques
 })
 
 test('a late snapshot cannot restore deleted messages after an accepted resubmit', async () => {
-  let hook = await setup()
+  await setup()
   let finishOld
   let readingOld = true
   let server = task()
@@ -292,7 +292,7 @@ test('a late snapshot cannot restore deleted messages after an accepted resubmit
     }
     return server
   }
-  hook = render(true, true, observe)
+  let hook = render(true, true, observe)
   readingOld = false
   await hook.run('entries/user/resubmit', 'POST', {
     operationId: 'replacement',
@@ -328,7 +328,7 @@ test('stopping keeps partial output with its interrupted state in subsequent rea
         })
   render(true, true)
   await flush()
-  window.dispatchEvent({ type: 'focus' })
+  globalThis.window.dispatchEvent({ type: 'focus' })
   await flush()
   const hook = render(true, true)
   assert.equal(hook.task.processing, false)
