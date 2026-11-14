@@ -40,6 +40,13 @@
   overflow-anchor: none;
 }
 
+/* Let text reach the composer's rounded corners without losing the final reading space. */
+.chat:has(.composerHost) .messages {
+  margin-block-end: calc(-1 * var(--radius-panel));
+  padding-block-end: calc(var(--space-5) + var(--radius-panel));
+  scroll-padding-block-end: var(--radius-panel);
+}
+
 .context {
   grid-area: context;
   display: flex;
@@ -182,6 +189,7 @@
 .dock {
   grid-area: dock;
   position: relative;
+  z-index: 1;
   flex: none;
 }
 
@@ -214,6 +222,9 @@
 }
 
 .dock > button.newMessages {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + var(--space-2));
   display: flex;
   width: fit-content;
   margin-inline: auto;
