@@ -14,7 +14,14 @@ import { useJioTask } from './useJioTask'
 import { useJioLive } from './useJioLive'
 import { flushLiveOperation } from './liveReplies'
 import { LiveReply } from './LiveReply'
-import { type AgentTool, type Entry, mutation, type Slice, taskPath } from './jioApi'
+import {
+  type AgentTool,
+  type Entry,
+  mutation,
+  readAgentQuestions,
+  type Slice,
+  taskPath,
+} from './jioApi'
 import { JioChatComposer } from './JioChatComposer'
 import { JioReply } from './JioReply'
 import { JioReasoning } from './JioReasoning'
@@ -316,6 +323,7 @@ export function JioChat({
                   {turn.entries[0].kind === 'USER' ? (
                     <ChatEntry
                       entry={turn.entries[0]}
+                      answers={readQuestionAnswers(turn.entries[0], tools)}
                       taskId={id}
                       live={false}
                       stopped={false}
@@ -568,8 +576,33 @@ function ChatTurn({
   )
 }
 
+function readQuestionAnswers(entry: Entry, tools: AgentTool[]) {
+  if (typeof entry.content !== 'string') return
+  for (const tool of tools) {
+    if (tool.name !== 'ask_user' || tool.state !== 'SUCCEEDED') continue
+    const questions = readAgentQuestions(tool.arguments)
+    if (!questions) continue
+    let remaining = entry.content
+    const answers: { title: string; answer: string }[] = []
+    for (const [index, question] of questions.entries()) {
+      const prefix = question.text + '\n'
+      if (!remaining.startsWith(prefix)) break
+      remaining = remaining.slice(prefix.length)
+      const next = questions[index + 1]
+      const boundary = next ? remaining.indexOf('\n\n' + next.text + '\n') : remaining.length
+      if (boundary < 0) break
+      const answer = remaining.slice(0, boundary).trim()
+      if (!answer) break
+      answers.push({ title: question.text, answer })
+      remaining = next ? remaining.slice(boundary + 2) : ''
+    }
+    if (answers.length === questions.length) return answers
+  }
+}
+
 const ChatEntry = memo(function ChatEntry({
   entry,
+  answers,
   taskId,
   live,
   stopped,
@@ -578,6 +611,7 @@ const ChatEntry = memo(function ChatEntry({
   onProgress,
 }: {
   entry: Entry
+  answers?: { title: string; answer: string }[]
   taskId: string
   live: boolean
   stopped: boolean
@@ -590,7 +624,21 @@ const ChatEntry = memo(function ChatEntry({
     <div className={styles.entry} data-kind={entry.kind} data-entry-id={entry.id}>
       {entry.kind === 'USER' ? (
         <div className={styles.userMessage}>
-          <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
+          {answers ? (
+            <dl className={`${styles.user} ${styles.userAnswers}`}>
+              {answers.map(({ title, answer }, index) => (
+                <div key={index}>
+                  <dt>
+                    {answers.length > 1 && `${index + 1}. `}
+                    {title}
+                  </dt>
+                  <dd>{answer}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className={styles.user}>{typeof entry.content === 'string' ? entry.content : ''}</p>
+          )}
           <JioCopyButton text={typeof entry.content === 'string' ? entry.content : ''} />
         </div>
       ) : entry.kind === 'ASSISTANT' && typeof entry.content !== 'string' ? (

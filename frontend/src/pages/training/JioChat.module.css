@@ -137,6 +137,17 @@
   overflow-wrap: anywhere;
 }
 
+.userAnswers {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.userAnswers dd {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
 .userMessage {
   display: grid;
   justify-items: end;
