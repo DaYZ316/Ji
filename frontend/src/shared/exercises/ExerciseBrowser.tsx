@@ -661,6 +661,7 @@ function ExerciseRow({
       ) : admin && item.origin === 'SYSTEM' ? (
         <Tooltip content={t(($) => $.edit)}>
           <EditIconButton
+            className={styles.rowEditButton}
             aria-label={t(($) => $.edit) + ' ' + item.name}
             onClick={() =>
               void navigate(
