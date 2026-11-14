@@ -76,7 +76,8 @@
 }
 
 .contextLink svg,
-.inlineLink svg {
+.inlineLink svg,
+.newMessages svg {
   width: 18px;
   height: 18px;
 }
@@ -214,10 +215,8 @@
 }
 
 .newMessages {
-  --motion-button-background: transparent;
-  --button-hover-foreground: var(--brand-ink);
-
   display: flex;
+  gap: var(--space-1);
   width: fit-content;
   min-height: 44px;
   margin-inline: auto;
@@ -229,8 +228,10 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.newMessages::before {
-  content: none;
+.newMessages:is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
 }
 
 .newMessages:focus-visible {

@@ -432,9 +432,9 @@ export function JioChat({
           />
           <div className={styles.dock}>
             {hasNew && (
-              <Button
+              <button
+                type="button"
                 className={styles.newMessages}
-                motion="rise"
                 onClick={() => {
                   pinned.current = true
                   followReply()
@@ -442,7 +442,8 @@ export function JioChat({
                 }}
               >
                 {t(($) => $.newMessages)}
-              </Button>
+                <JioActionIcon name="down" />
+              </button>
             )}
             {task.status === 'OPEN' && (
               <div className={styles.composerHost}>
