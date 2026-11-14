@@ -134,8 +134,14 @@
 
 .recommended {
   flex: none;
+  color: var(--primary);
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.option[aria-pressed='true'] .recommended {
+  color: inherit;
 }
 
 .otherChoice {
@@ -222,6 +228,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .option,
+  .recommended,
   .option[data-button-motion]::after,
   .otherChoice .otherButton,
   .otherChoice .otherInput {
