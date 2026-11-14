@@ -204,21 +204,21 @@ export function JioTrustMenu({
             <span key={mode} className={styles.triggerMode} data-active={mode === value}>
               <TrustIcon mode={mode} />
               <span>{t(($) => $.trustLevels[mode])}</span>
+              <svg
+                className={styles.chevron}
+                viewBox="6 6 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m8 10 4 4 4-4" />
+              </svg>
             </span>
           ))}
         </span>
-        <svg
-          className={styles.chevron}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m8 10 4 4 4-4" />
-        </svg>
       </Button>
       <div
         ref={panel}
