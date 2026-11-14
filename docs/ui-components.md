@@ -27,9 +27,13 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
 label。`className` 仅用于标签容器的布局与文字样式；其余原生 input 属性、事件和 ref 直接透传，支持 `checked` / `defaultChecked`、
 `disabled`、`required`、`name`、`value` 与 `aria-*`。业务状态和变更回调继续由调用方维护，不增加内部状态。
 
-外观为 20px 圆角勾选框与至少 44px 高的整行点击区域，选中使用主题反色底和 SVG 勾形，悬停使用品牌橙反馈；保留清晰的键盘焦点、错误与禁用状态，包括父
-fieldset 禁用。颜色和双向过渡复用语义变量，减少动态时直接切换，高对比度模式回退原生复选框。已接入动作筛选、动作编辑多选、训练提示音、小迹删除选项和加载预览；设置页的
-switch 与 Markdown 只读任务列表保留各自语义。
+外观采用 24px 圆形勾选框与至少 44px 高的整行点击区域，参考
+[Gooey Checkbox](https://codepen.io/avstorm/pen/LYEobqZ) 的液滴扩散与画勾效果，使用现有主题色，不添加品牌名。
+选中时圆心填充、六向液滴散开消隐并画出勾形；取消时反向收拢并擦除勾形。填充、液滴与勾形由同一个 CSS 注册进度变量驱动，快速反向衔接当前进度，初始选中不重播；
+SVG 黏合滤镜按实例生成独立 ID，避免同页多个复选项互相引用。
+
+保留清晰的键盘焦点、错误与禁用状态，包括父 fieldset 禁用。颜色和双向过渡复用语义变量，减少动态时直接切换，高对比度模式回退原生复选框。
+已接入动作筛选、动作编辑多选、训练提示音、小迹删除选项和加载预览；设置页的 switch 与 Markdown 只读任务列表保留各自语义。
 
 ~~~tsx
 <Checkbox checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)}>
