@@ -394,7 +394,10 @@ export function JioChat({
                       live={false}
                       stopped={false}
                       canEdit={
-                        task.agent && task.status === 'OPEN' && turn.entries[0].id === lastRequestId
+                        task.agent &&
+                        task.status === 'OPEN' &&
+                        !task.processing &&
+                        turn.entries[0].id === lastRequestId
                       }
                       disabled={data.busy || !!data.blocked}
                       onResubmit={resubmit}
