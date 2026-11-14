@@ -91,7 +91,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: currentColor;
+  background: currentcolor;
   animation: loadingPulse 1200ms ease-in-out infinite;
 }
 
