@@ -20,6 +20,7 @@ import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
 import { JioProcess } from './JioProcess'
 import { JioTurnTimer } from './JioTurnTimer'
+import { JioRequestNavigation } from './JioRequestNavigation'
 import styles from './JioChat.module.css'
 
 type RenderTools = (entryId?: string | null, operationId?: string | null) => ReactNode
@@ -168,6 +169,7 @@ export function JioChat({
     return result
   }, [entries])
   const latest = data.entries[0]
+  const requests = useMemo(() => entries.filter((entry) => entry.kind === 'USER'), [entries])
   useEffect(() => {
     followReply()
   }, [latest, task?.version, older, followReply])
@@ -252,6 +254,7 @@ export function JioChat({
           <div
             className={styles.messages}
             ref={scroller}
+            data-scrollbar="custom"
             onScroll={() => {
               const node = scroller.current
               if (!node) return
@@ -417,6 +420,16 @@ export function JioChat({
               </Button>
             )}
           </div>
+          <JioRequestNavigation
+            requests={requests}
+            scrollerRef={scroller}
+            timelineRef={timeline}
+            active={active}
+            onNavigate={() => {
+              pinned.current = false
+              readingAnchor.current = undefined
+            }}
+          />
           <div className={styles.dock}>
             {hasNew && (
               <Button

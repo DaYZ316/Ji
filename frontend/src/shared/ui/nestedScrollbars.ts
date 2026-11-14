@@ -289,7 +289,11 @@ export function nestedScrollbars(label: string) {
           !node.closest(overlay) &&
           (/^(auto|scroll)$/.test(css.overflowY) || /^(auto|scroll)$/.test(css.overflowX))
         if (scrolling) {
-          if (/^(auto|scroll)$/.test(css.overflowY) && node.scrollHeight > node.clientHeight + 1)
+          if (
+            node.dataset.scrollbar !== 'custom' &&
+            /^(auto|scroll)$/.test(css.overflowY) &&
+            node.scrollHeight > node.clientHeight + 1
+          )
             axes.push('vertical')
           if (/^(auto|scroll)$/.test(css.overflowX) && node.scrollWidth > node.clientWidth + 1)
             axes.push('horizontal')
@@ -358,10 +362,23 @@ export function nestedScrollbars(label: string) {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['class', 'style', 'hidden', 'inert', 'aria-hidden', 'data-open'],
+    attributeFilter: [
+      'class',
+      'style',
+      'hidden',
+      'inert',
+      'aria-hidden',
+      'data-open',
+      'data-scrollbar',
+    ],
   })
   const onScroll = (event: Event) => {
-    if (event.target instanceof HTMLElement && !areas.has(event.target)) refresh()
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.dataset.scrollbar !== 'custom' &&
+      !areas.has(event.target)
+    )
+      refresh()
     else wake()
   }
   document.addEventListener('scroll', onScroll, { capture: true, passive: true })

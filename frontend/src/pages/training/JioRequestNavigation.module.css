@@ -1,0 +1,56 @@
+.navigation {
+  grid-area: messages;
+  z-index: 1;
+  align-self: center;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  width: 36px;
+  max-height: 100%;
+  min-height: 0;
+  padding-block: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.marker {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  transform: none;
+}
+
+.marker span {
+  width: calc(28px / (1 + var(--request-distance, 0) * 0.5));
+  height: 2px;
+  background: currentColor;
+  transition: width var(--motion-resize) var(--ease-out);
+}
+
+.marker[aria-current] {
+  color: var(--ink);
+}
+
+.marker:is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
+}
+
+.marker:focus-visible {
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker span {
+    transition: none;
+  }
+}

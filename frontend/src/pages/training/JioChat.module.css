@@ -1,8 +1,11 @@
 .chat {
   position: relative;
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
+  grid-template:
+    'context' auto
+    'messages' minmax(0, 1fr)
+    'dock' auto / minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -28,15 +31,17 @@
 }
 
 .messages {
-  flex: 1;
+  grid-area: messages;
+  min-width: 0;
   min-height: 0;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-5) 40px var(--space-5) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
 }
 
 .context {
+  grid-area: context;
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -176,6 +181,7 @@
 }
 
 .dock {
+  grid-area: dock;
   position: relative;
   flex: none;
 }
@@ -227,6 +233,6 @@
   }
 
   .messages {
-    padding-inline: var(--space-4);
+    padding-inline: var(--space-4) 40px;
   }
 }
