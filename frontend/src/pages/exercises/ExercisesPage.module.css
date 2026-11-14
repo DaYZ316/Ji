@@ -242,6 +242,7 @@
 
 .figure {
   display: inline-block;
+  color: var(--brand-ink);
   font-size: var(--font-statement);
   font-weight: var(--weight-bold);
   line-height: 1;
