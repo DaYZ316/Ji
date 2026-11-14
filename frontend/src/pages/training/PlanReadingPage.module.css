@@ -58,7 +58,7 @@
 
 .railNodes {
   display: grid;
-  grid-auto-rows: 24px;
+  grid-auto-rows: var(--space-4);
   align-items: center;
   justify-items: end;
   width: 100%;
@@ -79,8 +79,13 @@
     width var(--motion-resize) var(--ease-out);
 }
 
-.railNode[data-active='true'] {
+.railNode:has(+ .railNode[data-active='true']),
+.railNode[data-active='true'] + .railNode {
   width: calc(28px / 1.5);
+}
+
+.railNode[data-active='true'] {
+  width: 28px;
   background: var(--primary);
 }
 
