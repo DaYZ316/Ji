@@ -24,7 +24,7 @@ export default {
   back: '返回用户列表',
   detailTitle: '用户详情',
   nickname: '昵称',
-  notSet: '未填写',
+  notSet: '无',
   subscription: '会员订阅',
   expiresAt: '订阅到期时间',
   noExpiry: '未设置到期时间',

@@ -259,11 +259,11 @@ export default {
     keepLocal: '提交本页修改',
     requirements: {
       title: '这次训练怎么安排',
-      hint: '已读取个人资料中的目标、经验、常用场景和长期限制，可按本次情况修改；未填写的项目由 AI 继续确认',
+      hint: '已读取个人资料中的目标、经验、常用场景和长期限制，可按本次情况修改；留空的项目由 AI 继续确认',
       profileLink: '编辑个人训练资料',
       location: '本次训练场景',
       usualLocation: '常用训练场景',
-      askAi: '未填写，由 AI 询问',
+      askAi: '无，由 AI 询问',
       home: '家里',
       gym: '健身房',
       outdoor: '户外',
