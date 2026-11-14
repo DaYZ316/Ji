@@ -58,6 +58,7 @@ export function JioChat({
     entryOffset: number
   }>(undefined)
   const pinned = useRef(true)
+  const scrollTop = useRef(0)
   const anchor = useRef<{ height: number; top: number }>(undefined)
   const olderLock = useRef(false)
   const controller = useRef<AbortController>(undefined)
@@ -82,6 +83,7 @@ export function JioChat({
             (item === saved.element ? saved.offset : saved.entryOffset)
         setHasNew(true)
       }
+      scrollTop.current = node.scrollTop
     })
   }, [])
   const onSent = useCallback(() => {
@@ -92,6 +94,7 @@ export function JioChat({
   useEffect(
     () => () => {
       if (scrollFrame.current !== undefined) cancelAnimationFrame(scrollFrame.current)
+      scrollFrame.current = undefined
     },
     [],
   )
@@ -107,6 +110,7 @@ export function JioChat({
     if (!node || !active) return
     const observer = new ResizeObserver(followReply)
     observer.observe(node)
+    if (scroller.current) observer.observe(scroller.current)
     followReply()
     return () => observer.disconnect()
   }, [active, task?.id, followReply])
@@ -251,7 +255,10 @@ export function JioChat({
             onScroll={() => {
               const node = scroller.current
               if (!node) return
-              pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 72
+              const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 2
+              // Content growth must not detach following; only scrolling upward does.
+              pinned.current = atBottom || (pinned.current && node.scrollTop >= scrollTop.current)
+              scrollTop.current = node.scrollTop
               if (pinned.current) setHasNew(false)
               const top = node.getBoundingClientRect().top
               const entry = Array.from(node.querySelectorAll<HTMLElement>('[data-entry-id]')).find(
