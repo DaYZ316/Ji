@@ -167,6 +167,10 @@ class JioTaskTests extends InfrastructureTestSupport {
         return agent.list(user, task.id()).getFirst();
     }
 
+    private String entryText(TaskModels.Entry entry) {
+        return jsonMapper.valueToTree(entry.content()).asString();
+    }
+
     private String storedResult(UUID call) throws Exception {
         try (var connection = dataSource.getConnection(); var select = connection.prepareStatement("select result from ai_tool_call where id=?")) {
             select.setObject(1, call);
@@ -661,7 +665,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         var taskId = waiting.id();
         var before = tasks.entries(owner, taskId, 0).items();
         var lastUser = before.stream()
-            .filter(e -> e.kind().equals("USER") && "原始第二轮问题".equals(e.content())).findFirst().orElseThrow();
+            .filter(e -> e.kind().equals("USER") && "原始第二轮问题".equals(entryText(e))).findFirst().orElseThrow();
         var firstAnswer = before.stream().filter(e -> e.kind().equals("ASSISTANT"))
             .filter(e -> jsonMapper.writeValueAsString(e.content()).contains("第一轮回答")).findFirst().orElseThrow();
 
@@ -677,7 +681,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         var after = tasks.entries(owner, taskId, 0).items();
         assertEquals(2, after.stream().filter(e -> e.kind().equals("USER")).count());
         var edited = after.stream().filter(e -> e.id().equals(lastUser.id())).findFirst().orElseThrow();
-        assertEquals("修改后的请求", edited.content());
+        assertEquals("修改后的请求", entryText(edited));
         assertTrue(after.stream().anyMatch(e -> e.id().equals(firstAnswer.id())));
         assertFalse(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("原始第二轮回答")));
         assertTrue(after.stream().anyMatch(e -> jsonMapper.writeValueAsString(e.content()).contains("修改后回答")));
@@ -720,7 +724,7 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertTrue(memories.list(owner).isEmpty());
         var entries = tasks.entries(owner, waiting.id(), 0).items();
         assertEquals(1, entries.stream().filter(e -> e.kind().equals("USER")).count());
-        assertEquals("改成先练深蹲", entries.stream().filter(e -> e.kind().equals("USER")).findFirst().orElseThrow().content());
+        assertEquals("改成先练深蹲", entryText(entries.stream().filter(e -> e.kind().equals("USER")).findFirst().orElseThrow()));
     }
 
     @Test
