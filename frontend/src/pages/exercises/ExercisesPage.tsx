@@ -8,6 +8,7 @@ import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Pagination } from '@/shared/ui/Pagination'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
@@ -386,15 +387,7 @@ export function ExercisesPage() {
                 }}
               >
                 <span>{text}</span>
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="m4 4 8 8M12 4l-8 8" />
-                </svg>
+                <CloseIcon />
               </Button>
             ))}
           </div>

@@ -205,11 +205,6 @@
 .viewerClose svg {
   width: 20px;
   height: 20px;
-  transition: rotate var(--motion-move) var(--ease-out);
-}
-
-.viewerClose:is(:hover, :focus-visible) svg {
-  rotate: 90deg;
 }
 
 .stageFrame {
@@ -1198,7 +1193,6 @@
   .attribution::details-content,
   .stageOpen svg,
   .viewerClose,
-  .viewerClose svg,
   .quickButton,
   .quickButton svg,
   .favoriteBody,

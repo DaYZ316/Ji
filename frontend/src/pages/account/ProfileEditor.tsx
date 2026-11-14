@@ -1,5 +1,6 @@
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { NumberField } from '@/shared/ui/NumberField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -504,16 +505,7 @@ export function ProfileEditor({
                     aria-label={t(($) => $.profile.cancel)}
                     onClick={cancelEditing}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m6 6 12 12M18 6 6 18" />
-                    </svg>
+                    <CloseIcon />
                   </button>
                 </div>
                 <form

@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { Pagination } from '@/shared/ui/Pagination'
 import { type FormEvent, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -290,7 +291,7 @@ export function ExerciseBrowser({
                   change('query', '')
                 }}
               >
-                {t(($) => $.query)}: {query} <span aria-hidden="true">×</span>
+                {t(($) => $.query)}: {query} <CloseIcon />
               </button>
             )}
             {activeFilters.map(([key, label, values]) => (
@@ -302,8 +303,7 @@ export function ExerciseBrowser({
                 })}
                 onClick={() => change(key, '')}
               >
-                {label}: {values?.[params.get(key) || ''] || params.get(key)}{' '}
-                <span aria-hidden="true">×</span>
+                {label}: {values?.[params.get(key) || ''] || params.get(key)} <CloseIcon />
               </button>
             ))}
             {params.get('archived') === 'true' && (
@@ -314,7 +314,7 @@ export function ExerciseBrowser({
                 })}
                 onClick={() => change('archived', '')}
               >
-                {t(($) => $.archived)} <span aria-hidden="true">×</span>
+                {t(($) => $.archived)} <CloseIcon />
               </button>
             )}
             <button className={styles.clearButton} onClick={clearFilters}>
@@ -485,15 +485,7 @@ export function ExerciseBrowser({
                       change('selected', '')
                     }}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      aria-hidden="true"
-                    >
-                      <path d="m6 6 12 12M18 6 6 18" />
-                    </svg>
+                    <CloseIcon />
                   </button>
                 </Tooltip>
               </div>

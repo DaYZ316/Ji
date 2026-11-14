@@ -9,6 +9,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { Button } from '@/shared/ui/Button'
 import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { CopyIcon } from '@/shared/ui/CopyIcon'
 import type { ExerciseChoice } from './catalog'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
@@ -661,15 +662,7 @@ function MediaStage({ media }: { media: Media[] }) {
           aria-label={t(($) => $.closeImage)}
           onClick={() => viewer.current?.close()}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
+          <CloseIcon />
         </Button>
       </dialog>
       {count > 1 && (

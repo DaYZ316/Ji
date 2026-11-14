@@ -291,6 +291,8 @@
 }
 
 .activeFilters button {
+  --button-hover-foreground: var(--primary);
+
   gap: var(--space-3);
   max-width: 100%;
   min-height: 44px;
@@ -302,15 +304,10 @@
   overflow-wrap: anywhere;
 }
 
-.activeFilters button > span {
-  display: inline-block;
-  font-size: var(--font-section);
-  line-height: 1;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.activeFilters button:is(:hover, :focus-visible) > span {
-  transform: rotate(90deg);
+.activeFilters button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .activeFilters .clearButton {
@@ -780,6 +777,8 @@
 }
 
 .previewToolbar .previewControl {
+  --button-hover-foreground: var(--primary);
+
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -800,17 +799,15 @@
 }
 
 .previewToolbar .previewControl svg {
-  transition: transform var(--motion-move) var(--ease-out);
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 .previewToolbar .previewControl:is(:hover, :focus-visible) {
   background: var(--selected);
   color: var(--brand-ink);
   text-decoration: none;
-}
-
-.previewToolbar .previewControl:is(:hover, :focus-visible) svg {
-  transform: rotate(90deg);
 }
 
 @keyframes laneStart {
@@ -1111,9 +1108,7 @@
   .workspace,
   .preview,
   .previewArrow > span,
-  .activeFilters button > span,
   .rowIdentity img,
-  .previewToolbar .previewControl svg,
   .filterPanel,
   .controls .filterToggle,
   .controls .filterToggle::before,
@@ -1134,9 +1129,7 @@
     animation: none;
   }
 
-  .activeFilters button:is(:hover, :focus-visible) > span,
-  .compactRow:hover .rowIdentity img,
-  .previewToolbar .previewControl:is(:hover, :focus-visible) svg {
+  .compactRow:hover .rowIdentity img {
     transform: none;
   }
 }
