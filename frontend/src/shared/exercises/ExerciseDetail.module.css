@@ -383,6 +383,7 @@
 }
 
 .quickButton:not(:disabled):is(:hover, :focus-visible) svg {
+  transform: none;
   translate: 0 -1px;
 }
 
