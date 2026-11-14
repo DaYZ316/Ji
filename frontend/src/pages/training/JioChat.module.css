@@ -186,7 +186,7 @@
 }
 
 .composerHost {
-  padding: var(--space-2) var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
+  padding: 0 var(--space-6) max(var(--space-5), env(safe-area-inset-bottom));
 }
 
 .composerHint {
