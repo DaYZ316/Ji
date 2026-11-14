@@ -30,7 +30,7 @@
 .control {
   --checkbox-progress: 0;
   --checkbox-fill: var(--primary);
-  --checkbox-mark: var(--on-primary);
+  --checkbox-mark: var(--button-hover-foreground);
   position: relative;
   display: grid;
   place-items: center;
