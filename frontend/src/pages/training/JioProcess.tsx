@@ -51,7 +51,9 @@ export function JioProcess({
     >
       {empty ? (
         <div className={styles.trigger}>
-          <span>{title}</span>
+          <span data-running-text={(running && appearance !== 'reading') || undefined}>
+            {title}
+          </span>
           {running && <span className={styles.dot} aria-hidden="true" />}
         </div>
       ) : (
@@ -79,7 +81,9 @@ export function JioProcess({
               strokeLinejoin="round"
             />
           </svg>
-          <span>{title}</span>
+          <span data-running-text={(running && appearance !== 'reading') || undefined}>
+            {title}
+          </span>
           {running && <span className={styles.dot} aria-hidden="true" />}
         </Button>
       )}

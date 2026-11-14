@@ -192,7 +192,13 @@ export function AgentToolPanel({
             data-presentation={embedded ? 'text' : undefined}
           >
             <div className={styles.row}>
-              <strong>{names[tool.name] ?? tool.name}</strong>
+              <strong
+                data-running-text={
+                  (embedded && tool.state === 'NEW' && task.processing) || undefined
+                }
+              >
+                {names[tool.name] ?? tool.name}
+              </strong>
               {!embedded && (
                 <span className={styles.agentState} role="status">
                   {tool.name === 'ask_user' && tool.state === 'SUCCEEDED'
