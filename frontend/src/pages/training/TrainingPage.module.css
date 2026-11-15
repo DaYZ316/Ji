@@ -44,18 +44,38 @@
   flex-shrink: 0;
 }
 
-.resumeButton .startArrow {
-  margin-inline-start: 0;
+.resumeContent {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--button-gap);
+  overflow: hidden;
 }
 
-.resumeButton .startArrow svg {
+.resumeButton .resumeArrow {
   display: block;
-  width: 1em;
-  height: 1em;
+  flex: none;
+  width: var(--button-icon-size);
+  height: var(--button-icon-size);
 }
 
-.resumeButton:is(:hover, :focus-visible) .startArrow svg {
-  transform: none;
+.resumeButton :is(.resumeText, .resumeArrow) {
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.resumeButton .resumeArrowIncoming {
+  position: absolute;
+  top: calc(50% - var(--button-icon-size) / 2);
+  left: 0;
+  transform: translateX(calc(0px - var(--button-icon-size) - var(--button-gap)));
+}
+
+.resumeButton:is(:hover, :focus-visible, :active) :is(.resumeText, .resumeArrow) {
+  transform: translateX(calc(var(--button-icon-size) + var(--button-gap)));
+}
+
+.resumeButton:is(:hover, :focus-visible, :active) .resumeArrowIncoming {
+  transform: translateX(0);
 }
 
 .resume h2 {
@@ -544,13 +564,13 @@ img.lineupThumb {
   transform: translateX(-110%);
 }
 
-:is(.startButton, .resumeButton):is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
+.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
   .startArrow
   > span:first-child {
   transform: translateX(110%);
 }
 
-:is(.startButton, .resumeButton):is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
+.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
   .startArrow
   > span:last-child {
   transform: none;
@@ -969,13 +989,11 @@ img.lineupThumb {
     animation: none;
   }
 
-  .resumeButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-    .startArrow
-    > span:first-child {
+  .resumeButton:is(:hover, :focus-visible, :active) :is(.resumeText, .resumeArrow) {
     transform: none;
   }
 
-  .resumeButton .startArrow > span:last-child {
+  .resumeButton .resumeArrowIncoming {
     display: none;
   }
 }
