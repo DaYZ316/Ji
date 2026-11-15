@@ -73,15 +73,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       attributeFilter: ['data-startup'],
     })
     syncLoadingScreen()
-    const blur = () => store.pause('window')
-    const focus = () => store.resume('window')
-    if (!document.hasFocus()) blur()
-    window.addEventListener('blur', blur)
-    window.addEventListener('focus', focus)
     return () => {
       observer.disconnect()
-      window.removeEventListener('blur', blur)
-      window.removeEventListener('focus', focus)
       store.stop()
     }
   }, [store])
@@ -100,8 +93,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onOpenChange={(open) => {
               if (!open) store.dismiss(entry.id)
             }}
-            onPause={() => store.pause('interaction')}
-            onResume={() => store.resume('interaction')}
             onAnimationEnd={(event) => {
               if (event.target === event.currentTarget && !entry.open)
                 store.finish(entry.id, entry.revision)
@@ -153,12 +144,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             aria-hidden={loadingScreen || undefined}
             className={styles.viewport}
             label={t(($) => $.notifications.region)}
-            onPointerMove={() => store.pause('pointer')}
-            onPointerLeave={() => store.resume('pointer')}
-            onFocusCapture={() => store.pause('focus')}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) store.resume('focus')
-            }}
           />,
           viewportHost,
         )}
