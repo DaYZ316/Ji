@@ -292,6 +292,35 @@ export function TrainingPage() {
           <h1>{t(($) => $.plans)}</h1>
           <p>{t(($) => $.plansDescription)}</p>
         </div>
+        {current.data && (
+          <section
+            ref={resumeReveal}
+            className={styles.resume}
+            aria-labelledby="current-workout-title"
+          >
+            <div>
+              <div className={styles.resumeLabel}>
+                <span
+                  className={styles.statusDot}
+                  data-paused={current.data.status === 'PAUSED' || undefined}
+                  aria-hidden="true"
+                />
+                <p>{t(($) => $.active)}</p>
+                <span className={styles.status}>
+                  {current.data.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
+                </span>
+              </div>
+              <h2 id="current-workout-title">{current.data.name}</h2>
+            </div>
+            <Link
+              className={`button ${buttonStyles.button}`}
+              data-button-motion="sweep"
+              to={'/training/workouts/' + current.data.id}
+            >
+              {t(($) => $.continue)}
+            </Link>
+          </section>
+        )}
         <div className={styles.headerActions}>
           <Link className={emptyStyles.aiLink} to="/training/history">
             {t(($) => $.history)}
@@ -318,35 +347,6 @@ export function TrainingPage() {
           )}
         </div>
       </header>
-      {current.data && (
-        <section
-          ref={resumeReveal}
-          className={styles.resume}
-          aria-labelledby="current-workout-title"
-        >
-          <div>
-            <div className={styles.resumeLabel}>
-              <span
-                className={styles.statusDot}
-                data-paused={current.data.status === 'PAUSED' || undefined}
-                aria-hidden="true"
-              />
-              <p>{t(($) => $.active)}</p>
-              <span className={styles.status}>
-                {current.data.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
-              </span>
-            </div>
-            <h2 id="current-workout-title">{current.data.name}</h2>
-          </div>
-          <Link
-            className={`button ${buttonStyles.button}`}
-            data-button-motion="sweep"
-            to={'/training/workouts/' + current.data.id}
-          >
-            {t(($) => $.continue)}
-          </Link>
-        </section>
-      )}
       {atCapacity && (
         <p id="plan-capacity-reason" className={styles.notice}>
           {t(($) => $.capacityReached)}
