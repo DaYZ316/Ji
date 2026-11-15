@@ -192,15 +192,16 @@
 .list {
   display: grid;
   margin: 0;
-  padding: var(--space-1) var(--space-5);
+  padding: var(--space-1) var(--space-3);
   list-style: none;
 }
 
 .item {
+  position: relative;
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
   border-block-end: 1px solid var(--border);
-  padding-block: var(--space-3);
+  padding: var(--space-3) var(--space-2);
 }
 
 .item:last-child {
@@ -216,13 +217,45 @@
 }
 
 .itemHeading {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.itemOpen,
+.itemOpen:is(:hover, :focus-visible, :active) {
+  position: absolute;
+  inset: var(--space-1) 0;
+  z-index: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: transparent;
+  transform: none;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.itemOpen:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.itemOpen:active {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.itemOpen:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 /* Unread items get a small brand dot before the title instead of a side rule. */
 .panel .title {
   position: relative;
+  flex: 1 1 10rem;
+  min-width: 0;
   color: var(--ink);
   font-size: var(--font-control);
   font-weight: var(--weight-semibold);
@@ -244,21 +277,30 @@
 }
 
 .time {
+  flex: none;
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.panel .completed {
+  font-size: var(--font-id);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--space-1);
 }
 
 .action {
   --motion-button-background: var(--raised);
+  position: relative;
+  z-index: 2;
   min-height: 44px;
   border: 0;
   padding: var(--space-1) var(--space-4);
@@ -273,6 +315,10 @@
   font-size: var(--font-small);
 }
 
+.deleted {
+  margin-inline-end: auto;
+}
+
 .panel .empty {
   padding: var(--space-12) var(--space-5);
   text-align: center;
@@ -284,12 +330,13 @@
 }
 
 .skeletonTitle {
-  width: 65%;
+  flex: 1 1 10rem;
   padding-block: var(--space-1);
   font-size: var(--font-control);
 }
 
 .skeletonTime {
+  flex: none;
   width: 6rem;
   padding-block: var(--space-1);
   font-size: var(--font-id);
@@ -310,16 +357,6 @@
   width: 75%;
 }
 
-.skeletonAction {
-  width: 6rem;
-}
-
-.skeletonAction > span {
-  width: 100%;
-  height: 44px;
-  border-radius: var(--radius-button);
-}
-
 @media (max-width: 639px) {
   .panel {
     right: calc(-1 * (2 * var(--header-control-size) + var(--space-3) + var(--space-1)));
@@ -334,6 +371,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .trigger :is(.icon, .bell, .clapper, .waves, .dot),
+  .itemOpen,
   .panel {
     transition: none;
   }
