@@ -313,11 +313,27 @@ export function TrainingPage() {
               <h2 id="current-workout-title">{current.data.name}</h2>
             </div>
             <Link
-              className={`button ${buttonStyles.button}`}
+              className={`button ${buttonStyles.button} ${styles.resumeButton}`}
               data-button-motion="sweep"
               to={'/training/workouts/' + current.data.id}
             >
               {t(($) => $.continue)}
+              <span className={styles.startArrow} aria-hidden="true">
+                {[0, 1].map((index) => (
+                  <span key={index}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
+                  </span>
+                ))}
+              </span>
             </Link>
           </section>
         )}

@@ -44,6 +44,20 @@
   flex-shrink: 0;
 }
 
+.resumeButton .startArrow {
+  margin-inline-start: 0;
+}
+
+.resumeButton .startArrow svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.resumeButton:is(:hover, :focus-visible) .startArrow svg {
+  transform: none;
+}
+
 .resume h2 {
   margin-top: var(--space-2);
   font-size: var(--font-body);
@@ -552,13 +566,13 @@ img.lineupThumb {
   transform: translateX(-110%);
 }
 
-.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
+:is(.startButton, .resumeButton):is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
   .startArrow
   > span:first-child {
   transform: translateX(110%);
 }
 
-.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
+:is(.startButton, .resumeButton):is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
   .startArrow
   > span:last-child {
   transform: none;
@@ -973,5 +987,15 @@ img.lineupThumb {
 
   .tick {
     animation: none;
+  }
+
+  .resumeButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
+    .startArrow
+    > span:first-child {
+    transform: none;
+  }
+
+  .resumeButton .startArrow > span:last-child {
+    display: none;
   }
 }
