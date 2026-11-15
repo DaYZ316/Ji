@@ -208,6 +208,10 @@
   border-block-end: 0;
 }
 
+.item:has(.itemOpen) {
+  cursor: pointer;
+}
+
 .panel p {
   margin: 0;
   color: var(--muted);
@@ -218,7 +222,7 @@
 
 .itemHeading {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
 }
@@ -254,8 +258,12 @@
 /* Unread items get a small brand dot before the title instead of a side rule. */
 .panel .title {
   position: relative;
-  flex: 1 1 10rem;
+  z-index: 2;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink);
   font-size: var(--font-control);
   font-weight: var(--weight-semibold);
@@ -284,8 +292,27 @@
   white-space: nowrap;
 }
 
-.panel .completed {
+.completed {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 30%;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  padding: var(--space-0-5) var(--space-2);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
+  line-height: var(--leading-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.completed:focus-visible,
+.title:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
 }
 
 .actions {
@@ -330,9 +357,15 @@
 }
 
 .skeletonTitle {
-  flex: 1 1 10rem;
+  flex: 1;
+  min-width: 0;
   padding-block: var(--space-1);
   font-size: var(--font-control);
+}
+
+.skeletonTag {
+  width: 25%;
+  font-size: var(--font-id);
 }
 
 .skeletonTime {
