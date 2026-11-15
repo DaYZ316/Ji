@@ -10,7 +10,6 @@
   max-height: calc(100dvh - var(--panel-top));
   margin: 0;
   border: 0;
-  border-inline-start: 1px solid var(--border);
   padding: 0;
   background: var(--ground);
   color: var(--ink);
