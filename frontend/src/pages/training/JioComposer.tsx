@@ -155,13 +155,11 @@ export function JioComposer({
             {settings && (
               <>
                 <option value="BUILTIN" disabled={!settings.builtin.enabled}>
-                  {t(($) => $.channelBuiltin)}
-                  {settings.builtin.model ? ' · ' + settings.builtin.model : ''}
-                  {!settings.builtin.enabled ? ' · ' + t(($) => $.channelDisabled) : ''}
+                  {settings.builtin.model || t(($) => $.channelBuiltin)}
                 </option>
                 {settings.connections.map((connection) => (
                   <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>
-                    {connection.name + ' · ' + connection.model}
+                    {connection.model}
                   </option>
                 ))}
               </>

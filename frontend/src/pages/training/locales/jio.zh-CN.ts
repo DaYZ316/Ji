@@ -101,7 +101,6 @@ export default {
   composerHint: 'Enter 发送，Shift + Enter 换行',
   channel: 'AI 渠道',
   channelBuiltin: '内置服务',
-  channelDisabled: '未启用',
   channelLoading: '正在读取渠道',
   channelSwitching: '正在切换渠道',
   channelUnavailable: '渠道暂不可用',
