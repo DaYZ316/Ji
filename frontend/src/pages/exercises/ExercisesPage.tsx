@@ -228,9 +228,6 @@ export function ExercisesPage() {
               ]}
               onChange={(value) => change('view', value)}
             />
-            <Link className="button" to={createPath}>
-              {t(($) => $.create)} <AddIcon />
-            </Link>
           </div>
         </header>
 
