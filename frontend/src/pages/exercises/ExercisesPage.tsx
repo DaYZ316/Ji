@@ -30,6 +30,7 @@ export function ExercisesPage() {
   const headingReveal = useReveal<HTMLElement>()
   const finderReveal = useReveal<HTMLElement>()
   const filtersReveal = useReveal<HTMLDivElement>()
+  const countReveal = useReveal<HTMLSpanElement>()
   const skeletonReveal = useReveal<HTMLUListElement>()
   const emptyReveal = useReveal<HTMLDivElement>()
   const [params, setParams] = useSearchParams()
@@ -407,12 +408,12 @@ export function ExercisesPage() {
           <div className={styles.resultBar}>
             <h2 ref={heading} aria-live="polite" aria-atomic="true">
               {visible ? (
-                <>
+                <span ref={countReveal} className={styles.resultCount}>
                   <span className={styles.figure}>{visible.totalElements}</span>
                   <span className={styles.unit}>
                     {t(($) => $.resultUnit, { count: visible.totalElements })}
                   </span>
-                </>
+                </span>
               ) : (
                 t(($) => $.results)
               )}
