@@ -24,6 +24,49 @@ const views = ['OFFICIAL', 'FAVORITES', 'MINE']
 // The rail keeps the everyday equipment one tap away; the rest stays searchable in one picker.
 const commonEquipment = ['BARBELL', 'DUMBBELL', 'CABLE', 'SMITH', 'MACHINE', 'BODYWEIGHT']
 
+function ExerciseCount({ total }: { total: number }) {
+  const [value, setValue] = useState(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? total : 0,
+  )
+  const figure = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const container = figure.current?.parentElement
+    if (!container) return
+    let frame = 0
+    let start: number | undefined
+
+    function tick(now: number) {
+      start ??= now
+      const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const progress = instant ? 1 : Math.min(1, (now - start) / 900)
+      setValue(Math.round(total * (1 - (1 - progress) ** 3)))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+
+    function begin() {
+      if (!container?.hasAttribute('data-revealed')) return
+      observer.disconnect()
+      frame = requestAnimationFrame(tick)
+    }
+
+    // Start with the result's reveal, after any startup or route curtain has cleared.
+    const observer = new MutationObserver(begin)
+    observer.observe(container, { attributes: true, attributeFilter: ['data-revealed'] })
+    begin()
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [total])
+
+  return (
+    <span ref={figure} className={styles.figure} aria-hidden="true">
+      {value}
+    </span>
+  )
+}
+
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
@@ -406,10 +449,19 @@ export function ExercisesPage() {
 
         <section className={styles.results} aria-label={t(($) => $.results)}>
           <div className={styles.resultBar}>
-            <h2 ref={heading} aria-live="polite" aria-atomic="true">
+            <h2
+              ref={heading}
+              aria-live="polite"
+              aria-atomic="true"
+              aria-label={
+                visible
+                  ? `${visible.totalElements} ${t(($) => $.resultUnit, { count: visible.totalElements })}`
+                  : undefined
+              }
+            >
               {visible ? (
                 <span ref={countReveal} className={styles.resultCount}>
-                  <span className={styles.figure}>{visible.totalElements}</span>
+                  <ExerciseCount key={visible.totalElements} total={visible.totalElements} />
                   <span className={styles.unit}>
                     {t(($) => $.resultUnit, { count: visible.totalElements })}
                   </span>
