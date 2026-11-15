@@ -85,6 +85,7 @@
 
 .appHeader {
   position: relative;
+  z-index: 10;
 }
 
 .publicBar {
