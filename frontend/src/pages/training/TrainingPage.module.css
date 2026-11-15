@@ -241,10 +241,9 @@
 }
 
 .stageHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-4) var(--space-6);
 }
 
@@ -267,21 +266,10 @@
 
 .stageTools {
   display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
   max-width: 100%;
   align-items: center;
+  justify-self: end;
   gap: var(--space-3);
-}
-
-.readingLink {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-}
-
-.readingLink[aria-disabled='true'] {
-  color: var(--muted);
-  cursor: not-allowed;
 }
 
 .readingArrow {
@@ -326,16 +314,6 @@
     svg:first-child {
     transform: none;
   }
-}
-
-.editLink {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-}
-
-.editLink[aria-disabled='true'] {
-  color: var(--muted);
-  cursor: not-allowed;
 }
 
 .notes {
@@ -760,9 +738,7 @@ img.lineupThumb {
 }
 
 .menuItem:focus-visible,
-.moreButton:focus-visible,
-.readingLink:focus-visible,
-.editLink:focus-visible {
+.moreButton:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--space-1);
 }
@@ -950,7 +926,11 @@ img.lineupThumb {
   }
 
   .stageHead {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stageTools {
+    grid-row: 1;
   }
 
   .readings > div {

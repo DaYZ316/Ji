@@ -5,7 +5,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
-import buttonStyles from '@/shared/ui/Button.module.css'
+import textButtonStyles from '@/shared/ui/TextButton.module.css'
 import { PlanActions } from './PlanActions'
 import { RecordLabel } from './ValuesFields'
 import { exerciseName } from './exerciseName'
@@ -64,8 +64,8 @@ export function PlanStage({
         </div>
         <div className={styles.stageTools}>
           <Link
-            className={`button ${buttonStyles.button} ${styles.readingLink}`}
-            data-button-motion="rise"
+            className={`${textButtonStyles.button} ${styles.readingLink}`}
+            data-text-button="true"
             aria-disabled={busy || undefined}
             to={'/training/plans/' + summary.id + '/read'}
             onClick={(event) => {
@@ -88,17 +88,6 @@ export function PlanStage({
                 </svg>
               ))}
             </span>
-          </Link>
-          <Link
-            className={`button ${buttonStyles.button} ${styles.editLink}`}
-            data-button-motion="rise"
-            aria-disabled={busy || undefined}
-            to={'/training/plans/' + summary.id}
-            onClick={(event) => {
-              if (busy) event.preventDefault()
-            }}
-          >
-            {t(($) => $.edit)}
           </Link>
           <PlanActions
             plan={summary}

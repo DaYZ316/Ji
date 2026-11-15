@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -158,6 +159,18 @@ export function PlanActions({
             menu.current?.hidePopover()
         }}
       >
+        <Link
+          role="menuitem"
+          className={styles.menuItem}
+          aria-disabled={busy || undefined}
+          to={'/training/plans/' + plan.id}
+          onClick={(event) => {
+            if (busy) event.preventDefault()
+            else menu.current?.hidePopover()
+          }}
+        >
+          {t(($) => $.edit)}
+        </Link>
         <LoadingButton
           type="button"
           role="menuitem"
