@@ -148,9 +148,9 @@ export function JioNotifications() {
                       <div className={styles.skeletonTag}>
                         <Skeleton />
                       </div>
-                      <div className={styles.skeletonTime}>
-                        <Skeleton />
-                      </div>
+                    </div>
+                    <div className={styles.skeletonTime}>
+                      <Skeleton />
                     </div>
                     <div className={styles.skeletonSummary}>
                       <Skeleton />
@@ -209,15 +209,15 @@ export function JioNotifications() {
                               </span>
                             </Tooltip>
                           )}
-                          <time className={styles.time} dateTime={notice.createdAt}>
-                            {formatDate(notice.createdAt, getLocale(), {
-                              month: 'numeric',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: 'numeric',
-                            })}
-                          </time>
                         </div>
+                        <time className={styles.time} dateTime={notice.createdAt}>
+                          {formatDate(notice.createdAt, getLocale(), {
+                            month: 'numeric',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: 'numeric',
+                          })}
+                        </time>
                         <p id={'jio-notice-summary-' + notice.id}>{notice.content.summary}</p>
                         {(!notice.taskId || !notice.readAt) && (
                           <div className={styles.actions}>

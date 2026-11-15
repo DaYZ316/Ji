@@ -285,7 +285,6 @@
 }
 
 .time {
-  flex: none;
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
@@ -369,7 +368,6 @@
 }
 
 .skeletonTime {
-  flex: none;
   width: 6rem;
   padding-block: var(--space-1);
   font-size: var(--font-id);
