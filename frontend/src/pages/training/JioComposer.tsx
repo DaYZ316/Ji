@@ -137,6 +137,7 @@ export function JioComposer({
           {options}
           <SearchSelect
             className={styles.channel}
+            popupClassName={styles.channelMenu}
             aria-label={t(($) => $.channel)}
             value={switching ? '' : (channel ?? '')}
             disabled={disabled || busy || !!stopping || switching || !settings}

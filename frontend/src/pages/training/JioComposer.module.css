@@ -96,6 +96,23 @@
   height: 16px;
 }
 
+.channelMenu[popover] {
+  --channel-menu-width: min(26rem, calc(100vw - 16px));
+
+  left: clamp(
+    8px,
+    calc(var(--select-left) + var(--select-width) - var(--channel-menu-width)),
+    calc(100vw - var(--channel-menu-width) - 8px)
+  );
+  width: var(--channel-menu-width);
+}
+
+.channelMenu [role='option'] > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .action {
   flex: none;
   width: 36px;
