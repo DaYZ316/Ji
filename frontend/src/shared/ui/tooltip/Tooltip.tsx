@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useRef } from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import styles from './Tooltip.module.css'
 
@@ -44,11 +44,15 @@ export function Tooltip({
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+
   if (!content.trim()) return children
 
   return (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger
+        ref={triggerRef}
         asChild
         onFocus={(event) => {
           // Restoring pointer focus after a language transition must not reopen the tooltip.
@@ -59,12 +63,31 @@ export function Tooltip({
       </TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
+          ref={contentRef}
           className={styles.content}
           side={side}
           align={align}
           sideOffset={6}
           collisionPadding={12}
           arrowPadding={12}
+          onPlaced={() => {
+            const trigger = triggerRef.current
+            const tooltip = contentRef.current
+            const placement = tooltip?.offsetParent
+            if (!trigger || !tooltip || !(placement instanceof HTMLElement)) return
+
+            const target = trigger.getBoundingClientRect()
+            // Measure the positioning wrapper, which is unaffected by the tooltip's scale animation.
+            const bounds = placement.getBoundingClientRect()
+            tooltip.style.setProperty(
+              '--tooltip-origin-x',
+              `${target.left + target.width / 2 - bounds.left - tooltip.offsetLeft}px`,
+            )
+            tooltip.style.setProperty(
+              '--tooltip-origin-y',
+              `${target.top + target.height / 2 - bounds.top - tooltip.offsetTop}px`,
+            )
+          }}
         >
           {content}
           <TooltipPrimitive.Arrow asChild width={20} height={10}>

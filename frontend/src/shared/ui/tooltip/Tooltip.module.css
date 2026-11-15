@@ -12,7 +12,7 @@
   line-height: var(--leading-control);
   overflow-wrap: anywhere;
   text-align: center;
-  transform-origin: var(--radix-tooltip-content-transform-origin);
+  transform-origin: var(--tooltip-origin-x) var(--tooltip-origin-y);
 }
 
 .arrow {
