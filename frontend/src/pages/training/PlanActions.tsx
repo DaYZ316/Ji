@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
+import { TextButton } from '@/shared/ui/TextButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import type { PlanSummary } from './api'
 import styles from './TrainingPage.module.css'
@@ -124,10 +124,9 @@ export function PlanActions({
 
   return (
     <>
-      <Button
+      <TextButton
         ref={trigger}
         className={styles.moreButton}
-        motion="rise"
         aria-label={t(($) => $.planMoreActions, { name: plan.name })}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -145,7 +144,7 @@ export function PlanActions({
           <circle cx="12" cy="12" r="1.6" />
           <circle cx="19" cy="12" r="1.6" />
         </svg>
-      </Button>
+      </TextButton>
       <div
         ref={menu}
         id={id}

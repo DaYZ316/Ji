@@ -643,9 +643,6 @@ img.lineupThumb {
 }
 
 .moreButton {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
   width: var(--button-height);
   padding: 0;
 }
@@ -658,14 +655,6 @@ img.lineupThumb {
 
 .moreButton[aria-expanded='true'] svg {
   rotate: 90deg;
-}
-
-.moreButton[aria-disabled='true'] {
-  border-color: var(--raised);
-  background: var(--raised);
-  color: var(--muted);
-  cursor: not-allowed;
-  transform: none;
 }
 
 .menu {
