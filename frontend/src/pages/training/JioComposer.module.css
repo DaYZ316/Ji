@@ -97,14 +97,9 @@
 }
 
 .channelMenu[popover] {
-  --channel-menu-width: min(26rem, calc(100vw - 16px));
-
-  left: clamp(
-    8px,
-    calc(var(--select-left) + var(--select-width) - var(--channel-menu-width)),
-    calc(100vw - var(--channel-menu-width) - 8px)
-  );
-  width: var(--channel-menu-width);
+  width: max-content;
+  min-width: var(--select-width);
+  max-width: calc(100vw - 16px);
 }
 
 .channelMenu [role='option'] > span {

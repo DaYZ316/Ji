@@ -45,6 +45,8 @@ type SearchSelectProps = ComponentProps<'select'> & {
   /** Allows typing to match options; otherwise the picker is a button that only opens the list. */
   searchable?: boolean
   popupClassName?: string
+  /** Optional compact text for the selected value in button mode. */
+  selectedLabel?: string
 }
 
 /** One picker for both modes; the native select owns form data and validation. */
@@ -52,6 +54,7 @@ export function SearchSelect({
   children,
   searchable = false,
   popupClassName = '',
+  selectedLabel,
   id,
   className = '',
   autoFocus,
@@ -132,12 +135,14 @@ export function SearchSelect({
       const opensBelow = below >= Math.min(240, above)
       const height = Math.max(44, Math.min(320, opensBelow ? below : above))
       panel.dataset.side = opensBelow ? 'bottom' : 'top'
-      panel.style.setProperty(
-        '--select-left',
-        Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) + 'px',
-      )
       panel.style.setProperty('--select-width', Math.min(rect.width, window.innerWidth - 16) + 'px')
       panel.style.setProperty('--select-height', height + 'px')
+      const width = panel.offsetWidth
+      const left = width > rect.width ? rect.right - width : rect.left
+      panel.style.setProperty(
+        '--select-left',
+        Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px',
+      )
       const top = opensBelow
         ? rect.bottom + 6
         : Math.max(6, rect.top - Math.min(panel.scrollHeight, height) - 6)
@@ -148,6 +153,7 @@ export function SearchSelect({
     const observer = new ResizeObserver(position)
     const triggerElement = control()
     if (triggerElement) observer.observe(triggerElement)
+    observer.observe(panel)
     window.addEventListener('resize', position)
     window.addEventListener('scroll', position, true)
     return () => {
@@ -290,7 +296,7 @@ export function SearchSelect({
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
         >
-          <span>{chosen?.label || '\u00a0'}</span>
+          <span>{(selectedLabel ?? chosen?.label) || '\u00a0'}</span>
         </button>
       ) : (
         <input

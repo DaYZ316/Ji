@@ -72,6 +72,10 @@ export function JioComposer({
       ? settings.selection.connectionId
       : 'BUILTIN'
     : ''
+  const selectedModel =
+    channel === 'BUILTIN'
+      ? settings?.builtin.model || t(($) => $.channelBuiltin)
+      : settings?.connections.find((connection) => connection.id === channel)?.model
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (
@@ -138,6 +142,7 @@ export function JioComposer({
           <SearchSelect
             className={styles.channel}
             popupClassName={styles.channelMenu}
+            selectedLabel={switching ? undefined : selectedModel}
             aria-label={t(($) => $.channel)}
             value={switching ? '' : (channel ?? '')}
             disabled={disabled || busy || !!stopping || switching || !settings}
@@ -157,11 +162,12 @@ export function JioComposer({
             {settings && (
               <>
                 <option value="BUILTIN" disabled={!settings.builtin.enabled}>
-                  {settings.builtin.model || t(($) => $.channelBuiltin)}
+                  {settings.builtin.name || t(($) => $.channelBuiltin)}
+                  {settings.builtin.model ? ' · ' + settings.builtin.model : ''}
                 </option>
                 {settings.connections.map((connection) => (
                   <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>
-                    {connection.model}
+                    {connection.name + ' · ' + connection.model}
                   </option>
                 ))}
               </>
