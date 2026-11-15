@@ -99,6 +99,12 @@ export default {
   message: '告诉小迹你的想法',
   placeholder: '例如：今天只有 20 分钟，帮我调整剩下的训练',
   composerHint: 'Enter 发送，Shift + Enter 换行',
+  channel: 'AI 渠道',
+  channelBuiltin: '内置服务',
+  channelDisabled: '未启用',
+  channelLoading: '正在读取渠道',
+  channelSwitching: '正在切换渠道',
+  channelUnavailable: '渠道暂不可用',
   privacy:
     '小迹会读取本人训练资料、相关训练记录及已确认记忆，并发送给当前选择的模型。对话长期保存，可随时删除',
   empty: '今天有什么想交给小迹',
