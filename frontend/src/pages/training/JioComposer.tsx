@@ -134,6 +134,7 @@ export function JioComposer({
       />
       <div className={styles.controls}>
         <div className={styles.options} aria-busy={switching}>
+          {options}
           <SearchSelect
             className={styles.channel}
             aria-label={t(($) => $.channel)}
@@ -165,7 +166,6 @@ export function JioComposer({
               </>
             )}
           </SearchSelect>
-          {options}
         </div>
         <div className={styles.actions}>
           {actions}
