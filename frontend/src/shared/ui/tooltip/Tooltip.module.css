@@ -1,3 +1,8 @@
+:global([data-radix-popper-content-wrapper]):has(> .content) {
+  /* Radix positioning must jump from its offscreen measurement position without interpolation. */
+  transition: none;
+}
+
 .content {
   z-index: 300;
   max-width: min(280px, calc(100vw - 24px));
@@ -13,6 +18,7 @@
   overflow-wrap: anywhere;
   text-align: center;
   transform-origin: var(--tooltip-origin-x) var(--tooltip-origin-y);
+  transition: none;
 }
 
 .arrow {
