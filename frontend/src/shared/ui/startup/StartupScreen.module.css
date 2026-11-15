@@ -2,6 +2,14 @@
   overflow: hidden;
 }
 
+/* Keep loaded content's entrance, including its delay, until the curtain has fully opened. */
+:global(html[data-startup] #root),
+:global(html[data-startup] #root *),
+:global(html[data-startup] #root *::before),
+:global(html[data-startup] #root *::after) {
+  animation-play-state: paused;
+}
+
 .screen {
   --startup-x: 50%;
   --startup-y: 50%;

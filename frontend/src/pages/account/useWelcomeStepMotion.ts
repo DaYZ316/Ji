@@ -39,6 +39,28 @@ export function useWelcomeStepMotion(stage: string, enterOnMount = false) {
       animation.current = null
       moving.current = false
     }
+    // Web Animations do not inherit the CSS pause used by the startup curtain.
+    const root = document.documentElement
+    const startup = new MutationObserver(() => {
+      if (root.hasAttribute('data-startup')) return
+      startup.disconnect()
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        entrance.cancel()
+        animation.current = null
+        moving.current = false
+      } else entrance.play()
+    })
+    if (root.hasAttribute('data-startup')) {
+      entrance.pause()
+      startup.observe(root, { attributes: true, attributeFilter: ['data-startup'] })
+    }
+    return () => {
+      startup.disconnect()
+      if (animation.current !== entrance) return
+      entrance.onfinish = null
+      entrance.cancel()
+      animation.current = null
+    }
   }, [stage])
 
   useEffect(

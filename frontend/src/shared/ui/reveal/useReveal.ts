@@ -3,19 +3,16 @@ import styles from './Reveal.module.css'
 
 const maskedSelector = '[data-startup], [data-route-transition], [data-theme-transition]'
 
-const waiters = new Map<Element, () => void>()
+const waiters = new Map<Element, (visible: boolean) => void>()
 let observer: IntersectionObserver | undefined
 
 function sharedObserver() {
   observer ??= new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue
         const waiter = waiters.get(entry.target)
         if (!waiter) continue
-        waiters.delete(entry.target)
-        observer?.unobserve(entry.target)
-        waiter()
+        waiter(entry.isIntersecting)
       }
     },
     { threshold: 0 },
@@ -61,10 +58,10 @@ function reveal(node: HTMLElement, fade: boolean) {
   node.dataset.revealKind = fade ? 'fade' : 'rise'
   node.classList.add(styles.reveal)
   node.addEventListener('focusin', focus)
-  waiters.set(node, () => {
-    visible = true
+  waiters.set(node, (intersecting) => {
+    visible = intersecting
     if (masked()) waitForMask()
-    else finish()
+    settle()
   })
   sharedObserver().observe(node)
 
