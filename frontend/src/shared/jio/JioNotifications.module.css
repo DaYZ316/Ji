@@ -131,6 +131,7 @@
   padding: 0;
   overflow: hidden;
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--ink);
   opacity: 1;
   transform: translateY(0) scale(1);
