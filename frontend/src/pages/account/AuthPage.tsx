@@ -1,4 +1,4 @@
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -56,14 +56,12 @@ function setLoginHoverOrigin(event: PointerEvent<HTMLButtonElement>) {
 
 function AuthSubmitContent({ label }: { label: string }) {
   return (
-    <span className={styles.loginSubmitBody}>
-      <span className={styles.loginSubmitLabel}>{label}</span>
-      <span className={styles.loginSubmitArrows} aria-hidden="true">
-        <ArrowIcon direction="right" className={styles.loginSubmitArrow}>
-          <path d="M5 12h14m-6-6 6 6-6 6" />
-        </ArrowIcon>
-      </span>
-    </span>
+    <ArrowButtonContent
+      direction="right"
+      label={label}
+      className={styles.loginSubmitBody}
+      iconClassName={styles.loginSubmitArrow}
+    />
   )
 }
 
@@ -241,9 +239,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         )}
         <section ref={panelReveal} className={styles.authPanel} aria-labelledby="auth-title">
           <Link className={styles.back} to="/">
-            <ArrowIcon
+            <ArrowButtonContent
+              label={authText(($) => $.backHome)}
               direction="left"
-              className={styles.backArrow}
+              iconClassName={styles.backArrow}
               viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
@@ -254,8 +253,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
-            </ArrowIcon>
-            <span className={styles.backText}>{authText(($) => $.backHome)}</span>
+            </ArrowButtonContent>
           </Link>
           <nav
             className={styles.authActions}

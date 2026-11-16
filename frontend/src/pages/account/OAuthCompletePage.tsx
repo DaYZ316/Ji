@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { getLocale } from '@/shared/i18n/i18n'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -45,19 +46,17 @@ function BackContent({
       ? 'm8 3.757 4.243 4.243L8 12.243M3.757 8h8.486'
       : 'M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486'
   return (
-    <>
-      <ArrowIcon
-        direction={direction}
-        className={accountStyles.backArrow}
-        viewBox="0 0 16 16"
-        preserveAspectRatio={direction === 'right' ? 'xMinYMid meet' : undefined}
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </ArrowIcon>
-      <span className={accountStyles.backText}>{label}</span>
-    </>
+    <ArrowButtonContent
+      label={label}
+      direction={direction}
+      iconClassName={accountStyles.backArrow}
+      viewBox="0 0 16 16"
+      preserveAspectRatio={direction === 'right' ? 'xMinYMid meet' : undefined}
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </ArrowButtonContent>
   )
 }
 
@@ -688,22 +687,21 @@ export function OAuthCompletePage() {
                       event.currentTarget.style.setProperty('--submit-hover-y', '50%')
                     }}
                   >
-                    <span className={styles.submitContent}>
-                      <span className={styles.submitText}>
-                        {replacement
+                    <ArrowButtonContent
+                      direction="right"
+                      label={
+                        replacement
                           ? t(($) => $.oauth.confirmReplacement)
                           : setup
                             ? t(($) => $.oauth.setupPassword)
                             : registering
                               ? t(($) => $.oauth.submitRegistration)
-                              : t(($) => $.oauth.bind)}
-                      </span>
-                      <ArrowIcon
-                        direction="right"
-                        className={styles.submitArrow}
-                        strokeWidth="2.4"
-                      />
-                    </span>
+                              : t(($) => $.oauth.bind)
+                      }
+                      className={styles.submitContent}
+                      iconClassName={styles.submitArrow}
+                      strokeWidth="2.4"
+                    />
                   </LoadingButton>
                   {replacement && (
                     <button

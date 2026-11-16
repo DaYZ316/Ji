@@ -1,17 +1,22 @@
 import { Link } from 'react-router'
-import { ArrowIcon } from './ArrowIcon'
+import { ArrowButtonContent } from './ArrowButtonContent'
 import styles from './BackLink.module.css'
 
-function Arrow({ className }: { className: string }) {
+function Content({ label }: { label: string }) {
   return (
-    <ArrowIcon direction="left" className={className} viewBox="0 0 16 16">
+    <ArrowButtonContent
+      direction="left"
+      label={label}
+      iconClassName={styles.arrow}
+      viewBox="0 0 16 16"
+    >
       <path
         d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-    </ArrowIcon>
+    </ArrowButtonContent>
   )
 }
 
@@ -27,8 +32,7 @@ export function BackLink({
 }) {
   return (
     <Link className={`${styles.back}${className ? ' ' + className : ''}`} to={to}>
-      <Arrow className={styles.arrow} />
-      <span>{label}</span>
+      <Content label={label} />
     </Link>
   )
 }

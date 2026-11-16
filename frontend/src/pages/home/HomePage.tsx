@@ -1,3 +1,5 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -111,8 +113,7 @@ export function HomePage() {
           <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
             <Link className="button" to="/home">
-              {t(($) => $.getStarted)}
-              <Arrow />
+              <ArrowButtonContent direction="right" label={t(($) => $.getStarted)} />
             </Link>
             <a className={styles.textLink} href="#training">
               {t(($) => $.explore)}
@@ -231,8 +232,7 @@ export function HomePage() {
               </p>
             </div>
             <Link className={styles.textLink} to="/home">
-              {t(($) => $.goSignIn)}
-              <Arrow />
+              <ArrowButtonContent direction="right" label={t(($) => $.goSignIn)} />
             </Link>
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
@@ -286,18 +286,13 @@ export function HomePage() {
           </h2>
           <p>{t(($) => $.ctaDescription)}</p>
           <Link className="button" to="/register">
-            {t(($) => $.createAccount)}
-            <Arrow />
+            <ArrowButtonContent direction="right" label={t(($) => $.createAccount)} />
           </Link>
           <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
         </div>
       </section>
     </Shell>
   )
-}
-
-function Arrow() {
-  return <ArrowIcon direction="right" />
 }
 
 // Decorative session bars: a rising volume trend with deterministic swings, quantized to ten height levels.
@@ -323,4 +318,3 @@ function TrainingBeat() {
     </div>
   )
 }
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'

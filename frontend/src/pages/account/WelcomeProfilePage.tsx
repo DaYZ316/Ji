@@ -1,4 +1,4 @@
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { getLocale } from '@/shared/i18n/i18n'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -251,9 +251,14 @@ export function WelcomeProfilePage() {
             aria-busy={signingOut}
             onClick={() => void exit()}
           >
-            <ArrowIcon
+            <ArrowButtonContent
+              label={
+                signingOut
+                  ? commonText(($) => $.loading.signingOut)
+                  : commonText(($) => $.actions.logout)
+              }
               direction="left"
-              className={accountStyles.backArrow}
+              iconClassName={accountStyles.backArrow}
               viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
@@ -264,12 +269,7 @@ export function WelcomeProfilePage() {
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
-            </ArrowIcon>
-            <span className={accountStyles.backText}>
-              {signingOut
-                ? commonText(($) => $.loading.signingOut)
-                : commonText(($) => $.actions.logout)}
-            </span>
+            </ArrowButtonContent>
           </button>
           <div
             ref={account}
@@ -317,9 +317,10 @@ export function WelcomeProfilePage() {
                   disabled={busy || signingOut}
                   onClick={() => void next('identity')}
                 >
-                  <ArrowIcon
+                  <ArrowButtonContent
+                    label={t(($) => $.welcome.previous)}
                     direction="left"
-                    className={accountStyles.backArrow}
+                    iconClassName={accountStyles.backArrow}
                     viewBox="0 0 16 16"
                     fill="none"
                     aria-hidden="true"
@@ -330,8 +331,7 @@ export function WelcomeProfilePage() {
                       strokeWidth="1.5"
                       strokeLinecap="round"
                     />
-                  </ArrowIcon>
-                  <span className={accountStyles.backText}>{t(($) => $.welcome.previous)}</span>
+                  </ArrowButtonContent>
                 </button>
               )}
               <h2 className={styles.profileTitle}>
@@ -490,12 +490,13 @@ export function WelcomeProfilePage() {
                   event.currentTarget.style.setProperty('--submit-hover-y', '50%')
                 }}
               >
-                <span className={styles.submitContent}>
-                  <span className={styles.submitText}>
-                    {step === 'body' ? t(($) => $.welcome.finish) : t(($) => $.welcome.save)}
-                  </span>
-                  <ArrowIcon direction="right" className={styles.submitArrow} strokeWidth="2.4" />
-                </span>
+                <ArrowButtonContent
+                  direction="right"
+                  label={step === 'body' ? t(($) => $.welcome.finish) : t(($) => $.welcome.save)}
+                  className={styles.submitContent}
+                  iconClassName={styles.submitArrow}
+                  strokeWidth="2.4"
+                />
               </LoadingButton>
               {step === 'body' && (
                 <TextButton

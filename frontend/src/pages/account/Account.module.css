@@ -115,10 +115,6 @@
   flex-shrink: 0;
 }
 
-.backText {
-  display: inline-block;
-}
-
 .back:is(:hover, :focus-visible) {
   color: var(--button-hover-foreground);
   text-decoration: none;
@@ -909,15 +905,6 @@
   gap: var(--button-gap);
 }
 
-.loginSubmitLabel {
-  display: inline-block;
-}
-
-.loginSubmitArrows {
-  display: inline-flex;
-  pointer-events: none;
-}
-
 .loginSubmitArrow {
   width: var(--space-5);
   height: var(--space-5);
@@ -928,9 +915,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loginSubmit::before,
-  .loginSubmitLabel,
-  .loginSubmitArrows {
+  .loginSubmit::before {
     transition: none;
   }
 }

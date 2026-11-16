@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -356,7 +357,7 @@ export function ExerciseDetail({
                       encodeURIComponent(field || '')
                     }
                   >
-                    {label} <ArrowIcon direction="right" />
+                    <ArrowButtonContent direction="right" label={label} />
                   </Link>
                 ))}
               </div>

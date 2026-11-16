@@ -398,10 +398,6 @@
   height: var(--button-icon-size);
 }
 
-.submitText {
-  display: inline-block;
-}
-
 .profileHeading {
   display: flex;
   align-items: center;
@@ -728,34 +724,13 @@
 }
 
 .recoveryReturnBody {
-  display: grid;
-  grid-template-columns: minmax(1.2em, 1fr) minmax(0, max-content) minmax(1.2em, 1fr);
+  display: flex;
   align-items: center;
-  gap: 0.625em;
+  justify-content: center;
   width: 100%;
   min-width: 0;
   height: 100%;
   padding-inline: 1em;
-}
-
-.recoveryReturn .recoveryReturnBody > svg {
-  position: static;
-  grid-row: 1;
-  width: 1.2em;
-  justify-self: start;
-  height: 1.2em;
-}
-
-.recoveryReturnBody > span {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.recoveryReturnBody > svg:first-of-type {
-  grid-column: 3;
 }
 
 .recoveryHome {

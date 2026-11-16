@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -318,10 +319,12 @@ export function TrainingPage() {
               data-button-motion="sweep"
               to={'/training/workouts/' + current.data.id}
             >
-              <span className={styles.resumeContent}>
-                <span>{t(($) => $.continue)}</span>
-                <ArrowIcon direction="right" className={styles.resumeArrow} />
-              </span>
+              <ArrowButtonContent
+                direction="right"
+                label={t(($) => $.continue)}
+                className={styles.resumeContent}
+                iconClassName={styles.resumeArrow}
+              />
             </Link>
           </section>
         )}

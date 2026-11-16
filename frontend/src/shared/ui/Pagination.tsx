@@ -1,6 +1,6 @@
+import { ArrowButtonContent } from './ArrowButtonContent'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowIcon } from './ArrowIcon'
 import styles from './Pagination.module.css'
 
 type Props = {
@@ -14,8 +14,12 @@ type Props = {
   className?: string
 }
 
-const arrow = (previous: boolean) => (
-  <ArrowIcon direction={previous ? 'left' : 'right'} className={styles.arrow}>
+const arrow = (previous: boolean, label: string) => (
+  <ArrowButtonContent
+    direction={previous ? 'left' : 'right'}
+    label={label}
+    iconClassName={styles.arrow}
+  >
     <path
       d={previous ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}
       stroke="currentColor"
@@ -23,7 +27,7 @@ const arrow = (previous: boolean) => (
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-  </ArrowIcon>
+  </ArrowButtonContent>
 )
 
 const slots = 7
@@ -74,8 +78,10 @@ export function Pagination({
               if (!previousDisabled) go(Math.min(current - 1, last))
             }}
           >
-            {arrow(true)}
-            {t(($) => $.pagination.previous)}
+            {arrow(
+              true,
+              t(($) => $.pagination.previous),
+            )}
           </button>
           <div className={styles.middle}>
             {pages > 1 && (
@@ -121,8 +127,10 @@ export function Pagination({
               if (!nextDisabled) go(current + 1)
             }}
           >
-            {t(($) => $.pagination.next)}
-            {arrow(false)}
+            {arrow(
+              false,
+              t(($) => $.pagination.next),
+            )}
           </button>
         </div>
       </div>

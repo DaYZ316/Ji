@@ -15,6 +15,18 @@
   display: none;
 }
 
+.content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--button-gap);
+  min-width: 0;
+}
+
+.label {
+  display: inline-block;
+  min-width: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .icon[data-arrow-motion] .current,
   .icon[data-arrow-motion] .incoming {
@@ -48,6 +60,22 @@
     )
     .icon[data-arrow-motion]
     .incoming {
-    translate: 0;
+    translate: var(--arrow-rest-x, 0) 0;
+  }
+
+  .content .label {
+    transition: translate var(--motion-move) var(--ease-out);
+  }
+
+  :global(
+      :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+          :hover,
+          :focus-visible,
+          :active
+        )
+    )
+    .content[data-arrow-swap]
+    > .label {
+    translate: var(--arrow-label-shift) 0;
   }
 }

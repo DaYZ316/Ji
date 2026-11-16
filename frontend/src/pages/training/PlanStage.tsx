@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -121,8 +122,11 @@ export function PlanStage({
           }
           onClick={onStart}
         >
-          {t(($) => $.start)}
-          <ArrowIcon direction="right" className={styles.startArrow} />
+          <ArrowButtonContent
+            direction="right"
+            label={t(($) => $.start)}
+            iconClassName={styles.startArrow}
+          />
         </LoadingButton>
       </footer>
     </>

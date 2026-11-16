@@ -208,7 +208,6 @@
 .actionArrow {
   display: inline-grid;
   width: 1em;
-  margin-inline-start: var(--space-3);
   overflow: hidden;
 }
 

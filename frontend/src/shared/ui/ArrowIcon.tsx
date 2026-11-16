@@ -24,6 +24,8 @@ export function ArrowIcon({
     const node = icon.current
     const button = node?.closest<HTMLElement>('button, a[href]')
     if (!node || !button) return
+    const content = node.closest<HTMLElement>('[data-arrow-swap]')
+    const label = content?.querySelector<HTMLElement>('[data-arrow-label]')
     const measure = () => {
       const bounds = button.getBoundingClientRect()
       const glyph = node.getBoundingClientRect()
@@ -45,12 +47,22 @@ export function ArrowIcon({
       node.style.setProperty('--arrow-out-y', outY * scaleY + 'px')
       node.style.setProperty('--arrow-in-x', inX * scaleX + 'px')
       node.style.setProperty('--arrow-in-y', inY * scaleY + 'px')
+      let landing = 0
+      if (content && label && (direction === 'left' || direction === 'right')) {
+        const gap = Number.parseFloat(getComputedStyle(content).columnGap) || 0
+        const width = Number.parseFloat(getComputedStyle(node).width) || glyph.width
+        const sign = direction === 'right' ? 1 : -1
+        content.style.setProperty('--arrow-label-shift', sign * (width + gap) + 'px')
+        landing = (-sign * (label.offsetWidth + gap) * node.viewBox.baseVal.width) / width
+      }
+      node.style.setProperty('--arrow-rest-x', landing + 'px')
       node.dataset.arrowMotion = ''
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(button)
     observer.observe(node)
+    if (label) observer.observe(label)
     button.addEventListener('pointerenter', measure)
     button.addEventListener('focusin', measure)
     return () => {

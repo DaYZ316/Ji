@@ -1,4 +1,4 @@
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
@@ -79,10 +79,13 @@ const closeDuration = 500 // 与详情区收放使用的 --motion-resize 保持�
 
 export function SubmitContent({ label }: { label: string }) {
   return (
-    <span className={welcomeStyles.submitContent}>
-      <span className={welcomeStyles.submitText}>{label}</span>
-      <ArrowIcon direction="right" className={welcomeStyles.submitArrow} strokeWidth="2.4" />
-    </span>
+    <ArrowButtonContent
+      direction="right"
+      label={label}
+      className={welcomeStyles.submitContent}
+      iconClassName={welcomeStyles.submitArrow}
+      strokeWidth="2.4"
+    />
   )
 }
 

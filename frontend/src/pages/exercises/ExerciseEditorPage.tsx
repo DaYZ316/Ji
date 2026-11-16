@@ -1,4 +1,4 @@
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { AddIcon } from '@/shared/ui/AddIcon'
@@ -746,8 +746,11 @@ function Editor({
               busyLabel={t(($) => $.saving)}
               className={styles.saveButton}
             >
-              {t(($) => $.save)}
-              <ArrowIcon direction="right" className={styles.saveArrow} />
+              <ArrowButtonContent
+                direction="right"
+                label={t(($) => $.save)}
+                iconClassName={styles.saveArrow}
+              />
             </LoadingButton>
           </div>
         </div>
