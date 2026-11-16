@@ -305,6 +305,14 @@ export function AccountMenu() {
                 >
                   {t(($) => $.navigation.flyway)}
                 </NavLink>
+                <NavLink
+                  to="/admin/ai"
+                  data-previous={previous('/admin/ai')}
+                  state={closingState}
+                  onClick={stayOnCurrentPage}
+                >
+                  {t(($) => $.navigation.officialAi)}
+                </NavLink>
               </div>
             )}
           </nav>

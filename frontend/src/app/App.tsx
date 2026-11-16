@@ -7,6 +7,8 @@ import { OAuthCompletePage } from '@/pages/account/OAuthCompletePage'
 import { ProfilePage } from '@/pages/account/ProfilePage'
 import { AccountPage } from '@/pages/account/AccountPage'
 import { AiConnectionPage } from '@/pages/account/AiConnectionPage'
+import { OfficialAiPage } from '@/pages/account/OfficialAiPage'
+import { AdminOnly } from '@/pages/users/AdminOnly'
 import { AiOutputPage } from '@/pages/account/AiOutputPage'
 import { AiUsagePage } from '@/pages/account/AiUsagePage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
@@ -415,6 +417,36 @@ export function App() {
             }
           />
           <Route path="/settings" element={<Navigate to="/account" replace />} />
+          <Route
+            path="/admin/ai"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <OfficialAiPage />
+                </AdminOnly>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/ai/connections/new"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <AiConnectionPage official />
+                </AdminOnly>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/ai/connections/:id"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <AiConnectionPage official />
+                </AdminOnly>
+              </Protected>
+            }
+          />
           <Route
             path="/account"
             element={

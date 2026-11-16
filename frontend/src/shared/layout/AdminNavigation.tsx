@@ -5,11 +5,13 @@ import styles from './AdminNavigation.module.css'
 
 export function AdminNavigation() {
   const { t } = useTranslation('exercises')
+  const { t: commonText } = useTranslation('common')
   return (
     <nav className={styles.navigation} aria-label={t(($) => $.administration)}>
       <NavLink to="/users">{t(($) => $.userManagement)}</NavLink>
       <NavLink to="/admin/exercises">{t(($) => $.adminTitle)}</NavLink>
       <NavLink to="/admin/flyway">{t(($) => $.migrations)}</NavLink>
+      <NavLink to="/admin/ai">{commonText(($) => $.navigation.officialAi)}</NavLink>
       <NavLink className={styles.libraryLink} to="/exercises">
         {t(($) => $.title)}
         <ArrowIcon direction="up-right" strokeWidth="1.8">

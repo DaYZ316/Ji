@@ -36,11 +36,12 @@ public class AiConnections {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final AiUpstream upstream;
+    private final AiOfficialChannels official;
 
     public AiConnections(AiConnectionMapper connections, AiSelectionMapper selections,
                          AiConnectionUsageMapper connectionUsage, UserDirectory users,
                          AiProperties properties, AiAddressPolicy addresses, Clock clock,
-                         PlatformTransactionManager manager, AiUpstream upstream) {
+                         PlatformTransactionManager manager, AiUpstream upstream, AiOfficialChannels official) {
         this.connections = connections;
         this.selections = selections;
         this.connectionUsage = connectionUsage;
@@ -50,6 +51,7 @@ public class AiConnections {
         this.clock = clock;
         this.tx = new TransactionTemplate(manager);
         this.upstream = upstream;
+        this.official = official;
     }
 
     private static Protocol protocol(AiConnection c) {
@@ -89,7 +91,7 @@ public class AiConnections {
 
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
-        var builtin = properties.builtin();
+        var builtin = official.builtin();
         return new Settings(s == null ? new Selection(Source.BUILTIN, null)
             : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId),
             new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
@@ -226,6 +228,10 @@ public class AiConnections {
         if (target.source() == Source.BUILTIN) {
             if (target.connectionId() != null) {
                 throw problem(400, "AI_INVALID");
+            }
+            var managed = official.resolveActive();
+            if (managed != null) {
+                return managed;
             }
             var builtin = properties.builtin();
             if (!builtin.enabled()) {

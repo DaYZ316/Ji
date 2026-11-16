@@ -158,6 +158,13 @@ public final class AiModels {
     public record Builtin(boolean enabled, String name, String model) {
     }
 
+    public record OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
+                                    List<Connection> connections, List<Preset> presets) {
+    }
+
+    public record OfficialSelection(UUID channelId) {
+    }
+
     public record Preset(String id, String provider, String name, String baseUrl, Protocol protocol,
                          String modelCatalogUrl) {
     }

@@ -46,6 +46,7 @@ export default {
     settings: 'Settings',
     exerciseManagement: 'Manage exercises',
     flyway: 'Flyway migrations',
+    officialAi: 'Official AI',
     membership: 'Membership',
     users: 'Users',
     skip: 'Skip to main content',

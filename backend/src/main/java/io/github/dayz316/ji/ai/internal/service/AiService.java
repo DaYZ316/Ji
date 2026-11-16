@@ -1,6 +1,5 @@
 package io.github.dayz316.ji.ai.internal.service;
 
-import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.service.AiConnections.Resolved;
 import io.github.dayz316.ji.ai.internal.service.AiModels.*;
 import io.github.dayz316.ji.ai.internal.service.AiQuotaLedger.UsageTarget;
@@ -24,17 +23,17 @@ public class AiService {
     private final AiQuotaService providerQuotas;
     private final AiUpstream upstream;
     private final AiAddressPolicy addresses;
-    private final AiProperties properties;
+    private final AiOfficialChannels official;
     private final Clock clock;
 
     public AiService(AiConnections connections, AiQuotaLedger ledger, AiQuotaService providerQuotas,
-                     AiUpstream upstream, AiAddressPolicy addresses, AiProperties properties, Clock clock) {
+                     AiUpstream upstream, AiAddressPolicy addresses, Clock clock, AiOfficialChannels official) {
         this.connections = connections;
         this.ledger = ledger;
         this.providerQuotas = providerQuotas;
         this.upstream = upstream;
         this.addresses = addresses;
-        this.properties = properties;
+        this.official = official;
         this.clock = clock;
     }
 
@@ -135,6 +134,10 @@ public class AiService {
      * Discovers models for a configuration that has not been saved yet; temporary keys are never stored.
      */
     public ModelPreview preview(UUID user, PreviewInput input) {
+        return preview(user, input, false);
+    }
+
+    public ModelPreview preview(UUID user, PreviewInput input, boolean officialChannel) {
         var base = endpoint(AiPresets.apiBaseUrl(input.baseUrl()));
         Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
         String key = key(input.apiKey());
@@ -142,22 +145,24 @@ public class AiService {
             if (input.connectionId() == null) {
                 throw problem(400, "AI_KEY_REQUIRED");
             }
-            key = connections.keyForPreview(user, input.connectionId(), base);
+            key = officialChannel ? official.keyForPreview(input.connectionId(), base)
+                : connections.keyForPreview(user, input.connectionId(), base);
         }
         String catalog = catalogUrl(base, input.modelCatalogUrl());
         long deadline = System.nanoTime() + 10_000_000_000L;
         upstream.validate(base.toString(), deadline);
         upstream.validate(catalog, deadline);
         var usageTarget = new UsageTarget("unsaved", null, "", "custom", AiModels.MODEL_QUERY, RequestKind.MODELS);
-        var date = ledger.reserve(user, Source.BYOK, usageTarget);
+        Source source = officialChannel ? Source.BUILTIN : Source.BYOK;
+        var date = ledger.reserve(user, source, usageTarget);
         List<AiUpstream.ModelEntry> found;
         try {
             found = upstream.catalog(catalog, key, protocol, deadline);
         } catch (RuntimeException e) {
-            ledger.finish(user, Source.BYOK, date, false, null, null, usageTarget);
+            ledger.finish(user, source, date, false, null, null, usageTarget);
             throw e;
         }
-        ledger.finish(user, Source.BYOK, date, true, null, null, usageTarget);
+        ledger.finish(user, source, date, true, null, null, usageTarget);
         return new ModelPreview(found.stream().map(entry -> {
             var hint = AiPresets.hint(base.toString(), entry.id());
             return new ModelOption(entry.id(), entry.name(),
@@ -168,6 +173,17 @@ public class AiService {
 
     public Check check(UUID user, Target target) {
         var resolved = connections.resolve(user, target);
+        return check(user, target, resolved);
+    }
+
+    public Check checkOfficial(UUID user, UUID id) {
+        var resolved = official.resolve(id);
+        var result = check(user, new Target(Source.BUILTIN, null), resolved);
+        official.recordCheck(id, resolved, result);
+        return result;
+    }
+
+    private Check check(UUID user, Target target, Resolved resolved) {
         long deadline = System.nanoTime() + (resolved.url().regionMatches(true, 0, "http://", 0, 7) ? 120_000_000_000L : 20_000_000_000L);
         upstream.validate(resolved.url(), deadline);
         var usageTarget = targetOf(resolved, RequestKind.CHECK);
@@ -291,7 +307,7 @@ public class AiService {
             return new UsageTarget(connection.id.toString(), connection.id, connection.name,
                 connection.provider == null ? "custom" : connection.provider, model, kind);
         }
-        return new UsageTarget("builtin", null, properties.builtin().name(), "builtin", model, kind);
+        return new UsageTarget("builtin", null, official.builtin().name(), "builtin", model, kind);
     }
 
     private URI endpoint(String text) {

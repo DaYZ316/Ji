@@ -2,7 +2,6 @@ package io.github.dayz316.ji.ai.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.github.dayz316.ji.ai.internal.config.AiLimits;
-import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.AiConnection;
 import io.github.dayz316.ji.ai.internal.entity.AiConnectionUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyUsage;
@@ -33,19 +32,19 @@ public class AiUsageService {
     private final AiSelectionMapper selections;
     private final MembershipQueries membership;
     private final AiLimits limits;
-    private final AiProperties properties;
+    private final AiOfficialChannels official;
     private final Clock clock;
 
     public AiUsageService(AiDailyUsageMapper daily, AiConnectionUsageMapper details, AiConnectionMapper connections,
                           AiSelectionMapper selections, MembershipQueries membership, AiLimits limits,
-                          AiProperties properties, Clock clock) {
+                          Clock clock, AiOfficialChannels official) {
         this.daily = daily;
         this.details = details;
         this.connections = connections;
         this.selections = selections;
         this.membership = membership;
         this.limits = limits;
-        this.properties = properties;
+        this.official = official;
         this.clock = clock;
     }
 
@@ -58,11 +57,11 @@ public class AiUsageService {
     }
 
     private boolean builtinEnabled() {
-        return properties.builtin().enabled();
+        return official.builtin().enabled();
     }
 
     private String builtinName() {
-        return properties.builtin().name();
+        return official.builtin().name();
     }
 
     public UsageSummary summary(UUID user, UsagePeriod period) {

@@ -52,22 +52,24 @@ const empty: Form = {
 }
 const protocols: Protocol[] = ['CHAT_COMPLETIONS', 'RESPONSES', 'ANTHROPIC_MESSAGES']
 const editorFields = ['name', 'baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl', 'model'] as const
-const sourcesPath = '/account#ai'
 const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
 
-export function AiConnectionPage() {
+export function AiConnectionPage({ official = false }: { official?: boolean }) {
+  const sourcesPath = official ? '/admin/ai' : '/account#ai'
+  const apiPath = official ? '/api/v1/admin/ai' : '/api/v1/ai'
   const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
   const workspaceReveal = useReveal<HTMLDivElement>()
   const { t } = useTranslation('ai', { lng: 'zh-CN' })
   const { t: text } = useTranslation('aiConnection')
+  const { t: officialText } = useTranslation('officialAi')
   const localizedName = useEffectEvent((item: Connection, presets: Settings['presets']) =>
     connectionName(item, presets, t),
   )
   const locale = getLocale()
-  const [settings, setSettings] = useState<Settings>()
+  const [settings, setSettings] = useState<Pick<Settings, 'connections' | 'presets'>>()
   const [error, setError] = useState<ErrorDescription>()
   const [form, setForm] = useState<Form>(empty)
   const [presetValue, setPresetValue] = useState('custom')
@@ -96,7 +98,9 @@ export function AiConnectionPage() {
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
-    requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal })
+    requestJson<Pick<Settings, 'connections' | 'presets'>>(apiPath + '/settings', {
+      signal: abort.signal,
+    })
       .then((data) => {
         if (abort.signal.aborted) return
         setSettings(data)
@@ -126,7 +130,7 @@ export function AiConnectionPage() {
         if (!abort.signal.aborted) setError(describeError(failure))
       })
     return () => abort.abort()
-  }, [id])
+  }, [id, apiPath])
 
   useEffect(() => {
     if (!ready) return
@@ -152,7 +156,7 @@ export function AiConnectionPage() {
   const missing = ready && !adding && connection === undefined
   useEffect(() => {
     if (missing) void navigate(sourcesPath, { replace: true })
-  }, [missing, navigate])
+  }, [missing, navigate, sourcesPath])
 
   const addressChanged =
     !!connection && normalizedBaseUrl(connection.baseUrl) !== normalizedBaseUrl(form.baseUrl)
@@ -268,7 +272,7 @@ export function AiConnectionPage() {
         models: ModelOption[]
         baseUrl: string
         modelCatalogUrl: string
-      }>('/api/v1/ai/models/preview', {
+      }>(apiPath + '/models/preview', {
         method: 'POST',
         body: JSON.stringify({
           baseUrl: form.baseUrl,
@@ -318,7 +322,7 @@ export function AiConnectionPage() {
     setError(undefined)
     const abort = new AbortController()
     controller.current = abort
-    requestJson<Connection>('/api/v1/ai/connections' + (id ? '/' + id : ''), {
+    requestJson<Connection>(apiPath + '/connections' + (id ? '/' + id : ''), {
       method: id ? 'PUT' : 'POST',
       body: JSON.stringify(form),
       signal: abort.signal,
@@ -350,9 +354,22 @@ export function AiConnectionPage() {
     <Shell wide contentLang="zh-CN">
       <div className={styles.page}>
         <PageHeader
-          back={<BackLink to={sourcesPath} label={t(($) => $.title)} />}
-          title={adding ? text(($) => $.addTitle) : text(($) => $.editTitle)}
-          description={text(($) => $.intro)}
+          back={
+            <BackLink
+              to={sourcesPath}
+              label={official ? officialText(($) => $.title) : t(($) => $.title)}
+            />
+          }
+          title={
+            official
+              ? adding
+                ? officialText(($) => $.addTitle)
+                : officialText(($) => $.editTitle)
+              : adding
+                ? text(($) => $.addTitle)
+                : text(($) => $.editTitle)
+          }
+          description={official ? officialText(($) => $.editorIntro) : text(($) => $.intro)}
         />
 
         {!settings || !ready ? (
@@ -796,7 +813,9 @@ export function AiConnectionPage() {
                 </div>
               </fieldset>
               <footer className={styles.footer}>
-                <p className={styles.hint}>{text(($) => $.saveNote)}</p>
+                <p className={styles.hint}>
+                  {official ? officialText(($) => $.saveNote) : text(($) => $.saveNote)}
+                </p>
                 <div className={styles.actions}>
                   {step === 1 && (
                     <Button
