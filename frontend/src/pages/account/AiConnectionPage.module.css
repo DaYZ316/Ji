@@ -385,16 +385,6 @@
   padding: var(--space-4) var(--space-1) var(--space-1);
 }
 
-.discovery {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-control);
-  background: var(--ground);
-}
-
 .connectionContext {
   display: none;
   min-width: 0;
@@ -407,19 +397,6 @@
 .connectionContext span {
   color: var(--muted);
   font-size: var(--font-small);
-}
-
-.discovery > div {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.discovery h3 {
-  font-size: var(--font-body);
-}
-
-.discovery button {
-  flex: none;
 }
 
 .modelStatus {
@@ -529,11 +506,6 @@
 
   .fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .discovery {
-    flex-wrap: wrap;
-    padding: var(--space-4);
   }
 
   .actions {

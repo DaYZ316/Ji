@@ -75,7 +75,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const [presetValue, setPresetValue] = useState('custom')
   const [models, setModels] = useState<ModelOption[]>([])
   const [discovered, setDiscovered] = useState(false)
-  const [manual, setManual] = useState(true)
+  const [manual, setManual] = useState(false)
   const [fetching, setFetching] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [keyVisible, setKeyVisible] = useState(false)
@@ -180,7 +180,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
     setFetching(false)
     setModels([])
     setDiscovered(false)
-    setManual(true)
+    setManual(false)
   }
 
   function choosePreset(value: string) {
@@ -260,9 +260,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   }
 
   async function discover() {
-    if (busy || pending.current || !validate(true)) return
+    if (busy || pending.current || preview.current || !validate(true)) return
     const current = ++sequence.current
-    preview.current?.abort()
     const abort = new AbortController()
     preview.current = abort
     setFetching(true)
@@ -303,8 +302,12 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
     } catch (failure) {
       if (abort.signal.aborted || current !== sequence.current) return
       setError(describeError(failure))
+      setManual(true)
     } finally {
-      if (current === sequence.current) setFetching(false)
+      if (current === sequence.current) {
+        preview.current = null
+        setFetching(false)
+      }
     }
   }
 
@@ -469,7 +472,11 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
               onInvalidCapture={fields.onInvalid}
               onInputCapture={fields.onInput}
             >
-              <fieldset className={styles.formBody} disabled={busy} aria-label={steps[step].title}>
+              <fieldset
+                className={styles.formBody}
+                disabled={saving}
+                aria-label={steps[step].title}
+              >
                 <div
                   className={styles.stage}
                   data-active={step === 0 || undefined}
@@ -700,23 +707,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                         <span>{form.baseUrl}</span>
                         <span>{text(($) => $.protocols[form.protocol])}</span>
                       </div>
-                      <div className={styles.discovery}>
-                        <div>
-                          <h3>{t(($) => $.fetchModels)}</h3>
-                          <p className={styles.hint}>{text(($) => $.fetchHelp)}</p>
-                        </div>
-                        <LoadingButton
-                          type="button"
-                          className={styles.compact}
-                          motion="rise"
-                          busy={fetching}
-                          busyLabel={t(($) => $.fetching)}
-                          disabled={saving}
-                          onClick={() => void discover()}
-                        >
-                          {t(($) => $.fetchModels)}
-                        </LoadingButton>
-                      </div>
+                      <p className={styles.hint}>{text(($) => $.fetchHelp)}</p>
                       <p className={styles.hint}>{text(($) => $.fetchNote)}</p>
                       <div className={styles.modelStatus} role="status">
                         {discovered &&
@@ -730,51 +721,61 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                           ))}
                       </div>
                       <div className={styles.modelEditor}>
-                        {!!models.length && (
-                          <div
-                            className={styles.modelModes}
-                            role="group"
-                            aria-label={text(($) => $.modelModes)}
+                        <div
+                          className={styles.modelModes}
+                          role="group"
+                          aria-label={text(($) => $.modelModes)}
+                        >
+                          <Button
+                            className={styles.modeButton}
+                            aria-pressed={!manual}
+                            disabled={busy}
+                            onClick={() => {
+                              fields.clear('model')
+                              setManual(false)
+                            }}
                           >
-                            <Button
-                              className={styles.modeButton}
-                              aria-pressed={!manual}
-                              onClick={() => {
-                                fields.clear('model')
-                                setManual(false)
-                              }}
-                            >
-                              {text(($) => $.listMode)}
-                            </Button>
-                            <Button
-                              className={styles.modeButton}
-                              aria-pressed={manual}
-                              onClick={() => {
-                                fields.clear('model')
-                                setManual(true)
-                                focusFrame.current = requestAnimationFrame(() =>
-                                  modelInput.current?.focus(),
-                                )
-                              }}
-                            >
-                              {text(($) => $.manualMode)}
-                            </Button>
-                          </div>
-                        )}
+                            {text(($) => $.listMode)}
+                          </Button>
+                          <Button
+                            className={styles.modeButton}
+                            aria-pressed={manual}
+                            disabled={busy}
+                            onClick={() => {
+                              fields.clear('model')
+                              setManual(true)
+                              focusFrame.current = requestAnimationFrame(() =>
+                                modelInput.current?.focus(),
+                              )
+                            }}
+                          >
+                            {text(($) => $.manualMode)}
+                          </Button>
+                        </div>
                         <div className={styles.field}>
                           <FloatingField label={t(($) => $.model)}>
-                            {models.length && !manual ? (
+                            {!manual ? (
                               <SearchSelect
                                 searchable
                                 {...fields.props('model')}
-                                value={outsideList ? '' : form.model}
+                                value={form.model}
                                 required
-                                disabled={busy}
+                                disabled={saving}
+                                loading={fetching}
+                                loadingLabel={t(($) => $.fetching)}
+                                onOpen={() => {
+                                  if (!discovered) void discover()
+                                }}
                                 onChange={(event) => chooseModel(event.target.value)}
                               >
                                 <option value="" disabled>
                                   {text(($) => $.modelPlaceholder)}
                                 </option>
+                                {form.model && outsideList && (
+                                  <option value={form.model} disabled>
+                                    {form.model}
+                                  </option>
+                                )}
                                 {models.map((model) => (
                                   <option key={model.id} value={model.id}>
                                     {modelLabel(model)}
@@ -792,6 +793,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                                 value={form.model}
                                 required
                                 maxLength={255}
+                                disabled={busy}
                                 onChange={(event) => update('model', event.target.value)}
                               />
                             )}

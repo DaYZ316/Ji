@@ -13,6 +13,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { PageTransitionDots } from './PageTransition'
 import styles from './SearchSelect.module.css'
 
 type Option = { value: string; label: string; disabled: boolean }
@@ -47,6 +48,10 @@ type SearchSelectProps = ComponentProps<'select'> & {
   popupClassName?: string
   /** Optional compact text for the selected value in button mode. */
   selectedLabel?: string
+  /** Starts loading options when the user opens the picker. */
+  onOpen?: () => void
+  loading?: boolean
+  loadingLabel?: string
 }
 
 /** One picker for both modes; the native select owns form data and validation. */
@@ -55,6 +60,9 @@ export function SearchSelect({
   searchable = false,
   popupClassName = '',
   selectedLabel,
+  onOpen,
+  loading = false,
+  loadingLabel,
   id,
   className = '',
   autoFocus,
@@ -72,6 +80,7 @@ export function SearchSelect({
   const popup = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const expanded = open && !loading
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(-1)
@@ -102,7 +111,8 @@ export function SearchSelect({
   }
 
   function show() {
-    if (native.current?.matches(':disabled')) return
+    if (loading || native.current?.matches(':disabled')) return
+    onOpen?.()
     setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
     setActive(options.findIndex((option) => option.value === value && !option.disabled))
@@ -111,7 +121,7 @@ export function SearchSelect({
 
   function choose(option: Option) {
     const select = native.current
-    if (!select || select.matches(':disabled') || option.disabled) return
+    if (!select || loading || select.matches(':disabled') || option.disabled) return
     select.value = option.value
     setUncontrolled(option.value)
     select.dispatchEvent(new Event('input', { bubbles: true }))
@@ -123,7 +133,7 @@ export function SearchSelect({
   useLayoutEffect(() => {
     const panel = popup.current
     if (!panel) return
-    if (!open) {
+    if (!expanded) {
       if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover()
       return
     }
@@ -161,7 +171,7 @@ export function SearchSelect({
       window.removeEventListener('scroll', position, true)
       observer.disconnect()
     }
-  }, [open, query, matches.length])
+  }, [expanded, query, matches.length])
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
@@ -176,9 +186,9 @@ export function SearchSelect({
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
   useEffect(() => {
-    if (open && active >= 0)
+    if (expanded && active >= 0)
       document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' })
-  }, [active, open, listId])
+  }, [active, expanded, listId])
   useEffect(() => {
     const select = native.current
     const form = select?.form
@@ -199,6 +209,7 @@ export function SearchSelect({
     }
   }, [])
   const handleClick = () => {
+    if (loading) return
     if (open && !searchable) close()
     else if (!open) show()
   }
@@ -208,6 +219,12 @@ export function SearchSelect({
   }
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement | HTMLButtonElement>) => {
     if (event.nativeEvent.isComposing) return
+    if (loading) {
+      if (event.key === 'Escape' || event.key === 'Tab') close()
+      if (event.key !== 'Tab') event.preventDefault()
+      if (event.key === 'Escape') event.stopPropagation()
+      return
+    }
     if (event.key === 'Escape') {
       if (open) {
         event.preventDefault()
@@ -246,6 +263,7 @@ export function SearchSelect({
       className={styles.root + ' ' + className}
       data-search-select
       data-searchable={searchable}
+      data-loading={loading || undefined}
     >
       <select
         {...props}
@@ -279,10 +297,11 @@ export function SearchSelect({
           type="button"
           role="combobox"
           aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={open ? listId : undefined}
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-busy={loading || undefined}
           aria-activedescendant={
-            open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
+            expanded && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
           }
           aria-label={props['aria-label']}
           aria-labelledby={props['aria-labelledby']}
@@ -305,11 +324,12 @@ export function SearchSelect({
           role="combobox"
           autoFocus={autoFocus}
           tabIndex={tabIndex}
-          aria-expanded={open}
-          aria-controls={open ? listId : undefined}
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-busy={loading || undefined}
           aria-autocomplete="list"
           aria-activedescendant={
-            open && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
+            expanded && activeOption && !activeOption.disabled ? listId + '-' + active : undefined
           }
           aria-label={props['aria-label']}
           aria-labelledby={props['aria-labelledby']}
@@ -317,12 +337,14 @@ export function SearchSelect({
           aria-invalid={props['aria-invalid']}
           aria-required={props.required}
           disabled={props.disabled}
+          readOnly={loading}
           autoComplete="off"
           value={open ? query : chosen?.label || ''}
           placeholder={open ? t(($) => $.picker.searchOptions) : ' '}
           onClick={handleClick}
           onBlur={handleBlur}
           onChange={(event) => {
+            if (loading) return
             if (!open) show()
             setQuery(event.target.value)
             setActive(-1)
@@ -330,9 +352,17 @@ export function SearchSelect({
           onKeyDown={handleKeyDown}
         />
       )}
+      {loading && (
+        <span className={styles.loader} aria-hidden="true">
+          <PageTransitionDots size="button" count={3} />
+        </span>
+      )}
+      <span className={styles.announcement} role="status">
+        {loading ? loadingLabel : ''}
+      </span>
       <svg
         className={styles.arrow}
-        data-open={open}
+        data-open={expanded}
         viewBox="0 0 20 20"
         fill="none"
         aria-hidden="true"
@@ -345,9 +375,9 @@ export function SearchSelect({
             ref={popup}
             popover="manual"
             className={styles.popup + ' ' + popupClassName}
-            data-open={open}
-            inert={!open}
-            aria-hidden={!open}
+            data-open={expanded}
+            inert={!expanded}
+            aria-hidden={!expanded}
             onPointerDown={(event) => event.preventDefault()}
             onBlur={(event) => {
               if (event.relatedTarget === control()) return

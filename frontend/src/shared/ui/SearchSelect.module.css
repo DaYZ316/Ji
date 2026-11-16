@@ -76,6 +76,41 @@
   border-color: var(--primary);
 }
 
+.root[data-loading] > [role='combobox'],
+.root[data-loading] > [role='combobox']:is(:hover, :focus) {
+  color: transparent;
+  caret-color: transparent;
+  cursor: progress;
+}
+
+.root[data-loading] > input::placeholder {
+  color: transparent;
+}
+
+.loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.root[data-loading] .arrow {
+  opacity: 0;
+}
+
 .root > [role='combobox'][aria-invalid='true'] {
   border-color: var(--negative);
 }
