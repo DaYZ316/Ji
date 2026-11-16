@@ -1,5 +1,5 @@
 export default {
-  title: '官方 AI',
+  title: '系统模型服务',
   intro: '管理小迹的官方渠道，为所有使用官方服务的用户切换模型',
   addTitle: '添加官方渠道',
   editTitle: '编辑官方渠道',
