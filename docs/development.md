@@ -441,6 +441,11 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
   `boring-avatars` 已安装，但安装前启动的 5173 服务保留旧解析状态；从仓库根目录执行 `touch frontend/vite.config.ts`
   触发原服务重新加载后，`Avatar.tsx`、预构建的 `boring-avatars.js` 和头像 CSS 请求均恢复
   200。该操作不改配置内容、不新增实例；其他系统可按原模式重启服务。此检查仅证明模块解析与传输恢复，不代表页面视觉或业务验收。
+- 浏览器报 `504 (Outdated Optimize Dep)`（`/node_modules/.vite/deps/*.js?v=<旧hash>` 全部失败）：运行中的 Vite 实例仍持有旧优化状态，或
+  `node_modules/.vite/deps` 已被其他实例清理为空。先以 `_metadata.json` 的实际 `browserHash`/`fileHash` 对比请求中的
+  `?v=`；再从仓库根目录 `touch frontend/vite.config.ts` 触发原实例重载并重建 `deps`，随后在浏览器强制刷新。核对方式：取
+  `/src/app/mountApp.tsx` 转换结果中的 dep 地址按当前 `?v=` 请求为 200，且原实例 PID 与 `--mode` 不变。2026-11-16
+  实例自 11-09 起未重启、`deps` 目录缺失，重载后恢复；残留的 `deps_temp_*` 空目录可自行忽略。此检查仅证明预构建模块传输恢复，不代表页面业务验收。
 - Redis 外部卷不存在：先运行 docker volume create docker_redisdata；不要删除已有卷来修复连接问题。
 
 ## 管理员命令
