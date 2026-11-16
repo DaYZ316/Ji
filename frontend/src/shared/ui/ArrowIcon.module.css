@@ -1,0 +1,53 @@
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.icon[data-arrow-direction] {
+  overflow: visible;
+}
+
+.incoming {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon[data-arrow-motion] .current,
+  .icon[data-arrow-motion] .incoming {
+    transform-box: view-box;
+    transition: translate var(--motion-move) var(--ease-out);
+  }
+
+  .icon[data-arrow-motion] .incoming {
+    display: inline;
+    translate: var(--arrow-in-x) var(--arrow-in-y);
+  }
+
+  :global(
+      :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+          :hover,
+          :focus-visible,
+          :active
+        )
+    )
+    .icon[data-arrow-motion]
+    .current {
+    translate: var(--arrow-out-x) var(--arrow-out-y);
+  }
+
+  :global(
+      :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+          :hover,
+          :focus-visible,
+          :active
+        )
+    )
+    .icon[data-arrow-motion]
+    .incoming {
+    translate: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
@@ -52,37 +53,21 @@ function SubmitContent({ label }: { label: string }) {
   return (
     <span className={welcomeStyles.submitContent}>
       <span className={welcomeStyles.submitText}>{label}</span>
-      {[0, 1].map((index) => (
-        <svg
-          key={index}
-          className={index === 0 ? welcomeStyles.submitArrow : welcomeStyles.submitArrowIncoming}
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M5 12h14m-6-6 6 6-6 6"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ))}
+      <ArrowIcon direction="right" className={welcomeStyles.submitArrow} strokeWidth="2.4" />
     </span>
   )
 }
 
 function BackArrow({ className }: { className: string }) {
   return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <ArrowIcon direction="left" className={className} viewBox="0 0 16 16">
       <path
         d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-    </svg>
+    </ArrowIcon>
   )
 }
 
@@ -803,7 +788,6 @@ export function ProfileEditor({
                     >
                       <BackArrow className={authStyles.backArrow} />
                       <span className={authStyles.backText}>{t(($) => $.profile.cancel)}</span>
-                      <BackArrow className={authStyles.backArrowNext} />
                     </button>
                     <LoadingButton
                       className={welcomeStyles.submitButton}

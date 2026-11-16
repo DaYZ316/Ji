@@ -318,7 +318,9 @@ export function DatePicker({
                 : shift(-1)
             }
           >
-            ‹
+            <ArrowIcon direction="left">
+              <path d="m15 5-7 7 7 7" />
+            </ArrowIcon>
           </button>
           <button
             type="button"
@@ -344,7 +346,9 @@ export function DatePicker({
                 : shift(1)
             }
           >
-            ›
+            <ArrowIcon direction="right">
+              <path d="m9 5 7 7-7 7" />
+            </ArrowIcon>
           </button>
         </div>
         {view === 'days' ? (
@@ -454,3 +458,4 @@ export function DatePicker({
     </div>
   )
 }
+import { ArrowIcon } from './ArrowIcon'

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -420,7 +421,7 @@ export function JioTask({
           )}
           {task.savedPlanId && (
             <Link to={'/training/plans/' + task.savedPlanId} onClick={jio.close}>
-              {t(($) => $.currentPlan)} ↗
+              {t(($) => $.currentPlan)} <ArrowIcon direction="up-right" />
             </Link>
           )}
         </section>
@@ -445,7 +446,7 @@ export function JioTask({
         )}
       {compact ? (
         <Link className={styles.detailLink} to={'/ai/tasks/' + id} onClick={jio.close}>
-          {t(($) => $.openTask)} ↗
+          {t(($) => $.openTask)} <ArrowIcon direction="up-right" />
         </Link>
       ) : (
         <ArtifactHistory id={id} version={task.version} />
@@ -471,7 +472,7 @@ export function JioTask({
             }
             onClick={jio.close}
           >
-            {t(($) => $.derive)} ↗
+            {t(($) => $.derive)} <ArrowIcon direction="up-right" />
           </Link>
         )}
         <details>

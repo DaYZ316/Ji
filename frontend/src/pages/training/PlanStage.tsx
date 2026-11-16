@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -73,21 +74,7 @@ export function PlanStage({
             }}
           >
             {t(($) => $.reading.open)}
-            <span className={styles.readingArrow} aria-hidden="true">
-              {[0, 1].map((index) => (
-                <svg
-                  key={index}
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 12 12 4M4 4h8v8" />
-                </svg>
-              ))}
-            </span>
+            <ArrowIcon direction="up-right" className={styles.readingArrow} />
           </Link>
           <PlanActions
             plan={summary}
@@ -135,10 +122,7 @@ export function PlanStage({
           onClick={onStart}
         >
           {t(($) => $.start)}
-          <span className={styles.startArrow} aria-hidden="true">
-            <span>→</span>
-            <span>→</span>
-          </span>
+          <ArrowIcon direction="right" className={styles.startArrow} />
         </LoadingButton>
       </footer>
     </>

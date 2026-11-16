@@ -116,7 +116,7 @@ export function HomePage() {
             </Link>
             <a className={styles.textLink} href="#training">
               {t(($) => $.explore)}
-              <span aria-hidden="true">↓</span>
+              <ArrowIcon direction="down" />
             </a>
           </div>
           <p className={styles.availability}>{t(($) => $.availability)}</p>
@@ -297,11 +297,7 @@ export function HomePage() {
 }
 
 function Arrow() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path d="M5 12h14m-6-6 6 6-6 6" />
-    </svg>
-  )
+  return <ArrowIcon direction="right" />
 }
 
 // Decorative session bars: a rising volume trend with deterministic swings, quantized to ten height levels.
@@ -327,3 +323,4 @@ function TrainingBeat() {
     </div>
   )
 }
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'

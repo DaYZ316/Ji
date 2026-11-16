@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -58,9 +59,9 @@ function AuthSubmitContent({ label }: { label: string }) {
     <span className={styles.loginSubmitBody}>
       <span className={styles.loginSubmitLabel}>{label}</span>
       <span className={styles.loginSubmitArrows} aria-hidden="true">
-        <svg className={styles.loginSubmitArrow} viewBox="0 0 24 24" fill="none">
+        <ArrowIcon direction="right" className={styles.loginSubmitArrow}>
           <path d="M5 12h14m-6-6 6 6-6 6" />
-        </svg>
+        </ArrowIcon>
       </span>
     </span>
   )
@@ -240,17 +241,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         )}
         <section ref={panelReveal} className={styles.authPanel} aria-labelledby="auth-title">
           <Link className={styles.back} to="/">
-            <svg className={styles.backArrow} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className={styles.backText}>{authText(($) => $.backHome)}</span>
-            <svg
-              className={styles.backArrowNext}
+            <ArrowIcon
+              direction="left"
+              className={styles.backArrow}
               viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
@@ -261,7 +254,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
-            </svg>
+            </ArrowIcon>
+            <span className={styles.backText}>{authText(($) => $.backHome)}</span>
           </Link>
           <nav
             className={styles.authActions}

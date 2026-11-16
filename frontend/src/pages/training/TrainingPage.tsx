@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -318,22 +319,8 @@ export function TrainingPage() {
               to={'/training/workouts/' + current.data.id}
             >
               <span className={styles.resumeContent}>
-                <span className={styles.resumeText}>{t(($) => $.continue)}</span>
-                {[0, 1].map((index) => (
-                  <svg
-                    key={index}
-                    className={`${styles.resumeArrow}${index === 1 ? ' ' + styles.resumeArrowIncoming : ''}`}
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12h14m-6-6 6 6-6 6" />
-                  </svg>
-                ))}
+                <span>{t(($) => $.continue)}</span>
+                <ArrowIcon direction="right" className={styles.resumeArrow} />
               </span>
             </Link>
           </section>
@@ -341,10 +328,7 @@ export function TrainingPage() {
         <div className={styles.headerActions}>
           <Link className={emptyStyles.aiLink} to="/training/history">
             {t(($) => $.history)}
-            <span className={emptyStyles.aiArrow} aria-hidden="true">
-              <span>↗</span>
-              <span>↗</span>
-            </span>
+            <ArrowIcon direction="up-right" className={emptyStyles.aiArrow} />
           </Link>
           {!!plans.data?.length && !atCapacity && (
             <Link
@@ -411,10 +395,7 @@ export function TrainingPage() {
             {showAiPlanEntry && (
               <Link className={emptyStyles.aiLink} to="/training/plans/new?method=ai">
                 {t(($) => $.emptyPlansAi)}
-                <span className={emptyStyles.aiArrow} aria-hidden="true">
-                  <span>↗</span>
-                  <span>↗</span>
-                </span>
+                <ArrowIcon direction="up-right" className={emptyStyles.aiArrow} />
               </Link>
             )}
           </div>

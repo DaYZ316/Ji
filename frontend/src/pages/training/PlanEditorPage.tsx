@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
@@ -48,21 +49,7 @@ function AiPlanEntry() {
       onClick={() => jio.show()}
     >
       {t(($) => $.ai.title)}
-      <span className={styles.aiPlanArrow} aria-hidden="true">
-        {[0, 1].map((index) => (
-          <svg
-            key={index}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M7 17 17 7M7 7h10v10" />
-          </svg>
-        ))}
-      </span>
+      <ArrowIcon direction="up-right" className={styles.aiPlanArrow} />
     </Button>
   )
 }

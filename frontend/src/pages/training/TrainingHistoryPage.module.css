@@ -70,18 +70,6 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.monthArrow .icon {
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.monthArrow:is(:hover, :focus-visible):not(:disabled) .icon {
-  transform: translateX(2px);
-}
-
-.monthArrow:first-child:is(:hover, :focus-visible):not(:disabled) .icon {
-  transform: translateX(-2px);
-}
-
 .thisMonth {
   min-height: 44px;
   margin-top: var(--space-5);
@@ -493,27 +481,8 @@
   overflow: hidden;
 }
 
-.actionArrow > .icon {
-  grid-area: 1 / 1;
-  width: 20px;
-  height: 20px;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.actionArrow > .icon:last-child {
-  transform: translate(-100%, 100%);
-}
-
 .detailLink:is(:hover, :focus-visible, :active) {
   text-decoration: none;
-}
-
-.detailLink:is(:hover, :focus-visible) .actionArrow > .icon:first-child {
-  transform: translate(100%, -100%);
-}
-
-.detailLink:is(:hover, :focus-visible) .actionArrow > .icon:last-child {
-  transform: none;
 }
 
 .deleteButton {
@@ -823,20 +792,9 @@
   .recordDisclosure::details-content,
   .recordSummary,
   .chevron,
-  .actionArrow > .icon,
-  .monthArrow .icon,
   .iconAccent,
   .binLid {
     transition: none;
-  }
-
-  .monthArrow:is(:hover, :focus-visible):not(:disabled) .icon,
-  .detailLink:is(:hover, :focus-visible) .actionArrow > .icon:first-child {
-    transform: none;
-  }
-
-  .actionArrow > .icon:last-child {
-    display: none;
   }
 
   :global(:root[data-history-turn]:not([data-theme-transition]))::view-transition-old(

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { getLocale } from '@/shared/i18n/i18n'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
@@ -45,7 +46,8 @@ function BackContent({
       : 'M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486'
   return (
     <>
-      <svg
+      <ArrowIcon
+        direction={direction}
         className={accountStyles.backArrow}
         viewBox="0 0 16 16"
         preserveAspectRatio={direction === 'right' ? 'xMinYMid meet' : undefined}
@@ -53,17 +55,8 @@ function BackContent({
         aria-hidden="true"
       >
         <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
+      </ArrowIcon>
       <span className={accountStyles.backText}>{label}</span>
-      <svg
-        className={accountStyles.backArrowNext}
-        viewBox="0 0 16 16"
-        preserveAspectRatio={direction === 'right' ? 'xMaxYMid meet' : undefined}
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
     </>
   )
 }
@@ -426,21 +419,7 @@ export function OAuthCompletePage() {
                         rel="noreferrer"
                       >
                         <span className={styles.githubLinkLabel}>@{pending.displayName}</span>
-                        <span className={styles.githubLinkArrow} aria-hidden="true">
-                          {[0, 1].map((index) => (
-                            <svg
-                              key={index}
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M7 17 17 7M7 7h10v10" />
-                            </svg>
-                          ))}
-                        </span>
+                        <ArrowIcon direction="up-right" className={styles.githubLinkArrow} />
                       </a>
                     ) : (
                       <span>@{pending.displayName}</span>
@@ -562,19 +541,7 @@ export function OAuthCompletePage() {
                             }}
                             onClick={() => void move(1, () => setStep('account'))}
                           >
-                            <span className={styles.choiceContinueArrow} aria-hidden="true">
-                              {[0, 1].map((index) => (
-                                <svg key={index} viewBox="0 0 24 24" fill="none">
-                                  <path
-                                    d="M5 12h14m-6-6 6 6-6 6"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              ))}
-                            </span>
+                            <ArrowIcon direction="right" className={styles.choiceContinueArrow} />
                           </button>
                         )}
                       </div>
@@ -731,23 +698,11 @@ export function OAuthCompletePage() {
                               ? t(($) => $.oauth.submitRegistration)
                               : t(($) => $.oauth.bind)}
                       </span>
-                      {[0, 1].map((index) => (
-                        <svg
-                          key={index}
-                          className={index === 0 ? styles.submitArrow : styles.submitArrowIncoming}
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M5 12h14m-6-6 6 6-6 6"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      ))}
+                      <ArrowIcon
+                        direction="right"
+                        className={styles.submitArrow}
+                        strokeWidth="2.4"
+                      />
                     </span>
                   </LoadingButton>
                   {replacement && (

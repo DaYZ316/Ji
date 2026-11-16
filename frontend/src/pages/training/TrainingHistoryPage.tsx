@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
@@ -513,10 +514,7 @@ function DayRecords({
                     to={'/training/workouts/' + item.id + '?' + returnTo.toString()}
                   >
                     {t(($) => $.historyDetail)}
-                    <span className={styles.actionArrow} aria-hidden="true">
-                      <HistoryIcon kind="open" />
-                      <HistoryIcon kind="open" />
-                    </span>
+                    <ArrowIcon direction="up-right" className={styles.actionArrow} />
                   </Link>
                   <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
                     <Button
@@ -670,6 +668,15 @@ function HistoryIcon({
 }: {
   kind: 'previous' | 'next' | 'calendar' | 'expand' | 'open' | 'delete'
 }) {
+  if (kind === 'previous' || kind === 'next') {
+    return (
+      <ArrowIcon
+        direction={kind === 'previous' ? 'left' : 'right'}
+        className={styles.icon}
+        strokeWidth="1.8"
+      />
+    )
+  }
   return (
     <svg
       className={styles.icon}
@@ -681,8 +688,6 @@ function HistoryIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === 'previous' && <path d="m11.5 6-6 6 6 6M5.5 12h13" />}
-      {kind === 'next' && <path d="m12.5 6 6 6-6 6M18.5 12h-13" />}
       {kind === 'calendar' && (
         <>
           <rect x="4" y="5.5" width="16" height="15" rx="4" />

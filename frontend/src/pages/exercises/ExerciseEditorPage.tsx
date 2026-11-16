@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { AddIcon } from '@/shared/ui/AddIcon'
@@ -747,14 +748,7 @@ function Editor({
               className={styles.saveButton}
             >
               {t(($) => $.save)}
-              <span className={styles.saveArrow} aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none">
-                  <path d="M4 10h12m-5-5 5 5-5 5" />
-                </svg>
-                <svg viewBox="0 0 20 20" fill="none">
-                  <path d="M4 10h12m-5-5 5 5-5 5" />
-                </svg>
-              </span>
+              <ArrowIcon direction="right" className={styles.saveArrow} />
             </LoadingButton>
           </div>
         </div>

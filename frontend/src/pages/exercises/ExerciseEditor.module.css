@@ -367,30 +367,6 @@
   overflow: hidden;
 }
 
-.saveArrow svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke: currentcolor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: translate var(--motion-move) var(--ease-out);
-}
-
-.saveArrow svg:last-child {
-  translate: -100% 0;
-}
-
-.saveButton:enabled:is(:hover, :focus-visible) .saveArrow svg:first-child {
-  translate: 100% 0;
-}
-
-.saveButton:enabled:is(:hover, :focus-visible) .saveArrow svg:last-child {
-  translate: 0;
-}
-
 @media (hover: hover) {
   .choiceList .choice:has(input:enabled):hover {
     background: var(--hover);
@@ -482,8 +458,7 @@
   .panels,
   .panel,
   .choiceCount,
-  .choiceList .choice,
-  .saveArrow svg {
+  .choiceList .choice {
     transition: none;
   }
 

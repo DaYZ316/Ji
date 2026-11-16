@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ArrowIcon } from './ArrowIcon'
 import styles from './Pagination.module.css'
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 }
 
 const arrow = (previous: boolean) => (
-  <svg className={styles.arrow} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <ArrowIcon direction={previous ? 'left' : 'right'} className={styles.arrow}>
     <path
       d={previous ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}
       stroke="currentColor"
@@ -22,7 +23,7 @@ const arrow = (previous: boolean) => (
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-  </svg>
+  </ArrowIcon>
 )
 
 const slots = 7

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -355,7 +356,7 @@ export function ExerciseDetail({
                       encodeURIComponent(field || '')
                     }
                   >
-                    {label} →
+                    {label} <ArrowIcon direction="right" />
                   </Link>
                 ))}
               </div>
@@ -770,7 +771,7 @@ function Attribution({
                 aria-label={t(($) => $.mediaSource, { index: source.index })}
               >
                 {String(source.index).padStart(2, '0')}
-                <span aria-hidden="true">↗</span>
+                <ArrowIcon direction="up-right" />
               </a>
             ))}
           </dd>

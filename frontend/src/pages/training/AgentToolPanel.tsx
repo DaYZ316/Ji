@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -319,7 +320,7 @@ export function AgentToolPanel({
                   void navigate(tool.preview!.destination!)
                 }}
               >
-                {t(($) => $.toolOpen)} ↗
+                {t(($) => $.toolOpen)} <ArrowIcon direction="up-right" />
               </a>
             )}
             {tool.state === 'CLIENT' && (
@@ -332,7 +333,11 @@ export function AgentToolPanel({
                 {t(($) => $.toolContinue)}
               </Button>
             )}
-            {toolResource(tool) && <Link to={toolResource(tool)!}>{t(($) => $.toolOpen)} ↗</Link>}
+            {toolResource(tool) && (
+              <Link to={toolResource(tool)!}>
+                {t(($) => $.toolOpen)} <ArrowIcon direction="up-right" />
+              </Link>
+            )}
           </article>
         )
       }

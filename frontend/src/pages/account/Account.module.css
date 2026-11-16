@@ -115,16 +115,8 @@
   flex-shrink: 0;
 }
 
-.backArrow,
-.backArrowNext,
 .backText {
-  transition: transform var(--motion-feedback) var(--button-ease);
-}
-
-.backArrowNext {
-  position: absolute;
-  right: 0;
-  transform: translate3d(1em, 0, 0);
+  display: inline-block;
 }
 
 .back:is(:hover, :focus-visible) {
@@ -134,18 +126,6 @@
 
 .back:is(:hover, :focus-visible)::before {
   transform: scaleY(1);
-}
-
-.back:is(:hover, :focus-visible) .backArrow {
-  transform: translate3d(-2em, 0, 0);
-}
-
-.back:is(:hover, :focus-visible) .backText {
-  transform: translate3d(-1.3em, 0, 0);
-}
-
-.back:is(:hover, :focus-visible) .backArrowNext {
-  transform: translate3d(-1em, 0, 0);
 }
 
 .back:active {
@@ -528,7 +508,6 @@
 }
 
 .credentialViewport button {
-  --credential-arrow-direction: 1;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -579,26 +558,6 @@
 .credentialViewport .credentialNext:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-text);
-}
-
-.credentialArrowCurrent,
-.credentialArrowIncoming {
-  position: absolute;
-  top: calc(50% - var(--space-2-5));
-  left: calc(50% - var(--space-2-5));
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.credentialArrowIncoming {
-  transform: translateX(calc(-44px * var(--credential-arrow-direction)));
-}
-
-.credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowCurrent {
-  transform: translateX(calc(44px * var(--credential-arrow-direction)));
-}
-
-.credentialViewport button:enabled:is(:hover, :focus-visible, :active) .credentialArrowIncoming {
-  transform: translateX(0);
 }
 
 .credentialViewport button:focus-visible {
@@ -659,9 +618,7 @@
   .credentialIdentity,
   .passwordReveal,
   .credentialViewport button,
-  .credentialViewport button::before,
-  .credentialArrowCurrent,
-  .credentialArrowIncoming {
+  .credentialViewport button::before {
     transition: none;
   }
 }
@@ -947,45 +904,27 @@
 }
 
 .loginSubmitBody {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--button-gap);
 }
 
 .loginSubmitLabel {
   display: inline-block;
-  transition: transform var(--motion-move) var(--ease-out);
 }
 
 .loginSubmitArrows {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
+  display: inline-flex;
   pointer-events: none;
-  transform: translateX(0);
-  transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
 }
 
 .loginSubmitArrow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
   width: var(--space-5);
   height: var(--space-5);
   stroke: currentcolor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transform: translate(-50%, -50%);
-}
-
-.loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitLabel {
-  transform: translateX(calc(-1 * var(--space-1)));
-}
-
-.loginSubmit:not(:disabled):is(:hover, :focus-visible) .loginSubmitArrows {
-  opacity: 1;
-  transform: translateX(calc(50% - var(--space-4) - var(--space-2-5)));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1180,17 +1119,6 @@
   .sectionTitle p {
     max-width: none;
     margin-top: var(--space-2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .back:is(:hover, :focus-visible) .backArrow,
-  .back:is(:hover, :focus-visible) .backText {
-    transform: none;
-  }
-
-  .backArrowNext {
-    display: none;
   }
 }
 

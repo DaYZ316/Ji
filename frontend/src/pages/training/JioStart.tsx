@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -178,7 +179,7 @@ export function JioStart({
           )}
           {recoverId && uncertain && (
             <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
-              {t(($) => $.openTask)} ↗
+              {t(($) => $.openTask)} <ArrowIcon direction="up-right" />
             </Link>
           )}
         </div>
@@ -221,7 +222,7 @@ export function JioStart({
       )}
       {recoverId && uncertain && (
         <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
-          {t(($) => $.openTask)} ↗
+          {t(($) => $.openTask)} <ArrowIcon direction="up-right" />
         </Link>
       )}
       <p className={styles.privacy}>{t(($) => $.privacy)}</p>

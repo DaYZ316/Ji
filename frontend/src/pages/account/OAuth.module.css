@@ -224,26 +224,6 @@
   overflow: hidden;
 }
 
-.githubLinkArrow svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.githubLinkArrow svg:last-child {
-  transform: translateY(100%);
-}
-
-.githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:first-child {
-  transform: translateY(-100%);
-}
-
-.githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:last-child {
-  transform: translateY(0);
-}
-
 .githubAvatar,
 .avatar {
   display: grid;
@@ -408,45 +388,18 @@
   display: inline-flex;
   align-items: center;
   gap: var(--button-gap);
-  overflow: hidden;
   vertical-align: middle;
 }
 
-.submitArrow,
-.submitArrowIncoming {
+.submitArrow {
   display: block;
   flex-shrink: 0;
   width: var(--button-icon-size);
   height: var(--button-icon-size);
 }
 
-.submitText,
-.submitArrow,
-.submitArrowIncoming {
-  transition: transform var(--motion-feedback) var(--button-ease);
-}
-
-.submitArrowIncoming {
-  position: absolute;
-  top: calc(50% - var(--button-icon-size) / 2);
-  left: 0;
-  transform: translateX(-2em);
-}
-
-.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText {
-  transform: translateX(calc(var(--button-icon-size) + var(--button-gap)));
-}
-
-.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
-  transform: translateX(2em);
-}
-
-.submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
-  transform: translateX(0);
-}
-
-.submitButton:disabled :is(.submitText, .submitArrow, .submitArrowIncoming) {
-  transition: none;
+.submitText {
+  display: inline-block;
 }
 
 .profileHeading {
@@ -611,26 +564,6 @@
   width: var(--space-6);
   height: var(--space-6);
   overflow: hidden;
-}
-
-.choiceContinueArrow svg {
-  position: absolute;
-  inset: 0;
-  width: var(--space-6);
-  height: var(--space-6);
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.choiceContinueArrow svg:last-child {
-  transform: translateX(-100%);
-}
-
-.choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:first-child {
-  transform: translateX(100%);
-}
-
-.choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:last-child {
-  transform: translateX(0);
 }
 
 .choice .choiceButton:is(:hover, :focus-visible) {
@@ -808,7 +741,8 @@
 .recoveryReturn .recoveryReturnBody > svg {
   position: static;
   grid-row: 1;
-  width: 100%;
+  width: 1.2em;
+  justify-self: start;
   height: 1.2em;
 }
 
@@ -822,23 +756,6 @@
 
 .recoveryReturnBody > svg:first-of-type {
   grid-column: 3;
-}
-
-.recoveryReturnBody > svg:last-of-type {
-  grid-column: 1;
-  transform: translate3d(calc(-100% - 1.625em), 0, 0);
-}
-
-.recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:first-of-type {
-  transform: translate3d(calc(100% + 1.625em), 0, 0);
-}
-
-.recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > span {
-  transform: translate3d(1.3em, 0, 0);
-}
-
-.recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:last-of-type {
-  transform: translate3d(0, 0, 0);
 }
 
 .recoveryHome {
@@ -947,52 +864,16 @@
     transition: none;
   }
 
-  .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:first-child {
-    transform: none;
-  }
-
-  .githubLink:is(:hover, :focus-visible) .githubLinkArrow svg:last-child {
-    transform: translateY(100%);
-  }
-
-  .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > svg:first-of-type,
-  .recoveryReturn:is(:hover, :focus-visible) .recoveryReturnBody > span {
-    transform: none;
-  }
-
   .recoveryContent {
     animation: none;
   }
-
   .choice::before,
   .choice[data-selected='true']::before,
-  .githubLinkArrow svg,
   .choice .choiceButton,
   .choice .choiceButton::after,
   .choice p,
   .submitButton::before,
-  .submitText,
-  .submitArrow,
-  .submitArrowIncoming,
-  .choiceContinue::before,
-  .choiceContinueArrow svg {
+  .choiceContinue::before {
     transition: none;
-  }
-
-  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitText,
-  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrow {
-    transform: none;
-  }
-
-  .submitButton:not(:disabled):is(:hover, :focus-visible, :active) .submitArrowIncoming {
-    transform: translateX(-2em);
-  }
-
-  .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:first-child {
-    transform: none;
-  }
-
-  .choiceContinue:is(:hover, :focus-visible) .choiceContinueArrow svg:last-child {
-    transform: translateX(-100%);
   }
 }
