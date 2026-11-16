@@ -152,61 +152,6 @@
   outline-offset: -3px;
 }
 
-.viewer {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 64px var(--space-4);
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-}
-
-.viewer::backdrop {
-  background: color-mix(in srgb, var(--ground) 82%, transparent);
-}
-
-.viewer img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: contain;
-  cursor: zoom-out;
-}
-
-.detail .viewerClose,
-.viewerClose {
-  --motion-button-background: color-mix(in srgb, var(--surface) 90%, transparent);
-
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: var(--motion-button-background);
-  color: var(--ink);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.viewerClose svg {
-  width: 20px;
-  height: 20px;
-}
-
 .stageFrame {
   position: absolute;
   inset: 0;
@@ -1216,7 +1161,6 @@
 
   .attribution::details-content,
   .stageOpen svg,
-  .viewerClose,
   .quickButton,
   .quickButton svg,
   .favoriteBody,

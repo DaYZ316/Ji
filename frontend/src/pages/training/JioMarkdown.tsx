@@ -28,6 +28,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { JioCopyButton } from './JioCopyButton'
 import { createMarkdownBuffer, type PendingStructure } from './markdownStream'
 import { codeHighlighter, codeTokenKind } from './markdownCode'
@@ -264,6 +265,7 @@ function MarkdownLink({
 export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & ExtraProps) {
   const { t } = useTranslation('jio')
   const [failed, setFailed] = useState<string>()
+  const viewer = useRef<HTMLDialogElement>(null)
   const label = alt || t(($) => $.image)
   return !src || failed === src ? (
     <span
@@ -274,14 +276,45 @@ export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & Extra
       {t(($) => $.imageFailed)} · {label}
     </span>
   ) : (
-    <img
-      alt={alt ?? ''}
-      src={src}
-      title={title}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(src)}
-    />
+    <span className={styles.imagePreview}>
+      <img
+        alt={alt ?? ''}
+        src={src}
+        title={title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(src)}
+      />
+      <button
+        type="button"
+        className={styles.imageOpen}
+        aria-label={t(($) => $.openImage)}
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          viewer.current?.showModal()
+        }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+        </svg>
+      </button>
+      <ImageViewer
+        ref={viewer}
+        src={src}
+        alt={label}
+        closeLabel={t(($) => $.closeImage)}
+        referrerPolicy="no-referrer"
+      />
+    </span>
   )
 }
 
