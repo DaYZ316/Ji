@@ -228,6 +228,20 @@
   overflow: hidden;
 }
 
+/* Soften the reading edge beneath the shared header without covering its controls. */
+.body::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--space-6);
+  background: linear-gradient(to bottom, var(--ground), transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, var(--ink), transparent);
+  pointer-events: none;
+}
+
 .chatHost,
 .historyHost {
   display: flex;
