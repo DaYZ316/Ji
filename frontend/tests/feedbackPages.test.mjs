@@ -36,6 +36,7 @@ registerHooks({
 mock.module('react', {
   namedExports: {
     ...React,
+    useCallback: (callback) => callback,
     useState: (initial) => {
       const index = cursor++
       if (!Object.hasOwn(states, index))

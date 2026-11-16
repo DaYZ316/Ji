@@ -65,6 +65,7 @@ registerHooks({
 mock.module('react', {
   namedExports: {
     ...React,
+    useCallback: (callback) => callback,
     useState(initial) {
       const i = cursor++
       if (!Object.hasOwn(slots, i)) slots[i] = typeof initial === 'function' ? initial() : initial
