@@ -30,11 +30,12 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: auto;
-  height: auto;
-  max-width: min(80vw, 960px);
-  max-height: 76dvh;
+  width: min(88vw, 1120px);
+  height: 80dvh;
+  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: calc(100dvh - 128px);
   translate: -50% -50%;
+  cursor: pointer;
 }
 
 .viewer > button.close {
