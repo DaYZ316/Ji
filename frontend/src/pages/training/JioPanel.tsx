@@ -19,6 +19,7 @@ export function JioPanel() {
   const location = useLocation()
   const { t } = useTranslation('jio')
   const dialog = useRef<HTMLDialogElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyVisit, setHistoryVisit] = useState(0)
@@ -92,7 +93,7 @@ export function JioPanel() {
     else jio.close()
   }, [expanded, narrow, jio])
   const dismissFromEffect = useEffectEvent(dismiss)
-  const frame = useRef<{ transform: string }>(undefined)
+  const frame = useRef<{ transform: string; opacity: string }>(undefined)
 
   useEffect(() => () => clearTimeout(titleTimer.current), [])
 
@@ -105,20 +106,22 @@ export function JioPanel() {
 
   useEffect(() => {
     const node = dialog.current
-    if (!node) return
+    const content = body.current
+    if (!node || !content) return
     let animation: Animation | undefined
     const style = getComputedStyle(node)
-    const time = style.getPropertyValue('--motion-move').trim()
+    const time = style.getPropertyValue('--motion-feedback').trim()
     const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
     const easing = style.getPropertyValue('--ease-out').trim() || 'ease-out'
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const offset = style.getPropertyValue('--space-3').trim()
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (open) {
       if (!node.open) node.show()
-      if (!reduced.matches)
-        animation = node.animate(
+      if (!reduced)
+        animation = content.animate(
           [
-            frame.current ?? { transform: 'translateX(100%)' },
-            { transform: 'translateX(0)' },
+            frame.current ?? { transform: `translateX(${offset})`, opacity: '0' },
+            { transform: 'translateX(0)', opacity: '1' },
           ],
           { duration, easing },
         )
@@ -127,14 +130,14 @@ export function JioPanel() {
       document
         .querySelector<HTMLButtonElement>('[data-jio-launcher]')
         ?.focus({ preventScroll: true })
-      if (reduced.matches) node.close()
+      if (reduced) node.close()
       else {
-        animation = node.animate(
+        animation = content.animate(
           [
-            frame.current ?? { transform: 'translateX(0)' },
-            { transform: 'translateX(100%)' },
+            frame.current ?? { transform: 'translateX(0)', opacity: '1' },
+            { transform: `translateX(${offset})`, opacity: '0' },
           ],
-          { duration, easing, fill: 'forwards' },
+          { duration, easing },
         )
         animation.onfinish = () => {
           node.close()
@@ -142,21 +145,14 @@ export function JioPanel() {
         }
       }
     }
-    const reduceMotion = () => {
-      if (reduced.matches && animation?.playState === 'running') animation.finish()
-    }
-    reduced.addEventListener('change', reduceMotion)
     return () => {
-      reduced.removeEventListener('change', reduceMotion)
       if (animation?.playState === 'running') {
-        frame.current = { transform: getComputedStyle(node).transform }
+        const current = getComputedStyle(content)
+        frame.current = { transform: current.transform, opacity: current.opacity }
       } else frame.current = undefined
-      if (animation) {
-        animation.onfinish = null
-        animation.cancel()
-      }
+      animation?.cancel()
     }
-  }, [open])
+  }, [open, expanded])
 
   useEffect(() => {
     if (!open) return
@@ -392,7 +388,7 @@ export function JioPanel() {
             dismiss()
           }}
         >
-          <div className={styles.body}>
+          <div ref={body} className={styles.body}>
             <div
               className={styles.historyHost}
               data-visible={historyOpen}
