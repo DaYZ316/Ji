@@ -393,6 +393,7 @@ export function JioPanel() {
           id="jio-panel"
           inert={!open}
           className={styles.panel}
+          data-closing={!open || undefined}
           data-expanded={expanded || undefined}
           aria-labelledby={jio.titleHost ? 'jio-panel-title' : undefined}
           aria-label={jio.titleHost ? undefined : heading}

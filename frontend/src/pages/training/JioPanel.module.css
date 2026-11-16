@@ -16,7 +16,11 @@
   overflow: hidden;
   translate: none;
   scale: 1;
-  transition: none;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.panel[data-closing] {
+  background: transparent;
 }
 
 .panel[open] {
