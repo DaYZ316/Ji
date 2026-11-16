@@ -277,14 +277,6 @@ export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & Extra
     </span>
   ) : (
     <span className={styles.imagePreview}>
-      <img
-        alt={alt ?? ''}
-        src={src}
-        title={title}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(src)}
-      />
       <button
         type="button"
         className={styles.imageOpen}
@@ -295,17 +287,14 @@ export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & Extra
           viewer.current?.showModal()
         }}
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-        </svg>
+        <img
+          alt={alt ?? ''}
+          src={src}
+          title={title}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(src)}
+        />
       </button>
       <ImageViewer
         ref={viewer}
@@ -313,6 +302,7 @@ export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & Extra
         alt={label}
         closeLabel={t(($) => $.closeImage)}
         referrerPolicy="no-referrer"
+        contained
       />
     </span>
   )

@@ -11,6 +11,7 @@ export function ImageViewer({
   closeLabel,
   onClose,
   referrerPolicy,
+  contained = false,
 }: {
   ref: RefObject<HTMLDialogElement | null>
   src: string
@@ -18,12 +19,14 @@ export function ImageViewer({
   closeLabel: string
   onClose?: () => void
   referrerPolicy?: ComponentProps<'img'>['referrerPolicy']
+  contained?: boolean
 }) {
   if (typeof document === 'undefined') return null
   return createPortal(
     <dialog
       ref={ref}
       className={styles.viewer}
+      data-contained={contained || undefined}
       aria-label={alt}
       autoFocus
       onClose={onClose}

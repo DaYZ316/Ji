@@ -26,10 +26,22 @@
   cursor: zoom-out;
 }
 
-.close {
+.viewer[data-contained] img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  height: auto;
+  max-width: min(80vw, 960px);
+  max-height: 76dvh;
+  translate: -50% -50%;
+}
+
+.viewer > button.close {
   --motion-button-background: color-mix(in srgb, var(--surface) 90%, transparent);
 
   position: absolute;
+  z-index: 1;
   top: var(--space-3);
   right: var(--space-3);
   display: grid;
@@ -53,7 +65,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .close {
+  .viewer > button.close {
     transition: none;
   }
 }

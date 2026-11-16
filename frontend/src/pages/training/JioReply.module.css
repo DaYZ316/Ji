@@ -257,46 +257,21 @@
 }
 
 .imageOpen {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  width: 36px;
-  min-height: 36px;
-  height: 36px;
-  padding: var(--space-2);
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-circle);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  color: var(--ink);
-  opacity: 0;
-  scale: 0.85;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    scale var(--motion-move) var(--ease-out);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
 }
 
-.imageOpen svg {
-  width: 20px;
-  height: 20px;
-}
-
-.imagePreview:hover .imageOpen,
-.imageOpen:focus-visible {
-  opacity: 1;
-  scale: 1;
-}
-
-@media (hover: none) {
-  .imageOpen {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .imageOpen {
-    transition: none;
-  }
+.imageOpen:is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: inherit;
+  transform: none;
 }
 
 .tableScroll {

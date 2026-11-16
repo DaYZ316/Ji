@@ -47,7 +47,7 @@ const render = (props) => {
 test('image errors show accessible alternate text and a replacement URL recovers independently', () => {
   slots = []
   const props = { src: '/missing.png', alt: '动作示意', title: '示例' }
-  const image = render(props).props.children[0]
+  const image = render(props).props.children[0].props.children
   assert.equal(image.type, 'img')
   assert.equal(image.props.loading, 'lazy')
   assert.equal(image.props.referrerPolicy, 'no-referrer')
@@ -58,9 +58,9 @@ test('image errors show accessible alternate text and a replacement URL recovers
   assert.equal(fallback.props.role, 'img')
   assert.equal(fallback.props['aria-label'], '图片未能加载：动作示意')
   const next = render({ ...props, src: '/new.png' })
-  assert.equal(next.props.children[0].type, 'img')
+  assert.equal(next.props.children[0].props.children.type, 'img')
   image.props.onError()
-  assert.equal(render({ ...props, src: '/new.png' }).props.children[0].type, 'img')
+  assert.equal(render({ ...props, src: '/new.png' }).props.children[0].props.children.type, 'img')
 })
 
 test('a missing or blocked image source has a localized fallback without a broken img element', () => {
