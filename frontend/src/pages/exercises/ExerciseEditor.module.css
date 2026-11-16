@@ -205,7 +205,6 @@
 
 .editor textarea {
   min-height: 112px;
-  resize: vertical;
   line-height: var(--leading-comfortable);
 }
 

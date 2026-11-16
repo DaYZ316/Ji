@@ -163,7 +163,6 @@
 
 .statusForm textarea {
   width: 100%;
-  resize: vertical;
 }
 
 .statusForm small {
