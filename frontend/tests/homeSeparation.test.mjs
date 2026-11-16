@@ -12,6 +12,7 @@ import training from '../src/pages/training/locales/zh-CN.ts'
 let auth = { status: 'anonymous' }
 let data
 let error
+let accountReads = 0
 globalThis.BroadcastChannel = undefined
 const user = { username: 'PrivateAccount', role: 'USER', createdAt: '2026-10-29T00:00:00Z' }
 registerHooks({
@@ -73,7 +74,12 @@ mock.module('../src/shared/auth/currentUser.ts', {
   namedExports: { useCurrentUser: () => ({ user }) },
 })
 mock.module('../src/pages/account/useAccountData.ts', {
-  namedExports: { useAccountData: () => ({ data, error }) },
+  namedExports: {
+    useAccountData: () => {
+      accountReads++
+      return { data, error }
+    },
+  },
 })
 mock.module('../src/shared/lib/preferences.ts', {
   namedExports: { usePreferences: () => ({ theme: 'light' }) },
@@ -119,37 +125,32 @@ test('public home keeps the same content and public header across authentication
   assert.doesNotMatch(signedIn, /PrivateAccount|aria-label="主导航"/)
 })
 
-test('authenticated home shows actual account data and its own active home navigation', () => {
+test('authenticated home keeps shared account navigation and an empty main area', () => {
   auth = { status: 'ready' }
   data = { user, membership: { tier: 'FREE', status: 'NONE' } }
   error = undefined
   const html = render(AccountHomePage, '/home')
-  assert.match(html, /我的主页/)
   assert.match(html, /PrivateAccount/)
-  assert.match(html, /普通用户/)
-  assert.match(html, /暂无订阅/)
   assert.match(html, /appHeader/)
   assert.match(html, /aria-current="page"[^>]*href="\/home"/)
   assert.match(html, /aria-expanded="false"/)
   assert.match(html, /href="\/profile"/)
-  assert.match(html, /href="\/exercises\?view=FAVORITES"/)
   assert.match(html, /href="\/account"/)
-  assert.match(html, /href="\/membership"/)
   assert.match(html, /href="\/training"/)
+  assert.equal(html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1], '')
   assert.doesNotMatch(html, /publicHeader|产品构想|home-title/)
 })
 
-test('authenticated home keeps its loading and request-failure states', () => {
+test('empty authenticated home does not request account details or depend on their state', () => {
   auth = { status: 'ready' }
+  accountReads = 0
   data = null
   error = undefined
   const loadingMain = render(AccountHomePage, '/home').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
-  assert.ok(loadingMain)
-  assert.match(loadingMain, /role="status"/)
+  assert.equal(loadingMain, '')
   error = { kind: 'local', key: 'network' }
   const failed = render(AccountHomePage, '/home')
-  assert.match(failed, /我的主页/)
   const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
-  assert.ok(failedMain)
-  assert.doesNotMatch(failedMain, /role="status"|重试|暂无订阅/)
+  assert.equal(failedMain, '')
+  assert.equal(accountReads, 0)
 })
