@@ -10,8 +10,11 @@ export function AdminNavigation() {
       <NavLink to="/users">{t(($) => $.userManagement)}</NavLink>
       <NavLink to="/admin/exercises">{t(($) => $.adminTitle)}</NavLink>
       <NavLink to="/admin/flyway">{t(($) => $.migrations)}</NavLink>
-      <NavLink to="/exercises">
-        {t(($) => $.title)} <ArrowIcon direction="up-right" />
+      <NavLink className={styles.libraryLink} to="/exercises">
+        {t(($) => $.title)}
+        <ArrowIcon direction="up-right" strokeWidth="1.8">
+          <path d="m8 16 8-8M8 8h8v8" />
+        </ArrowIcon>
       </NavLink>
     </nav>
   )
