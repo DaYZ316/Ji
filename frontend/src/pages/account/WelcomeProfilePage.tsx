@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { getLocale } from '@/shared/i18n/i18n'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -250,8 +251,14 @@ export function WelcomeProfilePage() {
             aria-busy={signingOut}
             onClick={() => void exit()}
           >
-            <svg
-              className={accountStyles.backArrow}
+            <ArrowButtonContent
+              label={
+                signingOut
+                  ? commonText(($) => $.loading.signingOut)
+                  : commonText(($) => $.actions.logout)
+              }
+              direction="left"
+              iconClassName={accountStyles.backArrow}
               viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
@@ -262,25 +269,7 @@ export function WelcomeProfilePage() {
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
-            </svg>
-            <span className={accountStyles.backText}>
-              {signingOut
-                ? commonText(($) => $.loading.signingOut)
-                : commonText(($) => $.actions.logout)}
-            </span>
-            <svg
-              className={accountStyles.backArrowNext}
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+            </ArrowButtonContent>
           </button>
           <div
             ref={account}
@@ -328,8 +317,10 @@ export function WelcomeProfilePage() {
                   disabled={busy || signingOut}
                   onClick={() => void next('identity')}
                 >
-                  <svg
-                    className={accountStyles.backArrow}
+                  <ArrowButtonContent
+                    label={t(($) => $.welcome.previous)}
+                    direction="left"
+                    iconClassName={accountStyles.backArrow}
                     viewBox="0 0 16 16"
                     fill="none"
                     aria-hidden="true"
@@ -340,21 +331,7 @@ export function WelcomeProfilePage() {
                       strokeWidth="1.5"
                       strokeLinecap="round"
                     />
-                  </svg>
-                  <span className={accountStyles.backText}>{t(($) => $.welcome.previous)}</span>
-                  <svg
-                    className={accountStyles.backArrowNext}
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                  </ArrowButtonContent>
                 </button>
               )}
               <h2 className={styles.profileTitle}>
@@ -513,28 +490,13 @@ export function WelcomeProfilePage() {
                   event.currentTarget.style.setProperty('--submit-hover-y', '50%')
                 }}
               >
-                <span className={styles.submitContent}>
-                  <span className={styles.submitText}>
-                    {step === 'body' ? t(($) => $.welcome.finish) : t(($) => $.welcome.save)}
-                  </span>
-                  {[0, 1].map((index) => (
-                    <svg
-                      key={index}
-                      className={index === 0 ? styles.submitArrow : styles.submitArrowIncoming}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M5 12h14m-6-6 6 6-6 6"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ))}
-                </span>
+                <ArrowButtonContent
+                  direction="right"
+                  label={step === 'body' ? t(($) => $.welcome.finish) : t(($) => $.welcome.save)}
+                  className={styles.submitContent}
+                  iconClassName={styles.submitArrow}
+                  strokeWidth="2.4"
+                />
               </LoadingButton>
               {step === 'body' && (
                 <TextButton

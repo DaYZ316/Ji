@@ -244,6 +244,36 @@
   border-radius: var(--radius-control);
 }
 
+.imagePreview {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin-block: var(--space-3);
+  vertical-align: middle;
+}
+
+.imagePreview img {
+  margin: 0;
+}
+
+.imageOpen {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.imageOpen:is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: inherit;
+  transform: none;
+}
+
 .tableScroll {
   width: 100%;
   max-width: 100%;

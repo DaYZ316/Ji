@@ -49,7 +49,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--button-gap);
-  overflow: hidden;
 }
 
 .resumeButton .resumeArrow {
@@ -57,25 +56,6 @@
   flex: none;
   width: var(--button-icon-size);
   height: var(--button-icon-size);
-}
-
-.resumeButton :is(.resumeText, .resumeArrow) {
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.resumeButton .resumeArrowIncoming {
-  position: absolute;
-  top: calc(50% - var(--button-icon-size) / 2);
-  left: 0;
-  transform: translateX(calc(0px - var(--button-icon-size) - var(--button-gap)));
-}
-
-.resumeButton:is(:hover, :focus-visible, :active) :is(.resumeText, .resumeArrow) {
-  transform: translateX(calc(var(--button-icon-size) + var(--button-gap)));
-}
-
-.resumeButton:is(:hover, :focus-visible, :active) .resumeArrowIncoming {
-  transform: translateX(0);
 }
 
 .resume h2 {
@@ -300,42 +280,6 @@
   overflow: hidden;
 }
 
-.readingArrow svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.readingArrow svg:last-child {
-  transform: translate(-100%, 100%);
-}
-
-.readingLink:not([aria-disabled='true']):is(:hover, :focus-visible) .readingArrow svg:first-child {
-  transform: translate(100%, -100%);
-}
-
-.readingLink:not([aria-disabled='true']):is(:hover, :focus-visible) .readingArrow svg:last-child {
-  transform: translate(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .readingArrow svg {
-    transition: none;
-  }
-
-  .readingArrow svg:last-child {
-    display: none;
-  }
-
-  .readingLink:not([aria-disabled='true']):is(:hover, :focus-visible)
-    .readingArrow
-    svg:first-child {
-    transform: none;
-  }
-}
-
 .notes {
   max-width: 48rem;
   margin-top: var(--space-5);
@@ -551,29 +495,7 @@ img.lineupThumb {
 .startArrow {
   display: inline-grid;
   width: 1em;
-  margin-inline-start: var(--space-2);
   overflow: hidden;
-}
-
-.startArrow > span {
-  grid-area: 1 / 1;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.startArrow > span:last-child {
-  transform: translateX(-110%);
-}
-
-.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-  .startArrow
-  > span:first-child {
-  transform: translateX(110%);
-}
-
-.startButton:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-  .startArrow
-  > span:last-child {
-  transform: none;
 }
 
 /* 换卷：切换计划时旧面板顺着选择方向让出，新面板从另一侧进入 */
@@ -979,7 +901,6 @@ img.lineupThumb {
   .rosterItem::before,
   .tick,
   .lineupIndex,
-  .startArrow > span,
   .moreButton svg,
   .menu {
     transition: none;
@@ -987,13 +908,5 @@ img.lineupThumb {
 
   .tick {
     animation: none;
-  }
-
-  .resumeButton:is(:hover, :focus-visible, :active) :is(.resumeText, .resumeArrow) {
-    transform: none;
-  }
-
-  .resumeButton .resumeArrowIncoming {
-    display: none;
   }
 }

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -65,7 +66,11 @@ export function JioMemoriesPage() {
         back={<BackLink to="/ai" label={t(($) => $.back)} />}
         title={t(($) => $.memories)}
         description={t(($) => $.memoryDescription)}
-        actions={<Link to="/profile">{t(($) => $.profile)} ↗</Link>}
+        actions={
+          <Link to="/profile">
+            {t(($) => $.profile)} <ArrowIcon direction="up-right" />
+          </Link>
+        }
       />
       {memories === undefined ? (
         <LoadingState label={t(($) => $.loading)} />
@@ -132,7 +137,9 @@ function MemoryEditor({
           {t(($) => $.delete)}
         </Button>
         {memory.sourceTaskId && (
-          <Link to={'/ai/tasks/' + memory.sourceTaskId}>{t(($) => $.sourceTask)} ↗</Link>
+          <Link to={'/ai/tasks/' + memory.sourceTaskId}>
+            {t(($) => $.sourceTask)} <ArrowIcon direction="up-right" />
+          </Link>
         )}
       </div>
     </form>

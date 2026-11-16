@@ -63,6 +63,8 @@ export default {
   copyFailed: '复制失败，请选中文字手动复制',
   plainText: '纯文本',
   image: '图片',
+  openImage: '查看大图',
+  closeImage: '关闭大图',
   imageFailed: '图片未能加载',
   footnotes: '脚注',
   footnoteBackLabel: '返回正文',

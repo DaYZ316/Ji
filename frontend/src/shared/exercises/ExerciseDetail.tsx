@@ -1,3 +1,5 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -9,7 +11,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
-import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { CopyIcon } from '@/shared/ui/CopyIcon'
 import type { ExerciseChoice } from './catalog'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
@@ -355,7 +357,7 @@ export function ExerciseDetail({
                       encodeURIComponent(field || '')
                     }
                   >
-                    {label} →
+                    <ArrowButtonContent direction="right" label={label} />
                   </Link>
                 ))}
               </div>
@@ -644,27 +646,13 @@ function MediaStage({ media }: { media: Media[] }) {
           </svg>
         </button>
       </div>
-      <dialog
+      <ImageViewer
         ref={viewer}
-        className={styles.viewer}
-        aria-label={captionOf(media[shown])}
-        autoFocus
+        src={media[shown].path}
+        alt={captionOf(media[shown])}
+        closeLabel={t(($) => $.closeImage)}
         onClose={() => setViewing(false)}
-        onClick={(event) => {
-          if (event.target === event.currentTarget || event.target instanceof HTMLImageElement)
-            event.currentTarget.close()
-        }}
-      >
-        <img src={media[shown].path} alt={captionOf(media[shown])} />
-        <Button
-          type="button"
-          className={styles.viewerClose}
-          aria-label={t(($) => $.closeImage)}
-          onClick={() => viewer.current?.close()}
-        >
-          <CloseIcon />
-        </Button>
-      </dialog>
+      />
       {count > 1 && (
         <div className={styles.stageControls}>
           <div className={styles.frameTrack} role="group" aria-label={t(($) => $.mediaFrames)}>
@@ -784,7 +772,7 @@ function Attribution({
                 aria-label={t(($) => $.mediaSource, { index: source.index })}
               >
                 {String(source.index).padStart(2, '0')}
-                <span aria-hidden="true">↗</span>
+                <ArrowIcon direction="up-right" />
               </a>
             ))}
           </dd>

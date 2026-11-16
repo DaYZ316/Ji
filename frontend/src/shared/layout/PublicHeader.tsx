@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useLayoutEffect, useRef } from 'react'
 import { Link, NavigationType, NavLink, useLocation, useNavigationType } from 'react-router'
 import { Brand } from '@/shared/ui/Brand'
@@ -126,7 +127,7 @@ export function PublicHeader({
               <Link className={styles.enterApp} to="/home">
                 <span className={styles.enterContent}>
                   <span className={styles.enterArrow} aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none">
+                    <ArrowIcon direction="right" viewBox="0 0 16 16" fill="none">
                       <path
                         d="M2.343 8h11.314m0 0-4.984 4.984M13.657 8 8.673 3.016"
                         stroke="currentColor"
@@ -134,7 +135,7 @@ export function PublicHeader({
                         strokeLinejoin="round"
                         strokeWidth="1.5"
                       />
-                    </svg>
+                    </ArrowIcon>
                   </span>
                   <span className={styles.enterText}>{t(($) => $.header.enter)}</span>
                   <span className={styles.enterDots} aria-hidden="true">

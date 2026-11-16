@@ -248,8 +248,8 @@
 .userEditor textarea {
   display: block;
   width: 100%;
+  height: calc(3lh + var(--space-1));
   min-height: calc(3lh + var(--space-1));
-  max-height: min(40dvh, 16rem);
   border: 0;
   border-radius: 0;
   padding: 0;
@@ -257,9 +257,6 @@
   color: var(--ink);
   font: inherit;
   line-height: 1.6;
-  resize: none;
-  field-sizing: content;
-  overflow-y: auto;
 }
 
 .userEditor textarea:focus-visible {

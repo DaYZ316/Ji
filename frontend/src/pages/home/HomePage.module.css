@@ -46,10 +46,6 @@
   transition: transform var(--motion-move) var(--ease-out);
 }
 
-.textLink:hover svg {
-  transform: translateX(var(--arrow-shift));
-}
-
 .textLink:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }

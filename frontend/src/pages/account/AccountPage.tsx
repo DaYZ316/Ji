@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { AiSettings } from './AiSettings'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -456,7 +457,8 @@ export function AccountPage() {
                       className={styles.compact}
                       onClick={() => selectSection('connections')}
                     >
-                      {accountText(($) => $.oauth.managementTitle)} ↗
+                      {accountText(($) => $.oauth.managementTitle)}{' '}
+                      <ArrowIcon direction="up-right" />
                     </button>
                   )}
                   {data?.user.passwordEnabled !== false && (

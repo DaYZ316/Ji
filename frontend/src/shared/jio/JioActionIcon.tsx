@@ -1,5 +1,6 @@
 import { CopyIcon } from '@/shared/ui/CopyIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 
 export type JioAction =
   | 'history'
@@ -40,6 +41,30 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
 export function JioActionIcon({ name }: { name: JioAction }) {
   if (name === 'copy') return <CopyIcon />
   if (name === 'close') return <CloseIcon />
+  if (
+    name === 'back' ||
+    name === 'chevronLeft' ||
+    name === 'send' ||
+    name === 'down' ||
+    name === 'external'
+  ) {
+    return (
+      <ArrowIcon
+        direction={
+          name === 'send'
+            ? 'up'
+            : name === 'down'
+              ? 'down'
+              : name === 'external'
+                ? 'up-right'
+                : 'left'
+        }
+        strokeWidth={name === 'send' ? '2.5' : '1.7'}
+      >
+        <path d={paths[name]} />
+      </ArrowIcon>
+    )
+  }
   return (
     <svg
       viewBox="0 0 24 24"

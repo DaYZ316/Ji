@@ -180,28 +180,6 @@
   line-height: 1;
 }
 
-.aiArrow > span {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.aiArrow > span:last-child {
-  position: absolute;
-  inset: 0;
-  transform: translate(-100%, 100%);
-}
-
-.aiLink:is(:hover, :focus-visible) .aiArrow > span:first-child {
-  transform: translate(100%, -100%);
-}
-
-.aiLink:is(:hover, :focus-visible) .aiArrow > span:last-child {
-  transform: none;
-}
-
 .resume {
   display: flex;
   align-items: center;
@@ -296,26 +274,6 @@
   width: 1em;
   height: 1em;
   overflow: hidden;
-}
-
-.aiPlanArrow svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.aiPlanArrow svg:last-child {
-  transform: translate(-100%, 100%);
-}
-
-.aiPlanEntry:is(:hover, :focus-visible) .aiPlanArrow svg:first-child {
-  transform: translate(100%, -100%);
-}
-
-.aiPlanEntry:is(:hover, :focus-visible) .aiPlanArrow svg:last-child {
-  transform: none;
 }
 
 .editorLayout {

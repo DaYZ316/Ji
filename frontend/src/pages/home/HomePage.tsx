@@ -1,3 +1,5 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -111,12 +113,11 @@ export function HomePage() {
           <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
             <Link className="button" to="/home">
-              {t(($) => $.getStarted)}
-              <Arrow />
+              <ArrowButtonContent direction="right" label={t(($) => $.getStarted)} />
             </Link>
             <a className={styles.textLink} href="#training">
               {t(($) => $.explore)}
-              <span aria-hidden="true">↓</span>
+              <ArrowIcon direction="down" />
             </a>
           </div>
           <p className={styles.availability}>{t(($) => $.availability)}</p>
@@ -231,8 +232,7 @@ export function HomePage() {
               </p>
             </div>
             <Link className={styles.textLink} to="/home">
-              {t(($) => $.goSignIn)}
-              <Arrow />
+              <ArrowButtonContent direction="right" label={t(($) => $.goSignIn)} />
             </Link>
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
@@ -286,21 +286,12 @@ export function HomePage() {
           </h2>
           <p>{t(($) => $.ctaDescription)}</p>
           <Link className="button" to="/register">
-            {t(($) => $.createAccount)}
-            <Arrow />
+            <ArrowButtonContent direction="right" label={t(($) => $.createAccount)} />
           </Link>
           <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
         </div>
       </section>
     </Shell>
-  )
-}
-
-function Arrow() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path d="M5 12h14m-6-6 6 6-6 6" />
-    </svg>
   )
 }
 

@@ -208,29 +208,7 @@
 .actionArrow {
   display: inline-grid;
   width: 1em;
-  margin-inline-start: var(--space-3);
   overflow: hidden;
-}
-
-.actionArrow > span {
-  grid-area: 1 / 1;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.actionArrow > span:last-child {
-  transform: translateX(-110%);
-}
-
-.barAction:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-  .actionArrow
-  > span:first-child {
-  transform: translateX(110%);
-}
-
-.barAction:is(:hover, :focus-visible):not(:disabled, [aria-busy='true'])
-  .actionArrow
-  > span:last-child {
-  transform: none;
 }
 
 .secondaryActions,
@@ -1040,7 +1018,6 @@
 @media (prefers-reduced-motion: reduce) {
   .phaseLabel::before,
   .timerBlock > strong,
-  .actionArrow > span,
   .chevron,
   .exerciseSummary,
   .setRow,

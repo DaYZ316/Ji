@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
@@ -459,22 +460,7 @@ export function ExerciseBrowser({
                   }
                 >
                   {t(($) => $.openDetail)}
-                  <span className={styles.previewArrow} aria-hidden="true">
-                    {[0, 1].map((copy) => (
-                      <span key={copy}>
-                        <svg
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m4 12 8-8M5 4h7v7" />
-                        </svg>
-                      </span>
-                    ))}
-                  </span>
+                  <ArrowIcon direction="up-right" className={styles.previewArrow} />
                 </Link>
                 <Tooltip content={t(($) => $.closePreview)}>
                   <button

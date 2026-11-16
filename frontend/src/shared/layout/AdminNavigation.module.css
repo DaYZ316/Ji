@@ -16,3 +16,10 @@
 .navigation a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
 }
+
+.libraryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+}

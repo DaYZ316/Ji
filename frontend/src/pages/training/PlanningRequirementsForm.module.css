@@ -30,7 +30,6 @@
 
 .form textarea {
   min-height: 6rem;
-  resize: vertical;
 }
 
 .actions {

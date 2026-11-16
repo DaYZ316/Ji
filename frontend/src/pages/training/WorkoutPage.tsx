@@ -1,3 +1,4 @@
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -614,11 +615,11 @@ function Workout({ initial }: { initial: Session }) {
               disabled={frozen}
               onClick={() => act({ action: 'START_SET', setId: current.set.id })}
             >
-              {rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
-              <span className={styles.actionArrow} aria-hidden="true">
-                <span>→</span>
-                <span>→</span>
-              </span>
+              <ArrowButtonContent
+                direction="right"
+                label={rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
+                iconClassName={styles.actionArrow}
+              />
             </LoadingButton>
           )}
           {open && !current && !paused && (

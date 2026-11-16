@@ -1095,7 +1095,6 @@ button.inlineBack:disabled > :last-child {
   max-height: 40dvh;
   font-size: var(--font-body);
   line-height: var(--leading-body);
-  resize: vertical;
 }
 
 .dialogActions {

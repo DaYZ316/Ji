@@ -133,15 +133,6 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.button:enabled:is(:hover, :focus-visible) .arrow {
-  transform: translateX(2px);
-}
-
-.previous:enabled:is(:hover, :focus-visible) .arrow {
-  transform: translateX(-2px);
 }
 
 @container (max-width: 40rem) {
@@ -178,16 +169,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arrow,
   .pageButton {
     transition: none;
   }
 
   .pageButton:enabled:active {
-    transform: none;
-  }
-
-  .button:enabled:is(:hover, :focus-visible) .arrow {
     transform: none;
   }
 }

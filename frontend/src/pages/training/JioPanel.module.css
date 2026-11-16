@@ -16,7 +16,11 @@
   overflow: hidden;
   translate: none;
   scale: 1;
-  transition: none;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.panel[data-closing] {
+  background: transparent;
 }
 
 .panel[open] {
@@ -58,7 +62,6 @@
 @keyframes titleReveal {
   from {
     opacity: 0;
-    transform: translateY(0.2em);
   }
 }
 
@@ -226,6 +229,20 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+/* Soften the reading edge beneath the shared header without covering its controls. */
+.body::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--space-6);
+  background: linear-gradient(to bottom, var(--ground), transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, var(--ink), transparent);
+  pointer-events: none;
 }
 
 .chatHost,

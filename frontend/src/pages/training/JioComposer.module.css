@@ -14,8 +14,8 @@
 .composer textarea {
   display: block;
   width: 100%;
+  height: calc(2lh + var(--space-1));
   min-height: calc(2lh + var(--space-1));
-  max-height: calc(8lh + var(--space-1));
   border: 0;
   border-radius: 0;
   padding: 0 var(--space-1);
@@ -23,9 +23,6 @@
   color: var(--ink);
   font: inherit;
   line-height: 1.6;
-  resize: none;
-  field-sizing: content;
-  overflow-y: auto;
 }
 
 /* The composer has no border or focus highlight; the caret carries the editing state. */

@@ -1,3 +1,4 @@
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -30,15 +31,7 @@ function highlightFocus(event: FocusEvent<HTMLButtonElement>) {
 }
 
 function CredentialArrow() {
-  return (
-    <span aria-hidden="true">
-      {[styles.credentialArrowCurrent, styles.credentialArrowIncoming].map((className) => (
-        <svg key={className} className={className} viewBox="0 0 24 24" fill="none">
-          <path d="M5 12h14m-6-6 6 6-6 6" />
-        </svg>
-      ))}
-    </span>
-  )
+  return <ArrowIcon direction="right" />
 }
 
 export function ValidationHint({
@@ -274,9 +267,7 @@ export function LoginCredentials({
                 }}
                 disabled={busy}
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M19 12H5m6-6-6 6 6 6" />
-                </svg>
+                <ArrowIcon direction="left" />
               </button>
               <FloatingField className={styles.credentialInput} label={t(($) => $.fields.password)}>
                 <input

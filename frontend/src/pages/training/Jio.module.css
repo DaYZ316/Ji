@@ -51,7 +51,6 @@
 .composer textarea,
 .memoryOffer textarea {
   min-height: 112px;
-  resize: vertical;
 }
 
 .privacy {
