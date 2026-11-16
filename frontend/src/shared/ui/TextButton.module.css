@@ -17,7 +17,11 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.button[data-text-button]:not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible, :active) {
+.button[data-text-button]:not(:disabled, [aria-disabled='true']):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
   background: transparent;
   color: var(--brand-ink);
   transform: none;

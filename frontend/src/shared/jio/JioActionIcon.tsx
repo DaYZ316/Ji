@@ -70,7 +70,7 @@ export function JioActionIcon({ name }: { name: JioAction }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === 'send' ? '2.5' : '1.7'}
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

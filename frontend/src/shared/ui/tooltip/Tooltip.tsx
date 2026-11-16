@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useRef } from 'react'
+import { type ReactElement, type ReactNode, useCallback, useRef } from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import styles from './Tooltip.module.css'
 
@@ -45,7 +45,34 @@ export function Tooltip({
   align?: 'start' | 'center' | 'end'
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
+  const contentRef = useCallback((tooltip: HTMLDivElement | null) => {
+    if (!tooltip) return
+    const updateOrigin = () => {
+      const trigger = triggerRef.current
+      const placement = tooltip.offsetParent
+      if (!trigger || !(placement instanceof HTMLElement)) return
+      const target = trigger.getBoundingClientRect()
+      // Measure the positioning wrapper, which is unaffected by the tooltip's scale animation.
+      const bounds = placement.getBoundingClientRect()
+      tooltip.style.setProperty(
+        '--tooltip-origin-x',
+        `${target.left + target.width / 2 - bounds.left - tooltip.offsetLeft}px`,
+      )
+      tooltip.style.setProperty(
+        '--tooltip-origin-y',
+        `${target.top + target.height / 2 - bounds.top - tooltip.offsetTop}px`,
+      )
+    }
+    // Tooltip omits Popper's onPlaced prop; observe its positioning wrapper instead.
+    const observer = new MutationObserver(updateOrigin)
+    if (tooltip.parentElement)
+      observer.observe(tooltip.parentElement, { attributes: true, attributeFilter: ['style'] })
+    const frame = requestAnimationFrame(updateOrigin)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
 
   if (!content.trim()) return children
 
@@ -70,24 +97,6 @@ export function Tooltip({
           sideOffset={6}
           collisionPadding={12}
           arrowPadding={12}
-          onPlaced={() => {
-            const trigger = triggerRef.current
-            const tooltip = contentRef.current
-            const placement = tooltip?.offsetParent
-            if (!trigger || !tooltip || !(placement instanceof HTMLElement)) return
-
-            const target = trigger.getBoundingClientRect()
-            // Measure the positioning wrapper, which is unaffected by the tooltip's scale animation.
-            const bounds = placement.getBoundingClientRect()
-            tooltip.style.setProperty(
-              '--tooltip-origin-x',
-              `${target.left + target.width / 2 - bounds.left - tooltip.offsetLeft}px`,
-            )
-            tooltip.style.setProperty(
-              '--tooltip-origin-y',
-              `${target.top + target.height / 2 - bounds.top - tooltip.offsetTop}px`,
-            )
-          }}
         >
           {content}
           <TooltipPrimitive.Arrow asChild width={20} height={10}>
