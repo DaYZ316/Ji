@@ -1252,7 +1252,7 @@
 .rowMenu {
   position: fixed;
   inset: var(--menu-top, 0) var(--menu-right, 0) auto auto;
-  display: grid;
+  display: none;
   min-width: 12rem;
   margin: 0;
   padding: var(--space-1);
@@ -1261,6 +1261,7 @@
   background: var(--surface);
   color: var(--ink);
   opacity: 0;
+  pointer-events: none;
   transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
   transform-origin: top right;
   transition:
@@ -1280,7 +1281,9 @@
 }
 
 .rowMenu:popover-open {
+  display: grid;
   opacity: 1;
+  pointer-events: auto;
   transform: none;
 }
 
