@@ -485,7 +485,6 @@ function Editor({
                           {Object.entries(options).map(([code, text], index) => (
                             <Checkbox
                               key={code}
-                              className={styles.choice}
                               name={fieldName(key)}
                               value={code}
                               aria-invalid={!!fields[fieldName(key)]}

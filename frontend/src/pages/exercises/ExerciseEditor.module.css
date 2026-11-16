@@ -281,26 +281,6 @@
   gap: var(--space-2);
 }
 
-.choiceList .choice {
-  padding-inline: var(--space-3) var(--space-4);
-  border-radius: var(--radius-label);
-  background: var(--ground);
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-
-.choiceList .choice:has(input:checked) {
-  background: var(--selected);
-}
-
-.choiceList .choice:has(input:focus-visible) {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-}
-
-.choiceList .choice:has(input:disabled) {
-  background: var(--disabled-bg);
-}
-
 .translationGroup,
 .mediaEditor {
   min-width: 0;
@@ -365,12 +345,6 @@
   width: 20px;
   height: 20px;
   overflow: hidden;
-}
-
-@media (hover: hover) {
-  .choiceList .choice:has(input:enabled):hover {
-    background: var(--hover);
-  }
 }
 
 @media (max-width: 1099px) {
@@ -457,8 +431,7 @@
 @media (prefers-reduced-motion: reduce) {
   .panels,
   .panel,
-  .choiceCount,
-  .choiceList .choice {
+  .choiceCount {
     transition: none;
   }
 
