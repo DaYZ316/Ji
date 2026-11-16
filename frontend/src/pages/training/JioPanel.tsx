@@ -94,6 +94,7 @@ export function JioPanel() {
   }, [expanded, narrow, jio])
   const dismissFromEffect = useEffectEvent(dismiss)
   const frame = useRef<{ transform: string; opacity: string }>(undefined)
+  const headingOpacity = useRef<string>(undefined)
 
   useEffect(() => () => clearTimeout(titleTimer.current), [])
 
@@ -109,6 +110,8 @@ export function JioPanel() {
     const content = body.current
     if (!node || !content) return
     let animation: Animation | undefined
+    let headingAnimation: Animation | undefined
+    const headingNode = headingRef.current
     const style = getComputedStyle(node)
     const time = style.getPropertyValue('--motion-feedback').trim()
     const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
@@ -123,6 +126,11 @@ export function JioPanel() {
             frame.current ?? { transform: `translateX(${offset})`, opacity: '0' },
             { transform: 'translateX(0)', opacity: '1' },
           ],
+          { duration, easing },
+        )
+      if (!reduced && headingNode)
+        headingAnimation = headingNode.animate(
+          [{ opacity: headingOpacity.current ?? '0' }, { opacity: '1' }],
           { duration, easing },
         )
       headingRef.current?.focus({ preventScroll: true })
@@ -151,6 +159,11 @@ export function JioPanel() {
         frame.current = { transform: current.transform, opacity: current.opacity }
       } else frame.current = undefined
       animation?.cancel()
+      headingOpacity.current =
+        headingAnimation?.playState === 'running' && headingNode
+          ? getComputedStyle(headingNode).opacity
+          : undefined
+      headingAnimation?.cancel()
     }
   }, [open, expanded])
 
