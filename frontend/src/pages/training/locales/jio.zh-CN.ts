@@ -111,6 +111,11 @@ export default {
   trust: '本次对话权限',
   defaultTrust: '新对话默认权限',
   trustLevels: { READ_ONLY: '只读建议', CONFIRM: '逐项确认', TRUSTED: '完全信任' },
+  trustConfirmTitle: '切换为完全信任？',
+  trustConfirmDescription:
+    '切换后，小迹将按你的要求直接修改个人数据，不再逐项询问。仍会保留权限和业务校验，你可以随时切回其他权限。',
+  trustConfirmAction: '切换为完全信任',
+  trustSwitching: '正在切换权限',
   trustDescriptions: {
     READ_ONLY: '仅查询和提供建议，不修改数据',
     CONFIRM: '修改前先展示预览，由你确认',

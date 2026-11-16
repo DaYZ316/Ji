@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import styles from './JioTrustMenu.module.css'
@@ -28,9 +29,14 @@ export function JioTrustMenu({
   onChange: (value: AgentTrust) => void | Promise<boolean>
 }) {
   const { t } = useTranslation('jio')
+  const { t: common } = useTranslation('common')
   const id = useId()
+  const confirmTitleId = useId()
+  const confirmDescriptionId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [confirmingTrust, setConfirmingTrust] = useState(false)
   const openAtPress = useRef(false)
   const [open, setOpen] = useState(false)
   // The clicked mode lights up at once, but the trigger keeps the old value and
@@ -42,6 +48,19 @@ export function JioTrustMenu({
   useEffect(() => {
     valueRef.current = value
   }, [value])
+  useEffect(() => {
+    const node = dialog.current
+    if (!confirmingTrust || !node) return
+    const button = trigger.current
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+      button?.focus({ preventScroll: true })
+    }
+  }, [confirmingTrust])
   const shown = pending ?? value
   const locked = disabled && !pending
   const position = useCallback(() => {
@@ -106,10 +125,10 @@ export function JioTrustMenu({
   }
 
   async function choose(mode: AgentTrust) {
-    if (choosing.current || disabled) return
+    if (choosing.current || disabled) return false
     if (mode === value) {
       close(true)
-      return
+      return true
     }
     choosing.current = true
     pendingRef.current = true
@@ -125,7 +144,7 @@ export function JioTrustMenu({
       choosing.current = false
       pendingRef.current = false
       setPending(undefined)
-      return
+      return false
     }
     // The trigger takes its new value from the owner; let that paint before the
     // base takes part in the close.
@@ -134,6 +153,7 @@ export function JioTrustMenu({
     pendingRef.current = false
     setPending(undefined)
     if (panel.current?.matches(':popover-open')) close(true)
+    return true
   }
 
   function toggle(event: MouseEvent<HTMLButtonElement>) {
@@ -180,6 +200,7 @@ export function JioTrustMenu({
       <Button
         ref={trigger}
         className={styles.trigger}
+        data-trusted={value === 'TRUSTED'}
         aria-label={t(($) => $.trust) + '：' + t(($) => $.trustLevels[value])}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -259,7 +280,12 @@ export function JioTrustMenu({
             className={styles.option}
             onPointerDown={setOptionOrigin}
             onFocus={resetOptionOrigin}
-            onClick={() => void choose(mode)}
+            onClick={() => {
+              if (mode === 'TRUSTED' && value !== mode) {
+                close()
+                setConfirmingTrust(true)
+              } else void choose(mode)
+            }}
           >
             <TrustIcon mode={mode} />
             <span className={styles.copy}>
@@ -272,6 +298,42 @@ export function JioTrustMenu({
           </Button>
         ))}
       </div>
+      <dialog
+        ref={dialog}
+        className={styles.confirmDialog}
+        aria-labelledby={confirmTitleId}
+        aria-describedby={confirmDescriptionId}
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!choosing.current) setConfirmingTrust(false)
+        }}
+      >
+        <h2 id={confirmTitleId}>{t(($) => $.trustConfirmTitle)}</h2>
+        <p id={confirmDescriptionId}>{t(($) => $.trustConfirmDescription)}</p>
+        <div className={styles.confirmActions}>
+          <Button
+            className="secondary"
+            disabled={!!pending}
+            autoFocus
+            onClick={() => setConfirmingTrust(false)}
+          >
+            {common(($) => $.picker.cancel)}
+          </Button>
+          <LoadingButton
+            type="button"
+            busy={!!pending}
+            disabled={disabled && !pending}
+            busyLabel={t(($) => $.trustSwitching)}
+            onClick={() => {
+              void choose('TRUSTED').then((accepted) => {
+                if (accepted) setConfirmingTrust(false)
+              })
+            }}
+          >
+            {t(($) => $.trustConfirmAction)}
+          </LoadingButton>
+        </div>
+      </dialog>
     </>
   )
 }

@@ -59,6 +59,16 @@
   background: var(--raised);
 }
 
+.trigger[data-trusted='true']:not(:disabled) {
+  --motion-button-background: var(--primary);
+  --button-hover-background: var(--primary-hover);
+  --button-active-background: var(--primary-pressed);
+  --button-hover-foreground: var(--on-primary);
+
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
 .shield {
   flex: none;
   width: 20px;
@@ -70,6 +80,46 @@
 .trigger .shield {
   width: 16px;
   height: 16px;
+}
+
+.trigger[data-trusted='true']:not(:disabled) .shield {
+  color: inherit;
+}
+
+.confirmDialog {
+  width: min(400px, calc(100vw - var(--space-6)));
+  max-height: calc(100svh - var(--space-6));
+  margin: auto;
+  padding: var(--space-6);
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+}
+
+.confirmDialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.confirmDialog h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-section);
+}
+
+.confirmDialog p {
+  margin: 0;
+  color: var(--muted);
+  line-height: var(--leading-body);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
 }
 
 .chevron {
