@@ -133,6 +133,15 @@ export default {
   cancel: 'Cancel',
   editTitle: 'Edit exercise',
   createTitle: 'Create personal exercise',
+  editor: {
+    overview: 'Exercise overview',
+    unnamed: 'Untitled exercise',
+    unselected: 'Not selected',
+    overviewHelp: 'Your exercise name and training categories appear here as you fill them in',
+    basicHelp: 'Choose a clear name so you can find this exercise during your next workout',
+    teachingHelp: 'Add instructions and details to watch for; you can complete these later',
+    saveHelp: 'Fields marked * are required',
+  },
   multiHelp:
     'Select multiple items with Ctrl or Command. Primary and secondary muscles must differ',
   aliasesHelp: 'One alias per line, up to 20',
