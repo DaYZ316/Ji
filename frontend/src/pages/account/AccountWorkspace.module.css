@@ -375,6 +375,16 @@
     align-items: start;
     flex-direction: column;
     margin-bottom: var(--space-6);
+    gap: var(--space-4);
+  }
+
+  .heading p {
+    margin-top: var(--space-2);
+    font-size: var(--font-small);
+  }
+
+  .heading > a {
+    width: 100%;
   }
 
   .membershipSummary,
@@ -387,7 +397,9 @@
   }
 
   .levels li {
-    padding: var(--space-5);
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: var(--space-4);
   }
 
   .currentLabel {
@@ -395,7 +407,25 @@
   }
 
   .accountNav {
-    align-self: start;
+    align-self: stretch;
+  }
+
+  .accountNav a {
+    min-width: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .sectionNav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .sectionNav a {
+    flex: none;
+  }
+
+  .preferenceRow {
+    flex-wrap: wrap;
   }
 }
 

@@ -147,6 +147,45 @@
   }
 }
 
+@media (max-width: 767px) {
+  .composer textarea {
+    font-size: 16px;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .options {
+    flex-basis: calc(100% - 56px);
+    flex-wrap: wrap;
+  }
+
+  .options .channel {
+    flex: 1 1 7rem;
+    min-width: 0;
+    width: auto;
+  }
+
+  .options .channel > button[role='combobox'] {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .action {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .actions {
+    margin-inline-start: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loadingDot {
     animation: none;

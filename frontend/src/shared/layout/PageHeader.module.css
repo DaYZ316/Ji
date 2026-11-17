@@ -107,3 +107,45 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 767px) {
+  :global([data-app-layout]) .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'back'
+      'title';
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  :global([data-app-layout]) .header[data-actions] {
+    grid-template-areas:
+      'back'
+      'title'
+      'actions';
+  }
+
+  :global([data-app-layout]) .back:empty {
+    display: none;
+  }
+
+  :global([data-app-layout]) .title {
+    justify-self: start;
+    width: 100%;
+    gap: var(--space-2);
+    text-align: start;
+  }
+
+  :global([data-app-layout]) .title p {
+    font-size: var(--font-small);
+  }
+
+  :global([data-app-layout]) .actions {
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+
+  :global([data-app-layout]) .actions > :is(a, button) {
+    flex: 1 1 auto;
+  }
+}

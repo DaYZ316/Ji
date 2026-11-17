@@ -472,6 +472,10 @@
   width: 100%;
 }
 
+.mobileCancel {
+  display: none;
+}
+
 :global(:root[data-startup]) .figure {
   animation-play-state: paused;
 }
@@ -558,6 +562,43 @@
 }
 
 @media (max-width: 767px) {
+  .editorLayout .editorAside {
+    display: contents;
+  }
+
+  .editorLayout .summary {
+    order: -1;
+  }
+
+  .editorLayout .editorActions {
+    position: sticky;
+    bottom: var(--mobile-keyboard-inset, 0px);
+    z-index: 2;
+    order: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--ground);
+  }
+
+  .editorLayout .editorAdd {
+    grid-column: 1 / -1;
+  }
+
+  .editorLayout .mobileCancel {
+    --button-background: var(--raised);
+    --button-foreground: var(--ink);
+
+    display: inline-flex;
+  }
+
+  .editorLayout .editorActions > * {
+    min-width: 0;
+    padding-inline: var(--space-3);
+  }
+
   .itemHeading {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -568,6 +609,10 @@
 
   .itemHeading > .actions {
     grid-column: 1 / -1;
+  }
+
+  .itemHeading:not(:has(.itemThumb)) {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .identityFields {

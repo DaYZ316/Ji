@@ -817,7 +817,17 @@ button.inlineBack:disabled > :last-child {
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  .hero {
+    grid-template-areas:
+      'title'
+      'identity'
+      'tallies'
+      'board'
+      'details'
+      'metrics';
+  }
+
   .page {
     --profile-name-size: var(--font-title);
   }
@@ -879,7 +889,7 @@ button.inlineBack:disabled > :last-child {
   }
 
   .personalDetails {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
 
@@ -1106,7 +1116,7 @@ button.inlineBack:disabled > :last-child {
   border-top: var(--stroke-width) solid var(--border);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .dialogHeading,
   .editDialog .dialogFields,
   .dialogActions {

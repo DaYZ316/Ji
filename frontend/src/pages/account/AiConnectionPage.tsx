@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { BackLink } from '@/shared/ui/BackLink'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
@@ -493,7 +493,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const outsideList = !!form.model && !models.some((item) => item.id === form.model)
 
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide contentLang="zh-CN" hideMobileNavigation>
       <div className={styles.page}>
         <PageHeader
           back={
@@ -938,6 +938,9 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       {text(($) => $.previous)}
                     </Button>
                   )}
+                  <ButtonLink className={styles.mobileCancel} to={sourcesPath}>
+                    {t(($) => $.cancel)}
+                  </ButtonLink>
                   <LoadingButton
                     type="submit"
                     className={welcomeStyles.submitButton}

@@ -216,3 +216,22 @@
   font-size: var(--font-small);
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 767px) {
+  .heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .heading > :is(a, button) {
+    width: 100%;
+  }
+
+  .channelLayout {
+    gap: var(--space-5);
+  }
+
+  .quotaSidebar {
+    padding: var(--space-4);
+  }
+}

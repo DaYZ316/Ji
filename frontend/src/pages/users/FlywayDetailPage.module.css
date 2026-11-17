@@ -348,8 +348,16 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .status {
     justify-items: start;
+  }
+
+  .heading {
+    flex-direction: column;
+  }
+
+  .facts dl {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

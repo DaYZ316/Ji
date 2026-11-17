@@ -211,7 +211,7 @@ export function JioPanel() {
     const backgrounds = modal
       ? Array.from(
           document.querySelectorAll<HTMLElement>(
-            '#main-content, header:has(+ #main-content) nav, header:has(+ #main-content) .brand, #main-content ~ footer',
+            '#main-content, header:has(+ #main-content) nav, header:has(+ #main-content) .brand, [data-mobile-navigation], #main-content ~ footer',
           ),
         )
       : []

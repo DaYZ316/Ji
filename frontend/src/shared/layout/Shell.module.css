@@ -2120,10 +2120,26 @@
 }
 
 @media (max-width: 767px) {
+  .appHeader {
+    --page-gutter: 16px;
+    --header-height: calc(64px + env(safe-area-inset-top));
+
+    position: sticky;
+    top: 0;
+    background: var(--ground);
+  }
+
   .appBar {
+    --header-control-size: 44px;
+    --jio-header-tools-width: calc(132px + var(--space-1) + var(--space-3));
+
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
+    min-height: var(--header-height);
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    padding-bottom: var(--space-2);
   }
 
   .publicHeader .publicActions .languageButton,
@@ -2131,58 +2147,59 @@
     display: none;
   }
 
-  .mainNav {
-    grid-column: 2;
-    grid-row: 1;
-    justify-content: flex-start;
-    overflow-x: auto;
-  }
-
-  .mainNav a {
-    flex-shrink: 0;
-    padding-inline: var(--space-2);
-    font-size: var(--font-small);
-  }
-
-  .mainNav a:first-child {
-    margin-left: auto;
-  }
-
-  .mainNav a:last-of-type {
-    margin-right: auto;
-  }
-
-  /*
-   * The split-off language and theme buttons land where the nav sits on narrow bars.
-   * The nav steps aside while they are out and returns once the merge (560ms) has landed.
-   */
   .appBar .mainNav {
-    transition: opacity var(--motion-feedback) var(--ease-out) 560ms;
+    display: none;
   }
 
-  .appBar:has(.accountMenu[data-open]) .mainNav {
-    visibility: hidden;
+  .appMain {
+    --page-gutter: 16px;
+    --page-top: 24px;
+    --page-bottom: 32px;
+    --header-height: calc(64px + env(safe-area-inset-top));
+    --font-title: 24px;
+    --font-section: 18px;
+    --panel-padding: 16px;
+    --radius-panel: 16px;
+
+    min-width: 0;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+  }
+
+  .withMobileNavigation {
+    padding-bottom: calc(var(--page-bottom) + 64px + env(safe-area-inset-bottom));
+  }
+
+  .appMain :is(input, textarea, select) {
+    font-size: max(16px, var(--font-control));
+    scroll-margin-block: calc(var(--header-height) + var(--space-4)) 160px;
+  }
+
+  .appMain :is(dialog, [role='dialog']) {
+    max-height: calc(100dvh - var(--mobile-keyboard-inset, 0px) - var(--space-8));
+  }
+
+  .appMain ~ .footer {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom) + var(--space-6));
+  }
+
+  /* The split-off account controls use the space freed by the mobile navigation. */
+  .appBar:has(.accountMenu[data-open]) > :global(.brand) {
     opacity: 0;
     pointer-events: none;
-    transition:
-      opacity var(--motion-feedback) var(--ease-out),
-      visibility 0s linear var(--motion-feedback);
   }
 }
 
 @media (max-width: 639px) {
-  .appBar:has(.accountMenu[data-jio-open]) > :global(.brand) {
-    opacity: 0;
-  }
-
-  .appBar .jioTitleHost {
-    inset-inline-start: var(--space-4);
-  }
-
   .bar {
     padding-block: var(--space-2);
     column-gap: var(--space-3);
     row-gap: var(--space-1);
+  }
+
+  .appBar {
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+    padding-bottom: var(--space-2);
   }
 
   .publicBar {
@@ -2356,4 +2373,18 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  /* Expanded desktop mode can persist across a resize; the phone always uses one full-width view. */
+  .appBar:has(.accountMenu[data-jio-open]) > :global(.brand) {
+    translate: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .appBar .jioTitleHost,
+  .appBar:has(.accountMenu[data-jio-open][data-jio-mode='expanded']) .jioTitleHost {
+    inset-inline-start: max(16px, env(safe-area-inset-left));
+  }
 }

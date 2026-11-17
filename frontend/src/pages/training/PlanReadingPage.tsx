@@ -23,7 +23,7 @@ export function PlanReadingPage() {
   const { t } = useTranslation('training')
   const resource = useTrainingResource<Plan>(planPath(id))
   return (
-    <Shell wide>
+    <Shell wide hideMobileNavigation>
       {resource.data ? (
         <PlanReading key={id} plan={resource.data} />
       ) : (

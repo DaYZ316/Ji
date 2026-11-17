@@ -6,7 +6,7 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { Checkbox } from '@/shared/ui/Checkbox'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -58,7 +58,7 @@ const blank: ExerciseInput = {
 
 export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
   return (
-    <Shell wide>
+    <Shell wide hideMobileNavigation>
       {admin ? (
         <ExerciseAdminGuard>
           <EditorResource admin />
@@ -726,6 +726,9 @@ function Editor({
           </fieldset>
           <div className={styles.editorActions}>
             <span className={styles.saveHint}>{t(($) => $.editor.saveHelp)}</span>
+            <ButtonLink className={styles.mobileCancel} to={cancelTo}>
+              {t(($) => $.cancel)}
+            </ButtonLink>
             <LoadingButton
               type="submit"
               busy={busy}

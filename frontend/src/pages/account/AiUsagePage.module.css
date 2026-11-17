@@ -425,7 +425,24 @@
 
 @media (max-width: 767px) {
   .panel {
-    padding: var(--space-5);
+    padding: var(--space-4);
+    gap: var(--space-5);
+  }
+
+  .windows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connectionFacts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .facts dd,
+  .connectionFacts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .models li {
@@ -434,10 +451,6 @@
 }
 
 @media (max-width: 399px) {
-  .panel {
-    padding: var(--space-4);
-  }
-
   .models li {
     grid-template-columns: 1fr;
   }

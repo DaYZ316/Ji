@@ -5,11 +5,17 @@ import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 
-export function RouteLoading({ variant = 'details' }: { variant?: 'details' | 'list' | 'editor' }) {
+export function RouteLoading({
+  variant = 'details',
+  hideMobileNavigation = variant === 'editor',
+}: {
+  variant?: 'details' | 'list' | 'editor'
+  hideMobileNavigation?: boolean
+}) {
   const { t } = useTranslation('startup')
   useStartupTask('route-module', false)
   return (
-    <Shell wide>
+    <Shell wide hideMobileNavigation={hideMobileNavigation}>
       <ContentSkeleton label={t(($) => $.loading)} variant={variant} />
     </Shell>
   )

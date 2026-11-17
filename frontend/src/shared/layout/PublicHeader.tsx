@@ -13,20 +13,16 @@ import styles from './Shell.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useSessionLoading } from '@/shared/auth/useSessionLoading'
 import { AccountMenu } from './AccountMenu'
+import { useAppNavigation } from './appNavigation'
 
 function MainNavigation() {
   const { t } = useTranslation('common')
-  const { t: trainingText } = useTranslation('training')
   const locale = getLocale()
   const location = useLocation()
   const navigationType = useNavigationType()
   const navRef = useRef<HTMLElement>(null)
   const previousPath = (location.state as { headerNavFrom?: string } | null)?.headerNavFrom
-  const links = [
-    { path: '/home', label: t(($) => $.navigation.home) },
-    { path: '/training', label: trainingText(($) => $.title) },
-    { path: '/exercises', label: t(($) => $.navigation.exercises) },
-  ]
+  const links = useAppNavigation()
   const currentPath = links.find(
     ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
   )?.path
@@ -49,6 +45,7 @@ function MainNavigation() {
     const sync = () => {
       if (!active) return
       const target = measure(active)
+      if (target.width <= 0) return
       const source = measure(previous ?? active)
       const shortWidth = Math.min(source.width, target.width) / 3
       nav.style.setProperty('--nav-line-x', `${target.x}px`)

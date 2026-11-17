@@ -71,6 +71,16 @@
   outline-offset: calc(-1 * var(--focus-width));
 }
 
+@media (max-width: 767px) {
+  .navigation {
+    width: 44px;
+  }
+
+  .marker {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .navigation,
   .marker span {

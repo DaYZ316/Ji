@@ -872,16 +872,47 @@ img.lineupThumb {
     max-width: 100%;
   }
 
+  .heading {
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .heading > div > p {
+    margin-top: var(--space-2);
+    font-size: var(--font-small);
+  }
+
+  .resume {
+    width: 100%;
+    padding: var(--space-4);
+  }
+
+  .resume > a {
+    width: 100%;
+  }
+
   .headerActions {
+    width: 100%;
+    justify-content: space-between;
     gap: var(--space-3) var(--space-5);
   }
 
   .stageHead {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
   .stageTools {
-    grid-row: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+
+  .readings {
+    gap: var(--space-3) 0;
+  }
+
+  .readings > div:first-child {
+    padding-inline-start: 0;
   }
 
   .readings > div {

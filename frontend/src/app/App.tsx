@@ -253,7 +253,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" />}>
+                  <Suspense fallback={<RouteLoading variant="details" hideMobileNavigation />}>
                     <PlanReadingPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -277,7 +277,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" />}>
+                  <Suspense fallback={<RouteLoading variant="details" hideMobileNavigation />}>
                     <WorkoutPage />
                   </Suspense>
                 </RouteErrorBoundary>

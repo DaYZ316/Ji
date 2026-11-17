@@ -283,6 +283,24 @@
   }
 }
 
+@media (max-width: 767px) {
+  .panel {
+    height: calc(100dvh - var(--panel-top) - var(--mobile-keyboard-inset, 0px));
+    max-height: calc(100dvh - var(--panel-top) - var(--mobile-keyboard-inset, 0px));
+  }
+
+  .panelButton {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .expandButton {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chatHost,
   .historyHost {

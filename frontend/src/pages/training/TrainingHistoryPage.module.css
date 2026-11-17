@@ -740,7 +740,7 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .calendarPanel {
     padding: var(--space-4);
   }

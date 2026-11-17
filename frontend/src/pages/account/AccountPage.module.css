@@ -522,7 +522,7 @@
   height: var(--control-height);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .passwordFields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -761,7 +761,23 @@
   padding: 0 var(--space-5);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  .tabs {
+    gap: var(--space-1);
+    padding-block: var(--space-1);
+    overscroll-behavior-x: contain;
+  }
+
+  .tabs button {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+  }
+
+  .sectionIntro {
+    margin-bottom: var(--space-5);
+    font-size: var(--font-small);
+  }
+
   .entryPreference {
     flex-wrap: wrap;
   }
@@ -778,6 +794,7 @@
 
   .bindingActions {
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
 
   .preferenceRow {
@@ -785,7 +802,8 @@
   }
 
   .section {
-    padding: var(--space-5);
+    padding: var(--space-4);
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
   }
 
   .sectionTitle {
@@ -794,5 +812,14 @@
 
   .profileFields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .exit {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+  }
+
+  .exit > button {
+    width: 100%;
   }
 }

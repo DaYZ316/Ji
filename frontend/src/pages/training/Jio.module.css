@@ -671,7 +671,7 @@
   max-width: 100%;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .heading {
     align-items: flex-start;
     flex-direction: column;
@@ -690,6 +690,14 @@
   .panelIntro,
   .startDock {
     padding-inline: var(--space-4);
+  }
+
+  .startDock {
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
+  .panelHint {
+    display: none;
   }
 }
 

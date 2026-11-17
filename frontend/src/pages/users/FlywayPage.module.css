@@ -181,7 +181,7 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .heading {
     align-items: flex-start;
     margin-bottom: var(--space-6);

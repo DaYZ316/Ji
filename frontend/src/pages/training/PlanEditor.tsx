@@ -7,6 +7,7 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { NumberField } from '@/shared/ui/NumberField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { ButtonLink } from '@/shared/ui/Button'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { usePageExitWarning } from './usePageExitWarning'
@@ -30,6 +31,7 @@ type PlanningEditor = {
 
 export function PlanEditor({ initial, planning }: { initial: Plan; planning?: PlanningEditor }) {
   const { t } = useTranslation('training')
+  const { t: common } = useTranslation('common')
   const reveal = useReveal<HTMLDivElement>()
   const toast = useToast()
   const navigate = useNavigate()
@@ -482,13 +484,18 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
             {!planning && (
               <button
                 type="button"
-                className={styles.smallButton}
+                className={`${styles.smallButton} ${styles.editorAdd}`}
                 disabled={busy || !!pending || draft.exercises.length >= 50}
                 onClick={openPicker}
               >
                 {t(($) => $.addExercise)}
                 <AddIcon />
               </button>
+            )}
+            {!planning && (
+              <ButtonLink className={styles.mobileCancel} to="/training">
+                {common(($) => $.picker.cancel)}
+              </ButtonLink>
             )}
             <LoadingButton
               form={formId}

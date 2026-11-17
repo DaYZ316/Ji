@@ -6,6 +6,7 @@ import { CurrentUserProvider } from './CurrentUserProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
 import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
 import styles from './JioProvider.module.css'
+import { useMobileViewport } from '@/shared/layout/useMobileViewport'
 
 const JioPanel = lazy(() =>
   import('@/pages/training/JioPanel').then((module) => ({ default: module.JioPanel })),
@@ -137,6 +138,7 @@ export function JioProvider({ children }: { children: ReactNode }) {
 }
 
 export function ApplicationProviders({ children }: { children: ReactNode }) {
+  useMobileViewport()
   return (
     <CurrentUserProvider>
       <JioProvider>{children}</JioProvider>

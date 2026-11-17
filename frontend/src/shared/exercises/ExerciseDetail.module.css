@@ -1097,7 +1097,7 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .identity :is(h1, h2, .skeletonTitle) {
     font-size: var(--font-lead);
   }

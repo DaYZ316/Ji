@@ -156,7 +156,7 @@
   .frame tbody :is(th, td)[data-label]::before {
     content: attr(data-label);
     flex: none;
-    min-width: 4.5rem;
+    width: clamp(4.5rem, 22vw, 6rem);
     color: var(--muted);
     font-size: var(--font-small);
   }

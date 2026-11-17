@@ -175,8 +175,26 @@
   gap: var(--space-3);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .search > div {
     width: 100%;
+  }
+
+  .search > button {
+    flex: 1;
+  }
+
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .details dd + dt {
+    margin-top: var(--space-3);
+  }
+
+  .actions > button {
+    flex: 1;
+    min-width: 0;
   }
 }

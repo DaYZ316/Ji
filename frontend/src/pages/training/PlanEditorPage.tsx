@@ -17,7 +17,7 @@ export function PlanEditorPage() {
   const { id } = useParams()
   const { t } = useTranslation('training')
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide contentLang="zh-CN" hideMobileNavigation>
       {id ? (
         <ExistingEditor id={id} />
       ) : (

@@ -323,6 +323,10 @@
   line-height: var(--leading-body);
 }
 
+.mobileCancel {
+  display: none;
+}
+
 .saveButton {
   flex-shrink: 0;
 }
@@ -386,7 +390,7 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .overview {
     padding-bottom: var(--space-3);
   }
@@ -413,8 +417,28 @@
   }
 
   .saveHint {
-    max-width: 11em;
+    grid-column: 1 / -1;
     font-size: var(--font-id);
+  }
+
+  .editorActions {
+    bottom: var(--mobile-keyboard-inset, 0px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
+  .editorActions > :is(a, button) {
+    min-width: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .mobileCancel {
+    --button-background: var(--raised);
+    --button-foreground: var(--ink);
+
+    display: inline-flex;
   }
 
   .saveButton > span:first-child {

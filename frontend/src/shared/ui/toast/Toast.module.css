@@ -122,6 +122,35 @@
   }
 }
 
+@media (max-width: 767px) {
+  :global(body:has([data-app-layout])) .viewport {
+    --toast-edge: var(--space-4);
+
+    left: 0;
+    width: 100%;
+    max-width: calc(360px + var(--toast-edge) * 2);
+    margin-inline: auto;
+    padding-left: max(var(--toast-edge), env(safe-area-inset-left));
+  }
+
+  :global(body:has([data-app-layout])) .toast {
+    align-self: center;
+    transform-origin: center bottom;
+  }
+
+  :global(body:has([data-mobile-navigation='visible'])) .viewport {
+    bottom: 64px;
+  }
+
+  :global(:root[data-mobile-keyboard] body:has([data-app-layout])) .viewport {
+    bottom: var(--mobile-keyboard-inset, 0px);
+  }
+
+  :global(body:has([data-app-layout]):has(dialog:modal)) .viewport {
+    bottom: var(--mobile-keyboard-inset, 0px);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* A fast arrival leaves most of this beat for compression and a small settling rebound. */
   .toast[data-state='open']:not([data-swipe]) {

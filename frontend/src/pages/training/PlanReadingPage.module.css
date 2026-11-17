@@ -665,7 +665,11 @@
   margin-top: var(--space-3);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  .sidebar {
+    right: max(0px, env(safe-area-inset-right));
+  }
+
   .readings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4) 0;

@@ -23,3 +23,30 @@
   gap: var(--space-1);
   overflow: hidden;
 }
+
+@media (max-width: 767px) {
+  .navigation {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+    padding-block: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .navigation a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-button);
+    background: var(--raised);
+    font-size: var(--font-small);
+    white-space: nowrap;
+  }
+
+  .navigation a[aria-current='page'] {
+    background: var(--brand-soft);
+  }
+}
