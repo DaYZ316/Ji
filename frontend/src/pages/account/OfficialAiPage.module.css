@@ -31,6 +31,12 @@
   height: 40px;
 }
 
+/* 官方渠道行图标使用深色底片衬托供应商 logo，回退图形转为白色。 */
+.channelMark.channelMark {
+  background: var(--on-primary);
+  color: var(--button-hover-foreground);
+}
+
 .loadingMark > span {
   width: 100%;
   height: 100%;

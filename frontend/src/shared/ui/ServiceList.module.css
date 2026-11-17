@@ -48,7 +48,7 @@
 
 .source {
   --row-icon-color: var(--ink);
-  --row-icon-accent: var(--ink);
+  --row-icon-accent: var(--primary);
   --row-icon-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
   --row-icon-hover-foreground: var(--ink);
   --row-icon-active-background: color-mix(in srgb, var(--ink) 16%, transparent);
@@ -69,7 +69,7 @@
 /* 当前来源使用品牌橙实底，正文与行内图标转为白色；模型标签为白底深色。 */
 .source[data-active] {
   --row-icon-color: var(--button-hover-foreground);
-  --row-icon-accent: var(--button-hover-foreground);
+  --row-icon-accent: var(--on-primary);
   --row-icon-hover-background: color-mix(in srgb, var(--on-primary) 14%, transparent);
   --row-icon-hover-foreground: var(--button-hover-foreground);
   --row-icon-active-background: color-mix(in srgb, var(--on-primary) 24%, transparent);

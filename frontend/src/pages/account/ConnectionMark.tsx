@@ -70,11 +70,13 @@ export function ConnectionMark({
   baseUrl,
   icon,
   builtin = false,
+  className,
 }: {
   name: string
   baseUrl: string
   icon?: string | null
   builtin?: boolean
+  className?: string
 }) {
   const { theme } = usePreferences()
   const [blankIcon, setBlankIcon] = useState<string | null>(null)
@@ -82,7 +84,11 @@ export function ConnectionMark({
   const local = !builtin && !showIcon && isLocalEndpoint(baseUrl)
   const kind = showIcon ? 'custom' : builtin ? 'builtin' : local ? 'local' : 'letter'
   return (
-    <span className={styles.mark} data-kind={kind} aria-hidden="true">
+    <span
+      className={`${styles.mark}${className ? ' ' + className : ''}`}
+      data-kind={kind}
+      aria-hidden="true"
+    >
       {icon && showIcon ? (
         <img
           src={icon}

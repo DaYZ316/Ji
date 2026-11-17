@@ -57,10 +57,13 @@ export function OfficialAiPage() {
       if (iconCache.current.has(item.baseUrl)) return iconCache.current.get(item.baseUrl) ?? null
       let task = scheduled.get(item.baseUrl)
       if (!task) {
-        task = requestJson<{ icon: string | null }>(endpoint + '/connections/' + item.id + '/icon', {
-          method: 'POST',
-          signal: abort.signal,
-        })
+        task = requestJson<{ icon: string | null }>(
+          endpoint + '/connections/' + item.id + '/icon',
+          {
+            method: 'POST',
+            signal: abort.signal,
+          },
+        )
           .then((result) => loadConnectionIcon(result.icon))
           .catch(() => null)
         scheduled.set(item.baseUrl, task)
@@ -134,6 +137,7 @@ export function OfficialAiPage() {
         key={item.id}
         mark={
           <ConnectionMark
+            className={styles.channelMark}
             name={item.name}
             baseUrl={item.baseUrl}
             icon={icons[item.id]}
