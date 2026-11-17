@@ -13,7 +13,9 @@ import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
+import { RefreshButton } from '@/shared/ui/RefreshButton'
 import { Table } from '@/shared/ui/Table'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { AdminOnly } from './AdminOnly'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type FlywaySnapshot, getFlywaySnapshot, type Migration } from './api'
@@ -118,19 +120,18 @@ function Browser() {
       <AdminNavigation />
       <div ref={headingReveal} className={styles.heading}>
         <h1>Flyway · {t(($) => $.migrations)}</h1>
-        <button
-          className={styles.quietButton}
-          disabled={loading}
-          aria-busy={loading}
-          onClick={() => {
-            forceRefresh.current = true
-            beginRequest()
-            updateParams((next) => next.delete('page'))
-            setReload((value) => value + 1)
-          }}
-        >
-          {t(($) => $.refresh)}
-        </button>
+        <Tooltip content={t(($) => $.refresh)}>
+          <RefreshButton
+            busy={loading}
+            aria-label={t(($) => $.refresh)}
+            onClick={() => {
+              forceRefresh.current = true
+              beginRequest()
+              updateParams((next) => next.delete('page'))
+              setReload((value) => value + 1)
+            }}
+          />
+        </Tooltip>
       </div>
       <dl ref={overviewReveal} className={styles.overview} data-validation={snapshot?.validation}>
         {[

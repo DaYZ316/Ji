@@ -1,7 +1,17 @@
-import { useEffect, useRef } from 'react'
-import styles from './OfficialAiPage.module.css'
+import { useEffect, useRef, type ComponentProps } from 'react'
+import { Button } from './Button'
+import styles from './RefreshButton.module.css'
 
-export function QuotaRefreshIcon({ busy }: { busy: boolean }) {
+/*
+ * 刷新入口：40px 透明操作区与 28px 双弧箭头。
+ * 悬停、聚焦与按下只调整图标姿态；加载沿用同一个原生动画时间轴，
+ * 平滑加速与减速并保留停止时的角度，页面隐藏暂停，减少动态保持静态。
+ */
+export function RefreshButton({
+  busy,
+  disabled,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & { busy: boolean }) {
   const rotor = useRef<SVGGElement>(null)
   const rotation = useRef<Animation>(null)
 
@@ -65,30 +75,37 @@ export function QuotaRefreshIcon({ busy }: { busy: boolean }) {
   }, [busy])
 
   return (
-    <svg className={styles.refreshPose} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <g ref={rotor} className={styles.refreshRotor}>
-        <path
-          d="M7.2 11.5a10 10 0 0 1 18.2.5M24.8 20.5a10 10 0 0 1-18.2-.5"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <path
-          className={styles.refreshAccent}
-          d="m21 11.5 5.7 2.5.5-6.4"
-          fill="currentColor"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="m11 20.5-5.7-2.5-.5 6.4"
-          fill="currentColor"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
+    <Button
+      {...props}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      className={styles.refresh}
+    >
+      <svg className={styles.pose} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <g ref={rotor} className={styles.rotor}>
+          <path
+            d="M7.2 11.5a10 10 0 0 1 18.2.5M24.8 20.5a10 10 0 0 1-18.2-.5"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            className={styles.accent}
+            d="m21 11.5 5.7 2.5.5-6.4"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m11 20.5-5.7-2.5-.5 6.4"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        </g>
+      </svg>
+    </Button>
   )
 }

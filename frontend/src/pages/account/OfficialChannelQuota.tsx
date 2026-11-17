@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/shared/ui/Button'
+import { RefreshButton } from '@/shared/ui/RefreshButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import type { QuotaView } from './aiUsage'
-import { QuotaRefreshIcon } from './QuotaRefreshIcon'
 import { QuotaResetTime } from './QuotaResetTime'
 import styles from './OfficialAiPage.module.css'
 
@@ -56,15 +55,11 @@ export function OfficialChannelQuota({
             busy ? ai(($) => $.usagePage.quota.refreshing) : ai(($) => $.usagePage.quota.refresh)
           }
         >
-          <Button
-            className={styles.refresh}
-            disabled={busy}
-            aria-busy={busy}
+          <RefreshButton
+            busy={busy}
             aria-label={t(($) => $.quota.refresh, { name })}
             onClick={() => onRefresh(id)}
-          >
-            <QuotaRefreshIcon busy={busy} />
-          </Button>
+          />
         </Tooltip>
       </div>
       {view === undefined ? (

@@ -15,22 +15,6 @@
   flex-shrink: 0;
 }
 
-.quietButton {
-  min-height: 44px;
-  background: var(--raised);
-  color: var(--ink);
-}
-
-.quietButton:enabled:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
-}
-
-.quietButton:disabled {
-  background: var(--disabled-bg);
-  color: var(--disabled-text);
-}
-
 .overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(200px, 1.5fr);
