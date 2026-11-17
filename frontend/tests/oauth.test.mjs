@@ -415,7 +415,8 @@ test('password mismatch never submits registration and legacy password setup use
   await submit(tree)
   tree = render(OAuthCompletePage)
   const feedback = fieldFeedback(tree, 'confirmPassword')
-  assert.equal(feedback.props.role, 'alert')
+  assert.equal(feedback.type.name, 'FieldMessage')
+  assert.equal(feedback.props.signal.key, 'passwordMismatch')
   assert.equal(feedback.props.children.props.error.key, 'passwordMismatch')
   assert.equal(
     find(tree, (node) => node.props.id === 'oauth-confirm').props['aria-describedby'],
