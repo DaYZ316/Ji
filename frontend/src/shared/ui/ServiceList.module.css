@@ -21,11 +21,11 @@
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: var(--source-selection-height, 0px);
+  height: var(--source-selection-height, 0);
   border-radius: var(--radius-control);
   background: var(--primary);
   visibility: hidden;
-  transform: translateY(var(--source-selection-top, 0px));
+  transform: translateY(var(--source-selection-top, 0));
   pointer-events: none;
   transition: none;
 }

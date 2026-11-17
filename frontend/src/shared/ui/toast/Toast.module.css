@@ -143,11 +143,11 @@
   }
 
   :global(:root[data-mobile-keyboard] body:has([data-app-layout])) .viewport {
-    bottom: var(--mobile-keyboard-inset, 0px);
+    bottom: var(--mobile-keyboard-inset, 0);
   }
 
   :global(body:has([data-app-layout]):has(dialog:modal)) .viewport {
-    bottom: var(--mobile-keyboard-inset, 0px);
+    bottom: var(--mobile-keyboard-inset, 0);
   }
 }
 

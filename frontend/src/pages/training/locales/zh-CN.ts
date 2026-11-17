@@ -30,8 +30,7 @@ export default {
   emptyHistoryTitle: '下一次训练，从这里留下记录',
   deleteHistoryLabel: '删除训练记录「{{name}}」',
   deleteHistoryTitle: '删除这次训练记录？',
-  deleteHistoryDescription:
-    '动作、逐组数据、组间休息与暂停记录将一并删除且无法恢复，原计划保留',
+  deleteHistoryDescription: '动作、逐组数据、组间休息与暂停记录将一并删除且无法恢复，原计划保留',
   deletingHistory: '正在删除训练记录',
   deletedHistory: '已删除训练记录「{{name}}」',
   newPlan: '新建计划',
@@ -98,8 +97,7 @@ export default {
   createFirstPlan: '创建第一份计划',
   emptyPlansAi: '让 AI 帮我制定',
   emptyExercises: '还没有加入动作',
-  emptyExercisesDescription:
-    '在下方动作库加入动作，默认每项 3 组、组间休息 90 秒，之后可逐组调整',
+  emptyExercisesDescription: '在下方动作库加入动作，默认每项 3 组、组间休息 90 秒，之后可逐组调整',
   manualDescription: '挑选动作，逐组设定目标与休息，保存后即可开始训练',
   editDescription: '调整动作顺序、每组目标与休息，保存后下次训练生效',
   loadingPlan: '正在读取训练计划',

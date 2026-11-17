@@ -17,12 +17,12 @@ export function FieldMessage({
   signal?: unknown
 }) {
   const marker = useRef<HTMLSpanElement>(null)
-  const previous = useRef<ReactNode>(null)
+  const [previous, setPrevious] = useState<ReactNode>(null)
   const [host, setHost] = useState<Element | null>(null)
   const { mounted, closing } = usePresence(!!children, 300)
+  if (children && children !== previous) setPrevious(children)
   useLayoutEffect(() => {
     if (!children) return
-    previous.current = children
     const input = anchor && ('current' in anchor ? anchor.current : anchor)
     const scope = marker.current?.closest('form') ?? document
     const control =
@@ -49,7 +49,7 @@ export function FieldMessage({
       data-closing={closing || undefined}
       aria-hidden={closing || undefined}
     >
-      {children ?? previous.current}
+      {children ?? previous}
     </span>
   ) : null
   return (

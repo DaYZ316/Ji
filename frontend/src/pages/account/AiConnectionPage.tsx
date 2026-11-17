@@ -239,7 +239,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
         if (!abort.signal.aborted) setError(describeError(failure))
       })
     return () => abort.abort()
-  }, [id, apiPath])
+  }, [id, apiPath, official])
 
   useEffect(() => {
     if (!ready || invalidTarget.current) return

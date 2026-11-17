@@ -49,8 +49,7 @@ export default {
   benefitsNote: '具体业务权益与付费开通尚未开放',
   faqTitle: '你可能想知道',
   faqAvailable: '现在能使用哪些功能？',
-  faqAvailableAnswer:
-    '目前可注册登录、查看资料、修改密码与会员等级状态，可先建立账号',
+  faqAvailableAnswer: '目前可注册登录、查看资料、修改密码与会员等级状态，可先建立账号',
   faqPlanned: '训练与饮食功能开放了吗？',
   faqPlannedAnswer:
     '还没有，训练计划、按组记录与历史回顾是下一阶段方向，饮食规划后续加入；相关界面为产品构想，数据仅作示例',

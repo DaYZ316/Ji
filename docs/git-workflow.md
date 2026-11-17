@@ -12,7 +12,7 @@ PR 使用 Squash 合并，最终提交标题沿用符合规范的中文 PR 标�
 
 遵循 Conventional Commits：type (scope): 中文描述，scope 可省略。
 类型为 feat、fix、docs、chore、refactor、test、ci、build、style、perf、revert；
-scope 使用英文模块名，例如 frontend、backend、training、auth、infra、release。
+scope 使用英文模块名，例如 frontend、backend、training、auth、infra、release；只允许小写字母、数字及 `.`、`/`、`_`、`-`，不使用逗号拼接多个模块，跨主题修改可省略 scope。
 
 ~~~text
 feat(training): 添加手动训练计划
