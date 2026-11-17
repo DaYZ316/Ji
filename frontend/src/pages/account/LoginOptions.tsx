@@ -1,4 +1,3 @@
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { Trans, useTranslation } from 'react-i18next'
 import { useState } from 'react'
@@ -110,7 +109,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                 </span>
               )}
               <span className={styles.providerArrow} aria-hidden="true">
-                <ArrowIcon direction="right" viewBox="0 0 24 24" fill="none">
+                <svg viewBox="0 0 24 24" fill="none">
                   <path
                     d="M4 12h16m-6-6 6 6-6 6"
                     stroke="currentColor"
@@ -118,7 +117,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                </ArrowIcon>
+                </svg>
               </span>
             </button>
           )
