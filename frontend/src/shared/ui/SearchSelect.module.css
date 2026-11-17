@@ -42,7 +42,7 @@
 }
 
 .root > input[role='combobox']::placeholder {
-  color: var(--negative);
+  color: var(--muted);
 }
 
 .root > button[role='combobox'] {
