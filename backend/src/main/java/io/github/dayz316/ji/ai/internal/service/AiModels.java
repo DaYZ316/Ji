@@ -100,7 +100,15 @@ public final class AiModels {
 
     public record QuotaView(UUID connectionId, String provider, QuotaStatus status, String plan,
                             List<QuotaWindow> windows, Instant checkedAt, Instant attemptedAt,
-                            boolean stale, String consoleUrl) {
+                            boolean stale, String consoleUrl, List<QuotaBalance> balances) {
+        public QuotaView(UUID connectionId, String provider, QuotaStatus status, String plan,
+                         List<QuotaWindow> windows, Instant checkedAt, Instant attemptedAt,
+                         boolean stale, String consoleUrl) {
+            this(connectionId, provider, status, plan, windows, checkedAt, attemptedAt, stale, consoleUrl, List.of());
+        }
+    }
+
+    public record QuotaBalance(String currency, String remaining, String granted, String paid) {
     }
 
     public record SourceUsage(Source source, long attempts, long successes, long failures,

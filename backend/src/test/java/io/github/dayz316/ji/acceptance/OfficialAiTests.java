@@ -7,6 +7,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiOfficialChannelMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiOfficialSelectionMapper;
 import io.github.dayz316.ji.ai.internal.service.AiOfficialChannels;
 import io.github.dayz316.ji.ai.internal.service.AiService;
+import io.github.dayz316.ji.ai.internal.service.AiQuotaService;
 import io.github.dayz316.ji.ai.internal.service.AiUpstream;
 import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
@@ -48,6 +49,7 @@ class OfficialAiTests extends InfrastructureTestSupport {
     @Autowired AiOfficialChannelMapper rows;
     @Autowired AiOfficialSelectionMapper selections;
     @Autowired AiService ai;
+    @Autowired AiQuotaService quotas;
     @Autowired IdentityService identity;
     @Autowired IdentityAdministration administration;
     @MockitoBean AiUpstream upstream;
@@ -135,6 +137,7 @@ class OfficialAiTests extends InfrastructureTestSupport {
             .GET().build(), HttpResponse.BodyHandlers.ofString()));
         String body = jsonMapper.writeValueAsString(new Input("管理员渠道", "https://example.com/v1", "private-model", "official-admin-secret"));
         assertEquals(403, request(http, userToken, "GET", "/settings", null, csrf).statusCode());
+        assertEquals(403, request(http, userToken, "GET", "/connections/" + UUID.randomUUID() + "/quota", null, csrf).statusCode());
         for (String method : List.of("POST", "PUT", "DELETE")) {
             String path = "POST".equals(method) ? "/connections" : "/connections/" + UUID.randomUUID();
             assertEquals(403, request(http, userToken, method, path, body, csrf).statusCode());
@@ -146,6 +149,10 @@ class OfficialAiTests extends InfrastructureTestSupport {
         var created = request(http, adminToken, "POST", "/connections", body, csrf);
         assertEquals(201, created.statusCode());
         UUID id = UUID.fromString(json(created).get("id").asString());
+        var quota = request(http, adminToken, "GET", "/connections/" + id + "/quota", null, csrf);
+        assertEquals(200, quota.statusCode());
+        assertEquals("UNSUPPORTED", json(quota).get("status").asString());
+        assertFalse(quota.body().contains("official-admin-secret"));
         var response = request(http, adminToken, "GET", "/settings", null, csrf);
         assertEquals(200, response.statusCode());
         for (String secret : List.of("official-admin-secret", "keyNonce", "keyCiphertext", "keyVersion")) {
@@ -153,6 +160,25 @@ class OfficialAiTests extends InfrastructureTestSupport {
             assertFalse(created.body().contains(secret));
         }
         assertEquals(204, request(http, adminToken, "DELETE", "/connections/" + id, null, csrf).statusCode());
+    }
+
+    @Test
+    void quotaUsesSavedOfficialKeyAndInvalidatesAfterKeyChangeWithoutConsumingUsage() {
+        UUID user = user();
+        var saved = official.save(null, new Input("余额渠道", "https://api.deepseek.com/v1", "deepseek-chat", "first-key"));
+        when(upstream.quota(anyString(), anyString(), any(), anyLong())).thenReturn(new AiUpstream.QuotaResponse(200,
+            "{\"balance_infos\":[{\"currency\":\"CNY\",\"total_balance\":\"12.50\"}]}".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        var result = quotas.viewOfficial(official, saved.id(), false);
+        assertEquals("12.50", result.balances().getFirst().remaining());
+        quotas.viewOfficial(official, saved.id(), true);
+        verify(upstream, times(1)).quota(eq("https://api.deepseek.com/user/balance"), eq("first-key"), any(), anyLong());
+        assertEquals(404, assertThrows(ApiProblem.class, () -> quotas.view(user, saved.id(), false)).status);
+        official.save(saved.id(), new Input(saved.name(), saved.baseUrl(), saved.model(), "second-key"));
+        quotas.viewOfficial(official, saved.id(), false);
+        verify(upstream).quota(anyString(), eq("second-key"), any(), anyLong());
+        assertEquals(0, ai.usage(user).stream().mapToLong(Usage::attempts).sum());
+        official.delete(saved.id());
+        assertEquals(404, assertThrows(ApiProblem.class, () -> quotas.viewOfficial(official, saved.id(), false)).status);
     }
 
     private HttpResponse<String> request(HttpClient http, String token, String method, String path,

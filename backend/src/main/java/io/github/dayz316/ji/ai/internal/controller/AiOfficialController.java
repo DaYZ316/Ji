@@ -2,6 +2,7 @@ package io.github.dayz316.ji.ai.internal.controller;
 
 import io.github.dayz316.ji.ai.internal.service.AiOfficialChannels;
 import io.github.dayz316.ji.ai.internal.service.AiService;
+import io.github.dayz316.ji.ai.internal.service.AiQuotaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,15 +17,22 @@ import static io.github.dayz316.ji.ai.internal.service.AiModels.*;
 public class AiOfficialController {
     private final AiOfficialChannels channels;
     private final AiService ai;
+    private final AiQuotaService quotas;
 
-    public AiOfficialController(AiOfficialChannels channels, AiService ai) {
+    public AiOfficialController(AiOfficialChannels channels, AiService ai, AiQuotaService quotas) {
         this.channels = channels;
         this.ai = ai;
+        this.quotas = quotas;
     }
 
     @GetMapping("/settings")
     public OfficialSettings settings() {
         return channels.settings();
+    }
+
+    @GetMapping("/connections/{id}/quota")
+    public QuotaView quota(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean refresh) {
+        return quotas.viewOfficial(channels, id, refresh);
     }
 
     @PostMapping("/connections")

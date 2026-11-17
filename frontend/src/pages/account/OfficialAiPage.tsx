@@ -15,6 +15,8 @@ import { useReveal } from '@/shared/ui/reveal/useReveal'
 import type { Connection, Settings } from './AiSettings'
 import { AiSourceIcon } from './AiSourceIcon'
 import { ConnectionMark } from './ConnectionMark'
+import { OfficialChannelQuota } from './OfficialChannelQuota'
+import { useOfficialQuotas } from './useOfficialQuotas'
 import shared from './AiSettings.module.css'
 import styles from './OfficialAiPage.module.css'
 
@@ -37,6 +39,8 @@ export function OfficialAiPage() {
   const controller = useRef<AbortController | null>(null)
   const pending = useRef(false)
   const reveal = useReveal<HTMLDivElement>()
+  const active = settings?.connections.find((item) => item.id === settings.activeChannelId)
+  const quotas = useOfficialQuotas(active)
   useErrorNotification('official-ai', error)
 
   useEffect(() => {
@@ -87,7 +91,6 @@ export function OfficialAiPage() {
     }
   }
 
-  const active = settings?.connections.find((item) => item.id === settings.activeChannelId)
   function row(item: Connection) {
     const selected = item.id === settings?.activeChannelId
     return (
@@ -212,7 +215,7 @@ export function OfficialAiPage() {
   return (
     <Shell wide contentLang="zh-CN">
       <AdminNavigation />
-      <div ref={reveal} className={shared.section}>
+      <div ref={reveal} className={`${shared.section} ${styles.page}`}>
         <header className={styles.heading}>
           <div>
             <h1>{t(($) => $.title)}</h1>
@@ -235,50 +238,62 @@ export function OfficialAiPage() {
           )
         ) : (
           <>
-            <section className={shared.group} aria-busy={busy}>
-              <h3 className={shared.legend}>{t(($) => $.current)}</h3>
-              <div className={styles.current}>
-                <ConnectionMark
-                  name={active?.name ?? t(($) => $.environment)}
-                  baseUrl={active?.baseUrl ?? ''}
-                  icon={active?.icon}
-                  builtin={!active}
-                />
-                <div className={shared.details}>
-                  <strong>
-                    {active?.name ??
-                      (settings.builtin.enabled ? t(($) => $.environment) : t(($) => $.disabled))}
-                  </strong>
-                  <p className={styles.hint}>
-                    {settings.builtin.enabled ? settings.builtin.model : t(($) => $.disabledHint)}
-                  </p>
-                  {!settings.configured && (
-                    <p className={styles.hint}>{t(($) => $.environmentHint)}</p>
-                  )}
-                </div>
-                {settings.builtin.enabled && (
-                  <Button
-                    className={shared.compact}
-                    motion="rise"
-                    disabled={busy}
-                    onClick={() => void act('/selection', 'PUT', { channelId: null })}
-                  >
-                    {t(($) => $.disable)}
-                  </Button>
-                )}
-              </div>
-            </section>
             <p className={styles.hint} role="status" aria-live="polite">
               {busy ? t(($) => $.loading) : checkResult}
             </p>
-            <section className={shared.group}>
-              <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
-              {settings.connections.length ? (
-                <ul className={shared.list}>{settings.connections.map(row)}</ul>
-              ) : (
-                <p className={shared.empty}>{t(($) => $.empty)}</p>
-              )}
-            </section>
+            <div className={styles.channelLayout}>
+              <section className={shared.group}>
+                <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
+                {settings.connections.length ? (
+                  <ul className={shared.list}>{settings.connections.map(row)}</ul>
+                ) : (
+                  <p className={shared.empty}>{t(($) => $.empty)}</p>
+                )}
+              </section>
+              <aside className={`${shared.group} ${styles.quotaSidebar}`} aria-busy={busy}>
+                <h3 className={shared.legend}>{t(($) => $.current)}</h3>
+                <div className={styles.current}>
+                  <ConnectionMark
+                    name={active?.name ?? t(($) => $.environment)}
+                    baseUrl={active?.baseUrl ?? ''}
+                    icon={active?.icon}
+                    builtin={!active}
+                  />
+                  <div className={shared.details}>
+                    <strong>
+                      {active?.name ??
+                        (settings.builtin.enabled ? t(($) => $.environment) : t(($) => $.disabled))}
+                    </strong>
+                    <p className={styles.hint}>
+                      {settings.builtin.enabled ? settings.builtin.model : t(($) => $.disabledHint)}
+                    </p>
+                    {!settings.configured && (
+                      <p className={styles.hint}>{t(($) => $.environmentHint)}</p>
+                    )}
+                  </div>
+                  {settings.builtin.enabled && (
+                    <Button
+                      className={shared.compact}
+                      motion="rise"
+                      disabled={busy}
+                      onClick={() => void act('/selection', 'PUT', { channelId: null })}
+                    >
+                      {t(($) => $.disable)}
+                    </Button>
+                  )}
+                  {active && (
+                    <OfficialChannelQuota
+                      key={active.id}
+                      id={active.id}
+                      name={active.name}
+                      view={quotas.views[active.id]}
+                      busy={quotas.loading[active.id] ?? false}
+                      onRefresh={quotas.refresh}
+                    />
+                  )}
+                </div>
+              </aside>
+            </div>
           </>
         )}
       </div>

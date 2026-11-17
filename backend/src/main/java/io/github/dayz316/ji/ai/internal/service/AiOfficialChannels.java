@@ -162,6 +162,14 @@ public class AiOfficialChannels {
             row.modelCatalogUrl != null, null);
     }
 
+    AiQuotaService.QueryConnection quotaConnection(UUID id) {
+        var row = channel(id);
+        String snapshot = row.updatedAt + "|" + row.baseUrl + "|" + row.model + "|"
+            + java.util.Base64.getEncoder().encodeToString(row.keyNonce);
+        return new AiQuotaService.QueryConnection(CREDENTIAL_SCOPE, row.id, row.baseUrl, snapshot,
+            () -> decrypt(row), true);
+    }
+
     public String keyForPreview(UUID id, URI base) {
         var row = channel(id);
         if (!sameOrigin(endpoint(row.baseUrl), base)) {

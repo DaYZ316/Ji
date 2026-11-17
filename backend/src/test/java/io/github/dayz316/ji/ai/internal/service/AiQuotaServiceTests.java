@@ -130,7 +130,10 @@ class AiQuotaServiceTests {
     void recognitionUsesTheActualHostAndPathNotTheProviderLabel() {
         assertNotNull(AiQuotaService.recognize(connection("https://opencode.ai/inference/go/openai/v1")));
         assertNull(AiQuotaService.recognize(connection("https://opencode.ai/inference/openai/v1")));
-        assertNull(AiQuotaService.recognize(connection("https://api.moonshot.cn/v1")));
+        assertEquals("moonshot-cn", AiQuotaService.recognize(connection("https://api.moonshot.cn/v1")).provider());
+        assertNull(AiQuotaService.recognize(connection("https://api.deepseek.com.evil.test/v1")));
+        assertNull(AiQuotaService.recognize(connection("http://api.deepseek.com/v1")));
+        assertNull(AiQuotaService.recognize(connection("https://api.deepseek.com:8443/v1")));
         assertEquals("kimi", AiQuotaService.recognize(connection("https://api.kimi.com/v1")).provider());
         assertEquals("minimax", AiQuotaService.recognize(connection("https://api.minimax.io/v1")).provider());
         assertEquals("zhipu", AiQuotaService.recognize(connection("https://open.bigmodel.cn/api/paas/v4")).provider());
@@ -139,5 +142,37 @@ class AiQuotaServiceTests {
         assertEquals("https://bailian.console.aliyun.com", bailian.consoleUrl());
         assertNull(AiQuotaService.recognize(connection("https://dashscope.aliyuncs.com/compatible-mode/v1")));
         assertNull(AiQuotaService.recognize(connection("https://example.com/v1")));
+    }
+
+    @Test
+    void balancesKeepDecimalPrecisionAndNeverInventAQuotaPercentage() {
+        var deepseek = view("deepseek", """
+            {"balance_infos":[{"currency":"CNY","total_balance":"100.1234567890123456789",
+            "granted_balance":"0","topped_up_balance":"100.1234567890123456789"},
+            {"currency":"USD","total_balance":"0"}]}
+            """);
+        assertEquals(QuotaStatus.OK, deepseek.status());
+        assertTrue(deepseek.windows().isEmpty());
+        assertEquals(2, deepseek.balances().size());
+        assertEquals("100.1234567890123456789", deepseek.balances().getFirst().remaining());
+        assertEquals("0", deepseek.balances().get(1).remaining());
+        var moonshot = view("moonshot-intl", """
+            {"data":{"available_balance":-1.25,"cash_balance":0,"voucher_balance":0}}
+            """);
+        assertEquals("USD", moonshot.balances().getFirst().currency());
+        assertEquals("-1.25", moonshot.balances().getFirst().remaining());
+        assertEquals(QuotaStatus.UNAVAILABLE, view("moonshot-cn", "{\"data\":{}}").status());
+        assertEquals(QuotaStatus.UNAVAILABLE, view("deepseek", "{\"balance_infos\":[]}").status());
+    }
+
+    @Test
+    void openRouterUsesExplicitKeyRemainingAndDistinguishesZeroUnlimitedAndMissing() {
+        var limited = view("openrouter", "{\"data\":{\"limit\":100,\"limit_remaining\":25}}");
+        assertEquals(25, limited.windows().getFirst().remainingPercent());
+        assertEquals(0, view("openrouter", "{\"data\":{\"limit\":0,\"limit_remaining\":0}}")
+            .windows().getFirst().remainingPercent());
+        assertTrue(view("openrouter", "{\"data\":{\"limit\":null}}")
+            .windows().getFirst().unlimited());
+        assertEquals(QuotaStatus.UNAVAILABLE, view("openrouter", "{\"data\":{\"limit\":100}}").status());
     }
 }

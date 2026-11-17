@@ -10,6 +10,10 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 
 管理 API：`GET /settings`、`POST /connections`、`PUT /connections/{id}`、`DELETE /connections/{id}`、`PUT /selection`（`channelId=null` 停用）、`POST /models/preview` 与 `POST /connections/{id}/checks`，统一前缀 `/api/v1/admin/ai`。配置变更通过单行锁串行化；网络调用在事务外执行，测试结果仅在配置仍匹配时回写。回归入口为 `OfficialAiTests`，页面交互及真实供应商连通性由管理员部署后验收。
 
+系统渠道额度使用 `GET /api/v1/admin/ai/connections/{id}/quota?refresh=false`，仅管理员可读。后端根据保存的实际地址识别供应商并解密对应渠道 Key；浏览器不接收 Key，不要求管理员另填账单凭据。查询不计入模型调用次数，备用渠道也可查；系统缓存与个人连接隔离，配置快照同时参与缓存和并发请求标识，修改配置后的新请求不会合并到旧请求。
+
+管理页左侧为已配置渠道列表，右侧为「当前服务」，额度进度条、余额与刷新图标统一放在当前服务内部。桌面右栏随页面滚动吸附在全局页头下方；超高时仅右栏内容滚动，不遮挡页头，窄屏改为列表下方正常排列。只查询当前激活渠道，可见时立即查询并每 60 秒更新，切换激活渠道、停用或离页时中止旧查询并忽略迟到结果；尚未选择数据库渠道的环境服务不查询备用渠道。刷新失败保留上次成功数据并标为过期，不把余额或查询状态当成连通性测试。
+
 ## 输入框切换渠道（2026-11-15）
 
 小迹侧栏的新对话与已有对话输入框共用渠道选择器，可切换内置服务和已保存的个人连接；收起时仅显示模型名，未配置内置模型时回退「内置服务」。入口使用紧凑胶囊，最大宽度 10rem，窄屏可收缩、超长模型名省略，与权限和发送按钮保持同行，权限位于左侧、模型选择靠发送按钮一侧。展开列表显示「渠道名称 · 模型」，按最长选项自适应宽度，至少与入口等宽，受视口两侧 8px 留白约束并靠入口右端对齐，每个选项保持单行、超长省略；未启用的内置服务和未保存密钥的连接不可选择。复用账号级 `GET /api/v1/ai/settings` 与 `PUT /api/v1/ai/selection`，切换同时更新账号默认来源，后续请求沿用该选择。切换保存期间禁止发送，处理中及提交期间禁止切换，避免一轮工具处理混用渠道；失败走全局通知并保留原选择。挂载及窗口重新获得焦点时读取设置，不新增模型请求、后端接口或数据库结构。
@@ -71,6 +75,9 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 - 返回查询时间、窗口、剩余比例、套餐与能力状态；区分 `NO_SUBSCRIPTION`、`AUTH_FAILED`、`UNSUPPORTED`、`UNAVAILABLE` 与
   `CONSOLE_AUTH_REQUIRED`。鉴权失败或暂时不可用时保留上次成功窗口并标记过期；缺失值显示未知。剩余不超过 20% 显示低额度状态。Kimi
   页面注明上游额度数据可能偏差。
+- 余额补充适配 DeepSeek `/user/balance`、Moonshot 国内／国际 `/v1/users/me/balance`，按账户余额及币种展示，不伪造百分比。`QuotaView.balances` 使用十进制字符串保留金额精度，缺失分项为 null；OpenRouter `/api/v1/key` 按明确的 `limit` 与 `limit_remaining` 计算 Key 限额比例，`limit=null` 表示 Key 未设限，并不表示账户余额无限。仅余额的平台不显示进度条。OpenAI、Anthropic、硅基流动、百炼按量与 OpenCode Zen 当前不以模型 Key 猜测账单接口，返回不支持状态及固定控制台入口；硅基流动已下线的 `/user/info` 不接入。自定义／中转地址不因供应商标签而获得官方额度适配。
+
+  接口依据：[DeepSeek](https://api-docs.deepseek.com/api/get-user-balance/)、[Moonshot 国内](https://platform.kimi.com/docs/api/balance)、[Moonshot 国际](https://platform.kimi.ai/docs/api/balance)、[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key)、[硅基流动接口下线公告](https://docs.siliconflow.cn/docs/release-notes/overview?release=api-service-adjustment-userinfo-endpoint-deprecation)。测试使用受控供应商响应，不代表真实 Key 的额度查询已验收。
 - 额度查询只由后端解密密钥，使用固定供应商地址映射，沿用地址校验、DNS 校验、禁止重定向、1 MiB 响应上限与 6
   秒超时；不消耗迹的模型调用次数，不增加后台轮询、站内提醒、自动切换来源或阻止生成。
 - 新增连接维度每日聚合表 `ai_connection_usage`（V31），记录用户、日期、来源、连接标识、名称 / 供应商快照、模型、请求类型、次数、已知

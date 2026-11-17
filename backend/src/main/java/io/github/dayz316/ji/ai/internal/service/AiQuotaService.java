@@ -10,6 +10,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
+import java.math.BigDecimal;
+import java.util.function.Supplier;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -67,14 +69,32 @@ public class AiQuotaService {
      * Recognition is based on the actual endpoint host and path, never on the display name.
      */
     static Target recognize(AiConnection connection) {
+        return recognize(connection.baseUrl);
+    }
+
+    static Target recognize(String baseUrl) {
         final URI uri;
         try {
-            uri = URI.create(connection.baseUrl);
+            uri = URI.create(baseUrl);
         } catch (IllegalArgumentException e) {
             return null;
         }
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null
+            || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            return null;
+        }
         String path = uri.getPath() == null ? "" : uri.getPath();
+        if ("api.deepseek.com".equals(host)) {
+            return new Target("deepseek", "https://api.deepseek.com/user/balance", AiUpstream.Auth.BEARER, null);
+        }
+        if (Set.of("api.moonshot.cn", "api.moonshot.ai").contains(host)) {
+            return new Target(host.endsWith(".cn") ? "moonshot-cn" : "moonshot-intl",
+                "https://" + host + "/v1/users/me/balance", AiUpstream.Auth.BEARER, null);
+        }
+        if ("openrouter.ai".equals(host) && path.startsWith("/api/")) {
+            return new Target("openrouter", "https://openrouter.ai/api/v1/key", AiUpstream.Auth.BEARER, null);
+        }
         if ("opencode.ai".equals(host) && (path.startsWith("/inference/go/") || path.startsWith("/zen/go"))) {
             return new Target("opencode-go", "https://opencode.ai/zen/go/v1/usage", AiUpstream.Auth.BEARER, null);
         }
@@ -96,6 +116,23 @@ public class AiQuotaService {
         return null;
     }
 
+    private static String consoleUrl(String baseUrl) {
+        try {
+            String host = URI.create(baseUrl).getHost();
+            return switch (host == null ? "" : host.toLowerCase(Locale.ROOT)) {
+                case "api.openai.com" -> "https://platform.openai.com/settings/organization/billing/overview";
+                case "api.anthropic.com" -> "https://platform.claude.com/settings/billing";
+                case "api.siliconflow.cn" -> "https://cloud.siliconflow.cn/account/ak";
+                case "dashscope.aliyuncs.com" -> "https://bailian.console.aliyun.com";
+                case "dashscope-intl.aliyuncs.com" -> "https://modelstudio.console.alibabacloud.com";
+                case "opencode.ai" -> "https://opencode.ai/zen";
+                default -> null;
+            };
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     static QuotaView parse(String provider, int status, byte[] body) {
         if (status == 401) {
             return failure(provider, QuotaStatus.AUTH_FAILED);
@@ -115,7 +152,11 @@ public class AiQuotaService {
         }
         try {
             var root = JSON.readTree(body);
+            if ("deepseek".equals(provider) || provider.startsWith("moonshot-")) {
+                return balance(provider, root);
+            }
             var parsed = switch (provider) {
+                case "openrouter" -> openRouter(root);
                 case "opencode-go" -> openCode(root);
                 case "minimax" -> minimax(root);
                 case "zhipu" -> zhipu(root);
@@ -129,6 +170,60 @@ public class AiQuotaService {
         } catch (RuntimeException e) {
             return failure(provider, QuotaStatus.UNAVAILABLE);
         }
+    }
+
+    private static String amount(JsonNode value) {
+        if (value.isMissingNode() || value.isNull() || value.isBoolean()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(value.asString()).toPlainString();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static QuotaView balance(String provider, JsonNode root) {
+        var balances = new ArrayList<QuotaBalance>();
+        if ("deepseek".equals(provider)) {
+            for (var item : root.path("balance_infos")) {
+                String remaining = amount(item.path("total_balance"));
+                String currency = item.path("currency").asString("");
+                if (remaining != null && Set.of("CNY", "USD").contains(currency)) {
+                    balances.add(new QuotaBalance(currency, remaining, amount(item.path("granted_balance")),
+                        amount(item.path("topped_up_balance"))));
+                }
+            }
+        } else {
+            var data = root.path("data");
+            String remaining = amount(data.path("available_balance"));
+            if (remaining != null) {
+                balances.add(new QuotaBalance("moonshot-cn".equals(provider) ? "CNY" : "USD", remaining,
+                    amount(data.path("voucher_balance")), amount(data.path("cash_balance"))));
+            }
+        }
+        return new QuotaView(null, provider, balances.isEmpty() ? QuotaStatus.UNAVAILABLE : QuotaStatus.OK,
+            null, List.of(), null, null, false, null, List.copyOf(balances));
+    }
+
+    private static Parsed openRouter(JsonNode root) {
+        var data = root.path("data");
+        if (!data.isObject() || !data.has("limit")) {
+            throw new ProviderFailure(QuotaStatus.UNAVAILABLE);
+        }
+        if (data.path("limit").isNull()) {
+            return new Parsed(null, List.of(new QuotaWindow("key-limit", "Key 限额", null,
+                null, null, null, true, false)));
+        }
+        String total = amount(data.path("limit"));
+        String remaining = amount(data.path("limit_remaining"));
+        if (total == null || remaining == null || new BigDecimal(total).signum() < 0) {
+            throw new ProviderFailure(QuotaStatus.UNAVAILABLE);
+        }
+        double percent = new BigDecimal(total).signum() == 0 ? 0
+            : new BigDecimal(remaining).divide(new BigDecimal(total), java.math.MathContext.DECIMAL64).doubleValue() * 100;
+        return new Parsed(null, List.of(new QuotaWindow("key-limit", "Key 限额（USD）", null,
+            clamp(percent), clamp(100 - percent), null, false, new BigDecimal(remaining).signum() <= 0)));
     }
 
     private static Parsed openCode(JsonNode root) {
@@ -487,17 +582,30 @@ public class AiQuotaService {
 
     public QuotaView view(UUID user, UUID connectionId, boolean refresh) {
         var connection = owned(user, connectionId);
-        var target = recognize(connection);
+        return view(new QueryConnection(user, connection.id, connection.baseUrl, snapshot(connection),
+            () -> cipher().decrypt(connection.userId, connection.id,
+                new CredentialCipher.Encrypted(connection.keyVersion, connection.keyNonce, connection.keyCiphertext)), false), refresh);
+    }
+
+    public QuotaView viewOfficial(AiOfficialChannels channels, UUID id, boolean refresh) {
+        return view(channels.quotaConnection(id), refresh);
+    }
+
+    private QuotaView view(QueryConnection connection, boolean refresh) {
+        var target = recognize(connection.baseUrl());
         Instant now = clock.instant();
         if (target == null) {
-            return new QuotaView(connection.id, null, QuotaStatus.UNSUPPORTED, null, List.of(), now, now, false, null);
+            return new QuotaView(connection.id, null, QuotaStatus.UNSUPPORTED, null, List.of(), now, now, false,
+                consoleUrl(connection.baseUrl()));
         }
         if (target.consoleUrl() != null) {
             return new QuotaView(connection.id, target.provider(), QuotaStatus.CONSOLE_AUTH_REQUIRED, null,
                 List.of(), now, now, false, target.consoleUrl());
         }
-        var key = new Key(user, connection.id);
-        String snapshot = snapshot(connection);
+        var key = new Key(connection.scope(), connection.id(), connection.official(), connection.snapshot());
+        String snapshot = connection.snapshot();
+        cache.keySet().removeIf(old -> old.userId().equals(key.userId()) && old.connectionId().equals(key.connectionId())
+            && old.official() == key.official() && !old.snapshot().equals(snapshot));
         var cached = cache.get(key);
         if (cached != null && !cached.snapshot().equals(snapshot)) {
             cache.remove(key);
@@ -529,11 +637,10 @@ public class AiQuotaService {
         }
     }
 
-    private QuotaView query(AiConnection connection, Target target, String snapshot, Key key, Instant now) {
+    private QuotaView query(QueryConnection connection, Target target, String snapshot, Key key, Instant now) {
         QuotaView result;
         try {
-            String apiKey = cipher().decrypt(connection.userId, connection.id,
-                new CredentialCipher.Encrypted(connection.keyVersion, connection.keyNonce, connection.keyCiphertext));
+            String apiKey = connection.apiKey().get();
             var response = upstream.quota(target.url(), apiKey, target.auth(), System.nanoTime() + QUOTA_TIMEOUT_NANOS);
             result = parse(target.provider(), response.status(), response.body());
         } catch (RuntimeException e) {
@@ -543,14 +650,14 @@ public class AiQuotaService {
         boolean transientFailure = result.status() == QuotaStatus.AUTH_FAILED || result.status() == QuotaStatus.UNAVAILABLE;
         if (result.status() == QuotaStatus.OK) {
             result = new QuotaView(connection.id, target.provider(), result.status(), result.plan(),
-                result.windows(), now, now, false, null);
+                result.windows(), now, now, false, null, result.balances());
             cache.put(key, new Cached(snapshot, result, result, now));
             return result;
         }
         var lastSuccess = transientFailure && previous != null ? previous.lastSuccess() : null;
         if (lastSuccess != null) {
             result = new QuotaView(connection.id, target.provider(), result.status(), lastSuccess.plan(),
-                lastSuccess.windows(), lastSuccess.checkedAt(), now, true, null);
+                lastSuccess.windows(), lastSuccess.checkedAt(), now, true, null, lastSuccess.balances());
         } else {
             result = new QuotaView(connection.id, target.provider(), result.status(), result.plan(),
                 result.windows(), now, now, false, null);
@@ -559,16 +666,20 @@ public class AiQuotaService {
         return result;
     }
 
-    private record Key(UUID userId, UUID connectionId) {
+    record QueryConnection(UUID scope, UUID id, String baseUrl, String snapshot, Supplier<String> apiKey, boolean official) {
+    }
+
+    private record Key(UUID userId, UUID connectionId, boolean official, String snapshot) {
         @Override
         public boolean equals(Object other) {
-            return other instanceof Key(UUID otherUserId, UUID otherConnectionId)
-                && userId.equals(otherUserId) && connectionId.equals(otherConnectionId);
+            return other instanceof Key(UUID otherUserId, UUID otherConnectionId, boolean otherOfficial, String otherSnapshot)
+                && userId.equals(otherUserId) && connectionId.equals(otherConnectionId)
+                && official == otherOfficial && snapshot.equals(otherSnapshot);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(userId, connectionId);
+            return Objects.hash(userId, connectionId, official, snapshot);
         }
     }
 

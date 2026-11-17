@@ -178,6 +178,12 @@ function QuotaBody({
           ))}
         </ul>
       )}
+      {view.balances?.map((balance) => (
+        <p className={styles.reading} key={balance.currency}>
+          <strong>{balance.remaining}</strong>
+          <span className={styles.unit}>{balance.currency}</span>
+        </p>
+      ))}
       {view.status === 'OK' && !view.stale && (
         <p className={styles.meta}>
           {t(($) => $.usagePage.quota.updated, { time: date(view.checkedAt) })}

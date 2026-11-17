@@ -84,7 +84,7 @@ export default {
       stale: '显示上次成功结果',
       empty: '还没有可查询的连接',
       loading: '正在查询额度',
-      unsupported: '此连接没有可查询的套餐额度',
+      unsupported: '此渠道暂不支持额度查询',
       noSubscription: '未检测到有效套餐',
       authFailed: '密钥无效或没有查询权限',
       unavailable: '暂时无法查询，稍后重试',

@@ -24,6 +24,7 @@ export type QuotaView = {
   attemptedAt: string
   stale: boolean
   consoleUrl: string | null
+  balances?: { currency: string; remaining: string; granted: string | null; paid: string | null }[]
 }
 export type UsagePeriod = 'TODAY' | 'LAST_7_DAYS' | 'LAST_30_DAYS'
 export type SourceUsage = {

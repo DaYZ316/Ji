@@ -1,3 +1,136 @@
+.page.page {
+  max-width: none;
+}
+
+.channelLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.quotaSidebar {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  max-height: calc(100dvh - var(--header-height) - var(--space-8));
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.quotaSidebar .current {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.quota {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
+  font-size: var(--font-small);
+}
+
+.quotaHeading,
+.quotaReading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quotaWindow {
+  display: grid;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.quotaWindow[data-low] {
+  color: var(--warning);
+}
+
+.refresh {
+  --motion-button-background: transparent;
+  --button-hover-background: var(--raised);
+  --button-hover-foreground: var(--brand-ink);
+
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--muted);
+}
+
+.refresh svg {
+  width: 20px;
+  height: 20px;
+}
+
+.meter {
+  width: 100%;
+  height: var(--space-1);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-label);
+  appearance: none;
+  background: var(--raised);
+  color: var(--primary);
+}
+
+.meter::-webkit-progress-bar {
+  background: var(--raised);
+}
+
+.meter::-webkit-progress-value {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  transition: width var(--motion-move) var(--ease-out);
+}
+
+.meter::-moz-progress-bar {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+
+.quotaWindow[data-low] .meter::-webkit-progress-value {
+  background: var(--warning);
+}
+
+.quotaWindow[data-low] .meter::-moz-progress-bar {
+  background: var(--warning);
+}
+
+.consoleLink {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 1023px) {
+  .channelLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quotaSidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .quotaSidebar .current {
+    overflow-y: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter::-webkit-progress-value {
+    transition: none;
+  }
+}
+
 .heading {
   display: flex;
   flex-wrap: wrap;
