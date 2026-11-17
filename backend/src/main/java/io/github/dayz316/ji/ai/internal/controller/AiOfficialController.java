@@ -40,6 +40,11 @@ public class AiOfficialController {
         return channels.icon(id);
     }
 
+    @PostMapping("/icons/preview")
+    public Icon previewIcon(@Valid @RequestBody IconInput input) {
+        return channels.previewIcon(input.baseUrl());
+    }
+
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@Valid @RequestBody Input input) {

@@ -57,6 +57,10 @@ public class AiOfficialChannels {
         return new Icon(upstream.fetchIcon(channel(id).baseUrl));
     }
 
+    public Icon previewIcon(String baseUrl) {
+        return new Icon(upstream.fetchIcon(endpoint(baseUrl).toString()));
+    }
+
     static List<Preset> presets() {
         return AiPresets.all().stream()
             .map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList();

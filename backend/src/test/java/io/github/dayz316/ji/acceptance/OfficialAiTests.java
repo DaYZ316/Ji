@@ -139,6 +139,7 @@ class OfficialAiTests extends InfrastructureTestSupport {
         assertEquals(403, request(http, userToken, "GET", "/settings", null, csrf).statusCode());
         assertEquals(403, request(http, userToken, "GET", "/connections/" + UUID.randomUUID() + "/quota", null, csrf).statusCode());
         assertEquals(403, request(http, userToken, "POST", "/connections/" + UUID.randomUUID() + "/icon", null, csrf).statusCode());
+        assertEquals(403, request(http, userToken, "POST", "/icons/preview", "{\"baseUrl\":\"https://example.com\"}", csrf).statusCode());
         for (String method : List.of("POST", "PUT", "DELETE")) {
             String path = "POST".equals(method) ? "/connections" : "/connections/" + UUID.randomUUID();
             assertEquals(403, request(http, userToken, method, path, body, csrf).statusCode());
@@ -156,6 +157,14 @@ class OfficialAiTests extends InfrastructureTestSupport {
         assertEquals(200, icon.statusCode());
         assertEquals("data:image/png;base64,aWNvbg==", json(icon).get("icon").asString());
         verify(upstream).fetchIcon("https://example.com/v1");
+        when(upstream.fetchIcon("https://example.com")).thenReturn("data:image/png;base64,aWNvbg==");
+        assertEquals(403, request(http, adminToken, "POST", "/icons/preview", "{\"baseUrl\":\"https://example.com\"}", null).statusCode());
+        var preview = request(http, adminToken, "POST", "/icons/preview", "{\"baseUrl\":\"https://example.com\"}", csrf);
+        assertEquals(200, preview.statusCode());
+        assertEquals("data:image/png;base64,aWNvbg==", json(preview).get("icon").asString());
+        verify(upstream).fetchIcon("https://example.com");
+        assertEquals(400, request(http, adminToken, "POST", "/icons/preview", "{}", csrf).statusCode());
+        assertEquals(400, request(http, adminToken, "POST", "/icons/preview", "{\"baseUrl\":\"ftp://example.com\"}", csrf).statusCode());
         var quota = request(http, adminToken, "GET", "/connections/" + id + "/quota", null, csrf);
         assertEquals(200, quota.statusCode());
         assertEquals("UNSUPPORTED", json(quota).get("status").asString());

@@ -9,6 +9,7 @@ import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
@@ -55,6 +56,81 @@ const editorFields = ['name', 'baseUrl', 'apiKey', 'protocol', 'modelCatalogUrl'
 const modelLabel = (model: ModelOption) =>
   model.name && model.name !== model.id ? `${model.name} · ${model.id}` : model.id
 
+function iconOrigin(value: string) {
+  try {
+    const url = new URL(value)
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+      ? url.origin
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function ConnectionSkeleton({ label }: { label: string }) {
+  return (
+    <LoadingRegion
+      pending
+      label={label}
+      fallback={
+        <div className={styles.workspace} aria-hidden="true">
+          <div className={styles.rail}>
+            <div className={styles.steps}>
+              {[0, 1].map((item) => (
+                <div className={styles.loadingStep} key={item}>
+                  <span className={styles.loadingNumber}>
+                    <Skeleton />
+                  </span>
+                  <div className={styles.stepCopy}>
+                    <Skeleton />
+                    <Skeleton />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className={styles.editor}>
+            <div className={styles.loadingContent}>
+              <div className={styles.stageHeading}>
+                <span className={styles.loadingTitle}>
+                  <Skeleton />
+                </span>
+                <span className={styles.loadingCount}>
+                  <Skeleton />
+                </span>
+                <p>
+                  <Skeleton />
+                </p>
+              </div>
+              <div className={styles.fields}>
+                {[0, 1, 2, 3].map((item) => (
+                  <div className={item > 1 ? styles.wideField : styles.field} key={item}>
+                    <span className={styles.loadingField}>
+                      <Skeleton shape="rectangle" />
+                    </span>
+                    {item > 1 && <Skeleton />}
+                  </div>
+                ))}
+              </div>
+              <span className={styles.loadingDisclosure}>
+                <Skeleton shape="rectangle" />
+              </span>
+            </div>
+            <div className={styles.footer}>
+              <Skeleton />
+              <div className={styles.actions}>
+                <span className={styles.loadingSubmit}>
+                  <Skeleton shape="rectangle" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    />
+  )
+}
+
 export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const sourcesPath = official ? '/admin/ai' : '/account#ai'
   const apiPath = official ? '/api/v1/admin/ai' : '/api/v1/ai'
@@ -82,6 +158,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const [step, setStep] = useState<Step>(0)
   const [saving, setSaving] = useState(false)
   const [ready, setReady] = useState(false)
+  const [previewIcon, setPreviewIcon] = useState<{ origin: string; icon: string | null }>()
+  const iconCache = useRef(new Map<string, string | null>())
   const fields = useFieldErrors(editorFields)
   const editor = useRef<HTMLFormElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -172,6 +250,37 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const draftModel = form.model.trim()
   const hasDraftKey = !!form.apiKey.trim() || !needsKey
   const hasDraftFacts = !!draftUrl || !!draftModel || hasDraftKey
+  const draftOrigin = iconOrigin(draftUrl)
+
+  useEffect(() => {
+    if (!official || !draftOrigin) return
+    const abort = new AbortController()
+    const origin = draftOrigin
+    const timer = setTimeout(() => {
+      if (iconCache.current.has(origin)) {
+        setPreviewIcon({ origin, icon: iconCache.current.get(origin) ?? null })
+        return
+      }
+      requestJson<{ icon: string | null }>('/api/v1/admin/ai/icons/preview', {
+        method: 'POST',
+        body: JSON.stringify({ baseUrl: origin }),
+        signal: abort.signal,
+      })
+        .then((result) => {
+          if (abort.signal.aborted) return
+          iconCache.current.set(origin, result.icon)
+          setPreviewIcon({ origin, icon: result.icon })
+        })
+        .catch(() => {
+          // 图标失败保留名称首字母，不影响表单、密钥或模型配置。
+          if (!abort.signal.aborted) iconCache.current.set(origin, null)
+        })
+    }, 450)
+    return () => {
+      clearTimeout(timer)
+      abort.abort()
+    }
+  }, [official, draftOrigin])
 
   function stopPreview() {
     sequence.current++
@@ -378,6 +487,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
         {!settings || !ready ? (
           error ? (
             <p className={styles.hint}>{t(($) => $.unavailable)}</p>
+          ) : official ? (
+            <ConnectionSkeleton label={t(($) => $.loading)} />
           ) : (
             <LoadingState label={t(($) => $.loading)} layout="block" />
           )
@@ -413,7 +524,10 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       <ConnectionMark
                         name={draftName}
                         baseUrl={draftUrl}
-                        icon={connection && !addressChanged ? connection.icon : null}
+                        icon={
+                          (connection && !addressChanged ? connection.icon : null) ??
+                          (previewIcon?.origin === draftOrigin ? previewIcon?.icon : null)
+                        }
                       />
                       <strong>{draftName}</strong>
                     </div>

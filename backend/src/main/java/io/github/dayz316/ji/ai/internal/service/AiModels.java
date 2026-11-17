@@ -183,6 +183,9 @@ public final class AiModels {
     public record Icon(String icon) {
     }
 
+    public record IconInput(@NotBlank @Size(max = 2048) String baseUrl) {
+    }
+
     public record Check(String model, long durationMs, Instant checkedAt) {
     }
 

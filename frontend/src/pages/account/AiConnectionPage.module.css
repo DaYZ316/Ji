@@ -18,6 +18,81 @@
   min-width: 0;
 }
 
+.loadingStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+}
+
+.loadingStep .stepCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.loadingContent {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-1);
+}
+
+.loadingTitle,
+.loadingCount,
+.loadingNumber,
+.loadingField,
+.loadingDisclosure,
+.loadingSubmit {
+  display: block;
+}
+
+.loadingTitle {
+  grid-row: 1;
+  grid-column: 1;
+  width: 9rem;
+  max-width: 100%;
+  height: var(--font-lead);
+}
+
+.loadingCount {
+  grid-row: 1;
+  grid-column: 2;
+  width: 4rem;
+  height: var(--font-section);
+}
+
+.loadingNumber {
+  flex: none;
+  width: var(--space-5);
+  height: var(--font-lead);
+}
+
+.loadingField {
+  height: var(--control-height);
+}
+
+.loadingDisclosure {
+  width: 8rem;
+  height: 44px;
+}
+
+.loadingSubmit {
+  width: 180px;
+  max-width: 100%;
+  height: var(--control-height);
+}
+
+:is(.loadingTitle, .loadingCount, .loadingNumber, .loadingField, .loadingDisclosure, .loadingSubmit)
+  > span {
+  width: 100%;
+  height: 100%;
+}
+
+:is(.loadingDisclosure, .loadingSubmit) > span {
+  border-radius: var(--radius-button);
+}
+
 .steps {
   display: grid;
   gap: var(--space-3);
@@ -491,6 +566,19 @@
 }
 
 @media (max-width: 639px) {
+  .loadingStep {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .loadingStep .stepCopy > :last-child {
+    display: none;
+  }
+
+  .loadingSubmit {
+    width: 100%;
+  }
+
   .editor {
     padding: var(--space-5) var(--space-4);
   }
