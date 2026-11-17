@@ -6,7 +6,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import type { ExercisePage, Metadata } from '@/shared/exercises/api'
 import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
 import { AddIcon } from '@/shared/ui/AddIcon'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
@@ -98,7 +98,11 @@ export function ExercisesPage() {
   const locale = getLocale()
   const resultKey = locale + '|' + path
   const { data, error } = useExerciseResource<ExercisePage>(path, locale)
-  const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', locale)
+  const { data: meta, error: metadataError } = useExerciseResource<Metadata>(
+    '/api/v1/exercises/metadata',
+    locale,
+  )
+  const metadataReady = !!meta || !!metadataError
   // The previous result set stays dimmed in place until the next one arrives.
   const [shown, setShown] = useState<{ key: string; data: ExercisePage }>()
   if (data && shown?.data !== data) setShown({ key: resultKey, data })
@@ -197,7 +201,8 @@ export function ExercisesPage() {
     },
   ]
   const activeFilters = filters.filter((filter) => filter.value)
-  const filterCount = activeFilters.length + Number(archived)
+  const mobileFilterOptions = filters.filter(({ key }) => key !== 'muscle' && key !== 'equipment')
+  const filterCount = mobileFilterOptions.filter(({ value }) => value).length + Number(archived)
   const emptyText =
     page > 0
       ? t(($) => $.outOfRange)
@@ -234,6 +239,17 @@ export function ExercisesPage() {
         <section ref={finderReveal} className={styles.finder} aria-label={t(($) => $.filters)}>
           <form className={styles.search} role="search" onSubmit={search}>
             <div className={styles.searchField}>
+              <svg
+                className={styles.mobileSearchIcon}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4.5 4.5" />
+              </svg>
               <FloatingField label={t(($) => $.query)}>
                 <input
                   type="search"
@@ -265,62 +281,14 @@ export function ExercisesPage() {
               </svg>
               <span>{t(($) => $.search)}</span>
             </button>
+            <ButtonLink
+              className={styles.mobileCreate}
+              to={createPath}
+              aria-label={t(($) => $.create)}
+            >
+              <AddIcon />
+            </ButtonLink>
           </form>
-
-          <details className={styles.mobileFilters} ref={mobileFilters}>
-            <summary>
-              <span>{t(($) => $.filterToggle)}</span>
-              {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
-              <svg
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="m4 6 4 4 4-4" />
-              </svg>
-            </summary>
-            <div className={styles.mobileFilterFields}>
-              {filters.map(({ key, label, value, options }) => (
-                <FloatingField label={label} key={key}>
-                  <SearchSelect
-                    searchable={key === 'muscle' || key === 'equipment'}
-                    disabled={!meta}
-                    value={value}
-                    onChange={(event) => change(key, event.target.value)}
-                  >
-                    <option value="">{t(($) => $.any)}</option>
-                    {Object.entries(options || {}).map(([code, text]) => (
-                      <option key={code} value={code}>
-                        {text}
-                      </option>
-                    ))}
-                  </SearchSelect>
-                </FloatingField>
-              ))}
-              {view === 'MINE' && (
-                <Checkbox
-                  className={styles.check}
-                  checked={archived}
-                  onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
-                >
-                  {t(($) => $.archived)}
-                </Checkbox>
-              )}
-              <Button
-                onClick={() => {
-                  const panel = mobileFilters.current
-                  if (panel) {
-                    panel.open = false
-                    panel.querySelector('summary')?.focus()
-                  }
-                }}
-              >
-                {t(($) => $.showResults)}
-              </Button>
-            </div>
-          </details>
 
           <div className={styles.desktopFilters}>
             <Rail
@@ -402,145 +370,245 @@ export function ExercisesPage() {
           </div>
         </section>
 
-        {hasConditions && (
-          <div
-            ref={filtersReveal}
-            className={styles.activeFilters}
-            aria-label={t(($) => $.filters)}
+        <div className={styles.browser}>
+          <nav
+            className={styles.mobileMuscles}
+            aria-label={t(($) => $.rails.muscle)}
+            aria-busy={!metadataReady}
           >
-            {[
-              ...(query
-                ? [{ key: 'query', label: t(($) => $.query), value: query, text: query }]
-                : []),
-              ...activeFilters.map((filter) => ({
-                ...filter,
-                text: filter.options?.[filter.value] || filter.value,
-              })),
-              ...(archived
-                ? [
-                    {
-                      key: 'archived',
-                      label: t(($) => $.archived),
-                      value: 'true',
-                      text: t(($) => $.archived),
-                    },
-                  ]
-                : []),
-            ].map(({ key, label, text }) => (
-              <Button
-                key={key}
-                motion="rise"
-                className={styles.activeChip}
-                aria-label={t(($) => $.removeFilter, { label, value: text })}
-                onClick={() => {
-                  if (key === 'query') setDraft({ query: '', value: '' })
-                  change(key, '')
-                }}
-              >
-                <span>{text}</span>
-                <CloseIcon />
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <section className={styles.results} aria-label={t(($) => $.results)}>
-          <div className={styles.resultBar}>
-            <h2
-              ref={heading}
-              aria-live="polite"
-              aria-atomic="true"
-              aria-label={
-                visible
-                  ? `${visible.totalElements} ${t(($) => $.resultUnit, { count: visible.totalElements })}`
-                  : undefined
-              }
-            >
-              {visible ? (
-                <span ref={countReveal} className={styles.resultCount}>
-                  <ExerciseCount key={visible.totalElements} total={visible.totalElements} />
-                  <span className={styles.unit}>
-                    {t(($) => $.resultUnit, { count: visible.totalElements })}
+            {!metadataReady
+              ? Array.from({ length: 8 }, (_, index) => (
+                  <span key={index} className={styles.mobileMuscleSkeleton} aria-hidden="true">
+                    <Skeleton />
                   </span>
-                </span>
-              ) : (
-                t(($) => $.results)
-              )}
-            </h2>
-            {hasConditions && (
-              <Button motion="rise" className={styles.chip} onClick={clearConditions}>
-                {t(($) => $.clear)}
-              </Button>
-            )}
-          </div>
-
-          {visible
-            ? visible.items.length > 0 && (
-                <ul
-                  key={data ? resultKey : shown?.key}
-                  ref={grid}
-                  className={styles.grid}
-                  data-stale={!data || undefined}
-                  aria-busy={!data && !error}
-                  inert={!data}
+                ))
+              : [
+                  ['', t(($) => $.any)] as [string, string],
+                  ...Object.entries(meta?.muscles || {}),
+                ].map(([code, label]) => (
+                  <Button
+                    key={code || 'any'}
+                    motion="rise"
+                    className={styles.mobileMuscle}
+                    aria-pressed={muscle === code}
+                    disabled={!!code && !meta}
+                    onClick={() => {
+                      if (muscle !== code) change('muscle', code)
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+          </nav>
+          <div className={styles.browserMain}>
+            <div className={styles.mobileEquipment}>
+              <Rail
+                label={t(($) => $.rails.equipment)}
+                value={equipment}
+                options={Object.entries(meta?.equipment || {})}
+                loading={!metadataReady}
+                any={t(($) => $.any)}
+                onChange={(value) => change('equipment', value)}
+              />
+            </div>
+            <details className={styles.mobileFilters} ref={mobileFilters}>
+              <summary>
+                <span>{t(($) => $.moreFilters)}</span>
+                {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
                 >
-                  {visible.items.map((item) => (
-                    <ExerciseCard key={item.id} item={item} meta={meta} returnTo={returnTo} />
-                  ))}
-                </ul>
-              )
-            : !error && (
-                <LoadingRegion
-                  pending
-                  label={t(($) => $.loading)}
-                  fallback={
-                    <ul ref={skeletonReveal} className={styles.grid} aria-hidden="true">
-                      {Array.from({ length: pageSize }, (_, index) => (
-                        <ExerciseCardSkeleton key={index} />
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </summary>
+              <div className={styles.mobileFilterFields}>
+                {mobileFilterOptions.map(({ key, label, value, options }) => (
+                  <FloatingField label={label} key={key}>
+                    <SearchSelect
+                      disabled={!meta}
+                      value={value}
+                      onChange={(event) => change(key, event.target.value)}
+                    >
+                      <option value="">{t(($) => $.any)}</option>
+                      {Object.entries(options || {}).map(([code, text]) => (
+                        <option key={code} value={code}>
+                          {text}
+                        </option>
+                      ))}
+                    </SearchSelect>
+                  </FloatingField>
+                ))}
+                {view === 'MINE' && (
+                  <Checkbox
+                    className={styles.check}
+                    checked={archived}
+                    onChange={(event) => change('archived', event.target.checked ? 'true' : '')}
+                  >
+                    {t(($) => $.archived)}
+                  </Checkbox>
+                )}
+                <Button
+                  onClick={() => {
+                    const panel = mobileFilters.current
+                    if (panel) {
+                      panel.open = false
+                      panel.querySelector('summary')?.focus()
+                    }
+                  }}
+                >
+                  {t(($) => $.showResults)}
+                </Button>
+              </div>
+            </details>
+            {hasConditions && (
+              <div
+                ref={filtersReveal}
+                className={styles.activeFilters}
+                aria-label={t(($) => $.filters)}
+              >
+                {[
+                  ...(query
+                    ? [{ key: 'query', label: t(($) => $.query), value: query, text: query }]
+                    : []),
+                  ...activeFilters.map((filter) => ({
+                    ...filter,
+                    text: filter.options?.[filter.value] || filter.value,
+                  })),
+                  ...(archived
+                    ? [
+                        {
+                          key: 'archived',
+                          label: t(($) => $.archived),
+                          value: 'true',
+                          text: t(($) => $.archived),
+                        },
+                      ]
+                    : []),
+                ].map(({ key, label, text }) => (
+                  <Button
+                    key={key}
+                    motion="rise"
+                    className={styles.activeChip}
+                    aria-label={t(($) => $.removeFilter, { label, value: text })}
+                    onClick={() => {
+                      if (key === 'query') setDraft({ query: '', value: '' })
+                      change(key, '')
+                    }}
+                  >
+                    <span>{text}</span>
+                    <CloseIcon />
+                  </Button>
+                ))}
+              </div>
+            )}
+
+            <section className={styles.results} aria-label={t(($) => $.results)}>
+              <div className={styles.resultBar}>
+                <h2
+                  ref={heading}
+                  aria-live="polite"
+                  aria-atomic="true"
+                  aria-label={
+                    visible
+                      ? `${visible.totalElements} ${t(($) => $.resultUnit, { count: visible.totalElements })}`
+                      : undefined
+                  }
+                >
+                  {visible ? (
+                    <span ref={countReveal} className={styles.resultCount}>
+                      <ExerciseCount key={visible.totalElements} total={visible.totalElements} />
+                      <span className={styles.unit}>
+                        {t(($) => $.resultUnit, { count: visible.totalElements })}
+                      </span>
+                    </span>
+                  ) : (
+                    t(($) => $.results)
+                  )}
+                </h2>
+                {hasConditions && (
+                  <Button motion="rise" className={styles.chip} onClick={clearConditions}>
+                    {t(($) => $.clear)}
+                  </Button>
+                )}
+              </div>
+
+              {visible
+                ? visible.items.length > 0 && (
+                    <ul
+                      key={data ? resultKey : shown?.key}
+                      ref={grid}
+                      className={styles.grid}
+                      data-stale={!data || undefined}
+                      aria-busy={!data && !error}
+                      inert={!data}
+                    >
+                      {visible.items.map((item) => (
+                        <ExerciseCard key={item.id} item={item} meta={meta} returnTo={returnTo} />
                       ))}
                     </ul>
-                  }
+                  )
+                : !error && (
+                    <LoadingRegion
+                      pending
+                      label={t(($) => $.loading)}
+                      fallback={
+                        <ul ref={skeletonReveal} className={styles.grid} aria-hidden="true">
+                          {Array.from({ length: pageSize }, (_, index) => (
+                            <ExerciseCardSkeleton key={index} />
+                          ))}
+                        </ul>
+                      }
+                    />
+                  )}
+
+              {data?.items.length === 0 && (
+                <div ref={emptyReveal} className={styles.empty}>
+                  <p>{emptyText}</p>
+                  {page > 0 ? (
+                    <Button
+                      motion="rise"
+                      className={styles.chip}
+                      onClick={() => change('page', '')}
+                    >
+                      {t(($) => $.back)}
+                    </Button>
+                  ) : hasConditions ? (
+                    <Button motion="rise" className={styles.chip} onClick={clearConditions}>
+                      {t(($) => $.clear)}
+                    </Button>
+                  ) : view === 'FAVORITES' ? (
+                    <Button
+                      motion="rise"
+                      className={styles.chip}
+                      onClick={() => change('view', 'OFFICIAL')}
+                    >
+                      {t(($) => $.browseAll)}
+                    </Button>
+                  ) : (
+                    <Link className="button" to={createPath}>
+                      {t(($) => $.create)} <AddIcon />
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {visible && visible.totalPages > 1 && (
+                <Pagination
+                  className={styles.pagination}
+                  label={t(($) => $.pagination)}
+                  page={page}
+                  totalPages={visible.totalPages}
+                  disabled={!data}
+                  onPageChange={turnPage}
                 />
               )}
-
-          {data?.items.length === 0 && (
-            <div ref={emptyReveal} className={styles.empty}>
-              <p>{emptyText}</p>
-              {page > 0 ? (
-                <Button motion="rise" className={styles.chip} onClick={() => change('page', '')}>
-                  {t(($) => $.back)}
-                </Button>
-              ) : hasConditions ? (
-                <Button motion="rise" className={styles.chip} onClick={clearConditions}>
-                  {t(($) => $.clear)}
-                </Button>
-              ) : view === 'FAVORITES' ? (
-                <Button
-                  motion="rise"
-                  className={styles.chip}
-                  onClick={() => change('view', 'OFFICIAL')}
-                >
-                  {t(($) => $.browseAll)}
-                </Button>
-              ) : (
-                <Link className="button" to={createPath}>
-                  {t(($) => $.create)} <AddIcon />
-                </Link>
-              )}
-            </div>
-          )}
-
-          {visible && visible.totalPages > 1 && (
-            <Pagination
-              className={styles.pagination}
-              label={t(($) => $.pagination)}
-              page={page}
-              totalPages={visible.totalPages}
-              disabled={!data}
-              onPageChange={turnPage}
-            />
-          )}
-        </section>
+            </section>
+          </div>
+        </div>
       </div>
     </Shell>
   )
