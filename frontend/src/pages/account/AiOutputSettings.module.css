@@ -18,26 +18,15 @@
 }
 
 .intro {
+  margin-bottom: var(--space-3);
   color: var(--muted);
   font-size: var(--font-small);
-}
-
-.form {
-  width: 100%;
-  margin: 0 0 var(--space-6);
-  display: grid;
-  gap: 28px;
-  justify-items: start;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    transition: none;
-  }
+  line-height: var(--leading-body);
 }
 
 .fields {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   padding: 0;
   margin: 0;
@@ -47,73 +36,77 @@
 
 .row {
   display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-4);
+}
+
+.row + .row {
+  border-left: var(--stroke-width) solid var(--border);
+}
+
+.row:first-child {
+  padding-left: 0;
+}
+
+.row:last-child {
+  padding-right: 0;
 }
 
 .copy {
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
+  padding-top: var(--space-2);
 }
 
-.copy strong {
-  font-size: 16px;
-  font-weight: 600;
+.copy > label {
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
   color: var(--ink);
+  line-height: var(--leading-body);
+  cursor: pointer;
 }
 
 .copy > span {
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
-.switch {
-  appearance: none;
-  flex: 0 0 52px;
-  width: 52px;
-  height: 32px;
-  border: 0;
-  border-radius: 24px;
-  padding: 4px;
-  margin: 6px 0;
-  background: var(--control);
-  cursor: pointer;
-  transition: background var(--motion-feedback) var(--ease-out);
+@media (max-width: 767px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    align-items: center;
+    padding: var(--space-3) 0;
+  }
+
+  .row + .row {
+    border-top: var(--stroke-width) solid var(--border);
+    border-left: 0;
+  }
+
+  .row:first-child {
+    padding-top: 0;
+  }
+
+  .row:last-child {
+    padding-bottom: 0;
+  }
+
+  .copy {
+    padding-top: 0;
+  }
 }
 
-.switch::before {
-  content: '';
-  display: block;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--surface);
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    background var(--motion-feedback) var(--ease-out);
-}
-
-.switch:checked {
-  background: var(--button-background);
-}
-
-.switch:checked::before {
-  transform: translateX(20px);
-  background: var(--button-foreground);
-}
-
-.switch:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-}
-
-.switch:disabled {
-  cursor: wait;
-  opacity: 0.6;
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
 }

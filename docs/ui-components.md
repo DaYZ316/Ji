@@ -280,6 +280,10 @@ raised 胶囊轨、primary 橙色滑块与白色选中文字。2026-11-14 新建
   通知，页面请求由所属调用方处理，请求内核不统一弹窗。UiProvider 与模态协调仍是后续草案。
 - 以 WCAG 2.2 AA 为设计目标；基础库能力、Node 受控测试不等于完整无障碍认证或实际浏览器验收。
 
+## 开关（2026-11-17）
+
+`@/shared/ui/Switch` 基于 [Radix UI Switch](https://www.radix-ui.com/primitives/docs/components/switch)，用于立即生效的布尔设置。通过 `checked` / `onCheckedChange` 受控使用，标签用 `htmlFor` 关联，说明用 `aria-describedby` 关联。轨道为 44×24px，点击区域为 44×44px；使用双主题语义变量，支持键盘焦点、开关双向过渡及减少动态。禁用、保存中的 `aria-busy` 和失败恢复由调用方按真实状态传入。
+
 ## 何时使用
 
 | 组件                         | 使用场景                           | 边界                                                 |

@@ -1,9 +1,9 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Switch } from '@/shared/ui/Switch'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { describeError } from '@/shared/api/client'
 import {
@@ -24,10 +24,10 @@ export function AiOutputSettings() {
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState(false)
   const controller = useRef<AbortController>(undefined)
-  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved?.output)
+  const pending = useRef(false)
   usePageExitWarning(
-    dirty,
-    t(($) => $.outputSettings.unsaved),
+    busy,
+    t(($) => $.outputSettings.saving),
   )
   useEffect(() => {
     const abort = new AbortController()
@@ -49,13 +49,15 @@ export function AiOutputSettings() {
     return () => abort.abort()
   }, [toast])
 
-  async function save(event: FormEvent) {
-    event.preventDefault()
+  async function save(key: keyof OutputPreferences, checked: boolean) {
     const signal = controller.current?.signal
-    if (!draft || !saved || !signal || busy) return
+    if (!draft || !saved || !signal || signal.aborted || pending.current) return
+    pending.current = true
+    const next = { ...draft, [key]: checked }
+    setDraft(next)
     setBusy(true)
     try {
-      const value = await saveOutputPreferences(draft, saved.version, signal)
+      const value = await saveOutputPreferences(next, saved.version, signal)
       if (!signal.aborted) {
         setSaved(value)
         setDraft(value.output)
@@ -63,14 +65,19 @@ export function AiOutputSettings() {
     } catch (failure) {
       if (!signal.aborted) {
         toast.showError({ id: 'ai-output-save', error: describeError(failure) })
+        setDraft(saved.output)
         try {
           const value = await refreshAgentPreferences(signal)
-          if (!signal.aborted) setSaved(value)
+          if (!signal.aborted) {
+            setSaved(value)
+            setDraft(value.output)
+          }
         } catch {
-          /* The original save error is already shown; keep the user's draft. */
+          /* 已提示保存失败，读取失败时保持最后确认的设置。 */
         }
       }
     } finally {
+      pending.current = false
       if (!signal.aborted) setBusy(false)
     }
   }
@@ -115,40 +122,29 @@ export function AiOutputSettings() {
             <LoadingState label={t(($) => $.outputSettings.loading)} layout="block" />
           ) : (
             draft && (
-              <form
-                className={styles.form}
-                onSubmit={(event) => {
-                  void save(event)
-                }}
+              <fieldset
+                className={styles.fields}
+                disabled={busy}
+                aria-label={t(($) => $.outputSettings.entry)}
+                aria-busy={busy}
               >
-                <fieldset className={styles.fields} disabled={busy}>
-                  {rows.map(({ key, label, note }) => (
-                    <label key={key} className={styles.row}>
-                      <span className={styles.copy}>
-                        <strong>{label}</strong>
-                        <span id={'output-' + key}>{note}</span>
-                      </span>
-                      <input
-                        className={styles.switch}
-                        type="checkbox"
-                        role="switch"
-                        checked={draft[key]}
-                        aria-describedby={'output-' + key}
-                        onChange={(event) =>
-                          setDraft({ ...draft, [key]: event.currentTarget.checked })
-                        }
-                      />
-                    </label>
-                  ))}
-                </fieldset>
-                <LoadingButton
-                  busy={busy}
-                  busyLabel={t(($) => $.outputSettings.saving)}
-                  disabled={!dirty}
-                >
-                  {t(($) => $.outputSettings.save)}
-                </LoadingButton>
-              </form>
+                {rows.map(({ key, label, note }) => (
+                  <div key={key} className={styles.row}>
+                    <span className={styles.copy}>
+                      <label htmlFor={'output-switch-' + key}>{label}</label>
+                      <span id={'output-' + key}>{note}</span>
+                    </span>
+                    <Switch
+                      id={'output-switch-' + key}
+                      checked={draft[key]}
+                      disabled={busy}
+                      aria-busy={busy}
+                      aria-describedby={'output-' + key}
+                      onCheckedChange={(checked) => void save(key, checked)}
+                    />
+                  </div>
+                ))}
+              </fieldset>
             )
           )}
         </div>
