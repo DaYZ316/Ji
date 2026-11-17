@@ -517,10 +517,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
         {!settings || !ready ? (
           error ? (
             <p className={styles.hint}>{t(($) => $.unavailable)}</p>
-          ) : official ? (
-            <ConnectionSkeleton label={t(($) => $.loading)} />
           ) : (
-            <LoadingState label={t(($) => $.loading)} layout="block" />
+            <ConnectionSkeleton label={t(($) => $.loading)} />
           )
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
