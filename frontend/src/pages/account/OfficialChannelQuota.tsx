@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { date } from '@/shared/lib/date'
 import type { QuotaView } from './aiUsage'
 import { QuotaRefreshIcon } from './QuotaRefreshIcon'
 import { QuotaResetTime } from './QuotaResetTime'
@@ -129,11 +128,6 @@ export function OfficialChannelQuota({
         </div>
       ))}
       {view?.stale && <p className={styles.hint}>{ai(($) => $.usagePage.quota.stale)}</p>}
-      {view?.checkedAt && (windows.length > 0 || balances.length > 0) && (
-        <p className={styles.hint}>
-          {ai(($) => $.usagePage.quota.updated, { time: date(view.checkedAt) })}
-        </p>
-      )}
       {view?.consoleUrl && (
         <a className={styles.consoleLink} href={view.consoleUrl} target="_blank" rel="noreferrer">
           {ai(($) => $.usagePage.quota.consoleEntry)}
