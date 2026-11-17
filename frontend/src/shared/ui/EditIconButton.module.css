@@ -3,9 +3,15 @@
   --icon-intent: 0;
   --icon-contact: 0;
   --motion-button-background: transparent;
-  --button-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
-  --button-hover-foreground: var(--ink);
-  --button-active-background: color-mix(in srgb, var(--ink) 16%, transparent);
+  --button-hover-background: var(
+    --row-icon-hover-background,
+    color-mix(in srgb, var(--ink) 9%, transparent)
+  );
+  --button-hover-foreground: var(--row-icon-hover-foreground, var(--ink));
+  --button-active-background: var(
+    --row-icon-active-background,
+    color-mix(in srgb, var(--ink) 16%, transparent)
+  );
 
   flex: none;
   width: var(--button-height);
@@ -15,7 +21,7 @@
   border: 0;
   border-radius: var(--radius-circle);
   background: transparent;
-  color: var(--ink);
+  color: var(--row-icon-color, var(--ink));
 }
 
 .button svg {
@@ -25,7 +31,7 @@
 }
 
 .iconAccent {
-  color: var(--primary);
+  color: var(--row-icon-accent, var(--primary));
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
