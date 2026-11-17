@@ -48,7 +48,7 @@
 
 .source {
   --row-icon-color: var(--ink);
-  --row-icon-accent: var(--primary);
+  --row-icon-accent: var(--ink);
   --row-icon-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
   --row-icon-hover-foreground: var(--ink);
   --row-icon-active-background: color-mix(in srgb, var(--ink) 16%, transparent);
