@@ -63,7 +63,7 @@ export default {
     user: '用户',
     userLoading: '正在读取账号…',
     logoutTitle: '确认退出登录？',
-    logoutDescription: '退出后需要重新登录才能继续使用。',
+    logoutDescription: '退出后需要重新登录才能继续使用',
   },
   session: {
     loading: '正在恢复登录…',
@@ -106,7 +106,7 @@ export default {
     error: '连接异常',
   },
   errors: {
-    network: '暂时无法连接迹，请稍后重试',
+    network: '暂时无法连接到迹，请稍后重试',
     timeout: '等待时间过长，请稍后重试',
     invalidResponse: '暂时无法加载这些信息，请稍后重试',
     unknownOutcome: '暂时无法确认操作结果，请确认后再试',
@@ -114,7 +114,7 @@ export default {
     request: '出了点问题，请稍后重试',
     sessionChanged: '登录状态已变化，请重新操作',
     loginRequired: '请重新登录后继续',
-    denied: '你没有使用此功能的权限',
+    denied: '你暂时没有使用此功能的权限',
     notFound: '此内容已不可用',
     conflict: '信息已变化，请确认最新内容后再试',
     passwordMismatch: '两次输入的密码不一致',

@@ -15,8 +15,8 @@ export default {
   turnTimingActive: '用时',
   turnTimingComplete: '用时',
   turnTimingEstimated: '用时约',
-  turnTimingSeconds: '{{seconds}}秒',
-  turnTimingMinutes: '{{minutes}}分钟 {{seconds}}秒',
+  turnTimingSeconds: '{{seconds}} 秒',
+  turnTimingMinutes: '{{minutes}} 分钟 {{seconds}} 秒',
   outputSettings: {
     title: 'AI 输出设置',
     intro: '切换即保存，设置随账号同步',
@@ -32,7 +32,7 @@ export default {
     loading: '正在读取输出设置',
   },
   advice: {
-    defaults: '暂定条件：{{values}}。可直接告诉小迹修改。',
+    defaults: '暂定条件：{{values}}，可直接告诉小迹修改',
     exercise: '动作 {{number}}：',
     sources: '查看依据与适用范围',
     history: '查看参考训练',
@@ -104,7 +104,7 @@ export default {
   channelSwitching: '正在切换渠道',
   channelUnavailable: '渠道暂不可用',
   privacy:
-    '小迹会读取本人训练资料、相关训练记录及已确认记忆，并发送给当前选择的模型。对话长期保存，可随时删除',
+    '小迹会读取你的训练资料、相关记录与已确认记忆，发送给当前选择的模型；对话长期保存，可随时删除',
   empty: '今天有什么想交给小迹',
   emptyDescription: '小迹可按需查询你的资料、动作和训练记录，按当前信任等级处理修改',
   trust: '本次对话权限',
@@ -112,7 +112,7 @@ export default {
   trustLevels: { READ_ONLY: '只读建议', CONFIRM: '逐项确认', TRUSTED: '完全信任' },
   trustConfirmTitle: '切换为完全信任？',
   trustConfirmDescription:
-    '切换后，小迹将按你的要求直接修改个人数据，不再逐项询问。仍会保留权限和业务校验，你可以随时切回其他权限。',
+    '切换后，小迹将按你的要求直接修改个人数据，不再逐项询问；仍会保留权限和业务校验，可以随时切回其他权限',
   trustConfirmAction: '切换为完全信任',
   trustSwitching: '正在切换权限',
   trustDescriptions: {
@@ -136,7 +136,7 @@ export default {
   questionPrevious: '上一题',
   questionNext: '下一题',
   questionPage: '{{page}} / {{total}}',
-  questionTooLong: '回答总长度不能超过 4000 字，请精简后发送',
+  questionTooLong: '回答控制在 4000 字以内，调整后再发送',
   questionSubmit: '发送回答',
   questionWaiting: '等待回答',
   questionClosed: '本次询问已结束',
@@ -149,9 +149,9 @@ export default {
   toolUnknown: '处理请求',
   toolFailure: {
     STEP_INCOMPLETE: '这一步暂未完成',
-    QUESTION_UNAVAILABLE: '暂时无法生成选择题，你可以直接输入你的想法。',
-    WRITE_INCOMPLETE: '这项修改未完成，已保存的内容会保留。',
-    REPAIR_STOPPED: '这次请求还有部分未完成，已保存的内容会保留。你可以继续告诉我接下来想做什么。',
+    QUESTION_UNAVAILABLE: '暂时无法生成选择题，可以直接输入你的想法',
+    WRITE_INCOMPLETE: '这项修改未完成，已保存的内容会保留',
+    REPAIR_STOPPED: '这次请求还有部分未完成，已保存的内容会保留；可以继续告诉我接下来想做什么',
   },
   toolStates: {
     NEW: '等待处理',

@@ -52,7 +52,7 @@ export default {
   modelsFound: '可用模型',
   usage: '今日用量',
   currentSource: '当前来源',
-  lastCheck: '最近测试 {{model}}，耗时 {{duration}} MS，{{time}}',
+  lastCheck: '最近测试 {{model}}，耗时 {{duration}} ms，{{time}}',
   globalBudget: '平台内置总用量',
   builtin: '内置服务',
   byok: '自带密钥',
