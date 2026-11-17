@@ -666,11 +666,6 @@
   font-size: var(--font-small);
 }
 
-.trust select {
-  width: auto;
-  max-width: 100%;
-}
-
 @media (max-width: 639px) {
   .heading {
     align-items: flex-start;

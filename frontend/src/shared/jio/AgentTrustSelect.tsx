@@ -43,15 +43,16 @@ export function AgentTrustSelect({
       </div>
     )
   return (
-    <label>
-      <span>{label}</span>{' '}
-      <select
+    <div className={styles.task}>
+      <label htmlFor={selectId}>{label}</label>
+      <SearchSelect
+        id={selectId}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as AgentTrust)}
       >
         {options}
-      </select>
-    </label>
+      </SearchSelect>
+    </div>
   )
 }
