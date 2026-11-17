@@ -114,6 +114,7 @@ mock.module('react-i18next', {
 mock.module('react-router', {
   namedExports: {
     Link: 'a',
+    Routes: ({ children }) => children,
     useLocation: () => location,
     useNavigate: () => async (to) => navigations.push(to),
   },
