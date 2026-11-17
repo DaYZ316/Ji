@@ -410,11 +410,27 @@
 }
 
 .disclosure {
+  position: relative;
   min-width: 0;
   padding-top: var(--space-1);
 }
 
-.disclosureToggle,
+.disclosure::before {
+  position: absolute;
+  inset: 64px auto var(--space-3) 9px;
+  width: 1px;
+  background: var(--border);
+  content: '';
+  pointer-events: none;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+
+.disclosure[data-open]::before {
+  transform: none;
+}
+
 .compact {
   --motion-button-background: var(--raised);
 
@@ -425,15 +441,20 @@
   font-size: var(--font-small);
 }
 
-.chevron {
-  flex: none;
-  width: var(--space-4);
-  height: var(--space-4);
-  transition: rotate var(--motion-move) var(--ease-out);
-}
-
-.disclosure[data-open] .chevron {
-  rotate: 180deg;
+.disclosureToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
 }
 
 .disclosureBody {
@@ -457,7 +478,7 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-4) var(--space-1) var(--space-1);
+  padding: var(--space-4) var(--space-1) var(--space-1) var(--space-8);
 }
 
 .connectionContext {
@@ -609,7 +630,7 @@
 @media (prefers-reduced-motion: reduce) {
   .stage,
   .stageContent,
-  .chevron,
+  .disclosure::before,
   .disclosureBody,
   .eyeSlash {
     transition: none;

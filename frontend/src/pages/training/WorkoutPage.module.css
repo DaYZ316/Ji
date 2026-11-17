@@ -278,8 +278,7 @@
   font-size: var(--font-heading-small);
 }
 
-.sectionHeading > span,
-.recordCount {
+.sectionHeading > span {
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
@@ -643,141 +642,8 @@
   display: none;
 }
 
-.disclosureTab {
-  position: relative;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--muted);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.disclosureTab::before,
-.disclosureTab::after {
-  position: absolute;
-  top: 3px;
-  left: 5px;
-  width: 9px;
-  height: 14px;
-  border: 1px solid currentcolor;
-  border-radius: 2px;
-  background: var(--ground);
-  content: '';
-  transform-origin: bottom center;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.disclosureTab::before {
-  transform: translateX(-2px) rotate(-6deg);
-}
-
-.disclosureTab::after {
-  transform: translateX(2px) rotate(6deg);
-}
-
-.exerciseBlock .disclosureTab::before,
-.exerciseBlock .disclosureTab::after {
-  background: var(--surface);
-}
-
-.disclosureTitle {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.disclosureTitle > span {
-  overflow-wrap: anywhere;
-}
-
-.disclosureTitle::after {
-  flex: 1;
-  min-width: var(--space-3);
-  height: 1px;
-  background: var(--border);
-  content: '';
-  transform: scaleX(0.6);
-  transform-origin: left;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    background var(--motion-feedback) var(--ease-out);
-}
-
-.disclosureToggle {
-  position: relative;
-  flex: none;
-  width: var(--space-8);
-  height: var(--space-8);
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--ink);
-  transition:
-    background var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-press) var(--ease-out);
-}
-
-.disclosureToggle::before,
-.disclosureToggle::after {
-  position: absolute;
-  top: calc(50% - 1px);
-  left: 25%;
-  width: 50%;
-  height: 2px;
-  border-radius: var(--radius-button);
-  background: currentcolor;
-  content: '';
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.disclosureToggle::after {
-  transform: rotate(90deg);
-}
-
-.disclosure[open] > summary .disclosureTab {
-  color: var(--brand-ink);
-}
-
-.disclosure[open] > summary .disclosureTab::before {
-  transform: translateX(-3px) rotate(-18deg);
-}
-
-.disclosure[open] > summary .disclosureTab::after {
-  transform: translateX(3px) rotate(18deg);
-}
-
-.disclosure[open] > summary .disclosureTitle::after {
-  background: var(--control);
-  transform: none;
-}
-
-.disclosure[open] > summary .disclosureToggle::after {
-  opacity: 0;
-  transform: rotate(0deg) scaleX(0);
-}
-
-.disclosure > summary:focus-visible .disclosureToggle {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.disclosure > summary:active .disclosureToggle {
-  transform: scale(0.92);
-}
-
-@media (hover: hover) {
-  .disclosure > summary:hover .disclosureToggle {
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-
-  .disclosure > summary:hover .disclosureTab {
-    color: var(--brand-ink);
-  }
+.exerciseBlock {
+  --disclosure-tab-background: var(--surface);
 }
 
 .disclosure > :not(summary) {
@@ -793,15 +659,6 @@
 
 .records {
   margin-top: var(--section-gap);
-}
-
-.recordCount {
-  flex: none;
-  min-width: var(--space-8);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-button);
-  background: var(--raised);
-  text-align: center;
 }
 
 .notesForm {
@@ -1023,13 +880,6 @@
   .setRow,
   .valueTrigger,
   .disclosure::before,
-  .disclosureTab,
-  .disclosureTab::before,
-  .disclosureTab::after,
-  .disclosureTitle::after,
-  .disclosureToggle,
-  .disclosureToggle::before,
-  .disclosureToggle::after,
   .disclosure::details-content,
   .exerciseBlock::details-content {
     transition: none;

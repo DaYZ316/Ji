@@ -1,5 +1,5 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import type { ExerciseChoice } from '@/shared/exercises/catalog'
@@ -1073,19 +1074,6 @@ function Workout({ initial }: { initial: Session }) {
           </LoadingButton>
         </div>
       </dialog>
-    </>
-  )
-}
-
-function DisclosureLabel({ children, count }: { children: ReactNode; count?: number }) {
-  return (
-    <>
-      <span className={styles.disclosureTab} aria-hidden="true" />
-      <span className={styles.disclosureTitle}>
-        <span>{children}</span>
-      </span>
-      {count !== undefined && <span className={styles.recordCount}>{count}</span>}
-      <span className={styles.disclosureToggle} aria-hidden="true" />
     </>
   )
 }

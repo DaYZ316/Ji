@@ -1,0 +1,152 @@
+.tab {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.tab::before,
+.tab::after {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  width: 9px;
+  height: 14px;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  background: var(--disclosure-tab-background, var(--ground));
+  content: '';
+  transform-origin: bottom center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.tab::before {
+  transform: translateX(-2px) rotate(-6deg);
+}
+.tab::after {
+  transform: translateX(2px) rotate(6deg);
+}
+
+.title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.title > span {
+  overflow-wrap: anywhere;
+}
+.title::after {
+  flex: 1;
+  min-width: var(--space-3);
+  height: 1px;
+  background: var(--border);
+  content: '';
+  transform: scaleX(0.6);
+  transform-origin: left;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background var(--motion-feedback) var(--ease-out);
+}
+
+.count {
+  flex: none;
+  min-width: var(--space-8);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  text-align: center;
+}
+
+.toggle {
+  position: relative;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--ink);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.toggle::before,
+.toggle::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 25%;
+  width: 50%;
+  height: 2px;
+  border-radius: var(--radius-button);
+  background: currentcolor;
+  content: '';
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.toggle::after {
+  transform: rotate(90deg);
+}
+:global(details[open] > summary) .tab,
+:global([aria-expanded='true']) .tab {
+  color: var(--brand-ink);
+}
+:global(details[open] > summary) .tab::before,
+:global([aria-expanded='true']) .tab::before {
+  transform: translateX(-3px) rotate(-18deg);
+}
+:global(details[open] > summary) .tab::after,
+:global([aria-expanded='true']) .tab::after {
+  transform: translateX(3px) rotate(18deg);
+}
+:global(details[open] > summary) .title::after,
+:global([aria-expanded='true']) .title::after {
+  background: var(--control);
+  transform: none;
+}
+:global(details[open] > summary) .toggle::after,
+:global([aria-expanded='true']) .toggle::after {
+  opacity: 0;
+  transform: rotate(0deg) scaleX(0);
+}
+:global(summary:focus-visible) .toggle,
+:global(button:focus-visible) .toggle {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+:global(summary:active) .toggle,
+:global(button:active) .toggle {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  :global(summary:hover) .toggle,
+  :global(button:hover) .toggle {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  :global(summary:hover) .tab,
+  :global(button:hover) .tab {
+    color: var(--brand-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab::before,
+  .tab::after,
+  .title::after,
+  .toggle,
+  .toggle::before,
+  .toggle::after {
+    transition: none;
+  }
+}

@@ -7,6 +7,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { Button } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -715,29 +716,15 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                         </div>
                       </div>
                       <div className={styles.disclosure} data-open={settingsOpen || undefined}>
-                        <Button
+                        <button
+                          type="button"
                           className={styles.disclosureToggle}
-                          motion="rise"
                           aria-expanded={settingsOpen}
                           aria-controls="ai-connection-settings"
                           onClick={() => setSettingsOpen((open) => !open)}
                         >
-                          <span>{text(($) => $.advanced)}</span>
-                          <svg
-                            className={styles.chevron}
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="m6 9 6 6 6-6"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </Button>
+                          <DisclosureLabel>{text(($) => $.advanced)}</DisclosureLabel>
+                        </button>
                         <div
                           id="ai-connection-settings"
                           className={styles.disclosureBody}
