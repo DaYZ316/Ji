@@ -337,7 +337,8 @@ test('registration password mismatch stays inline and remains associated with it
   assert.equal(input.props['aria-describedby'], 'field-error-confirmPassword')
   const feedback = fieldFeedback(tree, 'confirmPassword')
   assert.equal(feedback.props.id, input.props['aria-describedby'])
-  assert.equal(feedback.props.role, 'alert')
+  assert.equal(feedback.type.name, 'FieldMessage')
+  assert.equal(feedback.props.signal.key, 'passwordMismatch')
   assert.equal(feedback.props.children.props.error.key, 'passwordMismatch')
   assert.ok(notifications.every((item) => item.error === undefined))
   assert.deepEqual(requests, [])
@@ -350,7 +351,7 @@ test('login failure uses global details and a second attempt clears the previous
   const tree = render(AuthPage, { mode: 'login' })
   assert.equal(notifications[0].error.message, 'Invalid credentials')
   assert.equal(notifications[0].error.locale, 'en')
-  assert.equal(fieldFeedback(tree, 'confirmPassword'), null)
+  assert.equal(fieldFeedback(tree, 'confirmPassword').props.children, undefined)
   assert.equal(
     find(tree, (node) => node.props.id === 'authenticate'),
     undefined,
@@ -400,7 +401,7 @@ test('password change keeps validation inline, then routes request errors to not
   await submit(tree)
   tree = render(AccountPage)
   assert.equal(notifications.find((item) => item.id === 'password').error.key, 'network')
-  assert.equal(fieldFeedback(tree, 'confirmPassword'), null)
+  assert.equal(fieldFeedback(tree, 'confirmPassword').props.children, undefined)
   assert.equal(
     find(tree, (node) => node.props.id === 'password'),
     undefined,

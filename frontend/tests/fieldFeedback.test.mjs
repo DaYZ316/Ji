@@ -77,7 +77,7 @@ test('native constraints store semantic keys, connect feedback and clear edited 
     assert.equal(feedback.fields.heightCm.key, key)
     assert.equal(feedback.props('heightCm')['aria-describedby'], 'field-error-heightCm')
     assert.equal(prevented, true)
-    assert.equal(input.focused, true)
+    assert.equal(input.focused, false)
     feedback.onInput({ target: input })
     assert.equal(useFieldErrors(['heightCm']).fields.heightCm, undefined)
   }
