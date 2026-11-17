@@ -117,7 +117,7 @@ Esc，关闭后焦点回到按钮。开合与悬停均成对过渡，减少动�
 TypeScript 类型检查，未构建、测试或浏览器验收。
 
 2026-11-03
-详情空字段（用户要求）：独立详情与列表预览共用规则，操作步骤、关键要点、常见错误为空或仅有空白时隐藏整个章节及标题；没有图片时不显示素材缺省提示，图片与教学全部为空时正文仅显示“无 /
+详情空字段（用户要求）：独立详情与列表预览共用规则，操作步骤、关键要点、常见错误为空或仅有空白时隐藏整个章节及标题；没有图片时不显示素材默认提示，图片与教学全部为空时正文仅显示“无 /
 None”。基础信息保留固定行以维持预览双列对齐，空值显示“无 /
 None”；可选难度、别名及来源署名中的空字段直接隐藏，完全空的署名分组不显示。管理员发布缺项提醒保留，供定位待补字段。仅整理修改文件格式并检查差异，未运行测试、构建或浏览器验收，页面由用户本地确认。
 
@@ -346,7 +346,7 @@ UUID。V16 曾保留 683 条未匹配旧动作，合计 1559 条；[原迁移报
 `exercise_source` 以 `(source, source_id)` 唯一标识来源，`exercise_id` 唯一且外键阻止误删，另存固定 revision、难度与原始文本
 payload。原始英文名始终保留在 payload；展示翻译不改变动作 ID。原表的 SYSTEM/CUSTOM
 表示所有权，不与外部来源混用。肌群和器械沿用语言无关枚举与关系表，来源更细分类保存在 payload：背部子类收敛 BACK，斜方肌收敛
-SHOULDERS，新增 NECK、EZ_BAR、OTHER、UNKNOWN；77 条器械缺省使用 UNKNOWN，不猜成自重。powerlifting、strongman、olympic
+SHOULDERS，新增 NECK、EZ_BAR、OTHER、UNKNOWN；77 条器械默认使用 UNKNOWN，不猜成自重。powerlifting、strongman、olympic
 weightlifting、plyometrics 收敛 STRENGTH，来源分类仍可追溯。
 
 V15 建立来源、语言偏好与新增枚举约束；V16 首次导入；V17 使用固定 705 个旧种子 UUID，排除个人动作和其他来源，不能按 SYSTEM
@@ -368,7 +368,7 @@ sourceId 为键、含 name/instructions/tips/mistakes
 `--write-snapshot` 已禁用；`--verify` 核对已发布 V16 的固定
 SHA256，不要求新版导入器复制旧译文。重复导入不覆盖人工翻译；已有文本修订使用管理员编辑页 / API。
 
-系统动作教学集中读取当前语言译文，再回退英文，不再回退主表旧教学；名称保留非空规范名称兜底。英文缺教学时显示本地化缺省提示。V17
+系统动作教学集中读取当前语言译文，再回退英文，不再回退主表旧教学；名称保留非空规范名称兜底。英文缺教学时显示本地化默认提示。V17
 删除继承旧译文后中文曾全部缺失；本地 V18 以独立离线译文补空，中文名称覆盖 876 / 876，中文步骤覆盖全部 871 条有英文步骤的动作。上游另外
 5 条缺步骤，中文同样保持空白（见报告）。若数据库已有独立人工译文，V17 / V18 均按字段保留。全站 i18next、中英文
 UI、语言切换和账号偏好均保留，没有运行时 AI 翻译。系统后台详情返回原始兼容字段及 translations，编辑页维护中文 /
@@ -386,7 +386,7 @@ AI 接入点为 `training.api.ExerciseCatalog`，提供分页候选、稳定 UUI
 
 用户要求补入同一固定版本的演示图片。上游 876 个动作中 873 个各含两张 JPG，共 1746 张；`Kettlebell_Halo`、
 `Kettlebell_Halo_With_Overhead_Extension`、`Kettlebell_Overhead_Triceps_Extension` 原始 `images`
-为空，保留缺省提示，不以其他动作图片替代。图片已等比缩放至最长边不超过 640px 并转换为 WebP，不裁切或修改姿势，本地文件总计
+为空，保留默认提示，不以其他动作图片替代。图片已等比缩放至最长边不超过 640px 并转换为 WebP，不裁切或修改姿势，本地文件总计
 51,356,576 字节（约 49 MiB）。
 
 图片放在 `frontend/public/exercise-media/free-exercise-db/`；[图片清单](../scripts/exercises/free-exercise-media.json)

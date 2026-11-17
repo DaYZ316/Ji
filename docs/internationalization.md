@@ -120,7 +120,7 @@ UI
 
 请求内核为所有 /api/v1 请求设置当前 Accept-Language，包括 CSRF、刷新和重试。语言在每次实际发送时读取；已发送请求保留自身语言。
 
-后端 AcceptHeaderLocaleResolver 支持中文、英文及其地区变体，缺省或不支持时回退中文；Spring 消息资源为 UTF-8 的
+后端 AcceptHeaderLocaleResolver 支持中文、英文及其地区变体，未设置或不支持时回退中文；Spring 消息资源为 UTF-8 的
 messages.properties（中文）及 messages_en.properties，关闭服务器系统语言回退。
 
 ApiProblem 保存状态、稳定业务 code、消息键及参数，业务服务不进行翻译。ProblemResponses 通过 shared 公开接口统一生成 MVC 与

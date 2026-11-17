@@ -194,11 +194,11 @@ V29 为 `ai_connection` 增加 `provider`（非空，默认 `custom`，1–40 �
 
 ## 动作来源和账号语言（V15）
 
-新增肌群 NECK=14，器械 EZ_BAR=23、OTHER=24、UNKNOWN=25，既有编码不重排；difficulty 为 BEGINNER=0、INTERMEDIATE=1、EXPERT=2，可缺省。
+新增肌群 NECK=14，器械 EZ_BAR=23、OTHER=24、UNKNOWN=25，既有编码不重排；difficulty 为 BEGINNER=0、INTERMEDIATE=1、EXPERT=2，可留空。
 `exercise_source` 对 `(source, source_id)` 主键去重，exercise_id 唯一并引用稳定动作，外键默认限制删除；JSONB
 保留来源原始文本和细分类，不用其代替现有查询关系表。复用旧动作只添加来源与翻译，保留其用户引用、主表修订及分类。
 
-`app_user.locale` 缺省 NULL，允许 zh-CN / en-US；空值表示沿用已有本地偏好或默认中文，不批量改写旧账号。动作翻译 locale
+`app_user.locale` 默认 NULL，允许 zh-CN / en-US；空值表示沿用已有本地偏好或默认中文，不批量改写旧账号。动作翻译 locale
 允许未来扩展，当前英文继续使用 en 保持 V13 兼容。V16
 为非破坏性文本导入，禁止删除或猜测覆盖旧记录；来源、授权及导入流程见[动作库](exercises.md#标准开源文本库2026-11-02)。
 
