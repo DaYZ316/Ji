@@ -120,8 +120,9 @@ function Browser() {
       <AdminNavigation />
       <div ref={headingReveal} className={styles.heading}>
         <h1>Flyway · {t(($) => $.migrations)}</h1>
-        <Tooltip content={t(($) => $.refresh)}>
+        <Tooltip content={t(($) => $.refresh)} side="bottom">
           <RefreshButton
+            variant="header"
             busy={loading}
             aria-label={t(($) => $.refresh)}
             onClick={() => {

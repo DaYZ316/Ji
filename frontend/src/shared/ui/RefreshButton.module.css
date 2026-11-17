@@ -15,9 +15,33 @@
   color: var(--ink);
 }
 
+/* 与页头图标按钮同款：raised 圆底，悬停或聚焦从指针处扩散品牌橙并转为反色图标。 */
+.header {
+  --motion-button-background: var(--raised);
+  --button-hover-background: var(--primary);
+  --button-hover-foreground: var(--header-hover-light-ink);
+  --button-active-background: var(--primary);
+
+  width: var(--header-control-size);
+  min-width: var(--header-control-size);
+  height: var(--header-control-size);
+  min-height: var(--header-control-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--ink);
+}
+
 .refresh svg {
   width: 28px;
   height: 28px;
+  overflow: visible;
+}
+
+.header svg {
+  width: calc(var(--header-control-size) * 0.625);
+  height: calc(var(--header-control-size) * 0.625);
   overflow: visible;
 }
 
@@ -35,28 +59,53 @@
   color: var(--primary);
 }
 
+.header:not(:disabled):is(:hover, :focus-visible, :active) .accent {
+  color: var(--on-primary);
+}
+
+:global(:root[data-theme='dark']) .header {
+  --button-hover-foreground: var(--on-primary);
+}
+
+:global(:root[data-theme='dark'])
+  .header:not(:disabled):is(:hover, :focus-visible, :active)
+  .accent {
+  color: var(--header-hover-light-ink);
+}
+
+/* 按压缩放交给图标姿态，避免与全局按钮缩放叠加。 */
+.header:enabled:is(:hover, :focus-visible, :active) {
+  transform: none;
+}
+
 .refresh[aria-busy='true']:disabled {
   background: transparent;
   color: var(--brand-ink);
   opacity: 1;
 }
 
+.header[aria-busy='true']:disabled {
+  background: var(--raised);
+  color: var(--ink);
+  opacity: 1;
+}
+
 @media (hover: hover) {
-  .refresh:enabled:hover {
+  :is(.refresh, .header):enabled:hover {
     --refresh-turn: 24deg;
   }
 }
 
-.refresh:enabled:focus-visible {
+:is(.refresh, .header):enabled:focus-visible {
   --refresh-turn: 24deg;
 }
 
-.refresh:enabled:active {
+:is(.refresh, .header):enabled:active {
   --refresh-turn: 36deg;
   --refresh-scale: 0.9;
 }
 
-.refresh:enabled:active .pose {
+:is(.refresh, .header):enabled:active .pose {
   transition-duration: var(--motion-press);
 }
 

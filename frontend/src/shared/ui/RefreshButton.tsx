@@ -3,15 +3,20 @@ import { Button } from './Button'
 import styles from './RefreshButton.module.css'
 
 /*
- * 刷新入口：40px 透明操作区与 28px 双弧箭头。
- * 悬停、聚焦与按下只调整图标姿态；加载沿用同一个原生动画时间轴，
- * 平滑加速与减速并保留停止时的角度，页面隐藏暂停，减少动态保持静态。
+ * 刷新入口：40px 透明操作区与 28px 双弧箭头；header 形态复用页头图标按钮的
+ * 44px raised 圆底与橙色扩散填色。悬停、聚焦与按下只调整图标姿态；
+ * 加载沿用同一个原生动画时间轴，平滑加速与减速并保留停止时的角度，
+ * 页面隐藏暂停，减少动态保持静态。
  */
 export function RefreshButton({
   busy,
   disabled,
+  variant = 'plain',
   ...props
-}: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & { busy: boolean }) {
+}: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & {
+  busy: boolean
+  variant?: 'plain' | 'header'
+}) {
   const rotor = useRef<SVGGElement>(null)
   const rotation = useRef<Animation>(null)
 
@@ -79,7 +84,7 @@ export function RefreshButton({
       {...props}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={styles.refresh}
+      className={variant === 'header' ? styles.header : styles.refresh}
     >
       <svg className={styles.pose} viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <g ref={rotor} className={styles.rotor}>

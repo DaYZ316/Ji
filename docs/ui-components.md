@@ -10,7 +10,9 @@
 ## 刷新入口（2026-11-17）
 
 `@/shared/ui/RefreshButton` 由系统渠道额度与 Flyway 迁移记录共用，从原 `pages/account/QuotaRefreshIcon` 迁入
-`shared/ui`，避免页面路由组互相引用。属性为必填 `busy` 及其余原生按钮属性；忙碌时禁用并设置 `aria-busy`，卸载时取消原生动画并移除监听，页面隐藏暂停，减少动态保持静止。Tooltip 文案与无障碍名称由调用方提供，图标姿态与视觉规范见[视觉设计](visual-design.md#大模型服务添加与编辑2026-11-12)。
+`shared/ui`，避免页面路由组互相引用。属性为必填 `busy` 及其余原生按钮属性，`variant` 默认 `plain`（40px
+透明操作区），`header` 复用页头图标按钮的 44px raised 圆底与橙色扩散填色；忙碌时禁用并设置
+`aria-busy`，卸载时取消原生动画并移除监听，页面隐藏暂停，减少动态保持静止。Tooltip 文案与无障碍名称由调用方提供，图标姿态与视觉规范见[视觉设计](visual-design.md#大模型服务添加与编辑2026-11-12)。
 
 ## Tooltip 定位兼容（2026-11-17）
 
