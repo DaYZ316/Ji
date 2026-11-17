@@ -784,7 +784,6 @@ function UserMessage({
   const editHost = useRef<HTMLSpanElement>(null)
   const restoreFocus = useRef(false)
   const inputId = useId()
-  const hintId = useId()
   const text = typeof entry.content === 'string' ? entry.content : ''
   const edit = canEdit && !!onResubmit
 
@@ -855,12 +854,9 @@ function UserMessage({
             maxLength={4000}
             value={draft}
             disabled={disabled || submitting}
-            aria-describedby={hintId}
+            placeholder={t(($) => $.editResendHint)}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <p id={hintId} className={styles.editHint}>
-            {t(($) => $.editResendHint)}
-          </p>
           <div className={styles.editActions}>
             <TextButton disabled={disabled || submitting} onClick={cancel}>
               {t(($) => $.editCancel)}

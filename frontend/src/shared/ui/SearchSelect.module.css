@@ -41,6 +41,10 @@
   cursor: text;
 }
 
+.root > input[role='combobox']::placeholder {
+  color: var(--negative);
+}
+
 .root > button[role='combobox'] {
   display: flex;
   align-items: center;

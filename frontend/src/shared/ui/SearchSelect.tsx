@@ -45,6 +45,7 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
 type SearchSelectProps = ComponentProps<'select'> & {
   /** Allows typing to match options; otherwise the picker is a button that only opens the list. */
   searchable?: boolean
+  searchPlaceholder?: string
   popupClassName?: string
   /** Optional compact text for the selected value in button mode. */
   selectedLabel?: string
@@ -58,6 +59,7 @@ type SearchSelectProps = ComponentProps<'select'> & {
 export function SearchSelect({
   children,
   searchable = false,
+  searchPlaceholder,
   popupClassName = '',
   selectedLabel,
   onOpen,
@@ -340,7 +342,7 @@ export function SearchSelect({
           readOnly={loading}
           autoComplete="off"
           value={open ? query : chosen?.label || ''}
-          placeholder={open ? t(($) => $.picker.searchOptions) : ' '}
+          placeholder={open ? (searchPlaceholder ?? t(($) => $.picker.searchOptions)) : ' '}
           onClick={handleClick}
           onBlur={handleBlur}
           onChange={(event) => {

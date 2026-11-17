@@ -176,7 +176,6 @@
 
 .sectionHeading p,
 .help,
-.fieldHelp,
 .characterCount {
   margin: 0;
   color: var(--muted);
@@ -206,11 +205,6 @@
 .editor textarea {
   min-height: 112px;
   line-height: var(--leading-comfortable);
-}
-
-.fieldHelp {
-  display: block;
-  margin-top: var(--space-3);
 }
 
 .characterCount {

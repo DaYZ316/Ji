@@ -673,12 +673,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                           <FloatingField label={t(($) => $.baseUrl)}>
                             <input
                               {...fields.props('baseUrl')}
-                              aria-describedby={[
-                                fields.props('baseUrl')['aria-describedby'],
-                                'connection-address-help',
-                              ]
-                                .filter(Boolean)
-                                .join(' ')}
+                              placeholder={text(($) => $.addressHelp)}
                               type="url"
                               autoComplete="off"
                               spellCheck={false}
@@ -689,21 +684,19 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             />
                           </FloatingField>
                           <FieldFeedback name="baseUrl" error={fields.fields.baseUrl} />
-                          <p id="connection-address-help" className={styles.hint}>
-                            {text(($) => $.addressHelp)}
-                          </p>
                         </div>
                         <div className={styles.wideField}>
                           <div className={styles.keyField}>
                             <FloatingField label={t(($) => $.apiKey)}>
                               <input
                                 {...fields.props('apiKey')}
-                                aria-describedby={[
-                                  fields.props('apiKey')['aria-describedby'],
-                                  'connection-key-help',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
+                                placeholder={
+                                  addressChanged
+                                    ? text(($) => $.keyAddressChanged)
+                                    : needsKey
+                                      ? text(($) => $.keyRequired)
+                                      : text(($) => $.keyKeep)
+                                }
                                 type={keyVisible ? 'text' : 'password'}
                                 autoComplete="off"
                                 spellCheck={false}
@@ -736,13 +729,6 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             </span>
                           </div>
                           <FieldFeedback name="apiKey" error={fields.fields.apiKey} />
-                          <p className={styles.hint} id="connection-key-help">
-                            {addressChanged
-                              ? text(($) => $.keyAddressChanged)
-                              : needsKey
-                                ? text(($) => $.keyRequired)
-                                : text(($) => $.keyKeep)}
-                          </p>
                         </div>
                       </div>
                       <div className={styles.disclosure} data-open={settingsOpen || undefined}>
@@ -784,12 +770,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                                 <FloatingField label={t(($) => $.modelCatalogUrl)}>
                                   <input
                                     {...fields.props('modelCatalogUrl')}
-                                    aria-describedby={[
-                                      fields.props('modelCatalogUrl')['aria-describedby'],
-                                      'connection-catalog-help',
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' ')}
+                                    placeholder={text(($) => $.catalogHelp)}
                                     type="url"
                                     autoComplete="off"
                                     spellCheck={false}
@@ -804,9 +785,6 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                                   name="modelCatalogUrl"
                                   error={fields.fields.modelCatalogUrl}
                                 />
-                                <p className={styles.hint} id="connection-catalog-help">
-                                  {text(($) => $.catalogHelp)}
-                                </p>
                               </div>
                             </div>
                           </div>
@@ -888,6 +866,9 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             {!manual ? (
                               <SearchSelect
                                 searchable
+                                searchPlaceholder={text(($) => $.modelRouting, {
+                                  protocol: text(($) => $.protocols[form.protocol]),
+                                })}
                                 {...fields.props('model')}
                                 value={form.model}
                                 required
@@ -916,6 +897,15 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             ) : (
                               <input
                                 ref={modelInput}
+                                placeholder={
+                                  manual
+                                    ? discovered && models.length && outsideList
+                                      ? text(($) => $.selectedOutsideList)
+                                      : text(($) => $.modelHelpText)
+                                    : text(($) => $.modelRouting, {
+                                        protocol: text(($) => $.protocols[form.protocol]),
+                                      })
+                                }
                                 {...fields.props('model')}
                                 type="text"
                                 autoComplete="off"
@@ -930,15 +920,6 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             )}
                           </FloatingField>
                           <FieldFeedback name="model" error={fields.fields.model} />
-                          <p className={styles.hint}>
-                            {manual
-                              ? discovered && models.length && outsideList
-                                ? text(($) => $.selectedOutsideList)
-                                : text(($) => $.modelHelpText)
-                              : text(($) => $.modelRouting, {
-                                  protocol: text(($) => $.protocols[form.protocol]),
-                                })}
-                          </p>
                         </div>
                       </div>
                     </section>

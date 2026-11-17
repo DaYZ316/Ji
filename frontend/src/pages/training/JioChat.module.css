@@ -268,10 +268,14 @@
   cursor: not-allowed;
 }
 
-.editHint {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-small);
+.userEditor textarea::placeholder {
+  color: var(--negative);
+  opacity: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.userEditor textarea:focus::placeholder {
+  opacity: 1;
 }
 
 .editActions {

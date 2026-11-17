@@ -201,14 +201,10 @@ function Detail({ id }: { id: string }) {
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         aria-invalid={!!reasonError}
-                        aria-describedby={
-                          reasonError
-                            ? 'field-error-reason status-reason-help'
-                            : 'status-reason-help'
-                        }
+                        aria-describedby={reasonError ? 'field-error-reason' : undefined}
+                        placeholder={t(($) => $.reasonHelp)}
                       />
                     </FloatingField>
-                    <small id="status-reason-help">{t(($) => $.reasonHelp)}</small>
                     <FieldFeedback name="reason" error={reasonError} />
                     <div className={styles.actions}>
                       <LoadingButton

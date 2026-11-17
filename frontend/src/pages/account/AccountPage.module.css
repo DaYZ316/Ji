@@ -75,7 +75,6 @@
     .securityHeading,
     .securitySection > .compact,
     .passwordFields > .field,
-    .passwordHelp,
     .passwordActions > button,
     .exit > *,
     .bindingSummary > *
@@ -482,14 +481,6 @@
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
-}
-
-.passwordHelp {
-  --settings-enter-delay: 490ms;
-
-  margin-top: calc(-1 * var(--space-3));
-  color: var(--muted);
-  font-size: var(--font-small);
 }
 
 .passwordActions {

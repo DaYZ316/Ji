@@ -432,11 +432,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </div>
               )}
             </form>
-            {register && registrationHint && (
+            {register && (
               <ValidationHint
                 id="registration-validation"
-                message={authText(($) => $.validation[registrationHint.reason])}
-                anchor={registrationHint.anchor}
+                message={
+                  registrationHint
+                    ? authText(($) => $.validation[registrationHint.reason])
+                    : undefined
+                }
+                anchor={registrationHint?.anchor}
               />
             )}
             <p

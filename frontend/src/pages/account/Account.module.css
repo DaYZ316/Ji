@@ -359,70 +359,6 @@
   overflow: hidden;
 }
 
-.credentialValidation {
-  --validation-enter-y: -4px;
-  position: fixed;
-  isolation: isolate;
-  z-index: 300;
-  top: var(--validation-y, 0);
-  left: var(--validation-x, 0);
-  width: max-content;
-  max-width: min(280px, calc(100vw - 24px));
-  margin: 0;
-  padding: var(--space-2-5) var(--space-3);
-  color: var(--surface);
-  font-family: var(--font-family);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-control);
-  overflow-wrap: anywhere;
-  text-align: start;
-  pointer-events: none;
-  transform-origin: var(--validation-pointer-x, 24px) top;
-}
-
-.credentialValidation:not([data-positioned]) {
-  visibility: hidden;
-}
-
-.validationShape {
-  position: absolute;
-  top: -6px;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  height: calc(100% + 6px);
-  fill: var(--ink);
-  overflow: visible;
-}
-
-.credentialValidation[data-side='top'] {
-  --validation-enter-y: 4px;
-  transform-origin: var(--validation-pointer-x, 24px) bottom;
-}
-
-.credentialValidation[data-side='top'] .validationShape {
-  top: 0;
-  transform: scaleY(-1);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .credentialValidation {
-    animation: credentialHintIn var(--motion-move) var(--ease-out) both;
-  }
-}
-
-@keyframes credentialHintIn {
-  from {
-    opacity: 0;
-    transform: translateY(var(--validation-enter-y));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .credentialFields[data-step='password'] .usernameSlide {
   opacity: 0;
 }
@@ -912,6 +848,17 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* 隐去离场箭头，保留高亮后落位的箭头及文字换位。 */
+.loginSubmit .loginSubmitArrow > g:first-child {
+  transition: none;
+}
+
+.loginSubmit:not(:disabled, [aria-busy='true']):is(:hover, :focus-visible, :active)
+  .loginSubmitArrow
+  > g:first-child {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

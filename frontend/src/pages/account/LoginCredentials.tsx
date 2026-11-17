@@ -2,6 +2,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { FieldMessage } from '@/shared/ui/FieldMessage'
 import {
   type FocusEvent,
   type InvalidEvent,
@@ -9,11 +10,9 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import styles from './Account.module.css'
 
@@ -40,82 +39,13 @@ export function ValidationHint({
   anchor,
 }: {
   id: string
-  message: string
-  anchor: RefObject<HTMLInputElement | null> | HTMLInputElement
+  message?: string
+  anchor?: RefObject<HTMLInputElement | null> | HTMLInputElement
 }) {
-  const ref = useRef<HTMLParagraphElement>(null)
-  const shape = useRef<SVGSVGElement>(null)
-  const outline = useRef<SVGPathElement>(null)
-  useLayoutEffect(() => {
-    const bubble = ref.current
-    const input = 'current' in anchor ? anchor.current : anchor
-    if (!bubble || !input) return
-
-    function position() {
-      if (!bubble || !input) return
-      const rect = input.getBoundingClientRect()
-      const width = document.documentElement.clientWidth
-      const height = window.innerHeight
-      const left = Math.max(12, Math.min(rect.left, width - bubble.offsetWidth - 12))
-      const below = rect.bottom + 12
-      const placeBelow = below + bubble.offsetHeight <= height - 12
-      const top = placeBelow ? below : Math.max(12, rect.top - bubble.offsetHeight - 12)
-      const w = bubble.offsetWidth
-      const h = bubble.offsetHeight
-      const pointer = Math.max(24, Math.min(rect.left + rect.width / 2 - left, w - 24))
-      const r = 12
-      const a = pointer
-      shape.current?.setAttribute('viewBox', `0 0 ${w} ${h + 6}`)
-      outline.current?.setAttribute(
-        'd',
-        [
-          `M ${r} 6 H ${a - 10}`,
-          `C ${a - 6} 6 ${a - 3} 3 ${a - 1} 1`,
-          `Q ${a} 0 ${a + 1} 1`,
-          `C ${a + 3} 3 ${a + 6} 6 ${a + 10} 6`,
-          `H ${w - r} Q ${w} 6 ${w} ${r + 6}`,
-          `V ${h + 6 - r} Q ${w} ${h + 6} ${w - r} ${h + 6}`,
-          `H ${r} Q 0 ${h + 6} 0 ${h + 6 - r}`,
-          `V ${r + 6} Q 0 6 ${r} 6 Z`,
-        ].join(' '),
-      )
-      bubble.style.setProperty('--validation-x', `${left}px`)
-      bubble.style.setProperty('--validation-y', `${top}px`)
-      bubble.style.setProperty('--validation-pointer-x', `${pointer}px`)
-      bubble.setAttribute('data-side', placeBelow ? 'bottom' : 'top')
-      bubble.setAttribute('data-positioned', 'true')
-    }
-
-    position()
-    const observer = new ResizeObserver(position)
-    observer.observe(input)
-    observer.observe(bubble)
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    window.visualViewport?.addEventListener('resize', position)
-    window.visualViewport?.addEventListener('scroll', position)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-      window.visualViewport?.removeEventListener('resize', position)
-      window.visualViewport?.removeEventListener('scroll', position)
-    }
-  }, [anchor, message])
-  if (typeof document === 'undefined') return null
-  return createPortal(
-    <p ref={ref} id={id} className={styles.credentialValidation} role="alert">
-      <svg
-        ref={shape}
-        className={styles.validationShape}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path ref={outline} />
-      </svg>
+  return (
+    <FieldMessage id={id} anchor={anchor} signal={message}>
       {message}
-    </p>,
-    document.body,
+    </FieldMessage>
   )
 }
 
@@ -210,7 +140,6 @@ export function LoginCredentials({
               }
               onInvalid={register ? undefined : showValidation}
               onInput={() => setHint(undefined)}
-              onBlur={() => setHint(undefined)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setHint(undefined)
                 if (
@@ -245,13 +174,15 @@ export function LoginCredentials({
         </span>
       </div>
       <FieldFeedback name="username" error={serverFields.username} />
-      {!passwordStep && hint?.field === 'username' && (
-        <ValidationHint
-          id="username-validation"
-          message={t(($) => $.validation[hint.reason])}
-          anchor={username}
-        />
-      )}
+      <ValidationHint
+        id="username-validation"
+        message={
+          !passwordStep && hint?.field === 'username'
+            ? t(($) => $.validation[hint.reason])
+            : undefined
+        }
+        anchor={username}
+      />
       <div className={styles.passwordReveal} inert={!passwordStep}>
         <div className={styles.passwordRevealContent}>
           <div className={styles.credentialViewport}>
@@ -297,7 +228,6 @@ export function LoginCredentials({
                   }
                   onInvalid={register ? undefined : showValidation}
                   onInput={() => setHint(undefined)}
-                  onBlur={() => setHint(undefined)}
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') setHint(undefined)
                   }}
@@ -324,13 +254,15 @@ export function LoginCredentials({
           </div>
           <FieldFeedback name="password" error={serverFields.password} />
           {children}
-          {passwordStep && hint?.field === 'password' && (
-            <ValidationHint
-              id="password-validation"
-              message={t(($) => $.validation[hint.reason])}
-              anchor={password}
-            />
-          )}
+          <ValidationHint
+            id="password-validation"
+            message={
+              passwordStep && hint?.field === 'password'
+                ? t(($) => $.validation[hint.reason])
+                : undefined
+            }
+            anchor={password}
+          />
         </div>
       </div>
     </div>

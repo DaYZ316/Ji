@@ -45,6 +45,7 @@ function ThemeChoice({ tooltip, ...props }: ComponentProps<'button'> & { tooltip
 export function AccountPage() {
   const { t } = useTranslation('common')
   const { t: accountText } = useTranslation('account')
+  const { t: authText } = useTranslation('auth')
   const { t: aiText } = useTranslation('ai')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
@@ -499,11 +500,7 @@ export function AccountPage() {
                                   required
                                   minLength={8}
                                   maxLength={64}
-                                  aria-describedby={
-                                    passwordFields.fields.newPassword
-                                      ? 'field-error-newPassword new-password-help'
-                                      : 'new-password-help'
-                                  }
+                                  placeholder={authText(($) => $.validation.registerPasswordFormat)}
                                 />
                               </FloatingField>
                               <FieldFeedback
@@ -529,11 +526,6 @@ export function AccountPage() {
                               />
                             </div>
                           </fieldset>
-                          <small id="new-password-help" className={styles.passwordHelp}>
-                            <LocalizedText ns="auth">
-                              {(text) => text(($) => $.validation.registerPasswordFormat)}
-                            </LocalizedText>
-                          </small>
                           <div className={`${styles.actions} ${styles.passwordActions}`}>
                             <button
                               id="password-cancel"

@@ -405,17 +405,10 @@ function Editor({
                       rows={3}
                       value={aliases}
                       onChange={(event) => setAliases(event.target.value)}
-                      aria-describedby={
-                        fields[fieldName('aliases')]
-                          ? 'field-error-' + fieldName('aliases') + ' exercise-alias-help'
-                          : 'exercise-alias-help'
-                      }
+                      placeholder={t(($) => $.aliasesHelp)}
                     />
                   </FloatingField>
                   {feedback(fieldName('aliases'))}
-                  <small id="exercise-alias-help" className={styles.fieldHelp}>
-                    {t(($) => $.aliasesHelp)}
-                  </small>
                 </div>
               </EditorPanel>
               <EditorPanel name="classification" active={section === 'classification'}>
@@ -542,10 +535,7 @@ function Editor({
                           maxLength={maxLength}
                           value={input[key]}
                           onChange={(event) => update(key, event.target.value)}
-                          aria-describedby={
-                            (fields[fieldName(key)] ? 'field-error-' + fieldName(key) + ' ' : '') +
-                            'exercise-lines-help'
-                          }
+                          placeholder={t(($) => $.linesHelp)}
                         />
                       </FloatingField>
                       {feedback(fieldName(key))}
@@ -555,9 +545,6 @@ function Editor({
                     </div>
                   ))}
                 </div>
-                <p id="exercise-lines-help" className={styles.help}>
-                  {t(($) => $.linesHelp)}
-                </p>
               </EditorPanel>
               {admin && (
                 <EditorPanel name="translations" active={section === 'translations'}>

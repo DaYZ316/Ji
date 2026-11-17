@@ -1,5 +1,29 @@
 .message {
   display: block;
   font-size: var(--font-small);
-  color: var(--ink);
+  color: var(--negative);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+@starting-style {
+  .message {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.message[data-closing] {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    transition: none;
+    transform: none;
+  }
 }
