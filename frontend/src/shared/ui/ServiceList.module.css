@@ -1,0 +1,300 @@
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  min-width: 0;
+}
+
+.source {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.source[data-active] {
+  background: var(--selected);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.identity .tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+}
+
+.modelName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.url {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--space-6);
+  padding-inline: var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.tag[data-tone='warning'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.tag[data-tone='positive'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.tag[data-active] {
+  background: var(--selected);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.currentTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.currentTag::before {
+  content: '';
+  width: var(--status-size);
+  height: var(--status-size);
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+}
+
+/* 行内操作：删除确认与常规操作叠放在同一格，宽度不随切换跳动 */
+.actionStage {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+}
+
+.actionStage > .actions {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
+}
+
+.confirmActions {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(var(--space-2));
+  pointer-events: none;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
+}
+
+.actionStage[data-confirming] > .actions {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(-1 * var(--space-2)));
+  pointer-events: none;
+}
+
+.actionStage[data-confirming] > .confirmActions {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.confirmText {
+  color: var(--negative);
+  font-size: var(--font-small);
+  overflow-wrap: anywhere;
+}
+
+/* 行内图标操作：透明底，悬停或键盘聚焦时浮出中性圆底 */
+.iconAction {
+  --icon-intent: 0;
+  --icon-contact: 0;
+  --motion-button-background: transparent;
+  --button-hover-background: color-mix(in srgb, var(--ink) 9%, transparent);
+  --button-hover-foreground: var(--ink);
+  --button-active-background: color-mix(in srgb, var(--ink) 16%, transparent);
+
+  flex: none;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  height: var(--button-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--ink);
+}
+
+.iconAction svg {
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+}
+
+.iconAccent {
+  color: var(--primary);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.useArrow,
+.binLid,
+.binBody {
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.useArrow {
+  transform: translateX(calc(var(--icon-intent) * 7px + var(--icon-contact) * 3px));
+}
+
+.binLid {
+  transform-origin: 59px 25px;
+  transform: translateY(calc(var(--icon-intent) * -7px + var(--icon-contact) * -3px))
+    rotate(calc(var(--icon-intent) * 12deg + var(--icon-contact) * 6deg));
+}
+
+.binBody {
+  transform-origin: 40px 68px;
+  transform: translateY(calc(var(--icon-intent) * 2px)) rotate(calc(var(--icon-intent) * -2deg));
+}
+
+.deleteAction {
+  --button-hover-background: var(--negative-bg);
+  --button-hover-foreground: var(--negative);
+  --button-active-background: var(--negative-bg);
+}
+
+@media (hover: hover) {
+  .iconAction:not(:disabled):hover {
+    --icon-intent: 1;
+  }
+
+  .iconAction.deleteAction:not(:disabled):hover,
+  .deleteAction:not(:disabled):hover .iconAccent {
+    color: var(--negative);
+  }
+}
+
+.iconAction:not(:disabled):is(:focus-visible, :active) {
+  --icon-intent: 1;
+}
+
+.iconAction:not(:disabled):active {
+  --icon-contact: 1;
+}
+
+.iconAction:active :is(.useArrow, .binLid, .binBody) {
+  transition-duration: var(--motion-press);
+}
+
+.iconAction.deleteAction:not(:disabled):is(:focus-visible, :active),
+.deleteAction:not(:disabled):is(:focus-visible, :active) .iconAccent {
+  color: var(--negative);
+}
+
+.iconAction:disabled,
+.iconAction:disabled .iconAccent {
+  background: transparent;
+  color: var(--disabled-text);
+}
+
+@media (max-width: 767px) {
+  .source {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .source > .actionStage {
+    grid-column: 2;
+    justify-items: start;
+  }
+  .actionStage > .actions,
+  .confirmActions {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iconAction .useArrow,
+  .iconAction .binLid,
+  .iconAction .binBody {
+    transition: none;
+    transform: none;
+  }
+}

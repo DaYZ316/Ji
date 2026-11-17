@@ -13,7 +13,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import type { Connection, Settings } from './AiSettings'
-import { AiSourceIcon } from './AiSourceIcon'
+import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { ConnectionMark } from './ConnectionMark'
 import { OfficialChannelQuota } from './OfficialChannelQuota'
 import { useOfficialQuotas } from './useOfficialQuotas'
@@ -29,7 +29,7 @@ const endpoint = '/api/v1/admin/ai'
 
 export function OfficialAiPage() {
   const { t } = useTranslation('officialAi')
-  const { t: aiText } = useTranslation('aiConnection')
+  const { t: serviceText } = useTranslation('ai')
   const navigate = useNavigate()
   const [settings, setSettings] = useState<OfficialSettings>()
   const [error, setError] = useState<ErrorDescription>()
@@ -94,124 +94,78 @@ export function OfficialAiPage() {
   function row(item: Connection) {
     const selected = item.id === settings?.activeChannelId
     return (
-      <li key={item.id} className={shared.entry}>
-        <div className={shared.source} data-active={selected || undefined}>
-          <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
-          <div className={shared.details}>
-            <div className={shared.identity}>
-              <span className={shared.name} title={item.name}>
-                {item.name}
-              </span>
-              <span className={shared.tag}>
-                <span className={shared.modelName} title={item.model}>
-                  {item.model}
-                </span>
-              </span>
-            </div>
-            <span className={shared.url} title={item.baseUrl}>
-              {item.baseUrl}
-            </span>
-            <div className={shared.meta}>
-              <span className={shared.tag}>{aiText(($) => $.protocols[item.protocol])}</span>
-              <span className={shared.tag}>
-                {item.checkedAt && item.checkDurationMs !== null
-                  ? t(($) => $.checked, { duration: item.checkDurationMs })
-                  : t(($) => $.unchecked)}
-              </span>
-            </div>
-          </div>
-          <div className={shared.actionStage} data-confirming={deleting === item.id || undefined}>
-            <div
-              className={shared.actions}
-              aria-hidden={deleting === item.id || undefined}
-              inert={deleting === item.id || undefined}
-            >
-              {selected ? (
-                <span className={shared.currentTag}>{t(($) => $.active)}</span>
-              ) : (
-                <Tooltip content={t(($) => $.activate)}>
-                  <Button
-                    className={shared.iconAction}
-                    disabled={busy}
-                    aria-label={`${t(($) => $.activate)}：${item.name}`}
-                    onClick={() => void act('/selection', 'PUT', { channelId: item.id })}
-                  >
-                    <AiSourceIcon action="use" />
-                  </Button>
-                </Tooltip>
-              )}
-              <Tooltip content={t(($) => $.check)}>
-                <Button
-                  className={shared.iconAction}
+      <ServiceListItem
+        key={item.id}
+        mark={<ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />}
+        name={item.name}
+        model={item.model}
+        address={item.baseUrl}
+        active={selected}
+        activeLabel={serviceText(($) => $.selected)}
+        confirming={deleting === item.id}
+        actions={
+          <>
+            {!selected && (
+              <Tooltip content={t(($) => $.activate)}>
+                <ServiceIconButton
+                  action="use"
                   disabled={busy}
-                  aria-label={`${t(($) => $.check)}：${item.name}`}
-                  onClick={() => void act('/connections/' + item.id + '/checks', 'POST')}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path className={shared.iconAccent} d="M5.5 12h3l2-4 3 8 2-4h3" />
-                  </svg>
-                </Button>
-              </Tooltip>
-              <Tooltip content={t(($) => $.edit)}>
-                <EditIconButton
-                  disabled={busy}
-                  aria-label={`${t(($) => $.edit)}：${item.name}`}
-                  onClick={() => void navigate('/admin/ai/connections/' + item.id)}
+                  aria-label={`${t(($) => $.activate)}：${item.name}`}
+                  onClick={() => void act('/selection', 'PUT', { channelId: item.id })}
                 />
               </Tooltip>
-              {!selected && (
-                <Tooltip content={t(($) => $.remove)}>
-                  <Button
-                    className={`${shared.iconAction} ${shared.deleteAction}`}
-                    disabled={busy}
-                    aria-label={`${t(($) => $.remove)}：${item.name}`}
-                    onClick={() => setDeleting(item.id)}
-                  >
-                    <AiSourceIcon action="delete" />
-                  </Button>
-                </Tooltip>
-              )}
-            </div>
-            <div
-              className={`${shared.actions} ${shared.confirmActions}`}
-              role="group"
-              aria-label={item.name}
-              aria-hidden={deleting !== item.id || undefined}
-              inert={deleting !== item.id || undefined}
+            )}
+            <Tooltip content={t(($) => $.check)}>
+              <ServiceIconButton
+                action="check"
+                disabled={busy}
+                aria-label={`${t(($) => $.check)}：${item.name}`}
+                onClick={() => void act('/connections/' + item.id + '/checks', 'POST')}
+              />
+            </Tooltip>
+            <Tooltip content={t(($) => $.edit)}>
+              <EditIconButton
+                disabled={busy}
+                aria-label={`${t(($) => $.edit)}：${item.name}`}
+                onClick={() => void navigate('/admin/ai/connections/' + item.id)}
+              />
+            </Tooltip>
+            {!selected && (
+              <Tooltip content={t(($) => $.remove)}>
+                <ServiceIconButton
+                  action="delete"
+                  disabled={busy}
+                  aria-label={`${t(($) => $.remove)}：${item.name}`}
+                  onClick={() => setDeleting(item.id)}
+                />
+              </Tooltip>
+            )}
+          </>
+        }
+        confirmation={
+          <>
+            <span className={shared.confirmText}>{t(($) => $.removeHint)}</span>
+            <Button
+              className={`${shared.compact} ${shared.danger}`}
+              motion="rise"
+              disabled={busy}
+              onClick={() => void act('/connections/' + item.id, 'DELETE')}
             >
-              <span className={shared.confirmText}>{t(($) => $.removeHint)}</span>
-              <Button
-                className={`${shared.compact} ${shared.danger}`}
-                motion="rise"
-                disabled={busy}
-                onClick={() => void act('/connections/' + item.id, 'DELETE')}
-              >
-                {t(($) => $.confirmRemove)}
-              </Button>
-              <Button
-                className={shared.compact}
-                motion="rise"
-                disabled={busy}
-                onClick={() => setDeleting(undefined)}
-              >
-                {t(($) => $.cancel)}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </li>
+              {t(($) => $.confirmRemove)}
+            </Button>
+            <Button
+              className={shared.compact}
+              motion="rise"
+              disabled={busy}
+              onClick={() => setDeleting(undefined)}
+            >
+              {t(($) => $.cancel)}
+            </Button>
+          </>
+        }
+      />
     )
   }
-
   return (
     <Shell wide contentLang="zh-CN">
       <AdminNavigation />
@@ -245,7 +199,7 @@ export function OfficialAiPage() {
               <section className={shared.group}>
                 <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
                 {settings.connections.length ? (
-                  <ul className={shared.list}>{settings.connections.map(row)}</ul>
+                  <ServiceList>{settings.connections.map(row)}</ServiceList>
                 ) : (
                   <p className={shared.empty}>{t(($) => $.empty)}</p>
                 )}

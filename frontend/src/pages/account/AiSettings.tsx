@@ -18,7 +18,7 @@ import { JioIcon } from '@/shared/jio/JioIcon'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
-import { AiSourceIcon } from './AiSourceIcon'
+import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { connectionName } from './presetNames'
 import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
@@ -114,27 +114,6 @@ function LatencyReading({
     return () => cancelAnimationFrame(frame)
   }, [value])
   return <span className={styles.figure}>{formatNumber(reduced ? value : display, locale)}</span>
-}
-
-// 单行文字超出时省略，并只在真的被截断时用 Tooltip 展示完整内容
-function OverflowText({ text, className }: { text: string; className: string }) {
-  const node = useRef<HTMLSpanElement>(null)
-  const [truncated, setTruncated] = useState(false)
-  useEffect(() => {
-    const element = node.current
-    if (!element) return
-    const update = () => setTruncated(element.scrollWidth > element.clientWidth + 1)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [text, truncated])
-  const content = (
-    <span ref={node} className={className}>
-      {text}
-    </span>
-  )
-  return truncated ? <Tooltip content={text}>{content}</Tooltip> : content
 }
 
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
@@ -470,143 +449,100 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           {t(($) => $.source)}
         </h3>
         <fieldset className={styles.groupBody} disabled={busy} aria-labelledby="ai-source-title">
-          <div className={styles.listFrame}>
-            <ul className={styles.list}>
-              <li className={styles.entry}>
-                <div className={styles.source} data-active={builtinActive || undefined}>
-                  <ConnectionMark name={builtinName} baseUrl="" builtin />
-                  <div className={styles.details}>
-                    <div className={styles.identity}>
-                      <OverflowText className={styles.name} text={builtinName} />
-                      <span
-                        className={styles.tag}
-                        data-tone={settings.builtin.enabled ? undefined : 'warning'}
-                      >
-                        <OverflowText
-                          className={styles.modelName}
-                          text={
-                            settings.builtin.enabled
-                              ? settings.builtin.model
-                              : t(($) => $.notConfigured)
-                          }
-                        />
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.actions}>
-                    {builtinActive ? (
-                      <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                    ) : (
-                      <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
-                        <Button
-                          type="button"
-                          className={styles.iconAction}
-                          disabled={!settings.builtin.enabled}
-                          aria-label={t(($) => $.useSource, { name: builtinName })}
-                          onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                        >
-                          <AiSourceIcon action="use" />
-                        </Button>
-                      </Tooltip>
-                    )}
-                  </div>
-                </div>
-              </li>
-              {settings.connections.map((item) => {
-                const selected = active?.source === 'BYOK' && active.connectionId === item.id
-                const confirmingDelete = deleting === item.id
-                const displayName = connectionName(item, settings.presets, t)
-                return (
-                  <li key={item.id} className={styles.entry}>
-                    <div className={styles.source} data-active={selected || undefined}>
-                      <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
-                      <div className={styles.details}>
-                        <div className={styles.identity}>
-                          <OverflowText className={styles.name} text={displayName} />
-                          <span className={styles.tag}>
-                            <OverflowText className={styles.modelName} text={item.model} />
-                          </span>
-                        </div>
-                        <OverflowText className={styles.url} text={item.baseUrl} />
-                      </div>
-                      <div
-                        className={styles.actionStage}
-                        data-confirming={confirmingDelete || undefined}
-                      >
-                        <div
-                          className={styles.actions}
-                          aria-hidden={confirmingDelete || undefined}
-                          inert={confirmingDelete || undefined}
-                        >
-                          {selected ? (
-                            <span className={styles.currentTag}>{t(($) => $.selected)}</span>
-                          ) : (
-                            <Tooltip content={t(($) => $.useSource, { name: displayName })}>
-                              <Button
-                                type="button"
-                                className={styles.iconAction}
-                                aria-label={t(($) => $.useSource, { name: displayName })}
-                                onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
-                              >
-                                <AiSourceIcon action="use" />
-                              </Button>
-                            </Tooltip>
-                          )}
-                          <Tooltip content={t(($) => $.editSource, { name: displayName })}>
-                            <EditIconButton
-                              aria-label={t(($) => $.editSource, { name: displayName })}
-                              onClick={() => void navigate('/account/ai/connections/' + item.id)}
-                            />
-                          </Tooltip>
-                          <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
-                            <Button
-                              id={'ai-delete-' + item.id}
-                              type="button"
-                              className={`${styles.iconAction} ${styles.deleteAction}`}
-                              aria-label={t(($) => $.deleteSource, { name: displayName })}
-                              onClick={() => setDeleting(item.id)}
-                            >
-                              <AiSourceIcon action="delete" />
-                            </Button>
-                          </Tooltip>
-                        </div>
-                        <div
-                          className={`${styles.actions} ${styles.confirmActions}`}
-                          role="group"
-                          aria-label={displayName}
-                          aria-hidden={!confirmingDelete || undefined}
-                          inert={!confirmingDelete || undefined}
-                        >
-                          <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
-                          <LoadingButton
-                            id={'ai-confirm-' + item.id}
-                            type="button"
-                            className={`${styles.compact} ${styles.danger}`}
-                            motion="rise"
-                            busy={pendingAction === 'delete' && confirmingDelete}
-                            busyLabel={t(($) => $.deleting)}
-                            disabled={busy}
-                            onClick={() => remove(item.id)}
-                          >
-                            {t(($) => $.confirm)}
-                          </LoadingButton>
-                          <Button
-                            type="button"
-                            className={styles.compact}
-                            motion="rise"
-                            disabled={busy}
-                            onClick={() => cancelDelete(item.id)}
-                          >
-                            {t(($) => $.cancel)}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
+          <ServiceList>
+            <ServiceListItem
+              mark={<ConnectionMark name={builtinName} baseUrl="" builtin />}
+              name={builtinName}
+              model={settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)}
+              modelWarning={!settings.builtin.enabled}
+              active={builtinActive}
+              activeLabel={t(($) => $.selected)}
+              actions={
+                !builtinActive && (
+                  <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
+                    <ServiceIconButton
+                      action="use"
+                      disabled={!settings.builtin.enabled}
+                      aria-label={t(($) => $.useSource, { name: builtinName })}
+                      onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
+                    />
+                  </Tooltip>
                 )
-              })}
-            </ul>
-          </div>
+              }
+            />
+            {settings.connections.map((item) => {
+              const selected = active?.source === 'BYOK' && active.connectionId === item.id
+              const confirmingDelete = deleting === item.id
+              const displayName = connectionName(item, settings.presets, t)
+              return (
+                <ServiceListItem
+                  key={item.id}
+                  mark={
+                    <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
+                  }
+                  name={displayName}
+                  model={item.model}
+                  address={item.baseUrl}
+                  active={selected}
+                  activeLabel={t(($) => $.selected)}
+                  confirming={confirmingDelete}
+                  actions={
+                    <>
+                      {!selected && (
+                        <Tooltip content={t(($) => $.useSource, { name: displayName })}>
+                          <ServiceIconButton
+                            action="use"
+                            aria-label={t(($) => $.useSource, { name: displayName })}
+                            onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                          />
+                        </Tooltip>
+                      )}
+                      <Tooltip content={t(($) => $.editSource, { name: displayName })}>
+                        <EditIconButton
+                          aria-label={t(($) => $.editSource, { name: displayName })}
+                          onClick={() => void navigate('/account/ai/connections/' + item.id)}
+                        />
+                      </Tooltip>
+                      <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
+                        <ServiceIconButton
+                          id={'ai-delete-' + item.id}
+                          action="delete"
+                          aria-label={t(($) => $.deleteSource, { name: displayName })}
+                          onClick={() => setDeleting(item.id)}
+                        />
+                      </Tooltip>
+                    </>
+                  }
+                  confirmation={
+                    <>
+                      <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
+                      <LoadingButton
+                        id={'ai-confirm-' + item.id}
+                        type="button"
+                        className={`${styles.compact} ${styles.danger}`}
+                        motion="rise"
+                        busy={pendingAction === 'delete' && confirmingDelete}
+                        busyLabel={t(($) => $.deleting)}
+                        disabled={busy}
+                        onClick={() => remove(item.id)}
+                      >
+                        {t(($) => $.confirm)}
+                      </LoadingButton>
+                      <Button
+                        type="button"
+                        className={styles.compact}
+                        motion="rise"
+                        disabled={busy}
+                        onClick={() => cancelDelete(item.id)}
+                      >
+                        {t(($) => $.cancel)}
+                      </Button>
+                    </>
+                  }
+                />
+              )
+            })}
+          </ServiceList>
           {!settings.connections.length && <p className={styles.empty}>{t(($) => $.empty)}</p>}
         </fieldset>
       </section>
