@@ -311,7 +311,6 @@ function Editor({
           ) {
             const panel = target.closest<HTMLElement>('[data-editor-section]')
             if (panel?.dataset.editorSection) setSection(panel.dataset.editorSection)
-            requestAnimationFrame(() => target.focus())
           }
           onInvalid(event)
         }}

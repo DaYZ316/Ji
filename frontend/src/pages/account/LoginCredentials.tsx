@@ -97,7 +97,6 @@ export function LoginCredentials({
         ? 'loginUsernameFormat'
         : 'loginPasswordFormat'
     setHint({ field: input.name, reason })
-    input.focus({ preventScroll: true })
   }
 
   useEffect(() => {

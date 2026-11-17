@@ -241,10 +241,9 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   }, [id, apiPath])
 
   useEffect(() => {
-    if (!ready) return
+    if (!ready || invalidTarget.current) return
     const frame = requestAnimationFrame(() => {
-      if (invalidTarget.current) invalidTarget.current.focus()
-      else if (step === 0) nameInput.current?.focus({ preventScroll: true })
+      if (step === 0) nameInput.current?.focus({ preventScroll: true })
       else modelHeading.current?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
@@ -368,13 +367,12 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
     }))
   }
 
-  // 先展开字段所在步骤，再把焦点交回控件；收起的字段仍参与完整表单校验
+  // 展开报错字段所在步骤，保留当前焦点；收起的字段仍参与完整表单校验
   function revealField(target: HTMLInputElement | HTMLSelectElement) {
     invalidTarget.current = target
     setStep(target.name === 'model' ? 1 : 0)
     if (target.name === 'protocol' || target.name === 'modelCatalogUrl') setSettingsOpen(true)
     cancelAnimationFrame(focusFrame.current)
-    focusFrame.current = requestAnimationFrame(() => target.focus())
   }
 
   function validate(connectionOnly = false) {

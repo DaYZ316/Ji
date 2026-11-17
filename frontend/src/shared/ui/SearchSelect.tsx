@@ -287,7 +287,6 @@ export function SearchSelect({
         onInvalid={(event) => {
           props.onInvalid?.(event)
           event.preventDefault()
-          focusControl()
         }}
       >
         {children}

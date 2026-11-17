@@ -69,7 +69,6 @@ export function useFieldErrors(names: readonly string[]) {
     else if (input instanceof HTMLInputElement && validity.stepMismatch)
       error = { kind: 'local', key: 'step', values: { step: input.step } }
     set(input.name, error)
-    if (event.currentTarget.querySelector(':invalid') === input) input.focus()
   }
 
   function props(name: string) {

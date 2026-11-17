@@ -174,7 +174,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       : input.name === 'username'
         ? 'registerUsernameFormat'
         : 'registerPasswordFormat'
-    input.focus({ preventScroll: true })
     setRegistrationHint({ field: input.id, anchor: input, reason })
   }
 

@@ -40,10 +40,6 @@ export function FloatingField({ label, children, className = '' }: Props) {
           return
         event.preventDefault()
         setNativeError(control.validationMessage)
-        const firstInvalid = control.form?.querySelector(
-          'input:invalid, select:invalid, textarea:invalid',
-        )
-        if (!firstInvalid || firstInvalid === control) control.focus()
       }}
     >
       {cloneElement(children, {
