@@ -213,9 +213,9 @@ export function OfficialAiPage() {
     <Shell wide contentLang="zh-CN">
       <AdminNavigation />
       <div ref={reveal} className={shared.section}>
-        <header className={shared.heading}>
+        <header className={styles.heading}>
           <div>
-            <h2>{t(($) => $.title)}</h2>
+            <h1>{t(($) => $.title)}</h1>
             <p>{t(($) => $.intro)}</p>
           </div>
           <Button
