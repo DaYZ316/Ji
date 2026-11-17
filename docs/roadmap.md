@@ -16,5 +16,6 @@
 | 饮食、AI 周计划、第三方 API 授权 | 后续规划                                                                                                                                      | 未实现、未验证                                                                                                                                                                                                                |
 | 离线同步、原生安装包             | 后续规划                                                                                                                                      | 未实现、未验证                                                                                                                                                                                                                |
 
-J-postgres 与 J-redis 的本地 / 云端配置以[开发环境](development.md)为准；Nacos、RabbitMQ、Kafka
-未接入。当前无需确认的业务字段不提前设计，影响范围或兼容性的选择先核验并澄清。
+J-postgres 与 J-redis 的本地 / 云端配置以[开发环境](development.md)为准。Nacos、RabbitMQ、Kafka 均未接入。
+
+当前无需确认的业务字段不提前设计。影响范围或兼容性的选择，先核验再澄清。
