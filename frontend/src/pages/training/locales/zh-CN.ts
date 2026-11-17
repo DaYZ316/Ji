@@ -64,7 +64,7 @@ export default {
     emptyHint: '返回我的计划，通过编辑添加动作后即可查看逐组安排和教程',
     instructions: '动作步骤',
     tips: '发力与技巧',
-    mistakes: '常见错误',
+    mistakes: '注意事项',
     noInstructions: '保存的计划中暂无文字步骤',
     noMedia: '保存的计划中暂无演示图片',
     mediaUnavailable: '演示图片暂时无法显示',
