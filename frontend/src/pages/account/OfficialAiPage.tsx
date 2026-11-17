@@ -32,6 +32,8 @@ export function OfficialAiPage() {
   const { t: serviceText } = useTranslation('ai')
   const navigate = useNavigate()
   const [settings, setSettings] = useState<OfficialSettings>()
+  const [icons, setIcons] = useState<Record<string, string | null>>({})
+  const iconCache = useRef(new Map<string, string | null>())
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState<string>()
@@ -42,6 +44,28 @@ export function OfficialAiPage() {
   const active = settings?.connections.find((item) => item.id === settings.activeChannelId)
   const quotas = useOfficialQuotas(active)
   useErrorNotification('official-ai', error)
+
+  useEffect(() => {
+    const abort = new AbortController()
+    const scheduled = new Set<string>()
+    for (const item of settings?.connections ?? []) {
+      if (item.icon || iconCache.current.has(item.baseUrl) || scheduled.has(item.baseUrl)) continue
+      scheduled.add(item.baseUrl)
+      requestJson<{ icon: string | null }>(endpoint + '/connections/' + item.id + '/icon', {
+        method: 'POST',
+        signal: abort.signal,
+      })
+        .then((result) => {
+          if (abort.signal.aborted) return
+          iconCache.current.set(item.baseUrl, result.icon)
+          setIcons((current) => ({ ...current, [item.baseUrl]: result.icon }))
+        })
+        .catch(() => {
+          if (!abort.signal.aborted) iconCache.current.set(item.baseUrl, null)
+        })
+    }
+    return () => abort.abort()
+  }, [settings?.connections])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -96,7 +120,13 @@ export function OfficialAiPage() {
     return (
       <ServiceListItem
         key={item.id}
-        mark={<ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />}
+        mark={
+          <ConnectionMark
+            name={item.name}
+            baseUrl={item.baseUrl}
+            icon={item.icon ?? icons[item.baseUrl]}
+          />
+        }
         name={item.name}
         model={item.model}
         address={item.baseUrl}
@@ -105,6 +135,16 @@ export function OfficialAiPage() {
         confirming={deleting === item.id}
         actions={
           <>
+            {selected && (
+              <Tooltip content={t(($) => $.disable)}>
+                <ServiceIconButton
+                  action="disable"
+                  disabled={busy}
+                  aria-label={`${t(($) => $.disable)}：${item.name}`}
+                  onClick={() => void act('/selection', 'PUT', { channelId: null })}
+                />
+              </Tooltip>
+            )}
             {!selected && (
               <Tooltip content={t(($) => $.activate)}>
                 <ServiceIconButton
@@ -196,21 +236,43 @@ export function OfficialAiPage() {
               {busy ? t(($) => $.loading) : checkResult}
             </p>
             <div className={styles.channelLayout}>
-              <section className={shared.group}>
+              <section className={styles.group}>
                 <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
-                {settings.connections.length ? (
-                  <ServiceList>{settings.connections.map(row)}</ServiceList>
+                {settings.connections.length ||
+                (!settings.configured && settings.builtin.enabled) ? (
+                  <ServiceList>
+                    {!settings.configured && settings.builtin.enabled && (
+                      <ServiceListItem
+                        mark={<ConnectionMark name={t(($) => $.environment)} baseUrl="" builtin />}
+                        name={t(($) => $.environment)}
+                        model={settings.builtin.model}
+                        active
+                        activeLabel={serviceText(($) => $.selected)}
+                        actions={
+                          <Tooltip content={t(($) => $.disable)}>
+                            <ServiceIconButton
+                              action="disable"
+                              disabled={busy}
+                              aria-label={t(($) => $.disable)}
+                              onClick={() => void act('/selection', 'PUT', { channelId: null })}
+                            />
+                          </Tooltip>
+                        }
+                      />
+                    )}
+                    {settings.connections.map(row)}
+                  </ServiceList>
                 ) : (
                   <p className={shared.empty}>{t(($) => $.empty)}</p>
                 )}
               </section>
-              <aside className={`${shared.group} ${styles.quotaSidebar}`} aria-busy={busy}>
+              <aside className={`${styles.group} ${styles.quotaSidebar}`} aria-busy={busy}>
                 <h3 className={shared.legend}>{t(($) => $.current)}</h3>
                 <div className={styles.current}>
                   <ConnectionMark
                     name={active?.name ?? t(($) => $.environment)}
                     baseUrl={active?.baseUrl ?? ''}
-                    icon={active?.icon}
+                    icon={active?.icon ?? (active && icons[active.baseUrl])}
                     builtin={!active}
                   />
                   <div className={shared.details}>
@@ -225,16 +287,6 @@ export function OfficialAiPage() {
                       <p className={styles.hint}>{t(($) => $.environmentHint)}</p>
                     )}
                   </div>
-                  {settings.builtin.enabled && (
-                    <Button
-                      className={shared.compact}
-                      motion="rise"
-                      disabled={busy}
-                      onClick={() => void act('/selection', 'PUT', { channelId: null })}
-                    >
-                      {t(($) => $.disable)}
-                    </Button>
-                  )}
                   {active && (
                     <OfficialChannelQuota
                       key={active.id}

@@ -29,16 +29,18 @@ public class AiOfficialChannels {
     private final AiProperties properties;
     private final AiAddressPolicy addresses;
     private final Clock clock;
+    private final AiUpstream upstream;
     private final TransactionTemplate tx;
 
     public AiOfficialChannels(AiOfficialChannelMapper channels, AiOfficialSelectionMapper selections,
                               AiProperties properties, AiAddressPolicy addresses, Clock clock,
-                              PlatformTransactionManager manager) {
+                              PlatformTransactionManager manager, AiUpstream upstream) {
         this.channels = channels;
         this.selections = selections;
         this.properties = properties;
         this.addresses = addresses;
         this.clock = clock;
+        this.upstream = upstream;
         this.tx = new TransactionTemplate(manager);
     }
 
@@ -49,6 +51,10 @@ public class AiOfficialChannels {
                 channels.selectList(new QueryWrapper<AiOfficialChannel>().orderByAsc("created_at", "id"))
                     .stream().map(this::view).toList(), presets());
         });
+    }
+
+    public Icon icon(UUID id) {
+        return new Icon(upstream.fetchIcon(channel(id).baseUrl));
     }
 
     static List<Preset> presets() {

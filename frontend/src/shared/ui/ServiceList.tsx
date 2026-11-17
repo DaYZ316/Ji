@@ -93,7 +93,7 @@ export function ServiceIconButton({
   action,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & {
-  action: 'use' | 'delete' | 'check'
+  action: 'use' | 'disable' | 'delete' | 'check'
 }) {
   return (
     <Button
@@ -115,17 +115,19 @@ export function ServiceIconButton({
         </svg>
       ) : (
         <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
-          {action === 'use' ? (
+          {action === 'use' || action === 'disable' ? (
             <>
               <path
                 fill="currentColor"
                 d="M47 13h13a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H47a3 3 0 0 1 0-6h13a2 2 0 0 0 2-2V21a2 2 0 0 0-2-2H47a3 3 0 0 1 0-6Z"
               />
-              <path
-                className={`${styles.useArrow} ${styles.iconAccent}`}
-                fill="currentColor"
-                d="M10 36h28.3l-8.1-8.1a4 4 0 0 1 5.6-5.6l15 14.9a4 4 0 0 1 0 5.6l-15 14.9a4 4 0 0 1-5.6-5.6l8.1-8.1H10a4 4 0 0 1 0-8Z"
-              />
+              <g transform={action === 'disable' ? 'translate(61 0) scale(-1 1)' : undefined}>
+                <path
+                  className={`${styles.useArrow} ${styles.iconAccent}`}
+                  fill="currentColor"
+                  d="M10 36h28.3l-8.1-8.1a4 4 0 0 1 5.6-5.6l15 14.9a4 4 0 0 1 0 5.6l-15 14.9a4 4 0 0 1-5.6-5.6l8.1-8.1H10a4 4 0 0 1 0-8Z"
+                />
+              </g>
             </>
           ) : (
             <>

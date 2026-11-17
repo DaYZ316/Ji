@@ -566,9 +566,6 @@
 
   .source > .actions {
     grid-column: 2;
-  }
-
-  .source > .actions {
     justify-content: flex-start;
   }
 

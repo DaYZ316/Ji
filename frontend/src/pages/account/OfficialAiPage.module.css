@@ -9,6 +9,12 @@
   gap: var(--space-8);
 }
 
+.group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
 .quotaSidebar {
   position: sticky;
   top: calc(var(--header-height) + var(--space-4));
@@ -28,7 +34,6 @@
   gap: var(--space-2);
   min-width: 0;
   padding-top: var(--space-4);
-  border-top: var(--stroke-width) solid var(--border);
   font-size: var(--font-small);
 }
 
@@ -156,9 +161,6 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--surface);
 }
 
 .current > div {

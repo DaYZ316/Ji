@@ -138,6 +138,7 @@ class OfficialAiTests extends InfrastructureTestSupport {
         String body = jsonMapper.writeValueAsString(new Input("管理员渠道", "https://example.com/v1", "private-model", "official-admin-secret"));
         assertEquals(403, request(http, userToken, "GET", "/settings", null, csrf).statusCode());
         assertEquals(403, request(http, userToken, "GET", "/connections/" + UUID.randomUUID() + "/quota", null, csrf).statusCode());
+        assertEquals(403, request(http, userToken, "POST", "/connections/" + UUID.randomUUID() + "/icon", null, csrf).statusCode());
         for (String method : List.of("POST", "PUT", "DELETE")) {
             String path = "POST".equals(method) ? "/connections" : "/connections/" + UUID.randomUUID();
             assertEquals(403, request(http, userToken, method, path, body, csrf).statusCode());
@@ -149,6 +150,12 @@ class OfficialAiTests extends InfrastructureTestSupport {
         var created = request(http, adminToken, "POST", "/connections", body, csrf);
         assertEquals(201, created.statusCode());
         UUID id = UUID.fromString(json(created).get("id").asString());
+        when(upstream.fetchIcon("https://example.com/v1")).thenReturn("data:image/png;base64,aWNvbg==");
+        assertEquals(403, request(http, adminToken, "POST", "/connections/" + id + "/icon", null, null).statusCode());
+        var icon = request(http, adminToken, "POST", "/connections/" + id + "/icon", null, csrf);
+        assertEquals(200, icon.statusCode());
+        assertEquals("data:image/png;base64,aWNvbg==", json(icon).get("icon").asString());
+        verify(upstream).fetchIcon("https://example.com/v1");
         var quota = request(http, adminToken, "GET", "/connections/" + id + "/quota", null, csrf);
         assertEquals(200, quota.statusCode());
         assertEquals("UNSUPPORTED", json(quota).get("status").asString());

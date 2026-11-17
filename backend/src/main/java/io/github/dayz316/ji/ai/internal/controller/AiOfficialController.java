@@ -35,6 +35,11 @@ public class AiOfficialController {
         return quotas.viewOfficial(channels, id, refresh);
     }
 
+    @PostMapping("/connections/{id}/icon")
+    public Icon icon(@PathVariable UUID id) {
+        return channels.icon(id);
+    }
+
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@Valid @RequestBody Input input) {
