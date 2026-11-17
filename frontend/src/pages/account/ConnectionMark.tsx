@@ -34,7 +34,8 @@ function markLetter(name: string) {
 
 /**
  * A site icon that is fully transparent, white-on-white or otherwise indistinguishable from the
- * light chip reads as an empty tile; fall back to the name initial when it has no visible pixels.
+ * surrounding row reads as an empty mark; fall back to the name initial when it has no visible
+ * pixels.
  */
 function hasVisibleIcon(image: HTMLImageElement) {
   const size = 48
