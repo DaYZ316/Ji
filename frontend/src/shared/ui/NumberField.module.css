@@ -60,7 +60,7 @@
   padding: var(--space-2) var(--space-1);
   border-radius: var(--radius-control);
   background: var(--raised);
-  font-size: var(--font-section);
+  font-size: var(--font-lead);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   text-align: center;

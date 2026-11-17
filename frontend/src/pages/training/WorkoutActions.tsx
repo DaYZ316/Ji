@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/shared/ui/Button'
+import type { Command } from './api'
 import styles from './WorkoutActions.module.css'
 
 type Action = {
   label: string
   disabled?: boolean
   danger?: boolean
-  onSelect: () => void
+  command: Omit<Command, 'version' | 'operationId' | 'occurredAt'>
 }
 
 /** 训练动作与逐组行的低频操作，不参与完成组的表单提交。 */
@@ -14,10 +15,12 @@ export function WorkoutActions({
   label,
   disabled,
   actions,
+  onSelect,
 }: {
   label: string
   disabled: boolean
   actions: Action[]
+  onSelect: (command: Action['command']) => void
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -152,7 +155,7 @@ export function WorkoutActions({
             disabled={disabled || action.disabled}
             onClick={() => {
               close()
-              action.onSelect()
+              onSelect(action.command)
             }}
           >
             {action.label}

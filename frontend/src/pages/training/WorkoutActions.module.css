@@ -1,5 +1,5 @@
 .trigger {
-  --button-background: var(--raised);
+  --button-background: transparent;
   --button-foreground: var(--muted);
 
   flex: none;
@@ -60,6 +60,9 @@
 }
 
 .item {
+  --workout-item-hover-background: var(--selected);
+  --workout-item-hover-foreground: var(--brand-ink);
+
   display: block;
   width: 100%;
   min-height: 44px;
@@ -76,17 +79,16 @@
 }
 
 .item[data-danger] {
+  --workout-item-hover-background: var(--negative-bg);
+  --workout-item-hover-foreground: var(--negative);
+
   color: var(--negative);
 }
 
-.item:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
-}
-
-.item[data-danger]:is(:hover, :focus-visible) {
-  background: var(--negative-bg);
-  color: var(--negative);
+.item:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--workout-item-hover-background);
+  color: var(--workout-item-hover-foreground);
+  transform: none;
 }
 
 .item:disabled {

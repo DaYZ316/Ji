@@ -745,7 +745,7 @@ function Workout({ initial }: { initial: Session }) {
                 ? [
                     {
                       label: t(($) => $.skipExercise),
-                      onSelect: () => act({ action: 'SKIP_EXERCISE', exerciseId: exercise.id }),
+                      command: { action: 'SKIP_EXERCISE' as const, exerciseId: exercise.id },
                     },
                   ]
                 : []),
@@ -754,7 +754,7 @@ function Workout({ initial }: { initial: Session }) {
                     {
                       label: t(($) => $.removeExercise),
                       danger: true,
-                      onSelect: () => act({ action: 'REMOVE_EXERCISE', exerciseId: exercise.id }),
+                      command: { action: 'REMOVE_EXERCISE' as const, exerciseId: exercise.id },
                     },
                   ]
                 : []),
@@ -937,8 +937,10 @@ function Workout({ initial }: { initial: Session }) {
                                             ? [
                                                 {
                                                   label: t(($) => $.skipSet),
-                                                  onSelect: () =>
-                                                    act({ action: 'SKIP_SET', setId: set.id }),
+                                                  command: {
+                                                    action: 'SKIP_SET' as const,
+                                                    setId: set.id,
+                                                  },
                                                 },
                                               ]
                                             : []),
@@ -950,12 +952,15 @@ function Workout({ initial }: { initial: Session }) {
                                                   }),
                                                   danger: true,
                                                   disabled: exercise.sets.length <= 1,
-                                                  onSelect: () =>
-                                                    act({ action: 'REMOVE_SET', setId: set.id }),
+                                                  command: {
+                                                    action: 'REMOVE_SET' as const,
+                                                    setId: set.id,
+                                                  },
                                                 },
                                               ]
                                             : []),
                                         ]}
+                                        onSelect={act}
                                       />
                                     </div>
                                   )}
@@ -993,6 +998,7 @@ function Workout({ initial }: { initial: Session }) {
                       })}
                       disabled={frozen}
                       actions={exerciseActions}
+                      onSelect={act}
                     />
                   </div>
                 )}

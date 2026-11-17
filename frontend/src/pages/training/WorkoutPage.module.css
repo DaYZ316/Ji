@@ -44,8 +44,8 @@
 }
 
 .sessionMain {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4) var(--space-6);
   padding-bottom: var(--space-3);
@@ -61,8 +61,6 @@
 }
 
 .timerBlock > strong {
-  display: inline-block;
-  max-width: 100%;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: var(--weight-bold);
   line-height: 1.1;
@@ -101,6 +99,7 @@
 }
 
 .overview {
+  justify-self: center;
   min-width: 0;
 }
 
@@ -113,7 +112,7 @@
 
 .overview dl > div {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -126,6 +125,7 @@
 .overview dt {
   color: var(--muted);
   font-size: var(--font-small);
+  white-space: nowrap;
 }
 
 .overview dd {
@@ -179,7 +179,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 16rem) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
   padding-top: var(--space-3);
 }
@@ -214,14 +213,9 @@
 }
 
 .barAction {
+  grid-column: 3;
   min-width: 9rem;
   min-height: 44px;
-}
-
-.actionArrow {
-  display: inline-grid;
-  width: 1em;
-  overflow: hidden;
 }
 
 .secondaryActions,
@@ -239,10 +233,14 @@
 }
 
 .focusControls {
-  margin-inline-start: auto;
+  grid-row: 1;
+  grid-column: 3;
+  justify-self: end;
+  flex-wrap: nowrap;
 }
 
-.soundButton {
+.soundButton,
+.doneButton {
   width: 44px;
   height: 44px;
   min-height: 44px;
@@ -309,6 +307,8 @@
 }
 
 .exerciseItem {
+  --exercise-gutter: var(--space-5);
+
   position: relative;
   margin-bottom: var(--space-4);
 }
@@ -326,21 +326,21 @@
   align-items: center;
   gap: var(--space-3);
   min-height: 88px;
-  padding: var(--space-4) var(--space-5);
-  border-radius: inherit;
+  padding: var(--space-4) var(--exercise-gutter);
+  border-radius: var(--radius-panel);
   cursor: pointer;
   list-style: none;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .exerciseSummary[data-menu] {
-  padding-inline-end: calc(var(--space-5) + 44px + var(--space-3));
+  padding-inline-end: calc(var(--exercise-gutter) + 44px + var(--space-3));
 }
 
 .exerciseMenu {
   position: absolute;
   top: var(--space-5);
-  right: var(--space-5);
+  right: var(--exercise-gutter);
 }
 
 .exerciseIdentity {
@@ -407,9 +407,6 @@
 }
 
 .activeBadge {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--brand-soft);
   color: var(--brand-ink);
 }
 
@@ -437,7 +434,7 @@
 }
 
 .exerciseBody {
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--exercise-gutter) var(--space-5);
 }
 
 .sourceLink {
@@ -451,10 +448,6 @@
 .setRows {
   padding: 0;
   margin: 0;
-  list-style: none;
-}
-
-.setItem {
   list-style: none;
 }
 
@@ -477,18 +470,17 @@
 
 .columnUnit {
   color: var(--brand-ink);
-  font-size: var(--font-small);
 }
 
 .setRow {
   min-height: 72px;
   border-top: 1px solid var(--border);
-  border-radius: var(--radius-control);
   transition: background var(--motion-feedback) var(--ease-out);
 }
 
 .setRow[data-current] {
   background: var(--brand-soft);
+  border-radius: var(--radius-control);
   border-top-color: transparent;
 }
 
@@ -530,25 +522,19 @@
   color: var(--ink);
   text-align: center;
   text-transform: none;
-  cursor: pointer;
-  transition:
-    background var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.valueTrigger:is(:hover, :focus-visible) {
-  background: var(--raised);
-  color: var(--brand-ink);
+.valueTrigger:is(:hover, :focus-visible, :active) {
+  background: transparent;
+  color: var(--ink);
+  transform: none;
 }
 
 .valueTrigger:focus-visible {
-  outline: 2px solid var(--brand-ink);
-  outline-offset: 2px;
-}
-
-.valueTrigger:active {
-  background: transparent;
-  transform: none;
+  color: var(--brand-ink);
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: -2px;
 }
 
 .valueTrigger:disabled {
@@ -557,16 +543,10 @@
   cursor: default;
 }
 
-.valueFigure {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.valueFigure > strong,
+.valueTrigger > strong,
 .readValue > strong {
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  min-width: 0;
+  font-size: var(--font-lead);
   font-weight: var(--weight-bold);
   line-height: 1.1;
   letter-spacing: var(--tracking-display);
@@ -575,50 +555,18 @@
   transform: skewX(var(--figure-slant));
 }
 
-.valueTrigger[data-empty] .valueFigure > strong {
+.valueTrigger[data-empty]:not(:disabled) {
   color: var(--muted);
-}
-
-.valueTrigger:disabled .valueFigure > strong {
-  color: var(--disabled-text);
 }
 
 .valueEditor {
   min-width: 0;
 }
 
-/* 表头已承载标签与单位，滚轮的行内锚点保持与读数相同的宽度。 */
-.valueEditor [data-floating-field] {
-  margin-top: 0;
-}
-
-.valueEditor [data-floating-field] > label,
-.valueEditor [data-floating-field] > fieldset,
-.valueEditor > div > span {
-  display: none;
-}
-
-.logFields .valueEditor input[type='number'] {
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--raised);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.logFields .valueEditor input:focus {
-  outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: -2px;
-}
-
 .readValue {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding-block: var(--space-2);
   text-align: center;
 }
 
@@ -632,7 +580,6 @@
 .rowActions {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: var(--space-1);
 }
 
@@ -640,24 +587,7 @@
   margin-inline-start: auto;
 }
 
-.doneButton {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--radius-circle);
-}
-
-.doneButton > span {
-  display: inline-flex;
-  align-items: center;
-}
-
-.doneButton .icon {
-  width: 22px;
-  height: 22px;
-}
-
+.doneButton .icon,
 .soundButton .icon {
   width: 20px;
   height: 20px;
@@ -669,8 +599,6 @@
   width: 44px;
   height: 44px;
   color: var(--positive);
-  border-radius: var(--radius-circle);
-  background: var(--positive-bg);
 }
 
 .rowState {
@@ -680,10 +608,6 @@
   padding-inline: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
-}
-
-.rowState[data-state='SKIPPED'] {
-  text-decoration: line-through;
 }
 
 .exerciseBody > button {
@@ -702,36 +626,10 @@
 }
 
 .disclosure {
-  position: relative;
-  padding-block: var(--space-2);
   margin-top: var(--space-3);
 }
 
-.disclosure::before {
-  position: absolute;
-  inset: 64px auto var(--space-3) 9px;
-  width: 1px;
-  background: var(--border);
-  content: '';
-  pointer-events: none;
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform var(--motion-resize) var(--ease-out);
-}
-
-.disclosure[open]::before {
-  transform: none;
-}
-
 .disclosure > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding-block: var(--space-3);
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
   list-style: none;
 }
 
@@ -741,7 +639,6 @@
 
 .disclosure > :not(summary) {
   margin-top: var(--space-3);
-  margin-inline-start: var(--space-8);
 }
 
 .disclosure > a {
@@ -757,6 +654,13 @@
 .notesForm {
   display: grid;
   gap: var(--space-4);
+}
+
+.formFields {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
 }
 
 .notesForm > button {
@@ -916,6 +820,24 @@
 }
 
 @media (max-width: 959px) {
+  .sessionBar {
+    position: static;
+  }
+
+  .sessionMain {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .overview {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .focusControls {
+    grid-column: 2;
+  }
+
   .currentLine {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -923,6 +845,11 @@
   .progressTrack {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+
+  .barAction {
+    grid-row: 1;
+    grid-column: 2;
   }
 }
 
@@ -941,11 +868,6 @@
     gap: var(--space-3) var(--space-2);
   }
 
-  .overview {
-    flex-basis: 100%;
-    order: 1;
-  }
-
   .overview dl {
     gap: var(--space-3);
   }
@@ -956,14 +878,6 @@
 
   .focusControls {
     gap: var(--space-2);
-  }
-
-  .focusControls > button {
-    padding-inline: var(--space-3);
-  }
-
-  .focusControls > .soundButton {
-    padding: 0;
   }
 
   .timerBlock > strong {
@@ -984,14 +898,12 @@
     padding-inline: var(--space-3);
   }
 
-  .exerciseSummary {
-    grid-template-columns: minmax(0, 1fr) 1.25rem;
-    gap: var(--space-2);
-    padding: var(--space-4) var(--space-3);
+  .exerciseItem {
+    --exercise-gutter: var(--space-3);
   }
 
-  .exerciseSummary[data-menu] {
-    padding-inline-end: calc(var(--space-3) + 44px + var(--space-2));
+  .exerciseSummary {
+    gap: var(--space-2);
   }
 
   .exerciseIdentity {
@@ -1011,13 +923,8 @@
     gap: var(--space-2);
   }
 
-  .exerciseMenu {
-    top: var(--space-5);
-    right: var(--space-3);
-  }
-
   .exerciseBody {
-    padding: 0 var(--space-3) var(--space-4);
+    padding-bottom: var(--space-4);
   }
 
   .setHeader,
@@ -1039,6 +946,12 @@
   }
 }
 
+@media (hover: hover) {
+  .valueTrigger:not(:disabled):hover {
+    color: var(--brand-ink);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .phaseLabel::before,
   .timerBlock > strong,
@@ -1046,7 +959,6 @@
   .exerciseSummary,
   .setRow,
   .valueTrigger,
-  .disclosure::before,
   .disclosure::details-content,
   .exerciseBlock::details-content {
     transition: none;
