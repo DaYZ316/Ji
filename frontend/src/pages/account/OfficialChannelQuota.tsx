@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import type { QuotaView } from './aiUsage'
 import { QuotaRefreshIcon } from './QuotaRefreshIcon'
 import { QuotaResetTime } from './QuotaResetTime'
@@ -46,7 +47,7 @@ export function OfficialChannelQuota({
     <section
       className={styles.quota}
       aria-label={t(($) => $.quota.channel, { name })}
-      aria-busy={busy}
+      aria-busy={busy || view === undefined}
     >
       <div className={styles.quotaHeading}>
         <strong>{t(($) => $.quota.title)}</strong>
@@ -67,7 +68,30 @@ export function OfficialChannelQuota({
         </Tooltip>
       </div>
       {view === undefined ? (
-        <p className={styles.hint}>{ai(($) => $.usagePage.quota.loading)}</p>
+        <LoadingRegion
+          pending
+          label={ai(($) => $.usagePage.quota.loading)}
+          fallback={
+            <div className={styles.quotaSkeleton} aria-hidden="true">
+              {[0, 1].map((index) => (
+                <div className={styles.quotaWindow} key={index}>
+                  <div className={styles.quotaReading}>
+                    <span className={styles.loadingQuotaLabel}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.loadingQuotaValue}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                  <span className={styles.loadingQuotaMeter}>
+                    <Skeleton />
+                  </span>
+                  <Skeleton />
+                </div>
+              ))}
+            </div>
+          }
+        />
       ) : (
         status !== 'OK' && <p className={styles.hint}>{statusText}</p>
       )}

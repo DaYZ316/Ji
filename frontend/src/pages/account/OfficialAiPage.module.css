@@ -87,6 +87,33 @@
   color: var(--warning);
 }
 
+.quotaSkeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.loadingQuotaLabel {
+  width: min(35%, 6rem);
+}
+
+.loadingQuotaValue {
+  width: min(45%, 8rem);
+}
+
+.loadingQuotaMeter {
+  height: var(--space-1);
+}
+
+.loadingQuotaLabel > span,
+.loadingQuotaValue > span,
+.loadingQuotaMeter > span {
+  width: 100%;
+}
+
+.loadingQuotaMeter > span {
+  height: 100%;
+}
+
 .refresh {
   --motion-button-background: transparent;
   --button-hover-background: transparent;
