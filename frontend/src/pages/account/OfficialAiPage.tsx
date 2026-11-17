@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { Shell } from '@/shared/layout/Shell'
-import { Button, ButtonLink } from '@/shared/ui/Button'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import type { Connection, Settings } from './AiSettings'
+import { AiSourceIcon } from './AiSourceIcon'
+import { ConnectionMark } from './ConnectionMark'
+import shared from './AiSettings.module.css'
 import styles from './OfficialAiPage.module.css'
 
 type OfficialSettings = Pick<Settings, 'builtin' | 'connections' | 'presets'> & {
@@ -21,6 +28,7 @@ const endpoint = '/api/v1/admin/ai'
 export function OfficialAiPage() {
   const { t } = useTranslation('officialAi')
   const { t: aiText } = useTranslation('aiConnection')
+  const navigate = useNavigate()
   const [settings, setSettings] = useState<OfficialSettings>()
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
@@ -83,78 +91,141 @@ export function OfficialAiPage() {
   function row(item: Connection) {
     const selected = item.id === settings?.activeChannelId
     return (
-      <article key={item.id} className={styles.channel} data-active={selected || undefined}>
-        <div className={styles.channelHeading}>
-          <div>
-            <p className={styles.status}>{selected ? t(($) => $.active) : t(($) => $.standby)}</p>
-            <h2>{item.name}</h2>
+      <li key={item.id} className={shared.entry}>
+        <div className={shared.source} data-active={selected || undefined}>
+          <ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={item.icon} />
+          <div className={shared.details}>
+            <div className={shared.identity}>
+              <span className={shared.name} title={item.name}>
+                {item.name}
+              </span>
+              <span className={shared.tag}>
+                <span className={shared.modelName} title={item.model}>
+                  {item.model}
+                </span>
+              </span>
+            </div>
+            <span className={shared.url} title={item.baseUrl}>
+              {item.baseUrl}
+            </span>
+            <div className={shared.meta}>
+              <span className={shared.tag}>{aiText(($) => $.protocols[item.protocol])}</span>
+              <span className={shared.tag}>
+                {item.checkedAt && item.checkDurationMs !== null
+                  ? t(($) => $.checked, { duration: item.checkDurationMs })
+                  : t(($) => $.unchecked)}
+              </span>
+            </div>
           </div>
-          <p className={styles.hint}>
-            {item.checkedAt && item.checkDurationMs !== null
-              ? t(($) => $.checked, { duration: item.checkDurationMs })
-              : t(($) => $.unchecked)}
-          </p>
-        </div>
-        <p className={styles.address}>{item.baseUrl}</p>
-        <dl className={styles.facts}>
-          <div>
-            <dt>{t(($) => $.model)}</dt>
-            <dd>{item.model}</dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.protocol)}</dt>
-            <dd>{aiText(($) => $.protocols[item.protocol])}</dd>
-          </div>
-        </dl>
-        <div className={styles.actions}>
-          {!selected && (
-            <Button
-              disabled={busy}
-              onClick={() => void act('/selection', 'PUT', { channelId: item.id })}
+          <div className={shared.actionStage} data-confirming={deleting === item.id || undefined}>
+            <div
+              className={shared.actions}
+              aria-hidden={deleting === item.id || undefined}
+              inert={deleting === item.id || undefined}
             >
-              {t(($) => $.activate)}
-            </Button>
-          )}
-          <Button
-            disabled={busy}
-            onClick={() => void act('/connections/' + item.id + '/checks', 'POST')}
-          >
-            {t(($) => $.check)}
-          </Button>
-          {!busy && (
-            <ButtonLink to={'/admin/ai/connections/' + item.id}>{t(($) => $.edit)}</ButtonLink>
-          )}
-          {!selected && (
-            <Button disabled={busy} onClick={() => setDeleting(item.id)}>
-              {t(($) => $.remove)}
-            </Button>
-          )}
-        </div>
-        {deleting === item.id && (
-          <div className={styles.confirm}>
-            <p>{t(($) => $.removeHint)}</p>
-            <Button disabled={busy} onClick={() => void act('/connections/' + item.id, 'DELETE')}>
-              {t(($) => $.confirmRemove)}
-            </Button>
-            <Button disabled={busy} onClick={() => setDeleting(undefined)}>
-              {t(($) => $.cancel)}
-            </Button>
+              {selected ? (
+                <span className={shared.currentTag}>{t(($) => $.active)}</span>
+              ) : (
+                <Tooltip content={t(($) => $.activate)}>
+                  <Button
+                    className={shared.iconAction}
+                    disabled={busy}
+                    aria-label={`${t(($) => $.activate)}：${item.name}`}
+                    onClick={() => void act('/selection', 'PUT', { channelId: item.id })}
+                  >
+                    <AiSourceIcon action="use" />
+                  </Button>
+                </Tooltip>
+              )}
+              <Tooltip content={t(($) => $.check)}>
+                <Button
+                  className={shared.iconAction}
+                  disabled={busy}
+                  aria-label={`${t(($) => $.check)}：${item.name}`}
+                  onClick={() => void act('/connections/' + item.id + '/checks', 'POST')}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M5.5 12h3l2-4 3 8 2-4h3" />
+                  </svg>
+                </Button>
+              </Tooltip>
+              <Tooltip content={t(($) => $.edit)}>
+                <EditIconButton
+                  disabled={busy}
+                  aria-label={`${t(($) => $.edit)}：${item.name}`}
+                  onClick={() => void navigate('/admin/ai/connections/' + item.id)}
+                />
+              </Tooltip>
+              {!selected && (
+                <Tooltip content={t(($) => $.remove)}>
+                  <Button
+                    className={`${shared.iconAction} ${shared.deleteAction}`}
+                    disabled={busy}
+                    aria-label={`${t(($) => $.remove)}：${item.name}`}
+                    onClick={() => setDeleting(item.id)}
+                  >
+                    <AiSourceIcon action="delete" />
+                  </Button>
+                </Tooltip>
+              )}
+            </div>
+            <div
+              className={`${shared.actions} ${shared.confirmActions}`}
+              role="group"
+              aria-label={item.name}
+              aria-hidden={deleting !== item.id || undefined}
+              inert={deleting !== item.id || undefined}
+            >
+              <span className={shared.confirmText}>{t(($) => $.removeHint)}</span>
+              <Button
+                className={`${shared.compact} ${shared.danger}`}
+                motion="rise"
+                disabled={busy}
+                onClick={() => void act('/connections/' + item.id, 'DELETE')}
+              >
+                {t(($) => $.confirmRemove)}
+              </Button>
+              <Button
+                className={shared.compact}
+                motion="rise"
+                disabled={busy}
+                onClick={() => setDeleting(undefined)}
+              >
+                {t(($) => $.cancel)}
+              </Button>
+            </div>
           </div>
-        )}
-      </article>
+        </div>
+      </li>
     )
   }
 
   return (
     <Shell wide contentLang="zh-CN">
       <AdminNavigation />
-      <div ref={reveal} className={styles.page}>
-        <header className={styles.heading}>
+      <div ref={reveal} className={shared.section}>
+        <header className={shared.heading}>
           <div>
-            <h1>{t(($) => $.title)}</h1>
-            <p className={styles.hint}>{t(($) => $.intro)}</p>
+            <h2>{t(($) => $.title)}</h2>
+            <p>{t(($) => $.intro)}</p>
           </div>
-          {!busy && <ButtonLink to="/admin/ai/connections/new">{t(($) => $.addTitle)}</ButtonLink>}
+          <Button
+            motion="sweep"
+            disabled={busy}
+            onClick={() => void navigate('/admin/ai/connections/new')}
+          >
+            {t(($) => $.addTitle)}
+            <AddIcon />
+          </Button>
         </header>
         {!settings ? (
           error ? (
@@ -164,33 +235,50 @@ export function OfficialAiPage() {
           )
         ) : (
           <>
-            <section className={styles.current} aria-busy={busy}>
-              <p className={styles.status}>{t(($) => $.current)}</p>
-              <h2>
-                {active?.name ??
-                  (settings.builtin.enabled ? t(($) => $.environment) : t(($) => $.disabled))}
-              </h2>
-              <p className={styles.hint}>
-                {settings.builtin.enabled ? settings.builtin.model : t(($) => $.disabledHint)}
-              </p>
-              {!settings.configured && <p className={styles.hint}>{t(($) => $.environmentHint)}</p>}
-              {settings.builtin.enabled && (
-                <Button
-                  disabled={busy}
-                  onClick={() => void act('/selection', 'PUT', { channelId: null })}
-                >
-                  {t(($) => $.disable)}
-                </Button>
-              )}
+            <section className={shared.group} aria-busy={busy}>
+              <h3 className={shared.legend}>{t(($) => $.current)}</h3>
+              <div className={styles.current}>
+                <ConnectionMark
+                  name={active?.name ?? t(($) => $.environment)}
+                  baseUrl={active?.baseUrl ?? ''}
+                  icon={active?.icon}
+                  builtin={!active}
+                />
+                <div className={shared.details}>
+                  <strong>
+                    {active?.name ??
+                      (settings.builtin.enabled ? t(($) => $.environment) : t(($) => $.disabled))}
+                  </strong>
+                  <p className={styles.hint}>
+                    {settings.builtin.enabled ? settings.builtin.model : t(($) => $.disabledHint)}
+                  </p>
+                  {!settings.configured && (
+                    <p className={styles.hint}>{t(($) => $.environmentHint)}</p>
+                  )}
+                </div>
+                {settings.builtin.enabled && (
+                  <Button
+                    className={shared.compact}
+                    motion="rise"
+                    disabled={busy}
+                    onClick={() => void act('/selection', 'PUT', { channelId: null })}
+                  >
+                    {t(($) => $.disable)}
+                  </Button>
+                )}
+              </div>
             </section>
             <p className={styles.hint} role="status" aria-live="polite">
               {busy ? t(($) => $.loading) : checkResult}
             </p>
-            {settings.connections.length ? (
-              settings.connections.map(row)
-            ) : (
-              <p className={styles.hint}>{t(($) => $.empty)}</p>
-            )}
+            <section className={shared.group}>
+              <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
+              {settings.connections.length ? (
+                <ul className={shared.list}>{settings.connections.map(row)}</ul>
+              ) : (
+                <p className={shared.empty}>{t(($) => $.empty)}</p>
+              )}
+            </section>
           </>
         )}
       </div>

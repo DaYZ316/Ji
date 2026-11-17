@@ -6,6 +6,7 @@ export default {
   editorIntro: '官方渠道由管理员共同维护，密钥加密保存，仅用于服务端请求',
   saveNote: '保存后回到渠道列表，点击「设为官方」才会启用此渠道',
   current: '当前服务',
+  channels: '官方渠道',
   active: '正在使用',
   standby: '备用渠道',
   environment: '环境配置',
