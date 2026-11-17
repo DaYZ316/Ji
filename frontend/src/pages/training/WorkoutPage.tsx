@@ -1017,31 +1017,6 @@ function Workout({ initial }: { initial: Session }) {
             />
           </details>
         )}
-        {open && (
-          <details className={styles.disclosure}>
-            <summary className={disclosureStyles.trigger}>
-              <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
-            </summary>
-            <div className={styles.secondaryActions}>
-              <Button
-                className={styles.quietButton}
-                motion="rise"
-                disabled={busy || !!pending}
-                onClick={() => finish('END_EARLY')}
-              >
-                {t(($) => $.endEarly)}
-              </Button>
-              <Button
-                className={styles.dangerButton}
-                motion="rise"
-                disabled={busy || !!pending}
-                onClick={() => finish('ABANDON')}
-              >
-                {t(($) => $.abandon)}
-              </Button>
-            </div>
-          </details>
-        )}
       </section>
 
       <div ref={recordsReveal} className={styles.records}>
@@ -1123,6 +1098,31 @@ function Workout({ initial }: { initial: Session }) {
             ))}
           </ol>
         </details>
+        {open && (
+          <details className={styles.disclosure}>
+            <summary className={disclosureStyles.trigger}>
+              <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
+            </summary>
+            <div className={styles.secondaryActions}>
+              <Button
+                className={styles.quietButton}
+                motion="rise"
+                disabled={busy || !!pending}
+                onClick={() => finish('END_EARLY')}
+              >
+                {t(($) => $.endEarly)}
+              </Button>
+              <Button
+                className={styles.dangerButton}
+                motion="rise"
+                disabled={busy || !!pending}
+                onClick={() => finish('ABANDON')}
+              >
+                {t(($) => $.abandon)}
+              </Button>
+            </div>
+          </details>
+        )}
       </div>
 
       <dialog
