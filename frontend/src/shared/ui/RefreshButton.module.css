@@ -15,11 +15,11 @@
   color: var(--ink);
 }
 
-/* 与页头图标按钮同款：raised 圆底，悬停或聚焦从指针处扩散品牌橙并转为反色图标。 */
+/* 与页头图标按钮同款：raised 圆底，悬停或聚焦从指针处扩散品牌橙。 */
 .header {
   --motion-button-background: var(--raised);
   --button-hover-background: var(--primary);
-  --button-hover-foreground: var(--header-hover-light-ink);
+  --button-hover-foreground: var(--ink);
   --button-active-background: var(--primary);
 
   width: var(--header-control-size);
@@ -59,18 +59,9 @@
   color: var(--primary);
 }
 
+/* 主弧保持悬停前的黑白，橙色箭头在橙色底上转为深色。 */
 .header:not(:disabled):is(:hover, :focus-visible, :active) .accent {
   color: var(--on-primary);
-}
-
-:global(:root[data-theme='dark']) .header {
-  --button-hover-foreground: var(--on-primary);
-}
-
-:global(:root[data-theme='dark'])
-  .header:not(:disabled):is(:hover, :focus-visible, :active)
-  .accent {
-  color: var(--header-hover-light-ink);
 }
 
 /* 按压缩放交给图标姿态，避免与全局按钮缩放叠加。 */
@@ -84,10 +75,15 @@
   opacity: 1;
 }
 
+/* 刷新动画执行时保持品牌橙高亮，主弧沿用黑白，箭头保持深色。 */
 .header[aria-busy='true']:disabled {
-  background: var(--raised);
+  background: var(--primary);
   color: var(--ink);
   opacity: 1;
+}
+
+.header[aria-busy='true']:disabled .accent {
+  color: var(--on-primary);
 }
 
 @media (hover: hover) {
