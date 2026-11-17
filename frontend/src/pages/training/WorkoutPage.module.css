@@ -1,5 +1,5 @@
 .quietButton,
-.removeSet {
+.soundButton {
   --button-background: var(--raised);
   --button-foreground: var(--ink);
 }
@@ -13,29 +13,21 @@
 
 .sessionBar {
   position: sticky;
-  top: calc(var(--header-height) + var(--space-4));
+  top: var(--space-4);
   z-index: 1;
-  padding: var(--panel-padding);
+  padding: var(--space-4) var(--space-5);
   margin-bottom: var(--layout-gap);
   border-radius: var(--radius-panel);
   background: var(--surface);
-}
-
-.phaseHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-variant-numeric: tabular-nums;
 }
 
 .phaseLabel {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-small);
+  white-space: nowrap;
 }
 
 .phaseLabel::before {
@@ -52,22 +44,26 @@
 }
 
 .sessionMain {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--layout-gap);
-  padding-block: var(--space-5) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border);
 }
 
 .timerBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .timerBlock > strong {
   display: inline-block;
   max-width: 100%;
-  font-size: clamp(2.75rem, 5vw, 4.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: var(--weight-bold);
   line-height: 1.1;
   letter-spacing: var(--tracking-display);
@@ -81,15 +77,15 @@
   color: var(--brand-ink);
 }
 
-.timerBlock p {
-  margin-top: var(--space-3);
+.timerHint {
+  margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-comfortable);
 }
 
 .restProgress {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .sessionBar[data-paused] .restProgress {
@@ -109,33 +105,32 @@
 }
 
 .overview dl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 0 var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
 }
 
 .overview dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
-  padding-inline: var(--space-4);
-}
-
-.overview dl > div:first-child {
-  padding-inline-start: 0;
 }
 
 .overview dl > div + div {
+  padding-inline-start: var(--space-5);
   border-inline-start: 1px solid var(--border);
 }
 
-.overview dt,
-.overview > p {
+.overview dt {
   color: var(--muted);
   font-size: var(--font-small);
 }
 
 .overview dd {
-  margin: var(--space-2) 0 0;
-  font-size: var(--font-lead);
+  margin: 0;
+  font-size: var(--font-body);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -180,29 +175,47 @@
   background: var(--primary);
 }
 
-.overview > p {
-  margin-top: var(--space-2);
-}
-
 .currentLine {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 16rem) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
 }
 
-.currentLine h2 {
+.currentTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
-  font-size: var(--font-section);
+}
+
+.currentTitle h2 {
+  min-width: 0;
+  font-size: var(--font-body);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
   overflow-wrap: anywhere;
 }
 
+.currentTitle > span,
+.progressTrack > span {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .barAction {
-  min-width: 11rem;
+  min-width: 9rem;
+  min-height: 44px;
 }
 
 .actionArrow {
@@ -213,7 +226,6 @@
 
 .secondaryActions,
 .focusControls,
-.exerciseTools,
 .dialogActions {
   display: flex;
   flex-wrap: wrap;
@@ -227,15 +239,20 @@
 }
 
 .focusControls {
-  justify-content: space-between;
-  padding-top: var(--space-4);
-  margin-top: var(--space-4);
-  border-top: 1px solid var(--border);
+  margin-inline-start: auto;
 }
 
-.sound {
-  color: var(--muted);
-  font-size: var(--font-small);
+.soundButton {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-circle);
+}
+
+.soundButton[aria-pressed='true'] {
+  --button-background: var(--selected);
+  --button-foreground: var(--brand-ink);
 }
 
 .notice {
@@ -291,23 +308,55 @@
   list-style: none;
 }
 
+.exerciseItem {
+  position: relative;
+  margin-bottom: var(--space-4);
+}
+
 .exerciseBlock {
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-control);
+  --disclosure-tab-background: var(--surface);
+
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
 .exerciseSummary {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto 1.25rem;
+  grid-template-columns: minmax(0, 1fr) 1.25rem;
   align-items: center;
   gap: var(--space-3);
-  min-height: 64px;
-  padding: var(--space-4);
+  min-height: 88px;
+  padding: var(--space-4) var(--space-5);
   border-radius: inherit;
   cursor: pointer;
   list-style: none;
   transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.exerciseSummary[data-menu] {
+  padding-inline-end: calc(var(--space-5) + 44px + var(--space-3));
+}
+
+.exerciseMenu {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+}
+
+.exerciseIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.exerciseThumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  object-fit: contain;
 }
 
 .exerciseSummary::-webkit-details-marker {
@@ -335,16 +384,33 @@
 }
 
 .exerciseName {
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
-  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
-.exerciseCount {
+.exerciseName > strong {
+  font-size: var(--font-section);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+}
+
+.exerciseMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+.activeBadge {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .chevron {
@@ -371,17 +437,15 @@
 }
 
 .exerciseBody {
-  padding: 0 var(--space-4) var(--space-4);
+  padding: 0 var(--space-5) var(--space-5);
 }
 
-.exerciseTools {
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
+.sourceLink {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+
+  margin-bottom: var(--space-3);
   font-size: var(--font-small);
-}
-
-.exerciseTools:empty {
-  display: none;
 }
 
 .setRows {
@@ -394,12 +458,30 @@
   list-style: none;
 }
 
+.setHeader,
 .setRow {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 92px;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.setHeader {
+  min-height: 44px;
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-align: center;
+}
+
+.columnUnit {
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+}
+
+.setRow {
+  min-height: 72px;
   border-top: 1px solid var(--border);
   border-radius: var(--radius-control);
   transition: background var(--motion-feedback) var(--ease-out);
@@ -424,26 +506,29 @@
 
 .logFields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-  align-items: start;
-  gap: var(--space-2) var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.logFields[data-single] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .valueTrigger {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  gap: var(--space-1);
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--control-height) + 1em);
-  padding: var(--space-2) var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-1);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink);
-  text-align: start;
+  text-align: center;
   text-transform: none;
   cursor: pointer;
   transition:
@@ -452,11 +537,7 @@
 }
 
 .valueTrigger:is(:hover, :focus-visible) {
-  background: transparent;
-  color: var(--ink);
-}
-
-.valueTrigger:is(:hover, :focus-visible) .valueLabel {
+  background: var(--raised);
   color: var(--brand-ink);
 }
 
@@ -476,11 +557,6 @@
   cursor: default;
 }
 
-.valueLabel {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
 .valueFigure {
   display: inline-flex;
   align-items: baseline;
@@ -488,8 +564,9 @@
   min-width: 0;
 }
 
-.valueFigure > strong {
-  font-size: var(--font-lead);
+.valueFigure > strong,
+.readValue > strong {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
   font-weight: var(--weight-bold);
   line-height: 1.1;
   letter-spacing: var(--tracking-display);
@@ -498,20 +575,11 @@
   transform: skewX(var(--figure-slant));
 }
 
-.valueUnit {
-  color: var(--primary);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-}
-
 .valueTrigger[data-empty] .valueFigure > strong {
   color: var(--muted);
 }
 
-.valueTrigger:disabled .valueLabel,
-.valueTrigger:disabled .valueFigure > strong,
-.valueTrigger:disabled .valueUnit {
+.valueTrigger:disabled .valueFigure > strong {
   color: var(--disabled-text);
 }
 
@@ -519,21 +587,42 @@
   min-width: 0;
 }
 
-.readValues {
+/* 表头已承载标签与单位，滚轮的行内锚点保持与读数相同的宽度。 */
+.valueEditor [data-floating-field] {
+  margin-top: 0;
+}
+
+.valueEditor [data-floating-field] > label,
+.valueEditor [data-floating-field] > fieldset,
+.valueEditor > div > span {
+  display: none;
+}
+
+.logFields .valueEditor input[type='number'] {
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.logFields .valueEditor input:focus {
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: -2px;
+}
+
+.readValue {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
   padding-block: var(--space-2);
+  text-align: center;
 }
 
-.readValues > strong {
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.readValues > span {
+.readValue > span {
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
@@ -542,15 +631,21 @@
 
 .rowActions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: var(--space-1);
 }
 
+.rowMenu {
+  margin-inline-start: auto;
+}
+
 .doneButton {
+  width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding-inline: var(--space-4);
+  padding: 0;
+  border-radius: var(--radius-circle);
 }
 
 .doneButton > span {
@@ -558,8 +653,14 @@
   align-items: center;
 }
 
-.doneLabel {
-  margin-inline-start: var(--space-2);
+.doneButton .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.soundButton .icon {
+  width: 20px;
+  height: 20px;
 }
 
 .doneMark {
@@ -568,6 +669,8 @@
   width: 44px;
   height: 44px;
   color: var(--positive);
+  border-radius: var(--radius-circle);
+  background: var(--positive-bg);
 }
 
 .rowState {
@@ -581,12 +684,6 @@
 
 .rowState[data-state='SKIPPED'] {
   text-decoration: line-through;
-}
-
-.removeSet {
-  width: 44px;
-  height: 44px;
-  padding: 0;
 }
 
 .exerciseBody > button {
@@ -640,10 +737,6 @@
 
 .disclosure > summary::-webkit-details-marker {
   display: none;
-}
-
-.exerciseBlock {
-  --disclosure-tab-background: var(--surface);
 }
 
 .disclosure > :not(summary) {
@@ -823,52 +916,126 @@
 }
 
 @media (max-width: 959px) {
-  .sessionMain {
-    grid-template-columns: minmax(0, 1fr);
+  .currentLine {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .sessionBar {
-    position: static;
+  .progressTrack {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-height: 800px) {
+@media (max-height: 600px) {
   .sessionBar {
     position: static;
   }
 }
 
 @media (max-width: 639px) {
-  .overview dl > div {
+  .sessionBar {
+    padding: var(--space-3);
+  }
+
+  .sessionMain {
+    gap: var(--space-3) var(--space-2);
+  }
+
+  .overview {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .overview dl {
+    gap: var(--space-3);
+  }
+
+  .overview dl > div + div {
+    padding-inline-start: var(--space-3);
+  }
+
+  .focusControls {
+    gap: var(--space-2);
+  }
+
+  .focusControls > button {
     padding-inline: var(--space-3);
   }
 
-  .overview dd {
-    font-size: var(--font-section);
+  .focusControls > .soundButton {
+    padding: 0;
   }
 
   .timerBlock > strong {
-    font-size: clamp(2.5rem, 13vw, 4rem);
+    font-size: 1.75rem;
+  }
+
+  .timerBlock {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .currentLine {
+    gap: var(--space-3) var(--space-2);
+  }
+
+  .barAction {
+    min-width: 0;
+    padding-inline: var(--space-3);
   }
 
   .exerciseSummary {
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto 1rem;
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .exerciseSummary[data-menu] {
+    padding-inline-end: calc(var(--space-3) + 44px + var(--space-2));
+  }
+
+  .exerciseIdentity {
     gap: var(--space-2);
   }
 
-  .setRow {
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
-    gap: var(--space-2);
-  }
-
-  .doneLabel {
-    display: none;
-  }
-
-  .doneButton {
+  .exerciseThumb {
     width: 44px;
-    padding: 0;
-    border-radius: var(--radius-circle);
+    height: 44px;
+  }
+
+  .exerciseName > strong {
+    font-size: var(--font-body);
+  }
+
+  .exerciseMeta {
+    gap: var(--space-2);
+  }
+
+  .exerciseMenu {
+    top: var(--space-5);
+    right: var(--space-3);
+  }
+
+  .exerciseBody {
+    padding: 0 var(--space-3) var(--space-4);
+  }
+
+  .setHeader,
+  .setRow {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 92px;
+    gap: var(--space-1);
+  }
+
+  .logFields {
+    gap: var(--space-1);
+  }
+
+  .columnUnit {
+    display: block;
+  }
+
+  .media {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

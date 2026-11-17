@@ -1,0 +1,102 @@
+.trigger {
+  --button-background: var(--raised);
+  --button-foreground: var(--muted);
+
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-circle);
+}
+
+.trigger svg {
+  width: 20px;
+  height: 20px;
+}
+
+.menu {
+  position: fixed;
+  inset: var(--workout-menu-top) auto auto var(--workout-menu-left);
+  width: max-content;
+  max-width: calc(100vw - var(--space-4));
+  max-height: calc(100svh - var(--space-4));
+  padding: var(--space-2);
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--space-2) * -1));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
+
+.menu[data-side='top'] {
+  transform: translateY(var(--space-2));
+}
+
+.menu:popover-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1));
+  }
+
+  .menu[data-side='top']:popover-open {
+    transform: translateY(var(--space-2));
+  }
+}
+
+.item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  text-transform: none;
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.item[data-danger] {
+  color: var(--negative);
+}
+
+.item:is(:hover, :focus-visible) {
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+
+.item[data-danger]:is(:hover, :focus-visible) {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.item:disabled {
+  background: transparent;
+  color: var(--disabled-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .item {
+    transition: none;
+  }
+}
