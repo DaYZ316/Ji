@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
-import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { date } from '@/shared/lib/date'
 import type { QuotaView } from './aiUsage'
+import { QuotaRefreshIcon } from './QuotaRefreshIcon'
 import styles from './OfficialAiPage.module.css'
 
 export function OfficialChannelQuota({
@@ -50,29 +50,19 @@ export function OfficialChannelQuota({
     >
       <div className={styles.quotaHeading}>
         <strong>{t(($) => $.quota.title)}</strong>
-        <Tooltip content={ai(($) => $.usagePage.quota.refresh)}>
+        <Tooltip
+          content={
+            busy ? ai(($) => $.usagePage.quota.refreshing) : ai(($) => $.usagePage.quota.refresh)
+          }
+        >
           <Button
             className={styles.refresh}
             disabled={busy}
+            aria-busy={busy}
             aria-label={t(($) => $.quota.refresh, { name })}
             onClick={() => onRefresh(id)}
           >
-            {busy ? (
-              <PageTransitionDots size="button" count={3} />
-            ) : (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 7v5h-5M4 17v-5h5" />
-                <path d="M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 17.9 17" />
-              </svg>
-            )}
+            <QuotaRefreshIcon busy={busy} />
           </Button>
         </Tooltip>
       </div>

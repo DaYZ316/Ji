@@ -58,22 +58,63 @@
 
 .refresh {
   --motion-button-background: transparent;
-  --button-hover-background: var(--raised);
+  --button-hover-background: transparent;
   --button-hover-foreground: var(--brand-ink);
+  --button-active-background: transparent;
 
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-circle);
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .refresh svg {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+}
+
+.refreshPose {
+  transform: rotate(var(--refresh-turn, 0deg)) scale(var(--refresh-scale, 1));
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.refreshRotor {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.refreshAccent {
+  color: var(--primary);
+}
+
+.refresh[aria-busy='true']:disabled {
+  background: transparent;
+  color: var(--brand-ink);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .refresh:enabled:hover {
+    --refresh-turn: 24deg;
+  }
+}
+
+.refresh:enabled:focus-visible {
+  --refresh-turn: 24deg;
+}
+
+.refresh:enabled:active {
+  --refresh-turn: 36deg;
+  --refresh-scale: 0.9;
+}
+
+.refresh:enabled:active .refreshPose {
+  transition-duration: var(--motion-press);
 }
 
 .meter {
@@ -131,6 +172,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .refreshPose {
+    transform: none;
+    transition: none;
+  }
+
   .meter::-webkit-progress-value {
     transition: none;
   }
