@@ -850,15 +850,17 @@
   stroke-linejoin: round;
 }
 
-/* 隐去离场箭头，保留高亮后落位的箭头及文字换位。 */
-.loginSubmit .loginSubmitArrow > g:first-child {
-  transition: none;
-}
+@media (prefers-reduced-motion: no-preference) {
+  /* 隐去离场箭头，保留高亮后落位的箭头及文字换位。 */
+  .loginSubmit .loginSubmitArrow > g:first-child {
+    transition: none;
+  }
 
-.loginSubmit:not(:disabled, [aria-busy='true']):is(:hover, :focus-visible, :active)
-  .loginSubmitArrow
-  > g:first-child {
-  visibility: hidden;
+  .loginSubmit:not(:disabled, [aria-busy='true']):is(:hover, :focus-visible, :active)
+    .loginSubmitArrow
+    > g:first-child {
+    visibility: hidden;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
