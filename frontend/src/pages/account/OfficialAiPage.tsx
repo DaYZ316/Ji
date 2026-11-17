@@ -154,7 +154,7 @@ export function OfficialAiPage() {
                     aria-hidden="true"
                   >
                     <circle cx="12" cy="12" r="9" />
-                    <path d="M5.5 12h3l2-4 3 8 2-4h3" />
+                    <path className={shared.iconAccent} d="M5.5 12h3l2-4 3 8 2-4h3" />
                   </svg>
                 </Button>
               </Tooltip>
