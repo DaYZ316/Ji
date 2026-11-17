@@ -84,6 +84,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const [settings, setSettings] = useState<Settings>()
   const [error, setError] = useState<ErrorDescription>()
   const [pendingAction, setPendingAction] = useState<Action>()
+  const [selecting, setSelecting] = useState<string>()
   const [deleting, setDeleting] = useState<string>()
   const pending = useRef(false)
   const iconAttempts = useRef(new Set<string>())
@@ -182,13 +183,21 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   }
 
   function choose(selection: Selection) {
+    const key = selection.source === 'BUILTIN' ? 'BUILTIN' : (selection.connectionId ?? undefined)
     void run('select', async (signal) => {
-      await requestJson('/api/v1/ai/selection', {
-        method: 'PUT',
-        body: JSON.stringify(selection),
-        signal,
-      })
-      await reload(signal)
+      setSelecting(key)
+      try {
+        await requestJson('/api/v1/ai/selection', {
+          method: 'PUT',
+          body: JSON.stringify(selection),
+          signal,
+        })
+        // 保存成功后只交接来源，不重新读取整页设置，避免回到顶部和额度区重建。
+        if (!signal.aborted)
+          setSettings((current) => (current ? { ...current, selection } : current))
+      } finally {
+        if (!signal.aborted) setSelecting(undefined)
+      }
     })
   }
 
@@ -276,8 +285,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         <h3 className={styles.legend} id="ai-source-title">
           {t(($) => $.source)}
         </h3>
-        <fieldset className={styles.groupBody} disabled={busy} aria-labelledby="ai-source-title">
-          <ServiceList>
+        {/* 切换来源时保留来源区可聚焦，避免禁用整个 fieldset 触发的焦点与滚动复位。 */}
+        <fieldset
+          className={styles.groupBody}
+          disabled={busy && pendingAction !== 'select'}
+          aria-labelledby="ai-source-title"
+        >
+          <ServiceList selectionKey={builtinActive ? 'BUILTIN' : (active?.connectionId ?? '')}>
             <ServiceListItem
               mark={<ConnectionMark name={builtinName} baseUrl="" builtin />}
               name={builtinName}
@@ -285,17 +299,17 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               modelWarning={!settings.builtin.enabled}
               active={builtinActive}
               activeLabel={t(($) => $.selected)}
-              actions={
-                !builtinActive && (
-                  <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
-                    <ServiceIconButton
-                      action="use"
-                      disabled={!settings.builtin.enabled}
-                      aria-label={t(($) => $.useSource, { name: builtinName })}
-                      onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                    />
-                  </Tooltip>
-                )
+              actions={null}
+              selectionAction={
+                <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
+                  <ServiceIconButton
+                    action="use"
+                    busy={selecting === 'BUILTIN'}
+                    disabled={!settings.builtin.enabled}
+                    aria-label={t(($) => $.useSource, { name: builtinName })}
+                    onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
+                  />
+                </Tooltip>
               }
             />
             {settings.connections.map((item) => {
@@ -314,17 +328,18 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                   active={selected}
                   activeLabel={t(($) => $.selected)}
                   confirming={confirmingDelete}
+                  selectionAction={
+                    <Tooltip content={t(($) => $.useSource, { name: displayName })}>
+                      <ServiceIconButton
+                        action="use"
+                        busy={selecting === item.id}
+                        aria-label={t(($) => $.useSource, { name: displayName })}
+                        onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                      />
+                    </Tooltip>
+                  }
                   actions={
                     <>
-                      {!selected && (
-                        <Tooltip content={t(($) => $.useSource, { name: displayName })}>
-                          <ServiceIconButton
-                            action="use"
-                            aria-label={t(($) => $.useSource, { name: displayName })}
-                            onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
-                          />
-                        </Tooltip>
-                      )}
                       <Tooltip content={t(($) => $.editSource, { name: displayName })}>
                         <EditIconButton
                           aria-label={t(($) => $.editSource, { name: displayName })}

@@ -10,7 +10,44 @@
   min-width: 0;
 }
 
+/* 单一选中底色沿列表换道，内容与操作保持在其上方。 */
+.list[data-selection-motion] {
+  position: relative;
+  isolation: isolate;
+}
+
+.list[data-selection-motion]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: var(--source-selection-height, 0px);
+  border-radius: var(--radius-control);
+  background: var(--selected);
+  visibility: hidden;
+  transform: translateY(var(--source-selection-top, 0px));
+  pointer-events: none;
+  transition: none;
+}
+
+.list[data-selection-motion][data-selection-ready]::before {
+  visibility: visible;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    height var(--motion-resize) var(--ease-out);
+}
+
+.list[data-selection-motion][data-selection-ready] .source[data-active] {
+  background: var(--surface);
+}
+
+.list[data-selection-motion] .source > * {
+  position: relative;
+  z-index: 2;
+}
+
 .source {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -125,6 +162,53 @@
   background: var(--primary);
 }
 
+/* 使用入口与状态保留同一轨道，成对交接并预留宽度，避免挤动编辑、删除。 */
+.selectionSwitch {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  min-height: var(--button-height);
+}
+
+.selectionSwitch > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-feedback);
+}
+
+.selectionAction {
+  display: flex;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.selectionSwitch .selectionCurrent {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(var(--space-2));
+}
+
+.selectionSwitch[data-active] .selectionCurrent {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.selectionSwitch[data-active] .selectionAction {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(-1 * var(--space-2)));
+  pointer-events: none;
+}
+
+.selectionSwitch:not([data-active]) .selectionAction {
+  transition-delay: 0s;
+}
+
 /* 行内操作：删除确认与常规操作叠放在同一格，宽度不随切换跳动 */
 .actionStage {
   position: relative;
@@ -211,6 +295,21 @@
   overflow: visible;
 }
 
+/* 切换中的行内加载沿用按钮三点，收窄点距以落在 44px 命中区内。 */
+.selectionLoader {
+  display: inline-flex;
+  align-items: center;
+}
+
+.selectionLoader > span {
+  gap: var(--space-1);
+}
+
+.selectionLoader svg {
+  width: 100%;
+  height: 100%;
+}
+
 .iconAccent {
   color: var(--primary);
   transition: color var(--motion-feedback) var(--ease-out);
@@ -291,6 +390,16 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .list[data-selection-motion][data-selection-ready]::before,
+  .selectionSwitch > * {
+    transition: none;
+  }
+
+  .selectionSwitch .selectionCurrent,
+  .selectionSwitch .selectionAction {
+    transform: none;
+  }
+
   .iconAction .useArrow,
   .iconAction .binLid,
   .iconAction .binBody {

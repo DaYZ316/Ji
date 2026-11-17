@@ -1,10 +1,58 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { Button } from './Button'
+import { PageTransitionDots } from './PageTransition'
 import { Tooltip } from './tooltip/Tooltip'
 import styles from './ServiceList.module.css'
 
-export function ServiceList({ children }: { children: ReactNode }) {
-  return <ul className={styles.list}>{children}</ul>
+export function ServiceList({
+  children,
+  selectionKey,
+}: {
+  children: ReactNode
+  selectionKey?: string
+}) {
+  const listRef = useRef<HTMLUListElement>(null)
+
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list || selectionKey === undefined) return
+    const measure = () => {
+      const selected = list.querySelector<HTMLElement>(':scope > li > [data-active]')
+      if (!selected) {
+        delete list.dataset.selectionReady
+        return
+      }
+      list.style.setProperty('--source-selection-top', selected.offsetTop + 'px')
+      list.style.setProperty('--source-selection-height', selected.offsetHeight + 'px')
+      if (!list.dataset.selectionReady) {
+        // 首次直接定位；后续由同一块底色承接切换，中断时从当前帧反向。
+        getComputedStyle(list, '::before').getPropertyValue('transform')
+        list.dataset.selectionReady = 'true'
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    for (const row of list.children) observer.observe(row)
+    return () => observer.disconnect()
+  }, [selectionKey, children])
+
+  return (
+    <ul
+      className={styles.list}
+      ref={listRef}
+      data-selection-motion={selectionKey !== undefined || undefined}
+    >
+      {children}
+    </ul>
+  )
 }
 
 function OverflowText({ text, className }: { text: string; className: string }) {
@@ -36,6 +84,7 @@ export function ServiceListItem({
   activeLabel,
   modelWarning = false,
   actions,
+  selectionAction,
   confirmation,
   confirming = false,
 }: {
@@ -47,6 +96,7 @@ export function ServiceListItem({
   activeLabel?: string
   modelWarning?: boolean
   actions: ReactNode
+  selectionAction?: ReactNode
   confirmation?: ReactNode
   confirming?: boolean
 }) {
@@ -69,7 +119,25 @@ export function ServiceListItem({
             aria-hidden={confirming || undefined}
             inert={confirming || undefined}
           >
-            {active && activeLabel && <span className={styles.currentTag}>{activeLabel}</span>}
+            {selectionAction ? (
+              <div className={styles.selectionSwitch} data-active={active || undefined}>
+                <span
+                  className={`${styles.currentTag} ${styles.selectionCurrent}`}
+                  aria-hidden={!active || undefined}
+                >
+                  {activeLabel}
+                </span>
+                <div
+                  className={styles.selectionAction}
+                  aria-hidden={active || undefined}
+                  inert={active || undefined}
+                >
+                  {selectionAction}
+                </div>
+              </div>
+            ) : (
+              active && activeLabel && <span className={styles.currentTag}>{activeLabel}</span>
+            )}
             {actions}
           </div>
           {confirmation && (
@@ -91,16 +159,25 @@ export function ServiceListItem({
 
 export function ServiceIconButton({
   action,
+  busy = false,
+  disabled,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & {
   action: 'use' | 'disable' | 'delete' | 'check'
+  busy?: boolean
 }) {
   return (
     <Button
       {...props}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       className={`${styles.iconAction}${action === 'delete' ? ' ' + styles.deleteAction : ''}`}
     >
-      {action === 'check' ? (
+      {busy ? (
+        <span className={styles.selectionLoader}>
+          <PageTransitionDots size="button" count={3} />
+        </span>
+      ) : action === 'check' ? (
         <svg
           viewBox="0 0 24 24"
           fill="none"
