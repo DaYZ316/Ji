@@ -4,9 +4,6 @@ import { Button } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { formatNumber } from '@/shared/i18n/format'
-import { getLocale } from '@/shared/i18n/i18n'
-import { date } from '@/shared/lib/date'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -14,13 +11,13 @@ import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
-import { JioIcon } from '@/shared/jio/JioIcon'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
+import { OfficialChannelQuota } from './OfficialChannelQuota'
+import { useOfficialQuotas } from './useOfficialQuotas'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { connectionName } from './presetNames'
-import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
 import welcomeStyles from './OAuth.module.css'
 import styles from './AiSettings.module.css'
 
@@ -61,21 +58,7 @@ export type Settings = {
   connections: Connection[]
   presets: Preset[]
 }
-type Usage = {
-  source: Source
-  attempts: number
-  successes: number
-  failures: number
-  limit: number | null
-  globalLimit: number | null
-  globalAttempts: number | null
-  inputTokens: number | null
-  outputTokens: number | null
-  resetsAt: string
-}
-type Check = { model: string; durationMs: number; checkedAt: string }
-type Action = 'select' | 'fetch' | 'check' | 'delete' | 'trust'
-const closeDuration = 500 // 与详情区收放使用的 --motion-resize 保持一致
+type Action = 'select' | 'delete' | 'trust'
 
 export function SubmitContent({ label }: { label: string }) {
   return (
@@ -89,55 +72,21 @@ export function SubmitContent({ label }: { label: string }) {
   )
 }
 
-function LatencyReading({
-  value,
-  locale,
-}: {
-  value: number
-  locale: ReturnType<typeof getLocale>
-}) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [display, setDisplay] = useState(0)
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let frame = 0
-    let start: number | undefined
-
-    function tick(now: number) {
-      start ??= now
-      const progress = Math.min(1, (now - start) / 640)
-      setDisplay(Math.round(value * (1 - (1 - progress) ** 3)))
-      if (progress < 1) frame = requestAnimationFrame(tick)
-    }
-
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [value])
-  return <span className={styles.figure}>{formatNumber(reduced ? value : display, locale)}</span>
-}
-
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
   const { t: jioText } = useTranslation('jio')
   const navigate = useNavigate()
-  const locale = getLocale()
   const [agentPreference, setAgentPreference] = useState<{
     trustLevel: AgentTrust
     version: number
   }>()
   const [settings, setSettings] = useState<Settings>()
-  const [usage, setUsage] = useState<Usage[]>([])
   const [error, setError] = useState<ErrorDescription>()
   const [pendingAction, setPendingAction] = useState<Action>()
-  const [models, setModels] = useState<string[]>([])
-  const [modelsClosing, setModelsClosing] = useState(false)
-  const [check, setCheck] = useState<Check>()
-  const [checkClosing, setCheckClosing] = useState(false)
   const [deleting, setDeleting] = useState<string>()
   const pending = useRef(false)
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
-  const clearResultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const endOperation = useEffectEvent(() => onBusyChange(false))
   const fillIcons = useEffectEvent(async (items: Connection[], signal: AbortSignal) => {
     await Promise.all(
@@ -175,15 +124,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     controller.current = abort
     void Promise.all([
       requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal }),
-      requestJson<Usage[]>('/api/v1/ai/usage', { signal: abort.signal }),
       requestJson<{ trustLevel: AgentTrust; version: number }>('/api/v1/ai/agent-preferences', {
         signal: abort.signal,
       }),
     ])
-      .then(([data, counts, preference]) => {
+      .then(([data, preference]) => {
         if (!abort.signal.aborted) {
           setSettings(data)
-          setUsage(counts)
           setAgentPreference(preference)
           void fillIcons(data.connections, abort.signal)
         }
@@ -197,51 +144,14 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     }
   }, [])
 
-  useEffect(
-    () => () => {
-      if (clearResultTimer.current) clearTimeout(clearResultTimer.current)
-    },
-    [],
-  )
-
   useEffect(() => {
     if (!deleting) return
     document.getElementById('ai-confirm-' + deleting)?.focus()
   }, [deleting])
 
-  function dismissResults() {
-    if (clearResultTimer.current) {
-      clearTimeout(clearResultTimer.current)
-      clearResultTimer.current = undefined
-    }
-    if (!check && !models.length) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setCheck(undefined)
-      setCheckClosing(false)
-      setModels([])
-      setModelsClosing(false)
-      return
-    }
-    if (check) setCheckClosing(true)
-    if (models.length) setModelsClosing(true)
-    clearResultTimer.current = setTimeout(() => {
-      clearResultTimer.current = undefined
-      setCheck(undefined)
-      setCheckClosing(false)
-      setModels([])
-      setModelsClosing(false)
-    }, closeDuration)
-  }
-
   async function reload(signal: AbortSignal) {
-    const [data, counts] = await Promise.all([
-      requestJson<Settings>('/api/v1/ai/settings', { signal }),
-      requestJson<Usage[]>('/api/v1/ai/usage', { signal }),
-    ])
-    if (!signal.aborted) {
-      setSettings(data)
-      setUsage(counts)
-    }
+    const data = await requestJson<Settings>('/api/v1/ai/settings', { signal })
+    if (!signal.aborted) setSettings(data)
   }
 
   async function run(action: Action, work: (signal: AbortSignal) => Promise<void>) {
@@ -261,12 +171,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       await work(abort.signal)
     } catch (failure) {
       if (!abort.signal.aborted) setError(describeError(failure))
-      try {
-        const counts = await requestJson<Usage[]>('/api/v1/ai/usage', { signal: abort.signal })
-        if (!abort.signal.aborted) setUsage(counts)
-      } catch {
-        // Preserve the original operation failure.
-      }
     } finally {
       pending.current = false
       if (!abort.signal.aborted) {
@@ -283,7 +187,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         body: JSON.stringify(selection),
         signal,
       })
-      if (!signal.aborted) dismissResults()
       await reload(signal)
     })
   }
@@ -292,7 +195,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     void run('delete', async (signal) => {
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
       setDeleting(undefined)
-      dismissResults()
       await reload(signal)
       requestAnimationFrame(() => {
         const activeNode = document.activeElement
@@ -306,48 +208,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   function cancelDelete(id: string) {
     setDeleting(undefined)
     requestAnimationFrame(() => document.getElementById('ai-delete-' + id)?.focus())
-  }
-
-  function discover() {
-    const active = settings?.selection
-    void run('fetch', async (signal) => {
-      const result = await requestJson<string[]>('/api/v1/ai/models', {
-        method: 'POST',
-        body: JSON.stringify(active),
-        signal,
-        timeoutMs: 10000,
-      })
-      if (!signal.aborted) {
-        if (clearResultTimer.current) {
-          clearTimeout(clearResultTimer.current)
-          clearResultTimer.current = undefined
-        }
-        setModelsClosing(false)
-        setModels(result)
-      }
-      await reload(signal)
-    })
-  }
-
-  function runCheck() {
-    const active = settings?.selection
-    void run('check', async (signal) => {
-      const result = await requestJson<Check>('/api/v1/ai/checks', {
-        method: 'POST',
-        body: JSON.stringify(active),
-        signal,
-        timeoutMs: 125000,
-      })
-      if (!signal.aborted) {
-        if (clearResultTimer.current) {
-          clearTimeout(clearResultTimer.current)
-          clearResultTimer.current = undefined
-        }
-        setCheckClosing(false)
-        setCheck(result)
-      }
-      await reload(signal)
-    })
   }
 
   function changeTrust(trustLevel: AgentTrust) {
@@ -372,29 +232,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const active = settings?.selection
   const connection = settings?.connections.find((item) => item.id === active?.connectionId)
 
-  function count(value: number | null) {
-    return value === null ? '—' : formatNumber(value, locale)
-  }
+  const quotas = useOfficialQuotas(active?.source === 'BYOK' ? connection : undefined, 'personal')
 
   if (!settings)
     return error ? <p className={styles.unavailable}>{t(($) => $.unavailable)}</p> : <AiLoading />
 
   const builtinName = settings.builtin.name || t(($) => $.builtin)
   const builtinActive = active?.source === 'BUILTIN'
-  const currentReady = builtinActive
-    ? settings.builtin.enabled
-    : active?.source === 'BYOK' && connection !== undefined
-  const currentName = builtinActive
-    ? builtinName
-    : connection
-      ? connectionName(connection, settings.presets, t)
-      : t(($) => $.notConfigured)
-  const currentModel = builtinActive
-    ? settings.builtin.enabled
-      ? settings.builtin.model
-      : t(($) => $.notConfigured)
-    : (connection?.model ?? t(($) => $.notConfigured))
-  const probeBusy = pendingAction === 'fetch' || pendingAction === 'check'
 
   return (
     <section className={styles.section} aria-labelledby="ai-title">
@@ -547,201 +391,15 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </fieldset>
       </section>
 
-      <section className={styles.group} aria-labelledby="ai-test-title">
-        <h3 className={styles.legend} id="ai-test-title">
-          {t(($) => $.test)}
-        </h3>
-        <fieldset
-          className={styles.groupBody}
-          disabled={busy || !currentReady}
-          aria-labelledby="ai-test-title"
-        >
-          <div className={styles.bench} data-probing={probeBusy || undefined}>
-            <div className={styles.benchIdentity}>
-              <span
-                className={styles.benchOrb}
-                data-state={currentReady ? undefined : 'warning'}
-                aria-hidden="true"
-              >
-                <JioIcon
-                  className={styles.benchIcon}
-                  state={probeBusy ? 'thinking' : check && !checkClosing ? 'success' : 'idle'}
-                />
-              </span>
-              <div className={styles.benchCopy}>
-                <span className={styles.benchLabel}>{t(($) => $.currentSource)}</span>
-                <p className={styles.benchName}>
-                  <strong>{currentName}</strong>
-                  <span className={styles.tag} data-tone={currentReady ? undefined : 'warning'}>
-                    {currentModel}
-                  </span>
-                </p>
-              </div>
-            </div>
-            <div className={styles.actions}>
-              <LoadingButton
-                type="button"
-                className={styles.compact}
-                motion="rise"
-                busy={pendingAction === 'fetch'}
-                busyLabel={t(($) => $.fetching)}
-                onClick={discover}
-              >
-                {t(($) => $.fetchModels)}
-              </LoadingButton>
-              <LoadingButton
-                type="button"
-                className={welcomeStyles.submitButton}
-                busy={pendingAction === 'check'}
-                busyLabel={t(($) => $.testing)}
-                onPointerEnter={setSubmitOrigin}
-                onFocus={centerSubmitOrigin}
-                onClick={runCheck}
-              >
-                <SubmitContent label={t(($) => $.check)} />
-              </LoadingButton>
-            </div>
-          </div>
-          <p className={styles.note}>{t(($) => $.testNote)}</p>
-          {check && (
-            <div
-              className={styles.panelReveal}
-              data-closing={checkClosing || undefined}
-              inert={checkClosing || undefined}
-              aria-hidden={checkClosing || undefined}
-            >
-              <div className={styles.panelRevealBody}>
-                <div className={styles.result} role="status">
-                  <p className={styles.reading}>
-                    <LatencyReading
-                      key={check.checkedAt}
-                      value={check.durationMs}
-                      locale={locale}
-                    />
-                    <span className={styles.unit}>MS</span>
-                  </p>
-                  <div className={styles.resultMeta}>
-                    <strong>{check.model}</strong>
-                    <time dateTime={check.checkedAt}>{date(check.checkedAt)}</time>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-          {!!models.length && (
-            <div
-              className={styles.panelReveal}
-              data-closing={modelsClosing || undefined}
-              inert={modelsClosing || undefined}
-              aria-hidden={modelsClosing || undefined}
-            >
-              <div className={styles.panelRevealBody}>
-                <div className={styles.models} role="status">
-                  <div className={styles.modelsHead}>
-                    <span>{t(($) => $.modelsFound)}</span>
-                    <span className={styles.countBadge}>{formatNumber(models.length, locale)}</span>
-                  </div>
-                  <ul>
-                    {models.map((model) => (
-                      <li
-                        key={model}
-                        className={styles.tag}
-                        data-active={currentModel === model || undefined}
-                      >
-                        {model}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          )}
-        </fieldset>
-      </section>
-
-      <section className={styles.group} aria-labelledby="ai-usage-title">
-        <h3 className={styles.legend} id="ai-usage-title">
-          {t(($) => $.usage)}
-        </h3>
-        {usage.length ? (
-          <div className={styles.usage}>
-            {usage.map((item) => {
-              const current = item.source === active?.source
-              const limit = item.limit
-              return (
-                <div
-                  key={item.source}
-                  className={styles.usageItem}
-                  data-current={current || undefined}
-                >
-                  <div className={styles.usageHead}>
-                    <h4>{item.source === 'BUILTIN' ? t(($) => $.builtin) : t(($) => $.byok)}</h4>
-                    {current && <span className={styles.usageActive}>{t(($) => $.current)}</span>}
-                    {limit === null && <span className={styles.tag}>{t(($) => $.unlimited)}</span>}
-                  </div>
-                  <div className={styles.usageReading}>
-                    <span className={styles.usageMetric}>{t(($) => $.attempts)}</span>
-                    <p className={styles.reading}>
-                      <span className={styles.figure}>{formatNumber(item.attempts, locale)}</span>
-                      {limit !== null && (
-                        <span className={styles.limit}>/ {formatNumber(limit, locale)}</span>
-                      )}
-                    </p>
-                  </div>
-                  {limit !== null && limit > 0 && (
-                    <div className={styles.meterTrack}>
-                      <progress
-                        className={styles.meter}
-                        max={limit}
-                        value={Math.min(item.attempts, limit)}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  )}
-                  <dl className={styles.usageFacts}>
-                    <div>
-                      <dt>{t(($) => $.outcomes)}</dt>
-                      <dd>
-                        <span className={styles.outcomeSuccess}>
-                          {formatNumber(item.successes, locale)}
-                        </span>
-                        <span className={styles.factSlash}>/</span>
-                        <span className={item.failures > 0 ? styles.outcomeFailure : undefined}>
-                          {formatNumber(item.failures, locale)}
-                        </span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t(($) => $.tokens)}</dt>
-                      <dd>
-                        {count(item.inputTokens)} <span className={styles.factSlash}>/</span>{' '}
-                        {count(item.outputTokens)}
-                      </dd>
-                    </div>
-                    {item.globalLimit !== null && (
-                      <div>
-                        <dt>{t(($) => $.globalBudget)}</dt>
-                        <dd>
-                          {count(item.globalAttempts)} <span className={styles.factSlash}>/</span>{' '}
-                          {formatNumber(item.globalLimit, locale)}
-                        </dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>{t(($) => $.resets)}</dt>
-                      <dd>
-                        <time dateTime={item.resetsAt}>{date(item.resetsAt)}</time>
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <p className={styles.empty}>{t(($) => $.noUsage)}</p>
-        )}
-      </section>
+      {active?.source === 'BYOK' && connection && (
+        <OfficialChannelQuota
+          id={connection.id}
+          name={connectionName(connection, settings.presets, t)}
+          view={quotas.views[connection.id]}
+          busy={quotas.loading[connection.id] ?? false}
+          onRefresh={quotas.refresh}
+        />
+      )}
     </section>
   )
 }
@@ -788,39 +446,6 @@ export function AiLoading() {
                       <Skeleton shape="circle" />
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className={styles.group}>
-            <span className={styles.loadingLegend}>
-              <Skeleton />
-            </span>
-            <div className={styles.bench}>
-              <div className={styles.benchIdentity}>
-                <Skeleton shape="circle" />
-                <div className={styles.benchCopy}>
-                  <Skeleton />
-                  <Skeleton />
-                </div>
-              </div>
-              <div className={styles.actions}>
-                <Skeleton shape="rectangle" />
-              </div>
-            </div>
-            <Skeleton />
-          </div>
-          <div className={styles.group}>
-            <span className={styles.loadingLegend}>
-              <Skeleton />
-            </span>
-            <div className={styles.usage}>
-              {[0, 1].map((index) => (
-                <div className={styles.usageItem} key={index}>
-                  <Skeleton />
-                  <Skeleton />
-                  <Skeleton />
-                  <Skeleton />
                 </div>
               ))}
             </div>

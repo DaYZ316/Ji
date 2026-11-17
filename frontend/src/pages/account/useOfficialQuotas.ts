@@ -3,7 +3,10 @@ import { requestJson } from '@/shared/api/client'
 import type { Connection } from './AiSettings'
 import { startPolling, type QuotaView } from './aiUsage'
 
-export function useOfficialQuotas(connection: Connection | undefined) {
+export function useOfficialQuotas(
+  connection: Connection | undefined,
+  scope: 'official' | 'personal' = 'official',
+) {
   const [views, setViews] = useState<Record<string, QuotaView | null>>({})
   const [loading, setLoading] = useState<Record<string, boolean>>({})
   const refresh = useRef<(id: string) => void>(() => {})
@@ -19,7 +22,10 @@ export function useOfficialQuotas(connection: Connection | undefined) {
       setLoading((old) => ({ ...old, [id]: true }))
       try {
         const view = await requestJson<QuotaView>(
-          '/api/v1/admin/ai/connections/' + id + '/quota?refresh=' + String(manual),
+          (scope === 'official' ? '/api/v1/admin/ai/connections/' : '/api/v1/ai/connections/') +
+            id +
+            '/quota?refresh=' +
+            String(manual),
           { signal: abort.signal, timeoutMs: 10000 },
         )
         if (!abort.signal.aborted) setViews((old) => ({ ...old, [id]: view }))
@@ -47,7 +53,7 @@ export function useOfficialQuotas(connection: Connection | undefined) {
       abort.abort()
       refresh.current = () => {}
     }
-  }, [connection])
+  }, [connection, scope])
 
   return { views, loading, refresh: (id: string) => refresh.current(id) }
 }
