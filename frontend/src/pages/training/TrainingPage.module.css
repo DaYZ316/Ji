@@ -582,7 +582,16 @@ img.lineupThumb {
   rotate: 90deg;
 }
 
-.moreButton[aria-disabled='true'] {
+.moreButton[data-button-motion][aria-expanded='true'] {
+  color: var(--button-hover-foreground);
+}
+
+/* 菜单接管焦点或操作忙碌时，沿用共享扩散层保持展开高亮。 */
+.moreButton[data-button-motion][aria-expanded='true']:not(:disabled)::before {
+  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+}
+
+.moreButton[aria-disabled='true']:not([aria-expanded='true']) {
   border-color: var(--raised);
   background: var(--raised);
   color: var(--muted);

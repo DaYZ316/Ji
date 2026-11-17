@@ -127,7 +127,6 @@ export function PlanActions({
       <Button
         ref={trigger}
         className={styles.moreButton}
-        motion="rise"
         aria-label={t(($) => $.planMoreActions, { name: plan.name })}
         aria-haspopup="menu"
         aria-expanded={open}
