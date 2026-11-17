@@ -145,6 +145,7 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-small);
+  font-weight: var(--weight-medium);
   line-height: 1.2;
   overflow-wrap: anywhere;
   transition:
@@ -153,8 +154,8 @@
 }
 
 .source[data-active] .tag:not([data-tone]) {
-  background: var(--button-hover-foreground);
-  color: var(--on-primary);
+  background: var(--on-primary);
+  color: var(--button-hover-foreground);
 }
 
 .tag[data-tone='warning'] {
