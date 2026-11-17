@@ -1,6 +1,5 @@
 .disclosure {
   min-width: 0;
-  border-top: var(--stroke-width) solid var(--border-strong);
 }
 
 .reveal {
