@@ -1,9 +1,56 @@
+.disclosure {
+  min-width: 0;
+  border-top: var(--stroke-width) solid var(--border-strong);
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.trigger:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-1);
+}
+
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-resize) var(--ease-out);
+}
+
+.reveal[data-open] {
+  grid-template-rows: 1fr;
+}
+
+.revealBody {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.intro {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
 .form {
-  width: min(100%, 720px);
-  margin: 24px auto;
+  width: 100%;
+  margin: 0 0 var(--space-6);
   display: grid;
   gap: 28px;
   justify-items: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
 }
 
 .fields {

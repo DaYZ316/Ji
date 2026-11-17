@@ -1,11 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { BackLink } from '@/shared/ui/BackLink'
+import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { describeError } from '@/shared/api/client'
 import {
@@ -15,16 +12,16 @@ import {
   saveOutputPreferences,
 } from '@/shared/jio/outputPreferences'
 import { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
-import styles from './AiOutputPage.module.css'
+import styles from './AiOutputSettings.module.css'
 
-export function AiOutputPage() {
+export function AiOutputSettings() {
   const { t } = useTranslation('jio')
   const toast = useToast()
   const [saved, setSaved] = useState<AgentPreferences>()
   const [draft, setDraft] = useState<OutputPreferences>()
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const formReveal = useReveal<HTMLFormElement>()
+  const [open, setOpen] = useState(false)
   const controller = useRef<AbortController>(undefined)
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved?.output)
   usePageExitWarning(
@@ -95,51 +92,66 @@ export function AiOutputPage() {
     },
   ] as const
   return (
-    <Shell>
-      <PageHeader
-        back={<BackLink to="/account#ai" label={t(($) => $.outputSettings.back)} />}
-        title={t(($) => $.outputSettings.title)}
-        description={t(($) => $.outputSettings.intro)}
-      />
-      {!loaded ? (
-        <LoadingState label={t(($) => $.outputSettings.loading)} layout="block" />
-      ) : (
-        draft && (
-          <form
-            ref={formReveal}
-            className={styles.form}
-            onSubmit={(event) => {
-              void save(event)
-            }}
-          >
-            <fieldset className={styles.fields} disabled={busy}>
-              {rows.map(({ key, label, note }) => (
-                <label key={key} className={styles.row}>
-                  <span className={styles.copy}>
-                    <strong>{label}</strong>
-                    <span id={'output-' + key}>{note}</span>
-                  </span>
-                  <input
-                    className={styles.switch}
-                    type="checkbox"
-                    role="switch"
-                    checked={draft[key]}
-                    aria-describedby={'output-' + key}
-                    onChange={(event) => setDraft({ ...draft, [key]: event.currentTarget.checked })}
-                  />
-                </label>
-              ))}
-            </fieldset>
-            <LoadingButton
-              busy={busy}
-              busyLabel={t(($) => $.outputSettings.saving)}
-              disabled={!dirty}
-            >
-              {t(($) => $.outputSettings.save)}
-            </LoadingButton>
-          </form>
-        )
-      )}
-    </Shell>
+    <section className={styles.disclosure}>
+      <button
+        type="button"
+        className={styles.trigger}
+        aria-expanded={open}
+        aria-controls="ai-output-options"
+        onClick={() => setOpen(!open)}
+      >
+        <DisclosureLabel>{t(($) => $.outputSettings.entry)}</DisclosureLabel>
+      </button>
+      <div
+        className={styles.reveal}
+        data-open={open || undefined}
+        id="ai-output-options"
+        inert={!open}
+      >
+        <div className={styles.revealBody}>
+          <p className={styles.intro}>{t(($) => $.outputSettings.intro)}</p>
+          {!loaded ? (
+            <LoadingState label={t(($) => $.outputSettings.loading)} layout="block" />
+          ) : (
+            draft && (
+              <form
+                className={styles.form}
+                onSubmit={(event) => {
+                  void save(event)
+                }}
+              >
+                <fieldset className={styles.fields} disabled={busy}>
+                  {rows.map(({ key, label, note }) => (
+                    <label key={key} className={styles.row}>
+                      <span className={styles.copy}>
+                        <strong>{label}</strong>
+                        <span id={'output-' + key}>{note}</span>
+                      </span>
+                      <input
+                        className={styles.switch}
+                        type="checkbox"
+                        role="switch"
+                        checked={draft[key]}
+                        aria-describedby={'output-' + key}
+                        onChange={(event) =>
+                          setDraft({ ...draft, [key]: event.currentTarget.checked })
+                        }
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+                <LoadingButton
+                  busy={busy}
+                  busyLabel={t(($) => $.outputSettings.saving)}
+                  disabled={!dirty}
+                >
+                  {t(($) => $.outputSettings.save)}
+                </LoadingButton>
+              </form>
+            )
+          )}
+        </div>
+      </div>
+    </section>
   )
 }

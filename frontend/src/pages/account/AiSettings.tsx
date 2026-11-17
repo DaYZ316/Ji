@@ -16,6 +16,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
 import { OfficialChannelQuota } from './OfficialChannelQuota'
 import { useOfficialQuotas } from './useOfficialQuotas'
+import { AiOutputSettings } from './AiOutputSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { connectionName } from './presetNames'
 import welcomeStyles from './OAuth.module.css'
@@ -258,24 +259,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </Button>
       </header>
 
-      <div className={styles.entries}>
-        <Button
-          motion="rise"
-          onClick={() => {
-            void navigate('/account/ai/output')
-          }}
-        >
-          {jioText(($) => $.outputSettings.entry)}
-        </Button>
-        <Button
-          motion="rise"
-          onClick={() => {
-            void navigate('/account/ai/usage')
-          }}
-        >
-          {t(($) => $.usageEntry)}
-        </Button>
-      </div>
+      <AiOutputSettings />
       {agentPreference && (
         <div className={styles.preference}>
           <AgentTrustSelect
