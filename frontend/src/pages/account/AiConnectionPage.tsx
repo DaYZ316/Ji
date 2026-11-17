@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
+import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -732,7 +733,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       <div className={styles.disclosure} data-open={settingsOpen || undefined}>
                         <button
                           type="button"
-                          className={styles.disclosureToggle}
+                          className={disclosureStyles.trigger}
                           aria-expanded={settingsOpen}
                           aria-controls="ai-connection-settings"
                           onClick={() => setSettingsOpen((open) => !open)}

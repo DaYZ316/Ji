@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
+import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -95,7 +96,7 @@ export function AiOutputSettings() {
     <section className={styles.disclosure}>
       <button
         type="button"
-        className={styles.trigger}
+        className={disclosureStyles.trigger}
         aria-expanded={open}
         aria-controls="ai-output-options"
         onClick={() => setOpen(!open)}
