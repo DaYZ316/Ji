@@ -10,6 +10,7 @@ type Props = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChange' | 'chil
   pickerDefaultValue?: number
   picker?: boolean
   autoOpen?: boolean
+  compact?: boolean
   onValueChange: (value: string) => void
   onOpenChange?: (open: boolean) => void
 }
@@ -21,6 +22,7 @@ export function NumberField({
   pickerDefaultValue,
   picker = true,
   autoOpen = false,
+  compact = false,
   onValueChange,
   onOpenChange,
   id,
@@ -121,8 +123,8 @@ export function NumberField({
   }, [autoOpen, picker])
 
   return (
-    <div className={styles.field}>
-      <FloatingField label={label}>
+    <div className={styles.field} data-compact={compact || undefined}>
+      <FloatingField label={label} className={compact ? styles.compactGroup : undefined}>
         <input
           {...props}
           ref={input}
@@ -145,7 +147,7 @@ export function NumberField({
           onChange={(event) => onValueChange(event.target.value)}
         />
       </FloatingField>
-      <span id={unitId} className={styles.unit}>
+      <span id={unitId} className={compact ? styles.compactUnit : styles.unit}>
         {unit}
       </span>
       <div

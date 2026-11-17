@@ -11,6 +11,7 @@ import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
+import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import type { ExerciseChoice } from '@/shared/exercises/catalog'
@@ -628,7 +629,6 @@ function Workout({ initial }: { initial: Session }) {
               <ArrowButtonContent
                 direction="right"
                 label={rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
-                iconClassName={styles.actionArrow}
               />
             </LoadingButton>
           )}
@@ -843,7 +843,7 @@ function Workout({ initial }: { initial: Session }) {
                         const isCurrent = open && current?.set.id === set.id
                         const value = editable ? (drafts[set.id] ?? set.target) : set.actual
                         return (
-                          <li key={set.id} className={styles.setItem}>
+                          <li key={set.id}>
                             <form
                               className={styles.setRow}
                               role="group"
@@ -1002,7 +1002,7 @@ function Workout({ initial }: { initial: Session }) {
         </ol>
         {open && (
           <details className={styles.disclosure}>
-            <summary>
+            <summary className={disclosureStyles.trigger}>
               <DisclosureLabel>{t(($) => $.addExercise)}</DisclosureLabel>
             </summary>
             <ExercisePicker
@@ -1013,7 +1013,7 @@ function Workout({ initial }: { initial: Session }) {
         )}
         {open && (
           <details className={styles.disclosure}>
-            <summary>
+            <summary className={disclosureStyles.trigger}>
               <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
             </summary>
             <div className={styles.secondaryActions}>
@@ -1040,7 +1040,7 @@ function Workout({ initial }: { initial: Session }) {
 
       <div ref={recordsReveal} className={styles.records}>
         <details className={styles.disclosure}>
-          <summary>
+          <summary className={disclosureStyles.trigger}>
             <DisclosureLabel>{t(($) => $.workoutNotes)}</DisclosureLabel>
           </summary>
           {open ? (
@@ -1074,7 +1074,7 @@ function Workout({ initial }: { initial: Session }) {
           )}
         </details>
         <details className={styles.disclosure}>
-          <summary>
+          <summary className={disclosureStyles.trigger}>
             <DisclosureLabel count={session.rests.length}>{t(($) => $.restLog)}</DisclosureLabel>
           </summary>
           {!session.rests.length && <p className={styles.muted}>{t(($) => $.noRest)}</p>}
@@ -1098,7 +1098,7 @@ function Workout({ initial }: { initial: Session }) {
           </ol>
         </details>
         <details className={styles.disclosure}>
-          <summary>
+          <summary className={disclosureStyles.trigger}>
             <DisclosureLabel count={session.pauses.length}>{t(($) => $.pauseLog)}</DisclosureLabel>
           </summary>
           {!session.pauses.length && <p className={styles.muted}>{t(($) => $.noPause)}</p>}
@@ -1203,15 +1203,14 @@ function WorkoutValueField({
         aria-haspopup="dialog"
         onClick={() => setEditing(true)}
       >
-        <span className={styles.valueFigure}>
-          <strong>{value ?? '—'}</strong>
-        </span>
+        <strong>{value ?? '—'}</strong>
       </button>
     )
   return (
     <div ref={editor} className={styles.valueEditor}>
       <NumberField
         autoOpen
+        compact
         label={label}
         aria-label={contextLabel}
         unit={unit}
@@ -1265,7 +1264,7 @@ function Teaching({ exercise }: { exercise: WorkoutItem }) {
   const snapshot = exercise.snapshot
   return (
     <details className={styles.disclosure}>
-      <summary>
+      <summary className={disclosureStyles.trigger}>
         <DisclosureLabel>{t(($) => $.teaching)}</DisclosureLabel>
       </summary>
       {!!snapshot.media?.length && (
