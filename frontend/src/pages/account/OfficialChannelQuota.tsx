@@ -4,6 +4,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { date } from '@/shared/lib/date'
 import type { QuotaView } from './aiUsage'
 import { QuotaRefreshIcon } from './QuotaRefreshIcon'
+import { QuotaResetTime } from './QuotaResetTime'
 import styles from './OfficialAiPage.module.css'
 
 export function OfficialChannelQuota({
@@ -102,7 +103,7 @@ export function OfficialChannelQuota({
           {window.model && <p className={styles.hint}>{window.model}</p>}
           {window.resetsAt && (
             <p className={styles.hint}>
-              {ai(($) => $.usagePage.quota.resets, { time: date(window.resetsAt) })}
+              <QuotaResetTime value={window.resetsAt} />
             </p>
           )}
         </div>
