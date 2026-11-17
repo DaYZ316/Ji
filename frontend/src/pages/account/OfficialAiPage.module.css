@@ -15,6 +15,37 @@
   min-width: 0;
 }
 
+.loadingRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.loadingMark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.loadingMark > span {
+  width: 100%;
+  height: 100%;
+}
+
+.loadingLines {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.loadingLines > :last-child {
+  width: min(65%, 8rem);
+}
+
 .quotaSidebar {
   position: sticky;
   top: calc(var(--header-height) + var(--space-4));

@@ -21,6 +21,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ConnectionMark } from './ConnectionMark'
+import { loadConnectionIcon } from './loadConnectionIcon'
 import {
   type Connection,
   type ModelOption,
@@ -88,6 +89,15 @@ function ConnectionSkeleton({ label }: { label: string }) {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className={styles.summary}>
+              <Skeleton />
+              <div className={styles.identity}>
+                <Skeleton shape="rectangle" />
+                <Skeleton />
+              </div>
+              <Skeleton />
+              <Skeleton />
             </div>
           </div>
           <div className={styles.editor}>
@@ -180,10 +190,29 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
     requestJson<Pick<Settings, 'connections' | 'presets'>>(apiPath + '/settings', {
       signal: abort.signal,
     })
-      .then((data) => {
+      .then(async (data) => {
+        if (abort.signal.aborted) return
+        const connection = id ? data.connections.find((item) => item.id === id) : undefined
+        if (official && connection) {
+          let icon = connection.icon
+          if (!icon) {
+            const result = await requestJson<{ icon: string | null }>(
+              apiPath + '/connections/' + connection.id + '/icon',
+              { method: 'POST', signal: abort.signal },
+            ).catch(() => ({ icon: null }))
+            icon = result.icon
+          }
+          const decoded = await loadConnectionIcon(icon)
+          if (abort.signal.aborted) return
+          connection.icon = decoded
+          const origin = iconOrigin(connection.baseUrl)
+          if (origin) {
+            iconCache.current.set(origin, decoded)
+            setPreviewIcon({ origin, icon: decoded })
+          }
+        }
         if (abort.signal.aborted) return
         setSettings(data)
-        const connection = id ? data.connections.find((item) => item.id === id) : undefined
         if (connection) {
           const matched = data.presets.find(
             (preset) =>
@@ -267,10 +296,11 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
         body: JSON.stringify({ baseUrl: origin }),
         signal: abort.signal,
       })
-        .then((result) => {
+        .then(async (result) => {
+          const icon = await loadConnectionIcon(result.icon)
           if (abort.signal.aborted) return
-          iconCache.current.set(origin, result.icon)
-          setPreviewIcon({ origin, icon: result.icon })
+          iconCache.current.set(origin, icon)
+          setPreviewIcon({ origin, icon })
         })
         .catch(() => {
           // 图标失败保留名称首字母，不影响表单、密钥或模型配置。

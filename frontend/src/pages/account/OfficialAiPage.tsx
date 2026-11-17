@@ -8,13 +8,14 @@ import { Shell } from '@/shared/layout/Shell'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import type { Connection, Settings } from './AiSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { ConnectionMark } from './ConnectionMark'
+import { loadConnectionIcon } from './loadConnectionIcon'
 import { OfficialChannelQuota } from './OfficialChannelQuota'
 import { useOfficialQuotas } from './useOfficialQuotas'
 import shared from './AiSettings.module.css'
@@ -33,6 +34,7 @@ export function OfficialAiPage() {
   const navigate = useNavigate()
   const [settings, setSettings] = useState<OfficialSettings>()
   const [icons, setIcons] = useState<Record<string, string | null>>({})
+  const [resolvedConnections, setResolvedConnections] = useState<Connection[]>()
   const iconCache = useRef(new Map<string, string | null>())
   const [error, setError] = useState<ErrorDescription>()
   const [busy, setBusy] = useState(false)
@@ -47,23 +49,33 @@ export function OfficialAiPage() {
 
   useEffect(() => {
     const abort = new AbortController()
-    const scheduled = new Set<string>()
-    for (const item of settings?.connections ?? []) {
-      if (item.icon || iconCache.current.has(item.baseUrl) || scheduled.has(item.baseUrl)) continue
-      scheduled.add(item.baseUrl)
-      requestJson<{ icon: string | null }>(endpoint + '/connections/' + item.id + '/icon', {
-        method: 'POST',
-        signal: abort.signal,
-      })
-        .then((result) => {
-          if (abort.signal.aborted) return
-          iconCache.current.set(item.baseUrl, result.icon)
-          setIcons((current) => ({ ...current, [item.baseUrl]: result.icon }))
+    const connections = settings?.connections
+    if (!connections) return
+    const scheduled = new Map<string, Promise<string | null>>()
+    async function resolve(item: Connection) {
+      if (item.icon) return loadConnectionIcon(item.icon)
+      if (iconCache.current.has(item.baseUrl)) return iconCache.current.get(item.baseUrl) ?? null
+      let task = scheduled.get(item.baseUrl)
+      if (!task) {
+        task = requestJson<{ icon: string | null }>(endpoint + '/connections/' + item.id + '/icon', {
+          method: 'POST',
+          signal: abort.signal,
         })
-        .catch(() => {
-          if (!abort.signal.aborted) iconCache.current.set(item.baseUrl, null)
-        })
+          .then((result) => loadConnectionIcon(result.icon))
+          .catch(() => null)
+        scheduled.set(item.baseUrl, task)
+      }
+      const icon = await task
+      if (!abort.signal.aborted) iconCache.current.set(item.baseUrl, icon)
+      return icon
     }
+    void Promise.all(connections.map(async (item) => [item.id, await resolve(item)] as const)).then(
+      (entries) => {
+        if (abort.signal.aborted) return
+        setIcons(Object.fromEntries(entries))
+        setResolvedConnections(connections)
+      },
+    )
     return () => abort.abort()
   }, [settings?.connections])
 
@@ -124,7 +136,7 @@ export function OfficialAiPage() {
           <ConnectionMark
             name={item.name}
             baseUrl={item.baseUrl}
-            icon={item.icon ?? icons[item.baseUrl]}
+            icon={icons[item.id]}
           />
         }
         name={item.name}
@@ -224,11 +236,47 @@ export function OfficialAiPage() {
             <AddIcon />
           </Button>
         </header>
-        {!settings ? (
-          error ? (
+        {!settings || resolvedConnections !== settings.connections ? (
+          !settings && error ? (
             <p className={styles.hint}>{t(($) => $.unavailable)}</p>
           ) : (
-            <LoadingState label={t(($) => $.loading)} layout="block" />
+            <LoadingRegion
+              pending
+              label={t(($) => $.loading)}
+              fallback={
+                <div className={styles.channelLayout} aria-hidden="true">
+                  <section className={styles.group}>
+                    <h3 className={shared.legend}>{t(($) => $.channels)}</h3>
+                    <ServiceList>
+                      {Array.from({ length: settings?.connections.length || 3 }, (_, index) => (
+                        <li className={styles.loadingRow} key={index}>
+                          <span className={styles.loadingMark}>
+                            <Skeleton shape="rectangle" />
+                          </span>
+                          <div className={styles.loadingLines}>
+                            <Skeleton />
+                            <Skeleton />
+                          </div>
+                          <Skeleton shape="circle" />
+                        </li>
+                      ))}
+                    </ServiceList>
+                  </section>
+                  <aside className={styles.group}>
+                    <h3 className={shared.legend}>{t(($) => $.current)}</h3>
+                    <div className={styles.current}>
+                      <span className={styles.loadingMark}>
+                        <Skeleton shape="rectangle" />
+                      </span>
+                      <div className={styles.loadingLines}>
+                        <Skeleton />
+                        <Skeleton />
+                      </div>
+                    </div>
+                  </aside>
+                </div>
+              }
+            />
           )
         ) : (
           <>
@@ -272,7 +320,7 @@ export function OfficialAiPage() {
                   <ConnectionMark
                     name={active?.name ?? t(($) => $.environment)}
                     baseUrl={active?.baseUrl ?? ''}
-                    icon={active?.icon ?? (active && icons[active.baseUrl])}
+                    icon={active && icons[active.id]}
                     builtin={!active}
                   />
                   <div className={shared.details}>
