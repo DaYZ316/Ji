@@ -877,9 +877,8 @@ img.lineupThumb {
     margin-bottom: var(--space-6);
   }
 
-  .heading > div > p {
-    margin-top: var(--space-2);
-    font-size: var(--font-small);
+  .heading > div:first-child {
+    display: none;
   }
 
   .resume {

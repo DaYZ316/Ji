@@ -674,6 +674,10 @@
     flex-direction: column;
   }
 
+  .heading > div:first-child {
+    display: none;
+  }
+
   .headingActions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
