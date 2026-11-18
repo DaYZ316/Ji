@@ -231,11 +231,7 @@ export function OfficialAiPage() {
             <h1>{t(($) => $.title)}</h1>
             <p>{t(($) => $.intro)}</p>
           </div>
-          <Button
-            motion="sweep"
-            disabled={busy}
-            onClick={() => void navigate('/admin/ai/connections/new')}
-          >
+          <Button disabled={busy} onClick={() => void navigate('/admin/ai/connections/new')}>
             {t(($) => $.addTitle)}
             <AddIcon />
           </Button>

@@ -78,7 +78,7 @@ button:disabled {
   transform: none;
 }
 
-/* New-content actions share the OAuth button's left-to-right orange reveal. */
+/* New-content actions fill from the top edge. */
 :is(button, .button):has([data-add-icon]) {
   position: relative;
   isolation: isolate;
@@ -96,7 +96,7 @@ button:disabled {
   z-index: -1;
   border-radius: inherit;
   background: var(--primary);
-  clip-path: inset(0 100% 0 0 round var(--radius-button));
+  clip-path: inset(0 0 100% 0 round var(--radius-button));
   pointer-events: none;
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }

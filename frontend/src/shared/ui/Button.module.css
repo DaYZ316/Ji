@@ -26,9 +26,13 @@
   clip-path: inset(100% 0 0);
 }
 
-.button[data-button-motion='sweep']::before,
-.button[data-button-motion]:has([data-add-icon])::before {
+.button[data-button-motion='sweep']::before {
   clip-path: inset(0 100% 0 0);
+}
+
+.button[data-button-motion='drop']::before,
+.button[data-button-motion]:has([data-add-icon])::before {
+  clip-path: inset(0 0 100% 0);
 }
 
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
@@ -50,11 +54,16 @@
   clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
 }
 
-.button:is([data-button-motion='rise'], [data-button-motion='sweep'], :has([data-add-icon])):not(
-    :disabled,
-    [aria-disabled='true'],
-    [aria-busy='true']
-  ):is(:hover, :focus-visible, :active)::before {
+.button:is(
+    [data-button-motion='rise'],
+    [data-button-motion='sweep'],
+    [data-button-motion='drop'],
+    :has([data-add-icon])
+  ):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+    :hover,
+    :focus-visible,
+    :active
+  )::before {
   clip-path: inset(0);
 }
 

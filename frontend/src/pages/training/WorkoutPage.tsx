@@ -977,7 +977,6 @@ function Workout({ initial }: { initial: Session }) {
                     {open && (
                       <Button
                         className={styles.quietButton}
-                        motion="rise"
                         disabled={frozen || exercise.sets.length >= 30}
                         onClick={() =>
                           act({

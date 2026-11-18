@@ -2,6 +2,8 @@ import type { ComponentProps, FocusEvent, PointerEvent } from 'react'
 import { Link } from 'react-router'
 import styles from './Button.module.css'
 
+type ButtonMotion = 'expand' | 'rise' | 'sweep' | 'drop'
+
 function setPointerOrigin(event: PointerEvent<HTMLElement>) {
   const rect = event.currentTarget.getBoundingClientRect()
   event.currentTarget.style.setProperty('--button-hover-x', `${event.clientX - rect.left}px`)
@@ -22,7 +24,7 @@ export function Button({
   onPointerEnter,
   onFocus,
   ...props
-}: ComponentProps<'button'> & { motion?: 'expand' | 'rise' | 'sweep' }) {
+}: ComponentProps<'button'> & { motion?: ButtonMotion }) {
   return (
     <button
       {...props}
@@ -47,7 +49,7 @@ export function ButtonLink({
   onPointerEnter,
   onFocus,
   ...props
-}: ComponentProps<typeof Link> & { motion?: 'expand' | 'rise' | 'sweep' }) {
+}: ComponentProps<typeof Link> & { motion?: ButtonMotion }) {
   return (
     <Link
       {...props}

@@ -259,7 +259,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         </div>
         <Button
           id="ai-add"
-          motion="sweep"
           disabled={busy}
           onClick={() => void navigate('/account/ai/connections/new')}
         >

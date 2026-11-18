@@ -104,6 +104,7 @@ export function JioAdjustmentEditor({
             })}
             <div className={styles.actions}>
               <Button
+                motion="drop"
                 disabled={item.sets.length >= 30}
                 onClick={() =>
                   change({
@@ -132,6 +133,7 @@ export function JioAdjustmentEditor({
         )
       })}
       <Button
+        motion="drop"
         disabled={disabled || draft.exercises.length >= 50}
         onClick={() => setAddOpen(!addOpen)}
         aria-expanded={addOpen}

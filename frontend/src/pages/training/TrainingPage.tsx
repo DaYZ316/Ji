@@ -230,7 +230,6 @@ function TrainingWorkspace() {
               ) : (
                 list.length > 0 && (
                   <ButtonLink
-                    motion="sweep"
                     to="/training/plans/new"
                     aria-disabled={workout.busy || undefined}
                     onClick={(event) => {
@@ -420,7 +419,7 @@ function EmptyPlans() {
       </h3>
       <p>{t(($) => $.emptyPlansDescription)}</p>
       <div className={emptyStyles.emptyPlansActions}>
-        <ButtonLink motion="sweep" to="/training/plans/new">
+        <ButtonLink to="/training/plans/new">
           {t(($) => $.createFirstPlan)}
           <AddIcon />
         </ButtonLink>
