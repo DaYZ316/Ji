@@ -395,8 +395,8 @@
 
 .menu .deleteItem {
   --button-foreground: var(--negative);
-  --button-hover-background: var(--negative-fill);
-  --button-active-background: var(--negative-fill);
+  --button-hover-background: var(--negative);
+  --button-active-background: var(--negative);
 }
 
 .menuItem:focus-visible,
