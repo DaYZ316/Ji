@@ -126,7 +126,7 @@
   }
 }
 
-.emptyPlans h2 {
+.emptyPlans h3 {
   margin: 0;
   font-size: var(--font-title);
   font-weight: var(--weight-bold);

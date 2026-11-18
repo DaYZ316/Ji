@@ -1,14 +1,12 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError, requestJson } from '@/shared/api/client'
 import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
-import { Shell } from '@/shared/layout/Shell'
-import { PageHeader } from '@/shared/layout/PageHeader'
-import { BackLink } from '@/shared/ui/BackLink'
+import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Button } from '@/shared/ui/Button'
 import buttonMotion from '@/shared/ui/Button.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -36,31 +34,33 @@ import {
   localDay,
   monthCells,
   monthTotals,
+  readHistorySelection,
   shiftMonth,
-  validDay,
-  validMonth,
+  trainingHistoryAnchor,
 } from './historyCalendar'
 import { exerciseName } from './exerciseName'
 import { ValuesText } from './ValuesFields'
-import styles from './TrainingHistoryPage.module.css'
+import styles from './TrainingHistory.module.css'
 
 type Entry = History['items'][number]
 const statuses = ['COMPLETED', 'ENDED_EARLY', 'ABANDONED'] as const
 const statusFields = ['completed', 'endedEarly', 'abandoned'] as const
 
-export function TrainingHistoryPage() {
+export function TrainingHistory({
+  headingRef,
+}: {
+  headingRef: RefObject<HTMLHeadingElement | null>
+}) {
   const { t } = useTranslation('training')
   const calendarReveal = useReveal<HTMLElement>()
   const dayPlaceholderReveal = useReveal<HTMLElement>()
-  const [params, setParams] = useSearchParams()
+  const { search, hash } = useLocation()
+  const navigate = useNavigate()
   const today = localDay()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  const rawMonth = params.get('month')
-  const month = validMonth(rawMonth) ? rawMonth : today.slice(0, 7)
-  const rawDate = params.get('date')
-  const parsedPage = Number(params.get('page') ?? 0)
-  const page =
-    Number.isSafeInteger(parsedPage) && parsedPage >= 0 && parsedPage <= 1000000 ? parsedPage : 0
+  const selection = readHistorySelection(new URLSearchParams(search))
+  const month = selection.month ?? today.slice(0, 7)
+  const page = selection.page
   const [revision, setRevision] = useState(0)
   const [details] = useState(() => new Map<string, Session>())
   const transition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
@@ -69,13 +69,30 @@ export function TrainingHistoryPage() {
     revision,
   )
   const date =
-    validDay(rawDate) && rawDate.startsWith(month + '-')
-      ? rawDate
-      : calendar.data
-        ? initialHistoryDay(month, today, calendar.data.days)
-        : undefined
+    selection.date ?? (calendar.data && initialHistoryDay(month, today, calendar.data.days))
   const totals = calendar.data ? monthTotals(calendar.data.days) : undefined
   const cells = monthCells(month)
+  const navigateHistory = useCallback(
+    (selection: Record<string, string>, replace = false) => {
+      void navigate(
+        { search: new URLSearchParams(selection).toString(), hash },
+        { preventScrollReset: true, replace },
+      )
+    },
+    [hash, navigate],
+  )
+
+  useEffect(() => {
+    if (!date) return
+    const params = new URLSearchParams(search)
+    if (
+      params.get('month') === month &&
+      params.get('date') === date &&
+      params.get('page') === String(page)
+    )
+      return
+    navigateHistory({ month, date, page: String(page) }, true)
+  }, [date, month, page, search, navigateHistory])
 
   useEffect(() => {
     const refresh = () => {
@@ -85,15 +102,6 @@ export function TrainingHistoryPage() {
     window.addEventListener('ji:agent-data-updated', refresh)
     return () => window.removeEventListener('ji:agent-data-updated', refresh)
   }, [details])
-
-  useEffect(() => {
-    if (!date || (rawMonth === month && rawDate === date && params.get('page') === String(page)))
-      return
-    setParams(
-      { month, date, page: String(rawDate === date ? page : 0) },
-      { replace: true, preventScrollReset: true },
-    )
-  }, [date, month, page, rawDate, rawMonth, params, setParams])
 
   useEffect(
     () => () => {
@@ -105,16 +113,16 @@ export function TrainingHistoryPage() {
   )
 
   function selectDate(value: string) {
-    setParams({ month, date: value, page: '0' }, { preventScrollReset: true })
+    navigateHistory({ month, date: value, page: '0' })
   }
 
   function turnMonth(value: string) {
-    const apply = () => setParams({ month: value }, { preventScrollReset: true })
+    const apply = () => navigateHistory({ month: value })
     transition.current?.skipTransition()
     const root = document.documentElement
     if (
       !document.startViewTransition ||
-      root.hasAttribute('data-theme-transition') ||
+      root.matches('[data-startup], [data-theme-transition], [data-route-transition]') ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       transition.current = null
@@ -137,12 +145,10 @@ export function TrainingHistoryPage() {
   }
 
   return (
-    <Shell wide contentLang="zh-CN">
-      <PageHeader
-        back={<BackLink to="/training" label={t(($) => $.back)} />}
-        title={t(($) => $.history)}
-        description={t(($) => $.historyDescription)}
-      />
+    <section className={styles.history} aria-labelledby={trainingHistoryAnchor} lang="zh-CN">
+      <h2 ref={headingRef} id={trainingHistoryAnchor} tabIndex={-1} className={styles.heading}>
+        {t(($) => $.history)}
+      </h2>
       <div className={styles.workspace}>
         <section
           ref={calendarReveal}
@@ -150,15 +156,12 @@ export function TrainingHistoryPage() {
           aria-label={t(($) => $.calendar.month)}
         >
           <div className={styles.monthHeading}>
-            <div>
-              <p className={styles.eyebrow}>{t(($) => $.calendar.month)}</p>
-              <h2 aria-live="polite">
-                {formatDate(calendarDate(month).toISOString(), getLocale(), {
-                  year: 'numeric',
-                  month: 'long',
-                })}
-              </h2>
-            </div>
+            <h3 aria-live="polite">
+              {formatDate(calendarDate(month).toISOString(), getLocale(), {
+                year: 'numeric',
+                month: 'long',
+              })}
+            </h3>
             <div className={styles.monthActions}>
               <Button
                 className={styles.monthArrow}
@@ -197,7 +200,7 @@ export function TrainingHistoryPage() {
           >
             {calendar.data && (
               <>
-                <dl className={styles.monthStats}>
+                <dl className={styles.monthStats} aria-describedby="history-month-summary-note">
                   {[
                     [t(($) => $.calendar.recordDays), totals?.days],
                     [t(($) => $.calendar.records), totals?.records],
@@ -209,7 +212,9 @@ export function TrainingHistoryPage() {
                     </div>
                   ))}
                 </dl>
-                <p className={styles.monthNote}>{t(($) => $.calendar.monthNote)}</p>
+                <p id="history-month-summary-note" className={styles.srOnly}>
+                  {t(($) => $.calendar.monthNote)}
+                </p>
                 <table className={styles.calendar}>
                   <caption className={styles.srOnly}>{t(($) => $.calendar.month)}</caption>
                   <thead>
@@ -257,9 +262,6 @@ export function TrainingHistoryPage() {
                                   onClick={() => selectDate(day)}
                                 >
                                   <span className={styles.dayNumber}>{Number(day.slice(-2))}</span>
-                                  {entry && entry.recordCount > 1 && (
-                                    <span className={styles.dayCount}>{entry.recordCount}</span>
-                                  )}
                                   <span className={styles.dayMarks} aria-hidden="true">
                                     {statuses.map(
                                       (status, i) =>
@@ -271,6 +273,11 @@ export function TrainingHistoryPage() {
                                             data-status={status}
                                           />
                                         ),
+                                    )}
+                                    {entry && entry.recordCount > 1 && (
+                                      <span className={styles.dayCount}>
+                                        {entry.recordCount > 9 ? '9+' : entry.recordCount}
+                                      </span>
                                     )}
                                   </span>
                                 </Button>
@@ -308,7 +315,7 @@ export function TrainingHistoryPage() {
               setRevision((value) => value + 1)
             }}
             onPageChange={(next, replace = false) =>
-              setParams({ month, date, page: String(next) }, { preventScrollReset: true, replace })
+              navigateHistory({ month, date, page: String(next) }, replace)
             }
           />
         ) : (
@@ -321,7 +328,7 @@ export function TrainingHistoryPage() {
           </section>
         )}
       </div>
-    </Shell>
+    </section>
   )
 }
 
@@ -346,6 +353,8 @@ function DayRecords({
 }) {
   const { t } = useTranslation('training')
   const dayReveal = useReveal<HTMLElement>()
+  const { hash } = useLocation()
+  const navigate = useNavigate()
   const history = useHistoryResource<History>(
     workoutPath() +
       '?' +
@@ -373,19 +382,20 @@ function DayRecords({
   useEffect(() => {
     if (lastPage !== undefined && page > lastPage) onPageChange(lastPage, true)
   }, [lastPage, page, onPageChange])
-  const returnTo = new URLSearchParams({ returnTo: historyLocation(month, date, page) })
+  const returnTo = historyLocation(month, date, page)
+  const recordQuery = new URLSearchParams({ returnTo }).toString()
   return (
     <section ref={dayReveal} className={styles.dayPanel} aria-labelledby="history-day-title">
       <header className={styles.dayHeading}>
         <div>
           <p className={styles.eyebrow}>{t(($) => $.calendar.dayRecords)}</p>
-          <h2 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
+          <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
             {formatDate(calendarDate(date).toISOString(), getLocale(), {
               month: 'long',
               day: 'numeric',
               weekday: 'short',
             })}
-          </h2>
+          </h3>
         </div>
         {history.data && (
           <span className={styles.dayTotal}>
@@ -403,15 +413,15 @@ function DayRecords({
             <span className={styles.emptyMark} aria-hidden="true">
               <HistoryIcon kind="calendar" />
             </span>
-            <h3>{t(($) => $.calendar.noRecords)}</h3>
+            <h4>{t(($) => $.calendar.noRecords)}</h4>
             <p>{t(($) => $.calendar.noRecordsHint)}</p>
-            <BackLink className={styles.emptyBack} to="/training" label={t(($) => $.back)} />
           </div>
         )}
         <ol className={styles.records}>
           {history.data?.items.map((item) => {
             const open = expandedId === item.id
             const session = cache.get(workoutPath(item.id))
+            const recordUrl = workoutRoute(item.id) + '?' + recordQuery
             return (
               <li key={item.id} className={styles.record}>
                 <details className={styles.recordDisclosure} open={open}>
@@ -479,7 +489,7 @@ function DayRecords({
                         <ol className={styles.exercises}>
                           {session.exercises.map((exercise) => (
                             <li key={exercise.id}>
-                              <h3>{exerciseName(exercise, getLocale())}</h3>
+                              <h4>{exerciseName(exercise, getLocale())}</h4>
                               <ol className={styles.sets}>
                                 {exercise.sets.map((set) => (
                                   <li key={set.id} className={styles.setRow}>
@@ -511,7 +521,22 @@ function DayRecords({
                   <Link
                     className={'button ' + buttonMotion.button + ' ' + styles.detailLink}
                     data-button-motion="rise"
-                    to={'/training/workouts/' + item.id + '?' + returnTo.toString()}
+                    to={recordUrl}
+                    onClick={(event) => {
+                      if (
+                        hash === '#' + trainingHistoryAnchor ||
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
+                        return
+                      event.preventDefault()
+                      // Preserve the calendar anchor for browser Back as well as the in-page link.
+                      void navigate(returnTo, { replace: true })
+                      void navigate(recordUrl)
+                    }}
                   >
                     {t(($) => $.historyDetail)}
                     <ArrowIcon direction="up-right" className={styles.actionArrow} />

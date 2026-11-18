@@ -3,14 +3,18 @@ import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Credit } from '@/shared/exercises/api'
 import { sourceLink } from '@/shared/exercises/api'
 import { useTrainingResource } from './useTrainingResource'
+import { usePlanWorkout } from './usePlanWorkout'
+import { workoutRoute } from '@/shared/training/currentWorkout'
 import { useReadingNavigation } from './useReadingNavigation'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanItem, planPath } from './api'
@@ -28,7 +32,7 @@ export function PlanReadingPage() {
         <PlanReading key={id} plan={resource.data} />
       ) : (
         <>
-          <BackLink to={'/training?plan=' + encodeURIComponent(id)} label={t(($) => $.back)} />
+          <BackLink to="/training" label={t(($) => $.back)} />
           {!resource.loaded && <ContentSkeleton label={t(($) => $.loadingPlan)} />}
         </>
       )}
@@ -38,6 +42,7 @@ export function PlanReadingPage() {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
+  const workout = usePlanWorkout()
   const layoutReveal = useReveal<HTMLDivElement>()
   const { body, contents, track, thumb, rail, activeSection, selectSection } =
     useReadingNavigation(plan)
@@ -74,6 +79,8 @@ function PlanReading({ plan }: { plan: Plan }) {
   }
 
   const locale = getLocale()
+  const exerciseCount = plan.exercises.length
+  const startReason = exerciseCount ? workout.reason : t(($) => $.addExercisesFirst)
   const totalSets = plan.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)
   const restSeconds = plan.exercises
     .flatMap((exercise) => exercise.sets.map((set) => set.restSeconds ?? exercise.restSeconds))
@@ -90,11 +97,44 @@ function PlanReading({ plan }: { plan: Plan }) {
   return (
     <>
       <PageHeader
-        back={
-          <BackLink to={'/training?plan=' + encodeURIComponent(plan.id)} label={t(($) => $.back)} />
-        }
+        back={<BackLink to="/training" label={t(($) => $.back)} />}
         title={plan.name}
         description={t(($) => $.reading.description)}
+        actions={
+          <div className={styles.planActions}>
+            <ButtonLink
+              className={styles.editPlan}
+              to={'/training/plans/' + encodeURIComponent(plan.id)}
+              aria-disabled={workout.busy || undefined}
+              onClick={(event) => {
+                if (workout.busy) event.preventDefault()
+              }}
+            >
+              {t(($) => $.edit)}
+            </ButtonLink>
+            {workout.activeWorkout ? (
+              <ButtonLink motion="sweep" to={workoutRoute(workout.activeWorkout.id)}>
+                <ArrowButtonContent direction="right" label={t(($) => $.continue)} />
+              </ButtonLink>
+            ) : (
+              <LoadingButton
+                type="button"
+                busy={workout.busy}
+                busyLabel={t(($) => $.startingWorkout)}
+                disabled={!!startReason}
+                aria-describedby={startReason ? 'plan-detail-start-reason' : undefined}
+                onClick={() => workout.start({ id: plan.id, version: plan.version, exerciseCount })}
+              >
+                <ArrowButtonContent direction="right" label={t(($) => $.start)} />
+              </LoadingButton>
+            )}
+            {startReason && !workout.activeWorkout && (
+              <p id="plan-detail-start-reason" className={styles.startHint}>
+                {startReason}
+              </p>
+            )}
+          </div>
+        }
       />
       <div ref={layoutReveal} className={styles.layout}>
         <aside

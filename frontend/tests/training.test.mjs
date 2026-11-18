@@ -6,12 +6,14 @@ import {
   historyLocation,
   historyReturnTo,
   initialHistoryDay,
+  legacyHistoryLocation,
   monthCells,
   monthTotals,
   shiftMonth,
   validDay,
   validMonth,
 } from '../src/pages/training/historyCalendar.ts'
+import { legacyPlanLocation, planDetailRoute } from '../src/pages/training/planRoutes.ts'
 
 test('history calendars start on Monday and preserve leap days and year boundaries', () => {
   assert.equal(validMonth('2024-02'), true)
@@ -59,18 +61,43 @@ test('initial history selection and monthly totals include all ended states with
 
 test('workout detail returns to the same calendar date and page using a constrained local destination', () => {
   const destination = historyLocation('2024-02', '2024-02-29', 1)
+  assert.equal(destination, '/training?month=2024-02&date=2024-02-29&page=1#training-history')
   assert.equal(historyReturnTo(destination), destination)
+  assert.equal(
+    historyReturnTo('/training/history?month=2024-02&date=2024-02-29&page=1'),
+    destination,
+  )
   for (const invalid of [
     null,
     '//example.com',
     'https://example.com',
+    '//example.com/training?month=2024-02&date=2024-02-29&page=1',
     '/training',
     '/training/history?month=2024-02&date=2024-03-01',
     '/training/history?month=2024-02&date=2024-02-30',
     '/training/history?month=2024-02&date=2024-02-29&page=-1',
+    '/training?month=2024-02&date=2024-02-29&page=1000001#training-history',
   ]) {
-    assert.equal(historyReturnTo(invalid), '/training/history')
+    assert.equal(historyReturnTo(invalid), '/training#training-history')
   }
+})
+
+test('legacy training links open the relevant plan detail or calendar selection', () => {
+  assert.equal(
+    legacyHistoryLocation('?month=2024-02&date=2024-02-29&page=4'),
+    historyLocation('2024-02', '2024-02-29', 4),
+  )
+  assert.equal(legacyHistoryLocation('?month=2024-02'), '/training?month=2024-02#training-history')
+  assert.equal(
+    legacyHistoryLocation('?month=2024-02&date=2024-03-01&page=4'),
+    '/training?month=2024-02#training-history',
+  )
+  assert.equal(legacyHistoryLocation('?month=2024-13&page=4'), '/training#training-history')
+  const id = 'ce9896ac-d196-43e3-abb5-977c83ad5e21'
+  assert.equal(legacyPlanLocation('?plan=' + id), '/training/plans/' + id + '/read')
+  assert.equal(legacyPlanLocation('?plan=new'), undefined)
+  assert.equal(legacyPlanLocation('?plan=%2F%2Fexample.com'), undefined)
+  assert.equal(planDetailRoute('a/b'), '/training/plans/a%2Fb/read')
 })
 
 test('saved exercise names follow the display language without changing the snapshot', () => {

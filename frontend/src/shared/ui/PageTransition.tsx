@@ -50,7 +50,7 @@ export function PageTransition({ children, layout }: { children: ReactNode; layo
       !document.startViewTransition ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       root.matches(
-        '[data-startup], [data-theme-transition], [data-plan-switch], [data-history-turn], [data-workout-step]',
+        '[data-startup], [data-theme-transition], [data-history-turn], [data-workout-step]',
       )
     ) {
       update()

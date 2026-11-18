@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import * as React from 'react'
+import * as reactRouter from 'react-router'
+import * as reactI18next from 'react-i18next'
 import { ApiError, describeError } from '../src/shared/api/errors.ts'
+import * as currentWorkout from '../src/shared/training/currentWorkout.ts'
+import trainingZh from '../src/pages/training/locales/zh-CN.ts'
 
 let slots = [],
   cursor = 0,
   effects = [],
   calls = []
 let responder = async () => ({ id: 'saved' })
+let current
+const destinations = []
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -65,10 +71,26 @@ mock.module('../src/shared/ui/startup/useStartupTask.ts', {
     useStartupTask() {},
   },
 })
+mock.module('react-router', {
+  exports: {
+    ...reactRouter,
+    useNavigate: () => (destination) => destinations.push(destination),
+  },
+})
+mock.module('react-i18next', {
+  exports: {
+    ...reactI18next,
+    useTranslation: () => ({ t: (select) => select(trainingZh) }),
+  },
+})
+mock.module('../src/shared/training/currentWorkout.ts', {
+  exports: { ...currentWorkout, useCurrentWorkout: () => current },
+})
 const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
 const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
 const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
+const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.ts')
 const reset = () => {
   slots = []
   cursor = 0
@@ -189,6 +211,47 @@ test('unmount cancels the pending write and suppresses a late success', async ()
   await task
   assert.equal(accepted, false)
 })
+
+test('starting a plan waits for current workout readiness and reuses the operation on retry', async () => {
+  reset()
+  destinations.length = 0
+  const update = mock.fn()
+  const refresh = mock.fn()
+  current = { loaded: false, update, refresh }
+  const plan = { id: 'plan', version: 2, exerciseCount: 1 }
+  render(usePlanWorkout).start(plan)
+  current = { ...current, loaded: true, data: { id: 'paused', status: 'PAUSED' } }
+  render(usePlanWorkout).start(plan)
+  current = { loaded: true, update, refresh }
+  render(usePlanWorkout).start({ ...plan, exerciseCount: 0 })
+  assert.equal(calls.length, 0)
+
+  const offline = Promise.withResolvers()
+  responder = () => offline.promise
+  const ready = render(usePlanWorkout)
+  ready.start(plan)
+  ready.start(plan)
+  assert.equal(calls.length, 1)
+  assert.equal(render(usePlanWorkout).starting, plan.id)
+  offline.reject(new TypeError('offline'))
+  await flush()
+  assert.equal(refresh.mock.callCount(), 1)
+
+  responder = async () => ({ id: 'session/1', status: 'IN_PROGRESS' })
+  render(usePlanWorkout).start(plan)
+  await flush()
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].path, '/api/v1/workouts')
+  assert.equal(calls[0].options.method, 'POST')
+  assert.equal(calls[0].options.body, calls[1].options.body)
+  const body = JSON.parse(calls[0].options.body)
+  assert.equal(body.planId, 'plan')
+  assert.equal(body.planVersion, 2)
+  assert.equal(update.mock.callCount(), 1)
+  assert.deepEqual(destinations, ['/training/workouts/session%2F1'])
+  unmount()
+})
+
 test('resource switching aborts stale reads and does not expose another session', async () => {
   reset()
   const resolvers = []

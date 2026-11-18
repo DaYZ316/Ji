@@ -763,3 +763,32 @@
     transition: none;
   }
 }
+.planActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.editPlan {
+  --button-background: var(--raised);
+  --button-foreground: var(--ink);
+}
+
+.startHint {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-align: end;
+}
+
+@media (max-width: 767px) {
+  .planActions {
+    justify-content: flex-start;
+  }
+
+  .startHint {
+    text-align: start;
+  }
+}

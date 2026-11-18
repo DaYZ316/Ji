@@ -26,6 +26,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { watchStartupAssets } from '@/shared/ui/startup/startupAssets'
+import { legacyHistoryLocation } from '@/pages/training/historyCalendar'
 import { ApplicationProviders } from './providers/JioProvider'
 import { Protected } from './routing/Protected'
 import { RouteErrorBoundary, RouteLoading } from './routing/RouteLoading'
@@ -54,11 +55,6 @@ const PlanReadingPage = lazy(() =>
 )
 const WorkoutPage = lazy(() =>
   import('@/pages/training/WorkoutPage').then((module) => ({ default: module.WorkoutPage })),
-)
-const TrainingHistoryPage = lazy(() =>
-  import('@/pages/training/TrainingHistoryPage').then((module) => ({
-    default: module.TrainingHistoryPage,
-  })),
 )
 const ExerciseSourcePage = lazy(() =>
   import('@/pages/exercises/ExerciseSourcePage').then((module) => ({
@@ -92,6 +88,11 @@ const LoadingPreview = import.meta.env.DEV
 function LegacyOAuthRedirect() {
   const location = useLocation()
   return <Navigate to={'/welcome' + location.search} replace />
+}
+
+function LegacyTrainingHistoryRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={legacyHistoryLocation(search)} replace />
 }
 
 function PublicHome() {
@@ -296,11 +297,7 @@ export function App() {
             path="/training/history"
             element={
               <Protected>
-                <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
-                    <TrainingHistoryPage />
-                  </Suspense>
-                </RouteErrorBoundary>
+                <LegacyTrainingHistoryRedirect />
               </Protected>
             }
           />

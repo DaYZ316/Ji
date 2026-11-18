@@ -1,11 +1,8 @@
 export default {
   title: 'Training',
   plans: 'My plans',
-  plansDescription: 'Plan your workouts and track every set',
   history: 'Workout history',
-  historyDescription: 'Look back on every workout',
   newPlan: 'New plan',
-  savedPlans: 'Saved plans',
   plansUnit: 'plans',
   capacityReached: 'You have 10 saved plans. Delete one to create or copy another',
   finishCurrentFirst: 'Continue and finish your current workout before starting another',
@@ -15,7 +12,6 @@ export default {
   addExercisesFirst: 'Add exercises to start',
   planUpdated: 'Updated',
   reading: {
-    open: 'Read plan',
     description: 'Workout plan and exercise guides',
     contents: 'Contents',
     arrangement: 'Set plan',
@@ -48,10 +44,6 @@ export default {
     license: 'License',
     changes: 'Changes',
   },
-  lineup: 'Exercises',
-  loadingLineup: 'Loading exercises',
-  lineupUnavailable:
-    'Exercises could not be loaded. You can still edit the plan or start a workout',
   planMoreActions: 'Manage plan “{{name}}”',
   startingWorkout: 'Starting workout',
   copyingPlan: 'Copying plan',

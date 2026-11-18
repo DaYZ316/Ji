@@ -59,24 +59,43 @@ export function monthTotals(days: CalendarDay[]) {
   }
 }
 
-export function historyLocation(month: string, date: string, page = 0) {
-  return '/training/history?' + new URLSearchParams({ month, date, page: String(page) }).toString()
+export const trainingHistoryAnchor = 'training-history'
+const historyFragment = '#' + trainingHistoryAnchor
+
+export function readHistorySelection(params: URLSearchParams) {
+  const rawMonth = params.get('month')
+  const rawDate = params.get('date')
+  const rawPage = Number(params.get('page') ?? 0)
+  const month = validMonth(rawMonth) ? rawMonth : undefined
+  const date = month && validDay(rawDate) && rawDate.startsWith(month + '-') ? rawDate : undefined
+  const page =
+    date && Number.isSafeInteger(rawPage) && rawPage >= 0 && rawPage <= 1000000 ? rawPage : 0
+  return { month, date, page }
+}
+
+export function historyLocation(month?: string, date?: string, page = 0) {
+  const params = new URLSearchParams()
+  if (month) params.set('month', month)
+  if (date) {
+    params.set('date', date)
+    params.set('page', String(page))
+  }
+  const search = params.toString()
+  return '/training' + (search ? '?' + search : '') + historyFragment
+}
+
+export function legacyHistoryLocation(search: string) {
+  const { month, date, page } = readHistorySelection(new URLSearchParams(search))
+  return historyLocation(month, date, page)
 }
 
 export function historyReturnTo(value: string | null) {
-  if (!value) return '/training/history'
-  const [path, query] = value.split('?')
-  if (path !== '/training/history') return '/training/history'
+  const [path, query] = value?.split('#', 1)[0]?.split('?') ?? []
+  if (path !== '/training' && path !== '/training/history') return historyLocation()
   const params = new URLSearchParams(query)
-  const month = params.get('month'),
-    date = params.get('date')
-  const page = Number(params.get('page') ?? 0)
-  return validMonth(month) &&
-    validDay(date) &&
-    date.startsWith(month + '-') &&
-    Number.isSafeInteger(page) &&
-    page >= 0 &&
-    page <= 1000000
+  const { month, date, page } = readHistorySelection(params)
+  const rawPage = params.get('page')
+  return month && date && (rawPage === null || page === Number(rawPage))
     ? historyLocation(month, date, page)
-    : '/training/history'
+    : historyLocation()
 }
