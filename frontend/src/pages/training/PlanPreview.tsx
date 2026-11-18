@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
@@ -45,6 +46,7 @@ export function PlanPreview({
             </time>
           </p>
           <TextButtonLink
+            className={styles.detailsLink}
             to={planDetailRoute(summary.id)}
             aria-disabled={busy || undefined}
             onClick={(event) => {
@@ -52,6 +54,7 @@ export function PlanPreview({
             }}
           >
             {t(($) => $.previewDetail)}
+            <ArrowIcon direction="up-right" />
           </TextButtonLink>
         </div>
       </header>
