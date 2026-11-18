@@ -182,6 +182,10 @@
   white-space: nowrap;
 }
 
+.chip:lang(en) {
+  font-weight: var(--button-font-weight);
+}
+
 .chip[aria-pressed='true'] {
   --motion-button-background: var(--primary);
   --button-hover-background: var(--primary);
