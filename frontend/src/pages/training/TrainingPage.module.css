@@ -129,7 +129,7 @@
 
 .capacity strong {
   display: inline-block;
-  color: color-mix(in srgb, var(--brand-ink) 85%, var(--on-primary));
+  color: var(--primary);
   font-size: 1.75rem;
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
