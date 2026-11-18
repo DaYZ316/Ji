@@ -137,6 +137,7 @@
   ) {
   --plan-highlight-background: var(--button-hover-background);
   --plan-highlight-foreground: var(--button-hover-foreground);
+  --plan-highlight-accent: var(--on-primary);
   --plan-highlight-pressed: var(--button-active-background);
   --plan-highlight-opacity: 1;
 }
@@ -268,12 +269,31 @@
 .listStart svg,
 .moreButton svg {
   display: block;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: calc(var(--button-height) * 0.625);
+  height: calc(var(--button-height) * 0.625);
 }
 
 .moreButton {
   --plan-action-surface: var(--raised);
+}
+
+.planIconAccent {
+  color: var(--brand-ink);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+:is(.listStart:disabled, .moreButton[aria-disabled='true']:not([aria-expanded='true']))
+  .planIconAccent {
+  color: inherit;
+}
+
+:is(
+    .listStart:enabled:is(:hover, :focus-visible, :active),
+    .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible, :active),
+    .moreButton[aria-expanded='true']
+  )
+  .planIconAccent {
+  color: var(--plan-highlight-accent, var(--brand-ink));
 }
 
 .moreButton svg {
@@ -282,6 +302,26 @@
 
 .moreButton[aria-expanded='true'] svg {
   rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .startGlyph,
+  .firstMenuDot,
+  .lastMenuDot {
+    transition: translate var(--motion-move) var(--ease-out);
+  }
+
+  .listStart:enabled:is(:hover, :focus-visible) .startGlyph {
+    translate: 2px 0;
+  }
+
+  .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible) .firstMenuDot {
+    translate: -2px 0;
+  }
+
+  .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible) .lastMenuDot {
+    translate: 2px 0;
+  }
 }
 
 .moreButton[data-button-motion][aria-expanded='true'] {
@@ -497,6 +537,7 @@
   .planCount,
   .planRowActions,
   .moreButton svg,
+  .planIconAccent,
   .menu {
     transition: none;
   }

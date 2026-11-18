@@ -342,8 +342,22 @@ function TrainingWorkspace() {
                               workout.start(plan)
                             }}
                           >
-                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <path d="M8 5.7a1 1 0 0 1 1.5-.86l10.1 6.3a1 1 0 0 1 0 1.72l-10.1 6.3A1 1 0 0 1 8 18.3z" />
+                            <svg
+                              viewBox="0 0 32 32"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <g className={styles.startGlyph}>
+                                <path d="m21 11.8-9.8-5.6a2.4 2.4 0 0 0-3.6 2.1v15.4a2.4 2.4 0 0 0 3.6 2.1l9.8-5.6" />
+                                <path
+                                  className={styles.planIconAccent}
+                                  d="m21 11.8 3.5 2a2.5 2.5 0 0 1 0 4.4l-3.5 2"
+                                />
+                              </g>
                             </svg>
                           </LoadingButton>
                           <PlanActions

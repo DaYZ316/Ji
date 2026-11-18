@@ -139,10 +139,18 @@ export function PlanActions({
           if (!busy || open) toggle(event)
         }}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
+        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          <circle className={styles.firstMenuDot} cx="7" cy="16" r="2.5" />
+          <circle
+            className={styles.planIconAccent}
+            cx="16"
+            cy="16"
+            r="2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.8"
+          />
+          <circle className={styles.lastMenuDot} cx="25" cy="16" r="2.5" />
         </svg>
       </Button>
       <div
