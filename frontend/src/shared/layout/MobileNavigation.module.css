@@ -12,8 +12,9 @@
       max(var(--space-4), env(safe-area-inset-right))
       calc(var(--space-2) + env(safe-area-inset-bottom))
       max(var(--space-4), env(safe-area-inset-left));
-    border-top: var(--stroke-width) solid var(--border);
-    background: var(--ground);
+    border-top: var(--stroke-width) solid transparent;
+    background: transparent;
+    pointer-events: none;
   }
 
   .navigation[hidden],
@@ -22,7 +23,6 @@
   }
 
   .dock {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     width: min(100%, 336px);
@@ -30,6 +30,7 @@
     padding-block: var(--space-1);
     border-radius: var(--radius-label);
     background: var(--raised);
+    pointer-events: auto;
   }
 
   .link {
@@ -77,43 +78,6 @@
     min-width: 0;
     overflow-wrap: anywhere;
     text-align: center;
-  }
-
-  .marker {
-    position: absolute;
-    inset-block-end: var(--space-2);
-    inset-inline-start: var(--marker-position, calc(100% / 6));
-    display: none;
-    width: var(--space-4);
-    height: var(--space-0-5);
-    margin-inline-start: calc(-1 * var(--space-2));
-    pointer-events: none;
-  }
-
-  .marker::before {
-    content: '';
-    display: block;
-    height: 100%;
-    border-radius: var(--radius-label);
-    background: var(--primary);
-    transform: skewX(-24deg);
-  }
-
-  .link[aria-current='page'] ~ .marker {
-    display: block;
-  }
-
-  .link:nth-of-type(2)[aria-current='page'] ~ .marker {
-    --marker-position: 50%;
-  }
-
-  .link:nth-of-type(3)[aria-current='page'] ~ .marker {
-    --marker-position: calc(100% * 5 / 6);
-  }
-
-  /* Routes can remount the dock. The page transition carries the marker across that boundary. */
-  :global(:root[data-route-transition]) .marker {
-    view-transition-name: ji-mobile-nav-marker;
   }
 }
 

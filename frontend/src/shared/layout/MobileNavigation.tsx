@@ -51,7 +51,6 @@ export function MobileNavigation() {
             <span>{label}</span>
           </NavLink>
         ))}
-        <span className={styles.marker} aria-hidden="true" />
       </div>
     </nav>
   )
