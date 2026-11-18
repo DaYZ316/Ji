@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { MoreIcon } from '@/shared/ui/MoreIcon'
 import type { PlanSummary } from './api'
 import styles from './TrainingPage.module.css'
 
@@ -139,11 +140,7 @@ export function PlanActions({
           if (!busy || open) toggle(event)
         }}
       >
-        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-          <circle className={styles.firstMenuDot} cx="7" cy="16" r="2.5" />
-          <circle className={styles.planIconAccent} cx="16" cy="16" r="2.5" />
-          <circle className={styles.lastMenuDot} cx="25" cy="16" r="2.5" />
-        </svg>
+        <MoreIcon />
       </Button>
       <div
         ref={menu}

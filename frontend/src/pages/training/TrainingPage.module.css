@@ -282,44 +282,25 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-:is(.listStart:disabled, .moreButton[aria-disabled='true']:not([aria-expanded='true']))
-  .planIconAccent {
+.listStart:disabled .planIconAccent {
   color: inherit;
 }
 
-:is(
-    .listStart:enabled:is(:hover, :focus-visible, :active),
-    .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible, :active),
-    .moreButton[aria-expanded='true']
-  )
-  .planIconAccent {
+.listStart:enabled:is(:hover, :focus-visible, :active) .planIconAccent {
   color: var(--plan-highlight-accent, var(--brand-ink));
 }
 
-.moreButton svg {
-  transition: rotate var(--motion-move) var(--ease-out);
-}
-
-.moreButton[aria-expanded='true'] svg {
-  rotate: 90deg;
+.moreButton:not([aria-disabled='true']):is(:hover, :focus-visible, :active),
+.moreButton[aria-expanded='true'] {
+  --more-icon-accent: var(--plan-highlight-accent, var(--brand-ink));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .startGlyph,
-  .firstMenuDot,
-  .lastMenuDot {
+  .startGlyph {
     transition: translate var(--motion-move) var(--ease-out);
   }
 
   .listStart:enabled:is(:hover, :focus-visible) .startGlyph {
-    translate: 2px 0;
-  }
-
-  .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible) .firstMenuDot {
-    translate: -2px 0;
-  }
-
-  .moreButton:not([aria-disabled='true']):is(:hover, :focus-visible) .lastMenuDot {
     translate: 2px 0;
   }
 }
@@ -536,7 +517,6 @@
   .planLink,
   .planCount,
   .planRowActions,
-  .moreButton svg,
   .planIconAccent,
   .menu {
     transition: none;

@@ -1,0 +1,43 @@
+.icon {
+  --more-icon-spread: 0px;
+
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+
+.accent {
+  color: var(--more-icon-accent, var(--brand-ink));
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+:global(button[aria-expanded='true']) > .icon {
+  rotate: 90deg;
+}
+
+:global(button:is(:disabled, [aria-disabled='true']):not([aria-expanded='true'])) > .icon .accent {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .first,
+  .last {
+    transition: translate var(--motion-move) var(--ease-out);
+  }
+
+  .first {
+    translate: calc(-1 * var(--more-icon-spread)) 0;
+  }
+
+  .last {
+    translate: var(--more-icon-spread) 0;
+  }
+
+  :global(
+      button:not(:disabled, [aria-disabled='true'], [aria-expanded='true']):is(
+          :hover,
+          :focus-visible
+        )
+    )
+    > .icon {
+    --more-icon-spread: 2px;
+  }
+}

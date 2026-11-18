@@ -15,6 +15,10 @@
   height: 20px;
 }
 
+.trigger:enabled:is(:hover, :focus-visible, :active) {
+  --more-icon-accent: var(--on-primary);
+}
+
 .menu {
   position: fixed;
   inset: var(--workout-menu-top) auto auto var(--workout-menu-left);

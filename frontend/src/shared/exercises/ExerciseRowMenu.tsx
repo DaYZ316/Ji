@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { MoreIcon } from '@/shared/ui/MoreIcon'
 import { type ExerciseSummary, setFavorite } from './api'
 import { useExerciseMutation } from './useExerciseResource'
 import styles from './ExerciseLibrary.module.css'
@@ -101,11 +102,7 @@ export function ExerciseRowMenu({
         }}
         onClick={toggle}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5.5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="18.5" cy="12" r="1.6" />
-        </svg>
+        <MoreIcon />
       </button>
       <div
         ref={menu}

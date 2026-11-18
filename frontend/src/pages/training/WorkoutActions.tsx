@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/shared/ui/Button'
+import { MoreIcon } from '@/shared/ui/MoreIcon'
 import type { Command } from './api'
 import styles from './WorkoutActions.module.css'
 
@@ -120,11 +121,7 @@ export function WorkoutActions({
           else show()
         }}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
-        </svg>
+        <MoreIcon />
       </Button>
       <div
         ref={menu}

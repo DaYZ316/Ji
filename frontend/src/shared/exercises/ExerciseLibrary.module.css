@@ -1175,6 +1175,8 @@
 }
 
 .workspace .rowMenuButton[aria-expanded='true'] {
+  --more-icon-accent: light-dark(var(--primary), var(--on-primary));
+
   color: var(--button-foreground);
 }
 
@@ -1189,28 +1191,6 @@
 .rowMenuButton svg {
   width: 20px;
   height: 20px;
-  transition: rotate var(--motion-move) var(--ease-out);
-}
-
-.rowMenuButton circle {
-  transition: translate var(--motion-move) var(--ease-out);
-}
-
-/* Hover spreads the outer dots apart; opening turns the row of dots upright. */
-.rowMenuButton:is(:hover, :focus-visible) circle:first-child {
-  translate: -1.5px 0;
-}
-
-.rowMenuButton:is(:hover, :focus-visible) circle:last-child {
-  translate: 1.5px 0;
-}
-
-.rowMenuButton[aria-expanded='true'] svg {
-  rotate: 90deg;
-}
-
-.rowMenuButton[aria-expanded='true'] circle {
-  translate: 0 0;
 }
 
 .workspace .rowMenuButton:focus-visible {
@@ -1389,8 +1369,6 @@
   .rowEditButton,
   .rowMenuButton,
   .rowMenuButton::before,
-  .rowMenuButton svg,
-  .rowMenuButton circle,
   .rowMenu,
   .rowMenuItem,
   .rowMenuItem svg {
