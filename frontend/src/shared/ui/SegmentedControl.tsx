@@ -13,10 +13,8 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const previous = useRef<{ value: string; left: number } | null>(null)
-  const compactMotion = useRef<{ value: string; animation?: Animation } | null>(null)
   const layoutKey = options.map((option) => option.value + ':' + option.label).join('|')
   const canCompact = options.length > 1 && options.every((option) => option.icon != null)
-  useLayoutEffect(() => () => compactMotion.current?.animation?.cancel(), [])
   useLayoutEffect(() => {
     const viewport = scroll.current
     const node = track.current
@@ -24,19 +22,9 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
     if (!viewport || !node || !indicator) return
     const buttons = Array.from(node.querySelectorAll('button'))
     const labels = Array.from(node.querySelectorAll<HTMLElement>('[data-segment-label]'))
-    const activeIndex = buttons.findIndex((item) => item.value === value)
-    const button = buttons[activeIndex]
-    const compactColumns = buttons
-      .map((_, index) =>
-        index === activeIndex ? 'var(--segment-active-width)' : 'var(--segment-icon-button-width)',
-      )
-      .join(' ')
     let animation: Animation | undefined
     const measure = () => {
       if (!viewport.clientWidth) return
-      const lastCompact = compactMotion.current
-      let compact = false
-      let from: Pick<CSSStyleDeclaration, 'transform' | 'clipPath'> | undefined
       if (canCompact) {
         // Measure the full layout from the labels even while some are visually hidden.
         const padding = parseFloat(getComputedStyle(node).getPropertyValue('--segment-padding'))
@@ -47,53 +35,12 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
           '--segment-natural-width',
           `max(var(--segment-min-width), ${fullWidth}px)`,
         )
-        compact = !!button && fullWidth > viewport.clientWidth
-        if (compact) {
-          if (
-            lastCompact &&
-            lastCompact.value !== value &&
-            !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ) {
-            const { transform, clipPath } = getComputedStyle(indicator)
-            from = { transform, clipPath }
-          }
-          node.style.setProperty('--segment-widest-label', widestLabel + 'px')
-          node.style.setProperty('--segment-inactive-count', String(buttons.length - 1))
-          node.style.setProperty('--segment-active-index', String(activeIndex))
-          node.style.setProperty('--segment-columns', compactColumns)
-        }
+        node.toggleAttribute('data-compact', fullWidth > viewport.clientWidth)
       } else {
         viewport.style.removeProperty('--segment-natural-width')
+        node.removeAttribute('data-compact')
       }
-      node.toggleAttribute('data-compact', compact)
-      if (compact) {
-        animation?.cancel()
-        previous.current = null
-        if (lastCompact?.value !== value) {
-          // Keep the in-flight offset until the replacement animation can take over.
-          lastCompact?.animation?.cancel()
-          let next: Animation | undefined
-          if (from) {
-            const { transform, clipPath } = getComputedStyle(indicator)
-            const timing = getComputedStyle(node)
-            next = indicator.animate(
-              [
-                from,
-                { clipPath: 'inset(0 22% round var(--radius-button))', offset: 0.45 },
-                { transform, clipPath },
-              ],
-              {
-                duration: parseFloat(timing.getPropertyValue('--motion-move')) || 300,
-                easing: timing.getPropertyValue('--ease-out').trim() || 'ease-out',
-              },
-            )
-          }
-          compactMotion.current = { value, animation: next }
-        }
-        return
-      }
-      lastCompact?.animation?.cancel()
-      compactMotion.current = null
+      const button = buttons.find((item) => item.value === value)
       if (!button) return
       const left = button.offsetLeft
       const width = button.offsetWidth
@@ -103,6 +50,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (
         old &&
         old.value !== value &&
+        !node.hasAttribute('data-compact') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
         animation?.cancel()
