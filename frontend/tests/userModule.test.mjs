@@ -121,6 +121,7 @@ mock.module('react-router', {
   namedExports: {
     Link: 'a',
     NavLink: 'a',
+    Route: 'div',
     Routes: 'div',
     useParams: () => ({ id: 'user-id' }),
     useLocation: () => ({ pathname: '/account' }),
