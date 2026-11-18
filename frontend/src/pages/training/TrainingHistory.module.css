@@ -135,6 +135,10 @@
 .day {
   --button-background: transparent;
   --button-foreground: var(--ink);
+  --button-hover-background: transparent;
+  --button-hover-foreground: var(--ink);
+  --button-active-background: transparent;
+  --button-active-foreground: var(--ink);
 
   display: flex;
   flex-direction: column;
@@ -149,9 +153,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.day[aria-pressed='true'] {
-  --button-background: var(--button-hover-background);
-  --button-foreground: var(--button-hover-foreground);
+.day:active {
+  transform: none;
 }
 
 .dayNumber {
@@ -163,13 +166,24 @@
   border-radius: var(--radius-circle);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .day[aria-current='date'] .dayNumber {
-  border-color: currentcolor;
+  border-color: var(--ink);
 }
 
-.day:focus-visible {
+.day:is([aria-pressed='true'], :focus-visible, :active) .dayNumber {
+  color: var(--brand-ink);
+}
+
+@media (hover: hover) {
+  .day:hover .dayNumber {
+    color: var(--brand-ink);
+  }
+}
+
+.day:focus-visible .dayNumber {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 0;
 }
@@ -212,11 +226,6 @@
   inset: 0 50% 0 0;
   background: currentcolor;
   content: '';
-}
-
-.day[aria-pressed='true'] .mark,
-.day:is(:hover, :focus-visible) .mark {
-  color: currentcolor;
 }
 
 .calendarFooter {
