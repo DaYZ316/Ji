@@ -238,36 +238,23 @@ export function ExercisesPage() {
 
         <section ref={finderReveal} className={styles.finder} aria-label={t(($) => $.filters)}>
           <form className={styles.search} role="search" onSubmit={search}>
-            <div className={styles.searchField}>
-              <svg
-                className={styles.mobileSearchIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="m16 16 4.5 4.5" />
-              </svg>
-              <FloatingField label={t(($) => $.query)}>
-                <input
-                  type="search"
-                  enterKeyHint="search"
-                  maxLength={128}
-                  value={draft.query === query ? draft.value : query}
-                  placeholder={t(($) => $.searchPlaceholder)}
-                  onChange={(event) => setDraft({ query, value: event.target.value })}
-                  onCompositionStart={() => {
-                    composing.current = true
-                  }}
-                  onCompositionEnd={(event) => {
-                    composing.current = false
-                    setDraft({ query, value: event.currentTarget.value })
-                  }}
-                />
-              </FloatingField>
-            </div>
+            <FloatingField className={styles.searchField} label={t(($) => $.query)}>
+              <input
+                type="search"
+                enterKeyHint="search"
+                maxLength={128}
+                value={draft.query === query ? draft.value : query}
+                placeholder={t(($) => $.searchPlaceholder)}
+                onChange={(event) => setDraft({ query, value: event.target.value })}
+                onCompositionStart={() => {
+                  composing.current = true
+                }}
+                onCompositionEnd={(event) => {
+                  composing.current = false
+                  setDraft({ query, value: event.currentTarget.value })
+                }}
+              />
+            </FloatingField>
             <button className={styles.searchButton} aria-label={t(($) => $.search)}>
               <svg
                 viewBox="0 0 24 24"
