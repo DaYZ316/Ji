@@ -22,6 +22,10 @@
   overflow: hidden;
 }
 
+.detailsLink[data-text-button]:not([aria-disabled='true']) {
+  color: var(--ink);
+}
+
 .updated,
 .readings dt,
 .exercise > span,
