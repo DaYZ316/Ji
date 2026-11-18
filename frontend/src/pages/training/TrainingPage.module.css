@@ -23,7 +23,7 @@
 
 .resume {
   --button-background: var(--surface);
-  --button-foreground: var(--ink);
+  --button-foreground: var(--brand-ink);
 
   justify-content: space-between;
   justify-self: end;
@@ -156,7 +156,7 @@
 
 .planLink strong {
   overflow: hidden;
-  font-size: var(--font-heading-small);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
