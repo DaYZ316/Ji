@@ -1,6 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import styles from './PageTransition.module.css'
 
 const LOGO_DOT_PATH =
@@ -26,7 +26,7 @@ export function PageTransitionDots({
   )
 }
 
-export function PageTransition({ children }: { children: ReactNode }) {
+export function PageTransition({ children, layout }: { children: ReactNode; layout?: ReactNode }) {
   const location = useLocation()
   const [displayLocation, setDisplayLocation] = useState(location)
   const displayed = useRef(location)
@@ -72,5 +72,9 @@ export function PageTransition({ children }: { children: ReactNode }) {
     }
   }, [location])
 
-  return <Routes location={displayLocation}>{children}</Routes>
+  return (
+    <Routes location={displayLocation}>
+      {layout ? <Route element={layout}>{children}</Route> : children}
+    </Routes>
+  )
 }

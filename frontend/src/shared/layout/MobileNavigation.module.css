@@ -19,7 +19,8 @@
 }
 
 @media (max-width: 767px) {
-  .navigation {
+  :global(:root:not([data-mobile-keyboard]) body:has([data-mobile-navigation-enabled]))
+    .navigation:not([hidden]) {
     position: fixed;
     z-index: 8;
     inset: auto 0 0;
@@ -31,11 +32,6 @@
     border-top: var(--stroke-width) solid transparent;
     background: transparent;
     pointer-events: none;
-  }
-
-  .navigation[hidden],
-  :global(:root[data-mobile-keyboard]) .navigation {
-    display: none;
   }
 
   .navigationRow {
@@ -54,7 +50,9 @@
 
   .dock {
     position: relative;
+    display: grid;
     flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     min-width: 0;
     border-radius: var(--radius-label);
     background: var(--raised);
@@ -65,45 +63,31 @@
     position: absolute;
     inset-block: 0;
     left: 0;
-    display: none;
     width: calc(100% / 3);
     border-radius: var(--radius-label);
     background: var(--primary);
+    opacity: 0;
     pointer-events: none;
-    transition: none;
+    transform: translateX(var(--mobile-nav-offset, 0%));
+    transition: opacity var(--motion-move) var(--ease-out);
   }
 
-  .dock:has(.link[aria-current='page']) .highlight {
-    display: block;
+  .highlight[data-selected] {
+    opacity: 1;
   }
 
-  .dock:has(.link:nth-child(2)[aria-current='page']) .highlight {
-    transform: translateX(100%);
-  }
-
-  .dock:has(.link:nth-child(3)[aria-current='page']) .highlight {
-    transform: translateX(200%);
-  }
-
-  .dockLinks {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .highlight[data-slide] {
+    transition:
+      opacity var(--motion-move) var(--ease-out),
+      transform var(--motion-move) var(--ease-out);
   }
 
   :global(:root[data-route-transition]) .navigation {
     view-transition-name: ji-route-mobile-nav;
   }
 
-  :global(:root[data-route-transition]) .highlight {
-    view-transition-name: ji-route-mobile-highlight;
-  }
-
-  :global(:root[data-route-transition]) .dockLinks {
-    view-transition-name: ji-route-mobile-links;
-  }
-
   .link {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -190,6 +174,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .highlight[data-slide],
+  .highlight,
   .link,
   .workoutIconAccent {
     transition: none;

@@ -8,7 +8,6 @@ import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
-import { MobileNavigation } from './MobileNavigation'
 
 export function Shell({
   children,
@@ -36,6 +35,7 @@ export function Shell({
   const publicHome = location.pathname === '/'
   const publicLayout = publicHome || auth.status !== 'ready'
   const appLayout = !publicLayout && !fullWidth && !hideHeader
+  const showMobileNavigation = appLayout && !hideMobileNavigation
   const { t } = useTranslation('common')
   const locale = getLocale()
   return (
@@ -50,11 +50,12 @@ export function Shell({
       <main
         id="main-content"
         data-app-layout={appLayout || undefined}
+        data-mobile-navigation-enabled={showMobileNavigation || undefined}
         lang={contentLang ?? locale}
         className={
           styles.main +
           (appLayout ? ' ' + styles.appMain : '') +
-          (appLayout && !hideMobileNavigation ? ' ' + styles.withMobileNavigation : '') +
+          (showMobileNavigation ? ' ' + styles.withMobileNavigation : '') +
           (publicLayout ? ' ' + styles.publicMain : '') +
           (wide ? ' ' + (publicLayout ? styles.publicWide : styles.wide) : '') +
           (fullWidth ? ' ' + styles.fullWidth : '')
@@ -63,7 +64,6 @@ export function Shell({
       >
         {children}
       </main>
-      {appLayout && !hideMobileNavigation && <MobileNavigation />}
       {footer && (
         <footer
           ref={footerReveal}

@@ -37,11 +37,15 @@ mock.module('react-dom', {
   namedExports: { flushSync: (callback) => callback() },
 })
 mock.module('react-router', {
-  namedExports: { useLocation: () => location, Routes: () => null },
+  namedExports: { useLocation: () => location, Route: () => null, Routes: () => null },
 })
+const { Route } = await import('react-router')
 const { PageTransition } = await import('../src/shared/ui/PageTransition.tsx')
 
-function setup(t, { reduced = false, startup = false, supported = true, busy = false } = {}) {
+function setup(
+  t,
+  { reduced = false, startup = false, supported = true, busy = false, layout } = {},
+) {
   refs = []
   displayedLocation = undefined
   location = { pathname: '/', hash: '' }
@@ -83,7 +87,7 @@ function setup(t, { reduced = false, startup = false, supported = true, busy = f
     cleanup?.()
     location = { pathname, hash, search }
     cursor = 0
-    const element = PageTransition({ children: 'routes' })
+    const element = PageTransition({ children: 'routes', layout })
     cleanup = effect()
     return element
   }
@@ -150,6 +154,19 @@ test('back navigation captures the last committed page', (t) => {
   assert.equal(env.transitions[1].captured, '/account')
   env.transitions[1].update()
   assert.equal(env.displayed().pathname, '/')
+})
+
+test('route changes keep shared navigation in the same layout without View Transition support', (t) => {
+  const layout = React.createElement('nav')
+  const env = setup(t, { supported: false, layout })
+  for (const path of ['/home', '/training', '/exercises', '/home']) {
+    const route = env.render(path).props.children
+    assert.equal(env.displayed().pathname, path)
+    assert.equal(env.transitions.length, 0)
+    assert.equal(route.type, Route)
+    assert.equal(route.props.element, layout)
+    assert.equal(route.props.children, 'routes')
+  }
 })
 
 test('unmount skips the transition and prevents pending route commits', (t) => {

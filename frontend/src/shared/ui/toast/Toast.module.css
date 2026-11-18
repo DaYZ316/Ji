@@ -138,7 +138,8 @@
     transform-origin: center bottom;
   }
 
-  :global(body:has([data-mobile-navigation='visible'])) .viewport {
+  :global(body:has([data-mobile-navigation-enabled]):has([data-mobile-navigation='visible']))
+    .viewport {
     bottom: 64px;
   }
 

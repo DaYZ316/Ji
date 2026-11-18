@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Navigate, Route, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Outlet, Route, useLocation } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
 import { WelcomeProfilePage } from '@/pages/account/WelcomeProfilePage'
@@ -18,6 +18,7 @@ import { FlywayPage } from '@/pages/users/FlywayPage'
 import { FlywayDetailPage } from '@/pages/users/FlywayDetailPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
+import { MobileNavigation } from '@/shared/layout/MobileNavigation'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
 import { PageTransition } from '@/shared/ui/PageTransition'
 import { useAuth } from '@/shared/auth/useAuth'
@@ -141,7 +142,14 @@ export function App() {
     <BrowserRouter>
       <GlobalScrollbar />
       <ApplicationProviders>
-        <PageTransition>
+        <PageTransition
+          layout={
+            <>
+              <Outlet />
+              <MobileNavigation />
+            </>
+          }
+        >
           <Route
             path="/ai"
             element={

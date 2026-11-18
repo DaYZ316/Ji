@@ -1,4 +1,5 @@
-import { NavLink, useLocation } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { Link, matchPath, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
@@ -20,9 +21,22 @@ export function MobileNavigation() {
   const links = useAppNavigation()
   const { open } = useJio()
   const { data: workout } = useCurrentWorkout()
-  const current = links.find(
-    ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
-  )?.path
+  const activeIndex = links.findIndex(({ path }) =>
+    matchPath({ path, end: path === '/home' }, location.pathname),
+  )
+  const current = links[activeIndex]?.path
+  const highlight = useRef<HTMLSpanElement>(null)
+  const hadSelection = useRef(false)
+
+  useLayoutEffect(() => {
+    const node = highlight.current
+    if (!node) return
+    const selected = activeIndex >= 0
+    node.toggleAttribute('data-slide', hadSelection.current && selected)
+    // Keep the last position while fading out and set the new position before fading in.
+    if (selected) node.style.setProperty('--mobile-nav-offset', `${activeIndex * 100}%`)
+    hadSelection.current = selected
+  }, [activeIndex])
 
   return (
     <nav
@@ -34,31 +48,34 @@ export function MobileNavigation() {
     >
       <div className={styles.navigationRow}>
         <div className={styles.dock}>
-          <span className={styles.highlight} aria-hidden="true" />
-          <div className={styles.dockLinks}>
-            {links.map(({ path, label, icon }) => (
-              <NavLink
-                key={path}
-                className={styles.link}
-                to={path}
-                end={path === '/home'}
-                state={{ headerNavFrom: current }}
+          <span
+            ref={highlight}
+            className={styles.highlight}
+            data-selected={current ? '' : undefined}
+            aria-hidden="true"
+          />
+          {links.map(({ path, label, icon }) => (
+            <Link
+              key={path}
+              className={styles.link}
+              to={path}
+              aria-current={path === current ? 'page' : undefined}
+              state={{ headerNavFrom: current }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={icons[icon]} />
-                </svg>
-                <span>{label}</span>
-              </NavLink>
-            ))}
-          </div>
+                <path d={icons[icon]} />
+              </svg>
+              <span>{label}</span>
+            </Link>
+          ))}
         </div>
         {workout && (
           <ButtonLink
