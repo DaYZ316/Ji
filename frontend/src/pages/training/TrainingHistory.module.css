@@ -111,6 +111,8 @@
 }
 
 .calendar {
+  --history-date-selected-foreground: var(--button-hover-foreground);
+
   width: 100%;
   margin-top: var(--space-2);
   border-collapse: separate;
@@ -160,32 +162,37 @@
 .dayNumber {
   display: grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
+  width: var(--space-6);
+  height: var(--space-6);
   border: 1px solid transparent;
   border-radius: var(--radius-circle);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
-  transition: border-color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .day[aria-current='date'] .dayNumber {
   border-color: var(--ink);
 }
 
-.day:is([aria-pressed='true'], :active) .dayNumber {
-  border-color: var(--brand-ink);
+.day[aria-pressed='true'] .dayNumber {
+  border-color: transparent;
+  background-color: var(--primary);
+  color: var(--history-date-selected-foreground);
 }
 
 @media (hover: hover) {
-  .day:hover .dayNumber {
-    border-color: var(--brand-ink);
+  .day[aria-pressed='false']:hover .dayNumber {
+    color: var(--brand-ink);
   }
 }
 
 .day:focus-visible .dayNumber {
   outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: -1px;
+  outline-offset: 0;
 }
 
 .dayCount {
