@@ -17,6 +17,10 @@
   white-space: nowrap;
 }
 
+.viewSwitch {
+  --button-font-size: var(--font-heading-small);
+}
+
 .viewSwitch > div {
   margin-bottom: 0;
 }
@@ -169,7 +173,7 @@
 
 .planLink strong {
   overflow: hidden;
-  font-size: var(--font-body);
+  font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
