@@ -29,6 +29,8 @@
 }
 
 .headingActions {
+  --button-font-weight: var(--weight-bold);
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -182,6 +184,10 @@
   white-space: nowrap;
 }
 
+:is(.chip, .activeChip, .mobileMuscle, .searchButton, .mobileFilterFields > button):lang(en) {
+  font-weight: var(--weight-semibold);
+}
+
 .chip[aria-pressed='true'] {
   --motion-button-background: var(--primary);
   --button-hover-background: var(--primary);
@@ -232,6 +238,10 @@
   margin-left: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
+}
+
+.check > span:last-child {
+  font-weight: var(--weight-semibold);
 }
 
 /* Results */
