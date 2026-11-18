@@ -19,7 +19,6 @@
   --shadow: 0 2px 12px rgb(29 33 38 / 10%);
   --control: #7e8895;
   --input-background: var(--surface);
-  --input-hint: var(--muted);
   --input-border: var(--border-strong);
   --input-border-width: 1px;
   --input-radius: calc(var(--control-height) / 2);
@@ -199,7 +198,6 @@
   --border-strong: #313844;
   --shadow: 0 2px 12px rgb(0 0 0 / 45%);
   --control: #6b7583;
-  --input-hint: #fff;
   --input-border: var(--control);
   --primary-pressed: #ff5a2b;
   --on-primary: #191c20;
