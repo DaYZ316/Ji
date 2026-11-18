@@ -76,6 +76,11 @@ export function JioComposer({
     channel === 'BUILTIN'
       ? settings?.builtin.model || t(($) => $.channelBuiltin)
       : settings?.connections.find((connection) => connection.id === channel)?.model
+  const channelLabel = switching
+    ? t(($) => $.channelSwitching)
+    : settings
+      ? selectedModel
+      : t(($) => (loadingChannels ? $.channelLoading : $.channelUnavailable))
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (
@@ -142,23 +147,13 @@ export function JioComposer({
           <SearchSelect
             className={styles.channel}
             popupClassName={styles.channelMenu}
-            selectedLabel={switching ? undefined : selectedModel}
+            selectedLabel={channelLabel}
             aria-label={t(($) => $.channel)}
             value={switching ? '' : (channel ?? '')}
             disabled={disabled || busy || !!stopping || switching || !settings}
             onChange={(event) => void chooseChannel(event.target.value)}
           >
-            {(!settings || switching) && (
-              <option value="" disabled>
-                {t(($) =>
-                  switching
-                    ? $.channelSwitching
-                    : loadingChannels
-                      ? $.channelLoading
-                      : $.channelUnavailable,
-                )}
-              </option>
-            )}
+            {(!settings || switching) && <option value="" disabled />}
             {settings && (
               <>
                 <option value="BUILTIN" disabled={!settings.builtin.enabled}>

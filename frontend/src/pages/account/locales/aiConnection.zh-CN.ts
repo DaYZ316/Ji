@@ -26,7 +26,6 @@ export default {
   modelModes: '模型填写方式',
   listMode: '从列表选择',
   manualMode: '手动填写',
-  modelPlaceholder: '选择一个模型',
   modelHelpText: '填写服务商提供的模型 ID，不是显示名称',
   found: '已获取 {{count}} 个模型',
   emptyModels: '服务未返回可选模型，可手动填写模型 ID',

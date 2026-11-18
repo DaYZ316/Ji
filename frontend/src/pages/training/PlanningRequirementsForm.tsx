@@ -227,9 +227,7 @@ export function PlanningRequirementsForm({
               value={values.duration}
               onChange={(event) => set('duration')(event.target.value)}
             >
-              <option value="" disabled>
-                {t(($) => $.ai.requirements.select)}
-              </option>
+              <option value="" disabled />
               {[20, 30, 45, 60, 90].map((value) => (
                 <option key={value} value={value}>
                   {t(($) => $.ai.requirements.minutesValue, { count: value })}
@@ -304,9 +302,7 @@ export function PlanningRequirementsForm({
               value={values.load}
               onChange={(event) => set('load')(event.target.value)}
             >
-              <option value="" disabled>
-                {t(($) => $.ai.requirements.select)}
-              </option>
+              <option value="" disabled />
               {loadOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}

@@ -877,9 +877,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                                 }}
                                 onChange={(event) => chooseModel(event.target.value)}
                               >
-                                <option value="" disabled>
-                                  {text(($) => $.modelPlaceholder)}
-                                </option>
+                                <option value="" disabled />
                                 {form.model && outsideList && (
                                   <option value={form.model} disabled>
                                     {form.model}

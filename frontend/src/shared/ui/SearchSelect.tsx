@@ -47,7 +47,7 @@ type SearchSelectProps = ComponentProps<'select'> & {
   searchable?: boolean
   searchPlaceholder?: string
   popupClassName?: string
-  /** Optional compact text for the selected value in button mode. */
+  /** Optional compact value or status text for the button. */
   selectedLabel?: string
   /** Starts loading options when the user opens the picker. */
   onOpen?: () => void
@@ -87,10 +87,13 @@ export function SearchSelect({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(-1)
   const [uncontrolled, setUncontrolled] = useState(String(props.defaultValue ?? ''))
-  const options = readOptions(children)
   const value = String(props.value ?? uncontrolled)
-  const chosen = options.find((option) => option.value === value)
-  const listOptions = options.filter((option) => option.value !== '' || !option.disabled)
+  const listOptions = readOptions(children).filter(
+    (option) => option.value !== '' || !option.disabled,
+  )
+  const selectedIndex =
+    value === '' ? -1 : listOptions.findIndex((option) => option.value === value)
+  const selectedOption = listOptions[selectedIndex]
   const matches = searchable
     ? listOptions.filter((option) =>
         option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
@@ -118,7 +121,7 @@ export function SearchSelect({
     onOpen?.()
     setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
-    setActive(listOptions.findIndex((option) => option.value === value && !option.disabled))
+    setActive(selectedOption?.disabled ? -1 : selectedIndex)
     setOpen(true)
   }
 
@@ -317,7 +320,7 @@ export function SearchSelect({
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
         >
-          <span>{(selectedLabel ?? chosen?.label) || '\u00a0'}</span>
+          <span>{(selectedLabel ?? selectedOption?.label) || '\u00a0'}</span>
         </button>
       ) : (
         <input
@@ -341,7 +344,7 @@ export function SearchSelect({
           disabled={props.disabled}
           readOnly={loading}
           autoComplete="off"
-          value={open ? query : chosen?.label || ''}
+          value={open ? query : (selectedOption?.label ?? '')}
           placeholder={open ? (searchPlaceholder ?? t(($) => $.picker.searchOptions)) : ' '}
           onClick={handleClick}
           onBlur={handleBlur}
@@ -415,7 +418,7 @@ export function SearchSelect({
                       role="option"
                       id={listId + '-' + index}
                       key={option.value}
-                      aria-selected={value === option.value}
+                      aria-selected={option === selectedOption}
                       aria-disabled={option.disabled}
                       data-active={active === index}
                       onPointerMove={(event) => {

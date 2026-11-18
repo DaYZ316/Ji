@@ -278,7 +278,6 @@ export default {
       longTermLimitationsHint: '填写需避开的动作或部位；没有限制也请明确说明',
       profileTitle: '训练资料',
       profileNote: '用于 AI 训练规划，均可选填并随时修改；单次训练有变化时可另行说明',
-      select: '请选择',
       goal: '主要目标',
       goals: {
         muscle: '增肌',

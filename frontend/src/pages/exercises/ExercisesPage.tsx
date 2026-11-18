@@ -69,7 +69,6 @@ function ExerciseCount({ total }: { total: number }) {
 
 export function ExercisesPage() {
   const { t } = useTranslation('exercises')
-  const { t: trainingText } = useTranslation('training')
   const headingReveal = useReveal<HTMLElement>()
   const finderReveal = useReveal<HTMLElement>()
   const filtersReveal = useReveal<HTMLDivElement>()
@@ -300,9 +299,7 @@ export function ExercisesPage() {
                       value={commonEquipment.includes(equipment) ? '' : equipment}
                       onChange={(event) => change('equipment', event.target.value)}
                     >
-                      <option value="" disabled>
-                        {trainingText(($) => $.ai.requirements.select)}
-                      </option>
+                      <option value="" disabled />
                       {rareEquipment.map(([code, text]) => (
                         <option key={code} value={code}>
                           {text}
