@@ -102,7 +102,11 @@
 
 .track[data-compact] .thumb {
   width: var(--segment-active-width);
+  clip-path: inset(0 round var(--radius-button));
   transform: translateX(calc(var(--segment-active-index) * var(--segment-icon-button-width)));
+
+  /* Reading the destination for Web Animations requires the unanimated CSS endpoint. */
+  transition: none;
 }
 
 .track[data-compact] button {

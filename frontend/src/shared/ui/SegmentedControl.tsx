@@ -36,7 +36,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (!viewport.clientWidth) return
       const lastCompact = compactMotion.current
       let compact = false
-      let from: string | undefined
+      let from: Pick<CSSStyleDeclaration, 'transform' | 'clipPath'> | undefined
       if (canCompact) {
         // Measure the full layout from the labels even while some are visually hidden.
         const padding = parseFloat(getComputedStyle(node).getPropertyValue('--segment-padding'))
@@ -54,7 +54,8 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
             lastCompact.value !== value &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ) {
-            from = getComputedStyle(indicator).transform
+            const { transform, clipPath } = getComputedStyle(indicator)
+            from = { transform, clipPath }
           }
           node.style.setProperty('--segment-widest-label', widestLabel + 'px')
           node.style.setProperty('--segment-inactive-count', String(buttons.length - 1))
@@ -71,18 +72,23 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
         if (lastCompact?.value !== value) {
           // Keep the in-flight offset until the replacement animation can take over.
           lastCompact?.animation?.cancel()
-          const to = from && getComputedStyle(indicator).transform
-          const timing = getComputedStyle(node)
-          compactMotion.current = {
-            value,
-            animation:
-              from && to && from !== to
-                ? indicator.animate([{ transform: from }, { transform: to }], {
-                    duration: parseFloat(timing.getPropertyValue('--motion-move')) || 300,
-                    easing: timing.getPropertyValue('--ease-out').trim() || 'ease-out',
-                  })
-                : undefined,
+          let next: Animation | undefined
+          if (from) {
+            const { transform, clipPath } = getComputedStyle(indicator)
+            const timing = getComputedStyle(node)
+            next = indicator.animate(
+              [
+                from,
+                { clipPath: 'inset(0 22% round var(--radius-button))', offset: 0.45 },
+                { transform, clipPath },
+              ],
+              {
+                duration: parseFloat(timing.getPropertyValue('--motion-move')) || 300,
+                easing: timing.getPropertyValue('--ease-out').trim() || 'ease-out',
+              },
+            )
           }
+          compactMotion.current = { value, animation: next }
         }
         return
       }
