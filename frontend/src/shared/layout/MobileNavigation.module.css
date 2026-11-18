@@ -94,7 +94,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 52px;
-    padding-inline: var(--space-1);
+    padding-inline: var(--space-0-5);
     border-radius: var(--radius-label);
     color: var(--muted);
     font-family: 'MiSans Navigation', var(--font-family);
