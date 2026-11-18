@@ -66,6 +66,7 @@ mock.module('react-router', {
   namedExports: {
     Link: 'a',
     NavLink: 'a',
+    Route: 'div',
     Routes: 'div',
     Navigate: 'div',
     useLocation: () => location,
