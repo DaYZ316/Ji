@@ -24,6 +24,33 @@ import { useTrainingResource } from './useTrainingResource'
 import emptyStyles from './Training.module.css'
 import styles from './TrainingPage.module.css'
 
+function trackPlanActions(actions: HTMLDivElement | null) {
+  const row = actions?.parentElement
+  if (!actions || !row) return
+
+  const syncPointerAvailability = (event?: TransitionEvent) => {
+    if (event && (event.target !== row || event.propertyName !== 'grid-template-columns')) return
+    const expanded =
+      getComputedStyle(row).getPropertyValue('--plan-actions-expanded').trim() === '1'
+    const splitting = row
+      .getAnimations()
+      .some(
+        (animation) =>
+          'transitionProperty' in animation &&
+          animation.transitionProperty === 'grid-template-columns' &&
+          animation.playState !== 'finished',
+      )
+    actions.toggleAttribute('data-pointer-ready', expanded && !splitting)
+  }
+
+  const controller = new AbortController()
+  for (const event of ['transitionrun', 'transitionend', 'transitioncancel'] as const) {
+    row.addEventListener(event, syncPointerAvailability, { signal: controller.signal })
+  }
+  syncPointerAvailability()
+  return () => controller.abort()
+}
+
 export function TrainingPage() {
   const { search } = useLocation()
   const detail = legacyPlanLocation(search)
@@ -295,7 +322,7 @@ function TrainingWorkspace() {
                             {t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
                           </span>
                         </Link>
-                        <div className={styles.planRowActions}>
+                        <div ref={trackPlanActions} className={styles.planRowActions}>
                           <LoadingButton
                             type="button"
                             className={styles.listStart}
