@@ -64,7 +64,6 @@ export function usePlanWorkout() {
 
   return {
     activeWorkout: current.data,
-    currentLoaded: current.loaded,
     busy,
     reason,
     run,

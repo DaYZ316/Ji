@@ -1,5 +1,5 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -46,11 +46,7 @@ type Entry = History['items'][number]
 const statuses = ['COMPLETED', 'ENDED_EARLY', 'ABANDONED'] as const
 const statusFields = ['completed', 'endedEarly', 'abandoned'] as const
 
-export function TrainingHistory({
-  headingRef,
-}: {
-  headingRef: RefObject<HTMLHeadingElement | null>
-}) {
+export function TrainingHistory() {
   const { t } = useTranslation('training')
   const calendarReveal = useReveal<HTMLElement>()
   const dayPlaceholderReveal = useReveal<HTMLElement>()
@@ -74,12 +70,15 @@ export function TrainingHistory({
   const cells = monthCells(month)
   const navigateHistory = useCallback(
     (selection: Record<string, string>, replace = false) => {
-      void navigate(
-        { search: new URLSearchParams(selection).toString(), hash },
-        { preventScrollReset: true, replace },
-      )
+      const params = new URLSearchParams(search)
+      for (const key of ['month', 'date', 'page']) {
+        const value = selection[key]
+        if (value === undefined) params.delete(key)
+        else params.set(key, value)
+      }
+      void navigate({ search: params.toString(), hash }, { preventScrollReset: true, replace })
     },
-    [hash, navigate],
+    [hash, navigate, search],
   )
 
   useEffect(() => {
@@ -146,7 +145,7 @@ export function TrainingHistory({
 
   return (
     <section className={styles.history} aria-labelledby={trainingHistoryAnchor} lang="zh-CN">
-      <h2 ref={headingRef} id={trainingHistoryAnchor} tabIndex={-1} className={styles.heading}>
+      <h2 id={trainingHistoryAnchor} className={styles.heading}>
         {t(($) => $.history)}
       </h2>
       <div className={styles.workspace}>
@@ -353,8 +352,6 @@ function DayRecords({
 }) {
   const { t } = useTranslation('training')
   const dayReveal = useReveal<HTMLElement>()
-  const { hash } = useLocation()
-  const navigate = useNavigate()
   const history = useHistoryResource<History>(
     workoutPath() +
       '?' +
@@ -522,21 +519,6 @@ function DayRecords({
                     className={'button ' + buttonMotion.button + ' ' + styles.detailLink}
                     data-button-motion="rise"
                     to={recordUrl}
-                    onClick={(event) => {
-                      if (
-                        hash === '#' + trainingHistoryAnchor ||
-                        event.button !== 0 ||
-                        event.metaKey ||
-                        event.ctrlKey ||
-                        event.shiftKey ||
-                        event.altKey
-                      )
-                        return
-                      event.preventDefault()
-                      // Preserve the calendar anchor for browser Back as well as the in-page link.
-                      void navigate(returnTo, { replace: true })
-                      void navigate(recordUrl)
-                    }}
                   >
                     {t(($) => $.historyDetail)}
                     <ArrowIcon direction="up-right" className={styles.actionArrow} />

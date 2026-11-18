@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
@@ -10,13 +10,15 @@ import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { type Plan, type PlanSummary, type Stamp, planPath, stamp, write } from './api'
 import { showAiPlanEntry } from './aiPlanEntry'
 import { trainingHistoryAnchor } from './historyCalendar'
 import { PlanActions } from './PlanActions'
-import { legacyPlanLocation, planDetailRoute } from './planRoutes'
+import { PlanPreview, PreviewSkeleton } from './PlanPreview'
+import { legacyPlanLocation, planPreviewLocation } from './planRoutes'
 import { TrainingHistory } from './TrainingHistory'
 import { usePlanWorkout } from './usePlanWorkout'
 import { useTrainingResource } from './useTrainingResource'
@@ -33,6 +35,7 @@ function TrainingWorkspace() {
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
   const { search, hash } = useLocation()
+  const navigate = useNavigate()
   const toast = useToast()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const workout = usePlanWorkout()
@@ -40,26 +43,37 @@ function TrainingWorkspace() {
   const resumeReveal = useReveal<HTMLElement>()
   const listReveal = useReveal<HTMLUListElement>()
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
+  const [startFromPreview, setStartFromPreview] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const plansSection = useRef<HTMLElement>(null)
-  const historyHeading = useRef<HTMLHeadingElement>(null)
+  const activePlanLink = useRef<HTMLAnchorElement>(null)
   const attempts = useRef(new Map<string, Stamp>())
   const refocus = useRef<{ id?: string; previous: PlanSummary[] | undefined }>(null)
   const list = plans.data ?? []
   const hasNoPlans = plans.data?.length === 0
   const atCapacity = list.length >= 10
   const historyHash = '#' + trainingHistoryAnchor
+  const historyVisible = hash === historyHash
+  const enteredOnHistory = useRef(historyVisible)
+  const previewId = new URLSearchParams(search).get('preview')
+  const selected = list.find((plan) => plan.id === previewId) ?? list[0]
+  const selectedId = selected?.id
 
-  function focusHistory() {
-    historyHeading.current?.focus({ preventScroll: true })
-    historyHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }
+  useLayoutEffect(() => {
+    if (enteredOnHistory.current) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
-  useEffect(() => {
-    if (hash === historyHash && plans.loaded && workout.currentLoaded) focusHistory()
-  }, [hash, historyHash, plans.loaded, workout.currentLoaded])
+  useLayoutEffect(() => {
+    if (historyVisible || !selectedId) return
+    const row = activePlanLink.current?.closest('li')
+    const roster = row?.parentElement
+    if (!row || !roster || roster.scrollWidth <= roster.clientWidth) return
+    const { left, right } = row.getBoundingClientRect()
+    const viewport = roster.getBoundingClientRect()
+    if (left < viewport.left || right > viewport.right) roster.scrollLeft += left - viewport.left
+  }, [historyVisible, selectedId])
 
   useEffect(() => {
     const dialog = deleteDialog.current
@@ -106,6 +120,10 @@ function TrainingWorkspace() {
       (copied) => {
         attempts.current.delete(key)
         refocus.current = { id: copied.id, previous: plans.data }
+        void navigate(planPreviewLocation(copied.id, search), {
+          replace: true,
+          preventScrollReset: true,
+        })
         plans.refresh()
       },
     )
@@ -132,6 +150,11 @@ function TrainingWorkspace() {
           ),
         })
         refocus.current = { id: neighbour?.id, previous: plans.data }
+        if (selected?.id === plan.id)
+          void navigate(planPreviewLocation(neighbour?.id, search), {
+            replace: true,
+            preventScrollReset: true,
+          })
         plans.refresh()
       },
     )
@@ -169,139 +192,168 @@ function TrainingWorkspace() {
           </ButtonLink>
         </section>
       )}
-      <div className={styles.historyShortcut}>
-        <ButtonLink
-          className={styles.historyButton}
-          to={{ pathname: '/training', search, hash: historyHash }}
-          onClick={(event) => {
-            if (
-              hash !== historyHash ||
-              event.button !== 0 ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
+      <div className={styles.viewSwitch}>
+        <SegmentedControl
+          label={t(($) => $.title)}
+          value={historyVisible ? 'history' : 'plans'}
+          options={[
+            { value: 'plans', label: t(($) => $.planView) },
+            { value: 'history', label: t(($) => $.historyView) },
+          ]}
+          onChange={(view) => {
+            if (workout.busy) return
+            void navigate(
+              { search, hash: view === 'history' ? historyHash : '' },
+              { preventScrollReset: true },
             )
-              return
-            event.preventDefault()
-            focusHistory()
           }}
-        >
-          {t(($) => $.history)}
-          <ArrowIcon direction="down" />
-        </ButtonLink>
+        />
       </div>
-      <div className={styles.workspace}>
-        <section ref={plansSection} className={styles.plans} aria-labelledby="training-plans-title">
-          <header className={styles.planHeading}>
-            <div>
-              <h2 id="training-plans-title" tabIndex={-1}>
-                {t(($) => $.plans)}
-              </h2>
-              {list.length > 0 && (
-                <p className={styles.capacity}>
-                  <strong>{list.length}</strong> / 10 {t(($) => $.plansUnit)}
-                </p>
-              )}
-            </div>
-            {atCapacity ? (
-              <Button disabled aria-describedby="plan-capacity-reason">
-                {t(($) => $.newPlan)}
-                <AddIcon />
-              </Button>
-            ) : (
-              list.length > 0 && (
-                <ButtonLink
-                  motion="sweep"
-                  to="/training/plans/new"
-                  aria-disabled={workout.busy || undefined}
-                  onClick={(event) => {
-                    if (workout.busy) event.preventDefault()
-                  }}
-                >
+      {historyVisible ? (
+        <TrainingHistory />
+      ) : (
+        <div className={styles.workspace} data-preview={!!selected || !plans.loaded || undefined}>
+          <section
+            ref={plansSection}
+            className={styles.plans}
+            aria-labelledby="training-plans-title"
+          >
+            <header className={styles.planHeading}>
+              <div>
+                <h2 id="training-plans-title" tabIndex={-1}>
+                  {t(($) => $.plans)}
+                </h2>
+                {list.length > 0 && (
+                  <p className={styles.capacity}>
+                    <strong>{list.length}</strong> / 10 {t(($) => $.plansUnit)}
+                  </p>
+                )}
+              </div>
+              {atCapacity ? (
+                <Button disabled aria-describedby="plan-capacity-reason">
                   {t(($) => $.newPlan)}
                   <AddIcon />
-                </ButtonLink>
-              )
+                </Button>
+              ) : (
+                list.length > 0 && (
+                  <ButtonLink
+                    motion="sweep"
+                    to="/training/plans/new"
+                    aria-disabled={workout.busy || undefined}
+                    onClick={(event) => {
+                      if (workout.busy) event.preventDefault()
+                    }}
+                  >
+                    {t(($) => $.newPlan)}
+                    <AddIcon />
+                  </ButtonLink>
+                )
+              )}
+            </header>
+            {atCapacity && (
+              <p id="plan-capacity-reason" className={styles.notice}>
+                {t(($) => $.capacityReached)}
+              </p>
             )}
-          </header>
-          {atCapacity && (
-            <p id="plan-capacity-reason" className={styles.notice}>
-              {t(($) => $.capacityReached)}
-            </p>
-          )}
-          {list.some((plan) => plan.exerciseCount > 0) && workout.reason && (
-            <p id="plan-start-reason" className={styles.notice}>
-              {workout.reason}
-            </p>
-          )}
-          <LoadingRegion
-            pending={!plans.loaded}
-            label={t(($) => $.loadingPlans)}
-            fallback={<PlanListSkeleton />}
-          >
-            {hasNoPlans && <EmptyPlans />}
-            {list.length > 0 && (
-              <ul ref={listReveal} className={styles.planList} role="list">
-                {list.map((plan) => {
-                  const noExercises = plan.exerciseCount === 0
-                  const emptyHint = 'empty-plan-' + plan.id
-                  const action =
-                    workout.busy && pending?.id === plan.id ? pending.action : undefined
-                  return (
-                    <li key={plan.id} className={styles.planRow}>
-                      <Link
-                        id={'training-plan-' + plan.id}
-                        className={styles.planLink}
-                        to={planDetailRoute(plan.id)}
-                        aria-disabled={workout.busy || undefined}
-                        onClick={(event) => {
-                          if (workout.busy) event.preventDefault()
-                        }}
-                      >
-                        <strong>{plan.name}</strong>
-                        <span>{t(($) => $.planExerciseCount, { count: plan.exerciseCount })}</span>
-                      </Link>
-                      <LoadingButton
-                        type="button"
-                        className={styles.listStart}
-                        busy={workout.busy && workout.starting === plan.id}
-                        busyLabel={t(($) => $.startingWorkout)}
-                        disabled={workout.busy || !!workout.reason || noExercises}
-                        aria-label={t(($) => $.startPlanByName, { name: plan.name })}
-                        aria-describedby={
-                          noExercises ? emptyHint : workout.reason ? 'plan-start-reason' : undefined
-                        }
-                        onClick={() => workout.start(plan)}
-                      >
-                        {t(($) => $.startFromList)}
-                      </LoadingButton>
-                      <PlanActions
-                        plan={plan}
-                        busy={workout.busy}
-                        pending={action}
-                        atCapacity={atCapacity}
-                        onCopy={() => copy(plan)}
-                        onDelete={() => {
-                          if (workout.busy) return
-                          setDeleteTarget(plan)
-                          setDeleteOpen(true)
-                        }}
-                      />
-                      {noExercises && (
-                        <p className={styles.emptyPlanHint} id={emptyHint}>
-                          {t(($) => $.addExercisesFirst)}
-                        </p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
+            {list.some((plan) => plan.exerciseCount > 0) && workout.reason && (
+              <p id="plan-start-reason" className={styles.notice}>
+                {workout.reason}
+              </p>
             )}
-          </LoadingRegion>
-        </section>
-        <TrainingHistory headingRef={historyHeading} />
-      </div>
+            <LoadingRegion
+              pending={!plans.loaded}
+              label={t(($) => $.loadingPlans)}
+              fallback={<PlanListSkeleton />}
+            >
+              {hasNoPlans && <EmptyPlans />}
+              {list.length > 0 && (
+                <ul ref={listReveal} className={styles.planList} role="list">
+                  {list.map((plan) => {
+                    const noExercises = plan.exerciseCount === 0
+                    const emptyHint = 'empty-plan-' + plan.id
+                    const action =
+                      workout.busy && pending?.id === plan.id ? pending.action : undefined
+                    return (
+                      <li key={plan.id} className={styles.planRow}>
+                        <Link
+                          ref={plan.id === selectedId ? activePlanLink : undefined}
+                          id={'training-plan-' + plan.id}
+                          className={styles.planLink}
+                          to={planPreviewLocation(plan.id, search)}
+                          replace
+                          preventScrollReset
+                          aria-current={plan.id === selected?.id ? 'true' : undefined}
+                          aria-disabled={workout.busy || undefined}
+                          onClick={(event) => {
+                            if (workout.busy) event.preventDefault()
+                          }}
+                        >
+                          <strong>{plan.name}</strong>
+                          <span>
+                            {t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
+                          </span>
+                        </Link>
+                        <LoadingButton
+                          type="button"
+                          className={styles.listStart}
+                          busy={workout.busy && workout.starting === plan.id && !startFromPreview}
+                          busyLabel={t(($) => $.startingWorkout)}
+                          disabled={workout.busy || !!workout.reason || noExercises}
+                          aria-label={t(($) => $.startPlanByName, { name: plan.name })}
+                          aria-describedby={
+                            noExercises
+                              ? emptyHint
+                              : workout.reason
+                                ? 'plan-start-reason'
+                                : undefined
+                          }
+                          onClick={() => {
+                            setStartFromPreview(false)
+                            workout.start(plan)
+                          }}
+                        >
+                          {t(($) => $.startFromList)}
+                        </LoadingButton>
+                        <PlanActions
+                          plan={plan}
+                          busy={workout.busy}
+                          pending={action}
+                          atCapacity={atCapacity}
+                          onCopy={() => copy(plan)}
+                          onDelete={() => {
+                            if (workout.busy) return
+                            setDeleteTarget(plan)
+                            setDeleteOpen(true)
+                          }}
+                        />
+                        {noExercises && (
+                          <p className={styles.emptyPlanHint} id={emptyHint}>
+                            {t(($) => $.addExercisesFirst)}
+                          </p>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </LoadingRegion>
+          </section>
+          {selected ? (
+            <PlanPreview
+              summary={selected}
+              busy={workout.busy}
+              starting={workout.starting === selected.id && startFromPreview}
+              startReason={workout.reason}
+              onStart={() => {
+                setStartFromPreview(true)
+                workout.start(selected)
+              }}
+            />
+          ) : (
+            !plans.loaded && <PreviewSkeleton />
+          )}
+        </div>
+      )}
       <dialog
         ref={deleteDialog}
         className={styles.deleteDialog}

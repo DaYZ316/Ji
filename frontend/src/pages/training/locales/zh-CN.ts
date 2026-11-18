@@ -1,6 +1,10 @@
 export default {
   title: '训练',
   plans: '我的计划',
+  planView: '计划',
+  historyView: '历史',
+  previewDetail: '查看完整详情',
+  previewExercises: '动作清单',
   history: '训练历史',
   calendar: {
     month: '训练月历',

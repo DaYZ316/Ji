@@ -13,7 +13,11 @@ import {
   validDay,
   validMonth,
 } from '../src/pages/training/historyCalendar.ts'
-import { legacyPlanLocation, planDetailRoute } from '../src/pages/training/planRoutes.ts'
+import {
+  legacyPlanLocation,
+  planDetailRoute,
+  planPreviewLocation,
+} from '../src/pages/training/planRoutes.ts'
 
 test('history calendars start on Monday and preserve leap days and year boundaries', () => {
   assert.equal(validMonth('2024-02'), true)
@@ -98,6 +102,16 @@ test('legacy training links open the relevant plan detail or calendar selection'
   assert.equal(legacyPlanLocation('?plan=new'), undefined)
   assert.equal(legacyPlanLocation('?plan=%2F%2Fexample.com'), undefined)
   assert.equal(planDetailRoute('a/b'), '/training/plans/a%2Fb/read')
+})
+
+test('selecting a preview keeps the current history query and uses a distinct detail route', () => {
+  assert.equal(
+    planPreviewLocation('next plan', '?month=2024-02&date=2024-02-29&page=4&preview=old'),
+    '/training?month=2024-02&date=2024-02-29&page=4&preview=next+plan',
+  )
+  assert.equal(planPreviewLocation(undefined, '?preview=old'), '/training')
+  assert.equal(planPreviewLocation('plan'), '/training?preview=plan')
+  assert.equal(planDetailRoute('plan'), '/training/plans/plan/read')
 })
 
 test('saved exercise names follow the display language without changing the snapshot', () => {

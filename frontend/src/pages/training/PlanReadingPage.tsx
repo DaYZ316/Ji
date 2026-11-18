@@ -14,6 +14,7 @@ import type { Credit } from '@/shared/exercises/api'
 import { sourceLink } from '@/shared/exercises/api'
 import { useTrainingResource } from './useTrainingResource'
 import { usePlanWorkout } from './usePlanWorkout'
+import { planPreviewLocation } from './planRoutes'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { useReadingNavigation } from './useReadingNavigation'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -32,7 +33,7 @@ export function PlanReadingPage() {
         <PlanReading key={id} plan={resource.data} />
       ) : (
         <>
-          <BackLink to="/training" label={t(($) => $.back)} />
+          <BackLink to={planPreviewLocation(id)} label={t(($) => $.back)} />
           {!resource.loaded && <ContentSkeleton label={t(($) => $.loadingPlan)} />}
         </>
       )}
@@ -97,7 +98,7 @@ function PlanReading({ plan }: { plan: Plan }) {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/training" label={t(($) => $.back)} />}
+        back={<BackLink to={planPreviewLocation(plan.id)} label={t(($) => $.back)} />}
         title={plan.name}
         description={t(($) => $.reading.description)}
         actions={

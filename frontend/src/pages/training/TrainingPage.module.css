@@ -50,11 +50,10 @@
   color: var(--muted);
 }
 
-.historyShortcut {
-  display: none;
+.viewSwitch {
+  margin-bottom: var(--layout-gap);
 }
 
-.historyButton,
 .listStart {
   --button-background: var(--surface);
   --button-foreground: var(--ink);
@@ -64,9 +63,12 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem);
   align-items: start;
   gap: var(--layout-gap);
+}
+
+.workspace[data-preview] {
+  grid-template-columns: minmax(17rem, 0.8fr) minmax(0, 1.35fr);
 }
 
 .plans {
@@ -130,17 +132,18 @@
 .planLink {
   display: grid;
   align-content: center;
-  justify-self: start;
   gap: var(--space-1);
   min-height: var(--button-height);
   max-width: 100%;
-  padding-block: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-control);
   color: var(--ink);
   line-height: var(--leading-heading);
   overflow-wrap: anywhere;
   text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition:
+    background var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .planLink strong {
@@ -156,6 +159,11 @@
 .planLink:is(:hover, :focus-visible):not([aria-disabled='true']) {
   color: var(--brand-ink);
   text-decoration: none;
+}
+
+.planLink[aria-current='true'] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .planLink[aria-disabled='true'] {
@@ -363,14 +371,26 @@
 }
 
 @media (max-width: 959px) {
-  .workspace {
+  .workspace[data-preview] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .historyShortcut {
+  .planList {
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .planList > .planRow {
+    flex: 0 0 clamp(12rem, 76%, 18rem);
+    align-content: start;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    scroll-snap-align: start;
   }
 }
 
