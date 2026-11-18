@@ -5,7 +5,7 @@
 - 基线：`21e4a85c`（main）。同期其他会话的训练页提交（`031d80df`、`396dac91`、`21e4a85c`）不属于本次范围。
 - 本轮新增 `android/` TWA 工程与 `frontend/public/.well-known/assetlinks.json`，并将
   `frontend/public/site.webmanifest` 的 `display` 从 `browser` 改为 `standalone`。
-- 未推送、未部署，未连接真机。
+- 已推送 `main` 并由 Vercel 部署；未连接真机。
 
 ## 实现
 
@@ -27,8 +27,10 @@
   和应用名“迹”均符合预期。APK 文件 SHA-256 为
   `465aada32007efe7a5cca3fd3e4b38ffadb9fbd81fc10fba13fd47e4f50040f6`。
 - `adb devices`：无已连接设备。
+- 部署后检查：`/.well-known/assetlinks.json` 返回 200 和 `application/json`，内容与包名、指纹一致；
+  `site.webmanifest` 为 `standalone`，`/training` 返回 200。Google Digital Asset Links 的 `assetlinks:check`
+  返回 `linked: true`。
 
 ## 未验证
 
-- `assetlinks.json` 尚未部署；线上地址是否直接返回 JSON、TWA 链接校验和无地址栏模式均未验证。
 - 真机安装、登录回跳、锁屏后的计时与逐组记录、键盘弹出、状态栏与手势条安全区、系统返回键和网络切换均未验证。
