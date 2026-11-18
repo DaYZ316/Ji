@@ -122,6 +122,7 @@
 }
 
 .capacity {
+  margin-inline-start: auto;
   font-size: var(--font-heading-small);
   font-variant-numeric: tabular-nums;
 }
