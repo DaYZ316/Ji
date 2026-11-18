@@ -94,6 +94,7 @@ export function SearchSelect({
   const selectedIndex =
     value === '' ? -1 : listOptions.findIndex((option) => option.value === value)
   const selectedOption = listOptions[selectedIndex]
+  const controlText = (asButton ? selectedLabel : undefined) ?? selectedOption?.label ?? ''
   const matches = searchable
     ? listOptions.filter((option) =>
         option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
@@ -269,6 +270,7 @@ export function SearchSelect({
       className={styles.root + ' ' + className}
       data-search-select
       data-searchable={searchable}
+      data-filled={controlText !== '' || undefined}
       data-loading={loading || undefined}
     >
       <select
@@ -320,7 +322,7 @@ export function SearchSelect({
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
         >
-          <span>{(selectedLabel ?? selectedOption?.label) || '\u00a0'}</span>
+          <span>{controlText || '\u00a0'}</span>
         </button>
       ) : (
         <input
@@ -344,7 +346,7 @@ export function SearchSelect({
           disabled={props.disabled}
           readOnly={loading}
           autoComplete="off"
-          value={open ? query : (selectedOption?.label ?? '')}
+          value={open ? query : controlText}
           placeholder={open ? (searchPlaceholder ?? t(($) => $.picker.searchOptions)) : ' '}
           onClick={handleClick}
           onBlur={handleBlur}

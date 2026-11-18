@@ -32,16 +32,6 @@
   transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
-.group:has(> [data-search-select]) > .label {
-  top: 0;
-  margin-left: 1.3em;
-  transform: translateY(-50%) scale(0.9);
-}
-
-.group:has(> [data-search-select]) > .outline > .notch {
-  max-width: calc((100% - 2.6em - var(--field-label-offset)) * 0.9);
-}
-
 /* The field border and label carry the focus state; the control's own
    focus-visible outline would add a second ring outside it. */
 .group > [data-search-select] > [role='combobox'] {
@@ -189,7 +179,9 @@
 .group:has(
     > :is(input, textarea):is(:focus, :not(:placeholder-shown), :autofill),
     > input[type='date'],
-    > select
+    > select,
+    > [data-search-select]:is([data-filled], :focus-within),
+    > [data-search-select] > [role='combobox'][aria-expanded='true']
   )
   > .label {
   top: 0;
@@ -200,7 +192,9 @@
 .group:has(
     > :is(input, textarea):is(:focus, :not(:placeholder-shown), :autofill),
     > input[type='date'],
-    > select
+    > select,
+    > [data-search-select]:is([data-filled], :focus-within),
+    > [data-search-select] > [role='combobox'][aria-expanded='true']
   )
   > .outline
   > .notch {
