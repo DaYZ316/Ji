@@ -37,7 +37,17 @@ function TrainingWorkspace() {
   const navigate = useNavigate()
   const toast = useToast()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
-  const workout = usePlanWorkout()
+  const workout = usePlanWorkout(() => {
+    toast.show({
+      id: 'training-finish-current-first',
+      tone: 'warning',
+      title: (
+        <LocalizedText ns="training">
+          {(translate) => translate(($) => $.finishCurrentFirst)}
+        </LocalizedText>
+      ),
+    })
+  })
   const resumeReveal = useReveal<HTMLAnchorElement>()
   const listReveal = useReveal<HTMLUListElement>()
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()

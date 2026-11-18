@@ -6,17 +6,14 @@ import {
   useCurrentWorkout,
   workoutRoute,
 } from '@/shared/training/currentWorkout'
-import { LocalizedText } from '@/shared/ui/LocalizedText'
-import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { type PlanSummary, type Session, type Stamp, stamp, workoutPath, write } from './api'
 import { useTrainingMutation } from './useTrainingResource'
 
-export function usePlanWorkout() {
+export function usePlanWorkout(onActiveWorkout?: () => void) {
   const { t } = useTranslation('training')
   const navigate = useNavigate()
-  const toast = useToast()
   const current = useCurrentWorkout()
   const { busy, run } = useTrainingMutation()
   const attempts = useRef(new Map<string, Stamp>())
@@ -33,15 +30,7 @@ export function usePlanWorkout() {
   function start(plan: Pick<PlanSummary, 'id' | 'version' | 'exerciseCount'>) {
     if (busy || reason || plan.exerciseCount === 0) return
     if (current.data) {
-      toast.show({
-        id: 'training-finish-current-first',
-        tone: 'warning',
-        title: (
-          <LocalizedText ns="training">
-            {(translate) => translate(($) => $.finishCurrentFirst)}
-          </LocalizedText>
-        ),
-      })
+      onActiveWorkout?.()
       return
     }
     const key = plan.id + ':' + plan.version

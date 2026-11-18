@@ -14,7 +14,6 @@ let slots = [],
 let responder = async () => ({ id: 'saved' })
 let current
 const destinations = []
-const showToast = mock.fn()
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -67,11 +66,6 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
     useErrorNotification() {},
   },
 })
-mock.module('../src/shared/ui/toast/toastContext.ts', {
-  namedExports: {
-    useToast: () => ({ show: showToast }),
-  },
-})
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
     useStartupTask() {},
@@ -96,7 +90,7 @@ const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
 const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
 const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
-const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.tsx')
+const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.ts')
 const reset = () => {
   slots = []
   cursor = 0
@@ -223,40 +217,36 @@ test('starting a plan waits for current workout readiness and reuses the operati
   destinations.length = 0
   const update = mock.fn()
   const refresh = mock.fn()
+  const onActiveWorkout = mock.fn()
+  const renderWorkout = () => render(() => usePlanWorkout(onActiveWorkout))
   current = { loaded: false, update, refresh }
   const plan = { id: 'plan', version: 2, exerciseCount: 1 }
-  render(usePlanWorkout).start(plan)
-  assert.equal(showToast.mock.callCount(), 0)
+  renderWorkout().start(plan)
+  assert.equal(onActiveWorkout.mock.callCount(), 0)
   current = { ...current, loaded: true, data: { id: 'paused', status: 'PAUSED' } }
-  const blocked = render(usePlanWorkout)
+  const blocked = renderWorkout()
   assert.equal(blocked.reason, undefined)
-  assert.equal(showToast.mock.callCount(), 0)
+  assert.equal(onActiveWorkout.mock.callCount(), 0)
   blocked.start(plan)
-  assert.equal(showToast.mock.callCount(), 1)
-  const [notice] = showToast.mock.calls[0].arguments
-  assert.equal(notice.tone, 'warning')
-  assert.equal(
-    notice.title.props.children((select) => select(trainingZh)),
-    trainingZh.finishCurrentFirst,
-  )
+  assert.equal(onActiveWorkout.mock.callCount(), 1)
   assert.equal(destinations.length, 0)
   current = { loaded: true, update, refresh }
-  render(usePlanWorkout).start({ ...plan, exerciseCount: 0 })
+  renderWorkout().start({ ...plan, exerciseCount: 0 })
   assert.equal(calls.length, 0)
 
   const offline = Promise.withResolvers()
   responder = () => offline.promise
-  const ready = render(usePlanWorkout)
+  const ready = renderWorkout()
   ready.start(plan)
   ready.start(plan)
   assert.equal(calls.length, 1)
-  assert.equal(render(usePlanWorkout).starting, plan.id)
+  assert.equal(renderWorkout().starting, plan.id)
   offline.reject(new TypeError('offline'))
   await flush()
   assert.equal(refresh.mock.callCount(), 1)
 
   responder = async () => ({ id: 'session/1', status: 'IN_PROGRESS' })
-  render(usePlanWorkout).start(plan)
+  renderWorkout().start(plan)
   await flush()
   assert.equal(calls.length, 2)
   assert.equal(calls[0].path, '/api/v1/workouts')
