@@ -35,6 +35,7 @@ Radix Tooltip 的公开类型排除了 Popper 的 `onPlaced`，不能直接传�
 保留链接语义并复用相同扩散动画；动作详情的收藏与复制入口已接入。
 全局不再为按钮内所有 SVG 叠加统一向右轻移，定向箭头使用下节共享接替动效，其余图标保留各自的交互。
 `motion="rise"` 为自下向上填满，`motion="sweep"` 为自左向右填满，`motion="drop"` 为自上向下填满。带 AddIcon 的新增操作自动采用自上向下填充，纯文字添加按钮可显式使用 `motion="drop"`。箭头、加号和关闭图标沿用各自的动效。
+`motion="fade"` 用系统颜色过渡让整块背景淡入和淡出，适用于需要整行同时高亮的菜单项。
 
 动画层、双向过渡与明暗主题颜色统一由 `Button.module.css` 维护；`--motion-button-background` 可保留页面按钮的常态底色。禁用、
 `aria-disabled` 和忙碌时不扩散，减少动态时直接切换。Button 默认 `type="button"`，转发原生属性、ref 与事件；LoadingButton 复用

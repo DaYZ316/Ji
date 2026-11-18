@@ -155,6 +155,7 @@ export function PlanActions({
         }}
       >
         <ButtonLink
+          motion="fade"
           role="menuitem"
           className={styles.menuItem}
           aria-disabled={busy || undefined}
@@ -168,6 +169,7 @@ export function PlanActions({
         </ButtonLink>
         <LoadingButton
           type="button"
+          motion="fade"
           role="menuitem"
           className={styles.menuItem}
           busy={pending === 'copy'}
@@ -182,6 +184,7 @@ export function PlanActions({
         </LoadingButton>
         <LoadingButton
           type="button"
+          motion="fade"
           role="menuitem"
           className={`${styles.menuItem} ${styles.deleteItem}`}
           busy={pending === 'delete'}

@@ -35,6 +35,18 @@
   clip-path: inset(0 0 100% 0);
 }
 
+.button[data-button-motion='fade'] {
+  --motion-button-background: var(--button-hover-background);
+}
+
+.button[data-button-motion='fade']:active {
+  --motion-button-background: var(--button-active-background);
+}
+
+.button[data-button-motion='fade']::before {
+  content: none;
+}
+
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
     :hover,
     :focus-visible,

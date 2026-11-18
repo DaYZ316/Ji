@@ -2,7 +2,7 @@ import type { ComponentProps, FocusEvent, PointerEvent } from 'react'
 import { Link } from 'react-router'
 import styles from './Button.module.css'
 
-type ButtonMotion = 'expand' | 'rise' | 'sweep' | 'drop'
+type ButtonMotion = 'expand' | 'rise' | 'sweep' | 'drop' | 'fade'
 
 function setPointerOrigin(event: PointerEvent<HTMLElement>) {
   const rect = event.currentTarget.getBoundingClientRect()
