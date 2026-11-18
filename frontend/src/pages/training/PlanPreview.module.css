@@ -101,7 +101,7 @@
 }
 
 .index {
-  color: var(--muted);
+  color: var(--brand-ink);
   font-weight: var(--weight-bold);
 }
 
