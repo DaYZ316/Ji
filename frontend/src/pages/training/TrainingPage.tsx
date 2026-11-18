@@ -210,6 +210,7 @@ function TrainingWorkspace() {
   const activeWorkout = workout.activeWorkout
   const headerPlan = !historyVisible && showPreview ? selected : undefined
   const emptyHeaderPlan = headerPlan?.exerciseCount === 0
+  const showNewPlan = !historyVisible && list.length > 0
 
   return (
     <Shell wide>
@@ -232,54 +233,77 @@ function TrainingWorkspace() {
             }}
           />
         </div>
-        {activeWorkout ? (
-          <ButtonLink
-            ref={resumeReveal}
-            className={styles.resume}
-            motion="sweep"
-            to={workoutRoute(activeWorkout.id)}
-            aria-label={[
-              t(($) => $.active),
-              activeWorkout.name,
-              activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing),
-              t(($) => $.continue),
-            ].join(', ')}
-          >
-            <span className={styles.resumeText} aria-hidden="true">
-              <span className={styles.resumeHint}>{t(($) => $.active)}</span>
-              <span className={styles.resumeTitle}>{activeWorkout.name}</span>
-            </span>
-            <ArrowIcon direction="right" className={styles.resumeArrow} />
-          </ButtonLink>
-        ) : headerPlan ? (
-          <div className={styles.headerStart}>
-            <LoadingButton
-              type="button"
-              busy={workout.busy && workout.starting === headerPlan.id && startFromHeader}
-              busyLabel={t(($) => $.startingWorkout)}
-              disabled={workout.busy || !!workout.reason || emptyHeaderPlan}
-              aria-label={t(($) => $.startPlanByName, { name: headerPlan.name })}
-              aria-describedby={
-                emptyHeaderPlan
-                  ? 'header-start-empty'
-                  : workout.reason
-                    ? 'plan-start-reason'
-                    : undefined
-              }
-              onClick={() => {
-                setStartFromHeader(true)
-                workout.start(headerPlan)
-              }}
-            >
-              <ArrowButtonContent direction="right" label={t(($) => $.start)} />
-            </LoadingButton>
-            {emptyHeaderPlan && (
-              <p id="header-start-empty" className={styles.headerStartReason}>
-                {t(($) => $.addExercisesFirst)}
-              </p>
-            )}
+        {(activeWorkout || headerPlan || showNewPlan) && (
+          <div className={styles.headerActions}>
+            {activeWorkout ? (
+              <ButtonLink
+                ref={resumeReveal}
+                className={styles.resume}
+                motion="sweep"
+                to={workoutRoute(activeWorkout.id)}
+                aria-label={[
+                  t(($) => $.active),
+                  activeWorkout.name,
+                  activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing),
+                  t(($) => $.continue),
+                ].join(', ')}
+              >
+                <span className={styles.resumeText} aria-hidden="true">
+                  <span className={styles.resumeHint}>{t(($) => $.active)}</span>
+                  <span className={styles.resumeTitle}>{activeWorkout.name}</span>
+                </span>
+                <ArrowIcon direction="right" className={styles.resumeArrow} />
+              </ButtonLink>
+            ) : headerPlan ? (
+              <div className={styles.headerStart}>
+                <LoadingButton
+                  type="button"
+                  busy={workout.busy && workout.starting === headerPlan.id && startFromHeader}
+                  busyLabel={t(($) => $.startingWorkout)}
+                  disabled={workout.busy || !!workout.reason || emptyHeaderPlan}
+                  aria-label={t(($) => $.startPlanByName, { name: headerPlan.name })}
+                  aria-describedby={
+                    emptyHeaderPlan
+                      ? 'header-start-empty'
+                      : workout.reason
+                        ? 'plan-start-reason'
+                        : undefined
+                  }
+                  onClick={() => {
+                    setStartFromHeader(true)
+                    workout.start(headerPlan)
+                  }}
+                >
+                  <ArrowButtonContent direction="right" label={t(($) => $.start)} />
+                </LoadingButton>
+                {emptyHeaderPlan && (
+                  <p id="header-start-empty" className={styles.headerStartReason}>
+                    {t(($) => $.addExercisesFirst)}
+                  </p>
+                )}
+              </div>
+            ) : null}
+            {showNewPlan &&
+              (atCapacity ? (
+                <Button className={styles.newPlan} disabled aria-describedby="plan-capacity-reason">
+                  {t(($) => $.newPlan)}
+                  <AddIcon />
+                </Button>
+              ) : (
+                <ButtonLink
+                  className={styles.newPlan}
+                  to="/training/plans/new"
+                  aria-disabled={workout.busy || undefined}
+                  onClick={(event) => {
+                    if (workout.busy) event.preventDefault()
+                  }}
+                >
+                  {t(($) => $.newPlan)}
+                  <AddIcon />
+                </ButtonLink>
+              ))}
           </div>
-        ) : null}
+        )}
       </header>
       {historyVisible ? (
         <TrainingHistory />
@@ -291,34 +315,13 @@ function TrainingWorkspace() {
             aria-labelledby="training-plans-title"
           >
             <header className={styles.planHeading}>
-              <div>
-                <h2 id="training-plans-title" tabIndex={-1}>
-                  {t(($) => $.plans)}
-                </h2>
-                {list.length > 0 && (
-                  <p className={styles.capacity}>
-                    <strong>{list.length}</strong> / 10 {t(($) => $.plansUnit)}
-                  </p>
-                )}
-              </div>
-              {atCapacity ? (
-                <Button disabled aria-describedby="plan-capacity-reason">
-                  {t(($) => $.newPlan)}
-                  <AddIcon />
-                </Button>
-              ) : (
-                list.length > 0 && (
-                  <ButtonLink
-                    to="/training/plans/new"
-                    aria-disabled={workout.busy || undefined}
-                    onClick={(event) => {
-                      if (workout.busy) event.preventDefault()
-                    }}
-                  >
-                    {t(($) => $.newPlan)}
-                    <AddIcon />
-                  </ButtonLink>
-                )
+              <h2 id="training-plans-title" tabIndex={-1}>
+                {t(($) => $.plans)}
+              </h2>
+              {list.length > 0 && (
+                <p className={styles.capacity}>
+                  <strong>{list.length}</strong> / 10 {t(($) => $.plansUnit)}
+                </p>
               )}
             </header>
             {atCapacity && (
