@@ -118,6 +118,7 @@
   background: var(--raised);
   color: var(--ink);
   font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -275,6 +276,8 @@
 }
 
 .check {
+  --checkbox-label-weight: var(--weight-semibold);
+
   margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
@@ -299,8 +302,13 @@
   background: var(--selected);
   color: var(--brand-ink);
   font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+.searchButton:lang(en) {
+  font-weight: var(--weight-semibold);
 }
 
 .activeFilters button svg {

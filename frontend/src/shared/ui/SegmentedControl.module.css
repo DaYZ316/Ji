@@ -48,7 +48,7 @@
   background: transparent;
   color: var(--ink);
   font-size: var(--button-font-size);
-  font-weight: var(--button-font-weight);
+  font-weight: var(--weight-bold);
   line-height: var(--button-line-height);
   white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
