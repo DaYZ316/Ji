@@ -117,6 +117,7 @@
 .planRow {
   --plan-actions-expanded: 0;
   --plan-actions-pointer-events: none;
+  --plan-return-fade-delay: calc(var(--motion-resize) - var(--motion-press));
   --plan-action-step: calc(var(--button-height) + var(--space-2));
   --plan-actions-width: calc(
     var(--plan-actions-expanded) * (var(--button-height) + var(--plan-action-step))
@@ -145,6 +146,7 @@
   z-index: 1;
   column-gap: calc(var(--space-3) * (1 - var(--plan-actions-expanded)));
   border-radius: var(--radius-button);
+  background-color: var(--ground);
   color: var(--plan-link-color, var(--ink));
   line-height: var(--leading-heading);
   text-decoration: none;
@@ -171,7 +173,7 @@
   opacity: calc(1 - var(--plan-actions-expanded));
   transition:
     inline-size var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-press) var(--ease-out) var(--plan-return-fade-delay),
     color var(--motion-feedback) var(--ease-out);
 }
 
@@ -205,8 +207,7 @@
   width: calc(var(--button-height) + var(--plan-action-step));
   opacity: var(--plan-actions-expanded);
   pointer-events: none;
-  transition: opacity var(--motion-press) var(--ease-out)
-    var(--plan-actions-fade-delay, calc(var(--motion-resize) - var(--motion-press)));
+  transition: opacity var(--motion-press) var(--ease-out) var(--plan-return-fade-delay);
 }
 
 .planRowActions[data-pointer-ready] {
@@ -216,7 +217,7 @@
 .planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])) {
   --plan-actions-expanded: 1;
   --plan-actions-pointer-events: auto;
-  --plan-actions-fade-delay: 0ms;
+  --plan-return-fade-delay: 0ms;
   --plan-count-width: 0px;
 }
 
@@ -224,7 +225,7 @@
   .planRow:has(> .planLink[aria-current='true']) {
     --plan-actions-expanded: 1;
     --plan-actions-pointer-events: auto;
-    --plan-actions-fade-delay: 0ms;
+    --plan-return-fade-delay: 0ms;
     --plan-count-width: 0px;
   }
 }
