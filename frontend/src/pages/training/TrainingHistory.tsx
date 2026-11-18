@@ -2,7 +2,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { ApiError, requestJson } from '@/shared/api/client'
 import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
@@ -401,7 +401,12 @@ function DayRecords({
         </h3>
         {history.data && (
           <span className={styles.dayTotal}>
-            {t(($) => $.calendar.dayCount, { count: history.data.totalElements })}
+            <Trans
+              ns="training"
+              i18nKey={($) => $.calendar.dayCount}
+              count={history.data.totalElements}
+              components={{ value: <strong /> }}
+            />
           </span>
         )}
       </header>

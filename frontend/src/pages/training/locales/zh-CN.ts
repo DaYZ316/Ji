@@ -18,7 +18,7 @@ export default {
     legend: '记录状态',
     today: '今天',
     selected: '已选中',
-    dayCount: '{{count}} 次记录',
+    dayCount: '<value>{{count}}</value> 次记录',
     dayLabel: '{{date}}，{{count}} 次记录{{states}}{{today}}{{selected}}',
     noRecords: '这一天还没有训练记录',
     noRecordsHint: '选择日历上有标记的日期，回看那天的训练',

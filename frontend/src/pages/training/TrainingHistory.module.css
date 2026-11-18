@@ -373,6 +373,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dayTotal strong,
 .score strong {
   display: inline-block;
   color: var(--brand-ink);
