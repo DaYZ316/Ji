@@ -39,7 +39,6 @@ function TrainingWorkspace() {
   const toast = useToast()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const workout = usePlanWorkout()
-  const headingReveal = useReveal<HTMLHeadingElement>()
   const resumeReveal = useReveal<HTMLElement>()
   const listReveal = useReveal<HTMLUListElement>()
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
@@ -164,51 +163,51 @@ function TrainingWorkspace() {
 
   return (
     <Shell wide>
-      <h1 ref={headingReveal} className={styles.pageTitle}>
-        {t(($) => $.title)}
-      </h1>
-      {activeWorkout && (
-        <section
-          ref={resumeReveal}
-          className={styles.resume}
-          aria-labelledby="current-workout-title"
-        >
-          <div>
-            <div className={styles.resumeLabel}>
-              <span
-                className={styles.statusDot}
-                data-paused={activeWorkout.status === 'PAUSED' || undefined}
-                aria-hidden="true"
-              />
-              <span>{t(($) => $.active)}</span>
-              <span className={styles.status}>
-                {activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
-              </span>
+      <header className={styles.pageHeader}>
+        <h1 className={styles.pageTitle}>{t(($) => $.title)}</h1>
+        <div className={styles.viewSwitch}>
+          <SegmentedControl
+            label={t(($) => $.title)}
+            value={historyVisible ? 'history' : 'plans'}
+            options={[
+              { value: 'plans', label: t(($) => $.planView) },
+              { value: 'history', label: t(($) => $.historyView) },
+            ]}
+            onChange={(view) => {
+              if (workout.busy) return
+              void navigate(
+                { search, hash: view === 'history' ? historyHash : '' },
+                { preventScrollReset: true },
+              )
+            }}
+          />
+        </div>
+        {activeWorkout && (
+          <section
+            ref={resumeReveal}
+            className={styles.resume}
+            aria-labelledby="current-workout-title"
+          >
+            <div>
+              <div className={styles.resumeLabel}>
+                <span
+                  className={styles.statusDot}
+                  data-paused={activeWorkout.status === 'PAUSED' || undefined}
+                  aria-hidden="true"
+                />
+                <span>{t(($) => $.active)}</span>
+                <span className={styles.status}>
+                  {activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
+                </span>
+              </div>
+              <h2 id="current-workout-title">{activeWorkout.name}</h2>
             </div>
-            <h2 id="current-workout-title">{activeWorkout.name}</h2>
-          </div>
-          <ButtonLink motion="sweep" to={workoutRoute(activeWorkout.id)}>
-            <ArrowButtonContent direction="right" label={t(($) => $.continue)} />
-          </ButtonLink>
-        </section>
-      )}
-      <div className={styles.viewSwitch}>
-        <SegmentedControl
-          label={t(($) => $.title)}
-          value={historyVisible ? 'history' : 'plans'}
-          options={[
-            { value: 'plans', label: t(($) => $.planView) },
-            { value: 'history', label: t(($) => $.historyView) },
-          ]}
-          onChange={(view) => {
-            if (workout.busy) return
-            void navigate(
-              { search, hash: view === 'history' ? historyHash : '' },
-              { preventScrollReset: true },
-            )
-          }}
-        />
-      </div>
+            <ButtonLink motion="sweep" to={workoutRoute(activeWorkout.id)}>
+              <ArrowButtonContent direction="right" label={t(($) => $.continue)} />
+            </ButtonLink>
+          </section>
+        )}
+      </header>
       {historyVisible ? (
         <TrainingHistory />
       ) : (
