@@ -5,27 +5,17 @@
   background: var(--surface);
 }
 
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.heading > div {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
 .heading h2 {
   font-size: var(--font-title);
   overflow-wrap: anywhere;
 }
 
-.detailsLink {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
+.metadata {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .updated,
@@ -34,10 +24,6 @@
 .setCount {
   color: var(--muted);
   font-size: var(--font-small);
-}
-
-.heading .updated {
-  margin-top: var(--space-2);
 }
 
 .notes {

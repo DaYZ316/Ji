@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { TextButtonLink } from '@/shared/ui/TextButton'
 import { type Plan, type PlanSummary, planPath } from './api'
 import { exerciseName } from './exerciseName'
 import { planDetailRoute } from './planRoutes'
@@ -31,10 +30,10 @@ export function PlanPreview({
   return (
     <section className={styles.preview} aria-labelledby="plan-preview-title">
       <header className={styles.heading}>
-        <div>
-          <h2 id="plan-preview-title" aria-live="polite">
-            {summary.name}
-          </h2>
+        <h2 id="plan-preview-title" aria-live="polite">
+          {summary.name}
+        </h2>
+        <div className={styles.metadata}>
           <p className={styles.updated}>
             {t(($) => $.planUpdated)}{' '}
             <time dateTime={summary.updatedAt}>
@@ -45,18 +44,16 @@ export function PlanPreview({
               })}
             </time>
           </p>
+          <TextButtonLink
+            to={planDetailRoute(summary.id)}
+            aria-disabled={busy || undefined}
+            onClick={(event) => {
+              if (busy) event.preventDefault()
+            }}
+          >
+            {t(($) => $.previewDetail)}
+          </TextButtonLink>
         </div>
-        <ButtonLink
-          className={styles.detailsLink}
-          to={planDetailRoute(summary.id)}
-          aria-disabled={busy || undefined}
-          onClick={(event) => {
-            if (busy) event.preventDefault()
-          }}
-        >
-          {t(($) => $.previewDetail)}
-          <ArrowIcon direction="up-right" />
-        </ButtonLink>
       </header>
       {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       {summary.exerciseCount > 0 && (
