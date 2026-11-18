@@ -86,9 +86,10 @@ export function ExercisesPage() {
   const muscle = params.get('muscle') || ''
   const equipment = params.get('equipment') || ''
   const category = params.get('category') || ''
+  const recordType = params.get('recordType') || ''
   const archived = view === 'MINE' && params.get('archived') === 'true'
   const apiParams = new URLSearchParams({ query, view, size: String(pageSize) })
-  for (const [key, value] of Object.entries({ muscle, equipment, category }))
+  for (const [key, value] of Object.entries({ muscle, equipment, category, recordType }))
     if (value) apiParams.set(key, value)
   if (archived) apiParams.set('archived', 'true')
   apiParams.set('page', String(page))
@@ -110,7 +111,7 @@ export function ExercisesPage() {
   useRepWave(grid, data ? resultKey : '')
   const returnTo = '/exercises' + (params.size ? '?' + params.toString() : '')
   const createPath = '/exercises/new?returnTo=' + encodeURIComponent(returnTo)
-  const hasConditions = !!(query || muscle || equipment || category || archived)
+  const hasConditions = !!(query || muscle || equipment || category || recordType || archived)
 
   function change(key: string, value: string, replace = false) {
     setParams(
@@ -190,6 +191,12 @@ export function ExercisesPage() {
       label: t(($) => $.rails.category),
       value: category,
       options: meta?.categories,
+    },
+    {
+      key: 'recordType',
+      label: t(($) => $.recordType),
+      value: recordType,
+      options: meta?.recordTypes,
     },
   ]
   const activeFilters = filters.filter((filter) => filter.value)
@@ -311,6 +318,22 @@ export function ExercisesPage() {
               any={t(($) => $.any)}
               onChange={(value) => change('category', value)}
             >
+              <div className={styles.railSelect} data-active={!!recordType || undefined}>
+                <FloatingField label={t(($) => $.recordType)}>
+                  <SearchSelect
+                    disabled={!meta}
+                    value={recordType}
+                    onChange={(event) => change('recordType', event.target.value)}
+                  >
+                    <option value="" disabled />
+                    {Object.entries(meta?.recordTypes || {}).map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                </FloatingField>
+              </div>
               {view === 'MINE' && (
                 <Checkbox
                   className={styles.check}
@@ -388,7 +411,11 @@ export function ExercisesPage() {
                       value={value}
                       onChange={(event) => change(key, event.target.value)}
                     >
-                      <option value="">{t(($) => $.any)}</option>
+                      {key === 'recordType' ? (
+                        <option value="" disabled />
+                      ) : (
+                        <option value="">{t(($) => $.any)}</option>
+                      )}
                       {Object.entries(options || {}).map(([code, text]) => (
                         <option key={code} value={code}>
                           {text}
