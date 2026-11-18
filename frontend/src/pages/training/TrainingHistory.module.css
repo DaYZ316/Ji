@@ -166,26 +166,26 @@
   border-radius: var(--radius-circle);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
 .day[aria-current='date'] .dayNumber {
   border-color: var(--ink);
 }
 
-.day:is([aria-pressed='true'], :focus-visible, :active) .dayNumber {
-  color: var(--brand-ink);
+.day:is([aria-pressed='true'], :active) .dayNumber {
+  border-color: var(--brand-ink);
 }
 
 @media (hover: hover) {
   .day:hover .dayNumber {
-    color: var(--brand-ink);
+    border-color: var(--brand-ink);
   }
 }
 
 .day:focus-visible .dayNumber {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 0;
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: -1px;
 }
 
 .dayCount {
