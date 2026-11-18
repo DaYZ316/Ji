@@ -264,8 +264,10 @@
 
 .readings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr);
-  margin: var(--space-6) 0 var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr);
+  padding-block: var(--space-5);
+  margin: var(--space-4) 0 0;
+  border-block: 1px solid var(--border);
 }
 
 .readings > div {
@@ -312,10 +314,20 @@
   font-weight: var(--weight-semibold);
 }
 
-.readings .restTotal {
-  font-size: var(--font-section);
+.restReading dd {
+  display: grid;
+  justify-items: start;
+}
+
+.restTotal {
+  font-size: var(--font-lead);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-display);
   font-variant-numeric: tabular-nums;
+}
+
+.restReading .hint {
+  max-width: 46ch;
 }
 
 .hint,
@@ -327,9 +339,7 @@
 }
 
 .snapshotHint {
-  padding-top: var(--space-5);
-  margin-top: var(--space-5);
-  border-top: 1px solid var(--border);
+  margin-top: var(--space-4);
 }
 
 .planNotes {
@@ -352,8 +362,9 @@
 }
 
 .exerciseHeading {
-  display: flex;
-  align-items: start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: var(--space-4);
 }
 
@@ -366,11 +377,6 @@
   transform: skewX(var(--figure-slant));
 }
 
-.exerciseHeading > div {
-  flex: 1;
-  min-width: 0;
-}
-
 .exerciseHeading h2 {
   font-size: var(--font-lead);
   line-height: var(--leading-lead);
@@ -378,18 +384,18 @@
 }
 
 .exerciseHeading p {
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   color: var(--muted);
   font-size: var(--font-small);
 }
 
 .setCount {
-  flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-label);
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .exerciseNotes {
@@ -401,9 +407,7 @@
 
 .arrangement,
 .tutorial {
-  padding-top: var(--space-6);
-  margin-top: var(--space-6);
-  border-top: 1px solid var(--border);
+  margin-top: var(--layout-gap);
 }
 
 .sectionHeading {
@@ -426,8 +430,9 @@
 
 .sets {
   width: 100%;
-  margin-block: var(--space-4);
-  border-collapse: collapse;
+  margin-block: var(--space-3);
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
   font-size: var(--font-control);
   font-variant-numeric: tabular-nums;
@@ -435,8 +440,7 @@
 
 .sets th,
 .sets td {
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) var(--space-4);
   background: var(--surface);
   text-align: start;
   vertical-align: top;
@@ -445,13 +449,14 @@
   letter-spacing: normal;
 }
 
-.sets th:first-child {
-  width: 20%;
+.sets thead th:first-child {
+  width: clamp(3rem, 12%, 7rem);
+  border-start-start-radius: var(--radius-control);
 }
 
-.sets th:last-child,
-.sets td:last-child {
-  width: 28%;
+.sets thead th:last-child {
+  width: clamp(5.5rem, 24%, 15rem);
+  border-start-end-radius: var(--radius-control);
 }
 
 .sets thead th {
@@ -462,11 +467,24 @@
 }
 
 .sets tbody th {
-  font-weight: var(--weight-semibold);
+  color: var(--muted);
+  font-size: var(--font-small);
 }
 
 .sets tbody tr:nth-child(even) :is(th, td) {
   background: var(--subtle);
+}
+
+.sets tbody tr + tr :is(th, td) {
+  border-top: 1px solid var(--border);
+}
+
+.sets tbody tr:last-child th {
+  border-end-start-radius: var(--radius-control);
+}
+
+.sets tbody tr:last-child td:last-child {
+  border-end-end-radius: var(--radius-control);
 }
 
 .sets tbody td:nth-child(2) {
@@ -490,22 +508,30 @@
 
 .lesson {
   display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-5);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .lesson[data-media='true'] {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--layout-gap);
 }
 
 .media {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  max-width: 36rem;
 }
 
 .media figure {
   margin: 0;
+}
+
+.media figure:only-child {
+  grid-column: 1 / -1;
+  max-width: 20rem;
 }
 
 .media img {
@@ -527,16 +553,18 @@
   display: grid;
   place-content: center;
   aspect-ratio: 4 / 3;
-  padding: var(--space-6);
+  padding: var(--space-3);
   border-radius: var(--radius-control);
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-small);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .instructions h4,
 .teachingNotes h4 {
-  margin-bottom: var(--space-4);
+  margin: 0 0 var(--space-3);
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
 }
@@ -544,7 +572,7 @@
 .instructions ol,
 .teachingNotes ul {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
   padding-inline-start: var(--space-6);
 }
@@ -567,8 +595,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
-  padding-top: var(--space-6);
-  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--border);
 }
 
@@ -635,7 +663,8 @@
 
   .readings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) 0;
+    gap: var(--space-3) 0;
+    padding-block: var(--space-4);
   }
 
   .readings > div {
@@ -644,13 +673,16 @@
 
   .readings > div:last-child {
     grid-column: 1 / -1;
-    padding: var(--space-4) 0 0;
+    padding: var(--space-3) 0 0;
     border-top: 1px solid var(--border);
     border-inline-start: 0;
   }
 
+  .restTotal {
+    font-size: var(--font-section);
+  }
+
   .exerciseHeading {
-    flex-wrap: wrap;
     gap: var(--space-3);
   }
 
@@ -658,34 +690,19 @@
     font-size: var(--font-section);
   }
 
-  .setCount {
-    margin-inline-start: auto;
-  }
-
   .sets th,
   .sets td {
     padding: var(--space-3) var(--space-2);
   }
+}
 
-  .sets th:first-child {
-    width: 24%;
-  }
-
-  .sets th:last-child,
-  .sets td:last-child {
-    width: 30%;
+@container (max-width: 767px) {
+  .lesson[data-media='true'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @container (max-width: 640px) {
-  .lesson[data-media='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .media {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .teachingNotes {
     grid-template-columns: minmax(0, 1fr);
   }

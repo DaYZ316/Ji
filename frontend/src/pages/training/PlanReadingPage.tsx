@@ -288,19 +288,21 @@ function PlanReading({ plan }: { plan: Plan }) {
                   </dd>
                 </div>
               ))}
-              <div>
+              <div className={styles.restReading}>
                 <dt>{t(($) => $.reading.totalRest)}</dt>
-                <dd className={styles.restTotal}>
-                  {restSeconds >= 60
-                    ? t(($) => $.reading.restMinutes, {
-                        minutes: Math.floor(restSeconds / 60),
-                        seconds: restSeconds % 60,
-                      })
-                    : t(($) => $.reading.restSeconds, { seconds: restSeconds })}
+                <dd>
+                  <span className={styles.restTotal}>
+                    {restSeconds >= 60
+                      ? t(($) => $.reading.restMinutes, {
+                          minutes: Math.floor(restSeconds / 60),
+                          seconds: restSeconds % 60,
+                        })
+                      : t(($) => $.reading.restSeconds, { seconds: restSeconds })}
+                  </span>
+                  <span className={styles.hint}>{t(($) => $.reading.restHint)}</span>
                 </dd>
               </div>
             </dl>
-            <p className={styles.hint}>{t(($) => $.reading.restHint)}</p>
             {plan.notes.trim() && (
               <section className={styles.planNotes} aria-labelledby="plan-reading-notes">
                 <h3 id="plan-reading-notes">{t(($) => $.reading.planNotes)}</h3>
