@@ -1,27 +1,46 @@
-import { useLayoutEffect, useRef } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import styles from './SegmentedControl.module.css'
 
 type Props = {
   label: string
   value: string
-  options: readonly { value: string; label: string }[]
+  options: readonly { value: string; label: string; icon?: ReactNode }[]
   onChange: (value: string) => void
 }
 
 export function SegmentedControl({ label, value, options, onChange }: Props) {
+  const scroll = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const previous = useRef<{ value: string; left: number } | null>(null)
   const layoutKey = options.map((option) => option.value + ':' + option.label).join('|')
+  const canCompact = options.length > 1 && options.every((option) => option.icon != null)
   useLayoutEffect(() => {
+    const viewport = scroll.current
     const node = track.current
     const indicator = thumb.current
-    if (!node || !indicator) return
+    if (!viewport || !node || !indicator) return
+    const buttons = Array.from(node.querySelectorAll('button'))
+    const labels = Array.from(node.querySelectorAll<HTMLElement>('[data-segment-label]'))
     let animation: Animation | undefined
     const measure = () => {
-      const button = Array.from(node.querySelectorAll('button')).find(
-        (item) => item.value === value,
-      )
+      if (!viewport.clientWidth) return
+      if (canCompact) {
+        // Measure the full layout from the labels even while some are visually hidden.
+        const padding = parseFloat(getComputedStyle(node).getPropertyValue('--segment-padding'))
+        const widestLabel = Math.max(...labels.map((label) => label.offsetWidth))
+        const fullWidth = buttons.length * (widestLabel + 2 * padding)
+        // Keep the natural width independent of the compact layout in flex and grid parents.
+        viewport.style.setProperty(
+          '--segment-natural-width',
+          `max(var(--segment-min-width), ${fullWidth}px)`,
+        )
+        node.toggleAttribute('data-compact', fullWidth > viewport.clientWidth)
+      } else {
+        viewport.style.removeProperty('--segment-natural-width')
+        node.removeAttribute('data-compact')
+      }
+      const button = buttons.find((item) => item.value === value)
       if (!button) return
       const left = button.offsetLeft
       const width = button.offsetWidth
@@ -31,6 +50,7 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (
         old &&
         old.value !== value &&
+        !node.hasAttribute('data-compact') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
         animation?.cancel()
@@ -59,14 +79,16 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
     }
     measure()
     const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
     observer.observe(node)
+    if (canCompact) labels.forEach((label) => observer.observe(label))
     return () => {
       observer.disconnect()
       animation?.cancel()
     }
-  }, [value, layoutKey])
+  }, [value, layoutKey, canCompact])
   return (
-    <div className={styles.scroll}>
+    <div className={styles.scroll} ref={scroll}>
       <div className={styles.track} ref={track} role="group" aria-label={label}>
         <span className={styles.thumb} ref={thumb} aria-hidden="true" />
         {options.map((option) => (
@@ -74,12 +96,20 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
             key={option.value}
             value={option.value}
             type="button"
+            aria-label={option.label}
             aria-pressed={option.value === value}
             onClick={() => {
               if (option.value !== value) onChange(option.value)
             }}
           >
-            {option.label}
+            <span className={styles.label} data-segment-label="">
+              {option.label}
+            </span>
+            {option.icon != null && (
+              <span className={styles.icon} aria-hidden="true">
+                {option.icon}
+              </span>
+            )}
           </button>
         ))}
       </div>

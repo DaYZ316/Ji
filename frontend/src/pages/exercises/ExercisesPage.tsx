@@ -5,6 +5,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { ExercisePage, Metadata } from '@/shared/exercises/api'
 import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
+import { ExerciseViewSwitch } from '@/shared/exercises/ExerciseViewSwitch'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
@@ -12,7 +13,6 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { Pagination } from '@/shared/ui/Pagination'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ExerciseCard, ExerciseCardSkeleton } from './ExerciseCard'
@@ -223,16 +223,7 @@ export function ExercisesPage() {
             <p>{t(($) => $.intro)}</p>
           </div>
           <div className={styles.headingActions}>
-            <SegmentedControl
-              label={t(($) => $.title)}
-              value={view}
-              options={[
-                { value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial) },
-                { value: 'FAVORITES', label: t(($) => $.favorites) },
-                { value: 'MINE', label: trainingText(($) => $.sourceMine) },
-              ]}
-              onChange={(value) => change('view', value)}
-            />
+            <ExerciseViewSwitch value={view} onChange={(value) => change('view', value)} />
           </div>
         </header>
 

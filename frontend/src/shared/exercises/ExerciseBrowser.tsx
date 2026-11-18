@@ -1,5 +1,4 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
@@ -12,6 +11,7 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ExerciseDetail } from './ExerciseDetail'
+import { ExerciseViewSwitch } from './ExerciseViewSwitch'
 import { Button } from '@/shared/ui/Button'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Checkbox } from '@/shared/ui/Checkbox'
@@ -42,7 +42,6 @@ export function ExerciseBrowser({
   admin?: boolean
 }) {
   const { t } = useTranslation('exercises')
-  const { t: trainingText } = useTranslation('training')
   const filterPanelId = useId()
   const [positions] = useState(() => new Map<string, number>())
   const query = params.get('query') || ''
@@ -216,16 +215,7 @@ export function ExerciseBrowser({
           </button>
         </form>
         <div className={styles.viewSwitch}>
-          <SegmentedControl
-            label={t(($) => $.title)}
-            value={view}
-            options={[
-              { value: 'OFFICIAL', label: trainingText(($) => $.sourceOfficial) },
-              { value: 'FAVORITES', label: t(($) => $.favorites) },
-              { value: 'MINE', label: trainingText(($) => $.sourceMine) },
-            ]}
-            onChange={(value) => change('view', value)}
-          />
+          <ExerciseViewSwitch value={view} onChange={(value) => change('view', value)} />
         </div>
         <button
           type="button"

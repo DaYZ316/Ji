@@ -702,18 +702,10 @@
   }
 
   .headingActions {
+    --segment-track-width: 100%;
+
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .headingActions > div > div {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .headingActions > div button {
-    min-width: 0;
-    padding-inline: var(--space-2);
   }
 
   .finder {
