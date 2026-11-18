@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'MiSans Navigation';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/misans-900-cs.6ee9d861d36ab7db.0.woff2') format('woff2');
+  unicode-range: U+4E3B, U+4F5C, U+52A8;
+}
+
+@font-face {
+  font-family: 'MiSans Navigation';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/misans-900-cs.19855b75c6e6fe83.5.woff2') format('woff2');
+  unicode-range: U+5E93, U+7EC3, U+8BAD, U+9875;
+}
+
 .navigation {
   display: none;
 }
@@ -97,8 +113,9 @@
     padding-inline: var(--space-1);
     border-radius: var(--radius-label);
     color: var(--muted);
+    font-family: 'MiSans Navigation', var(--font-family);
     font-size: var(--font-id);
-    font-weight: var(--weight-bold);
+    font-weight: 900;
     line-height: var(--leading-control);
     text-decoration: none;
     transition:
