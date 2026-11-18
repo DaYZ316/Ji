@@ -63,6 +63,8 @@ export function WorkoutPage() {
 }
 
 function WorkoutSkeleton() {
+  const sessionReveal = useReveal<HTMLDivElement>(true)
+  const lineupReveal = useReveal<HTMLDivElement>()
   return (
     <div className={styles.workoutSkeleton} aria-hidden="true">
       <PageHeader
@@ -87,7 +89,7 @@ function WorkoutSkeleton() {
           </span>
         }
       />
-      <div className={styles.sessionBar}>
+      <div ref={sessionReveal} className={styles.sessionBar}>
         <div className={styles.sessionMain}>
           <div className={styles.timerBlock}>
             <Skeleton />
@@ -126,7 +128,7 @@ function WorkoutSkeleton() {
           </div>
         </div>
       </div>
-      <div className={styles.lineup}>
+      <div ref={lineupReveal} className={styles.lineup}>
         <div className={styles.sectionHeading}>
           <Skeleton />
           <Skeleton />
@@ -213,16 +215,32 @@ function Workout({ initial }: { initial: Session }) {
   const finishDialog = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
   const lineup = useRef<HTMLElement>(null)
+  const sessionReveal = useReveal<HTMLElement>(true)
   const lineupReveal = useReveal<HTMLElement>()
   const recordsReveal = useReveal<HTMLDivElement>()
   const noticeReveal = useReveal<HTMLElement>()
   const offlineNotice = usePresence(offline && open)
   const pendingNotice = usePresence(!!pending && !busy && !finishOpen)
   const conflictNotice = usePresence(conflict)
+  const setFocusPanel = useCallback(
+    (node: HTMLElement | null) => {
+      focusPanel.current = node
+      const cleanup = sessionReveal(node)
+      return () => {
+        cleanup?.()
+        focusPanel.current = null
+      }
+    },
+    [sessionReveal],
+  )
   const setLineup = useCallback(
     (node: HTMLElement | null) => {
       lineup.current = node
-      lineupReveal(node)
+      const cleanup = lineupReveal(node)
+      return () => {
+        cleanup?.()
+        lineup.current = null
+      }
     },
     [lineupReveal],
   )
@@ -668,7 +686,7 @@ function Workout({ initial }: { initial: Session }) {
       />
 
       <section
-        ref={focusPanel}
+        ref={setFocusPanel}
         className={styles.sessionBar}
         aria-labelledby="workout-focus-title"
         data-paused={paused || undefined}

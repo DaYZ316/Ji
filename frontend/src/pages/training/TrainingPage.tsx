@@ -78,7 +78,8 @@ function TrainingWorkspace() {
       ),
     })
   })
-  const resumeReveal = useReveal<HTMLAnchorElement>()
+  const headerReveal = useReveal<HTMLElement>()
+  const planHeadingReveal = useReveal<HTMLElement>()
   const listReveal = useReveal<HTMLUListElement>()
   const [mobile, setMobile] = useState(() => window.matchMedia(mobileTrainingQuery).matches)
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
@@ -215,7 +216,7 @@ function TrainingWorkspace() {
 
   return (
     <Shell wide>
-      <header className={styles.pageHeader}>
+      <header ref={headerReveal} className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>{t(($) => $.title)}</h1>
         <div className={styles.viewSwitch}>
           <SegmentedControl
@@ -238,7 +239,6 @@ function TrainingWorkspace() {
           <div className={styles.headerActions}>
             {activeWorkout ? (
               <ButtonLink
-                ref={resumeReveal}
                 className={styles.resume}
                 motion="sweep"
                 to={workoutRoute(activeWorkout.id)}
@@ -324,7 +324,7 @@ function TrainingWorkspace() {
             className={styles.plans}
             aria-labelledby="training-plans-title"
           >
-            <header className={styles.planHeading}>
+            <header ref={planHeadingReveal} className={styles.planHeading}>
               <h2 id="training-plans-title" tabIndex={-1}>
                 {t(($) => $.plans)}
               </h2>
@@ -544,8 +544,9 @@ function EmptyPlans() {
 }
 
 function PlanListSkeleton() {
+  const reveal = useReveal<HTMLUListElement>()
   return (
-    <ul className={styles.planList} aria-hidden="true">
+    <ul ref={reveal} className={styles.planList} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <li key={row} className={styles.planRow} data-placeholder={row === 0 ? 'selected' : ''}>
           <div className={styles.planTextSkeleton}>

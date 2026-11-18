@@ -48,6 +48,7 @@ const statusFields = ['completed', 'endedEarly', 'abandoned'] as const
 
 export function TrainingHistory() {
   const { t } = useTranslation('training')
+  const headingReveal = useReveal<HTMLHeadingElement>()
   const calendarReveal = useReveal<HTMLElement>()
   const dayPlaceholderReveal = useReveal<HTMLElement>()
   const { search, hash } = useLocation()
@@ -145,7 +146,7 @@ export function TrainingHistory() {
 
   return (
     <section className={styles.history} aria-labelledby={trainingHistoryAnchor} lang="zh-CN">
-      <h2 id={trainingHistoryAnchor} className={styles.heading}>
+      <h2 ref={headingReveal} id={trainingHistoryAnchor} className={styles.heading}>
         {t(($) => $.history)}
       </h2>
       <div className={styles.workspace}>
@@ -330,14 +331,10 @@ export function TrainingHistory() {
             }
           />
         ) : (
-          <section
-            ref={dayPlaceholderReveal}
-            className={styles.dayPanel}
-            aria-label={t(($) => $.calendar.dayRecords)}
-          >
+          <section className={styles.dayPanel} aria-label={t(($) => $.calendar.dayRecords)}>
             {!calendar.loaded && (
               <>
-                <div className={styles.dayHeading} aria-hidden="true">
+                <div ref={dayPlaceholderReveal} className={styles.dayHeading} aria-hidden="true">
                   <span className={styles.dayTitleSkeleton}>
                     <Skeleton />
                   </span>
@@ -373,7 +370,8 @@ function DayRecords({
   onPageChange: (page: number, replace?: boolean) => void
 }) {
   const { t } = useTranslation('training')
-  const dayReveal = useReveal<HTMLElement>()
+  const dayHeadingReveal = useReveal<HTMLElement>()
+  const recordsReveal = useReveal<HTMLElement>()
   const history = useHistoryResource<History>(
     workoutPath() +
       '?' +
@@ -404,8 +402,8 @@ function DayRecords({
   const returnTo = historyLocation(month, date, page)
   const recordQuery = new URLSearchParams({ returnTo }).toString()
   return (
-    <section ref={dayReveal} className={styles.dayPanel} aria-labelledby="history-day-title">
-      <header className={styles.dayHeading}>
+    <section className={styles.dayPanel} aria-labelledby="history-day-title">
+      <header ref={dayHeadingReveal} className={styles.dayHeading}>
         <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
           {formatDate(calendarDate(date).toISOString(), getLocale(), {
             month: 'long',
@@ -434,12 +432,12 @@ function DayRecords({
         fallback={<HistoryListSkeleton />}
       >
         {history.data?.totalElements === 0 && (
-          <div className={styles.empty}>
+          <div ref={recordsReveal} className={styles.empty}>
             <h4>{t(($) => $.calendar.noRecords)}</h4>
             <p>{t(($) => $.calendar.noRecordsHint)}</p>
           </div>
         )}
-        <ol className={styles.records}>
+        <ol ref={history.data?.items.length ? recordsReveal : undefined} className={styles.records}>
           {history.data?.items.map((item) => {
             const open = expandedId === item.id
             const session = cache.get(workoutPath(item.id))
@@ -774,8 +772,9 @@ function DayCountSkeleton() {
 }
 
 function HistoryListSkeleton() {
+  const reveal = useReveal<HTMLOListElement>()
   return (
-    <ol className={`${styles.records} ${styles.recordsSkeleton}`} aria-hidden="true">
+    <ol ref={reveal} className={`${styles.records} ${styles.recordsSkeleton}`} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <li key={row} className={styles.record}>
           <div className={styles.recordSummary}>

@@ -4,6 +4,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanSummary, planPath } from './api'
 import { exerciseName } from './exerciseName'
 import { planDetailRoute } from './planRoutes'
@@ -13,9 +14,10 @@ import styles from './PlanPreview.module.css'
 
 export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
   const { t } = useTranslation('training')
+  const headingReveal = useReveal<HTMLElement>()
   return (
     <section className={styles.preview} aria-labelledby="plan-preview-title">
-      <header className={styles.heading}>
+      <header ref={headingReveal} className={styles.heading}>
         <h2 id="plan-preview-title" aria-live="polite">
           {summary.name}
         </h2>
@@ -42,8 +44,8 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
             <ArrowIcon direction="up-right" />
           </TextButtonLink>
         </div>
+        {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       </header>
-      {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       {summary.exerciseCount > 0 && (
         <PlanPreviewLineup key={summary.id + ':' + summary.version} summary={summary} />
       )}
@@ -67,6 +69,7 @@ function PlanPreviewLineup({ summary }: { summary: PlanSummary }) {
 
 function Lineup({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
+  const reveal = useReveal<HTMLDivElement>()
   const locale = getLocale()
   const rests = plan.exercises.flatMap((item) =>
     item.sets.map((set) => set.restSeconds ?? item.restSeconds),
@@ -83,7 +86,7 @@ function Lineup({ plan }: { plan: Plan }) {
     ],
   ] as const
   return (
-    <>
+    <div ref={reveal}>
       <dl className={styles.readings}>
         {readings.map(([label, value, unit]) => (
           <div key={label}>
@@ -118,14 +121,15 @@ function Lineup({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ol>
-    </>
+    </div>
   )
 }
 
 export function PreviewSkeleton() {
+  const headingReveal = useReveal<HTMLDivElement>()
   return (
     <div className={styles.preview} aria-hidden="true">
-      <div className={styles.headingSkeleton}>
+      <div ref={headingReveal} className={styles.headingSkeleton}>
         <Skeleton />
         <div className={styles.metadata}>
           <Skeleton />
@@ -138,8 +142,9 @@ export function PreviewSkeleton() {
 }
 
 function PreviewLineupSkeleton({ rowCount }: { rowCount: number }) {
+  const reveal = useReveal<HTMLDivElement>()
   return (
-    <div aria-hidden="true">
+    <div ref={reveal} aria-hidden="true">
       <dl className={`${styles.readings} ${styles.readingsSkeleton}`}>
         {[0, 1, 2].map((column) => (
           <div key={column}>
