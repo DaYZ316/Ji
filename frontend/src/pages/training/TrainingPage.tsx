@@ -295,43 +295,47 @@ function TrainingWorkspace() {
                             {t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
                           </span>
                         </Link>
-                        <LoadingButton
-                          type="button"
-                          className={styles.listStart}
-                          busy={workout.busy && workout.starting === plan.id && !startFromPreview}
-                          busyLabel={t(($) => $.startingWorkout)}
-                          disabled={workout.busy || !!workout.reason || noExercises}
-                          aria-label={t(($) => $.startPlanByName, { name: plan.name })}
-                          aria-describedby={
-                            noExercises
-                              ? emptyHint
-                              : workout.reason
-                                ? 'plan-start-reason'
-                                : undefined
-                          }
-                          onClick={() => {
-                            setStartFromPreview(false)
-                            workout.start(plan)
-                          }}
-                        >
-                          {t(($) => $.startFromList)}
-                        </LoadingButton>
-                        <PlanActions
-                          plan={plan}
-                          busy={workout.busy}
-                          pending={action}
-                          atCapacity={atCapacity}
-                          onCopy={() => copy(plan)}
-                          onDelete={() => {
-                            if (workout.busy) return
-                            setDeleteTarget(plan)
-                            setDeleteOpen(true)
-                          }}
-                        />
+                        <div className={styles.planRowActions}>
+                          <LoadingButton
+                            type="button"
+                            className={styles.listStart}
+                            busy={workout.busy && workout.starting === plan.id && !startFromPreview}
+                            busyLabel={t(($) => $.startingWorkout)}
+                            disabled={workout.busy || !!workout.reason || noExercises}
+                            aria-label={t(($) => $.startPlanByName, { name: plan.name })}
+                            aria-describedby={
+                              noExercises
+                                ? emptyHint
+                                : workout.reason
+                                  ? 'plan-start-reason'
+                                  : undefined
+                            }
+                            onClick={() => {
+                              setStartFromPreview(false)
+                              workout.start(plan)
+                            }}
+                          >
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M8 5.7a1 1 0 0 1 1.5-.86l10.1 6.3a1 1 0 0 1 0 1.72l-10.1 6.3A1 1 0 0 1 8 18.3z" />
+                            </svg>
+                          </LoadingButton>
+                          <PlanActions
+                            plan={plan}
+                            busy={workout.busy}
+                            pending={action}
+                            atCapacity={atCapacity}
+                            onCopy={() => copy(plan)}
+                            onDelete={() => {
+                              if (workout.busy) return
+                              setDeleteTarget(plan)
+                              setDeleteOpen(true)
+                            }}
+                          />
+                        </div>
                         {noExercises && (
-                          <p className={styles.emptyPlanHint} id={emptyHint}>
+                          <span id={emptyHint} hidden>
                             {t(($) => $.addExercisesFirst)}
-                          </p>
+                          </span>
                         )}
                       </li>
                     )
@@ -446,12 +450,13 @@ function EmptyPlans() {
 
 function PlanListSkeleton() {
   return (
-    <div className={styles.planSkeleton} aria-hidden="true">
+    <div className={styles.planList} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <div key={row} className={styles.planRow}>
-          <Skeleton />
-          <Skeleton />
-          <Skeleton />
+          <div className={styles.planTextSkeleton}>
+            <Skeleton />
+            <Skeleton />
+          </div>
         </div>
       ))}
     </div>

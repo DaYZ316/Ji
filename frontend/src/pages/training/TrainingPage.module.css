@@ -61,13 +61,6 @@
   overflow: hidden;
 }
 
-.listStart {
-  --button-background: var(--surface);
-  --button-foreground: var(--ink);
-
-  padding-inline: var(--space-4);
-}
-
 .workspace {
   display: grid;
   align-items: start;
@@ -97,8 +90,7 @@
 }
 
 .capacity,
-.notice,
-.emptyPlanHint {
+.notice {
   color: var(--muted);
   font-size: var(--font-small);
 }
@@ -123,30 +115,35 @@
 }
 
 .planRow {
+  --plan-actions-expanded: 0;
+  --plan-actions-pointer-events: none;
+  --plan-actions-width: calc(
+    var(--plan-actions-expanded) * (2 * var(--button-height) + var(--space-2))
+  );
+
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) var(--plan-actions-width);
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  column-gap: calc(var(--space-2) * var(--plan-actions-expanded));
   padding-block: var(--space-2);
-  border-block-start: 1px solid var(--border);
 }
 
-.planRow:last-child {
-  border-block-end: 1px solid var(--border);
-}
-
-.planLink {
+.planLink,
+.planTextSkeleton {
   display: grid;
   align-content: center;
   gap: var(--space-1);
   min-height: var(--button-height);
   max-width: 100%;
   padding: var(--space-1) var(--space-3);
+}
+
+.planLink {
+  grid-template-columns: minmax(0, 1fr);
   border-radius: var(--radius-control);
   color: var(--ink);
   line-height: var(--leading-heading);
-  overflow-wrap: anywhere;
   text-decoration: none;
   transition:
     background var(--motion-feedback) var(--ease-out),
@@ -154,8 +151,11 @@
 }
 
 .planLink strong {
+  overflow: hidden;
   font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .planLink > span {
@@ -177,34 +177,61 @@
   cursor: not-allowed;
 }
 
-.emptyPlanHint {
+.planTextSkeleton {
   grid-column: 1 / -1;
-  margin-bottom: var(--space-1);
 }
 
-.planSkeleton .planRow > span {
-  width: 48px;
-  height: var(--button-height);
-  border-radius: var(--radius-button);
+.planTextSkeleton > span:last-child {
+  width: min(42%, 5rem);
 }
 
-.planSkeleton .planRow > span:first-child {
-  width: min(72%, 13rem);
-  height: var(--font-section);
-  border-radius: var(--radius-group);
+.planRowActions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: calc(var(--space-2) * var(--plan-actions-expanded));
+  width: max-content;
+  opacity: var(--plan-actions-expanded);
+  pointer-events: var(--plan-actions-pointer-events);
+  translate: calc((var(--plan-actions-expanded) - 1) * var(--space-2)) 0;
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
+.planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])) {
+  --plan-actions-expanded: 1;
+  --plan-actions-pointer-events: auto;
+}
+
+@media (hover: none) {
+  .planRow:has(> .planLink[aria-current='true']) {
+    --plan-actions-expanded: 1;
+    --plan-actions-pointer-events: auto;
+  }
+}
+
+.listStart,
 .moreButton {
-  --button-background: var(--raised);
+  --button-background: var(--surface);
   --button-foreground: var(--ink);
 
   width: var(--button-height);
   padding: 0;
 }
 
+.listStart svg,
 .moreButton svg {
+  display: block;
   width: var(--space-6);
   height: var(--space-6);
+}
+
+.moreButton {
+  --button-background: var(--raised);
+}
+
+.moreButton svg {
   transition: rotate var(--motion-move) var(--ease-out);
 }
 
@@ -395,8 +422,6 @@
     flex: 0 0 clamp(12rem, 76%, 18rem);
     align-content: start;
     padding: var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
     scroll-snap-align: start;
   }
 }
@@ -414,15 +439,13 @@
     width: 100%;
     max-width: none;
   }
-
-  .planRow {
-    column-gap: var(--space-2);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .resumeText > span,
+  .planRow,
   .planLink,
+  .planRowActions,
   .moreButton svg,
   .menu {
     transition: none;

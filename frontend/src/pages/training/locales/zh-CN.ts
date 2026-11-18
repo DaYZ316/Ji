@@ -114,7 +114,6 @@ export default {
   delete: '删除',
   deleteConfirm: '删除这个计划？已记录的训练历史会保留',
   start: '开始训练',
-  startFromList: '开始',
   startPlanByName: '开始训练「{{name}}」',
   planExerciseCount: '{{count}} 个动作',
   continue: '继续训练',
