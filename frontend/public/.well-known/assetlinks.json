@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.ji.training",
+      "sha256_cert_fingerprints": [
+        "D9:48:F8:FC:19:FD:32:04:C1:A6:BC:A7:30:F2:7A:B6:92:FD:F0:E5:D5:F9:12:81:0B:CA:66:CA:20:07:10:2F"
+      ]
+    }
+  }
+]
