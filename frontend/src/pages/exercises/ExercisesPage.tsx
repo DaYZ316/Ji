@@ -362,6 +362,7 @@ export function ExercisesPage() {
         <div className={styles.browser}>
           <nav
             className={styles.mobileMuscles}
+            data-scrollbar="custom"
             aria-label={t(($) => $.rails.muscle)}
             aria-busy={!metadataReady}
           >

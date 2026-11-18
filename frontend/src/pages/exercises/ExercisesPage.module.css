@@ -749,11 +749,6 @@
     );
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    scrollbar-width: none;
-  }
-
-  .mobileMuscles::-webkit-scrollbar {
-    display: none;
   }
 
   .mobileMuscle {
