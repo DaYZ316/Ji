@@ -423,9 +423,27 @@ VITE_API_BASE_URL。
 UP。更新环境变量后要创建新部署，Render 的 Restart service
 使用当前部署的原配置，不用于应用尚未部署的环境变量改动，见[部署说明](https://render.com/docs/deploys#restarting-a-service)。
 
+## Android 原生端（Compose）
+
+[android-native/](../android-native) 是 Android 原生客户端，使用 Kotlin 与 Jetpack Compose，直接调用现有后端接口，不复用网页。首版覆盖登录、计划浏览、逐组执行、暂停 / 恢复、结束训练与历史；注册、计划编辑、动作库与 AI 仍在网页端完成。`android/` 的 TWA 只作为旧安装包保留，待原生端真机验收后再决定是否移除。
+
+- 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧 TWA 安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 8.0（API 26），`compileSdk` / `targetSdk` 36。
+- 后端地址默认 `https://ji-backend-1wzy.onrender.com`，构建时可用 `-Pji.apiBaseUrl=...` 覆盖；模拟器访问本机后端用 `http://10.0.2.2:8080`，debug 包允许明文。
+- 登录沿用后端现有 CSRF、访问令牌与刷新 Cookie 流程；刷新令牌加密保存在 Android Keystore 支持的本地存储中，访问令牌只驻留内存。
+- 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）；`local.properties` 指向 SDK，不提交。当前未配置发布签名，只构建 debug 包。
+
+构建与安装（PowerShell）：
+
+```powershell
+cd android-native
+$env:JAVA_HOME = "$HOME\.jdks\ms-17.0.20"
+.\gradlew.bat :app:assembleDebug
+& "$HOME\.ji-android\android-sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
 ## Android 真机安装（TWA）
 
-首版 Android 安装包使用 Trusted Web Activity，网页仍是唯一实现。工程在 [android/](../android)，包名 `app.ji.training`，启动地址
+旧版 Android 安装包使用 Trusted Web Activity，仅作保留；新原生端见上一节。工程在 [android/](../android)，包名 `app.ji.training`，启动地址
 `/training`，显示版本取 `VERSION`，`versionCode` 从 1 递增，最低支持 Android 7.0（API 24；Android Browser Helper
 2.7.4 不再支持 21）。构建工具、JDK 17 与 Android SDK 36 位于仓库外的
 `~/.ji-android/`；签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
