@@ -234,10 +234,9 @@
 
 .listStart,
 .moreButton {
-  --plan-action-surface: var(--surface);
   --plan-action-surface-share: calc(100% * var(--plan-actions-expanded));
   --button-hover-background: var(--plan-highlight-background, var(--plan-action-surface));
-  --button-hover-foreground: var(--plan-highlight-foreground, var(--ink));
+  --button-hover-foreground: var(--plan-highlight-foreground, var(--plan-action-foreground));
   --button-active-background: var(--plan-highlight-pressed, var(--plan-action-surface));
   --button-active-foreground: var(--button-hover-foreground);
   --button-background: color-mix(
@@ -247,7 +246,7 @@
   );
   --button-foreground: color-mix(
     in srgb,
-    var(--ink) var(--plan-action-surface-share),
+    var(--plan-action-foreground) var(--plan-action-surface-share),
     var(--button-hover-foreground)
   );
 
@@ -256,28 +255,55 @@
   scale: calc(0.86 + 0.14 * var(--plan-actions-expanded));
 }
 
+:is(.listStart, .moreButton):focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
 :is(.listStart, .moreButton)[data-button-motion]::before {
   opacity: var(--plan-highlight-opacity, 0);
 }
 
 /* 收合时两枚圆钮叠在胶囊末端，间距展开后各自露出。 */
 .listStart {
+  --plan-action-surface: var(--ink);
+  --plan-action-foreground: var(--surface);
+
   margin-inline-end: calc((var(--plan-actions-expanded) - 1) * var(--plan-action-step));
 }
 
 .listStart svg,
 .moreButton svg {
   display: block;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--space-5);
+  height: var(--space-5);
 }
 
 .moreButton {
+  --plan-action-foreground: var(--ink);
   --plan-action-surface: var(--raised);
+  --plan-menu-dot-spread: 0px;
 }
 
 .moreButton svg {
   transition: rotate var(--motion-move) var(--ease-out);
+}
+
+.moreButton circle {
+  transition: translate var(--motion-move) var(--ease-out);
+}
+
+.moreButton:is(:hover, :focus-visible):not([aria-disabled='true']),
+.moreButton[aria-expanded='true'] {
+  --plan-menu-dot-spread: 1px;
+}
+
+.moreButton circle:first-child {
+  translate: calc(-1 * var(--plan-menu-dot-spread)) 0;
+}
+
+.moreButton circle:last-child {
+  translate: var(--plan-menu-dot-spread) 0;
 }
 
 .moreButton[aria-expanded='true'] svg {
@@ -497,6 +523,7 @@
   .planCount,
   .planRowActions,
   .moreButton svg,
+  .moreButton circle,
   .menu {
     transition: none;
   }
