@@ -421,6 +421,36 @@ VITE_API_BASE_URL。
 UP。更新环境变量后要创建新部署，Render 的 Restart service
 使用当前部署的原配置，不用于应用尚未部署的环境变量改动，见[部署说明](https://render.com/docs/deploys#restarting-a-service)。
 
+## Android 真机安装（TWA）
+
+首版 Android 安装包使用 Trusted Web Activity，网页仍是唯一实现。工程在 [android/](../android)，包名 `app.ji.training`，启动地址
+`/training`，显示版本取 `VERSION`，`versionCode` 从 1 递增，最低支持 Android 7.0（API 24；Android Browser Helper
+2.7.4 不再支持 21）。构建工具、JDK 17 与 Android SDK 36 位于仓库外的
+`~/.ji-android/`；签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
+
+`frontend/public/site.webmanifest` 的 `display` 保持 `standalone`，否则 TWA 会退化为带地址栏的 Custom Tab。
+`frontend/public/.well-known/assetlinks.json` 声明包名与签名证书 SHA-256 指纹，部署后该地址应直接返回 JSON；更换签名密钥时必须同步更新指纹。
+
+~~~bash
+source ~/.nvm/nvm.sh && nvm use 24
+export BUBBLEWRAP_KEYSTORE_PASSWORD=$(cat ~/.ji-android/keystore-password.txt)
+export BUBBLEWRAP_KEY_PASSWORD=$BUBBLEWRAP_KEYSTORE_PASSWORD
+cd android
+~/.ji-android/tools/node_modules/.bin/bubblewrap build \
+  --directory=. \
+  --signingKeyPath="$HOME/.ji-android/ji-release.keystore" \
+  --signingKeyAlias=ji
+~~~
+
+产出 `android/app-release-signed.apk` 与 `android/app-release-bundle.aab`，安装命令使用 Android SDK 自带的 adb：
+
+~~~bash
+~/.ji-android/android-sdk/platform-tools/adb install -r android/app-release-signed.apk
+~~~
+
+链接校验依赖线上已部署的 `assetlinks.json`。未部署或指纹不符时应用仍可安装，但会以 Custom Tab 打开。真机需验证登录回跳、锁屏后的计时与
+逐组记录、键盘弹出、状态栏/手势条安全区以及系统返回键；这些只在实际设备可用时验证。
+
 ## 停止本地服务
 
 ~~~powershell
