@@ -16,6 +16,12 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import buttonStyles from '@/shared/ui/Button.module.css'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import {
+  currentWorkoutPath,
+  useCurrentWorkout,
+  workoutRoute,
+} from '@/shared/training/currentWorkout'
 import { PlanStage } from './PlanStage'
 import { showAiPlanEntry } from './aiPlanEntry'
 import { useTrainingMutation, useTrainingResource } from './useTrainingResource'
@@ -39,7 +45,9 @@ export function TrainingPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
-  const current = useTrainingResource<Session | undefined>(workoutPath('current'))
+  const current = useCurrentWorkout()
+  useErrorNotification('training-load:' + currentWorkoutPath, current.error)
+  useStartupTask('training:' + currentWorkoutPath, current.loaded)
   const { busy, run } = useTrainingMutation()
   const headingReveal = useReveal<HTMLElement>()
   const resumeReveal = useReveal<HTMLElement>()
@@ -214,7 +222,8 @@ export function TrainingPage() {
         ),
       (session) => {
         attempts.current.delete(key)
-        void navigate('/training/workouts/' + session.id)
+        current.update(session)
+        void navigate(workoutRoute(session.id))
       },
       () => current.refresh(),
     )
@@ -317,7 +326,7 @@ export function TrainingPage() {
             <Link
               className={`button ${buttonStyles.button} ${styles.resumeButton}`}
               data-button-motion="sweep"
-              to={'/training/workouts/' + current.data.id}
+              to={workoutRoute(current.data.id)}
             >
               <ArrowButtonContent
                 direction="right"

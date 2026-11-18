@@ -22,11 +22,25 @@
     display: none;
   }
 
+  .navigationRow {
+    --dock-width: 336px;
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(100%, var(--dock-width));
+    margin-inline: auto;
+  }
+
+  .navigationRow:has(.workoutLink) {
+    width: min(100%, calc(var(--dock-width) + var(--space-2) + var(--space-12)));
+  }
+
   .dock {
     display: grid;
+    flex: 1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(100%, 336px);
-    margin-inline: auto;
+    min-width: 0;
     padding-block: var(--space-1);
     border-radius: var(--radius-label);
     background: var(--raised);
@@ -78,6 +92,26 @@
     min-width: 0;
     overflow-wrap: anywhere;
     text-align: center;
+  }
+
+  .workoutLink {
+    --button-height: var(--space-12);
+    --button-padding-start: 0;
+    --button-padding-end: 0;
+    --button-icon-size: var(--space-6);
+
+    flex: none;
+    width: var(--button-height);
+    height: var(--button-height);
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 399px) {
+  .navigationRow:has(.workoutLink) .link {
+    flex-direction: column;
+    gap: var(--space-0-5);
+    line-height: var(--leading-tight);
   }
 }
 

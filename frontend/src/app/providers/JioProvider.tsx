@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { JioContext, type JioActivity, type JioContextRef } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
+import { CurrentWorkoutProvider } from './CurrentWorkoutProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
 import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
 import styles from './JioProvider.module.css'
@@ -141,7 +142,9 @@ export function ApplicationProviders({ children }: { children: ReactNode }) {
   useMobileViewport()
   return (
     <CurrentUserProvider>
-      <JioProvider>{children}</JioProvider>
+      <JioProvider>
+        <CurrentWorkoutProvider>{children}</CurrentWorkoutProvider>
+      </JioProvider>
     </CurrentUserProvider>
   )
 }

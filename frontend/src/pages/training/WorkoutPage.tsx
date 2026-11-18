@@ -41,6 +41,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import styles from './WorkoutPage.module.css'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { useJio } from '@/shared/jio/context'
+import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
 const nowMs = () => Date.now()
 
@@ -66,6 +67,7 @@ function Workout({ initial }: { initial: Session }) {
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
   const toast = useToast()
+  const { update: updateCurrentWorkout } = useCurrentWorkout()
   const [live, setLive] = useState(() => ({ session: initial, receivedAt: nowMs() }))
   const session = live.session
   const open = session.status === 'IN_PROGRESS' || session.status === 'PAUSED'
@@ -265,6 +267,7 @@ function Workout({ initial }: { initial: Session }) {
       flushSync(() => {
         setLive({ session: next, receivedAt: nowMs() })
         setNow(nowMs())
+        if (next.status !== session.status) updateCurrentWorkout(next)
         setPending(undefined)
         setBusy(false)
         if (['FINISH', 'END_EARLY', 'ABANDON'].includes(command.action)) setFinishOpen(false)
@@ -342,6 +345,7 @@ function Workout({ initial }: { initial: Session }) {
       if (!controller.signal.aborted) {
         setLive({ session: latest, receivedAt: nowMs() })
         setNow(nowMs())
+        updateCurrentWorkout(latest)
         setConflict(true)
         if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
       }

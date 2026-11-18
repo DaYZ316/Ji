@@ -1,5 +1,8 @@
 import { requestJson } from '@/shared/api/client'
 import type { ExerciseSnapshot, RecordType } from '@/shared/exercises/catalog'
+import type { WorkoutSummary, WorkoutStatus } from '@/shared/training/currentWorkout'
+
+export { workoutPath } from '@/shared/training/currentWorkout'
 
 export type Values = {
   reps: number | null
@@ -25,7 +28,6 @@ export type Plan = {
   exercises: PlanItem[]
 }
 export type PlanSummary = Omit<Plan, 'exercises'> & { exerciseCount: number }
-export type WorkoutStatus = 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED' | 'ENDED_EARLY' | 'ABANDONED'
 export type SetStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'SKIPPED' | 'UNFINISHED'
 export type WorkoutSet = {
   id: string
@@ -48,12 +50,9 @@ export type Rest = {
   actualSeconds: number | null
 }
 export type Pause = { id: string; startedAt: string; endedAt: string | null }
-export type Session = {
-  id: string
+export type Session = WorkoutSummary & {
   planId: string | null
-  name: string
   notes: string
-  status: WorkoutStatus
   version: number
   startedAt: string
   endedAt: string | null
@@ -123,8 +122,6 @@ export const stamp = (version = 0, now = Date.now()): Stamp => ({
 })
 export const planPath = (id?: string) =>
   '/api/v1/training-plans' + (id ? '/' + encodeURIComponent(id) : '')
-export const workoutPath = (id?: string) =>
-  '/api/v1/workouts' + (id ? '/' + encodeURIComponent(id) : '')
 export const write = <T>(path: string, method: string, body: unknown, signal: AbortSignal) =>
   requestJson<T>(path, { method, body: JSON.stringify(body), signal })
 

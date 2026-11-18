@@ -2,6 +2,8 @@ import { NavLink, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
+import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
+import { ButtonLink } from '@/shared/ui/Button'
 import { useAppNavigation } from './appNavigation'
 import styles from './MobileNavigation.module.css'
 
@@ -13,9 +15,11 @@ const icons = {
 
 export function MobileNavigation() {
   const { t } = useTranslation('common')
+  const { t: trainingText } = useTranslation('training')
   const location = useLocation()
   const links = useAppNavigation()
   const { open } = useJio()
+  const { data: workout } = useCurrentWorkout()
   const current = links.find(
     ({ path }) => location.pathname === path || location.pathname.startsWith(path + '/'),
   )?.path
@@ -28,14 +32,36 @@ export function MobileNavigation() {
       data-mobile-navigation={open ? 'hidden' : 'visible'}
       hidden={open}
     >
-      <div className={styles.dock}>
-        {links.map(({ path, label, icon }) => (
-          <NavLink
-            key={path}
-            className={styles.link}
-            to={path}
-            end={path === '/home'}
-            state={{ headerNavFrom: current }}
+      <div className={styles.navigationRow}>
+        <div className={styles.dock}>
+          {links.map(({ path, label, icon }) => (
+            <NavLink
+              key={path}
+              className={styles.link}
+              to={path}
+              end={path === '/home'}
+              state={{ headerNavFrom: current }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={icons[icon]} />
+              </svg>
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </div>
+        {workout && (
+          <ButtonLink
+            className={styles.workoutLink}
+            to={workoutRoute(workout.id)}
+            aria-label={trainingText(($) => $.continue)}
           >
             <svg
               viewBox="0 0 24 24"
@@ -46,11 +72,12 @@ export function MobileNavigation() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d={icons[icon]} />
+              <path d="M9.5 2.75h5m-2.5 0v3m5.85 2.5 1.65-1.65" />
+              <circle cx="12" cy="13.5" r="7.75" />
+              <path d="M10.75 10.65a.4.4 0 0 0-.6.35v5a.4.4 0 0 0 .6.35l4-2.5a.4.4 0 0 0 0-.7z" />
             </svg>
-            <span>{label}</span>
-          </NavLink>
-        ))}
+          </ButtonLink>
+        )}
       </div>
     </nav>
   )
