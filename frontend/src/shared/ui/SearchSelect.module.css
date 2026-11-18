@@ -27,6 +27,7 @@
   background: var(--input-background);
   color: var(--ink);
   font: inherit;
+  font-weight: var(--weight-semibold);
   line-height: normal;
   text-align: start;
   text-transform: none;
@@ -58,10 +59,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.root > button[role='combobox'][data-placeholder] > span {
-  font-weight: var(--weight-semibold);
 }
 
 .root > [role='combobox']:is(:hover, :focus):not(:disabled, [aria-invalid='true']) {
@@ -231,8 +228,6 @@
 }
 
 .popup [role='option'] {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -240,6 +235,7 @@
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border-radius: 0;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
   cursor: pointer;
   transition:
@@ -247,41 +243,15 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.popup [role='option']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--primary);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.popup [role='option'][aria-selected='true'] {
-  background: var(--selected);
-  color: var(--brand-ink);
-  font-weight: var(--weight-semibold);
-}
-
-.popup [role='option'][data-active='true']:not([aria-disabled='true'], [aria-selected='true']) {
+.popup
+  [role='option']:is([aria-selected='true'], [data-active='true']):not([aria-disabled='true']) {
+  background-color: var(--primary);
   color: var(--button-hover-foreground);
-
-  &::before {
-    opacity: 1;
-  }
 }
 
-.popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true']) {
-  background: var(--selected);
-  color: var(--brand-ink);
-}
-
-.popup [role='option']:active:not([aria-disabled='true'], [aria-selected='true'])::before {
-  background: var(--selected);
-  opacity: 1;
+.popup [role='option']:active:not([aria-disabled='true']) {
+  background-color: var(--button-active-background);
+  color: var(--button-active-foreground);
 }
 
 .optionLabel {
@@ -292,7 +262,6 @@
   flex: 0 0 20px;
   width: 20px;
   height: 20px;
-  color: var(--primary);
   stroke: currentcolor;
   stroke-width: 1.8;
   stroke-linecap: round;
@@ -324,10 +293,6 @@
   cursor: not-allowed;
 }
 
-.popup [role='option'][aria-disabled='true'] .check {
-  color: var(--disabled-text);
-}
-
 .empty {
   padding: var(--space-4);
   color: var(--muted);
@@ -339,7 +304,6 @@
   .root > [role='combobox'],
   .check,
   .check path,
-  .popup [role='option']::before,
   .popup [role='option'] {
     transition: none;
   }

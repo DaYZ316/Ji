@@ -24,7 +24,6 @@
   border-color: var(--border-strong);
   background: var(--surface);
   font-size: var(--font-control);
-  font-weight: var(--weight-medium);
 }
 
 .account .accountSelect > button[type='button'][role='combobox'][aria-expanded='true'] {
