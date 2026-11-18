@@ -128,7 +128,12 @@
 }
 
 .capacity strong {
-  color: var(--ink);
+  display: inline-block;
+  color: var(--brand-ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  transform: skewX(var(--figure-slant));
 }
 
 .notice {
