@@ -103,7 +103,6 @@
 .track[data-compact] .thumb {
   width: var(--segment-active-width);
   transform: translateX(calc(var(--segment-active-index) * var(--segment-icon-button-width)));
-  transition: transform var(--motion-move) var(--ease-out);
 }
 
 .track[data-compact] button {
@@ -142,7 +141,7 @@
 @media (prefers-reduced-motion: reduce) {
   .track button,
   .track[data-compact],
-  .track[data-compact] :is(.thumb, .label, .icon) {
+  .track[data-compact] :is(.label, .icon) {
     transition: none;
   }
 }

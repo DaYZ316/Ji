@@ -13,8 +13,10 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const previous = useRef<{ value: string; left: number } | null>(null)
+  const compactMotion = useRef<{ value: string; animation?: Animation } | null>(null)
   const layoutKey = options.map((option) => option.value + ':' + option.label).join('|')
   const canCompact = options.length > 1 && options.every((option) => option.icon != null)
+  useLayoutEffect(() => () => compactMotion.current?.animation?.cancel(), [])
   useLayoutEffect(() => {
     const viewport = scroll.current
     const node = track.current
@@ -32,7 +34,9 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
     let animation: Animation | undefined
     const measure = () => {
       if (!viewport.clientWidth) return
+      const lastCompact = compactMotion.current
       let compact = false
+      let from: string | undefined
       if (canCompact) {
         // Measure the full layout from the labels even while some are visually hidden.
         const padding = parseFloat(getComputedStyle(node).getPropertyValue('--segment-padding'))
@@ -45,6 +49,13 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
         )
         compact = !!button && fullWidth > viewport.clientWidth
         if (compact) {
+          if (
+            lastCompact &&
+            lastCompact.value !== value &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
+            from = getComputedStyle(indicator).transform
+          }
           node.style.setProperty('--segment-widest-label', widestLabel + 'px')
           node.style.setProperty('--segment-inactive-count', String(buttons.length - 1))
           node.style.setProperty('--segment-active-index', String(activeIndex))
@@ -57,8 +68,26 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (compact) {
         animation?.cancel()
         previous.current = null
+        if (lastCompact?.value !== value) {
+          // Keep the in-flight offset until the replacement animation can take over.
+          lastCompact?.animation?.cancel()
+          const to = from && getComputedStyle(indicator).transform
+          const timing = getComputedStyle(node)
+          compactMotion.current = {
+            value,
+            animation:
+              from && to && from !== to
+                ? indicator.animate([{ transform: from }, { transform: to }], {
+                    duration: parseFloat(timing.getPropertyValue('--motion-move')) || 300,
+                    easing: timing.getPropertyValue('--ease-out').trim() || 'ease-out',
+                  })
+                : undefined,
+          }
+        }
         return
       }
+      lastCompact?.animation?.cancel()
+      compactMotion.current = null
       if (!button) return
       const left = button.offsetLeft
       const width = button.offsetWidth
