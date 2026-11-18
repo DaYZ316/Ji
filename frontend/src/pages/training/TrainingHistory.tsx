@@ -279,15 +279,26 @@ export function TrainingHistory() {
             )}
           </LoadingRegion>
           <div className={styles.calendarFooter}>
-            {calendar.data && (
-              <div className={styles.legend} aria-label={t(($) => $.calendar.legend)}>
+            {!calendar.loaded ? (
+              <div className={`${styles.legend} ${styles.legendSkeleton}`} aria-hidden="true">
                 {statuses.map((status) => (
                   <span key={status}>
-                    <span className={styles.mark} data-status={status} aria-hidden="true" />
-                    {t(($) => $.statuses[status])}
+                    <Skeleton shape="circle" />
+                    <Skeleton />
                   </span>
                 ))}
               </div>
+            ) : (
+              calendar.data && (
+                <div className={styles.legend} aria-label={t(($) => $.calendar.legend)}>
+                  {statuses.map((status) => (
+                    <span key={status}>
+                      <span className={styles.mark} data-status={status} aria-hidden="true" />
+                      {t(($) => $.statuses[status])}
+                    </span>
+                  ))}
+                </div>
+              )
             )}
             <TextButton
               className={styles.thisMonth}
@@ -327,9 +338,12 @@ export function TrainingHistory() {
             {!calendar.loaded && (
               <>
                 <div className={styles.dayHeading} aria-hidden="true">
-                  <Skeleton />
+                  <span className={styles.dayTitleSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <DayCountSkeleton />
                 </div>
-                <HistorySkeleton />
+                <HistoryListSkeleton />
               </>
             )}
           </section>
@@ -399,21 +413,25 @@ function DayRecords({
             weekday: 'short',
           })}
         </h3>
-        {history.data && (
-          <span className={styles.dayTotal}>
-            <Trans
-              ns="training"
-              i18nKey={($) => $.calendar.dayCount}
-              count={history.data.totalElements}
-              components={{ value: <strong /> }}
-            />
-          </span>
+        {!history.loaded ? (
+          <DayCountSkeleton />
+        ) : (
+          history.data && (
+            <span className={styles.dayTotal}>
+              <Trans
+                ns="training"
+                i18nKey={($) => $.calendar.dayCount}
+                count={history.data.totalElements}
+                components={{ value: <strong /> }}
+              />
+            </span>
+          )
         )}
       </header>
       <LoadingRegion
         pending={!history.loaded}
         label={t(($) => $.loadingHistory)}
-        fallback={<HistorySkeleton />}
+        fallback={<HistoryListSkeleton />}
       >
         {history.data?.totalElements === 0 && (
           <div className={styles.empty}>
@@ -487,7 +505,7 @@ function DayRecords({
                     <LoadingRegion
                       pending={open && !detail.loaded}
                       label={t(($) => $.loadingWorkout)}
-                      fallback={<HistorySkeleton />}
+                      fallback={<HistoryDetailSkeleton />}
                     >
                       {session && (
                         <ol className={styles.exercises}>
@@ -710,38 +728,96 @@ function CalendarSkeleton({ cells }: { cells: ReturnType<typeof monthCells> }) {
   return (
     <>
       <div className={`${styles.monthStats} ${styles.statsSkeleton}`} aria-hidden="true">
-        {[0, 1, 2].map((index) => (
-          <div key={index}>
+        {statuses.map((status) => (
+          <div key={status}>
             <Skeleton />
             <Skeleton />
           </div>
         ))}
       </div>
-      <div className={styles.calendarSkeleton} aria-hidden="true">
-        {Array.from({ length: 7 }, (_, index) => (
-          <div className={styles.weekdaySkeleton} key={index}>
-            <Skeleton />
-          </div>
-        ))}
-        {cells.map((day, index) => (
-          <div className={styles.dateSkeleton} key={day ?? index}>
-            {day && <Skeleton shape="circle" />}
-          </div>
-        ))}
-      </div>
+      <table className={`${styles.calendar} ${styles.calendarSkeleton}`} aria-hidden="true">
+        <thead>
+          <tr>
+            {Array.from({ length: 7 }, (_, column) => (
+              <th key={column}>
+                <Skeleton />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: cells.length / 7 }, (_, week) => (
+            <tr key={week}>
+              {cells.slice(week * 7, week * 7 + 7).map((day, column) => (
+                <td key={day ?? column}>
+                  {day && (
+                    <div className={`${styles.day} ${styles.dateSkeleton}`}>
+                      <Skeleton shape="circle" />
+                    </div>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   )
 }
 
-function HistorySkeleton() {
+function DayCountSkeleton() {
   return (
-    <div className={styles.skeleton} aria-hidden="true">
+    <span className={styles.dayCountSkeleton} aria-hidden="true">
+      <Skeleton />
+    </span>
+  )
+}
+
+function HistoryListSkeleton() {
+  return (
+    <ol className={`${styles.records} ${styles.recordsSkeleton}`} aria-hidden="true">
       {[0, 1, 2].map((row) => (
-        <div key={row}>
-          <Skeleton />
-          <Skeleton />
-        </div>
+        <li key={row} className={styles.record}>
+          <div className={styles.recordSummary}>
+            <span className={styles.recordMain}>
+              <Skeleton />
+              <span className={styles.recordMeta}>
+                <Skeleton />
+                <Skeleton />
+              </span>
+            </span>
+            <span className={styles.score}>
+              <Skeleton />
+              <Skeleton />
+            </span>
+            <span className={styles.chevron}>
+              <Skeleton shape="circle" />
+            </span>
+          </div>
+        </li>
       ))}
+    </ol>
+  )
+}
+
+function HistoryDetailSkeleton() {
+  return (
+    <div className={`${styles.exercises} ${styles.detailSkeleton}`} aria-hidden="true">
+      <h4>
+        <Skeleton />
+      </h4>
+      <ol className={styles.sets}>
+        {[0, 1].map((row) => (
+          <li key={row} className={styles.setRow}>
+            {[0, 1, 2].map((column) => (
+              <div key={column}>
+                <Skeleton />
+                <Skeleton />
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

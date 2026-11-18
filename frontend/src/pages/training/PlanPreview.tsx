@@ -45,20 +45,20 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
       </header>
       {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       {summary.exerciseCount > 0 && (
-        <PlanPreviewLineup key={summary.id + ':' + summary.version} id={summary.id} />
+        <PlanPreviewLineup key={summary.id + ':' + summary.version} summary={summary} />
       )}
     </section>
   )
 }
 
-function PlanPreviewLineup({ id }: { id: string }) {
+function PlanPreviewLineup({ summary }: { summary: PlanSummary }) {
   const { t } = useTranslation('training')
-  const plan = useTrainingResource<Plan>(planPath(id))
+  const plan = useTrainingResource<Plan>(planPath(summary.id))
   return (
     <LoadingRegion
       pending={!plan.loaded}
       label={t(($) => $.loadingPlan)}
-      fallback={<PreviewSkeleton />}
+      fallback={<PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} />}
     >
       {plan.data && <Lineup plan={plan.data} />}
     </LoadingRegion>
@@ -124,10 +124,57 @@ function Lineup({ plan }: { plan: Plan }) {
 
 export function PreviewSkeleton() {
   return (
-    <div className={styles.skeleton} aria-hidden="true">
-      <Skeleton />
-      <Skeleton />
-      <Skeleton />
+    <div className={styles.preview} aria-hidden="true">
+      <div className={styles.headingSkeleton}>
+        <Skeleton />
+        <div className={styles.metadata}>
+          <Skeleton />
+          <Skeleton />
+        </div>
+      </div>
+      <PreviewLineupSkeleton rowCount={3} />
+    </div>
+  )
+}
+
+function PreviewLineupSkeleton({ rowCount }: { rowCount: number }) {
+  return (
+    <div aria-hidden="true">
+      <dl className={`${styles.readings} ${styles.readingsSkeleton}`}>
+        {[0, 1, 2].map((column) => (
+          <div key={column}>
+            <dt>
+              <Skeleton />
+            </dt>
+            <dd>
+              <Skeleton />
+              <Skeleton />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className={styles.lineupTitle}>
+        <Skeleton />
+      </div>
+      <ol className={`${styles.lineup} ${styles.lineupSkeleton}`}>
+        {Array.from({ length: rowCount }, (_, row) => (
+          <li key={row}>
+            <span className={styles.index}>
+              <Skeleton />
+            </span>
+            <span className={styles.thumb}>
+              <Skeleton shape="rectangle" />
+            </span>
+            <span className={styles.exercise}>
+              <Skeleton />
+              <Skeleton />
+            </span>
+            <span className={styles.setCount}>
+              <Skeleton />
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

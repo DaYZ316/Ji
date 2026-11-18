@@ -211,6 +211,7 @@ function TrainingWorkspace() {
   const headerPlan = !historyVisible && showPreview ? selected : undefined
   const emptyHeaderPlan = headerPlan?.exerciseCount === 0
   const showNewPlan = !historyVisible && list.length > 0
+  const plansPending = !historyVisible && !plans.loaded
 
   return (
     <Shell wide>
@@ -233,7 +234,7 @@ function TrainingWorkspace() {
             }}
           />
         </div>
-        {(activeWorkout || headerPlan || showNewPlan) && (
+        {(activeWorkout || headerPlan || showNewPlan || plansPending) && (
           <div className={styles.headerActions}>
             {activeWorkout ? (
               <ButtonLink
@@ -282,7 +283,16 @@ function TrainingWorkspace() {
                   </p>
                 )}
               </div>
+            ) : plansPending && showPreview ? (
+              <span className={styles.headerPlanSkeleton}>
+                <Skeleton />
+              </span>
             ) : null}
+            {plansPending && (
+              <span className={styles.headerPlanSkeleton}>
+                <Skeleton />
+              </span>
+            )}
             {showNewPlan &&
               (atCapacity ? (
                 <Button className={styles.newPlan} disabled aria-describedby="plan-capacity-reason">
@@ -322,6 +332,11 @@ function TrainingWorkspace() {
                 <p className={styles.capacity}>
                   <strong>{list.length}</strong> / 10 {t(($) => $.plansUnit)}
                 </p>
+              )}
+              {plansPending && (
+                <span className={styles.capacitySkeleton}>
+                  <Skeleton />
+                </span>
               )}
             </header>
             {atCapacity && (
@@ -530,15 +545,19 @@ function EmptyPlans() {
 
 function PlanListSkeleton() {
   return (
-    <div className={styles.planList} aria-hidden="true">
+    <ul className={styles.planList} aria-hidden="true">
       {[0, 1, 2].map((row) => (
-        <div key={row} className={styles.planRow}>
+        <li key={row} className={styles.planRow} data-placeholder={row === 0 ? 'selected' : ''}>
           <div className={styles.planTextSkeleton}>
             <Skeleton />
             <Skeleton />
           </div>
-        </div>
+          <div className={styles.planActionSkeleton}>
+            <Skeleton shape="circle" />
+            <Skeleton shape="circle" />
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

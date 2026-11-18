@@ -119,20 +119,51 @@
   overflow-wrap: anywhere;
 }
 
-.skeleton {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+.headingSkeleton > span {
+  width: min(75%, 17rem);
+  height: calc(var(--font-title) * var(--leading-heading));
 }
 
-.skeleton > span {
-  width: min(100%, 25rem);
-  height: var(--font-title);
+.headingSkeleton .metadata > span {
+  width: min(40%, 7rem);
+  height: var(--font-small);
 }
 
-.skeleton > span:first-child {
-  width: min(100%, 14rem);
+.readingsSkeleton dt > span {
+  width: min(85%, 4rem);
+}
+
+.readingsSkeleton dd > span:first-child {
+  width: 2rem;
+  height: var(--font-lead);
+}
+
+.readingsSkeleton dd > span:last-child {
+  width: min(35%, 2rem);
+  height: var(--font-small);
+}
+
+.lineupSkeleton .index > span {
+  width: 1rem;
+}
+
+.lineupSkeleton .thumb > span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.lineupSkeleton .exercise > span {
+  width: min(90%, 9rem);
+}
+
+.lineupSkeleton .exercise > span:last-child {
+  width: min(65%, 4.5rem);
+  height: var(--font-small);
+}
+
+.lineupSkeleton .setCount > span {
+  width: 2.5rem;
 }
 
 @media (max-width: 767px) {

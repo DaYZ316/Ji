@@ -11,6 +11,133 @@
   --button-hover-foreground: var(--negative);
 }
 
+.headerButtonSkeleton {
+  width: min(100%, 6rem);
+}
+
+.headerButtonSkeleton > span,
+.workoutSkeleton .focusControls > span:last-child,
+.workoutSkeleton .barAction > span {
+  width: 100%;
+  height: var(--button-height);
+  border-radius: var(--radius-button);
+}
+
+.workoutTitleSkeleton,
+.workoutStatusSkeleton {
+  display: block;
+  margin-inline: auto;
+}
+
+.workoutTitleSkeleton {
+  width: min(80%, 17rem);
+}
+
+.workoutStatusSkeleton {
+  width: 4rem;
+}
+
+.workoutTitleSkeleton > span {
+  width: 100%;
+  height: calc(var(--font-title) * var(--leading-heading));
+}
+
+.workoutStatusSkeleton > span {
+  width: 100%;
+  height: calc(1em * var(--leading-body));
+}
+
+.workoutSkeleton .timerBlock > span:first-child {
+  width: 3rem;
+  height: var(--font-small);
+}
+
+.workoutSkeleton .timerBlock > span:last-child {
+  width: 6rem;
+  height: clamp(1.75rem, 3vw, 2.25rem);
+}
+
+.workoutSkeleton .overview dt > span {
+  width: 3.25rem;
+}
+
+.workoutSkeleton .overview dd > span {
+  width: 2.5rem;
+  height: var(--font-body);
+}
+
+.workoutSkeleton .focusControls > span:first-child,
+.workoutSkeleton .rowActions > span {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.workoutSkeleton .focusControls > span:last-child {
+  width: 3.75rem;
+}
+
+.workoutSkeleton .currentTitle > span:first-child {
+  width: min(100%, 8rem);
+  height: var(--font-body);
+}
+
+.workoutSkeleton .currentTitle > span:last-child,
+.workoutSkeleton .progressTrack > span:last-child {
+  width: min(100%, 4rem);
+  height: var(--font-small);
+}
+
+.workoutSkeleton .progressTrack > span:first-child {
+  width: 100%;
+  height: 4px;
+}
+
+.workoutSkeleton .sectionHeading > span:first-child {
+  width: min(50%, 7rem);
+  height: var(--font-heading-small);
+}
+
+.workoutSkeleton .sectionHeading > span:last-child {
+  width: min(40%, 4rem);
+  height: var(--font-small);
+}
+
+.workoutSkeleton .exerciseSummary {
+  cursor: default;
+}
+
+.workoutSkeleton .exerciseThumb > span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.workoutSkeleton .chevron > span {
+  width: 100%;
+  height: 100%;
+}
+
+.workoutSkeleton .exerciseName {
+  width: min(100%, 11rem);
+}
+
+.workoutSkeleton .exerciseName > span:last-child {
+  width: min(70%, 5rem);
+  height: var(--font-small);
+}
+
+.workoutSkeleton .setHeader > span,
+.workoutSkeleton .logFields > span {
+  width: min(100%, 4rem);
+  justify-self: center;
+}
+
+.workoutSkeleton .setRow > span {
+  width: min(100%, 1.75rem);
+  justify-self: center;
+}
+
 .sessionBar {
   position: sticky;
   top: var(--space-4);
@@ -860,6 +987,16 @@
 }
 
 @media (max-width: 767px) {
+  .workoutTitleSkeleton,
+  .workoutStatusSkeleton {
+    margin-inline: 0;
+  }
+
+  .workoutSkeleton .barAction {
+    width: 5.5rem;
+    padding-inline: 0;
+  }
+
   .sessionBar {
     padding: var(--space-3);
   }

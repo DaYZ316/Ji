@@ -531,35 +531,25 @@
   height: calc(var(--font-lead) * var(--leading-heading));
 }
 
-.calendarSkeleton {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-0-5);
-  padding: var(--space-0-5);
-  margin-top: var(--space-2);
-}
-
-.calendarSkeleton > div {
-  display: grid;
-  place-items: center;
-}
-
-.dateSkeleton {
-  min-height: 44px;
-}
-
-.weekdaySkeleton {
-  padding-block: var(--space-2);
-}
-
-.weekdaySkeleton > span {
+.calendarSkeleton th > span {
   width: var(--space-5);
-  height: calc(var(--font-small) * var(--leading-control));
+  height: calc(var(--font-small) * var(--leading-body));
+  margin-inline: auto;
 }
 
 .dateSkeleton > span {
   width: var(--space-6);
   height: var(--space-6);
+}
+
+.legendSkeleton > span > span:first-child {
+  width: 10px;
+  height: 10px;
+}
+
+.legendSkeleton > span > span:last-child {
+  width: 2.25rem;
+  height: var(--font-id);
 }
 
 .srOnly {
@@ -622,21 +612,69 @@
   --button-active-foreground: var(--surface);
 }
 
-.skeleton > div {
-  display: grid;
-  gap: var(--space-2);
-  padding-block: var(--space-4);
-  border-top: 1px solid var(--border);
+.dayTitleSkeleton {
+  width: min(60%, 12rem);
 }
 
-.skeleton > div > span:first-child {
-  width: min(80%, 20rem);
+.dayTitleSkeleton > span {
+  width: 100%;
+  height: var(--font-section);
+}
+
+.dayCountSkeleton > span {
+  width: 4rem;
   height: var(--font-heading-small);
 }
 
-.skeleton > div > span:last-child {
-  width: min(60%, 14rem);
+.recordsSkeleton .recordSummary {
+  cursor: default;
+}
+
+.recordsSkeleton .recordMain > span:first-child {
+  width: min(85%, 13rem);
+  height: var(--font-heading-small);
+}
+
+.recordsSkeleton .recordMeta > span {
+  width: min(30%, 3rem);
+  height: var(--font-id);
+}
+
+.recordsSkeleton .recordMeta > span:last-child {
+  width: min(60%, 7rem);
+}
+
+.recordsSkeleton .score {
+  align-items: center;
+}
+
+.recordsSkeleton .score > span:first-child {
+  width: 2rem;
+  height: var(--font-lead);
+}
+
+.recordsSkeleton .score > span:last-child {
+  width: 3rem;
+  height: var(--font-id);
+}
+
+.recordsSkeleton .chevron > span {
+  width: 100%;
+  height: 100%;
+}
+
+.detailSkeleton h4 > span {
+  width: min(55%, 10rem);
+  height: var(--font-body);
+}
+
+.detailSkeleton .setRow > div > span {
+  width: min(90%, 4rem);
   height: var(--font-small);
+}
+
+.detailSkeleton .setRow > div > span:first-child {
+  width: min(65%, 2.5rem);
 }
 
 /* 月历翻页成对让出与接入；请求结果仍按月份隔离。 */

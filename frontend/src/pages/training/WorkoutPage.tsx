@@ -7,7 +7,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
-import { LoadingState } from '@/shared/ui/LoadingState'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
@@ -51,12 +51,140 @@ export function WorkoutPage() {
   const resource = useTrainingResource<Session>(workoutPath(id))
   return (
     <Shell wide hideMobileNavigation>
-      {resource.data ? (
-        <Workout key={id} initial={resource.data} />
-      ) : !resource.loaded ? (
-        <LoadingState label={t(($) => $.loadingWorkout)} />
-      ) : null}
+      <LoadingRegion
+        pending={!resource.loaded}
+        label={t(($) => $.loadingWorkout)}
+        fallback={<WorkoutSkeleton />}
+      >
+        {resource.data && <Workout key={id} initial={resource.data} />}
+      </LoadingRegion>
     </Shell>
+  )
+}
+
+function WorkoutSkeleton() {
+  return (
+    <div className={styles.workoutSkeleton} aria-hidden="true">
+      <PageHeader
+        back={
+          <span className={styles.headerButtonSkeleton}>
+            <Skeleton />
+          </span>
+        }
+        title={
+          <span className={styles.workoutTitleSkeleton}>
+            <Skeleton />
+          </span>
+        }
+        description={
+          <span className={styles.workoutStatusSkeleton}>
+            <Skeleton />
+          </span>
+        }
+        actions={
+          <span className={styles.headerButtonSkeleton}>
+            <Skeleton />
+          </span>
+        }
+      />
+      <div className={styles.sessionBar}>
+        <div className={styles.sessionMain}>
+          <div className={styles.timerBlock}>
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className={styles.overview}>
+            <dl>
+              {[0, 1].map((reading) => (
+                <div key={reading}>
+                  <dt>
+                    <Skeleton />
+                  </dt>
+                  <dd>
+                    <Skeleton />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className={styles.focusControls}>
+            <Skeleton shape="circle" />
+            <Skeleton />
+          </div>
+        </div>
+        <div className={styles.currentLine}>
+          <div className={styles.currentTitle}>
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className={styles.progressTrack}>
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className={styles.barAction}>
+            <Skeleton />
+          </div>
+        </div>
+      </div>
+      <div className={styles.lineup}>
+        <div className={styles.sectionHeading}>
+          <Skeleton />
+          <Skeleton />
+        </div>
+        <ol className={styles.exerciseList}>
+          {[0, 1].map((exercise) => (
+            <li key={exercise} className={styles.exerciseItem}>
+              <div className={styles.exerciseBlock}>
+                <div className={styles.exerciseSummary}>
+                  <span className={styles.exerciseIdentity}>
+                    <span className={styles.exerciseThumb}>
+                      <Skeleton shape="rectangle" />
+                    </span>
+                    <span className={styles.exerciseName}>
+                      <Skeleton />
+                      <Skeleton />
+                    </span>
+                  </span>
+                  <span className={styles.chevron}>
+                    <Skeleton shape="circle" />
+                  </span>
+                </div>
+                {exercise === 0 && <WorkoutSetSkeleton />}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+function WorkoutSetSkeleton() {
+  return (
+    <div className={styles.exerciseBody}>
+      <div className={styles.setHeader}>
+        <Skeleton />
+        <div className={styles.logFields}>
+          <Skeleton />
+          <Skeleton />
+        </div>
+        <Skeleton />
+      </div>
+      <ol className={styles.setRows}>
+        {[0, 1].map((set) => (
+          <li key={set} className={styles.setRow}>
+            <Skeleton />
+            <div className={styles.logFields}>
+              <Skeleton />
+              <Skeleton />
+            </div>
+            <div className={styles.rowActions}>
+              <Skeleton shape="circle" />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
