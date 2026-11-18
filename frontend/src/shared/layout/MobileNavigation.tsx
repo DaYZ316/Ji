@@ -8,6 +8,12 @@ import { ButtonLink } from '@/shared/ui/Button'
 import { useAppNavigation } from './appNavigation'
 import styles from './MobileNavigation.module.css'
 
+const icons = {
+  home: 'm3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9',
+  training: 'M8 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-2M8 3h8v4H8zM8 12h2m3 0h3m-8 4h2m3 0h3',
+  exercises: 'M3 9v6m3-9v12m0-6h12m0-6v12m3-9v6',
+}
+
 export function MobileNavigation() {
   const { t } = useTranslation('common')
   const { t: trainingText } = useTranslation('training')
@@ -48,7 +54,7 @@ export function MobileNavigation() {
             data-selected={current ? '' : undefined}
             aria-hidden="true"
           />
-          {links.map(({ path, label }) => (
+          {links.map(({ path, label, icon }) => (
             <Link
               key={path}
               className={styles.link}
@@ -56,6 +62,17 @@ export function MobileNavigation() {
               aria-current={path === current ? 'page' : undefined}
               state={{ headerNavFrom: current }}
             >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={icons[icon]} />
+              </svg>
               <span>{label}</span>
             </Link>
           ))}

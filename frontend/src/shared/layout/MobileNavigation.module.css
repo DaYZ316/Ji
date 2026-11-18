@@ -75,6 +75,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-1);
     min-width: 0;
     min-height: 44px;
     padding-inline: var(--space-0-5);
@@ -104,6 +105,12 @@
     outline-color: var(--on-primary);
   }
 
+  .link svg {
+    flex: none;
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+
   .link span {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -129,6 +136,13 @@
 
   .workoutLink:is(:hover, :focus-visible, :active) .workoutIconAccent {
     stroke: var(--on-primary);
+  }
+}
+
+@media (max-width: 399px) {
+  .navigationRow:has(.workoutLink) .link {
+    flex-direction: column;
+    gap: var(--space-0-5);
   }
 }
 
