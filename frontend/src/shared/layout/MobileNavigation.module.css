@@ -37,13 +37,54 @@
   }
 
   .dock {
-    display: grid;
+    position: relative;
     flex: 1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     min-width: 0;
     border-radius: var(--radius-label);
     background: var(--raised);
     pointer-events: auto;
+  }
+
+  .highlight {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    display: none;
+    width: calc(100% / 3);
+    border-radius: var(--radius-label);
+    background: var(--primary);
+    pointer-events: none;
+    transition: none;
+  }
+
+  .dock:has(.link[aria-current='page']) .highlight {
+    display: block;
+  }
+
+  .dock:has(.link:nth-child(2)[aria-current='page']) .highlight {
+    transform: translateX(100%);
+  }
+
+  .dock:has(.link:nth-child(3)[aria-current='page']) .highlight {
+    transform: translateX(200%);
+  }
+
+  .dockLinks {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :global(:root[data-route-transition]) .navigation {
+    view-transition-name: ji-route-mobile-nav;
+  }
+
+  :global(:root[data-route-transition]) .highlight {
+    view-transition-name: ji-route-mobile-highlight;
+  }
+
+  :global(:root[data-route-transition]) .dockLinks {
+    view-transition-name: ji-route-mobile-links;
   }
 
   .link {
@@ -66,7 +107,6 @@
   }
 
   .link[aria-current='page'] {
-    background: var(--primary);
     color: var(--button-hover-foreground);
   }
 

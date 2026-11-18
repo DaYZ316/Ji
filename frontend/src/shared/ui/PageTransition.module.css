@@ -27,6 +27,17 @@
   animation: none;
 }
 
+:global(:root[data-route-transition])::view-transition-group(ji-route-mobile-nav),
+:global(:root[data-route-transition])::view-transition-group(ji-route-mobile-highlight) {
+  animation-duration: var(--motion-move);
+}
+
+/* Keep labels over the highlight even when it appears only in the new route. */
+:global(:root[data-route-transition])::view-transition-group(ji-route-mobile-links) {
+  animation-duration: var(--motion-move);
+  z-index: 1;
+}
+
 @keyframes pageFadeOut {
   to {
     opacity: 0;

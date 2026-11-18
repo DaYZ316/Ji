@@ -34,28 +34,31 @@ export function MobileNavigation() {
     >
       <div className={styles.navigationRow}>
         <div className={styles.dock}>
-          {links.map(({ path, label, icon }) => (
-            <NavLink
-              key={path}
-              className={styles.link}
-              to={path}
-              end={path === '/home'}
-              state={{ headerNavFrom: current }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+          <span className={styles.highlight} aria-hidden="true" />
+          <div className={styles.dockLinks}>
+            {links.map(({ path, label, icon }) => (
+              <NavLink
+                key={path}
+                className={styles.link}
+                to={path}
+                end={path === '/home'}
+                state={{ headerNavFrom: current }}
               >
-                <path d={icons[icon]} />
-              </svg>
-              <span>{label}</span>
-            </NavLink>
-          ))}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={icons[icon]} />
+                </svg>
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </div>
         </div>
         {workout && (
           <ButtonLink
