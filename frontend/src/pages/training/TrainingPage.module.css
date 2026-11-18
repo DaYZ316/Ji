@@ -493,6 +493,22 @@
 }
 
 @media (max-width: 767px) {
+  .planRow {
+    --plan-actions-expanded: 1;
+    --plan-actions-pointer-events: auto;
+    --plan-return-fade-delay: 0ms;
+  }
+
+  .planLink {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planCount {
+    inline-size: auto;
+    opacity: 1;
+    text-overflow: ellipsis;
+  }
+
   .pageHeader {
     grid-template-columns: minmax(0, 1fr);
   }

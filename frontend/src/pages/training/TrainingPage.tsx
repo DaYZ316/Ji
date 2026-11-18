@@ -17,12 +17,14 @@ import { showAiPlanEntry } from './aiPlanEntry'
 import { trainingHistoryAnchor } from './historyCalendar'
 import { PlanActions } from './PlanActions'
 import { PlanPreview, PreviewSkeleton } from './PlanPreview'
-import { legacyPlanLocation, planPreviewLocation } from './planRoutes'
+import { legacyPlanLocation, planDetailRoute, planPreviewLocation } from './planRoutes'
 import { TrainingHistory } from './TrainingHistory'
 import { usePlanWorkout } from './usePlanWorkout'
 import { useTrainingResource } from './useTrainingResource'
 import emptyStyles from './Training.module.css'
 import styles from './TrainingPage.module.css'
+
+const mobileTrainingQuery = '(max-width: 767px)'
 
 function trackPlanActions(actions: HTMLDivElement | null) {
   const row = actions?.parentElement
@@ -77,6 +79,7 @@ function TrainingWorkspace() {
   })
   const resumeReveal = useReveal<HTMLAnchorElement>()
   const listReveal = useReveal<HTMLUListElement>()
+  const [mobile, setMobile] = useState(() => window.matchMedia(mobileTrainingQuery).matches)
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
   const [startFromPreview, setStartFromPreview] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
@@ -95,6 +98,14 @@ function TrainingWorkspace() {
   const previewId = new URLSearchParams(search).get('preview')
   const selected = list.find((plan) => plan.id === previewId) ?? list[0]
   const selectedId = selected?.id
+  const showPreview = !mobile && (!!selected || !plans.loaded)
+
+  useEffect(() => {
+    const viewport = window.matchMedia(mobileTrainingQuery)
+    const change = (event: MediaQueryListEvent) => setMobile(event.matches)
+    viewport.addEventListener('change', change)
+    return () => viewport.removeEventListener('change', change)
+  }, [])
 
   useLayoutEffect(() => {
     if (enteredOnHistory.current) window.scrollTo({ top: 0, behavior: 'instant' })
@@ -242,7 +253,7 @@ function TrainingWorkspace() {
       {historyVisible ? (
         <TrainingHistory />
       ) : (
-        <div className={styles.workspace} data-preview={!!selected || !plans.loaded || undefined}>
+        <div className={styles.workspace} data-preview={showPreview || undefined}>
           <section
             ref={plansSection}
             className={styles.plans}
@@ -308,10 +319,12 @@ function TrainingWorkspace() {
                           ref={plan.id === selectedId ? activePlanLink : undefined}
                           id={'training-plan-' + plan.id}
                           className={styles.planLink}
-                          to={planPreviewLocation(plan.id, search)}
-                          replace
-                          preventScrollReset
-                          aria-current={plan.id === selected?.id ? 'true' : undefined}
+                          to={
+                            mobile ? planDetailRoute(plan.id) : planPreviewLocation(plan.id, search)
+                          }
+                          replace={!mobile}
+                          preventScrollReset={!mobile}
+                          aria-current={!mobile && plan.id === selectedId ? 'true' : undefined}
                           aria-disabled={workout.busy || undefined}
                           onClick={(event) => {
                             if (workout.busy) event.preventDefault()
@@ -385,20 +398,21 @@ function TrainingWorkspace() {
               )}
             </LoadingRegion>
           </section>
-          {selected ? (
-            <PlanPreview
-              summary={selected}
-              busy={workout.busy}
-              starting={workout.starting === selected.id && startFromPreview}
-              startReason={workout.reason}
-              onStart={() => {
-                setStartFromPreview(true)
-                workout.start(selected)
-              }}
-            />
-          ) : (
-            !plans.loaded && <PreviewSkeleton />
-          )}
+          {showPreview &&
+            (selected ? (
+              <PlanPreview
+                summary={selected}
+                busy={workout.busy}
+                starting={workout.starting === selected.id && startFromPreview}
+                startReason={workout.reason}
+                onStart={() => {
+                  setStartFromPreview(true)
+                  workout.start(selected)
+                }}
+              />
+            ) : (
+              <PreviewSkeleton />
+            ))}
         </div>
       )}
       <dialog
