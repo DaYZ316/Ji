@@ -22,9 +22,17 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
     if (!viewport || !node || !indicator) return
     const buttons = Array.from(node.querySelectorAll('button'))
     const labels = Array.from(node.querySelectorAll<HTMLElement>('[data-segment-label]'))
+    const activeIndex = buttons.findIndex((item) => item.value === value)
+    const button = buttons[activeIndex]
+    const compactColumns = buttons
+      .map((_, index) =>
+        index === activeIndex ? 'var(--segment-active-width)' : 'var(--segment-icon-button-width)',
+      )
+      .join(' ')
     let animation: Animation | undefined
     const measure = () => {
       if (!viewport.clientWidth) return
+      let compact = false
       if (canCompact) {
         // Measure the full layout from the labels even while some are visually hidden.
         const padding = parseFloat(getComputedStyle(node).getPropertyValue('--segment-padding'))
@@ -35,12 +43,22 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
           '--segment-natural-width',
           `max(var(--segment-min-width), ${fullWidth}px)`,
         )
-        node.toggleAttribute('data-compact', fullWidth > viewport.clientWidth)
+        compact = !!button && fullWidth > viewport.clientWidth
+        if (compact) {
+          node.style.setProperty('--segment-widest-label', widestLabel + 'px')
+          node.style.setProperty('--segment-inactive-count', String(buttons.length - 1))
+          node.style.setProperty('--segment-active-index', String(activeIndex))
+          node.style.setProperty('--segment-columns', compactColumns)
+        }
       } else {
         viewport.style.removeProperty('--segment-natural-width')
-        node.removeAttribute('data-compact')
       }
-      const button = buttons.find((item) => item.value === value)
+      node.toggleAttribute('data-compact', compact)
+      if (compact) {
+        animation?.cancel()
+        previous.current = null
+        return
+      }
       if (!button) return
       const left = button.offsetLeft
       const width = button.offsetWidth
@@ -50,7 +68,6 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (
         old &&
         old.value !== value &&
-        !node.hasAttribute('data-compact') &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
         animation?.cancel()

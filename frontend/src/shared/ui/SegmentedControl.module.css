@@ -87,30 +87,50 @@
 }
 
 .track[data-compact] {
-  display: flex;
+  --segment-icon-button-width: 44px;
+  --segment-inactive-width: calc(var(--segment-icon-button-width) * var(--segment-inactive-count));
+  --segment-active-width: calc(100% - var(--segment-inactive-width));
+
+  grid-template-columns: var(--segment-columns);
   width: 100%;
-  min-width: max-content;
+  min-width: calc(
+    var(--segment-inactive-width) +
+      max(var(--segment-icon-button-width), var(--segment-widest-label) + var(--space-8))
+  );
+  transition: grid-template-columns var(--motion-move) var(--ease-out);
 }
 
-.track[data-compact] button[aria-pressed='true'] {
-  flex: 1 0 auto;
-  padding-inline: var(--space-4);
+.track[data-compact] .thumb {
+  width: var(--segment-active-width);
+  transform: translateX(calc(var(--segment-active-index) * var(--segment-icon-button-width)));
+  transition: transform var(--motion-move) var(--ease-out);
 }
 
-.track[data-compact] button[aria-pressed='false'] {
-  flex: 0 0 44px;
-  min-width: 44px;
+.track[data-compact] button {
   padding-inline: 0;
 }
 
-.track[data-compact] button[aria-pressed='false'] .label {
+.track[data-compact] :is(.label, .icon) {
   position: absolute;
-  width: max-content;
-  visibility: hidden;
+  inset: 50% auto auto 50%;
+  opacity: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: opacity var(--motion-press) var(--ease-out);
 }
 
-.track[data-compact] button[aria-pressed='false'] .icon {
+.track[data-compact] .label {
+  width: max-content;
+}
+
+.track[data-compact] .icon {
   display: inline-flex;
+}
+
+.track[data-compact] button[aria-pressed='true'] .label,
+.track[data-compact] button[aria-pressed='false'] .icon {
+  opacity: 1;
+  transition-delay: calc(var(--motion-move) / 3);
 }
 
 @media (max-width: 399px) {
@@ -120,7 +140,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track button {
+  .track button,
+  .track[data-compact],
+  .track[data-compact] :is(.thumb, .label, .icon) {
     transition: none;
   }
 }
