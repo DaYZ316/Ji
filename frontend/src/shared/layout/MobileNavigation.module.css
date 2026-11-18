@@ -41,7 +41,6 @@
     flex: 1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     min-width: 0;
-    padding-block: var(--space-1);
     border-radius: var(--radius-label);
     background: var(--raised);
     pointer-events: auto;
@@ -53,8 +52,7 @@
     justify-content: center;
     gap: var(--space-1);
     min-width: 0;
-    min-height: 44px;
-    margin-inline: var(--space-0-5);
+    min-height: 52px;
     padding-inline: var(--space-1);
     border-radius: var(--radius-label);
     color: var(--muted);
@@ -68,11 +66,11 @@
   }
 
   .link[aria-current='page'] {
-    background: var(--brand-soft);
-    color: var(--brand-ink);
+    background: var(--primary);
+    color: var(--button-hover-foreground);
   }
 
-  .link:is(:focus-visible, :active) {
+  .link:is(:focus-visible, :active):not([aria-current='page']) {
     background: var(--selected);
     color: var(--brand-ink);
   }
@@ -80,6 +78,10 @@
   .link:focus-visible {
     outline: var(--focus-width) solid var(--brand-ink);
     outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  .link[aria-current='page']:focus-visible {
+    outline-color: var(--on-primary);
   }
 
   .link svg {
