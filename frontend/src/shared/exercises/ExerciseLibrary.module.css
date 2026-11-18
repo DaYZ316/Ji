@@ -386,7 +386,7 @@
   padding-inline: var(--space-4);
   border-bottom: 1px solid var(--border-strong);
   background: var(--surface);
-  color: var(--muted);
+  color: var(--brand-ink);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
   line-height: var(--leading-control);
@@ -411,6 +411,8 @@
 
 .scrollList {
   max-height: 78vh;
+  border-start-start-radius: var(--radius-panel);
+  border-start-end-radius: var(--radius-panel);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
