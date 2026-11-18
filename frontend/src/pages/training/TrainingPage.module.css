@@ -17,10 +17,6 @@
   white-space: nowrap;
 }
 
-.viewSwitch {
-  --button-font-size: var(--font-heading-small);
-}
-
 .viewSwitch > div {
   margin-bottom: 0;
 }

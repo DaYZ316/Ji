@@ -59,7 +59,7 @@
   overflow: hidden;
   border-radius: var(--radius-button);
   color: var(--ink);
-  font-size: var(--button-font-size);
+  font-size: var(--font-heading-small);
   font-weight: var(--button-font-weight);
   line-height: var(--button-line-height);
   text-decoration: none;
