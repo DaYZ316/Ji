@@ -72,9 +72,15 @@ export function MobileNavigation() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M9.5 2.75h5m-2.5 0v3m5.85 2.5 1.65-1.65" />
+              <path
+                className={styles.workoutIconAccent}
+                d="M9.5 2.75h5m-2.5 0v3m5.85 2.5 1.65-1.65"
+              />
               <circle cx="12" cy="13.5" r="7.75" />
-              <path d="M10.75 10.65a.4.4 0 0 0-.6.35v5a.4.4 0 0 0 .6.35l4-2.5a.4.4 0 0 0 0-.7z" />
+              <path
+                className={styles.workoutIconAccent}
+                d="M10.75 10.65a.4.4 0 0 0-.6.35v5a.4.4 0 0 0 .6.35l4-2.5a.4.4 0 0 0 0-.7z"
+              />
             </svg>
           </ButtonLink>
         )}

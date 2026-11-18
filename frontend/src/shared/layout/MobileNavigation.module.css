@@ -105,6 +105,15 @@
     height: var(--button-height);
     pointer-events: auto;
   }
+
+  .workoutIconAccent {
+    stroke: light-dark(var(--primary), color-mix(in srgb, var(--primary) 85%, var(--on-primary)));
+    transition: stroke var(--motion-feedback) var(--ease-out);
+  }
+
+  .workoutLink:is(:hover, :focus-visible, :active) .workoutIconAccent {
+    stroke: var(--on-primary);
+  }
 }
 
 @media (max-width: 399px) {
@@ -122,7 +131,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .link {
+  .link,
+  .workoutIconAccent {
     transition: none;
   }
 }
