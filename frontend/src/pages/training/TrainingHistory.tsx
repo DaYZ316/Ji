@@ -674,7 +674,7 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
       <ArrowIcon
         direction={kind === 'previous' ? 'left' : 'right'}
         className={styles.icon}
-        strokeWidth="1.8"
+        strokeWidth="2.1"
       />
     )
   }

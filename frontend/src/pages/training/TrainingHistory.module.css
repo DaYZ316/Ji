@@ -59,6 +59,11 @@
   height: 22px;
 }
 
+.monthArrow .icon {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
 .iconAccent {
   color: var(--brand-ink);
   transition: color var(--motion-feedback) var(--ease-out);
@@ -134,11 +139,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-0-5);
   width: 100%;
   min-height: 44px;
-  padding: 0;
+  padding: var(--space-1) 0 var(--space-0-5);
   border-radius: var(--radius-button);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
@@ -170,6 +175,7 @@
 }
 
 .dayCount {
+  flex: none;
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -177,23 +183,20 @@
 
 .dayMarks {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: var(--space-0-5);
+  max-width: 100%;
   min-height: var(--font-id);
-}
-
-.dayMarks > .mark {
-  width: 5px;
-  height: 5px;
 }
 
 .mark {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
+  width: var(--space-2-5);
+  height: var(--space-2-5);
   overflow: hidden;
   border: 1px solid currentcolor;
   border-radius: var(--radius-circle);
