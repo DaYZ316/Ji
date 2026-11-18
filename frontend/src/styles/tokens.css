@@ -58,7 +58,8 @@
   --disabled-text: #a8b2bf;
   --positive: #15803d;
   --positive-bg: #dcfce7;
-  --negative: #b91c1c;
+  --negative-fill: #b91c1c;
+  --negative: var(--negative-fill);
   --negative-bg: #fee2e2;
   --warning: #b45309;
   --warning-bg: #fef3c7;

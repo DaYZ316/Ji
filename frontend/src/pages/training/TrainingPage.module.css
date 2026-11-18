@@ -328,12 +328,13 @@
   display: none;
   width: min(12rem, calc(100vw - var(--space-4)));
   max-height: calc(100svh - var(--space-4));
-  padding: var(--space-1);
+  padding: 0;
   margin: 0;
   overflow-y: auto;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-control);
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--ink);
   opacity: 0;
   transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
@@ -370,8 +371,6 @@
 .menu .menuItem {
   --button-background: var(--surface);
   --button-foreground: var(--ink);
-  --button-hover-background: var(--raised);
-  --button-hover-foreground: var(--ink);
 
   display: flex;
   align-items: center;
@@ -379,36 +378,25 @@
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border: 0;
-  border-radius: calc(var(--radius-control) - var(--space-1));
-  background: var(--surface);
-  color: var(--ink);
+  border-radius: 0;
+  background: var(--button-background);
+  color: var(--button-foreground);
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
   text-decoration: none;
-}
-
-.menu .menuItem:is(:hover, :focus-visible):not(:disabled, [aria-disabled='true']) {
-  background: var(--raised);
-  color: var(--ink);
 }
 
 .menu .menuItem:disabled,
 .menu .menuItem[aria-disabled='true'] {
   color: var(--disabled-text);
   cursor: not-allowed;
+  transform: none;
 }
 
 .menu .deleteItem {
   --button-foreground: var(--negative);
-  --button-hover-background: var(--negative-bg);
-  --button-hover-foreground: var(--negative);
-
-  color: var(--negative);
-}
-
-.menu .deleteItem:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--negative-bg);
-  color: var(--negative);
+  --button-hover-background: var(--negative-fill);
+  --button-active-background: var(--negative-fill);
 }
 
 .menuItem:focus-visible,
@@ -418,6 +406,7 @@
 }
 
 .menuItem:focus-visible {
+  outline-color: var(--button-hover-foreground);
   outline-offset: -2px;
 }
 
