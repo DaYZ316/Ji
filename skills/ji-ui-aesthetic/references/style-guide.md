@@ -34,7 +34,7 @@
 | 主按钮反馈    | `button-hover-*` / `button-active-*`                    | 悬停与键盘聚焦为橙底白字，按下为 `primary-pressed`                  |
 | 品牌橙        | `primary`                                               | 悬停填充、当前步骤、进度、单位、序号、轨迹点、单字高亮              |
 | 橙色文字      | `brand-ink`                                             | 小号橙字与链接悬停色，比 `primary` 深以保证可读                     |
-| 柔和橙        | `brand-soft` / `selected` / `hover`                     | 柔和强调块 / 选中导航 / 次按钮悬停底                                |
+| 柔和橙        | `brand-soft` / `selected` / `hover`                     | 既有柔和强调块与局部样式                                            |
 | 功能色        | `positive` `negative` `warning` `info` 及对应 `-bg`     | 只表达真实状态，并配文字说明                                        |
 
 - 比例参考：中性约 70%、橙色约 20%、功能色约 10%；橙色用来点睛，不铺大面积背景。
@@ -95,7 +95,7 @@
 - 圆角：面板 `radius-panel`（20px，手机 16px）；菜单、选择卡与浮层 `radius-control`（10px）；输入框与下拉选项 `input-radius`
   （20px）；按钮与标签用胶囊 `radius-button` / `radius-label`；头像、页头按钮与轨迹点用圆形。
 - 表面一律纯色：`surface` 面板放在 `ground` 上，`raised` 用于中性控件，`brand-soft` 用于柔和强调块。
-- 卡片与内容面板不使用外框、悬停描边或虚线边，靠 `surface` / `ground` 底色差、留白与内部细线分层；选中态用 `selected` / `brand-soft` 柔色底表达。
+- 卡片与内容面板不使用外框、悬停描边或虚线边，靠 `surface` / `ground` 底色差、留白与内部细线分层。交互控件的背景高亮沿用[视觉设计](../../../docs/visual-design.md#卡片表面与文字操作2026-11-14)中的规则。
 - 只在真实分组、输入框、控件、表格网格、菜单 / 浮层和对话框使用 1px 边线；不用投影制造层级。
 
 ## 6. 组件语言

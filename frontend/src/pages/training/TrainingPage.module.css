@@ -132,21 +132,22 @@
 .planLink,
 .planTextSkeleton {
   display: grid;
-  align-content: center;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   min-height: var(--button-height);
   max-width: 100%;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-4);
 }
 
 .planLink {
-  grid-template-columns: minmax(0, 1fr);
-  border-radius: var(--radius-control);
-  color: var(--ink);
+  column-gap: calc(var(--space-3) * (1 - var(--plan-actions-expanded)));
+  border-radius: var(--radius-button);
+  color: var(--plan-link-color, var(--ink));
   line-height: var(--leading-heading);
   text-decoration: none;
   transition:
-    background var(--motion-feedback) var(--ease-out),
+    var(--transition-shape),
+    background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
@@ -158,19 +159,25 @@
   text-overflow: ellipsis;
 }
 
-.planLink > span {
-  color: var(--muted);
+.planCount {
+  inline-size: var(--plan-count-width, max-content);
+  overflow: hidden;
+  color: var(--plan-link-color, var(--muted));
   font-size: var(--font-small);
+  white-space: nowrap;
+  opacity: calc(1 - var(--plan-actions-expanded));
+  transition:
+    inline-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
-.planLink:is(:hover, :focus-visible):not([aria-disabled='true']) {
-  color: var(--brand-ink);
-  text-decoration: none;
-}
+.planLink[aria-current='true'],
+.planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true']))
+  > .planLink:not([aria-disabled='true']) {
+  --plan-link-color: var(--button-hover-foreground);
 
-.planLink[aria-current='true'] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background-color: var(--button-hover-background);
 }
 
 .planLink[aria-disabled='true'] {
@@ -179,10 +186,11 @@
 
 .planTextSkeleton {
   grid-column: 1 / -1;
+  column-gap: var(--space-3);
 }
 
 .planTextSkeleton > span:last-child {
-  width: min(42%, 5rem);
+  width: 4rem;
 }
 
 .planRowActions {
@@ -202,12 +210,14 @@
 .planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])) {
   --plan-actions-expanded: 1;
   --plan-actions-pointer-events: auto;
+  --plan-count-width: 0px;
 }
 
 @media (hover: none) {
   .planRow:has(> .planLink[aria-current='true']) {
     --plan-actions-expanded: 1;
     --plan-actions-pointer-events: auto;
+    --plan-count-width: 0px;
   }
 }
 
@@ -445,6 +455,7 @@
   .resumeText > span,
   .planRow,
   .planLink,
+  .planCount,
   .planRowActions,
   .moreButton svg,
   .menu {

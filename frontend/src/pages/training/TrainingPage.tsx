@@ -291,7 +291,7 @@ function TrainingWorkspace() {
                           }}
                         >
                           <strong>{plan.name}</strong>
-                          <span>
+                          <span className={styles.planCount}>
                             {t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
                           </span>
                         </Link>
