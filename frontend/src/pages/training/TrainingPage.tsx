@@ -342,7 +342,9 @@ function TrainingWorkspace() {
                               workout.start(plan)
                             }}
                           >
-                            <ArrowIcon direction="right" />
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M8 5.7a1 1 0 0 1 1.5-.86l10.1 6.3a1 1 0 0 1 0 1.72l-10.1 6.3A1 1 0 0 1 8 18.3z" />
+                            </svg>
                           </LoadingButton>
                           <PlanActions
                             plan={plan}
