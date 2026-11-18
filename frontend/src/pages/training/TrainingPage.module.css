@@ -250,20 +250,12 @@
   pointer-events: var(--plan-actions-pointer-events);
 }
 
+.planRow:has(> .planLink[aria-current='true']),
 .planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])) {
   --plan-actions-expanded: 1;
   --plan-actions-pointer-events: auto;
   --plan-return-fade-delay: 0ms;
   --plan-count-width: 0px;
-}
-
-@media (hover: none) {
-  .planRow:has(> .planLink[aria-current='true']) {
-    --plan-actions-expanded: 1;
-    --plan-actions-pointer-events: auto;
-    --plan-return-fade-delay: 0ms;
-    --plan-count-width: 0px;
-  }
 }
 
 .listStart,
