@@ -362,7 +362,7 @@ export function ExercisesPage() {
         <div className={styles.browser}>
           <nav
             className={styles.mobileMuscles}
-            data-scrollbar="custom"
+            data-scrollbar="hidden"
             aria-label={t(($) => $.rails.muscle)}
             aria-busy={!metadataReady}
           >
@@ -458,6 +458,7 @@ export function ExercisesPage() {
               <div
                 ref={filtersReveal}
                 className={styles.activeFilters}
+                data-scrollbar="hidden"
                 aria-label={t(($) => $.filters)}
               >
                 {[
@@ -627,7 +628,7 @@ function Rail({
       <span id={id} className={styles.railLabel}>
         {label}
       </span>
-      <div className={styles.railChips}>
+      <div className={styles.railChips} data-scrollbar="hidden">
         {loading
           ? Array.from({ length: 6 }, (_, index) => (
               <span key={index} className={styles.chipSkeleton} aria-hidden="true">

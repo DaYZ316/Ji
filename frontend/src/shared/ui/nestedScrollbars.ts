@@ -286,6 +286,7 @@ export function nestedScrollbars(label: string) {
         const scrolling =
           node.isConnected &&
           node !== document.body &&
+          node.dataset.scrollbar !== 'hidden' &&
           !node.closest(overlay) &&
           (/^(auto|scroll)$/.test(css.overflowY) || /^(auto|scroll)$/.test(css.overflowX))
         if (scrolling) {
@@ -376,6 +377,7 @@ export function nestedScrollbars(label: string) {
     if (
       event.target instanceof HTMLElement &&
       event.target.dataset.scrollbar !== 'custom' &&
+      event.target.dataset.scrollbar !== 'hidden' &&
       !areas.has(event.target)
     )
       refresh()
