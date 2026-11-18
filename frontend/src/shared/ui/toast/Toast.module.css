@@ -36,6 +36,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--ink);
   font-family: var(--font-family);
   line-height: var(--leading-body);
