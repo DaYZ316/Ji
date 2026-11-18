@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
 import { AddIcon } from '@/shared/ui/AddIcon'
-import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -39,7 +38,7 @@ function TrainingWorkspace() {
   const toast = useToast()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const workout = usePlanWorkout()
-  const resumeReveal = useReveal<HTMLElement>()
+  const resumeReveal = useReveal<HTMLAnchorElement>()
   const listReveal = useReveal<HTMLUListElement>()
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
   const [startFromPreview, setStartFromPreview] = useState(false)
@@ -183,29 +182,29 @@ function TrainingWorkspace() {
           />
         </div>
         {activeWorkout && (
-          <section
+          <ButtonLink
             ref={resumeReveal}
             className={styles.resume}
-            aria-labelledby="current-workout-title"
+            motion="sweep"
+            to={workoutRoute(activeWorkout.id)}
+            aria-label={[
+              t(($) => $.active),
+              activeWorkout.name,
+              activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing),
+              t(($) => $.continue),
+            ].join(', ')}
           >
-            <div>
-              <div className={styles.resumeLabel}>
-                <span
-                  className={styles.statusDot}
-                  data-paused={activeWorkout.status === 'PAUSED' || undefined}
-                  aria-hidden="true"
-                />
-                <span>{t(($) => $.active)}</span>
-                <span className={styles.status}>
-                  {activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing)}
-                </span>
-              </div>
-              <h2 id="current-workout-title">{activeWorkout.name}</h2>
-            </div>
-            <ButtonLink motion="sweep" to={workoutRoute(activeWorkout.id)}>
-              <ArrowButtonContent direction="right" label={t(($) => $.continue)} />
-            </ButtonLink>
-          </section>
+            <span
+              className={styles.statusDot}
+              data-paused={activeWorkout.status === 'PAUSED' || undefined}
+              aria-hidden="true"
+            />
+            <span className={styles.resumeText} aria-hidden="true">
+              <span className={styles.resumeHint}>{t(($) => $.active)}</span>
+              <span className={styles.resumeTitle}>{activeWorkout.name}</span>
+            </span>
+            <ArrowIcon direction="right" className={styles.resumeArrow} />
+          </ButtonLink>
         )}
       </header>
       {historyVisible ? (
