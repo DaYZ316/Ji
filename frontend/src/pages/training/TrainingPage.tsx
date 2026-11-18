@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -81,7 +82,7 @@ function TrainingWorkspace() {
   const listReveal = useReveal<HTMLUListElement>()
   const [mobile, setMobile] = useState(() => window.matchMedia(mobileTrainingQuery).matches)
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
-  const [startFromPreview, setStartFromPreview] = useState(false)
+  const [startFromHeader, setStartFromHeader] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const deleteDialog = useRef<HTMLDialogElement>(null)
@@ -207,6 +208,8 @@ function TrainingWorkspace() {
   }
 
   const activeWorkout = workout.activeWorkout
+  const headerPlan = !historyVisible && showPreview ? selected : undefined
+  const emptyHeaderPlan = headerPlan?.exerciseCount === 0
 
   return (
     <Shell wide>
@@ -229,7 +232,7 @@ function TrainingWorkspace() {
             }}
           />
         </div>
-        {activeWorkout && (
+        {activeWorkout ? (
           <ButtonLink
             ref={resumeReveal}
             className={styles.resume}
@@ -248,7 +251,35 @@ function TrainingWorkspace() {
             </span>
             <ArrowIcon direction="right" className={styles.resumeArrow} />
           </ButtonLink>
-        )}
+        ) : headerPlan ? (
+          <div className={styles.headerStart}>
+            <LoadingButton
+              type="button"
+              busy={workout.busy && workout.starting === headerPlan.id && startFromHeader}
+              busyLabel={t(($) => $.startingWorkout)}
+              disabled={workout.busy || !!workout.reason || emptyHeaderPlan}
+              aria-label={t(($) => $.startPlanByName, { name: headerPlan.name })}
+              aria-describedby={
+                emptyHeaderPlan
+                  ? 'header-start-empty'
+                  : workout.reason
+                    ? 'plan-start-reason'
+                    : undefined
+              }
+              onClick={() => {
+                setStartFromHeader(true)
+                workout.start(headerPlan)
+              }}
+            >
+              <ArrowButtonContent direction="right" label={t(($) => $.start)} />
+            </LoadingButton>
+            {emptyHeaderPlan && (
+              <p id="header-start-empty" className={styles.headerStartReason}>
+                {t(($) => $.addExercisesFirst)}
+              </p>
+            )}
+          </div>
+        ) : null}
       </header>
       {historyVisible ? (
         <TrainingHistory />
@@ -339,7 +370,7 @@ function TrainingWorkspace() {
                           <LoadingButton
                             type="button"
                             className={styles.listStart}
-                            busy={workout.busy && workout.starting === plan.id && !startFromPreview}
+                            busy={workout.busy && workout.starting === plan.id && !startFromHeader}
                             busyLabel={t(($) => $.startingWorkout)}
                             disabled={workout.busy || !!workout.reason || noExercises}
                             aria-label={t(($) => $.startPlanByName, { name: plan.name })}
@@ -351,7 +382,7 @@ function TrainingWorkspace() {
                                   : undefined
                             }
                             onClick={() => {
-                              setStartFromPreview(false)
+                              setStartFromHeader(false)
                               workout.start(plan)
                             }}
                           >
@@ -400,16 +431,7 @@ function TrainingWorkspace() {
           </section>
           {showPreview &&
             (selected ? (
-              <PlanPreview
-                summary={selected}
-                busy={workout.busy}
-                starting={workout.starting === selected.id && startFromPreview}
-                startReason={workout.reason}
-                onStart={() => {
-                  setStartFromPreview(true)
-                  workout.start(selected)
-                }}
-              />
+              <PlanPreview summary={selected} busy={workout.busy} />
             ) : (
               <PreviewSkeleton />
             ))}

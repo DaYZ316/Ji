@@ -21,14 +21,30 @@
   margin-bottom: 0;
 }
 
+.resume,
+.headerStart {
+  justify-self: end;
+  min-width: 0;
+  max-width: min(100%, 34rem);
+}
+
+.headerStart {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.headerStartReason {
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-align: end;
+}
+
 .resume {
   --button-background: var(--surface);
   --button-foreground: var(--brand-ink);
 
   justify-content: space-between;
-  justify-self: end;
-  min-width: 0;
-  max-width: min(100%, 34rem);
   text-align: start;
   text-transform: none;
 }

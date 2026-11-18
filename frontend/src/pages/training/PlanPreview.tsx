@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
-import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
 import { type Plan, type PlanSummary, planPath } from './api'
@@ -13,21 +11,8 @@ import { useTrainingResource } from './useTrainingResource'
 import { RecordLabel } from './ValuesFields'
 import styles from './PlanPreview.module.css'
 
-export function PlanPreview({
-  summary,
-  busy,
-  starting,
-  startReason,
-  onStart,
-}: {
-  summary: PlanSummary
-  busy: boolean
-  starting: boolean
-  startReason?: string
-  onStart: () => void
-}) {
+export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
   const { t } = useTranslation('training')
-  const reason = summary.exerciseCount ? startReason : t(($) => $.addExercisesFirst)
   return (
     <section className={styles.preview} aria-labelledby="plan-preview-title">
       <header className={styles.heading}>
@@ -62,23 +47,6 @@ export function PlanPreview({
       {summary.exerciseCount > 0 && (
         <PlanPreviewLineup key={summary.id + ':' + summary.version} id={summary.id} />
       )}
-      <footer className={styles.actions}>
-        {reason && (
-          <p id="preview-start-reason" className={styles.updated}>
-            {reason}
-          </p>
-        )}
-        <LoadingButton
-          type="button"
-          busy={busy && starting}
-          busyLabel={t(($) => $.startingWorkout)}
-          disabled={busy || !!reason}
-          aria-describedby={reason ? 'preview-start-reason' : undefined}
-          onClick={onStart}
-        >
-          <ArrowButtonContent direction="right" label={t(($) => $.start)} />
-        </LoadingButton>
-      </footer>
     </section>
   )
 }

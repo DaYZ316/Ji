@@ -120,17 +120,6 @@
   overflow-wrap: anywhere;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  margin-top: var(--space-5);
-  border-top: 1px solid var(--border);
-}
-
 .skeleton {
   display: grid;
   align-content: start;
@@ -154,13 +143,5 @@
 
   .thumb {
     display: none;
-  }
-
-  .actions {
-    justify-content: flex-start;
-  }
-
-  .actions > button {
-    width: 100%;
   }
 }
