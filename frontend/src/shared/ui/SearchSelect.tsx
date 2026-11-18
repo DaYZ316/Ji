@@ -90,11 +90,12 @@ export function SearchSelect({
   const options = readOptions(children)
   const value = String(props.value ?? uncontrolled)
   const chosen = options.find((option) => option.value === value)
+  const listOptions = options.filter((option) => option.value !== '' || !option.disabled)
   const matches = searchable
-    ? options.filter((option) =>
+    ? listOptions.filter((option) =>
         option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
       )
-    : options
+    : listOptions
   const enabled = matches
     .map((option, index) => (option.disabled ? -1 : index))
     .filter((index) => index >= 0)
@@ -117,7 +118,7 @@ export function SearchSelect({
     onOpen?.()
     setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
-    setActive(options.findIndex((option) => option.value === value && !option.disabled))
+    setActive(listOptions.findIndex((option) => option.value === value && !option.disabled))
     setOpen(true)
   }
 
