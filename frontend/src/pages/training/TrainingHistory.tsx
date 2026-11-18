@@ -1,18 +1,18 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError, requestJson } from '@/shared/api/client'
 import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
 import { workoutRoute } from '@/shared/training/currentWorkout'
-import { Button } from '@/shared/ui/Button'
-import buttonMotion from '@/shared/ui/Button.module.css'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { Pagination } from '@/shared/ui/Pagination'
+import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -180,22 +180,10 @@ export function TrainingHistory() {
               </Button>
             </div>
           </div>
-          <Button
-            className={styles.thisMonth}
-            motion="rise"
-            onClick={() => {
-              if (month === today.slice(0, 7) && calendar.data)
-                selectDate(initialHistoryDay(month, today, calendar.data.days))
-              else turnMonth(today.slice(0, 7))
-            }}
-          >
-            <HistoryIcon kind="calendar" />
-            {t(($) => $.calendar.thisMonth)}
-          </Button>
           <LoadingRegion
             pending={!calendar.loaded}
             label={t(($) => $.loadingHistory)}
-            fallback={<CalendarSkeleton />}
+            fallback={<CalendarSkeleton cells={cells} />}
           >
             {calendar.data && (
               <>
@@ -243,7 +231,6 @@ export function TrainingHistory() {
                               {day && (
                                 <Button
                                   className={styles.day}
-                                  data-recorded={!!entry || undefined}
                                   aria-pressed={day === date}
                                   aria-current={day === today ? 'date' : undefined}
                                   aria-label={t(($) => $.calendar.dayLabel, {
@@ -288,17 +275,31 @@ export function TrainingHistory() {
                     ))}
                   </tbody>
                 </table>
-                <div className={styles.legend} aria-label={t(($) => $.calendar.legend)}>
-                  {statuses.map((status) => (
-                    <span key={status}>
-                      <span className={styles.mark} data-status={status} aria-hidden="true" />
-                      {t(($) => $.statuses[status])}
-                    </span>
-                  ))}
-                </div>
               </>
             )}
           </LoadingRegion>
+          <div className={styles.calendarFooter}>
+            {calendar.data && (
+              <div className={styles.legend} aria-label={t(($) => $.calendar.legend)}>
+                {statuses.map((status) => (
+                  <span key={status}>
+                    <span className={styles.mark} data-status={status} aria-hidden="true" />
+                    {t(($) => $.statuses[status])}
+                  </span>
+                ))}
+              </div>
+            )}
+            <TextButton
+              className={styles.thisMonth}
+              onClick={() => {
+                if (month === today.slice(0, 7) && calendar.data)
+                  selectDate(initialHistoryDay(month, today, calendar.data.days))
+                else turnMonth(today.slice(0, 7))
+              }}
+            >
+              {t(($) => $.calendar.thisMonth)}
+            </TextButton>
+          </div>
         </section>
         {date ? (
           <DayRecords
@@ -323,7 +324,14 @@ export function TrainingHistory() {
             className={styles.dayPanel}
             aria-label={t(($) => $.calendar.dayRecords)}
           >
-            {!calendar.loaded && <HistorySkeleton />}
+            {!calendar.loaded && (
+              <>
+                <div className={styles.dayHeading} aria-hidden="true">
+                  <Skeleton />
+                </div>
+                <HistorySkeleton />
+              </>
+            )}
           </section>
         )}
       </div>
@@ -384,16 +392,13 @@ function DayRecords({
   return (
     <section ref={dayReveal} className={styles.dayPanel} aria-labelledby="history-day-title">
       <header className={styles.dayHeading}>
-        <div>
-          <p className={styles.eyebrow}>{t(($) => $.calendar.dayRecords)}</p>
-          <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
-            {formatDate(calendarDate(date).toISOString(), getLocale(), {
-              month: 'long',
-              day: 'numeric',
-              weekday: 'short',
-            })}
-          </h3>
-        </div>
+        <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
+          {formatDate(calendarDate(date).toISOString(), getLocale(), {
+            month: 'long',
+            day: 'numeric',
+            weekday: 'short',
+          })}
+        </h3>
         {history.data && (
           <span className={styles.dayTotal}>
             {t(($) => $.calendar.dayCount, { count: history.data.totalElements })}
@@ -407,9 +412,6 @@ function DayRecords({
       >
         {history.data?.totalElements === 0 && (
           <div className={styles.empty}>
-            <span className={styles.emptyMark} aria-hidden="true">
-              <HistoryIcon kind="calendar" />
-            </span>
             <h4>{t(($) => $.calendar.noRecords)}</h4>
             <p>{t(($) => $.calendar.noRecordsHint)}</p>
           </div>
@@ -433,36 +435,38 @@ function DayRecords({
                     }}
                   >
                     <span className={styles.recordMain}>
-                      <span className={styles.status}>
-                        <span
-                          className={styles.mark}
-                          data-status={item.status}
-                          aria-hidden="true"
-                        />
-                        {t(($) => $.statuses[item.status])}
-                      </span>
                       <strong className={styles.recordName}>{item.name}</strong>
-                      <span className={styles.recordTime}>
-                        <time dateTime={item.startedAt}>
-                          {formatDate(item.startedAt, getLocale(), {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </time>
-                        {item.endedAt && (
-                          <>
-                            {' '}
-                            —{' '}
-                            <time dateTime={item.endedAt}>
-                              {formatDate(item.endedAt, getLocale(), {
-                                month: 'numeric',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </time>
-                          </>
-                        )}
+                      <span className={styles.recordMeta}>
+                        <span className={styles.status}>
+                          <span
+                            className={styles.mark}
+                            data-status={item.status}
+                            aria-hidden="true"
+                          />
+                          {t(($) => $.statuses[item.status])}
+                        </span>
+                        <span>
+                          <time dateTime={item.startedAt}>
+                            {formatDate(item.startedAt, getLocale(), {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </time>
+                          {item.endedAt && (
+                            <>
+                              {' '}
+                              —{' '}
+                              <time dateTime={item.endedAt}>
+                                {formatDate(item.endedAt, getLocale(), {
+                                  month: 'numeric',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </time>
+                            </>
+                          )}
+                        </span>
                       </span>
                     </span>
                     <span className={styles.score}>
@@ -472,9 +476,7 @@ function DayRecords({
                       </span>
                       <span>{t(($) => $.historySetsLabel)}</span>
                     </span>
-                    <span className={styles.chevron} aria-hidden="true">
-                      <HistoryIcon kind="expand" />
-                    </span>
+                    <HistoryIcon kind="expand" />
                   </summary>
                   <div className={styles.recordBody}>
                     <LoadingRegion
@@ -515,14 +517,10 @@ function DayRecords({
                   </div>
                 </details>
                 <div className={styles.recordActions}>
-                  <Link
-                    className={'button ' + buttonMotion.button + ' ' + styles.detailLink}
-                    data-button-motion="rise"
-                    to={recordUrl}
-                  >
+                  <ButtonLink className={styles.detailLink} motion="rise" to={recordUrl}>
                     {t(($) => $.historyDetail)}
-                    <ArrowIcon direction="up-right" className={styles.actionArrow} />
-                  </Link>
+                    <ArrowIcon direction="up-right" />
+                  </ButtonLink>
                   <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
                     <Button
                       className={styles.deleteButton}
@@ -670,11 +668,7 @@ function HistoryDeleteDialog({
   )
 }
 
-function HistoryIcon({
-  kind,
-}: {
-  kind: 'previous' | 'next' | 'calendar' | 'expand' | 'open' | 'delete'
-}) {
+function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete' }) {
   if (kind === 'previous' || kind === 'next') {
     return (
       <ArrowIcon
@@ -686,7 +680,7 @@ function HistoryIcon({
   }
   return (
     <svg
-      className={styles.icon}
+      className={kind === 'expand' ? styles.chevron : styles.icon}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -695,24 +689,7 @@ function HistoryIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === 'calendar' && (
-        <>
-          <rect x="4" y="5.5" width="16" height="15" rx="4" />
-          <path d="M8 3.5v4M16 3.5v4M4.5 10.5h15" />
-          <rect
-            className={styles.iconAccent}
-            x="9.5"
-            y="13.5"
-            width="5"
-            height="4"
-            rx="1.5"
-            fill="currentColor"
-            stroke="none"
-          />
-        </>
-      )}
       {kind === 'expand' && <path d="m7 9.5 5 5 5-5" />}
-      {kind === 'open' && <path d="M6.5 17.5 17 7M7.5 7H17v9.5" />}
       {kind === 'delete' && (
         <>
           <path className={styles.binLid} d="M4.5 7h15M9 7V4.5h6V7" />
@@ -724,16 +701,30 @@ function HistoryIcon({
   )
 }
 
-function CalendarSkeleton() {
+function CalendarSkeleton({ cells }: { cells: ReturnType<typeof monthCells> }) {
   return (
-    <div className={styles.calendarSkeleton} aria-hidden="true">
-      <Skeleton shape="rectangle" />
-      <div>
-        {Array.from({ length: 35 }, (_, i) => (
-          <Skeleton key={i} shape="rectangle" />
+    <>
+      <div className={`${styles.monthStats} ${styles.statsSkeleton}`} aria-hidden="true">
+        {[0, 1, 2].map((index) => (
+          <div key={index}>
+            <Skeleton />
+            <Skeleton />
+          </div>
         ))}
       </div>
-    </div>
+      <div className={styles.calendarSkeleton} aria-hidden="true">
+        {Array.from({ length: 7 }, (_, index) => (
+          <div className={styles.weekdaySkeleton} key={index}>
+            <Skeleton />
+          </div>
+        ))}
+        {cells.map((day, index) => (
+          <div className={styles.dateSkeleton} key={day ?? index}>
+            {day && <Skeleton shape="circle" />}
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -742,7 +733,6 @@ function HistorySkeleton() {
     <div className={styles.skeleton} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <div key={row}>
-          <Skeleton />
           <Skeleton />
           <Skeleton />
         </div>

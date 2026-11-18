@@ -3,9 +3,6 @@
 }
 
 .heading {
-  display: flex;
-  align-items: center;
-  min-height: var(--button-height);
   margin-bottom: var(--space-4);
   font-size: var(--font-section);
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
@@ -13,7 +10,7 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(20rem, 0.85fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(17rem, 0.8fr) minmax(0, 1.35fr);
   align-items: start;
   gap: var(--layout-gap);
 }
@@ -30,42 +27,28 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.dayHeading h3 {
-  margin-top: var(--space-2);
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--button-height);
 }
 
 .monthHeading h3,
 .dayHeading h3 {
-  font-size: var(--font-lead);
-  letter-spacing: var(--tracking-heading);
-}
-
-.eyebrow {
-  color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-section);
 }
 
 .monthActions {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-button);
-  background: var(--raised);
+  gap: var(--space-2);
 }
 
 .monthArrow,
-.thisMonth,
 .quietButton {
   --button-background: var(--raised);
   --button-foreground: var(--ink);
 }
 
 .monthArrow {
-  width: 44px;
-  height: 44px;
+  width: var(--button-height);
   padding: 0;
 }
 
@@ -81,14 +64,6 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.thisMonth {
-  min-height: 44px;
-  margin-top: var(--space-3);
-  padding-inline: var(--space-4);
-  font-size: var(--font-small);
-}
-
-.thisMonth:is(:hover, :focus-visible) .iconAccent,
 .deleteButton:is(:hover, :focus-visible) .iconAccent {
   color: currentcolor;
 }
@@ -97,17 +72,21 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: var(--space-4);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border);
 }
 
 .monthStats > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
   min-width: 0;
-  padding-inline: var(--space-2);
-  border-inline-start: 1px solid var(--border);
 }
 
-.monthStats > div:first-child {
-  padding-inline-start: 0;
-  border: 0;
+.monthStats > div + div {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border);
 }
 
 .monthStats dt {
@@ -116,20 +95,21 @@
 }
 
 .monthStats dd {
-  display: inline-block;
-  margin-top: var(--space-1);
   margin-inline-start: 0;
   font-size: var(--font-lead);
   font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
   transform: skewX(var(--figure-slant));
 }
 
 .calendar {
   width: 100%;
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
   border-collapse: separate;
-  border-spacing: 2px;
+  border-spacing: var(--space-0-5);
   table-layout: fixed;
 }
 
@@ -148,30 +128,25 @@
 }
 
 .day {
-  --button-background: var(--surface);
-  --button-foreground: var(--muted);
+  --button-background: transparent;
+  --button-foreground: var(--ink);
 
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
   width: 100%;
   min-height: 44px;
-  padding: var(--space-1) 0;
-  border-radius: var(--radius-group);
+  padding: 0;
+  border-radius: var(--radius-button);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
 }
 
-.day[data-recorded] {
-  --button-background: var(--brand-soft);
-  --button-foreground: var(--ink);
-}
-
 .day[aria-pressed='true'] {
-  --button-background: var(--ink);
-  --button-foreground: var(--surface);
+  --button-background: var(--button-hover-background);
+  --button-foreground: var(--button-hover-foreground);
 }
 
 .dayNumber {
@@ -190,8 +165,8 @@
 }
 
 .day:focus-visible {
-  outline: 2px solid var(--brand-ink);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 0;
 }
 
 .dayCount {
@@ -241,22 +216,39 @@
   color: currentcolor;
 }
 
+.calendarFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  padding-top: var(--space-3);
-  margin-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
 }
 
 .legend > span,
 .status {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+
+.thisMonth {
+  margin-inline-start: auto;
+}
+
+.dayPanel {
+  min-width: 0;
+  padding-top: var(--space-4);
 }
 
 .dayHeading {
@@ -264,32 +256,20 @@
 }
 
 .dayHeading h3:focus-visible {
-  outline: 2px solid var(--brand-ink);
+  outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--space-2);
   border-radius: var(--radius-control);
 }
 
 .dayTotal,
-.status,
-.recordTime {
+.recordMeta,
+.score {
   color: var(--muted);
   font-size: var(--font-small);
 }
 
 .dayTotal {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
-}
-
-.status {
-  justify-self: start;
-  width: fit-content;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .records,
@@ -301,13 +281,7 @@
 }
 
 .record {
-  overflow: clip;
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-
-.record + .record {
-  margin-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .recordSummary {
@@ -315,11 +289,11 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
+  min-height: 44px;
+  padding-block: var(--space-4);
   cursor: pointer;
   list-style: none;
-  transition: background var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .recordSummary::-webkit-details-marker {
@@ -327,79 +301,76 @@
 }
 
 .recordSummary:focus-visible {
-  outline: 2px solid var(--brand-ink);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-1);
 }
 
-@media (hover: hover) {
-  .recordSummary:hover {
-    background: var(--raised);
-  }
+.recordSummary:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
 }
 
 .recordMain {
   display: grid;
   min-width: 0;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .recordName {
-  font-size: var(--font-section);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
   overflow-wrap: anywhere;
 }
 
-.recordTime {
+.recordMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-body);
 }
 
 .score {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
   padding-inline-start: var(--space-4);
   border-inline-start: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
 }
 
 .score strong {
   display: inline-block;
-  font-size: var(--font-statement);
+  color: var(--brand-ink);
+  font-size: var(--font-lead);
   font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-heading);
   transform: skewX(var(--figure-slant));
 }
 
-.score > span,
-.score > span > span {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
 .chevron {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--ink);
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
   transition:
-    transform var(--motion-move) var(--ease-out),
+    rotate var(--motion-move) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.chevron .icon {
-  width: 18px;
-  height: 18px;
+.recordSummary:is(:hover, :focus-visible) .chevron,
+.recordDisclosure[open] .chevron {
+  color: var(--brand-ink);
 }
 
 .recordDisclosure[open] .chevron {
-  color: var(--brand-ink);
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 .recordBody {
-  padding: 0 var(--panel-padding) var(--space-5);
+  padding-bottom: var(--space-4);
 }
 
 .recordDisclosure::details-content {
@@ -423,7 +394,8 @@
 }
 
 .exercises h4 {
-  padding-block: var(--space-4);
+  padding-top: var(--space-4);
+  margin: 0;
   border-top: 1px solid var(--border);
   font-size: var(--font-body);
   overflow-wrap: anywhere;
@@ -455,35 +427,19 @@
 
 .recordActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: 0 var(--panel-padding) var(--space-5);
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
 }
 
 .detailLink {
   --button-background: var(--raised);
   --button-foreground: var(--ink);
+  --button-icon-size: 20px;
 
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding-inline: var(--space-4);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-
-.actionArrow {
-  display: inline-grid;
-  width: 20px;
-  height: 20px;
-  overflow: hidden;
-}
-
-.detailLink:is(:hover, :focus-visible, :active) {
-  text-decoration: none;
 }
 
 .deleteButton {
@@ -492,8 +448,7 @@
   --button-hover-background: var(--negative-bg);
   --button-hover-foreground: var(--negative);
 
-  width: 44px;
-  height: 44px;
+  width: var(--button-height);
   padding: 0;
 }
 
@@ -513,57 +468,60 @@
 
 .empty {
   display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  text-align: center;
-}
-
-.emptyMark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--brand-ink);
-}
-
-.emptyMark .icon {
-  width: 24px;
-  height: 24px;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--border);
 }
 
 .empty h4 {
+  margin: 0;
   font-size: var(--font-heading-small);
 }
 
 .empty p {
   color: var(--muted);
-  max-width: 22rem;
   line-height: var(--leading-body);
+}
+
+.statsSkeleton > div > span:first-child {
+  width: min(80%, 4rem);
+  height: calc(var(--font-small) * var(--leading-body));
+}
+
+.statsSkeleton > div > span:last-child {
+  width: 2rem;
+  height: calc(var(--font-lead) * var(--leading-heading));
 }
 
 .calendarSkeleton {
   display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.calendarSkeleton > span {
-  height: 52px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  margin-top: var(--space-2);
 }
 
 .calendarSkeleton > div {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  place-items: center;
 }
 
-.calendarSkeleton > div > span {
-  height: 44px;
+.dateSkeleton {
+  min-height: 44px;
+}
+
+.weekdaySkeleton {
+  padding-block: var(--space-2);
+}
+
+.weekdaySkeleton > span {
+  width: var(--space-5);
+  height: calc(var(--font-small) * var(--leading-control));
+}
+
+.dateSkeleton > span {
+  width: var(--space-6);
+  height: var(--space-6);
 }
 
 .srOnly {
@@ -626,27 +584,16 @@
   --button-active-foreground: var(--surface);
 }
 
-.skeleton {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .skeleton > div {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .skeleton > div > span:first-child {
-  width: 6rem;
-  height: var(--font-small);
-}
-
-.skeleton > div > span:nth-child(2) {
   width: min(80%, 20rem);
-  height: var(--font-lead);
+  height: var(--font-heading-small);
 }
 
 .skeleton > div > span:last-child {
@@ -734,24 +681,31 @@
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .dayPanel {
+    padding-top: 0;
+  }
 }
 
 @media (max-width: 767px) {
   .recordSummary {
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-3);
   }
 
   .recordMain {
-    grid-column: 1 / -1;
+    grid-column: 1;
   }
 
   .score {
+    grid-row: 2;
     padding: 0;
     border: 0;
   }
 
   .chevron {
-    justify-self: end;
+    grid-row: 1;
+    grid-column: 2;
   }
 
   .setRow {
@@ -761,6 +715,12 @@
   .setRow > div:first-child {
     grid-column: 1 / -1;
     grid-template-columns: auto 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .calendarPanel {
+    padding: var(--space-3);
   }
 }
 
