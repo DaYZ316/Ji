@@ -205,8 +205,10 @@
   width: calc(var(--button-height) + var(--plan-action-step));
   opacity: var(--plan-actions-expanded);
   pointer-events: var(--plan-actions-pointer-events);
-  transition: opacity var(--motion-press) var(--ease-out)
-    var(--plan-actions-fade-delay, calc(var(--motion-resize) - var(--motion-press)));
+  transition:
+    opacity var(--motion-press) var(--ease-out)
+      var(--plan-actions-fade-delay, calc(var(--motion-resize) - var(--motion-press))),
+    pointer-events 0ms calc(var(--plan-actions-expanded) * var(--motion-resize)) allow-discrete;
 }
 
 .planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])) {
