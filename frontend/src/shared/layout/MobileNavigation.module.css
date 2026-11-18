@@ -8,10 +8,12 @@
     z-index: 8;
     inset: auto 0 0;
     display: block;
-    padding: var(--space-1) max(var(--space-4), env(safe-area-inset-right))
-      calc(var(--space-1) + env(safe-area-inset-bottom))
+    padding: calc(var(--space-1) - var(--stroke-width))
+      max(var(--space-4), env(safe-area-inset-right))
+      calc(var(--space-2) + env(safe-area-inset-bottom))
       max(var(--space-4), env(safe-area-inset-left));
-    pointer-events: none;
+    border-top: var(--stroke-width) solid var(--border);
+    background: var(--ground);
   }
 
   .navigation[hidden],
@@ -23,14 +25,11 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(100%, 360px);
-    min-height: var(--space-14);
+    width: min(100%, 336px);
     margin-inline: auto;
     padding-block: var(--space-1);
-    border: var(--stroke-width) solid var(--border-strong);
     border-radius: var(--radius-label);
-    background: var(--surface);
-    pointer-events: auto;
+    background: var(--raised);
   }
 
   .link {
@@ -40,7 +39,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 44px;
-    margin-inline: var(--space-1);
+    margin-inline: var(--space-0-5);
     padding-inline: var(--space-1);
     border-radius: var(--radius-label);
     color: var(--muted);
@@ -82,34 +81,26 @@
 
   .marker {
     position: absolute;
-    inset-block-start: calc(-2 * var(--stroke-width));
+    inset-block-end: var(--space-2);
     inset-inline-start: var(--marker-position, calc(100% / 6));
     display: none;
-    gap: var(--space-0-5);
-    width: var(--space-6);
-    height: var(--space-1);
-    margin-inline-start: calc(-1 * var(--space-3));
+    width: var(--space-4);
+    height: var(--space-0-5);
+    margin-inline-start: calc(-1 * var(--space-2));
     pointer-events: none;
   }
 
-  .marker::before,
-  .marker::after {
+  .marker::before {
     content: '';
+    display: block;
+    height: 100%;
     border-radius: var(--radius-label);
     background: var(--primary);
     transform: skewX(-24deg);
   }
 
-  .marker::before {
-    width: var(--space-1);
-  }
-
-  .marker::after {
-    flex: 1;
-  }
-
   .link[aria-current='page'] ~ .marker {
-    display: flex;
+    display: block;
   }
 
   .link:nth-of-type(2)[aria-current='page'] ~ .marker {
