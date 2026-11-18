@@ -794,69 +794,6 @@
 
 .attribution {
   margin-top: var(--space-8);
-  border-top: 1px solid var(--border);
-  interpolate-size: allow-keywords;
-}
-
-.attribution > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  color: var(--muted);
-  font-size: var(--font-small);
-  list-style: none;
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.attribution > summary::-webkit-details-marker {
-  display: none;
-}
-
-.attribution > summary:is(:hover, :focus-visible) {
-  color: var(--ink);
-}
-
-.attributionTitle {
-  flex: none;
-  font-weight: var(--weight-semibold);
-}
-
-.attributionHint {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-id);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.attributionChevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.attribution[open] .attributionChevron {
-  transform: rotate(180deg);
-}
-
-/* Supported browsers animate the panel both ways; others open and close instantly. */
-.attribution::details-content {
-  block-size: 0;
-  overflow: clip;
-  opacity: 0;
-  transition:
-    block-size var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    content-visibility var(--motion-resize) allow-discrete;
-}
-
-.attribution[open]::details-content {
-  block-size: auto;
-  opacity: 1;
 }
 
 .attributionBody {
@@ -882,6 +819,7 @@
 }
 
 .skeletonAttribution {
+  border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   min-height: 52px;
@@ -1159,7 +1097,6 @@
     transform: none;
   }
 
-  .attribution::details-content,
   .stageOpen svg,
   .quickButton,
   .quickButton svg,

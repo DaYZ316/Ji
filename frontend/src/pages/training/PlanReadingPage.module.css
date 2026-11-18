@@ -582,9 +582,7 @@
 }
 
 .credits {
-  padding-top: var(--space-5);
   margin-top: var(--space-6);
-  border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: var(--font-small);
 }
@@ -596,41 +594,6 @@
 
 .credits a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
-}
-
-.credits summary {
-  width: fit-content;
-  min-height: 44px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-button);
-  background: var(--raised);
-  color: var(--ink);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.credits summary:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
-  text-decoration: none;
-}
-
-.credits::details-content {
-  overflow: hidden;
-  block-size: 0;
-  opacity: 0;
-  transition:
-    block-size var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    content-visibility var(--motion-resize) allow-discrete;
-  interpolate-size: allow-keywords;
-}
-
-.credits[open]::details-content {
-  block-size: auto;
-  opacity: 1;
 }
 
 .creditList {
@@ -757,9 +720,7 @@
   .railToggle,
   .railNode,
   .index,
-  .count,
-  .credits summary,
-  .credits::details-content {
+  .count {
     transition: none;
   }
 }

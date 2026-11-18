@@ -12,6 +12,7 @@ import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Credit } from '@/shared/exercises/api'
 import { sourceLink } from '@/shared/exercises/api'
+import { ExerciseCreditsDisclosure } from '@/shared/exercises/ExerciseCreditsDisclosure'
 import { useTrainingResource } from './useTrainingResource'
 import { usePlanWorkout } from './usePlanWorkout'
 import { planPreviewLocation } from './planRoutes'
@@ -528,8 +529,7 @@ function ReadingCredits({ exercise }: { exercise: PlanItem }) {
   }
   if (!groups.size) return null
   return (
-    <details className={styles.credits}>
-      <summary>{t(($) => $.reading.credits)}</summary>
+    <ExerciseCreditsDisclosure className={styles.credits} title={t(($) => $.reading.credits)}>
       <div className={styles.creditList}>
         {[...groups].map(([key, credit]) => (
           <dl key={key}>
@@ -564,7 +564,7 @@ function ReadingCredits({ exercise }: { exercise: PlanItem }) {
           </dl>
         ))}
       </div>
-    </details>
+    </ExerciseCreditsDisclosure>
   )
 }
 

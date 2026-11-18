@@ -13,6 +13,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { CopyIcon } from '@/shared/ui/CopyIcon'
+import { ExerciseCreditsDisclosure } from './ExerciseCreditsDisclosure'
 import type { ExerciseChoice } from './catalog'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
 import {
@@ -521,23 +522,11 @@ function Credits({ data }: { data: ExerciseDetail }) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <details className={styles.attribution}>
-      <summary>
-        <span className={styles.attributionTitle}>{t(($) => $.attribution)}</span>
-        <span className={styles.attributionHint}>{hint}</span>
-        <svg
-          className={styles.attributionChevron}
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      </summary>
+    <ExerciseCreditsDisclosure
+      className={styles.attribution}
+      title={t(($) => $.attribution)}
+      hint={hint}
+    >
       <div className={styles.attributionBody}>
         {groups.map((group) => (
           <section className={styles.creditGroup} key={group.key} aria-label={group.label}>
@@ -546,7 +535,7 @@ function Credits({ data }: { data: ExerciseDetail }) {
           </section>
         ))}
       </div>
-    </details>
+    </ExerciseCreditsDisclosure>
   )
 }
 

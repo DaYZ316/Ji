@@ -1,0 +1,66 @@
+.disclosure {
+  border-top: 1px solid var(--border);
+  interpolate-size: allow-keywords;
+}
+
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  color: var(--muted);
+  font-size: var(--font-small);
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+.title {
+  flex: none;
+  font-weight: var(--weight-semibold);
+}
+
+.hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-id);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  margin-inline-start: auto;
+  width: 16px;
+  height: 16px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.disclosure[open] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Supported browsers animate the panel both ways; others open and close instantly. */
+.disclosure::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    content-visibility var(--motion-resize) allow-discrete;
+}
+
+.disclosure[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
