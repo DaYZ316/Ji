@@ -61,40 +61,28 @@
   margin-bottom: var(--space-4);
 }
 
+/* Demonstration on one side, identity and training facts on the other, straight on the page ground. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'heading'
-    'media'
-    'identity';
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: start;
-  gap: var(--space-6);
+  gap: var(--space-8);
+}
+
+/* The demonstration and its training facts form one block that scrolls with the page. */
+.mediaColumn {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.mediaColumn > .stats {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .hero[data-media='false'] {
-  grid-template-areas:
-    'heading'
-    'identity';
-  max-inline-size: 48rem;
-}
-
-@media (min-width: 960px) {
-  .detail[data-embedded='false'] .hero[data-media='true'] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'media heading'
-      'media identity';
-    column-gap: var(--space-10);
-  }
-}
-
-.mediaColumn {
-  display: grid;
-  grid-area: media;
-  gap: var(--space-4);
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .stage {
@@ -265,24 +253,19 @@
   outline-offset: -12px;
 }
 
-.heading {
-  display: grid;
-  grid-area: heading;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  align-items: start;
+.identityTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-4);
 }
 
-.headingText {
-  display: grid;
-  gap: var(--space-2);
-}
-
+/* Favourite and copy sit in the card corner as quiet icon buttons, out of the reading flow. */
 .quickActions {
   display: flex;
+  flex: none;
   gap: var(--space-2);
+  margin-block: calc(var(--space-2) * -1);
 }
 
 .detail .quickButton {
@@ -380,7 +363,6 @@
 
 .identity {
   display: grid;
-  grid-area: identity;
   align-content: start;
   gap: var(--space-4);
   min-width: 0;
@@ -398,8 +380,9 @@
 .categoryTag {
   padding: var(--space-0-5) var(--space-3);
   border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--button-background);
+  color: var(--button-foreground);
+  font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
 }
@@ -410,8 +393,9 @@
   background: color-mix(in srgb, var(--raised) 60%, transparent);
 }
 
-.headingText :is(h1, h2, .skeletonTitle) {
-  font-size: min(var(--font-display), 44px);
+.identity :is(h1, h2, .skeletonTitle) {
+  max-width: 20ch;
+  font-size: clamp(28px, 3vw, 44px);
   font-weight: var(--weight-bold);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -419,17 +403,18 @@
 }
 
 .aliases {
+  margin-top: calc(var(--space-2) * -1);
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
 
 .aliases > span {
-  font-weight: var(--weight-semibold);
+  color: var(--tertiary);
 }
 
-/* Once the exercise arrives, the right column settles in on a 70ms beat. */
-.detail:not([data-loading], [data-embedded='true']) :is(.heading, .identity > *) {
+/* Once the exercise arrives, the info column settles in line by line on a 70ms beat. */
+.detail:not([data-loading], [data-embedded='true']) .identity > * {
   --rise-beat: 70ms;
 
   animation: detailRise 420ms var(--ease-out) backwards;
@@ -466,13 +451,13 @@
 .muscles {
   display: grid;
   gap: var(--space-3);
-  padding-block-start: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 
 .muscleGroup {
   display: grid;
-  grid-template-columns: minmax(5.5rem, 20%) minmax(0, 1fr);
+  grid-template-columns: 5.5rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
 }
@@ -486,8 +471,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--font-small);
 }
 
 .chips > span:not(.skeletonChip) {
@@ -499,81 +482,85 @@
   font-weight: var(--weight-semibold);
 }
 
-.muscleGroup[data-kind='primary'] .chips > span:not(.skeletonChip) {
+.muscleGroup[data-kind='primary'] .chips > span {
+  padding: var(--space-2) var(--space-4);
   background: var(--brand-soft);
   color: var(--brand-ink);
+  font-size: var(--font-body);
 }
 
+/* Real counts of the lesson on a runway; each one jumps to its section. */
 .overview {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  border-block: 1px solid var(--border);
 }
 
 .overview > :is(a, span) {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex: 1 1 6rem;
+  align-items: baseline;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 1px solid var(--border);
+  color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-control);
   text-decoration: none;
   transition:
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.detail .overview > a:is(:hover, :focus-visible) {
-  background: var(--brand-soft);
+.overview > :first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.overview > a:is(:hover, :focus-visible) {
   color: var(--brand-ink);
   text-decoration: none;
 }
 
 .overviewFigure {
-  color: var(--brand-ink);
-  font-size: var(--font-section);
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-statement);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
-  transition: translate var(--motion-move) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
 }
 
 .overview > a:is(:hover, :focus-visible) .overviewFigure {
-  translate: 0 calc(var(--space-0-5) * -1);
+  color: var(--primary);
+  translate: 0 calc(var(--space-1) * -1);
 }
 
+/* Training facts sit on a runway: columns divided by thin lines rather than boxed rows. */
 .stats {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap;
   margin: 0;
-  padding-block-start: var(--space-4);
-  border-top: 1px solid var(--border);
 }
 
 .stats > div {
   display: grid;
+  flex: 1 1 7rem;
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-4);
   border-inline-start: 1px solid var(--border);
 }
 
 .stats > div:first-child {
   padding-inline-start: 0;
   border-inline-start: 0;
-}
-
-.stats > div:last-child {
-  padding-inline-end: 0;
 }
 
 .stats dt,
@@ -585,7 +572,7 @@
 .stats dd {
   margin: 0;
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-body);
 }
 
@@ -636,78 +623,104 @@
   color: var(--primary);
 }
 
+/* The lesson continues the info column: numbered steps on a track, notes side by side below. */
 .lesson {
-  --lesson-font-size: var(--font-body);
-
   display: grid;
-  gap: var(--space-5);
-  max-inline-size: 42em;
+  gap: var(--space-6);
   margin-top: var(--space-2);
-  font-size: var(--lesson-font-size);
-  line-height: var(--leading-comfortable);
 }
 
-.lesson > * {
-  min-width: 0;
-  padding-block-start: var(--space-5);
-  border-top: 1px solid var(--border);
+.steps,
+.note {
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.notes[data-split='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-6);
+}
+
+.notes[data-split='true'] .note + .note {
+  padding-top: 0;
+  padding-inline-start: var(--space-6);
+  border-top: 0;
+  border-inline-start: 1px solid var(--border);
+}
+
+.steps,
+.notes,
+.note {
+  min-width: 0;
 }
 
 :is(.steps, .note) > :is(h2, h3),
 .skeletonHeading {
-  margin-bottom: var(--space-3);
-  font-size: var(--font-section);
+  margin-bottom: var(--space-4);
+  font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
 }
 
 .steps ol {
+  max-width: 72ch;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .steps li {
-  --step-track-width: 2rem;
-
   position: relative;
   display: grid;
-  grid-template-columns: var(--step-track-width) minmax(0, 1fr);
-  gap: var(--space-3);
-  padding-block-end: var(--space-3);
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  line-height: var(--leading-comfortable);
 }
 
 .steps li:last-child {
-  padding-block-end: 0;
+  padding-bottom: 0;
 }
 
 .steps li:not(:last-child)::before {
   content: '';
   position: absolute;
-  inset-block: calc(var(--lesson-font-size) * var(--leading-comfortable)) 0;
-  inset-inline-start: calc(var(--step-track-width) / 2);
+  top: calc(var(--font-section) * var(--leading-comfortable));
+  bottom: var(--space-1);
+  left: 1rem;
   width: 1px;
-  background: var(--border);
+  background: var(--border-strong);
 }
 
 .stepNumber {
-  color: var(--brand-ink);
-  font-size: var(--font-control);
+  display: inline-block;
+  color: var(--primary);
+  font-size: var(--font-section);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-display);
-  line-height: calc(var(--lesson-font-size) * var(--leading-comfortable));
-  text-align: center;
+  line-height: inherit;
   transform: skewX(var(--figure-slant));
+}
+
+.notes {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.note + .note {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
 
 .note ul {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
 }
 
 .note li {
@@ -718,8 +731,8 @@
 .note li::before {
   content: '';
   position: absolute;
-  inset-block-start: calc(0.5lh - 3px);
-  inset-inline-start: var(--space-1);
+  top: calc(var(--font-small) * var(--leading-comfortable) * 0.5 - 3px);
+  left: 0;
   width: 6px;
   height: 6px;
   border-radius: var(--radius-circle);
@@ -727,7 +740,7 @@
 }
 
 .note[data-kind='mistakes'] li::before {
-  inset-block-start: calc(0.5lh - 1px);
+  top: calc(var(--font-small) * var(--leading-comfortable) * 0.5 - 1px);
   width: 8px;
   height: 2px;
   border-radius: var(--radius-label);
@@ -933,18 +946,13 @@
 
 .skeletonChip > span {
   width: 4rem;
-  height: calc(var(--font-small) * var(--leading-body) + var(--space-2));
+  height: 32px;
   border-radius: var(--radius-label);
 }
 
 .skeletonStat > span {
   width: 80%;
   height: calc(var(--font-small) * var(--leading-body));
-}
-
-.overview .skeletonStat > span {
-  width: 4rem;
-  height: var(--font-small);
 }
 
 .skeletonAction > span {
@@ -968,8 +976,14 @@
   margin-block: calc((var(--leading-comfortable) - 1) * 0.5em);
 }
 
-.skeleton li:nth-child(even) .skeletonLine > span {
+.skeleton li:nth-child(even) .skeletonLine > span,
+.skeleton .note > .skeletonLine:last-child > span {
   width: 68%;
+}
+
+.skeleton .note > .skeletonLine {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-small);
 }
 
 .skeleton .lesson {
@@ -983,29 +997,79 @@
   }
 }
 
-.detail[data-embedded='true'] .lesson {
-  --lesson-font-size: var(--font-small);
+/* The preview column is narrow: the card loses its own surface and stacks. */
+.detail[data-embedded='true'] .hero {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: 0;
+  background: transparent;
+}
+
+.detail[data-embedded='true'] .identity :is(h2, .skeletonTitle) {
+  font-size: var(--font-lead);
+}
+
+.detail[data-embedded='true'] .notes[data-split='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail[data-embedded='true'] .notes[data-split='true'] .note + .note {
+  padding-top: var(--space-5);
+  padding-inline-start: 0;
+  border-top: 1px solid var(--border);
+  border-inline-start: 0;
+}
+
+.detail[data-embedded='true'] .steps li {
+  font-size: var(--font-small);
 }
 
 .detail[data-embedded='true'] .attribution {
   margin-top: var(--space-6);
 }
 
-.detail[data-embedded='true'] .headingText :is(h2, .skeletonTitle) {
-  font-size: var(--font-lead);
+@media (max-width: 959px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
 }
 
 @media (max-width: 767px) {
-  .heading {
-    gap: var(--space-3);
+  .identity :is(h1, h2, .skeletonTitle) {
+    font-size: var(--font-lead);
   }
 
   .actions {
     gap: var(--space-2);
   }
 
+  .stats {
+    row-gap: var(--space-3);
+  }
+
   .stats > div {
-    padding-inline: var(--space-2);
+    flex-basis: 40%;
+  }
+
+  .steps li {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .steps li:not(:last-child)::before {
+    left: 0.75rem;
+  }
+
+  .notes[data-split='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes[data-split='true'] .note + .note {
+    padding-top: var(--space-5);
+    padding-inline-start: 0;
+    border-top: 1px solid var(--border);
+    border-inline-start: 0;
   }
 
   .muscleGroup {
@@ -1015,17 +1079,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .detail:not([data-loading], [data-embedded='true']) :is(.heading, .identity > *) {
+  .detail .identity > * {
     animation: none;
   }
 
   .overview > a,
   .overviewFigure {
     transition: none;
-  }
-
-  .overview > a:is(:hover, :focus-visible) .overviewFigure {
-    translate: none;
   }
 
   .actionButton::before,

@@ -163,8 +163,14 @@ export function ExerciseDetail({
       {admin && !embedded && <AdminNavigation />}
       {!embedded && <BackLink className={styles.back} to={returnTo} label={t(($) => $.back)} />}
       <section className={styles.hero} data-media={data.media.length > 0}>
-        <header className={styles.heading}>
-          <div className={styles.headingText}>
+        {data.media.length > 0 && (
+          <div className={styles.mediaColumn}>
+            <MediaStage media={data.media} />
+            {facts}
+          </div>
+        )}
+        <div className={styles.identity}>
+          <div className={styles.identityTop}>
             <div className={styles.badges}>
               <span className={styles.categoryTag}>
                 {meta?.categories[data.category] || data.category}
@@ -176,72 +182,64 @@ export function ExerciseDetail({
                 </span>
               )}
             </div>
-            {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
-            {aliases.length > 0 && (
-              <p className={styles.aliases}>
-                <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}
-              </p>
+            {!admin && !onSelect && (
+              <div className={styles.quickActions}>
+                <Tooltip content={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}>
+                  <Button
+                    type="button"
+                    className={styles.quickButton}
+                    aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
+                    aria-pressed={data.favorite}
+                    aria-busy={busy || undefined}
+                    disabled={busy || data.status !== 'ACTIVE'}
+                    onClick={() => {
+                      void run(
+                        (signal) => setFavorite(id, !data.favorite, signal),
+                        () => acceptUpdate({ ...data, favorite: !data.favorite }),
+                      )
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        className={styles.favoriteBody}
+                        d="M7.5 3.75h9A1.75 1.75 0 0 1 18.25 5.5v14.75L12 16.5l-6.25 3.75V5.5A1.75 1.75 0 0 1 7.5 3.75Z"
+                      />
+                      <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
+                      <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
+                    </svg>
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t(($) => $.copy)}>
+                  <ButtonLink
+                    className={styles.quickButton}
+                    aria-label={t(($) => $.copy)}
+                    to={
+                      '/exercises/new?copy=' +
+                      encodeURIComponent(id) +
+                      '&returnTo=' +
+                      encodeURIComponent(returnTo)
+                    }
+                  >
+                    <CopyIcon />
+                  </ButtonLink>
+                </Tooltip>
+              </div>
             )}
           </div>
-          {!admin && !onSelect && (
-            <div className={styles.quickActions}>
-              <Tooltip content={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}>
-                <Button
-                  type="button"
-                  className={styles.quickButton}
-                  aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
-                  aria-pressed={data.favorite}
-                  aria-busy={busy || undefined}
-                  disabled={busy || data.status !== 'ACTIVE'}
-                  onClick={() => {
-                    void run(
-                      (signal) => setFavorite(id, !data.favorite, signal),
-                      () => acceptUpdate({ ...data, favorite: !data.favorite }),
-                    )
-                  }}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.65"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path
-                      className={styles.favoriteBody}
-                      d="M7.5 3.75h9A1.75 1.75 0 0 1 18.25 5.5v14.75L12 16.5l-6.25 3.75V5.5A1.75 1.75 0 0 1 7.5 3.75Z"
-                    />
-                    <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
-                    <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
-                  </svg>
-                </Button>
-              </Tooltip>
-              <Tooltip content={t(($) => $.copy)}>
-                <ButtonLink
-                  className={styles.quickButton}
-                  aria-label={t(($) => $.copy)}
-                  to={
-                    '/exercises/new?copy=' +
-                    encodeURIComponent(id) +
-                    '&returnTo=' +
-                    encodeURIComponent(returnTo)
-                  }
-                >
-                  <CopyIcon />
-                </ButtonLink>
-              </Tooltip>
-            </div>
+          {embedded ? <h2>{data.name}</h2> : <h1>{data.name}</h1>}
+          {aliases.length > 0 && (
+            <p className={styles.aliases}>
+              <span>{t(($) => $.aliases)}</span> {aliases.join(' / ')}
+            </p>
           )}
-        </header>
-        {data.media.length > 0 && (
-          <div className={styles.mediaColumn}>
-            <MediaStage media={data.media} />
-            {facts}
-          </div>
-        )}
-        <div className={styles.identity}>
           {onSelect && (
             <Button disabled={disabled || data.status !== 'ACTIVE'} onClick={() => onSelect(data)}>
               {trainingText(($) => $.choose)} <AddIcon />
@@ -383,21 +381,25 @@ export function ExerciseDetail({
                   </ol>
                 </section>
               )}
-              {notes.map(({ label, lines, kind }) => (
-                <section
-                  className={styles.note}
-                  data-kind={kind}
-                  key={kind}
-                  id={sectionId + '-' + kind}
-                >
-                  <SectionHeading>{label}</SectionHeading>
-                  <ul>
-                    {lines.map((line, index) => (
-                      <li key={index}>{line}</li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              {notes.length > 0 && (
+                <div className={styles.notes} data-split={notes.length > 1}>
+                  {notes.map(({ label, lines, kind }) => (
+                    <section
+                      className={styles.note}
+                      data-kind={kind}
+                      key={kind}
+                      id={sectionId + '-' + kind}
+                    >
+                      <SectionHeading>{label}</SectionHeading>
+                      <ul>
+                        {lines.map((line, index) => (
+                          <li key={index}>{line}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             data.media.length === 0 && <p className={styles.emptyText}>{t(($) => $.none)}</p>
@@ -409,7 +411,7 @@ export function ExerciseDetail({
   )
 }
 
-// Keeps the heading, demonstration and teaching blocks in their final grid positions.
+// Mirrors the card and lesson layout so the page does not shift when the exercise arrives.
 function DetailSkeleton() {
   const bar = (className: string, key?: number) => (
     <span className={className} key={key}>
@@ -419,15 +421,6 @@ function DetailSkeleton() {
   return (
     <div className={styles.skeleton} aria-hidden="true">
       <div className={styles.hero} data-media="true">
-        <div className={styles.heading}>
-          <div className={styles.headingText}>
-            <div className={styles.badges}>
-              {bar(styles.skeletonTag)}
-              {bar(styles.skeletonBadge)}
-            </div>
-            {bar(styles.skeletonTitle)}
-          </div>
-        </div>
         <div className={styles.mediaColumn}>
           <div className={styles.stage}>
             <div className={styles.stageFrames}>
@@ -453,6 +446,11 @@ function DetailSkeleton() {
           </div>
         </div>
         <div className={styles.identity}>
+          <div className={styles.badges}>
+            {bar(styles.skeletonTag)}
+            {bar(styles.skeletonBadge)}
+          </div>
+          {bar(styles.skeletonTitle)}
           <div className={styles.muscles}>
             <div className={styles.muscleGroup}>
               {bar(styles.skeletonLabel)}
