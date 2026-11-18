@@ -128,7 +128,7 @@
 }
 
 .group > :is(input, textarea)::placeholder {
-  color: var(--negative);
+  color: var(--input-hint);
   opacity: 0;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
