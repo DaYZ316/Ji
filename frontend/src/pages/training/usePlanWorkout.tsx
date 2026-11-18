@@ -6,6 +6,8 @@ import {
   useCurrentWorkout,
   workoutRoute,
 } from '@/shared/training/currentWorkout'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { type PlanSummary, type Session, type Stamp, stamp, workoutPath, write } from './api'
@@ -14,6 +16,7 @@ import { useTrainingMutation } from './useTrainingResource'
 export function usePlanWorkout() {
   const { t } = useTranslation('training')
   const navigate = useNavigate()
+  const toast = useToast()
   const current = useCurrentWorkout()
   const { busy, run } = useTrainingMutation()
   const attempts = useRef(new Map<string, Stamp>())
@@ -21,16 +24,26 @@ export function usePlanWorkout() {
   useErrorNotification('training-load:' + currentWorkoutPath, current.error)
   useStartupTask('training:' + currentWorkoutPath, current.loaded)
 
-  const reason = current.data
-    ? t(($) => $.finishCurrentFirst)
-    : current.error
-      ? t(($) => $.currentUnavailable)
-      : !current.loaded
-        ? t(($) => $.checkingCurrent)
-        : undefined
+  const reason = current.error
+    ? t(($) => $.currentUnavailable)
+    : !current.loaded
+      ? t(($) => $.checkingCurrent)
+      : undefined
 
   function start(plan: Pick<PlanSummary, 'id' | 'version' | 'exerciseCount'>) {
     if (busy || reason || plan.exerciseCount === 0) return
+    if (current.data) {
+      toast.show({
+        id: 'training-finish-current-first',
+        tone: 'warning',
+        title: (
+          <LocalizedText ns="training">
+            {(translate) => translate(($) => $.finishCurrentFirst)}
+          </LocalizedText>
+        ),
+      })
+      return
+    }
     const key = plan.id + ':' + plan.version
     void run(
       async (signal) => {

@@ -14,6 +14,7 @@ let slots = [],
 let responder = async () => ({ id: 'saved' })
 let current
 const destinations = []
+const showToast = mock.fn()
 globalThis.window = new EventTarget()
 mock.module('react', {
   namedExports: {
@@ -66,6 +67,11 @@ mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
     useErrorNotification() {},
   },
 })
+mock.module('../src/shared/ui/toast/toastContext.ts', {
+  namedExports: {
+    useToast: () => ({ show: showToast }),
+  },
+})
 mock.module('../src/shared/ui/startup/useStartupTask.ts', {
   namedExports: {
     useStartupTask() {},
@@ -90,7 +96,7 @@ const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
 const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
 const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
-const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.ts')
+const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.tsx')
 const reset = () => {
   slots = []
   cursor = 0
@@ -220,8 +226,20 @@ test('starting a plan waits for current workout readiness and reuses the operati
   current = { loaded: false, update, refresh }
   const plan = { id: 'plan', version: 2, exerciseCount: 1 }
   render(usePlanWorkout).start(plan)
+  assert.equal(showToast.mock.callCount(), 0)
   current = { ...current, loaded: true, data: { id: 'paused', status: 'PAUSED' } }
-  render(usePlanWorkout).start(plan)
+  const blocked = render(usePlanWorkout)
+  assert.equal(blocked.reason, undefined)
+  assert.equal(showToast.mock.callCount(), 0)
+  blocked.start(plan)
+  assert.equal(showToast.mock.callCount(), 1)
+  const [notice] = showToast.mock.calls[0].arguments
+  assert.equal(notice.tone, 'warning')
+  assert.equal(
+    notice.title.props.children((select) => select(trainingZh)),
+    trainingZh.finishCurrentFirst,
+  )
+  assert.equal(destinations.length, 0)
   current = { loaded: true, update, refresh }
   render(usePlanWorkout).start({ ...plan, exerciseCount: 0 })
   assert.equal(calls.length, 0)
