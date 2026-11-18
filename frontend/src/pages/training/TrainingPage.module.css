@@ -61,23 +61,6 @@
   overflow: hidden;
 }
 
-.statusDot {
-  flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-circle);
-  background: var(--brand-ink);
-  transition: background var(--motion-feedback) var(--ease-out);
-}
-
-.statusDot[data-paused] {
-  background: var(--muted);
-}
-
-.resume:is(:hover, :focus-visible, :active) .statusDot {
-  background: currentcolor;
-}
-
 .listStart {
   --button-background: var(--surface);
   --button-foreground: var(--ink);
@@ -439,7 +422,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .resumeText > span,
-  .statusDot,
   .planLink,
   .moreButton svg,
   .menu {

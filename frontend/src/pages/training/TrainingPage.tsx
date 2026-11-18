@@ -194,11 +194,6 @@ function TrainingWorkspace() {
               t(($) => $.continue),
             ].join(', ')}
           >
-            <span
-              className={styles.statusDot}
-              data-paused={activeWorkout.status === 'PAUSED' || undefined}
-              aria-hidden="true"
-            />
             <span className={styles.resumeText} aria-hidden="true">
               <span className={styles.resumeHint}>{t(($) => $.active)}</span>
               <span className={styles.resumeTitle}>{activeWorkout.name}</span>
