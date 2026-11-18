@@ -281,13 +281,15 @@ export function ExercisesPage() {
               </svg>
               <span>{t(($) => $.search)}</span>
             </button>
-            <ButtonLink
-              className={styles.mobileCreate}
-              to={createPath}
-              aria-label={t(($) => $.create)}
-            >
-              <AddIcon />
-            </ButtonLink>
+            {view === 'MINE' && (
+              <ButtonLink
+                className={styles.createButton}
+                to={createPath}
+                aria-label={t(($) => $.create)}
+              >
+                <AddIcon />
+              </ButtonLink>
+            )}
           </form>
 
           <div className={styles.desktopFilters}>
@@ -588,11 +590,11 @@ export function ExercisesPage() {
                     >
                       {t(($) => $.browseAll)}
                     </Button>
-                  ) : (
+                  ) : view === 'MINE' ? (
                     <Link className="button" to={createPath}>
                       {t(($) => $.create)} <AddIcon />
                     </Link>
-                  )}
+                  ) : null}
                 </div>
               )}
 

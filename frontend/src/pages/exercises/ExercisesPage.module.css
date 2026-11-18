@@ -63,7 +63,6 @@
   display: contents;
 }
 
-.mobileCreate,
 .mobileSearchIcon,
 .mobileMuscles,
 .mobileEquipment {
@@ -133,6 +132,22 @@
 .searchButton svg {
   width: var(--icon-size);
   height: var(--icon-size);
+}
+
+.createButton {
+  --button-background: var(--raised);
+  --button-foreground: var(--brand-ink);
+
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: var(--radius-circle);
+}
+
+.createButton svg {
+  width: 24px;
+  height: 24px;
 }
 
 .rail {
@@ -767,23 +782,6 @@
     height: 20px;
     color: var(--muted);
     pointer-events: none;
-  }
-
-  .mobileCreate {
-    --button-background: var(--raised);
-    --button-foreground: var(--brand-ink);
-
-    display: inline-flex;
-    flex: none;
-    width: 48px;
-    min-height: 48px;
-    padding: 0;
-    border-radius: var(--radius-circle);
-  }
-
-  .mobileCreate svg {
-    width: 24px;
-    height: 24px;
   }
 
   .searchButton,
