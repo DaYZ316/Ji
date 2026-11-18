@@ -131,6 +131,16 @@
   padding-block: var(--space-2);
 }
 
+.planRow:has(> .planLink[aria-current='true']),
+.planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true'])):has(
+    > .planLink:not([aria-disabled='true'])
+  ) {
+  --plan-highlight-background: var(--button-hover-background);
+  --plan-highlight-foreground: var(--button-hover-foreground);
+  --plan-highlight-pressed: var(--button-active-background);
+  --plan-highlight-opacity: 1;
+}
+
 .planLink,
 .planTextSkeleton {
   display: grid;
@@ -146,8 +156,8 @@
   z-index: 1;
   column-gap: calc(var(--space-3) * (1 - var(--plan-actions-expanded)));
   border-radius: var(--radius-button);
-  background-color: var(--ground);
-  color: var(--plan-link-color, var(--ink));
+  background-color: var(--plan-highlight-background, var(--ground));
+  color: var(--plan-highlight-foreground, var(--ink));
   line-height: var(--leading-heading);
   text-decoration: none;
   transition:
@@ -167,7 +177,7 @@
 .planCount {
   inline-size: var(--plan-count-width, max-content);
   overflow: hidden;
-  color: var(--plan-link-color, var(--muted));
+  color: var(--plan-highlight-foreground, var(--muted));
   font-size: var(--font-small);
   white-space: nowrap;
   opacity: calc(1 - var(--plan-actions-expanded));
@@ -175,14 +185,6 @@
     inline-size var(--motion-resize) var(--ease-out),
     opacity var(--motion-press) var(--ease-out) var(--plan-return-fade-delay),
     color var(--motion-feedback) var(--ease-out);
-}
-
-.planLink[aria-current='true'],
-.planRow:is(:hover, :has(:focus-visible, [aria-expanded='true'], [aria-busy='true']))
-  > .planLink:not([aria-disabled='true']) {
-  --plan-link-color: var(--button-hover-foreground);
-
-  background-color: var(--button-hover-background);
 }
 
 .planLink[aria-disabled='true'] {
@@ -234,10 +236,14 @@
 .moreButton {
   --plan-action-surface: var(--surface);
   --plan-action-surface-share: calc(100% * var(--plan-actions-expanded));
+  --button-hover-background: var(--plan-highlight-background, var(--plan-action-surface));
+  --button-hover-foreground: var(--plan-highlight-foreground, var(--ink));
+  --button-active-background: var(--plan-highlight-pressed, var(--plan-action-surface));
+  --button-active-foreground: var(--button-hover-foreground);
   --button-background: color-mix(
     in srgb,
     var(--plan-action-surface) var(--plan-action-surface-share),
-    var(--primary)
+    var(--button-hover-background)
   );
   --button-foreground: color-mix(
     in srgb,
@@ -248,6 +254,10 @@
   width: var(--button-height);
   padding: 0;
   scale: calc(0.86 + 0.14 * var(--plan-actions-expanded));
+}
+
+:is(.listStart, .moreButton)[data-button-motion]::before {
+  opacity: var(--plan-highlight-opacity, 0);
 }
 
 /* 收合时两枚圆钮叠在胶囊末端，间距展开后各自露出。 */
