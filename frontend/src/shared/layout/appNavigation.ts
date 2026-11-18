@@ -4,8 +4,8 @@ export function useAppNavigation() {
   const { t } = useTranslation('common')
   const { t: trainingText } = useTranslation('training')
   return [
-    { path: '/home', label: t(($) => $.navigation.home), icon: 'home' },
-    { path: '/training', label: trainingText(($) => $.title), icon: 'training' },
-    { path: '/exercises', label: t(($) => $.navigation.exercises), icon: 'exercises' },
+    { path: '/home', label: t(($) => $.navigation.home) },
+    { path: '/training', label: trainingText(($) => $.title) },
+    { path: '/exercises', label: t(($) => $.navigation.exercises) },
   ] as const
 }

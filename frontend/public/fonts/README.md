@@ -6,7 +6,6 @@
   CSS 为本地地址，未修改字体轮廓或重制切片。
 - MiSans CSS 来源：https://font.sec.miui.com/font/css?family=MiSans:400,500,600:Chinese_Simplify&display=swap
   。字体二进制来源为其声明的 cdn-file.hyperos.mi.com 官方地址。
-- 手机底栏中文使用 900 字重，2026-11-18 从[小米官方字体 CSS](https://font.sec.miui.com/font/css?family=MiSans:900:Chinese_Simplify&display=swap) 取得覆盖「主页、训练、动作库」的两片原始 WOFF2，只在底栏声明这七个字的 `unicode-range`。
 - MiSans 官方介绍：https://hyperos.mi.com/font/zh/ 。原始许可 PDF
   来源：https://hyperos.mi.com/font-download/MiSans字体知识产权许可协议.pdf ，本地保存在 MiSans-License.pdf。
 - Manrope：Google Fonts CSS 提供的 Latin 可变 WOFF2，原始文件 wght 轴为 200～800，应用声明使用 400～700（2026-10-25 为英文入口按钮增加
