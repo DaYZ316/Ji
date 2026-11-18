@@ -297,6 +297,9 @@ export function SearchSelect({
           id={inputId}
           type="button"
           role="combobox"
+          data-placeholder={
+            (selectedLabel === undefined && value === '' && chosen?.disabled) || undefined
+          }
           aria-haspopup="listbox"
           aria-expanded={expanded}
           aria-controls={expanded ? listId : undefined}

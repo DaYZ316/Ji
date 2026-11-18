@@ -634,8 +634,8 @@ Start」，不暗示训练功能已上线；参考 [Fitbod 开始入口用词](h
 `::picker(select)` 和可搜索 Portal 两套可见面板，旧原生面板专用 CSS 已移除；原生 select 仅保留表单值、事件与校验职责。
 
 两种模式沿用同一套 SearchSelect.module.css：纯色 surface 面板、border 细线与 radius-panel 圆角，不使用光影（2026-11-13
-用户纠正），选中项使用 selected / brand-ink，当前导航项使用 raised，禁用项使用 disabled-text。输入框与浮动标签继续使用
-FloatingField，悬停 / 聚焦时边框、标签及箭头统一 primary；错误与禁用状态优先。
+用户纠正），选项高亮见[悬停与键盘导航反馈](ui-components.md#可搜索下拉选择2026-11-01)。禁用项使用 disabled-text。输入框与浮动标签继续使用
+FloatingField，悬停 / 聚焦时边框、标签及箭头统一 primary，错误与禁用状态优先。
 
 面板以 motion-feedback / ease-out 淡入、淡出，并伴随 4px 位移，向上展开时反转位移方向。面板首次打开后常驻 DOM，关闭通过
 data-open、display 与 overlay 的离散过渡保留退出过程，关闭后立即禁止交互，快速反向操作衔接当前进度；减少动态直接开合。箭头随开关往返翻转。长列表仅在内部

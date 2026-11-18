@@ -201,6 +201,10 @@ input::placeholder {
   opacity: 1;
 }
 
+:is(input, textarea)::placeholder {
+  font-weight: var(--weight-semibold);
+}
+
 /* Browsers can focus scroll containers without an explicit tabindex. */
 :focus,
 :focus-visible {
