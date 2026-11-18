@@ -12,9 +12,12 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
   const scroll = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
-  const previous = useRef<{ value: string; left: number } | null>(null)
+  const previous = useRef<{ value: string; left: number; width: number } | null>(null)
+  const thumbAnimation = useRef<Animation | null>(null)
   const layoutKey = options.map((option) => option.value + ':' + option.label).join('|')
   const canCompact = options.length > 1 && options.every((option) => option.icon != null)
+  useLayoutEffect(() => () => thumbAnimation.current?.cancel(), [])
+
   useLayoutEffect(() => {
     const viewport = scroll.current
     const node = track.current
@@ -22,7 +25,6 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
     if (!viewport || !node || !indicator) return
     const buttons = Array.from(node.querySelectorAll('button'))
     const labels = Array.from(node.querySelectorAll<HTMLElement>('[data-segment-label]'))
-    let animation: Animation | undefined
     const measure = () => {
       if (!viewport.clientWidth) return
       if (canCompact) {
@@ -44,48 +46,55 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
       if (!button) return
       const left = button.offsetLeft
       const width = button.offsetWidth
+      const old = previous.current
+      if (old?.value === value && old.left === left && old.width === width) return
+
+      const shouldAnimate =
+        old && old.value !== value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      // Read the current frame before cancelling an interrupted animation.
+      const rendered = shouldAnimate ? getComputedStyle(indicator) : null
+      const fullClip = 'inset(0 round 999px)'
+      const from = rendered && {
+        transform: rendered.transform,
+        width: rendered.width,
+        clipPath: rendered.clipPath === 'none' ? fullClip : rendered.clipPath,
+      }
+      thumbAnimation.current?.cancel()
+      thumbAnimation.current = null
       indicator.style.setProperty('--segment-left', left + 'px')
       indicator.style.setProperty('--segment-width', width + 'px')
-      const old = previous.current
-      if (
-        old &&
-        old.value !== value &&
-        !node.hasAttribute('data-compact') &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        animation?.cancel()
-        animation = indicator.animate(
-          [
-            { transform: 'translateX(' + old.left + 'px)', clipPath: 'inset(0 round 999px)' },
-            {
-              transform: 'translateX(' + old.left + 'px)',
-              clipPath: 'inset(calc(100% - 5px) 33.333% 2px round 999px)',
-              offset: 0.33,
-            },
-            {
-              transform: 'translateX(' + left + 'px)',
-              clipPath: 'inset(calc(100% - 5px) 33.333% 2px round 999px)',
-              offset: 0.67,
-            },
-            { transform: 'translateX(' + left + 'px)', clipPath: 'inset(0 round 999px)' },
-          ],
-          {
-            duration: 600,
-            easing: getComputedStyle(node).getPropertyValue('--ease-out').trim() || 'ease-out',
-          },
-        )
+      previous.current = { value, left, width }
+      if (!from) return
+
+      const to = {
+        transform: 'translateX(' + left + 'px)',
+        width: width + 'px',
+        clipPath: fullClip,
       }
-      previous.current = { value, left }
+      const lineClip = 'inset(calc(100% - 5px) 33.333% 2px round 999px)'
+      const compact = node.hasAttribute('data-compact')
+      const timing = getComputedStyle(node)
+      thumbAnimation.current = indicator.animate(
+        compact
+          ? [from, to]
+          : [
+              from,
+              { ...from, clipPath: lineClip, offset: 0.33 },
+              { ...to, clipPath: lineClip, offset: 0.67 },
+              to,
+            ],
+        {
+          duration: compact ? parseFloat(timing.getPropertyValue('--motion-move')) || 300 : 600,
+          easing: timing.getPropertyValue('--ease-out').trim() || 'ease-out',
+        },
+      )
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(viewport)
     observer.observe(node)
     if (canCompact) labels.forEach((label) => observer.observe(label))
-    return () => {
-      observer.disconnect()
-      animation?.cancel()
-    }
+    return () => observer.disconnect()
   }, [value, layoutKey, canCompact])
   return (
     <div className={styles.scroll} ref={scroll}>

@@ -32,6 +32,9 @@
   background: var(--primary);
   transform: translateX(var(--segment-left, 0));
   pointer-events: none;
+
+  /* Web Animations owns the thumb geometry during selection changes. */
+  transition: none;
 }
 
 .track button {
