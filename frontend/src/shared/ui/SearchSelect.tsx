@@ -42,6 +42,11 @@ function readOptions(children: ReactNode, disabled = false): Option[] {
   })
 }
 
+function revealOption(listId: string, index: number) {
+  if (index >= 0)
+    document.getElementById(listId + '-' + index)?.scrollIntoView({ block: 'nearest' })
+}
+
 type SearchSelectProps = ComponentProps<'select'> & {
   /** Allows typing to match options; otherwise the picker is a button that only opens the list. */
   searchable?: boolean
@@ -81,6 +86,7 @@ export function SearchSelect({
   const asButton = !searchable
   const popup = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
+  const revealOnOpen = useRef(-1)
   const [open, setOpen] = useState(false)
   const expanded = open && !loading
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
@@ -119,11 +125,18 @@ export function SearchSelect({
 
   function show() {
     if (loading || native.current?.matches(':disabled')) return
+    const openingIndex = selectedOption?.disabled ? -1 : selectedIndex
     onOpen?.()
     setPortalHost(root.current?.closest('dialog') ?? document.body)
     setQuery('')
-    setActive(selectedOption?.disabled ? -1 : selectedIndex)
+    revealOnOpen.current = openingIndex
+    setActive(openingIndex)
     setOpen(true)
+  }
+
+  function navigateTo(index: number) {
+    setActive(index)
+    revealOption(listId, index)
   }
 
   function choose(option: Option) {
@@ -193,9 +206,11 @@ export function SearchSelect({
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
   useEffect(() => {
-    if (expanded && active >= 0)
-      document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' })
-  }, [active, expanded, listId])
+    if (!expanded) return
+    const index = revealOnOpen.current
+    revealOnOpen.current = -1
+    revealOption(listId, index)
+  }, [expanded, listId])
   useEffect(() => {
     const select = native.current
     const form = select?.form
@@ -249,10 +264,10 @@ export function SearchSelect({
         event.key === 'ArrowDown'
           ? (current + 1) % enabled.length
           : (current <= 0 ? enabled.length : current) - 1
-      setActive(enabled[next] ?? -1)
+      navigateTo(enabled[next] ?? -1)
     } else if (open && (event.key === 'Home' || event.key === 'End')) {
       event.preventDefault()
-      setActive((event.key === 'Home' ? enabled[0] : enabled.at(-1)) ?? -1)
+      navigateTo((event.key === 'Home' ? enabled[0] : enabled.at(-1)) ?? -1)
     } else if (event.key === 'Enter') {
       event.preventDefault()
       if (!open) show()
@@ -353,6 +368,7 @@ export function SearchSelect({
           onChange={(event) => {
             if (loading) return
             if (!open) show()
+            revealOnOpen.current = -1
             setQuery(event.target.value)
             setActive(-1)
           }}
