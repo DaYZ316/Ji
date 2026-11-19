@@ -208,7 +208,9 @@ input::placeholder {
 /* Browsers can focus scroll containers without an explicit tabindex. */
 :focus,
 :focus-visible {
-  outline: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Some Android WebView versions still paint this ring when outline is removed. */
+  -webkit-focus-ring-color: transparent;
+  outline: 1px solid transparent;
 }
 
 a:focus-visible,
