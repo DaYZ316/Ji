@@ -3,6 +3,7 @@ package io.github.dayz316.ji.membership.internal.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.membership.api.MembershipAdministration;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.membership.api.MembershipStatus;
 import io.github.dayz316.ji.membership.api.MembershipTier;
@@ -22,7 +23,7 @@ import java.util.UUID;
 
 @Service
 @Transactional
-public class MembershipService implements MembershipQueries {
+public class MembershipService implements MembershipQueries, MembershipAdministration {
     private final SubscriptionMapper subscriptions;
     private final UserDirectory users;
     private final Clock clock;
@@ -106,6 +107,34 @@ public class MembershipService implements MembershipQueries {
         validateReason(reason);
         lockUser(userId);
         revokeCurrent(userId, reason);
+    }
+
+    /**
+     * Sets the effective tier immediately. An active subscription's paid period is preserved; an
+     * expired or revoked subscription does not carry its old expiry into the new grant. FREE
+     * revokes the current subscription instead of storing a FREE row.
+     */
+    @Override
+    public MembershipView change(UUID userId, MembershipTier tier, String reason) {
+        if (tier == null) {
+            throw new ApiProblem(400, "INVALID_SUBSCRIPTION", "problem.invalidSubscription");
+        }
+        var current = current(userId);
+        if (tier == MembershipTier.FREE) {
+            if (current.status() == MembershipStatus.ACTIVE || current.status() == MembershipStatus.SCHEDULED) {
+                revoke(userId, reason);
+                return current(userId);
+            }
+            return current;
+        }
+        if (current.status() == MembershipStatus.ACTIVE && current.subscriptionTier() == tier) {
+            return current;
+        }
+        var now = clock.instant();
+        boolean keepExpiry = (current.status() == MembershipStatus.ACTIVE || current.status() == MembershipStatus.SCHEDULED)
+            && current.expiresAt() != null && current.expiresAt().isAfter(now);
+        grant(userId, tier, now, keepExpiry ? current.expiresAt() : null, reason);
+        return current(userId);
     }
 
     private void revokeCurrent(UUID userId, String reason) {

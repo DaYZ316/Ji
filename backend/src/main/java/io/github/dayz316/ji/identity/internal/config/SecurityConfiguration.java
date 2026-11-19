@@ -62,7 +62,8 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/users", "/api/v1/admin/users/{id}").hasRole("ADMIN");
                 a.requestMatchers("/api/v1/admin/ai/**").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/flyway", "/api/v1/admin/flyway/{id}").hasRole("ADMIN");
-                a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status",
+                    "/api/v1/admin/users/{id}/membership").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/profile").authenticated();
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/language").authenticated();
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/exercises", "/api/v1/admin/exercises/{id}").hasRole("ADMIN");
