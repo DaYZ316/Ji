@@ -722,8 +722,18 @@
     background: transparent;
   }
 
-  .searchButton,
   .desktopFilters {
+    display: none;
+  }
+
+  .searchButton {
+    width: var(--control-height);
+    min-width: var(--control-height);
+    padding: 0;
+    border-radius: var(--radius-circle);
+  }
+
+  .searchButton span {
     display: none;
   }
 
