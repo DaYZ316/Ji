@@ -32,6 +32,11 @@ public class AiController {
         return ai.settings(user);
     }
 
+    @GetMapping("/plan")
+    public Plan plan(@AuthenticationPrincipal UUID user) {
+        return ai.plan(user);
+    }
+
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) {

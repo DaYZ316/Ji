@@ -3,17 +3,22 @@ package io.github.dayz316.ji.ai.internal.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import io.github.dayz316.ji.ai.internal.config.AiLimits;
+import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.AiConnectionUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyBudget;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyUsage;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
+import io.github.dayz316.ji.ai.internal.service.AiModels.Plan;
 import io.github.dayz316.ji.ai.internal.service.AiModels.RequestKind;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Usage;
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
+import io.github.dayz316.ji.membership.api.MembershipStatus;
+import io.github.dayz316.ji.membership.api.MembershipTier;
+import io.github.dayz316.ji.membership.api.MembershipView;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -42,25 +47,28 @@ public class AiQuotaLedger {
     private final UserDirectory users;
     private final MembershipQueries membership;
     private final AiLimits limits;
+    private final AiProperties properties;
+    private final AiAccess access;
     private final Clock clock;
     private final TransactionTemplate tx;
 
     public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
-                         UserDirectory users, MembershipQueries membership, AiLimits limits, Clock clock,
-                         PlatformTransactionManager manager) {
+                         UserDirectory users, MembershipQueries membership, AiLimits limits, AiProperties properties,
+                         AiAccess access, Clock clock, PlatformTransactionManager manager) {
         this.usage = usage;
         this.budgets = budgets;
         this.details = details;
         this.users = users;
         this.membership = membership;
         this.limits = limits;
+        this.properties = properties;
+        this.access = access;
         this.clock = clock;
         this.tx = new TransactionTemplate(manager);
     }
 
     public LocalDate reserve(UUID user, Source source, UsageTarget target) {
         LocalDate date = today();
-        Long userLimit = limit(user, source);
         Long globalLimit = source == Source.BUILTIN ? limits.builtinGlobal() : null;
         if (source == Source.BUILTIN) {
             try {
@@ -85,6 +93,12 @@ public class AiQuotaLedger {
                 }
             }
             users.lockExisting(user);
+            var view = access.current(user);
+            boolean admin = access.admin(user);
+            requirePlan(view, source, admin);
+            long charge = source == Source.BUILTIN ? properties.points().minPerRequest() : 0L;
+            requirePoints(user, view, admin, source, charge, date);
+            Long userLimit = limits.limit(user, view.tier(), source);
             var row = usage.selectOne(usageQuery(user, source, date));
             long attempts = row == null ? 0 : row.attempts;
             if (userLimit != null && attempts >= userLimit) {
@@ -98,10 +112,12 @@ public class AiQuotaLedger {
                 row.attempts = 1L;
                 row.successes = 0L;
                 row.failures = 0L;
+                row.points = charge;
                 usage.insert(row);
             } else {
                 usage.update(null, new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code())
-                    .eq("usage_date", date).set("attempts", attempts + 1));
+                    .eq("usage_date", date).set("attempts", attempts + 1)
+                    .set("points", (row.points == null ? 0 : row.points) + charge));
             }
             if (b != null) {
                 budgets.update(null, new UpdateWrapper<AiDailyBudget>().eq("usage_date", date).set("attempts", b.attempts + 1));
@@ -109,6 +125,93 @@ public class AiQuotaLedger {
             reserveDetail(user, date, source, target);
         });
         return date;
+    }
+
+    private void requirePlan(MembershipView view, Source source, boolean admin) {
+        if (admin) {
+            return;
+        }
+        if (view.tier() == MembershipTier.FREE) {
+            throw problem(403, "AI_PLAN_REQUIRED");
+        }
+        if (source == Source.BYOK && view.tier() != MembershipTier.PREMIUM) {
+            throw problem(403, "AI_PLAN_REQUIRES_PLUS");
+        }
+    }
+
+    private void requirePoints(UUID user, MembershipView view, boolean admin, Source source, long charge, LocalDate date) {
+        if (admin || source != Source.BUILTIN) {
+            return;
+        }
+        var window = pointsWindow(view, date);
+        if (window == null) {
+            throw problem(403, "AI_PLAN_REQUIRED");
+        }
+        long budget = monthlyPoints(view.tier());
+        if (usedPoints(user, window) + charge > budget) {
+            throw problem(429, "AI_QUOTA_EXCEEDED");
+        }
+    }
+
+    /**
+     * The credit window is the subscription month containing today. A subscription that started on
+     * the 31st keeps its anchor and is clamped by the calendar in shorter months.
+     */
+    static PointsWindow pointsWindow(MembershipView view, LocalDate today) {
+        if (view.status() != MembershipStatus.ACTIVE || view.startsAt() == null) {
+            return null;
+        }
+        LocalDate first = view.startsAt().atZone(ZONE).toLocalDate();
+        if (first.isAfter(today)) {
+            return null;
+        }
+        int months = 0;
+        while (!first.plusMonths(months + 1L).isAfter(today)) {
+            months++;
+        }
+        return new PointsWindow(first.plusMonths(months), first.plusMonths(months + 1L));
+    }
+
+    /**
+     * Converts a completed request's known tokens into whole points. Missing usage still costs the
+     * per-request minimum, so failed or usage-less calls are not free.
+     */
+    static long pointsCost(Long input, Long output, AiProperties.Points config) {
+        long weighted = (input == null ? 0 : input) * config.inputPer1k()
+            + (output == null ? 0 : output) * config.outputPer1k();
+        long points = (weighted + 999) / 1000;
+        return Math.max(config.minPerRequest(), points);
+    }
+
+    private long usedPoints(UUID user, PointsWindow window) {
+        var rows = usage.selectList(new QueryWrapper<AiDailyUsage>().eq("user_id", user)
+            .eq("source", Source.BUILTIN.code()).ge("usage_date", window.start()).lt("usage_date", window.end()));
+        return rows.stream().mapToLong(row -> row.points == null ? 0 : row.points).sum();
+    }
+
+    private long monthlyPoints(MembershipTier tier) {
+        return switch (tier) {
+            case FREE -> 0L;
+            case MEMBER -> properties.points().goMonthly();
+            case PREMIUM -> properties.points().plusMonthly();
+        };
+    }
+
+    /**
+     * The current entitlement plus the official-channel credit window. Reads the database each
+     * time; no tier or role is cached between requests.
+     */
+    public Plan plan(UUID user) {
+        var view = access.current(user);
+        boolean admin = access.admin(user);
+        boolean aiEnabled = admin || view.tier() != MembershipTier.FREE;
+        boolean byokEnabled = admin || view.tier() == MembershipTier.PREMIUM;
+        Long monthlyPoints = aiEnabled && !admin ? monthlyPoints(view.tier()) : null;
+        var window = aiEnabled ? pointsWindow(view, today()) : null;
+        long used = window == null ? 0 : usedPoints(user, window);
+        return new Plan(view.tier(), aiEnabled, byokEnabled, admin, monthlyPoints, used,
+            window == null ? null : window.start().atStartOfDay(ZONE).toInstant(),
+            window == null ? null : window.end().atStartOfDay(ZONE).toInstant());
     }
 
     public void finish(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output, UsageTarget target) {
@@ -123,6 +226,12 @@ public class AiQuotaLedger {
                 }
                 if (output != null) {
                     update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
+                }
+                if (source == Source.BUILTIN) {
+                    long extra = pointsCost(input, output, properties.points()) - properties.points().minPerRequest();
+                    if (extra > 0) {
+                        update.set("points", (row.points == null ? 0 : row.points) + extra);
+                    }
                 }
                 usage.update(null, update);
             }
@@ -246,5 +355,11 @@ public class AiQuotaLedger {
      */
     public record UsageTarget(String key, UUID connectionId, String name, String provider, String model,
                               RequestKind kind) {
+    }
+
+    /**
+     * Half-open subscription month used for official AI credits.
+     */
+    record PointsWindow(LocalDate start, LocalDate end) {
     }
 }

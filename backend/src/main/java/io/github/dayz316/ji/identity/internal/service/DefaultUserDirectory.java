@@ -3,6 +3,7 @@ package io.github.dayz316.ji.identity.internal.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.identity.api.UserRole;
 import io.github.dayz316.ji.identity.api.UserStatus;
 import io.github.dayz316.ji.identity.internal.entity.UserAccount;
 import io.github.dayz316.ji.identity.internal.mapper.UserMapper;
@@ -44,6 +45,16 @@ public class DefaultUserDirectory implements UserDirectory {
     public String language(UUID userId) {
         var row = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).select(UserAccount::getLocale).eq(UserAccount::getId, userId));
         return row == null ? null : row.locale;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserRole role(UUID userId) {
+        var row = users.selectOne(Wrappers.lambdaQuery(UserAccount.class).select(UserAccount::getRole).eq(UserAccount::getId, userId));
+        if (row == null) {
+            throw new ApiProblem(404, "USER_NOT_FOUND", "problem.userNotFound");
+        }
+        return row.role;
     }
 
     @Override

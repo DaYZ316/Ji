@@ -27,11 +27,11 @@ public final class TestConfig {
     }
 
     public static AiProperties properties(AiProperties.Upstream upstream) {
-        return new AiProperties(null, upstream, null, null, null, null, null, null);
+        return new AiProperties(null, upstream, null, null, null, null, null, null, null);
     }
 
     public static AiProperties properties(AiProperties.Stream stream) {
-        return new AiProperties(null, null, null, null, stream, null, null, null);
+        return new AiProperties(null, null, null, null, stream, null, null, null, null);
     }
 
     public static ProfileCacheProperties profileCache(boolean enabled, String namespace, String redisUrl) {

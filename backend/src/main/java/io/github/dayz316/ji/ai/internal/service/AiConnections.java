@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URI;
 import java.time.Clock;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -37,11 +38,13 @@ public class AiConnections {
     private final TransactionTemplate tx;
     private final AiUpstream upstream;
     private final AiOfficialChannels official;
+    private final AiAccess access;
 
     public AiConnections(AiConnectionMapper connections, AiSelectionMapper selections,
                          AiConnectionUsageMapper connectionUsage, UserDirectory users,
                          AiProperties properties, AiAddressPolicy addresses, Clock clock,
-                         PlatformTransactionManager manager, AiUpstream upstream, AiOfficialChannels official) {
+                         PlatformTransactionManager manager, AiUpstream upstream, AiOfficialChannels official,
+                         AiAccess access) {
         this.connections = connections;
         this.selections = selections;
         this.connectionUsage = connectionUsage;
@@ -52,6 +55,7 @@ public class AiConnections {
         this.tx = new TransactionTemplate(manager);
         this.upstream = upstream;
         this.official = official;
+        this.access = access;
     }
 
     private static Protocol protocol(AiConnection c) {
@@ -92,11 +96,16 @@ public class AiConnections {
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
         var builtin = official.builtin();
-        return new Settings(s == null ? new Selection(Source.BUILTIN, null)
-            : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId),
+        boolean byokAllowed = access.canByok(user);
+        var selection = s == null ? new Selection(Source.BUILTIN, null)
+            : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId);
+        if (!byokAllowed) {
+            selection = new Selection(Source.BUILTIN, null);
+        }
+        return new Settings(selection,
             new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
-            connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user).orderByAsc("created_at"))
-                .stream().map(this::view).toList(),
+            byokAllowed ? connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user)
+                .orderByAsc("created_at")).stream().map(this::view).toList() : List.of(),
             AiPresets.all().stream().map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList());
     }
 
@@ -106,6 +115,7 @@ public class AiConnections {
     }
 
     public Connection save(UUID user, UUID id, Input input) {
+        access.requireByok(user);
         var base = endpoint(AiPresets.apiBaseUrl(input.baseUrl()));
         String url = normalized(base);
         String key = key(input.apiKey());
@@ -203,6 +213,9 @@ public class AiConnections {
     }
 
     public void select(UUID user, Selection selection) {
+        if (selection.source() == Source.BYOK) {
+            access.requireByok(user);
+        }
         tx.executeWithoutResult(status -> {
             users.lockExisting(user);
             if (selection.source() == Source.BYOK) {
@@ -242,6 +255,7 @@ public class AiConnections {
             return new Resolved(base, builtin.apiKey(), builtin.model(), builtin.protocol(),
                 catalogUrl(endpoint(base), override), !override.isEmpty(), null);
         }
+        access.requireByok(user);
         var c = owned(user, target.connectionId());
         try {
             return new Resolved(AiPresets.apiBaseUrl(c.baseUrl),
@@ -269,6 +283,7 @@ public class AiConnections {
      * Editing may reuse only a saved key for the same origin; a temporary key is never stored.
      */
     public String keyForPreview(UUID user, UUID id, URI base) {
+        access.requireByok(user);
         var saved = owned(user, id);
         if (!sameOrigin(endpoint(saved.baseUrl), base)) {
             throw problem(400, "AI_KEY_REQUIRED");

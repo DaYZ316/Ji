@@ -11,6 +11,8 @@ import io.github.dayz316.ji.ai.internal.service.AiService;
 import io.github.dayz316.ji.ai.internal.service.AiUpstream;
 import io.github.dayz316.ji.ai.internal.service.AiUsageService;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.membership.api.MembershipTier;
+import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import org.junit.jupiter.api.Test;
@@ -32,7 +34,7 @@ import static org.mockito.Mockito.*;
 @ActiveProfiles("dev")
 @TestPropertySource(properties = {
     "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-    "AI_LIMIT_FREE_BYOK=2", "app.ai.cleanup.enabled=false",
+    "AI_LIMIT_PREMIUM_BYOK=2", "app.ai.cleanup.enabled=false",
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=platform-secret", "AI_BUILTIN_MODEL=test-model", "AI_LIMIT_BUILTIN_GLOBAL=2"
 })
@@ -46,6 +48,8 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     @Autowired
     IdentityService identity;
     @Autowired
+    MembershipService membership;
+    @Autowired
     AiConnectionMapper connections;
     @Autowired
     AiDailyUsageMapper dailyUsage;
@@ -55,7 +59,9 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     AiUpstream upstream;
 
     private UUID user() {
-        return identity.createAccount("ai_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "test-password-123").id;
+        UUID id = identity.createAccount("ai_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "test-password-123").id;
+        membership.grant(id, MembershipTier.PREMIUM, java.time.Instant.now(), null, "测试会员");
+        return id;
     }
 
     private Connection connection(UUID user) {
@@ -386,6 +392,7 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
         row.failures = 1L;
         row.inputTokens = 10L;
         row.outputTokens = 5L;
+        row.points = 0L;
         dailyUsage.insert(row);
         var summary = usageSummary.summary(user, UsagePeriod.TODAY);
         var source = summary.sources().stream().filter(item -> item.source() == Source.BYOK).findFirst().orElseThrow();

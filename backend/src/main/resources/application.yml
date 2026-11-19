@@ -151,3 +151,9 @@ app:
         byok: ${AI_LIMIT_PREMIUM_BYOK:}
         builtin: ${AI_LIMIT_PREMIUM_BUILTIN:}
       builtin-global: ${AI_LIMIT_BUILTIN_GLOBAL:}
+    points:
+      go-monthly: ${AI_POINTS_GO_MONTHLY:500}
+      plus-monthly: ${AI_POINTS_PLUS_MONTHLY:3000}
+      input-per-1k: ${AI_POINTS_INPUT_PER_1K:1}
+      output-per-1k: ${AI_POINTS_OUTPUT_PER_1K:2}
+      min-per-request: ${AI_POINTS_MIN_REQUEST:1}

@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.membership.api.MembershipTier;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -177,7 +178,20 @@ public final class AiModels {
                          String modelCatalogUrl) {
     }
 
-    public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets) {
+    /**
+     * The current plan and its official-channel credit window. Points are monthly and anchored to
+     * the active subscription; {@code monthlyPoints} is null for administrators who are not
+     * budget-limited, and Free accounts always report {@code aiEnabled=false}.
+     */
+    public record Plan(MembershipTier tier, boolean aiEnabled, boolean byokEnabled, boolean admin,
+                       Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd) {
+    }
+
+    public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,
+                           Plan plan) {
+        public Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets) {
+            this(selection, builtin, connections, presets, null);
+        }
     }
 
     public record Icon(String icon) {

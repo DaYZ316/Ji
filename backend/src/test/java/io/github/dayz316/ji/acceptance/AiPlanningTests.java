@@ -46,7 +46,7 @@ import static org.mockito.Mockito.*;
     "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=planning-test-secret", "AI_BUILTIN_MODEL=planning-model",
-    "AI_LIMIT_FREE_BUILTIN=20"
+    "AI_LIMIT_PREMIUM_BUILTIN=20"
 })
 class AiPlanningTests extends InfrastructureTestSupport {
     private static final String REQUEST = "目标增肌，有训练经验，30分钟，只用哑铃，没有动作限制。重量先留空，我训练时填写。";
@@ -56,6 +56,8 @@ class AiPlanningTests extends InfrastructureTestSupport {
     AiService ai;
     @Autowired
     IdentityService identity;
+    @Autowired
+    io.github.dayz316.ji.membership.internal.service.MembershipService membership;
     @Autowired
     UserProfileService profiles;
     @Autowired
@@ -73,7 +75,10 @@ class AiPlanningTests extends InfrastructureTestSupport {
     }
 
     private UUID user() {
-        return identity.createAccount("pl_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "planning-password-123").id;
+        UUID id = identity.createAccount("pl_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "planning-password-123").id;
+        membership.grant(id, io.github.dayz316.ji.membership.api.MembershipTier.PREMIUM,
+            java.time.Instant.now(), null, "测试会员");
+        return id;
     }
 
     private PlanningModels.Mutation mutation(long version) {
