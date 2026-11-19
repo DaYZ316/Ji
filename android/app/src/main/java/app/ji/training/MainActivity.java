@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -36,8 +37,26 @@ import androidx.core.view.WindowInsetsControllerCompat;
  */
 public class MainActivity extends ComponentActivity {
 
+    private static final String THEME_BRIDGE = "JiShell";
+    // 网页主题可能与系统深色模式不同（站内可单独选择），壳层按网页实际主题取色。
+    private static final String THEME_SYNC_SCRIPT =
+            "(function(){"
+                    + "var send=function(){"
+                    + "try{window." + THEME_BRIDGE
+                    + ".applyTheme(document.documentElement.dataset.theme||'');}catch(e){}"
+                    + "};"
+                    + "if(!window.__jiThemeObserver){"
+                    + "window.__jiThemeObserver=new MutationObserver(send);"
+                    + "window.__jiThemeObserver.observe(document.documentElement,"
+                    + "{attributes:true,attributeFilter:['data-theme']});"
+                    + "}"
+                    + "send();"
+                    + "})();";
+
+    private FrameLayout root;
     private WebView webView;
     private View errorView;
+    private String pageTheme;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +65,7 @@ public class MainActivity extends ComponentActivity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.appBackground));
 
         webView = new WebView(this);
@@ -118,6 +137,7 @@ public class MainActivity extends ComponentActivity {
         cookies.setAcceptThirdPartyCookies(webView, true);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        webView.addJavascriptInterface(new ThemeBridge(), THEME_BRIDGE);
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -131,12 +151,55 @@ public class MainActivity extends ComponentActivity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                webView.evaluateJavascript(THEME_SYNC_SCRIPT, null);
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     errorView.setVisibility(View.VISIBLE);
                 }
             }
         });
+    }
+
+    /**
+     * 网页通过 data-theme 报告当前主题；壳层据此统一系统栏与边带颜色。
+     */
+    private final class ThemeBridge {
+        @JavascriptInterface
+        public void applyTheme(String theme) {
+            runOnUiThread(() -> {
+                if (isAppPage()) {
+                    applyPageTheme(theme);
+                }
+            });
+        }
+    }
+
+    private boolean isAppPage() {
+        String current = webView == null ? null : webView.getUrl();
+        if (current == null) {
+            return false;
+        }
+        String host = Uri.parse(BuildConfig.START_URL).getHost();
+        return host != null && host.equals(Uri.parse(current).getHost());
+    }
+
+    private void applyPageTheme(String theme) {
+        if (!"light".equals(theme) && !"dark".equals(theme)) {
+            pageTheme = null;
+            updateSystemBarAppearance();
+            return;
+        }
+        pageTheme = theme;
+        boolean dark = "dark".equals(theme);
+        int background = getColor(dark ? R.color.pageBackgroundDark : R.color.pageBackgroundLight);
+        root.setBackgroundColor(background);
+        webView.setBackgroundColor(background);
+        errorView.setBackgroundColor(background);
+        setLightSystemBarIcons(!dark);
     }
 
     /**
@@ -193,13 +256,23 @@ public class MainActivity extends ComponentActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    /**
+     * 网页报告主题前先跟随系统；网页主题优先，避免边带颜色与网页底色不一致。
+     */
     private void updateSystemBarAppearance() {
+        if (pageTheme != null) {
+            return;
+        }
         boolean night = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        setLightSystemBarIcons(!night);
+    }
+
+    private void setLightSystemBarIcons(boolean light) {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(!night);
-        controller.setAppearanceLightNavigationBars(!night);
+        controller.setAppearanceLightStatusBars(light);
+        controller.setAppearanceLightNavigationBars(light);
     }
 
     @Override

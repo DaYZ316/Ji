@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="appBackground">#F7F8FA</color>
+    <!-- 网页底色：壳层按网页当前主题取色，不跟随系统深色模式。 -->
+    <color name="pageBackgroundLight">#F7F8FA</color>
+    <color name="pageBackgroundDark">#0F1115</color>
 </resources>
