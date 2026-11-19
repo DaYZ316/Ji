@@ -226,6 +226,12 @@ textarea:focus {
   box-shadow: none;
 }
 
+/* Autofill keeps the app surface instead of the browser's yellow / blue fill. */
+input:is(:autofill, :-webkit-autofill) {
+  /* The inset fill paints over the browser-owned autofill background. */
+  box-shadow: inset 0 0 0 100px var(--input-background);
+}
+
 input:not(
     [type='checkbox'],
     [type='radio'],

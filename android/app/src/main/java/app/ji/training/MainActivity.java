@@ -109,6 +109,10 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowContentAccess(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
+        // 系统滚动条由 WebView 自己绘制，网页 CSS 无法隐藏；页面使用自己的覆盖滚动条。
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
+
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, true);

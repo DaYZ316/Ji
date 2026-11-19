@@ -430,6 +430,7 @@ UP。更新环境变量后要创建新部署，Render 的 Restart service
 - 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 7.0（API 24），`compileSdk` / `targetSdk` 36。
 - 启动地址默认 `https://frontend-rho-hazel-40.vercel.app/training`，构建时可用 `-Pji.startUrl=...` 覆盖；debug 包允许明文，模拟器可指向 `http://10.0.2.2:5173`。
 - 页面内的 http / https 链接始终留在应用内；`mailto:`、`tel:` 等交给系统处理。返回键先回退网页历史，再退出应用。
+- WebView 自身的系统滚动条在 `configureWebView()` 中关闭（`setVerticalScrollBarEnabled(false)` / `setHorizontalScrollBarEnabled(false)`）：这一层由系统绘制，网页 CSS 无法隐藏，改版或更换壳时需保留。网页覆盖滚动条在手机端不显示，规则见[视觉设计](visual-design.md#全局滚动条)。
 - 登录沿用网页现有的 CSRF、访问令牌与刷新 Cookie。Google 会拒绝在 WebView 内完成 OAuth，需要 Google 登录时应使用外部浏览器；用户名密码与 GitHub 流程不受此限制。
 - 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）。签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
 
