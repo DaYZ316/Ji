@@ -13,6 +13,12 @@
 - 小迹任务与旧规划会话创建前检查方案；`GET /api/v1/ai/plan` 与设置响应的 `plan` 返回等级、权益、积分和窗口。V36 为 `ai_daily_usage` 增加非负 `points` 列。
 - 前端显示 Free / Go / Plus，AI 设置增加方案卡与剩余积分；Free 隐藏小迹与训练调整入口，Go 隐藏新增自定义渠道入口。
 
+## 管理员调整会员等级
+
+- 新增 `PUT /api/v1/admin/users/{id}/membership`，仅 ADMIN、保留 CSRF；Free 撤销 ACTIVE / SCHEDULED 订阅，Go / Plus 立即生效并保留仍在有效期内的到期时间。
+- 用户详情页增加 Free / Go / Plus 选择与保存按钮；切到 Free 时提示撤销订阅与 AI 权益。用户列表未增加行内编辑。
+- `AccountFlowTests.adminChangesMembershipTierAndFreeRevokesTheSubscription` 覆盖普通用户 403、升级保留到期、Free 撤销、非法等级 400 与不存在用户 404；同时补充安全规则允许该 PUT 路径。
+
 ## 实际检查
 
 - `./mvnw -q -DskipTests compile`：通过。
@@ -20,6 +26,7 @@
 - `./mvnw -q -Dtest=AiPointsTests,ConfigurationBindingTests test`：9 项通过。
 - `./mvnw -q -Dtest=AiMembershipTests test`：3 项通过；覆盖 Free 403、Go 官方积分耗尽 429 与 BYOK 403、Plus 自定义渠道且不扣官方积分。
 - `./mvnw -q -Dtest=AiInfrastructureTests,AiPlanningTests,JioTaskTests,OfficialAiTests,AiQuotaServiceTests,AiQuotaServiceCacheTests test`：104 项通过；更新测试账号为会员后，既有额度、规划、Agent、官方渠道与供应商额度解析回归无失败。
+- `./mvnw -q -Dtest=AccountFlowTests test`：12 项通过；覆盖管理员调整会员等级、保留到期、Free 撤销、权限与错误边界。
 - Testcontainers PostgreSQL 18 全新数据库执行至 V36 通过；定向测试使用同一容器。
 - 前端：`tsc -p tsconfig.app.json --noEmit` 通过；相关文件 ESLint、Stylelint 与 Prettier 检查通过。
 - 未执行前端生产构建、完整 `pnpm check` 或全量后端 `verify`。
