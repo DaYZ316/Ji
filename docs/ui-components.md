@@ -38,7 +38,9 @@ Radix Tooltip 的公开类型排除了 Popper 的 `onPlaced`，不能直接传�
 `motion="fade"` 用系统颜色过渡让整块背景淡入和淡出，适用于需要整行同时高亮的菜单项。
 
 动画层、双向过渡与明暗主题颜色统一由 `Button.module.css` 维护；`--motion-button-background` 可保留页面按钮的常态底色。禁用、
-`aria-disabled` 和忙碌时不扩散，减少动态时直接切换。Button 默认 `type="button"`，转发原生属性、ref 与事件；LoadingButton 复用
+`aria-disabled` 和忙碌时不扩散，减少动态时直接切换。扩散铺满后按钮自身底色同步切换为填充色，避免边缘抗锯齿像素露出原底色；
+深色主题下实底按钮原为白色，接缝会表现为零星的白色像素。`motion="fade"` 不含扩散层，不参与该切换。
+Button 默认 `type="button"`，转发原生属性、ref 与事件；LoadingButton 复用
 Button，并保留原生默认提交语义。已接入全站 LoadingButton
 和动作大图关闭按钮；页头主题切换的方向填充及其他页面现有专属动画保留，后续普通按钮按此入口接入，不以全局伪元素强行覆盖所有原生按钮。
 

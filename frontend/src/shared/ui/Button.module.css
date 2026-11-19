@@ -87,14 +87,44 @@
   background: var(--button-active-background);
 }
 
+/* The spread ends on the button edge; switching the button's own background to the fill colour
+   when it completes keeps the anti-aliased rim from showing the previous background through. */
+.button[data-button-motion]:not(
+    [data-button-motion='fade'],
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true']
+  ):is(:hover, :focus-visible, :active) {
+  animation: buttonSpreadBase var(--motion-feedback) step-end forwards;
+}
+
 .button[data-button-motion]:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before {
   clip-path: circle(0);
   transition: none;
+}
+
+@keyframes buttonSpreadBase {
+  from {
+    background-color: var(--motion-button-background, var(--button-background));
+  }
+
+  to {
+    background-color: var(--button-hover-background);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .button[data-button-motion],
   .button[data-button-motion]::before {
     transition: none;
+  }
+
+  .button[data-button-motion]:not(
+      [data-button-motion='fade'],
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ):is(:hover, :focus-visible, :active) {
+    background: var(--button-hover-background);
   }
 }
