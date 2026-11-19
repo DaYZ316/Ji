@@ -245,7 +245,7 @@ export function ExercisesPage() {
                 }}
               />
             </FloatingField>
-            <button className={styles.searchButton} aria-label={t(($) => $.search)}>
+            <Button type="submit" className={styles.searchButton} aria-label={t(($) => $.search)}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -257,7 +257,7 @@ export function ExercisesPage() {
                 <path d="m16 16 4.5 4.5" />
               </svg>
               <span>{t(($) => $.search)}</span>
-            </button>
+            </Button>
             {view === 'MINE' && (
               <ButtonLink
                 className={styles.createButton}

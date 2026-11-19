@@ -737,6 +737,11 @@
     display: none;
   }
 
+  .searchButton svg {
+    width: 22px;
+    height: 22px;
+  }
+
   .browser {
     order: 2;
     display: grid;
