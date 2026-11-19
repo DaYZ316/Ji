@@ -32,7 +32,7 @@ import {
   write,
 } from './api'
 import { activeSeconds, timerLabel } from './timing'
-import { exerciseName } from './exerciseName'
+import { exerciseLines, exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
 import { WorkoutActions } from './WorkoutActions'
 import { valueFieldLimits, valueFields } from './values'
@@ -1417,6 +1417,7 @@ function WorkoutIcon({
 function Teaching({ exercise }: { exercise: WorkoutItem }) {
   const { t } = useTranslation('training')
   const snapshot = exercise.snapshot
+  const instructions = exerciseLines(exercise, 'instructions', getLocale())
   return (
     <details className={styles.disclosure}>
       <summary className={disclosureStyles.trigger}>
@@ -1432,14 +1433,11 @@ function Teaching({ exercise }: { exercise: WorkoutItem }) {
           ))}
         </div>
       )}
-      {snapshot.instructions && (
+      {instructions.length > 0 && (
         <ol>
-          {snapshot.instructions
-            .split('\n')
-            .filter(Boolean)
-            .map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
+          {instructions.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
         </ol>
       )}
       <Link to={'/exercises/' + exercise.exerciseId}>{exerciseName(exercise, getLocale())}</Link>

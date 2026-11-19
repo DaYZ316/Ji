@@ -11,3 +11,22 @@ export function exerciseName(item: Pick<PlanItem, 'name' | 'snapshot'>, locale: 
     item.name
   )
 }
+
+export function exerciseLines(
+  item: Pick<PlanItem, 'snapshot'>,
+  field: 'instructions' | 'tips' | 'mistakes',
+  locale: Locale,
+) {
+  const { snapshot } = item
+  const text =
+    (snapshot.origin === 'SYSTEM'
+      ? snapshot.translations?.[locale]?.[field]?.trim() ||
+        snapshot.translations?.en?.[field]?.trim()
+      : undefined) ||
+    snapshot[field] ||
+    ''
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}

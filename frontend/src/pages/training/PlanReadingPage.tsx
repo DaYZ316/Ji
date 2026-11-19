@@ -20,7 +20,7 @@ import { workoutRoute } from '@/shared/training/currentWorkout'
 import { useReadingNavigation } from './useReadingNavigation'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanItem, planPath } from './api'
-import { exerciseName } from './exerciseName'
+import { exerciseLines, exerciseName } from './exerciseName'
 import { RecordLabel, ValuesText } from './ValuesFields'
 import styles from './PlanReadingPage.module.css'
 
@@ -335,23 +335,18 @@ function ReadingExercise({ exercise, index }: { exercise: PlanItem; index: numbe
   const name = exerciseName(exercise, locale)
   const snapshot = exercise.snapshot
   const sectionId = 'plan-reading-' + exercise.id
-  const text = (field: 'instructions' | 'tips' | 'mistakes') => {
-    const value =
-      (snapshot.origin === 'SYSTEM'
-        ? snapshot.translations?.[locale]?.[field]?.trim() ||
-          snapshot.translations?.en?.[field]?.trim()
-        : undefined) ||
-      snapshot[field] ||
-      ''
-    return value
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-  }
-  const instructions = text('instructions')
+  const instructions = exerciseLines(exercise, 'instructions', locale)
   const notes = [
-    { key: 'tips', title: t(($) => $.reading.tips), lines: text('tips') },
-    { key: 'mistakes', title: t(($) => $.reading.mistakes), lines: text('mistakes') },
+    {
+      key: 'tips',
+      title: t(($) => $.reading.tips),
+      lines: exerciseLines(exercise, 'tips', locale),
+    },
+    {
+      key: 'mistakes',
+      title: t(($) => $.reading.mistakes),
+      lines: exerciseLines(exercise, 'mistakes', locale),
+    },
   ].filter((note) => note.lines.length > 0)
 
   return (
