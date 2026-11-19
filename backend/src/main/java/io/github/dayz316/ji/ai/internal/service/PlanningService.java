@@ -87,6 +87,7 @@ public class PlanningService {
     }
 
     public Session create(UUID user, Mutation input) {
+        ai.requireUse(user);
         return tx.execute(s -> {
             users.lockExisting(user);
             var replay = replay(user, input.operationId(), null, "CREATE", input);

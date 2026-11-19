@@ -85,6 +85,7 @@ public class TaskService {
     }
 
     public Task create(UUID user, Create input) {
+        ai.requireUse(user);
         return tx.execute(s -> {
             users.lockExisting(user);
             var replay = history.replay(user, input.operationId(), null, "CREATE", input);

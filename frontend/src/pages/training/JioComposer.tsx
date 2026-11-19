@@ -76,11 +76,14 @@ export function JioComposer({
     channel === 'BUILTIN'
       ? settings?.builtin.model || t(($) => $.channelBuiltin)
       : settings?.connections.find((connection) => connection.id === channel)?.model
+  const channelLoading = loadingChannels && !settings
   const channelLabel = switching
     ? t(($) => $.channelSwitching)
     : settings
       ? selectedModel
-      : t(($) => (loadingChannels ? $.channelLoading : $.channelUnavailable))
+      : channelLoading
+        ? ''
+        : t(($) => $.channelUnavailable)
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (
@@ -150,6 +153,8 @@ export function JioComposer({
             selectedLabel={channelLabel}
             aria-label={t(($) => $.channel)}
             value={switching ? '' : (channel ?? '')}
+            loading={channelLoading}
+            loadingLabel={t(($) => $.channelLoading)}
             disabled={disabled || busy || !!stopping || switching || !settings}
             onChange={(event) => void chooseChannel(event.target.value)}
           >

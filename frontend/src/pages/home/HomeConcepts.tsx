@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { usePreferences } from '@/shared/lib/preferences'
 import styles from './HomeConcepts.module.css'
 
@@ -42,8 +43,18 @@ function ExerciseRows() {
           <strong>
             <span className={styles.figure}>10</span> <small>{t(($) => $.repUnit)}</small>
           </strong>
-          <span className={styles.check} aria-label={t(($) => $.recorded)}>
-            ✓
+          <span className={styles.check} role="img" aria-label={t(($) => $.recorded)}>
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m3.5 8.5 3 3 6-6" />
+            </svg>
           </span>
         </div>
       ))}
@@ -65,7 +76,10 @@ export function OverviewConcept() {
         <div className={styles.appLayout}>
           <aside className={styles.sidebar} aria-label={t(($) => $.sidebarLabel)}>
             <p className={styles.activeItem}>
-              {t(($) => $.overview)} <span>↗</span>
+              {t(($) => $.overview)}
+              <span className={styles.activeArrow} aria-hidden="true">
+                <ArrowIcon direction="up-right" />
+              </span>
             </p>
             <p>{t(($) => $.myPlans)}</p>
             <p>{t(($) => $.trainingHistory)}</p>
@@ -120,7 +134,7 @@ export function OverviewConcept() {
                   {t(($) => $.restWhenNeeded)}
                 </p>
                 <span className={styles.sessionArrow} aria-hidden="true">
-                  ↗
+                  <ArrowIcon direction="up-right" />
                 </span>
               </div>
             </div>
@@ -179,7 +193,9 @@ export function HistoryConcept() {
               <h3>{title}</h3>
               <p>{description}</p>
             </div>
-            <span aria-hidden="true">↗</span>
+            <span className={styles.rowArrow} aria-hidden="true">
+              <ArrowIcon direction="up-right" />
+            </span>
           </div>
         ))}
         <p className={styles.historyNote}>{t(($) => $.historyNote)}</p>

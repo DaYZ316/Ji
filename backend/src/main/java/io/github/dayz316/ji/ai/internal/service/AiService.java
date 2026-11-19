@@ -24,16 +24,19 @@ public class AiService {
     private final AiUpstream upstream;
     private final AiAddressPolicy addresses;
     private final AiOfficialChannels official;
+    private final AiAccess access;
     private final Clock clock;
 
     public AiService(AiConnections connections, AiQuotaLedger ledger, AiQuotaService providerQuotas,
-                     AiUpstream upstream, AiAddressPolicy addresses, Clock clock, AiOfficialChannels official) {
+                     AiUpstream upstream, AiAddressPolicy addresses, Clock clock, AiOfficialChannels official,
+                     AiAccess access) {
         this.connections = connections;
         this.ledger = ledger;
         this.providerQuotas = providerQuotas;
         this.upstream = upstream;
         this.addresses = addresses;
         this.official = official;
+        this.access = access;
         this.clock = clock;
     }
 
@@ -74,7 +77,19 @@ public class AiService {
     }
 
     public Settings settings(UUID user) {
-        return connections.settings(user);
+        var base = connections.settings(user);
+        return new Settings(base.selection(), base.builtin(), base.connections(), base.presets(), ledger.plan(user));
+    }
+
+    public Plan plan(UUID user) {
+        return ledger.plan(user);
+    }
+
+    /**
+     * Fails fast for accounts without AI access so queued work is not created and then denied.
+     */
+    public void requireUse(UUID user) {
+        access.requireUse(user);
     }
 
     public Connection save(UUID user, UUID id, Input input) {
@@ -97,6 +112,7 @@ public class AiService {
     }
 
     public Target selectedTarget(UUID user) {
+        access.requireUse(user);
         return connections.selectedTarget(user);
     }
 
@@ -138,6 +154,9 @@ public class AiService {
     }
 
     public ModelPreview preview(UUID user, PreviewInput input, boolean officialChannel) {
+        if (!officialChannel) {
+            access.requireByok(user);
+        }
         var base = endpoint(AiPresets.apiBaseUrl(input.baseUrl()));
         Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
         String key = key(input.apiKey());

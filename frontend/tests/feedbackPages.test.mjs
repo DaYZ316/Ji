@@ -156,6 +156,7 @@ mock.module('../src/shared/api/client.ts', {
 })
 mock.module('../src/shared/i18n/i18n.ts', {
   namedExports: {
+    i18n: { t: () => 'Free' },
     getLocale: () => 'zh-CN',
     setLocale() {},
   },

@@ -47,6 +47,14 @@
   transition: opacity 1200ms var(--ease-out);
 }
 
+/* Touch devices cannot hover or drag the hit area, so the overlay only reads as
+   a stray system scrollbar; document and nested areas skip it entirely. */
+@media (hover: none) and (pointer: coarse) {
+  .thumb {
+    display: none;
+  }
+}
+
 .thumb::before {
   content: '';
   position: absolute;

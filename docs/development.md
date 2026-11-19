@@ -423,53 +423,44 @@ VITE_API_BASE_URL。
 UP。更新环境变量后要创建新部署，Render 的 Restart service
 使用当前部署的原配置，不用于应用尚未部署的环境变量改动，见[部署说明](https://render.com/docs/deploys#restarting-a-service)。
 
-## Android 原生端（Compose）
+## Android 应用（WebView 壳）
 
-[android-native/](../android-native) 是 Android 原生客户端，使用 Kotlin 与 Jetpack Compose，直接调用现有后端接口，不复用网页。首版覆盖登录、计划浏览、逐组执行、暂停 / 恢复、结束训练与历史；注册、计划编辑、动作库与 AI 仍在网页端完成。`android/` 的 TWA 只作为旧安装包保留，待原生端真机验收后再决定是否移除。
+[android/](../android) 是单 Activity 的 WebView 应用，直接加载已部署网页，不维护独立原生客户端，也不跳转外部浏览器。登录、计划、动作库、AI 与账号管理都随网页当前版本提供，无需逐页移植。
 
-- 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧 TWA 安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 8.0（API 26），`compileSdk` / `targetSdk` 36。
-- 后端地址默认 `https://ji-backend-1wzy.onrender.com`，构建时可用 `-Pji.apiBaseUrl=...` 覆盖；模拟器访问本机后端用 `http://10.0.2.2:8080`，debug 包允许明文。
-- 登录沿用后端现有 CSRF、访问令牌与刷新 Cookie 流程；刷新令牌加密保存在 Android Keystore 支持的本地存储中，访问令牌只驻留内存。
-- 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）；`local.properties` 指向 SDK，不提交。当前未配置发布签名，只构建 debug 包。
+- 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 7.0（API 24），`compileSdk` / `targetSdk` 36。
+- 启动地址默认 `https://frontend-rho-hazel-40.vercel.app/training`，构建时可用 `-Pji.startUrl=...` 覆盖；debug 包允许明文，模拟器可指向 `http://10.0.2.2:5173`。
+- 页面内的 http / https 链接始终留在应用内；`mailto:`、`tel:` 等交给系统处理。返回键先回退网页历史，再退出应用。
+- WebView 自身的系统滚动条在 `configureWebView()` 中关闭（`setVerticalScrollBarEnabled(false)` / `setHorizontalScrollBarEnabled(false)`）：这一层由系统绘制，网页 CSS 无法隐藏，改版或更换壳时需保留。网页覆盖滚动条在手机端不显示，规则见[视觉设计](visual-design.md#全局滚动条)。
+- 壳层底色与系统栏图标跟随网页 `data-theme`，不按系统深色模式取色：页面加载后注入 `MutationObserver`，通过 `JiShell` 桥把网页主题回报给 `MainActivity`，边带使用 `pageBackgroundLight` / `pageBackgroundDark`。站内单独选择浅色主题而系统处于深色时，状态栏与手势条仍与网页底色一致；修改网页主题底色时同步这两个颜色。
+- 登录沿用网页现有的 CSRF、访问令牌与刷新 Cookie。Google 会拒绝在 WebView 内完成 OAuth，需要 Google 登录时应使用外部浏览器；用户名密码与 GitHub 流程不受此限制。
+- 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）。签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
 
-构建与安装（PowerShell）：
+构建 debug 包：
 
-```powershell
-cd android-native
-$env:JAVA_HOME = "$HOME\.jdks\ms-17.0.20"
-.\gradlew.bat :app:assembleDebug
-& "$HOME\.ji-android\android-sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+```bash
+export JAVA_HOME="$HOME/.ji-android/jdk17/Contents/Home"
+export ANDROID_HOME="$HOME/.ji-android/android-sdk"
+cd android
+./gradlew :app:assembleDebug
 ```
 
-## Android 真机安装（TWA）
+发布签名通过环境变量注入；未设置时只产出未签名包：
 
-旧版 Android 安装包使用 Trusted Web Activity，仅作保留；新原生端见上一节。工程在 [android/](../android)，包名 `app.ji.training`，启动地址
-`/training`，显示版本取 `VERSION`，`versionCode` 从 1 递增，最低支持 Android 7.0（API 24；Android Browser Helper
-2.7.4 不再支持 21）。构建工具、JDK 17 与 Android SDK 36 位于仓库外的
-`~/.ji-android/`；签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
+```bash
+export JI_KEYSTORE_PATH="$HOME/.ji-android/ji-release.keystore"
+export JI_KEYSTORE_PASSWORD="$(cat "$HOME/.ji-android/keystore-password.txt")"
+export JI_KEY_ALIAS=ji
+export JI_KEY_PASSWORD="$JI_KEYSTORE_PASSWORD"
+./gradlew :app:assembleRelease :app:bundleRelease
+```
 
-`frontend/public/site.webmanifest` 的 `display` 保持 `standalone`，否则 TWA 会退化为带地址栏的 Custom Tab。
-`frontend/public/.well-known/assetlinks.json` 声明包名与签名证书 SHA-256 指纹，部署后该地址应直接返回 JSON；更换签名密钥时必须同步更新指纹。
+产出 `android/app/build/outputs/apk/release/app-release.apk` 与 `android/app/build/outputs/bundle/release/app-release.aab`，安装：
 
-~~~bash
-source ~/.nvm/nvm.sh && nvm use 24
-export BUBBLEWRAP_KEYSTORE_PASSWORD=$(cat ~/.ji-android/keystore-password.txt)
-export BUBBLEWRAP_KEY_PASSWORD=$BUBBLEWRAP_KEYSTORE_PASSWORD
-cd android
-~/.ji-android/tools/node_modules/.bin/bubblewrap build \
-  --directory=. \
-  --signingKeyPath="$HOME/.ji-android/ji-release.keystore" \
-  --signingKeyAlias=ji
-~~~
+```bash
+~/.ji-android/android-sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
 
-产出 `android/app-release-signed.apk` 与 `android/app-release-bundle.aab`，安装命令使用 Android SDK 自带的 adb：
-
-~~~bash
-~/.ji-android/android-sdk/platform-tools/adb install -r android/app-release-signed.apk
-~~~
-
-链接校验依赖线上已部署的 `assetlinks.json`。未部署或指纹不符时应用仍可安装，但会以 Custom Tab 打开。真机需验证登录回跳、锁屏后的计时与
-逐组记录、键盘弹出、状态栏/手势条安全区以及系统返回键；这些只在实际设备可用时验证。
+`frontend/public/.well-known/assetlinks.json` 仅保留给已安装的旧 TWA 包；WebView 应用不依赖它。更换签名密钥时仍应同步更新指纹，避免旧包退化为 Custom Tab。真机需验证登录、键盘、状态栏 / 手势条安全区、返回键与锁屏后的计时；这些只在实际设备可用时验证。
 
 ## 停止本地服务
 

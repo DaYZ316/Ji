@@ -23,7 +23,8 @@ export function CurrentWorkoutProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const training = !!useMatch('/training')
   const planDetail = !!useMatch('/training/plans/:id/read')
-  const canStart = training || planDetail
+  const home = !!useMatch('/home')
+  const watchesWorkout = training || planDetail || home
   const executing = !!useMatch('/training/workouts/:id')
   const [mobile, setMobile] = useState(() => window.matchMedia(mobileQuery).matches)
   const [result, setResult] = useState<CurrentWorkoutResult>({ loaded: false })
@@ -33,7 +34,7 @@ export function CurrentWorkoutProvider({ children }: { children: ReactNode }) {
   const shouldRead =
     user?.onboardingStep === 'COMPLETED' &&
     !executing &&
-    (canStart || (mobile && !publicEntries.includes(entry)))
+    (watchesWorkout || (mobile && !publicEntries.includes(entry)))
 
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
   const update = useCallback((workout: WorkoutSummary) => {
@@ -79,7 +80,7 @@ export function CurrentWorkoutProvider({ children }: { children: ReactNode }) {
       controller.abort()
       if (request.current === controller) request.current = null
     }
-  }, [revision, shouldRead, canStart])
+  }, [revision, shouldRead, watchesWorkout])
 
   return (
     <CurrentWorkout.Provider value={{ ...result, refresh, update }}>

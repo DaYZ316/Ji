@@ -24,7 +24,8 @@ public record AiProperties(
     Stream stream,
     Research research,
     Cleanup cleanup,
-    Limits limits
+    Limits limits,
+    Points points
 ) {
     public AiProperties {
         security = security == null ? Security.defaults() : security;
@@ -35,6 +36,7 @@ public record AiProperties(
         research = research == null ? Research.defaults() : research;
         cleanup = cleanup == null ? Cleanup.defaults() : cleanup;
         limits = limits == null ? Limits.defaults() : limits;
+        points = points == null ? Points.defaults() : points;
     }
 
     private static boolean sameOrigin(URI left, URI right) {
@@ -61,13 +63,14 @@ public record AiProperties(
             throw new IllegalStateException("AI_CLEANUP_INTERVAL must be at least 1m");
         }
         limits.validate();
+        points.validate();
     }
 
     @Override
     public String toString() {
         return "AiProperties[security=<redacted>, upstream=" + upstream + ", builtin=" + builtin
             + ", tasks=" + tasks + ", stream=" + stream + ", research=" + research + ", cleanup=" + cleanup
-            + ", limits=" + limits + "]";
+            + ", limits=" + limits + ", points=" + points + "]";
     }
 
     public record Security(String encryptionKey) {
@@ -300,6 +303,28 @@ public record AiProperties(
             premium.validate("AI_LIMIT_PREMIUM");
             if (builtinGlobal != null && builtinGlobal < 0) {
                 throw new IllegalStateException("AI_LIMIT_BUILTIN_GLOBAL must be zero or positive");
+            }
+        }
+    }
+
+    /**
+     * Product AI credits. Only the official channel consumes points; custom channels keep using
+     * the user's own provider billing. Amounts are monthly and reset on the subscription month.
+     */
+    public record Points(long goMonthly, long plusMonthly, long inputPer1k, long outputPer1k, long minPerRequest) {
+        static Points defaults() {
+            return new Points(500, 3000, 1, 2, 1);
+        }
+
+        void validate() {
+            if (goMonthly < 0 || plusMonthly < 0) {
+                throw new IllegalStateException("AI_POINTS_*_MONTHLY must be zero or positive");
+            }
+            if (inputPer1k < 0 || outputPer1k < 0) {
+                throw new IllegalStateException("AI_POINTS_*_PER_1K must be zero or positive");
+            }
+            if (minPerRequest < 1) {
+                throw new IllegalStateException("AI_POINTS_MIN_REQUEST must be at least 1");
             }
         }
     }

@@ -27,7 +27,7 @@
 | 后端 Java 格式、空值、集合与静态检查        | [Java 规范](docs/java-standards.md)                                                                     |
 | 数据库约束、固定枚举、清理与迁移 | [数据库规范](docs/database-standards.md)、[迁移说明](backend/src/main/resources/db/migration/README.md) |
 | 启动、环境、Docker、OAuth 配置与部署 | [开发环境](docs/development.md)、[云平台 AI 工具](docs/cloud-ai-tools.md) |
-| Android 原生端 | [开发环境](docs/development.md#android-原生端compose) |
+| Android WebView 应用 | [开发环境](docs/development.md#android-应用webview-壳) |
 | 提交、分支、推送、版本与发布 | [Git 协作](docs/git-workflow.md)、[版本管理](docs/versioning.md) |
 | 检查命令、排错策略与历史证据 | [测试说明](docs/testing.md)、[验收索引](docs/verification/README.md) |
 

@@ -228,3 +228,10 @@ V32 为 `ai_task` 增加 `title_attempted`（boolean NOT NULL，默认 true）�
 V33 另增 `title_generating`（boolean NOT NULL，默认 false），只表示标题请求仍在进行，供任务响应的 `titlePending` 使用；历史任务默认不在生成中。提交时与认领一同置为
 `true`，成功后与标题、版本在同一事务清除，失败、超时或无法提交执行时也会清除。规则与失败边界见
 [AI 接入](ai.md#会话标题自动生成2026-11-13)。
+
+## 官方 AI 月度积分（V36）
+
+V36 为 `ai_daily_usage` 增加 `points`（bigint NOT NULL，默认 0，非负约束），按日记录官方来源已结算的积分；历史行保持 0，不回填、不估算。
+订阅窗口按当前生效订阅的 `startsAt` 计算，汇总窗口内同一用户的 `source=BUILTIN` 行；BYOK 行不写积分。占额、补差与积分检查沿用既有用户锁短事务，外部 HTTP
+不持事务。旧 `AI_LIMIT_*` 次数字段与全局预算继续保留为可选运维上限。积分倍率、窗口与接口语义见
+[AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。

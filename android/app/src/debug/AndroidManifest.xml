@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 本地预览或模拟器访问 http://10.0.2.2:5173 时需要明文；发布包保持 HTTPS。 -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

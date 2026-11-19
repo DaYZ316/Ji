@@ -21,7 +21,6 @@
 
 .appWindow {
   overflow: hidden;
-  border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -82,6 +81,11 @@
   background: var(--brand-soft);
   color: var(--brand-ink);
   border-radius: var(--radius-control);
+}
+
+.activeArrow {
+  display: inline-flex;
+  flex: none;
 }
 
 .sidebarNote {
@@ -216,8 +220,15 @@
 }
 
 .check {
+  display: inline-grid;
+  place-items: center;
   color: var(--brand-ink);
   font-size: var(--font-small);
+}
+
+.check svg {
+  width: var(--space-4);
+  height: var(--space-4);
 }
 
 .nextSession {
@@ -245,8 +256,13 @@
   position: absolute;
   right: var(--space-6);
   bottom: var(--space-4);
-  font-size: var(--font-statement);
+  display: inline-flex;
   color: var(--brand-ink);
+}
+
+.sessionArrow svg {
+  width: var(--font-statement);
+  height: var(--font-statement);
 }
 
 .workout {
@@ -360,7 +376,8 @@
   margin-bottom: var(--space-1);
 }
 
-.historyRow > span:last-child {
+.rowArrow {
+  display: inline-flex;
   margin-left: auto;
   color: var(--brand-ink);
 }

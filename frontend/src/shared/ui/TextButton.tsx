@@ -22,3 +22,13 @@ export function TextButtonLink({ className, ...props }: ComponentProps<typeof Li
     />
   )
 }
+
+export function TextButtonAnchor({ className, ...props }: ComponentProps<'a'>) {
+  return (
+    <a
+      {...props}
+      className={`${styles.button}${className ? ' ' + className : ''}`}
+      data-text-button="true"
+    />
+  )
+}

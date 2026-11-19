@@ -28,8 +28,6 @@ import exercisesEn from '@/pages/exercises/locales/en'
 import trainingZh from '@/pages/training/locales/zh-CN'
 import trainingEn from '@/pages/training/locales/en'
 import jioZh from '@/pages/training/locales/jio.zh-CN'
-import accountHomeZh from '@/pages/account/locales/accountHome.zh-CN'
-import accountHomeEn from '@/pages/account/locales/accountHome.en'
 
 export const resources = {
   'zh-CN': {
@@ -42,7 +40,6 @@ export const resources = {
     notFound: notFoundZh,
     home: homeZh,
     account: accountZh,
-    accountHome: accountHomeZh,
     welcome: { welcome: accountZh.welcome, oauth: accountZh.oauth },
     auth: authZh,
     users: usersZh,
@@ -54,7 +51,6 @@ export const resources = {
   },
   en: {
     training: trainingEn,
-    accountHome: accountHomeEn,
     jio: {
       ...jioZh,
       name: 'Jio',

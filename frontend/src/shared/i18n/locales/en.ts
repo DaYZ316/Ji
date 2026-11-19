@@ -1,6 +1,6 @@
 export default {
   membership: {
-    tiers: { FREE: 'Free', MEMBER: 'Member', PREMIUM: 'Premium' },
+    tiers: { FREE: 'Free', MEMBER: 'Go', PREMIUM: 'Plus' },
     statuses: {
       NONE: 'No subscription',
       SCHEDULED: 'Scheduled',

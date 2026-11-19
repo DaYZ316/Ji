@@ -54,6 +54,9 @@ export function TrainingHistory() {
   const { search, hash } = useLocation()
   const navigate = useNavigate()
   const today = localDay()
+  const locale = getLocale()
+  const listSeparator = locale === 'zh-CN' ? '、' : ', '
+  const clauseSeparator = locale === 'zh-CN' ? '，' : ', '
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const selection = readHistorySelection(new URLSearchParams(search))
   const month = selection.month ?? today.slice(0, 7)
@@ -225,7 +228,7 @@ export function TrainingHistory() {
                             ? statuses
                                 .filter((_, i) => entry[statusFields[i]] > 0)
                                 .map((status) => t(($) => $.statuses[status]))
-                                .join('、')
+                                .join(listSeparator)
                             : ''
                           return (
                             <td key={day ?? column}>
@@ -241,10 +244,15 @@ export function TrainingHistory() {
                                       day: 'numeric',
                                     }),
                                     count: entry?.recordCount ?? 0,
-                                    states: stateText ? '，' + stateText : '',
-                                    today: day === today ? '，' + t(($) => $.calendar.today) : '',
+                                    states: stateText ? clauseSeparator + stateText : '',
+                                    today:
+                                      day === today
+                                        ? clauseSeparator + t(($) => $.calendar.today)
+                                        : '',
                                     selected:
-                                      day === date ? '，' + t(($) => $.calendar.selected) : '',
+                                      day === date
+                                        ? clauseSeparator + t(($) => $.calendar.selected)
+                                        : '',
                                   })}
                                   onClick={() => selectDate(day)}
                                 >

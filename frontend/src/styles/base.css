@@ -9,11 +9,19 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   interpolate-size: allow-keywords;
+
+  /* Mobile browsers bounce or flash the page at scroll boundaries; the app keeps its own bounds. */
+  overscroll-behavior: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Android WebView and iOS inflate text without a fixed adjustment. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
   box-sizing: border-box;
   scrollbar-width: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Remove the Android WebView tap flash; component pressed states stay intact. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Component transitions take precedence over this geometry-only default. */
@@ -82,4 +90,6 @@ svg[aria-hidden='true'] {
   /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
   -webkit-user-select: none;
   user-select: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Suppress the iOS long-press callout on controls and decorations only. */
+  -webkit-touch-callout: none;
 }

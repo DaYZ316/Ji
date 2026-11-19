@@ -36,7 +36,7 @@ class AiQuotaServiceCacheTests {
         connections = mock(AiConnectionMapper.class);
         upstream = mock(AiUpstream.class);
         var properties = new AiProperties(new AiProperties.Security(
-            Base64.getEncoder().encodeToString(new byte[32])), null, null, null, null, null, null, null);
+            Base64.getEncoder().encodeToString(new byte[32])), null, null, null, null, null, null, null, null);
         String encryptionKey = properties.security().encryptionKey();
         clock = new MutableClock(Instant.parse("2026-11-12T00:00:00Z"));
         user = UUID.randomUUID();

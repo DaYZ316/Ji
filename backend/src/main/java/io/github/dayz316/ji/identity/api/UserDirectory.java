@@ -16,6 +16,12 @@ public interface UserDirectory {
     String language(UUID userId);
 
     /**
+     * The account's current role. Authorization decisions must read it from the database rather
+     * than trusting a client-supplied value or a stale token claim.
+     */
+    UserRole role(UUID userId);
+
+    /**
      * Requires an existing transaction; holds the user lock until it completes.
      */
     void lockExisting(UUID userId);

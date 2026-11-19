@@ -40,7 +40,7 @@ import static org.mockito.Mockito.*;
     "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=planning-test-secret", "AI_BUILTIN_MODEL=planning-model",
-    "AI_LIMIT_FREE_BUILTIN=100"
+    "AI_LIMIT_MEMBER_BUILTIN=100"
 })
 class JioTaskTests extends InfrastructureTestSupport {
     @Autowired
@@ -72,6 +72,8 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired
     IdentityService identity;
     @Autowired
+    io.github.dayz316.ji.membership.internal.service.MembershipService membership;
+    @Autowired
     UserProfileService profiles;
     @Autowired
     ExerciseService exercises;
@@ -98,7 +100,10 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     private UUID user() {
-        return identity.createAccount("jio_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "jio-test-password-123").id;
+        UUID id = identity.createAccount("jio_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12), "jio-test-password-123").id;
+        membership.grant(id, io.github.dayz316.ji.membership.api.MembershipTier.MEMBER,
+            java.time.Instant.now(), null, "测试会员");
+        return id;
     }
 
     private Task create(UUID user) {

@@ -340,6 +340,42 @@ class AccountFlowTests extends InfrastructureTestSupport {
         assertEquals(0, json(admin.request("GET", "/admin/users?query=" + prefix + "&page=100", null, false)).get("items").size());
     }
 
+    @Test
+    void adminChangesMembershipTierAndFreeRevokesTheSubscription() throws Exception {
+        var admin = new Browser();
+        admin.register(name());
+        administration.promote(admin.id());
+        var target = new Browser();
+        target.register(name());
+        UUID id = target.id();
+        String path = "/admin/users/" + id + "/membership";
+
+        assertEquals(403, target.request("PUT", path, Map.of("tier", "PREMIUM"), true).statusCode());
+
+        var member = admin.request("PUT", path, Map.of("tier", "MEMBER"), true);
+        assertEquals(200, member.statusCode());
+        assertEquals("MEMBER", json(member).get("membership").get("tier").asString());
+        assertEquals("ACTIVE", json(member).get("membership").get("status").asString());
+        assertEquals("MEMBER", json(target.request("GET", "/membership/me", null, false)).get("tier").asString());
+
+        var expiresAt = clock.instant().plusSeconds(3600);
+        membership.grant(id, MembershipTier.MEMBER, clock.instant(), expiresAt, "带期限的测试会员");
+        var premium = admin.request("PUT", path, Map.of("tier", "PREMIUM"), true);
+        assertEquals(200, premium.statusCode());
+        assertEquals("PREMIUM", json(premium).get("membership").get("tier").asString());
+        assertEquals(expiresAt.toString(), json(premium).get("membership").get("expiresAt").asString());
+
+        var free = admin.request("PUT", path, Map.of("tier", "FREE"), true);
+        assertEquals(200, free.statusCode());
+        assertEquals("FREE", json(free).get("membership").get("tier").asString());
+        assertEquals("REVOKED", json(free).get("membership").get("status").asString());
+        assertEquals("FREE", json(target.request("GET", "/membership/me", null, false)).get("tier").asString());
+
+        assertEquals(400, admin.request("PUT", path, Map.of("tier", "GOLD"), true).statusCode());
+        assertEquals(404, admin.request("PUT", "/admin/users/" + UUID.randomUUID() + "/membership",
+            Map.of("tier", "MEMBER"), true).statusCode());
+    }
+
     static class MutableClock extends Clock {
         volatile Instant time = Instant.parse("2026-10-23T00:00:00Z");
 

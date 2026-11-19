@@ -65,7 +65,12 @@ registerHooks({
 mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
-      t: (selector) => selector({ home, common, account, training }[namespace]),
+      t: (selector, options) => {
+        const message = selector({ home, common, account, training }[namespace])
+        return typeof message === 'string' && options
+          ? message.replace(/{{\s*(\w+)\s*}}/g, (match, key) => options[key] ?? match)
+          : message
+      },
     }),
   },
 })
@@ -79,6 +84,34 @@ mock.module('../src/pages/account/useAccountData.ts', {
       accountReads++
       return { data, error }
     },
+  },
+})
+mock.module('../src/shared/training/currentWorkout.ts', {
+  namedExports: {
+    useCurrentWorkout: () => ({ loaded: true, data: undefined, refresh() {}, update() {} }),
+    workoutRoute: (id) => '/training/workouts/' + id,
+  },
+})
+const calendar = {
+  month: '2026-11',
+  days: [{ date: '2026-11-03', recordCount: 1, completedSets: 5 }],
+}
+mock.module('../src/pages/account/homeData.ts', {
+  namedExports: {
+    currentMonth: () => '2026-11',
+    monthLength: () => 30,
+    monthStart: () => '2026-11-01T04:00:00.000Z',
+    calendarTotals: (days) =>
+      days.reduce(
+        (total, day) => ({
+          days: total.days + 1,
+          records: total.records + day.recordCount,
+          sets: total.sets + day.completedSets,
+        }),
+        { days: 0, records: 0, sets: 0 },
+      ),
+    useHomePlans: () => ({ loaded: true, data: [] }),
+    useHomeCalendar: () => ({ loaded: true, data: calendar }),
   },
 })
 mock.module('../src/shared/lib/preferences.ts', {
@@ -125,7 +158,7 @@ test('public home keeps the same content and public header across authentication
   assert.doesNotMatch(signedIn, /PrivateAccount|aria-label="主导航"/)
 })
 
-test('authenticated home keeps shared account navigation and an empty main area', () => {
+test('authenticated home keeps shared account navigation and shows the training overview', () => {
   auth = { status: 'ready' }
   data = { user, membership: { tier: 'FREE', status: 'NONE' } }
   error = undefined
@@ -137,20 +170,24 @@ test('authenticated home keeps shared account navigation and an empty main area'
   assert.match(html, /href="\/profile"/)
   assert.match(html, /href="\/account"/)
   assert.match(html, /href="\/training"/)
-  assert.equal(html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1], '')
+  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+  assert.match(main, /id="home-focus-title"[^>]*>准备好，开始今天的训练/)
+  assert.match(main, /十一月轨迹/)
+  assert.match(main, /还没有训练计划/)
+  assert.match(main, /href="\/training\/plans\/new"/)
   assert.doesNotMatch(html, /publicHeader|产品构想|home-title/)
 })
 
-test('empty authenticated home does not request account details or depend on their state', () => {
+test('authenticated home does not request account details or depend on their state', () => {
   auth = { status: 'ready' }
   accountReads = 0
   data = null
   error = undefined
   const loadingMain = render(AccountHomePage, '/home').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
-  assert.equal(loadingMain, '')
+  assert.match(loadingMain, /我的计划/)
   error = { kind: 'local', key: 'network' }
   const failed = render(AccountHomePage, '/home')
   const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
-  assert.equal(failedMain, '')
+  assert.equal(failedMain, loadingMain)
   assert.equal(accountReads, 0)
 })

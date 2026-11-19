@@ -1,208 +1,267 @@
-import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
-import { useCurrentWorkout } from '@/shared/training/currentWorkout'
-import { Shell } from '@/shared/layout/Shell'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState } from 'react'
-import { getProfile, type Profile } from './api'
+import { useCurrentUser } from '@/shared/auth/currentUser'
+import { getLocale } from '@/shared/i18n/i18n'
+import type { Locale } from '@/shared/i18n/locale'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { Shell } from '@/shared/layout/Shell'
+import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
+import { Avatar } from '@/shared/ui/Avatar'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ButtonLink } from '@/shared/ui/Button'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { TextButtonLink } from '@/shared/ui/TextButton'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
+import {
+  calendarTotals,
+  currentMonth,
+  monthLength,
+  monthStart,
+  useHomeCalendar,
+  useHomePlans,
+} from './homeData'
 import styles from './AccountHomePage.module.css'
 
-function useGreetingKey() {
-  const hour = new Date().getHours()
-  if (hour < 6) return 'night' as const
-  if (hour < 12) return 'morning' as const
-  if (hour < 14) return 'noon' as const
-  if (hour < 18) return 'afternoon' as const
-  return 'evening' as const
-}
-
 export function AccountHomePage() {
-  const { t } = useTranslation('accountHome')
-  const greetingKey = useGreetingKey()
-  const { data: workout } = useCurrentWorkout()
-  const [profile, setProfile] = useState<Pick<Profile, 'nickname'> | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    getProfile(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setProfile(data)
-      })
-      .catch(() => {
-        /* Profile is optional for greeting; silently fall back to no name. */
-      })
-    return () => controller.abort()
-  }, [])
-
-  const name = profile?.nickname
-  const greeting = name
-    ? t(($) => $.greeting[greetingKey], { name })
-    : t(($) => $.greetingAnon[greetingKey])
+  const { t } = useTranslation('account')
+  const { user } = useCurrentUser()
+  const workout = useCurrentWorkout()
+  const plans = useHomePlans()
+  const month = currentMonth()
+  const calendar = useHomeCalendar(month)
+  const locale = getLocale()
+  const monthLabel = formatDate(monthStart(month), locale, { month: 'long' })
+  const headingReveal = useReveal<HTMLElement>()
+  const dashboardReveal = useReveal<HTMLDivElement>()
+  const plansReveal = useReveal<HTMLElement>()
+  useErrorNotification('home:current-workout', workout.error)
+  const displayName = user?.nickname || user?.username
+  const current = workout.data
+  const totals = calendar.data ? calendarTotals(calendar.data.days) : undefined
+  const recordedDays = calendar.data
+    ? new Set(calendar.data.days.map((day) => day.date))
+    : undefined
 
   return (
     <Shell wide>
-      <div className={styles.page}>
-        {/* ── Greeting ───────────────────────── */}
-        <section className={styles.greeting} aria-labelledby="home-greeting">
-          <h1 id="home-greeting">{greeting}</h1>
-          <p className={styles.subtitle}>{t(($) => $.subtitle)}</p>
-        </section>
-
-        {/* ── Active Workout Banner ──────────── */}
-        {workout && (
-          <Link to={`/training/workouts/${workout.id}`} className={styles.workoutBanner}>
-            <div className={styles.workoutPulse} aria-hidden="true" />
-            <div className={styles.workoutInfo}>
-              <span className={styles.workoutLabel}>{t(($) => $.activeWorkout)}</span>
-              <strong>{workout.name}</strong>
-            </div>
-            <ArrowButtonContent direction="right" label={t(($) => $.continueWorkout)} />
+      <header ref={headingReveal} className={styles.heading}>
+        <div>
+          <h1>{t(($) => $.home.title)}</h1>
+          <p className={styles.description}>{t(($) => $.home.description)}</p>
+        </div>
+        {user && displayName && (
+          <Link className={styles.identity} to="/profile">
+            <span className={styles.avatar} aria-hidden="true">
+              <Avatar seed={user.id} url={user.avatarUrl} />
+            </span>
+            <span className={styles.identityName}>{displayName}</span>
+            <ArrowIcon direction="up-right" />
           </Link>
         )}
-
-        {/* ── Quick Actions ──────────────────── */}
-        <section className={styles.actions} aria-label={t(($) => $.quickActions)}>
-          <Link to="/training" className={styles.card}>
-            <div className={styles.cardIcon} aria-hidden="true">
-              <TrainingIcon />
-            </div>
-            <div className={styles.cardBody}>
-              <h2>{t(($) => $.training)}</h2>
-              <p>{t(($) => $.trainingDescription)}</p>
-            </div>
-            <span className={styles.cardArrow} aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-          <Link to="/exercises" className={styles.card}>
-            <div className={styles.cardIcon} aria-hidden="true">
-              <ExercisesIcon />
-            </div>
-            <div className={styles.cardBody}>
-              <h2>{t(($) => $.exercises)}</h2>
-              <p>{t(($) => $.exercisesDescription)}</p>
-            </div>
-            <span className={styles.cardArrow} aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-          <Link to="/profile" className={styles.card}>
-            <div className={styles.cardIcon} aria-hidden="true">
-              <ProfileIcon />
-            </div>
-            <div className={styles.cardBody}>
-              <h2>{t(($) => $.profile)}</h2>
-              <p>{t(($) => $.profileDescription)}</p>
-            </div>
-            <span className={styles.cardArrow} aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-        </section>
-
-        {/* ── Stats Row ──────────────────────── */}
-        <section className={styles.stats} aria-label={t(($) => $.overview)}>
-          <div className={styles.statItem}>
-            <span className={styles.statNumber}>876</span>
-            <span className={styles.statUnit}>{t(($) => $.exerciseCount)}</span>
+      </header>
+      <div ref={dashboardReveal} className={styles.dashboard}>
+        <section
+          className={styles.focus}
+          data-state={current ? 'active' : 'ready'}
+          aria-labelledby="home-focus-title"
+          aria-busy={!workout.loaded}
+        >
+          <div className={styles.focusCopy}>
+            {!workout.loaded ? (
+              <h2 id="home-focus-title">{t(($) => $.home.current.checking)}</h2>
+            ) : current ? (
+              <>
+                <p className={styles.eyebrow}>
+                  {current.status === 'PAUSED'
+                    ? t(($) => $.home.current.paused)
+                    : t(($) => $.home.current.inProgress)}
+                </p>
+                <h2 id="home-focus-title">{current.name}</h2>
+                <p className={styles.focusNote}>{t(($) => $.home.current.resumeNote)}</p>
+              </>
+            ) : (
+              <>
+                <p className={styles.eyebrow}>{t(($) => $.home.ready.eyebrow)}</p>
+                <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
+                <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
+              </>
+            )}
           </div>
-          <div className={styles.statItem}>
-            <span className={styles.statNumber}>3</span>
-            <span className={styles.statUnit}>{t(($) => $.stepCount)}</span>
-          </div>
-          <div className={styles.statItem}>
-            <span className={styles.statNumber}>10</span>
-            <span className={styles.statUnit}>{t(($) => $.planLimit)}</span>
+          <div className={styles.focusAction}>
+            {workout.loaded ? (
+              <ButtonLink
+                className={styles.focusButton}
+                to={current ? workoutRoute(current.id) : '/training'}
+              >
+                <ArrowButtonContent
+                  direction="right"
+                  label={current ? t(($) => $.home.current.resume) : t(($) => $.home.ready.start)}
+                />
+              </ButtonLink>
+            ) : (
+              <span className={styles.focusSkeleton} aria-hidden="true">
+                <Skeleton shape="rectangle" />
+              </span>
+            )}
           </div>
         </section>
-
-        {/* ── Feature Highlights ─────────────── */}
-        <section className={styles.highlights}>
-          <article className={styles.highlight}>
-            <span className={styles.highlightNumber} aria-hidden="true">
-              01
+        <section
+          className={styles.month}
+          aria-labelledby="home-month-title"
+          aria-busy={!calendar.loaded}
+        >
+          <div className={styles.sectionHeading}>
+            <h2 id="home-month-title">{t(($) => $.home.month.title, { month: monthLabel })}</h2>
+            <TextButtonLink to="/training#training-history">
+              {t(($) => $.home.month.history)}
+              <ArrowIcon direction="up-right" />
+            </TextButtonLink>
+          </div>
+          {calendar.data ? (
+            <div className={styles.trail} aria-hidden="true">
+              {Array.from({ length: monthLength(month) }, (_, index) => {
+                const day = `${month}-${String(index + 1).padStart(2, '0')}`
+                return <span key={day} data-recorded={recordedDays?.has(day) ? '' : undefined} />
+              })}
+            </div>
+          ) : calendar.loaded ? null : (
+            <span className={styles.trailLoading} aria-hidden="true">
+              <Skeleton shape="rectangle" />
             </span>
-            <h3>{t(($) => $.planTitle)}</h3>
-            <p>{t(($) => $.planDescription)}</p>
-          </article>
-          <article className={styles.highlight}>
-            <span className={styles.highlightNumber} aria-hidden="true">
-              02
+          )}
+          <dl className={styles.stats}>
+            <MonthStat
+              label={t(($) => $.home.month.recordDays)}
+              value={totals?.days}
+              unit={t(($) => $.home.month.daysUnit)}
+              loading={!calendar.loaded}
+              locale={locale}
+            />
+            <MonthStat
+              label={t(($) => $.home.month.records)}
+              value={totals?.records}
+              unit={t(($) => $.home.month.recordsUnit)}
+              loading={!calendar.loaded}
+              locale={locale}
+            />
+            <MonthStat
+              label={t(($) => $.home.month.sets)}
+              value={totals?.sets}
+              unit={t(($) => $.home.month.setsUnit)}
+              loading={!calendar.loaded}
+              locale={locale}
+            />
+          </dl>
+          {totals?.records === 0 && (
+            <p className={styles.monthEmpty}>{t(($) => $.home.month.empty)}</p>
+          )}
+          {!calendar.loaded && (
+            <span className={styles.srOnly} role="status">
+              {t(($) => $.home.month.loading)}
             </span>
-            <h3>{t(($) => $.logTitle)}</h3>
-            <p>{t(($) => $.logDescription)}</p>
-          </article>
-          <article className={styles.highlight}>
-            <span className={styles.highlightNumber} aria-hidden="true">
-              03
-            </span>
-            <h3>{t(($) => $.reviewTitle)}</h3>
-            <p>{t(($) => $.reviewDescription)}</p>
-          </article>
+          )}
         </section>
       </div>
+      <section
+        ref={plansReveal}
+        className={styles.plans}
+        aria-labelledby="home-plans-title"
+        aria-busy={!plans.loaded}
+      >
+        <div className={styles.sectionHeading}>
+          <h2 id="home-plans-title">{t(($) => $.home.plans.title)}</h2>
+          <TextButtonLink to="/training">
+            {t(($) => $.home.plans.all)}
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
+        </div>
+        {plans.data && plans.data.length > 0 && (
+          <ul className={styles.planList}>
+            {plans.data.slice(0, 3).map((plan) => (
+              <li key={plan.id}>
+                <Link
+                  className={styles.planRow}
+                  to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+                >
+                  <span className={styles.planMain}>
+                    <span className={styles.planName}>{plan.name}</span>
+                    <span className={styles.planMeta}>
+                      {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
+                    </span>
+                  </span>
+                  <span className={styles.planArrow} aria-hidden="true">
+                    <ArrowIcon direction="up-right" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {plans.data?.length === 0 && (
+          <div className={styles.empty}>
+            <div className={styles.emptyCopy}>
+              <h3>{t(($) => $.home.plans.emptyTitle)}</h3>
+              <p>{t(($) => $.home.plans.emptyNote)}</p>
+            </div>
+            <ButtonLink className={styles.emptyAction} to="/training/plans/new">
+              <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
+            </ButtonLink>
+          </div>
+        )}
+        {!plans.loaded && (
+          <ul className={styles.planList} aria-hidden="true">
+            {[0, 1, 2].map((row) => (
+              <li key={row} className={styles.planSkeleton}>
+                <Skeleton />
+                <Skeleton />
+              </li>
+            ))}
+          </ul>
+        )}
+        {!plans.loaded && (
+          <span className={styles.srOnly} role="status">
+            {t(($) => $.home.plans.loading)}
+          </span>
+        )}
+      </section>
     </Shell>
   )
 }
 
-/* ── Inline SVG Icons ─────────────────────────── */
-
-function TrainingIcon() {
+function MonthStat({
+  label,
+  value,
+  unit,
+  loading,
+  locale,
+}: {
+  label: string
+  value?: number
+  unit: string
+  loading: boolean
+  locale: Locale
+}) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="1" y="10" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.8" />
-      <rect x="19" y="10" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.8" />
-      <line
-        x1="5"
-        y1="12"
-        x2="19"
-        y2="12"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <rect x="5" y="7" width="3" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
-      <rect x="16" y="7" width="3" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  )
-}
-
-function ExercisesIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" strokeWidth="1.8" />
-      <line
-        x1="8"
-        y1="10"
-        x2="16"
-        y2="10"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <line
-        x1="8"
-        y1="14"
-        x2="13"
-        y2="14"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function ProfileIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="9" r="4" stroke="currentColor" strokeWidth="1.8" />
-      <path
-        d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {value === undefined ? (
+          loading ? (
+            <span className={styles.statLoading} aria-hidden="true">
+              <Skeleton />
+            </span>
+          ) : (
+            <span className={styles.missing}>—</span>
+          )
+        ) : (
+          <>
+            <span className={styles.figure}>{formatNumber(value, locale)}</span>
+            <span className={styles.unit}>{unit}</span>
+          </>
+        )}
+      </dd>
+    </div>
   )
 }

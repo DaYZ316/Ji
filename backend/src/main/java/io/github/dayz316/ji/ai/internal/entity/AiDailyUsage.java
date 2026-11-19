@@ -18,4 +18,5 @@ public class AiDailyUsage {
     public Long failures;
     public Long inputTokens;
     public Long outputTokens;
+    public Long points;
 }

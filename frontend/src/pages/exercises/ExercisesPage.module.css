@@ -722,9 +722,24 @@
     background: transparent;
   }
 
-  .searchButton,
   .desktopFilters {
     display: none;
+  }
+
+  .searchButton {
+    width: var(--control-height);
+    min-width: var(--control-height);
+    padding: 0;
+    border-radius: var(--radius-circle);
+  }
+
+  .searchButton span {
+    display: none;
+  }
+
+  .searchButton svg {
+    width: 22px;
+    height: 22px;
   }
 
   .browser {
@@ -960,10 +975,14 @@
   }
 
   .card .cardMenu {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    background: var(--surface);
+    display: none;
+  }
+
+  /* 移动端去掉三点按钮后，长按卡片弹出同一菜单。 */
+  .card {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .favoriteMark {

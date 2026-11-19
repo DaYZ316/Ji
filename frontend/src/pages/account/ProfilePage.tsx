@@ -98,7 +98,7 @@ export function ProfilePage() {
   const ready = (!!data || !!error) && profileReady
   return (
     <Shell wide>
-      <div className={workspace.heading}>
+      <div className={`${workspace.heading} ${styles.pageHeading}`}>
         <div>
           <h1>{accountText(($) => $.center.title)}</h1>
           <p>{accountText(($) => $.center.description)}</p>

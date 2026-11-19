@@ -4,6 +4,8 @@ export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioActivity = 'idle' | 'thinking' | 'streaming'
 export type JioState = {
   open: boolean
+  /** False for accounts whose plan does not include AI; entry controls hide rather than fail. */
+  aiEnabled: boolean
   activity: JioActivity
   setActivity: (activity: JioActivity) => void
   toolbarHost: HTMLDivElement | null

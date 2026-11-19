@@ -4,6 +4,7 @@ import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.identity.api.UserManagement;
 import io.github.dayz316.ji.identity.api.UserRole;
 import io.github.dayz316.ji.identity.api.UserStatus;
+import io.github.dayz316.ji.membership.api.MembershipAdministration;
 import io.github.dayz316.ji.membership.api.MembershipQueries;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.api.MembershipView;
@@ -18,11 +19,14 @@ import java.util.UUID;
 public class AdminUserSearch {
     private final UserDirectory users;
     private final MembershipQueries memberships;
+    private final MembershipAdministration membershipChanges;
     private final UserManagement management;
 
-    public AdminUserSearch(UserDirectory users, MembershipQueries memberships, UserManagement management) {
+    public AdminUserSearch(UserDirectory users, MembershipQueries memberships,
+                           MembershipAdministration membershipChanges, UserManagement management) {
         this.users = users;
         this.memberships = memberships;
+        this.membershipChanges = membershipChanges;
         this.management = management;
     }
 
@@ -43,6 +47,13 @@ public class AdminUserSearch {
     @Transactional
     public Detail changeStatus(UUID actor, UUID id, UserStatus status, String reason) {
         management.changeStatus(actor, id, status, reason);
+        return detail(id);
+    }
+
+    @Transactional
+    public Detail changeMembership(UUID actor, UUID id, MembershipTier tier) {
+        management.detail(id);
+        membershipChanges.change(id, tier, "管理员调整会员等级（操作者 " + actor + "）");
         return detail(id);
     }
 

@@ -672,7 +672,8 @@ function Workout({ initial }: { initial: Session }) {
         title={session.name}
         description={t(($) => $.statuses[session.status])}
         actions={
-          open && (
+          open &&
+          jio.aiEnabled && (
             <Button
               className={styles.quietButton}
               motion="rise"

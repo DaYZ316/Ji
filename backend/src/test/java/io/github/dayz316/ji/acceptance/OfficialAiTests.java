@@ -41,7 +41,7 @@ import static org.mockito.Mockito.*;
     "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=legacy-secret", "AI_BUILTIN_MODEL=legacy-model",
-    "AI_LIMIT_FREE_BUILTIN=1000", "AI_LIMIT_BUILTIN_GLOBAL=10000",
+    "AI_LIMIT_PREMIUM_BUILTIN=1000", "AI_LIMIT_BUILTIN_GLOBAL=10000",
     "spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.minimum-idle=0"
 })
 class OfficialAiTests extends InfrastructureTestSupport {
@@ -51,11 +51,15 @@ class OfficialAiTests extends InfrastructureTestSupport {
     @Autowired AiService ai;
     @Autowired AiQuotaService quotas;
     @Autowired IdentityService identity;
+    @Autowired io.github.dayz316.ji.membership.internal.service.MembershipService membership;
     @Autowired IdentityAdministration administration;
     @MockitoBean AiUpstream upstream;
 
     private UUID user() {
-        return identity.createAccount("official_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8), "test-password-123").id;
+        UUID id = identity.createAccount("official_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8), "test-password-123").id;
+        membership.grant(id, io.github.dayz316.ji.membership.api.MembershipTier.PREMIUM,
+            java.time.Instant.now(), null, "测试会员");
+        return id;
     }
 
     @AfterEach
