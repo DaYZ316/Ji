@@ -425,6 +425,7 @@
   .source {
     grid-template-columns: auto minmax(0, 1fr);
   }
+
   /* 手机端操作独占整行底栏：状态 / 使用入口靠左，编辑、删除靠右 */
   .source > .actionStage {
     grid-column: 1 / -1;
@@ -439,6 +440,7 @@
   .actionStage > .confirmActions {
     justify-content: flex-start;
   }
+
   /* 无地址的服务行保持单行，使用 / 当前使用留在首行右侧 */
   .source[data-inline] {
     grid-template-columns: auto minmax(0, 1fr) auto;
