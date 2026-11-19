@@ -78,6 +78,11 @@
   color: var(--button-hover-foreground);
 }
 
+/* 橙色选中行里的文字型标识改用深色底片，白色首字母与图形保持可读 */
+.source[data-active] > :is([data-kind='letter'], [data-kind='local']) {
+  background: var(--on-primary);
+}
+
 .details {
   display: grid;
   gap: var(--space-1);
