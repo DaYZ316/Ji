@@ -4,7 +4,7 @@
 
 用户名密码注册、登录、GitHub OAuth 登录、自动续期、退出、个人信息与修改密码。管理员身份、用户列表、详情与普通用户启停管理。普通用户、会员、高级会员等级判断及订阅历史。
 GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确回调，本机后端凭据已配置。2026-10-28 Render 云端凭据与线上回调已配置，部署后平台列表已显示 GitHub，实际 GitHub 登录仍待用户验收。
-本轮页面只保证可用，不含找回密码、支付、计费周期、价格或具体训练/饮食/AI 权益。
+页面不提供找回密码、支付、计费周期或价格；会员 AI 权益已按 Free / Go / Plus 接入，规则见[AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。
 训练和饮食尚未实现。实现及验证状态见[路线图](roadmap.md)。
 
 ## 账号与认证协议
@@ -91,8 +91,10 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 
 ## 会员规则与数据
 
-FREE（普通用户）＜MEMBER（会员）＜PREMIUM（高级会员），高级会员包含会员资格，会员不等于管理员。
+FREE（界面显示 Free）＜MEMBER（Go）＜PREMIUM（Plus），Plus 包含 Go 资格，会员不等于管理员。
 新用户没有订阅。会员模块内部 MembershipService 保留 current、hasAtLeast、require。跨模块读取使用 api 中的 MembershipQueries，不能直接访问内部服务或仓储。
+当前 AI 权益：Free 不可使用 AI；Go 仅可用官方 AI 并按订阅月获得积分；Plus 另开放自定义渠道与更多官方积分，详见[AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。
+会员等级只决定权益，账号角色（USER / ADMIN）独立；管理员维护 AI 官方渠道时保留例外，不代表拥有 Plus 订阅。
 公开 MembershipView 与 MembershipStatus 提供稳定的状态类型，HTTP 字段和值保持不变。目录与依赖约束见[架构约定](architecture.md)。
 没有面向普通用户的开通或等级修改 HTTP 接口，不能使用前端等级作为授权依据。
 

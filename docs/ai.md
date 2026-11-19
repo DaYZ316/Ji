@@ -1,5 +1,19 @@
 # AI 接入
 
+## 会员 AI 权益与月度积分（2026-11-19）
+
+- 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM`，界面统一显示为 Free / Go / Plus。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
+- **Free**：不含 AI。用户 AI 调用统一返回 403 `AI_PLAN_REQUIRED`，小迹入口、训练调整入口与自定义渠道入口隐藏；账号设置仍可查看方案与升级入口。管理员账号保留例外，便于维护官方渠道。
+- **Go**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得官方积分，默认 500 分。
+- **Plus**：开放现有自定义渠道（BYOK）与更多官方积分，默认每月 3000 分。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
+- 积分窗口以当前生效订阅的 `startsAt` 为锚点，按订阅月滚动，时区 `Asia/Shanghai`；31 日开通的订阅在短月按日历截断，例如 1 月 31 日开通时，2 月窗口为 2 月 28 日至 3 月 31 日。无生效订阅时 Free 没有积分窗口。
+- 计价按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前先占 1 分，响应后按实际 Token 补差；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 不扣积分。
+- 官方来源的已用积分按订阅窗口汇总 `ai_daily_usage.points`（V36）。并发占额在用户锁内完成；窗口末次请求后可能短暂略超预算，之后的新请求返回 429 `AI_QUOTA_EXCEEDED`。原有 `AI_LIMIT_*` 每日次数限制继续保留为可选的运维上限，默认空值不限额，不替代产品积分。
+- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止；Free 返回 `aiEnabled=false`，管理员返回 `monthlyPoints=null`（不限积分）。账号 AI 设置页展示当前方案、剩余积分与重置时间；Go 隐藏新增配置，Free 只显示升级说明。
+- 小迹任务与旧规划会话在创建前也检查方案，避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
+- 配置：`AI_POINTS_GO_MONTHLY`、`AI_POINTS_PLUS_MONTHLY`、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
+- 定向检查见[积分方案记录](verification/2026-11-19-ai-membership-points.md)；真实订阅开通、页面体验与迁移执行仍待验收。
+
 ## 官方渠道管理（2026-11-17）
 
 管理员从账号菜单或管理导航的「系统模型服务」进入 `/admin/ai`，可新增、编辑、删除多个官方渠道，获取模型、测试连接，并将其中一个设为全站官方服务或停用官方服务。接入表单复用个人连接的两步流程与三协议；保存或测试不会自动启用。当前渠道须先切换或停用才能删除。管理员共同维护同一组官方渠道，普通用户无法访问 `/api/v1/admin/ai/**`，写请求保留 CSRF 校验。
@@ -89,10 +103,11 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 
   接口依据：[DeepSeek](https://api-docs.deepseek.com/api/get-user-balance/)、[Moonshot 国内](https://platform.kimi.com/docs/api/balance)、[Moonshot 国际](https://platform.kimi.ai/docs/api/balance)、[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key)、[硅基流动接口下线公告](https://docs.siliconflow.cn/docs/release-notes/overview?release=api-service-adjustment-userinfo-endpoint-deprecation)。测试使用受控供应商响应，不代表真实 Key 的额度查询已验收。
 - 额度查询只由后端解密密钥，使用固定供应商地址映射，沿用地址校验、DNS 校验、禁止重定向、1 MiB 响应上限与 6
-  秒超时；不消耗迹的模型调用次数，不增加后台轮询、站内提醒、自动切换来源或阻止生成。
+  秒超时；不消耗迹的模型调用次数或官方积分，不增加后台轮询、站内提醒、自动切换来源或阻止生成。
 - 新增连接维度每日聚合表 `ai_connection_usage`（V31），记录用户、日期、来源、连接标识、名称 / 供应商快照、模型、请求类型、次数、已知
   Token 与未知 Token 次数。模型查询、连接测试、普通生成和小迹 Agent 在现有统一入口按每次实际请求计一次，Agent
-  多次模型调用分别计数，额度查询不计入。新聚合与原占额在同一短事务完成，外部 HTTP 始终在事务外执行。
+  多次模型调用分别计数，额度查询不计入。官方来源同时按订阅窗口累计 `ai_daily_usage.points`（V36）；BYOK 只记录次数与
+  Token。新聚合与原占额在同一短事务完成，外部 HTTP 始终在事务外执行。
 - 按请求开始时的连接和模型归属；切换默认连接不会改写已开始请求的归属。模型查询使用 `*`
   作为模型标识，页面显示为「模型查询」。删除连接后保留统计快照并标记已删除；未保存配置的预览归入「未保存配置」。旧
   `ai_daily_usage` 继续提供来源总量，旧记录不补造连接或模型细分。
@@ -353,7 +368,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 ## 当前能力
 
-所有登录用户可选内置服务（BUILTIN）或多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、默认选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
+AI 使用范围按会员方案控制：Free 不可使用，Go 仅可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、默认选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
 Agent 工具提供自由对话与训练业务操作；饮食 AI、周计划仍未实现。
 
 ## 旧单次训练规划兼容协议（2026-11-04）
@@ -426,11 +441,15 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | AI_BUILTIN_MODEL                                     | 精确模型 ID                                                                            |
 | AI_BUILTIN_PROTOCOL                                  | 未设置；`CHAT_COMPLETIONS`、`RESPONSES` 或 `ANTHROPIC_MESSAGES`，默认 Chat Completions |
 | AI_BUILTIN_MODEL_CATALOG_URL                         | 未设置；默认接口前缀下的 `/models`，设置时须为同源完整地址                             |
-| AI_LIMIT_FREE_BYOK / AI_LIMIT_FREE_BUILTIN           | 普通用户每日次数                                                                       |
-| AI_LIMIT_MEMBER_BYOK / AI_LIMIT_MEMBER_BUILTIN       | 会员每日次数                                                                           |
-| AI_LIMIT_PREMIUM_BYOK / AI_LIMIT_PREMIUM_BUILTIN     | 高级会员每日次数                                                                       |
+| AI_LIMIT_FREE_BYOK / AI_LIMIT_FREE_BUILTIN           | 可选每日次数上限；空值不限，不替代会员积分与 Free 拦截                                 |
+| AI_LIMIT_MEMBER_BYOK / AI_LIMIT_MEMBER_BUILTIN       | 可选每日次数上限；默认空值，不限额                                                     |
+| AI_LIMIT_PREMIUM_BYOK / AI_LIMIT_PREMIUM_BUILTIN     | 可选每日次数上限；默认空值，不限额                                                     |
 | AI_LIMIT_USER_UUID_BYOK / AI_LIMIT_USER_UUID_BUILTIN | UUID 替换为大写用户 UUID，短横线改下划线；覆盖等级默认值                               |
-| AI_LIMIT_BUILTIN_GLOBAL                              | 内置服务所有用户共享的每日次数                                                         |
+| AI_LIMIT_BUILTIN_GLOBAL                              | 内置服务所有用户共享的可选每日次数上限                                                 |
+| AI_POINTS_GO_MONTHLY                                 | 500；Go 每个订阅月的官方 AI 积分                                                       |
+| AI_POINTS_PLUS_MONTHLY                               | 3000；Plus 每个订阅月的官方 AI 积分                                                    |
+| AI_POINTS_INPUT_PER_1K / AI_POINTS_OUTPUT_PER_1K     | 1 / 2；每 1000 个输入 / 输出 Token 的积分倍率                                          |
+| AI_POINTS_MIN_REQUEST                                | 1；每次官方 AI 请求的最低积分，至少为 1                                                |
 | AI_TASK_MAX_CONCURRENCY                              | 4；每实例数据库任务实际执行并发，范围 1–16                                             |
 | AI_TASK_POLL_INTERVAL                                | 1s；QUEUED 派发与租约恢复间隔，范围 200ms–30s                                          |
 | AI_TASK_ACTIVE_TIMEOUT                               | 10m；Agent 单轮活动执行上限，不小于 AI_REQUEST_TIMEOUT，最大 10m                       |
@@ -443,7 +462,7 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | AI_CLEANUP_ENABLED / AI_CLEANUP_INTERVAL             | true / 1h；`APP_AI_CLEANUP_ENABLED` 仅作为兼容别名                                     |
 | app.ai.cleanup.enabled                               | true；CLI profiles 不运行清理                                                          |
 
-所有次数空值表示不限额，0 禁止，正整数限制；非法值拒绝出站调用。会员等级从当前订阅获取。全部秘密只放后端，不使用 VITE_*，不提交实际
+所有次数空值表示不限额，0 禁止，正整数限制；非法值拒绝出站调用。会员等级与账号角色每次从数据库读取；积分倍率必须为零或正数，最低请求积分为正。全部秘密只放后端，不使用 VITE_*，不提交实际
 .env。
 
 主密钥独立于登录签名密钥，需要安全备份。当前加密格式版本为
@@ -455,7 +474,8 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 
 | 接口                        | 用途                                                               |
 |-----------------------------|--------------------------------------------------------------------|
-| GET /settings               | 脱敏配置、来源、预设及内置状态                                     |
+| GET /settings               | 脱敏配置、来源、预设、内置状态及当前方案                           |
+| GET /plan                   | 当前等级、AI / 自定义渠道权益、月度积分与窗口                      |
 | POST /connections           | 保存配置                                                           |
 | PUT /connections/{id}       | 修改本人配置                                                       |
 | DELETE /connections/{id}    | 删除本人配置                                                       |
