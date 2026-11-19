@@ -520,7 +520,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
           ) : (
             <ConnectionSkeleton label={t(($) => $.loading)} />
           )
-        ) : !official && !settings.plan.byokEnabled ? (
+        ) : !official && settings.plan && !settings.plan.byokEnabled ? (
           <div className={styles.hint}>
             <p>{settings.plan.aiEnabled ? text(($) => $.plusOnly) : text(($) => $.planRequired)}</p>
             <ButtonLink to="/membership">{text(($) => $.viewPlans)}</ButtonLink>

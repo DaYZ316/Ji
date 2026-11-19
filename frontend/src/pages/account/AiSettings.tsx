@@ -309,6 +309,9 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   if (!settings)
     return error ? <p className={styles.unavailable}>{t(($) => $.unavailable)}</p> : <AiLoading />
 
+  // During a rolling deploy an older backend may not return the plan yet; do not crash on it.
+  if (!settings.plan) return <p className={styles.unavailable}>{t(($) => $.unavailable)}</p>
+
   if (!settings.plan.aiEnabled) {
     return (
       <section className={styles.section} aria-labelledby="ai-title">
