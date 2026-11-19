@@ -197,9 +197,14 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 
+  /* 与实际来源行一致：操作落入整行底栏，首枚靠左、其余靠右 */
   .source > .actions {
-    grid-column: 2;
-    justify-content: flex-start;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .source .actions > :first-child {
+    margin-inline-end: auto;
   }
 
   .loadingHeading {

@@ -420,12 +420,18 @@
   .source {
     grid-template-columns: auto minmax(0, 1fr);
   }
+  /* 手机端操作独占整行底栏：状态 / 使用入口靠左，编辑、删除靠右 */
   .source > .actionStage {
-    grid-column: 2;
-    justify-items: start;
+    grid-column: 1 / -1;
+    justify-items: stretch;
   }
-  .actionStage > .actions,
-  .confirmActions {
+  .actionStage > .actions {
+    justify-content: flex-end;
+  }
+  .actionStage .selectionSwitch {
+    margin-inline-end: auto;
+  }
+  .actionStage > .confirmActions {
     justify-content: flex-start;
   }
 }
