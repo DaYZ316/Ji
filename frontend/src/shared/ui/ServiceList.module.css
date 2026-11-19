@@ -434,6 +434,18 @@
   .actionStage > .confirmActions {
     justify-content: flex-start;
   }
+  /* 无地址的服务行保持单行，使用 / 当前使用留在首行右侧 */
+  .source[data-inline] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .source[data-inline] > .actionStage {
+    grid-row: 1;
+    grid-column: 3;
+    justify-items: end;
+  }
+  .source[data-inline] .selectionSwitch {
+    margin-inline-end: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .list[data-selection-motion][data-selection-ready]::before,

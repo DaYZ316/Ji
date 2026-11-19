@@ -87,6 +87,7 @@ export function ServiceListItem({
   selectionAction,
   confirmation,
   confirming = false,
+  inline = false,
 }: {
   mark: ReactNode
   name: string
@@ -99,10 +100,16 @@ export function ServiceListItem({
   selectionAction?: ReactNode
   confirmation?: ReactNode
   confirming?: boolean
+  /** 无地址的单行服务：手机端操作留在首行右侧，不单独占底栏 */
+  inline?: boolean
 }) {
   return (
     <li className={styles.entry}>
-      <div className={styles.source} data-active={active || undefined}>
+      <div
+        className={styles.source}
+        data-active={active || undefined}
+        data-inline={inline || undefined}
+      >
         {mark}
         <div className={styles.details}>
           <div className={styles.identity}>

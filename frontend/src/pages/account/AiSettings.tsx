@@ -298,6 +298,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               modelWarning={!settings.builtin.enabled}
               active={builtinActive}
               activeLabel={t(($) => $.selected)}
+              inline
               actions={null}
               selectionAction={
                 <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
