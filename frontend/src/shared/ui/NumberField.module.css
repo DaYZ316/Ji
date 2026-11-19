@@ -126,12 +126,25 @@
   padding-block: 88px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
+  overflow-anchor: none;
 }
 
 .wheel:focus-visible {
   outline: var(--stroke-width) solid var(--primary);
   border-radius: var(--radius-control);
+}
+
+/* 只渲染当前值附近的选项，占位保持完整区间可滚动。 */
+.spacer {
+  height: 0;
+}
+
+.wheel > .spacer:first-child {
+  height: var(--wheel-before, 0);
+}
+
+.wheel > .spacer:last-child {
+  height: var(--wheel-after, 0);
 }
 
 .option {
@@ -143,7 +156,6 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   font-size: var(--font-section);
-  scroll-snap-align: center;
   cursor: pointer;
   user-select: none;
   transition:

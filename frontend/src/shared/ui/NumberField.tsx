@@ -218,6 +218,9 @@ export function NumberField({
   )
 }
 
+const wheelItemHeight = 44
+const wheelBuffer = 24
+
 function WheelColumn({
   label,
   value,
@@ -235,21 +238,44 @@ function WheelColumn({
 }) {
   const list = useRef<HTMLDivElement>(null)
   const listId = useId()
-  const values = Array.from({ length: max - min + 1 }, (_, index) => min + index)
+  const scrolled = useRef<number | null>(null)
+  const settle = useRef<number | undefined>(undefined)
+  const total = max - min + 1
+  const size = Math.min(total, wheelBuffer * 2 + 1)
+  const start = Math.max(0, Math.min(value - min - wheelBuffer, total - size))
+  const end = start + size
+  const values = Array.from({ length: end - start }, (_, index) => min + start + index)
   useLayoutEffect(() => {
     const node = list.current
     if (!node) return
-    const next = (value - min) * 44
-    if (Math.round(node.scrollTop / 44) !== value - min) node.scrollTop = next
-  }, [value, min, max])
+    node.style.setProperty('--wheel-before', `${(start - min) * wheelItemHeight}px`)
+    node.style.setProperty('--wheel-after', `${(max - end + 1) * wheelItemHeight}px`)
+    // 滚动产生的值已经对应当前位置，回写会打断滚动惯性。
+    if (scrolled.current === value) {
+      scrolled.current = null
+      return
+    }
+    if (Math.round(node.scrollTop / wheelItemHeight) !== value - min) {
+      node.scrollTop = (value - min) * wheelItemHeight
+    }
+  }, [value, min, max, start, end])
+
+  useEffect(() => () => window.clearTimeout(settle.current), [])
 
   function scrollTo(next: number) {
     list.current?.scrollTo({
-      top: (Math.max(min, Math.min(max, next)) - min) * 44,
+      top: (Math.max(min, Math.min(max, next)) - min) * wheelItemHeight,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
         : 'smooth',
     })
+  }
+
+  function align(node: HTMLDivElement) {
+    const next = Math.max(min, Math.min(max, Math.round(node.scrollTop / wheelItemHeight)))
+    const top = (next - min) * wheelItemHeight
+    if (Math.abs(node.scrollTop - top) < 1) return
+    node.scrollTop = top
   }
 
   return (
@@ -261,11 +287,17 @@ function WheelColumn({
       aria-label={label}
       aria-activedescendant={`${listId}-${value}`}
       onScroll={(event) => {
+        const node = event.currentTarget
         const next = Math.max(
           min,
-          Math.min(max, min + Math.round(event.currentTarget.scrollTop / 44)),
+          Math.min(max, min + Math.round(node.scrollTop / wheelItemHeight)),
         )
-        if (next !== value) onValueChange(next)
+        if (next !== value) {
+          scrolled.current = next
+          onValueChange(next)
+        }
+        window.clearTimeout(settle.current)
+        settle.current = window.setTimeout(() => align(node), 160)
       }}
       onKeyDown={(event) => {
         const changes: Record<string, number> = {
@@ -283,6 +315,7 @@ function WheelColumn({
         }
       }}
     >
+      <div className={styles.spacer} aria-hidden="true" />
       {values.map((item) => (
         <div
           key={item}
@@ -296,6 +329,7 @@ function WheelColumn({
           {String(item).padStart(digits, '0')}
         </div>
       ))}
+      <div className={styles.spacer} aria-hidden="true" />
     </div>
   )
 }
