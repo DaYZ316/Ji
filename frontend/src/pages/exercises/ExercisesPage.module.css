@@ -965,6 +965,7 @@
 
   /* 移动端去掉三点按钮后，长按卡片弹出同一菜单。 */
   .card {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Keep text selection behavior compatible with Safari. */
     -webkit-user-select: none;
     user-select: none;
   }
