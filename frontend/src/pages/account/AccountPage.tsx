@@ -251,6 +251,7 @@ export function AccountPage() {
           ref={tabList}
           role="tablist"
           aria-label={accountText(($) => $.settings.title)}
+          data-scrollbar="hidden"
         >
           <span className={styles.tabThumb} ref={tabThumb} aria-hidden="true" />
           {sections.map((section, index) => (
