@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { MoreIcon } from '@/shared/ui/MoreIcon'
@@ -6,21 +13,28 @@ import { type ExerciseSummary, setFavorite } from './api'
 import { useExerciseMutation } from './useExerciseResource'
 import styles from './ExerciseLibrary.module.css'
 
+const mobileQuery = '(max-width: 767px)'
+const longPressDelay = 450
+const longPressSlop = 10
+
 // The menu lives in the top layer so the scrolling result list never clips it near the bottom.
 export function ExerciseRowMenu({
   item,
   returnTo,
   className,
+  longPressTarget,
 }: {
   item: ExerciseSummary
   returnTo: string
   className?: string
+  longPressTarget?: { readonly current: HTMLElement | null }
 }) {
   const { t } = useTranslation('exercises')
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   // Light dismiss hides the popover on pointerup, before the trigger's click; remember it was open.
   const openAtPress = useRef(false)
+  const skipFocus = useRef(false)
   const [open, setOpen] = useState(false)
   const { busy, run } = useExerciseMutation()
   const id = 'exercise-menu-' + item.id
@@ -31,9 +45,11 @@ export function ExerciseRowMenu({
     const onToggle = (event: Event) => {
       const next = (event as ToggleEvent).newState === 'open'
       setOpen(next)
-      if (next)
-        panel.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
-      else if (panel.contains(document.activeElement)) button.current?.focus()
+      if (next) {
+        if (skipFocus.current) skipFocus.current = false
+        else
+          panel.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
+      } else if (panel.contains(document.activeElement)) button.current?.focus()
     }
     panel.addEventListener('toggle', onToggle)
     return () => panel.removeEventListener('toggle', onToggle)
@@ -50,6 +66,25 @@ export function ExerciseRowMenu({
     }
   }, [open])
 
+  const showAt = useCallback((anchor: { right: number; top: number; bottom: number }) => {
+    const panel = menu.current
+    if (!panel) return
+    panel.style.setProperty('--menu-right', `${Math.max(8, window.innerWidth - anchor.right)}px`)
+    panel.style.setProperty('--menu-top', `${anchor.bottom + 6}px`)
+    panel.dataset.side = 'bottom'
+    panel.showPopover()
+    const width = panel.offsetWidth
+    const height = panel.getBoundingClientRect().height
+    panel.style.setProperty(
+      '--menu-right',
+      `${Math.max(8, Math.min(window.innerWidth - anchor.right, window.innerWidth - width - 8))}px`,
+    )
+    if (anchor.bottom + 6 + height > window.innerHeight - 8 && anchor.top - 6 - height > 8) {
+      panel.style.setProperty('--menu-top', `${anchor.top - 6 - height}px`)
+      panel.dataset.side = 'top'
+    }
+  }, [])
+
   function toggle(event: MouseEvent<HTMLButtonElement>) {
     const panel = menu.current
     const trigger = button.current
@@ -60,19 +95,97 @@ export function ExerciseRowMenu({
       if (panel.matches(':popover-open')) panel.hidePopover()
       return
     }
-    const rect = trigger.getBoundingClientRect()
-    panel.style.setProperty('--menu-right', `${window.innerWidth - rect.right}px`)
-    panel.style.setProperty('--menu-top', `${rect.bottom + 6}px`)
-    panel.dataset.side = 'bottom'
-    panel.showPopover()
-    const height = panel.getBoundingClientRect().height
-    if (rect.bottom + 6 + height > window.innerHeight - 8 && rect.top - 6 - height > 8) {
-      panel.style.setProperty('--menu-top', `${rect.top - 6 - height}px`)
-      panel.dataset.side = 'top'
-    }
+    skipFocus.current = false
+    showAt(trigger.getBoundingClientRect())
   }
 
-  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+  // 移动端卡片不再显示三点按钮：在卡片上长按，弹出同一个菜单。
+  useEffect(() => {
+    const target = longPressTarget?.current
+    if (!target) return
+    const mobile = window.matchMedia(mobileQuery)
+    let timer: number | undefined
+    let startX = 0
+    let startY = 0
+    let suppressClick = false
+
+    const cancel = () => {
+      if (timer === undefined) return
+      window.clearTimeout(timer)
+      timer = undefined
+    }
+
+    const openAt = (x: number, y: number) => {
+      const panel = menu.current
+      skipFocus.current = !panel?.matches(':popover-open')
+      showAt({ right: x, top: y, bottom: y })
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!mobile.matches || event.button !== 0) return
+      // 菜单本身也在卡片内，点菜单项不能再触发长按计时。
+      if (menu.current?.contains(event.target as Node)) return
+      suppressClick = false
+      cancel()
+      startX = event.clientX
+      startY = event.clientY
+      timer = window.setTimeout(() => {
+        timer = undefined
+        suppressClick = true
+        openAt(startX, startY)
+      }, longPressDelay)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (timer === undefined) return
+      if (Math.hypot(event.clientX - startX, event.clientY - startY) > longPressSlop) cancel()
+    }
+
+    const onPointerEnd = () => cancel()
+
+    const onClick = (event: Event) => {
+      const suppressed = suppressClick
+      suppressClick = false
+      if (!suppressed || menu.current?.contains(event.target as Node)) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    const onContextMenu = (event: Event) => {
+      if (mobile.matches) event.preventDefault()
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!mobile.matches) return
+      if (menu.current?.contains(event.target as Node)) return
+      if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+      event.preventDefault()
+      const rect = target.getBoundingClientRect()
+      openAt(rect.right, rect.top + rect.height / 2)
+    }
+
+    target.addEventListener('pointerdown', onPointerDown)
+    target.addEventListener('pointermove', onPointerMove)
+    target.addEventListener('pointerup', onPointerEnd)
+    target.addEventListener('pointercancel', onPointerEnd)
+    target.addEventListener('pointerleave', onPointerEnd)
+    target.addEventListener('click', onClick, true)
+    target.addEventListener('contextmenu', onContextMenu)
+    target.addEventListener('keydown', onKeyDown)
+    return () => {
+      cancel()
+      target.removeEventListener('pointerdown', onPointerDown)
+      target.removeEventListener('pointermove', onPointerMove)
+      target.removeEventListener('pointerup', onPointerEnd)
+      target.removeEventListener('pointercancel', onPointerEnd)
+      target.removeEventListener('pointerleave', onPointerEnd)
+      target.removeEventListener('click', onClick, true)
+      target.removeEventListener('contextmenu', onContextMenu)
+      target.removeEventListener('keydown', onKeyDown)
+    }
+  }, [longPressTarget, showAt])
+
+  function navigate(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]

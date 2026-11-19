@@ -960,10 +960,13 @@
   }
 
   .card .cardMenu {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    background: var(--surface);
+    display: none;
+  }
+
+  /* 移动端去掉三点按钮后，长按卡片弹出同一菜单。 */
+  .card {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .favoriteMark {

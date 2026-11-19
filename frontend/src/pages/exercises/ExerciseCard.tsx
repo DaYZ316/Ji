@@ -19,6 +19,7 @@ export function ExerciseCard({
 }) {
   const { t } = useTranslation('exercises')
   const { t: trainingText } = useTranslation('training')
+  const card = useRef<HTMLLIElement>(null)
   const loop = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearInterval(loop.current), [])
   const [start, end] = item.frames?.length ? item.frames : [item.thumbnail]
@@ -51,6 +52,7 @@ export function ExerciseCard({
 
   return (
     <li
+      ref={card}
       className={styles.card}
       data-rep-card={end ? true : undefined}
       onPointerEnter={(event: PointerEvent<HTMLLIElement>) => {
@@ -129,7 +131,12 @@ export function ExerciseCard({
             </svg>
           </span>
         )}
-        <ExerciseRowMenu item={item} returnTo={returnTo} className={styles.cardMenu} />
+        <ExerciseRowMenu
+          item={item}
+          returnTo={returnTo}
+          className={styles.cardMenu}
+          longPressTarget={card}
+        />
       </div>
     </li>
   )
