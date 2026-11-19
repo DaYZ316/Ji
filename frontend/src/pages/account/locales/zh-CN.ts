@@ -213,7 +213,7 @@ export default {
       start: '进入训练',
     },
     month: {
-      title: '{{month}} 月轨迹',
+      title: '{{month}}轨迹',
       history: '查看历史',
       recordDays: '记录天数',
       records: '训练记录',
@@ -228,6 +228,7 @@ export default {
       title: '我的计划',
       all: '全部计划',
       exercises: '{{count}} 个动作',
+      exercises_other: '{{count}} 个动作',
       emptyTitle: '还没有训练计划',
       emptyNote: '挑好动作，安排组数与休息，第一份计划从这里开始',
       create: '创建第一份计划',

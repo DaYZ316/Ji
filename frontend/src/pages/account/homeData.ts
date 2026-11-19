@@ -26,6 +26,11 @@ export function monthLength(month: string) {
   return new Date(year, value, 0).getDate()
 }
 
+export function monthStart(month: string) {
+  const [year, value] = month.split('-').map(Number)
+  return new Date(year, value - 1, 1, 12).toISOString()
+}
+
 export function calendarTotals(days: HomeCalendarDay[]) {
   return days.reduce(
     (total, day) => ({

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
-import { formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -18,6 +18,7 @@ import {
   calendarTotals,
   currentMonth,
   monthLength,
+  monthStart,
   useHomeCalendar,
   useHomePlans,
 } from './homeData'
@@ -31,6 +32,7 @@ export function AccountHomePage() {
   const month = currentMonth()
   const calendar = useHomeCalendar(month)
   const locale = getLocale()
+  const monthLabel = formatDate(monthStart(month), locale, { month: 'long' })
   const headingReveal = useReveal<HTMLElement>()
   const dashboardReveal = useReveal<HTMLDivElement>()
   const plansReveal = useReveal<HTMLElement>()
@@ -43,7 +45,7 @@ export function AccountHomePage() {
     : undefined
 
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       <header ref={headingReveal} className={styles.heading}>
         <div>
           <h1>{t(($) => $.home.title)}</h1>
@@ -111,9 +113,7 @@ export function AccountHomePage() {
           aria-busy={!calendar.loaded}
         >
           <div className={styles.sectionHeading}>
-            <h2 id="home-month-title">
-              {t(($) => $.home.month.title, { month: Number(month.slice(5)) })}
-            </h2>
+            <h2 id="home-month-title">{t(($) => $.home.month.title, { month: monthLabel })}</h2>
             <TextButtonLink to="/training#training-history">
               {t(($) => $.home.month.history)}
               <ArrowIcon direction="up-right" />
