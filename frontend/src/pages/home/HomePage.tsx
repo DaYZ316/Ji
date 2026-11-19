@@ -1,5 +1,7 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ButtonLink } from '@/shared/ui/Button'
+import { TextButtonAnchor } from '@/shared/ui/TextButton'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -112,13 +114,13 @@ export function HomePage() {
           </h1>
           <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
           <div className={styles.heroActions}>
-            <Link className="button" to="/home">
+            <ButtonLink to="/home">
               <ArrowButtonContent direction="right" label={t(($) => $.getStarted)} />
-            </Link>
-            <a className={styles.textLink} href="#training">
+            </ButtonLink>
+            <TextButtonAnchor className={styles.explore} href="#training">
               {t(($) => $.explore)}
               <ArrowIcon direction="down" />
-            </a>
+            </TextButtonAnchor>
           </div>
           <p className={styles.availability}>{t(($) => $.availability)}</p>
         </div>
@@ -231,9 +233,9 @@ export function HomePage() {
                 <span>{t(($) => $.passwordManagement)}</span>
               </p>
             </div>
-            <Link className={styles.textLink} to="/home">
+            <ButtonLink to="/home">
               <ArrowButtonContent direction="right" label={t(($) => $.goSignIn)} />
-            </Link>
+            </ButtonLink>
           </section>
           <section className={styles.membership} aria-labelledby="membership-title">
             <div className={styles.panelHeading}>
@@ -242,9 +244,9 @@ export function HomePage() {
             </div>
             <p className={styles.lead}>{t(($) => $.membershipIntro)}</p>
             <p className={styles.description}>{t(($) => $.membershipDescription)}</p>
-            <Link className="button secondary" to="/membership">
-              {t(($) => $.signInMembership)}
-            </Link>
+            <ButtonLink to="/membership">
+              <ArrowButtonContent direction="right" label={t(($) => $.signInMembership)} />
+            </ButtonLink>
             <p className={styles.note}>{t(($) => $.benefitsNote)}</p>
           </section>
         </div>
@@ -257,21 +259,21 @@ export function HomePage() {
           <details open>
             <summary>
               {t(($) => $.faqAvailable)}
-              <span aria-hidden="true">+</span>
+              <FaqToggle />
             </summary>
             <p>{t(($) => $.faqAvailableAnswer)}</p>
           </details>
           <details>
             <summary>
               {t(($) => $.faqPlanned)}
-              <span aria-hidden="true">+</span>
+              <FaqToggle />
             </summary>
             <p>{t(($) => $.faqPlannedAnswer)}</p>
           </details>
           <details>
             <summary>
               {t(($) => $.faqPaid)}
-              <span aria-hidden="true">+</span>
+              <FaqToggle />
             </summary>
             <p>{t(($) => $.faqPaidAnswer)}</p>
           </details>
@@ -285,13 +287,29 @@ export function HomePage() {
             {t(($) => $.ctaSecond)}
           </h2>
           <p>{t(($) => $.ctaDescription)}</p>
-          <Link className="button" to="/register">
+          <ButtonLink to="/register">
             <ArrowButtonContent direction="right" label={t(($) => $.createAccount)} />
-          </Link>
+          </ButtonLink>
           <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
         </div>
       </section>
     </Shell>
+  )
+}
+
+function FaqToggle() {
+  return (
+    <span className={styles.toggle} aria-hidden="true">
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      >
+        <path d="M8 3.5v9M3.5 8h9" />
+      </svg>
+    </span>
   )
 }
 
