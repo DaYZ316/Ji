@@ -28,8 +28,11 @@
 - `./mvnw -q -Dtest=AiInfrastructureTests,AiPlanningTests,JioTaskTests,OfficialAiTests,AiQuotaServiceTests,AiQuotaServiceCacheTests test`：104 项通过；更新测试账号为会员后，既有额度、规划、Agent、官方渠道与供应商额度解析回归无失败。
 - `./mvnw -q -Dtest=AccountFlowTests test`：12 项通过；覆盖管理员调整会员等级、保留到期、Free 撤销、权限与错误边界。
 - Testcontainers PostgreSQL 18 全新数据库执行至 V36 通过；定向测试使用同一容器。
-- 前端：`tsc -p tsconfig.app.json --noEmit` 通过；相关文件 ESLint、Stylelint 与 Prettier 检查通过。
-- 未执行前端生产构建、完整 `pnpm check` 或全量后端 `verify`。
+- 前端：`tsc -p tsconfig.app.json --noEmit`、ESLint、Stylelint 与 Prettier 通过；完整 `pnpm check`（格式、静态检查、标准 / 国际化 / 页面测试与生产构建）通过。
+- 后端完整 `./mvnw --batch-mode --no-transfer-progress verify` 通过：366 项测试，0 失败，2 跳过；本地检查时临时移开 `backend/.env`，避免 `AUTH_COOKIE_SECURE=false` 影响 prod 配置测试。
+- `AiMembershipTests` 与 `ResearchIntegrationTests` 增加 `@DirtiesContext(AFTER_CLASS)`，在独立上下文结束后释放 Hikari 连接池，避免整套测试累积到 PostgreSQL 连接上限；不提高数据库或应用连接上限。
+- `feedbackPages` 测试的 i18n mock 补充 `i18n` 导出，匹配 AI 设置新增的等级名称依赖；仅测试替身变化。
+- 工具检查：`node --test scripts/tooling.test.mjs`、`scripts/check-docs.mjs`、`scripts/version.mjs check` 通过；`check-commit --ci` 需要 GitHub 事件文件，本地由提交后 CI 执行。
 
 ## 未验证
 

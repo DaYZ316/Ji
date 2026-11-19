@@ -7,10 +7,13 @@ import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiResearchCacheMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiToolCallMapper;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.membership.api.MembershipTier;
+import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -31,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ActiveProfiles("dev")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {"AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1", "AI_BUILTIN_API_KEY=test-only", "AI_BUILTIN_MODEL=test",
     "AI_RESEARCH_ENABLED=true", "TAVILY_API_KEY=not-a-real-key", "AI_RESEARCH_USER_DAILY=2"})
@@ -41,6 +45,8 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
     TaskService tasks;
     @Autowired
     IdentityService identity;
+    @Autowired
+    MembershipService membership;
     @Autowired
     AiPlanOperationMapper operations;
     @Autowired
@@ -57,6 +63,7 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
 
     AgentModels.Context context() {
         var user = identity.createAccount("research_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10), "test-password-123").id;
+        membership.grant(user, MembershipTier.MEMBER, Instant.now(), null, "测试会员");
         var task = tasks.create(user, new TaskModels.Create(UUID.randomUUID(), 0, TaskModels.TaskType.AGENT, null, null, null));
         var operation = UUID.randomUUID();
         tasks.submit(user, task.id(), new PlanningModels.TurnInput(operation, task.version(), "训练依据测试"));
