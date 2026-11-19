@@ -14,6 +14,8 @@
 * {
   box-sizing: border-box;
   scrollbar-width: none;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Remove the Android WebView tap flash; component pressed states stay intact. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Component transitions take precedence over this geometry-only default. */
