@@ -14,7 +14,7 @@
 | AI 连接与小迹协作                | 内置 / BYOK、供应商预设、模型发现与三协议、限额、单次规划、自主工具、流式侧栏、聊天确认、长期历史、记忆、训练调整及站内通知；[AI 接入](ai.md) | [Chat 记录](verification/2026-11-05-chat.md)与[小迹记录](verification/2026-11-04-jio.md)区分自动化、部署与用户验收；[三协议检查](verification/2026-11-11-ai-protocols.md)待真实平台与页面验收；受控模型不代表真实模型理解质量 |
 | 前端视觉与国际化                 | 明暗主题、共享控件、既有双语页面；[视觉设计](visual-design.md)与[国际化](internationalization.md)                                             | 历史 0.1.2 部署证据保留；新功能默认中文，页面效果由用户验收                                                                                                                                                                   |
 | 饮食、AI 周计划、第三方 API 授权 | 后续规划                                                                                                                                      | 未实现、未验证                                                                                                                                                                                                                |
-| 离线同步、Android 原生端      | 离线同步未实现；原生端覆盖登录、计划浏览、逐组执行、暂停 / 恢复与历史；[开发环境](development.md#android-原生端compose)                          | [原生端构建记录](verification/2026-11-18-android-native.md)：构建通过，真机与业务待验收；TWA 旧包保留                                                                                                                       |
+| 离线同步、Android 应用        | 离线同步未实现；Android 使用 WebView 壳加载网页，不再维护独立原生客户端；[开发环境](development.md#android-应用webview-壳)                        | [Android 构建检查](verification/2026-11-19-android-webview.md)：debug / release 构建与签名元数据通过；真机与业务待验收                                                                                                       |
 
 J-postgres 与 J-redis 的本地 / 云端配置以[开发环境](development.md)为准。Nacos、RabbitMQ、Kafka 均未接入。
 
