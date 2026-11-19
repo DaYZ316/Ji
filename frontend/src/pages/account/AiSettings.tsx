@@ -6,9 +6,11 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { tierName } from '@/shared/account/labels'
+import { date } from '@/shared/lib/date'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
@@ -53,11 +55,22 @@ export type Preset = {
   protocol: Protocol
   modelCatalogUrl: string | null
 }
+export type Plan = {
+  tier: 'FREE' | 'MEMBER' | 'PREMIUM'
+  aiEnabled: boolean
+  byokEnabled: boolean
+  admin: boolean
+  monthlyPoints: number | null
+  usedPoints: number
+  periodStart: string | null
+  periodEnd: string | null
+}
 export type Settings = {
   selection: Selection
   builtin: { enabled: boolean; name: string; model: string }
   connections: Connection[]
   presets: Preset[]
+  plan: Plan
 }
 type Action = 'select' | 'delete' | 'trust'
 
@@ -70,6 +83,55 @@ export function SubmitContent({ label }: { label: string }) {
       iconClassName={welcomeStyles.submitArrow}
       strokeWidth="2.4"
     />
+  )
+}
+
+function AiPlanCard({ plan }: { plan: Plan }) {
+  const { t } = useTranslation('ai')
+  return (
+    <section className={styles.plan} aria-labelledby="ai-plan-title">
+      <div className={styles.planCopy}>
+        <h3 id="ai-plan-title">{t(($) => $.plan.title)}</h3>
+        <p className={styles.planTier}>{tierName(plan.tier)}</p>
+        <p>
+          {plan.admin
+            ? t(($) => $.plan.adminNote)
+            : plan.aiEnabled
+              ? t(($) => $.plan.aiNote)
+              : t(($) => $.plan.freeNote)}
+        </p>
+      </div>
+      {plan.aiEnabled && (
+        <dl className={styles.planFacts}>
+          <div>
+            <dt>{t(($) => $.plan.points)}</dt>
+            <dd>
+              {plan.monthlyPoints === null
+                ? t(($) => $.unlimited)
+                : t(($) => $.plan.pointsValue, {
+                    remaining: Math.max(0, plan.monthlyPoints - plan.usedPoints),
+                    total: plan.monthlyPoints,
+                  })}
+            </dd>
+          </div>
+          {plan.periodEnd && (
+            <div>
+              <dt>{t(($) => $.plan.resets)}</dt>
+              <dd>{date(plan.periodEnd)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{t(($) => $.plan.customChannels)}</dt>
+            <dd>{plan.byokEnabled ? t(($) => $.plan.available) : t(($) => $.plan.plusOnly)}</dd>
+          </div>
+        </dl>
+      )}
+      {!plan.aiEnabled && (
+        <Link className="button secondary" to="/membership">
+          {t(($) => $.plan.upgrade)}
+        </Link>
+      )}
+    </section>
   )
 }
 
@@ -247,6 +309,20 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   if (!settings)
     return error ? <p className={styles.unavailable}>{t(($) => $.unavailable)}</p> : <AiLoading />
 
+  if (!settings.plan.aiEnabled) {
+    return (
+      <section className={styles.section} aria-labelledby="ai-title">
+        <header className={styles.heading}>
+          <div>
+            <h2 id="ai-title">{t(($) => $.title)}</h2>
+            <p>{t(($) => $.intro)}</p>
+          </div>
+        </header>
+        <AiPlanCard plan={settings.plan} />
+      </section>
+    )
+  }
+
   const builtinName = settings.builtin.name || t(($) => $.builtin)
   const builtinActive = active?.source === 'BUILTIN'
 
@@ -257,16 +333,19 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           <h2 id="ai-title">{t(($) => $.title)}</h2>
           <p>{t(($) => $.intro)}</p>
         </div>
-        <Button
-          id="ai-add"
-          disabled={busy}
-          onClick={() => void navigate('/account/ai/connections/new')}
-        >
-          {t(($) => $.add)}
-          <AddIcon />
-        </Button>
+        {settings.plan.byokEnabled && (
+          <Button
+            id="ai-add"
+            disabled={busy}
+            onClick={() => void navigate('/account/ai/connections/new')}
+          >
+            {t(($) => $.add)}
+            <AddIcon />
+          </Button>
+        )}
       </header>
 
+      <AiPlanCard plan={settings.plan} />
       <AiOutputSettings />
       {agentPreference && (
         <div className={styles.preference}>
@@ -386,7 +465,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               )
             })}
           </ServiceList>
-          {!settings.connections.length && <p className={styles.empty}>{t(($) => $.empty)}</p>}
+          {!settings.connections.length && (
+            <p className={styles.empty}>
+              {settings.plan.byokEnabled ? t(($) => $.empty) : t(($) => $.plan.plusOnly)}
+            </p>
+          )}
         </fieldset>
       </section>
 

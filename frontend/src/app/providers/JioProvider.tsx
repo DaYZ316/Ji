@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
+import { useAiPlan } from '@/shared/account/aiPlan'
 import { JioContext, type JioActivity, type JioContextRef } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
 import { CurrentWorkoutProvider } from './CurrentWorkoutProvider'
@@ -16,6 +17,7 @@ const JioPanel = lazy(() =>
 function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
   useJioEvents(userId)
   useAgentPreferencesSession(userId)
+  const aiEnabled = useAiPlan(userId)?.aiEnabled === true
   const drafts = useRef(new Map<string, string>())
   const location = useLocation()
   const [open, setOpen] = useState(false)
@@ -42,6 +44,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const value = useMemo(
     () => ({
       open,
+      aiEnabled,
       activity,
       setActivity,
       toolbarHost,
@@ -100,6 +103,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
     }),
     [
       open,
+      aiEnabled,
       activity,
       taskId,
       context,

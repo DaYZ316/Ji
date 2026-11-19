@@ -306,3 +306,63 @@
   height: var(--button-height);
   border-radius: var(--radius-circle);
 }
+
+/* 当前方案与月度积分：与来源区同一张卡片语言，不另造进度条 */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.planCopy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: min(100%, 20rem);
+}
+
+.planCopy h3 {
+  margin: 0;
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+
+.planCopy p {
+  max-width: 440px;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.planTier {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.planFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.planFacts div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.planFacts dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.planFacts dd {
+  margin: 0;
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}

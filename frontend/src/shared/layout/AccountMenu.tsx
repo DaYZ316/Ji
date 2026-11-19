@@ -25,7 +25,12 @@ function matches(path: string | undefined, to: string, end = false) {
 }
 
 export function AccountMenu() {
-  const { open: jioOpen, displayMode: jioDisplayMode, setToolbarHost } = useJio()
+  const {
+    open: jioOpen,
+    aiEnabled: aiPlanEnabled,
+    displayMode: jioDisplayMode,
+    setToolbarHost,
+  } = useJio()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const location = useLocation()
@@ -190,16 +195,19 @@ export function AccountMenu() {
         }
       }}
     >
-      {/* The budding tools shove this wrapper, leaving the launcher's own transitions alone. */}
-      <div className={styles.accountShoved}>
-        <div
-          ref={setToolbarHost}
-          className={styles.accountJioTools}
-          inert={!jioOpen}
-          aria-hidden={!jioOpen}
-        />
-        <JioLauncher />
-      </div>
+      {/* The budding tools shove this wrapper, leaving the launcher's own transitions alone.
+          Free accounts have no AI entry at all; the settings page carries the upgrade path. */}
+      {aiPlanEnabled && (
+        <div className={styles.accountShoved}>
+          <div
+            ref={setToolbarHost}
+            className={styles.accountJioTools}
+            inert={!jioOpen}
+            aria-hidden={!jioOpen}
+          />
+          <JioLauncher />
+        </div>
+      )}
       <Tooltip content={label} side="bottom">
         <button
           type="button"

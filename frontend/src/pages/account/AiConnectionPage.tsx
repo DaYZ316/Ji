@@ -157,7 +157,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
     connectionName(item, presets, t),
   )
   const locale = getLocale()
-  const [settings, setSettings] = useState<Pick<Settings, 'connections' | 'presets'>>()
+  const [settings, setSettings] = useState<Pick<Settings, 'connections' | 'presets' | 'plan'>>()
   const [error, setError] = useState<ErrorDescription>()
   const [form, setForm] = useState<Form>(empty)
   const [presetValue, setPresetValue] = useState('custom')
@@ -188,7 +188,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
-    requestJson<Pick<Settings, 'connections' | 'presets'>>(apiPath + '/settings', {
+    requestJson<Pick<Settings, 'connections' | 'presets' | 'plan'>>(apiPath + '/settings', {
       signal: abort.signal,
     })
       .then(async (data) => {
@@ -520,6 +520,11 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
           ) : (
             <ConnectionSkeleton label={t(($) => $.loading)} />
           )
+        ) : !official && !settings.plan.byokEnabled ? (
+          <div className={styles.hint}>
+            <p>{settings.plan.aiEnabled ? text(($) => $.plusOnly) : text(($) => $.planRequired)}</p>
+            <ButtonLink to="/membership">{text(($) => $.viewPlans)}</ButtonLink>
+          </div>
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
         ) : (

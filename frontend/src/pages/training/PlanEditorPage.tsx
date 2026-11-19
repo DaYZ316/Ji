@@ -15,6 +15,7 @@ import styles from './Training.module.css'
 
 export function PlanEditorPage() {
   const { id } = useParams()
+  const jio = useJio()
   const { t } = useTranslation('training')
   return (
     <Shell wide hideMobileNavigation>
@@ -26,7 +27,7 @@ export function PlanEditorPage() {
             back={<BackLink to="/training" label={t(($) => $.back)} />}
             title={t(($) => $.newPlan)}
             description={t(($) => $.manualDescription)}
-            actions={showAiPlanEntry ? <AiPlanEntry /> : undefined}
+            actions={showAiPlanEntry && jio.aiEnabled ? <AiPlanEntry /> : undefined}
           />
           <PlanEditor
             initial={{ id: '', name: '', notes: '', version: 0, updatedAt: '', exercises: [] }}
