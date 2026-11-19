@@ -1222,6 +1222,7 @@
   padding: var(--space-2);
   border-radius: var(--radius-control);
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--ink);
   opacity: 1;
   transition:
