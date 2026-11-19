@@ -54,6 +54,13 @@ export const changeUserStatus = (
     signal,
   })
 
+export const changeUserMembership = (id: string, tier: Tier, signal?: AbortSignal) =>
+  requestJson<UserDetail>('/api/v1/admin/users/' + encodeURIComponent(id) + '/membership', {
+    method: 'PUT',
+    body: JSON.stringify({ tier }),
+    signal,
+  })
+
 export type Migration = {
   id: string
   version: string | null

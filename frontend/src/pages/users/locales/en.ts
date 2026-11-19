@@ -46,4 +46,11 @@ export default {
   saving: 'Updating account status…',
   protected:
     'Administrator accounts are managed through controlled commands and are read-only here',
+  membershipChange: 'Change membership level',
+  membershipChangeNote:
+    'Changes apply immediately. An active expiry is preserved; Free revokes the current subscription',
+  membershipFreeNote:
+    'Switching to Free revokes the current subscription and stops its AI benefits.',
+  membershipSave: 'Save membership level',
+  membershipSaving: 'Updating membership level…',
 } as const

@@ -7,7 +7,9 @@ import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import type { Tier } from '@/shared/api/account'
 import { statusName, tierName } from '@/shared/account/labels'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
@@ -19,8 +21,10 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { AdminOnly } from './AdminOnly'
-import { changeUserStatus, getUserDetail, type UserDetail } from './api'
+import { changeUserMembership, changeUserStatus, getUserDetail, type UserDetail } from './api'
 import styles from './UsersPage.module.css'
+
+const tiers: readonly Tier[] = ['FREE', 'MEMBER', 'PREMIUM']
 
 export function UserDetailPage() {
   const { id = '' } = useParams()
@@ -44,15 +48,22 @@ function Detail({ id }: { id: string }) {
   const fieldErrors = useFieldErrors(['reason'])
   const reasonError = fieldErrors.fields.reason
   const [saving, setSaving] = useState(false)
+  const [tier, setTier] = useState<Tier>()
+  const [savingTier, setSavingTier] = useState(false)
   const pending = useRef(false)
+  const tierPending = useRef(false)
   const request = useRef<AbortController | null>(null)
+  const tierRequest = useRef<AbortController | null>(null)
   useErrorNotification('user-detail', error)
   useStartupTask('user-detail', !!data || !!error)
   useEffect(() => {
     const controller = new AbortController()
     getUserDetail(id, controller.signal)
       .then((value) => {
-        if (!controller.signal.aborted) setData(value)
+        if (!controller.signal.aborted) {
+          setData(value)
+          setTier(value.membership.tier)
+        }
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setError(describeError(failure))
@@ -60,6 +71,7 @@ function Detail({ id }: { id: string }) {
     return () => {
       controller.abort()
       request.current?.abort()
+      tierRequest.current?.abort()
     }
   }, [id])
 
@@ -101,6 +113,36 @@ function Detail({ id }: { id: string }) {
     } finally {
       pending.current = false
       if (!controller.signal.aborted) setSaving(false)
+    }
+  }
+
+  async function saveMembership() {
+    if (!data || !tier || tier === data.membership.tier || tierPending.current) return
+    tierPending.current = true
+    setSavingTier(true)
+    setError(undefined)
+    toast.dismiss('user-detail')
+    const controller = new AbortController()
+    tierRequest.current = controller
+    try {
+      const result = await changeUserMembership(id, tier, controller.signal)
+      if (controller.signal.aborted) return
+      setData(result)
+      setTier(result.membership.tier)
+      toast.show({
+        id: 'user-membership-saved',
+        tone: 'success',
+        title: (
+          <LocalizedText ns="usersFeedback">
+            {(text) => text(($) => $.membershipSaved)}
+          </LocalizedText>
+        ),
+      })
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(describeError(failure))
+    } finally {
+      tierPending.current = false
+      if (!controller.signal.aborted) setSavingTier(false)
     }
   }
 
@@ -167,6 +209,32 @@ function Detail({ id }: { id: string }) {
                 <dd>{change.reason}</dd>
               </dl>
             )}
+          </section>
+          <section ref={panelReveal} className={styles.detailPanel}>
+            <h2>{t(($) => $.membershipChange)}</h2>
+            <p>{t(($) => $.membershipChangeNote)}</p>
+            <div className={styles.membershipForm}>
+              <SegmentedControl
+                label={t(($) => $.membershipChange)}
+                value={tier ?? data.membership.tier}
+                options={tiers.map((value) => ({ value, label: tierName(value) }))}
+                onChange={(value) => setTier(value as Tier)}
+              />
+              {tier === 'FREE' && data.membership.tier !== 'FREE' && (
+                <p className={styles.membershipNote}>{t(($) => $.membershipFreeNote)}</p>
+              )}
+              <div className={styles.actions}>
+                <LoadingButton
+                  type="button"
+                  busy={savingTier}
+                  disabled={saving || savingTier || !tier || tier === data.membership.tier}
+                  busyLabel={t(($) => $.membershipSaving)}
+                  onClick={() => void saveMembership()}
+                >
+                  {t(($) => $.membershipSave)}
+                </LoadingButton>
+              </div>
+            </div>
           </section>
           <section ref={panelReveal} className={styles.detailPanel}>
             {user.role === 'ADMIN' ? (
