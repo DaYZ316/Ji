@@ -54,16 +54,6 @@
   color: var(--disabled-text);
 }
 
-.trigger[data-trusted='true']:not(:disabled) {
-  --motion-button-background: var(--primary);
-  --button-hover-background: var(--primary-hover);
-  --button-active-background: var(--primary-pressed);
-  --button-hover-foreground: var(--on-primary);
-
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
 .shield {
   flex: none;
   width: 20px;
@@ -75,10 +65,6 @@
 .trigger .shield {
   width: 16px;
   height: 16px;
-}
-
-.trigger[data-trusted='true']:not(:disabled) .shield {
-  color: inherit;
 }
 
 .confirmDialog {

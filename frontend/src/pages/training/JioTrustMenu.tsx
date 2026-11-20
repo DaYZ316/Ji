@@ -200,7 +200,6 @@ export function JioTrustMenu({
       <Button
         ref={trigger}
         className={styles.trigger}
-        data-trusted={value === 'TRUSTED'}
         aria-label={t(($) => $.trust) + '：' + t(($) => $.trustLevels[value])}
         aria-haspopup="menu"
         aria-expanded={open}
