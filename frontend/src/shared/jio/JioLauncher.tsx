@@ -10,7 +10,7 @@ export function JioLauncher() {
   return (
     <Button
       className={styles.launcher}
-      aria-label={jio.open ? t(($) => $.close) : 'AI · ' + t(($) => $.name)}
+      aria-label={jio.open ? t(($) => $.close) : t(($) => $.name)}
       aria-haspopup="dialog"
       aria-expanded={jio.open}
       aria-controls="jio-panel"

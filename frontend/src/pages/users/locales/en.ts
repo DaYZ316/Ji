@@ -50,7 +50,7 @@ export default {
   membershipChangeNote:
     'Changes apply immediately. An active expiry is preserved; Free revokes the current subscription',
   membershipFreeNote:
-    'Switching to Free revokes the current subscription and stops its AI benefits.',
+    'Switching to Free revokes the current subscription and stops its Jio benefits.',
   membershipSave: 'Save membership level',
   membershipSaving: 'Updating membership level…',
 } as const

@@ -240,7 +240,7 @@ export function JioStart({
         </Link>
       )}
       <p className={styles.privacy}>{t(($) => $.privacy)}</p>
-      <Link to="/account#ai">{t(($) => $.name)} · AI</Link>
+      <Link to="/account#ai">{t(($) => $.name)}</Link>
     </section>
   )
 }

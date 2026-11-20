@@ -68,6 +68,10 @@ export function planningModel(settings: PlanningSettings | undefined) {
 }
 
 export type TrainingProfile = {
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | null
+  birthDate: string | null
+  heightCm: number | null
+  weightKg: number | null
   trainingGoal: string | null
   trainingExperience: 'BEGINNER' | 'SOME' | 'REGULAR' | null
   trainingLocation: string | null
@@ -76,7 +80,7 @@ export type TrainingProfile = {
 export type TrainingProfileUpdate = Partial<TrainingProfile>
 export const getTrainingProfile = (signal?: AbortSignal) =>
   requestJson<TrainingProfile>('/api/v1/users/me/profile', { signal })
-/** Patches only the supplied training fields; other profile fields and the nickname stay untouched. */
+/** Patches only the supplied profile fields; everything else and the nickname stay untouched. */
 export const updateTrainingProfile = (body: TrainingProfileUpdate, signal?: AbortSignal) =>
   requestJson<TrainingProfile>('/api/v1/users/me/profile', {
     method: 'PATCH',

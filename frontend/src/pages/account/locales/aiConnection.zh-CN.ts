@@ -41,6 +41,6 @@ export default {
     ANTHROPIC_MESSAGES: 'Anthropic Messages',
   },
   plusOnly: '自定义渠道仅对 Plus 会员开放',
-  planRequired: 'AI 功能需要 Go 或 Plus 会员',
+  planRequired: '小迹需要 Go 或 Plus 会员',
   viewPlans: '查看会员',
 } as const

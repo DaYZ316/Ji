@@ -45,7 +45,7 @@ export default {
   protected: '管理员账号通过受控命令维护，此处仅展示信息',
   membershipChange: '调整会员等级',
   membershipChangeNote: '修改后立即生效；已有订阅的有效到期时间会保留，Free 会撤销当前订阅',
-  membershipFreeNote: '切换到 Free 将撤销当前会员订阅，并停止对应的 AI 权益。',
+  membershipFreeNote: '切换到 Free 将撤销当前会员订阅，并停止对应的小迹权益。',
   membershipSave: '保存会员等级',
   membershipSaving: '正在更新会员等级',
 } as const
