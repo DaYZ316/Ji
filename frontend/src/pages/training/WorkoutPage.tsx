@@ -31,7 +31,7 @@ import {
   type WorkoutSet,
   write,
 } from './api'
-import { activeSeconds, timerLabel } from './timing'
+import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
 import { exerciseLines, exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
 import { WorkoutActions } from './WorkoutActions'
@@ -284,6 +284,16 @@ function Workout({ initial }: { initial: Session }) {
   const restSeconds = rest
     ? rest.targetSeconds - activeSeconds(rest.startedAt, effectiveNow, session.pauses)
     : undefined
+  const restSet = rest
+    ? all.find(({ set }) => set.status === 'PENDING' && set.id !== completing?.set.id)?.set
+    : undefined
+  const restStarting = busy && pending?.action === 'START_SET' && pending.setId === restSet?.id
+  const restLabel =
+    restSeconds === undefined
+      ? ''
+      : restSeconds < 0
+        ? t(($) => $.nextSetLate, { time: shortTimerLabel(restSeconds) })
+        : t(($) => $.nextSetIn, { time: shortTimerLabel(restSeconds) })
   const completed = all.filter(({ set }) => set.status === 'COMPLETED').length
   const settled = all.filter(({ set }) => !['PENDING', 'RUNNING'].includes(set.status)).length
   const skipped = all.filter(({ set }) => set.status === 'SKIPPED').length
@@ -654,11 +664,9 @@ function Workout({ initial }: { initial: Session }) {
         : t(($) => $.abandon)
   const timer = !open
     ? elapsed
-    : rest
-      ? (restSeconds ?? 0)
-      : current?.set.status === 'RUNNING' && current.set.startedAt
-        ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
-        : elapsed
+    : current?.set.status === 'RUNNING' && current.set.startedAt
+      ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
+      : elapsed
 
   return (
     <>
@@ -690,16 +698,17 @@ function Workout({ initial }: { initial: Session }) {
         ref={setFocusPanel}
         className={styles.sessionBar}
         aria-labelledby="workout-focus-title"
-        data-paused={paused || undefined}
       >
         <div className={styles.sessionMain}>
-          <div className={styles.timerBlock} data-overtime={restExpired || undefined}>
+          <div className={styles.timerBlock}>
             <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
               {phaseLabel}
             </span>
-            <strong role="timer" aria-live="off">
-              {timerLabel(timer)}
-            </strong>
+            {!(open && rest) && (
+              <strong role="timer" aria-live="off">
+                {timerLabel(timer)}
+              </strong>
+            )}
           </div>
           <section className={styles.overview} aria-label={t(($) => $.workoutProgress)}>
             <dl>
@@ -810,14 +819,6 @@ function Workout({ initial }: { initial: Session }) {
                       ? t(($) => $.readySetHint)
                       : t(($) => $.allSetsHandledHint)}
         </p>
-        {rest && open && (
-          <progress
-            className={styles.restProgress}
-            max={rest.targetSeconds || 1}
-            value={Math.max(0, Math.min(rest.targetSeconds, restSeconds ?? 0))}
-            aria-label={t(($) => $.plannedRest)}
-          />
-        )}
       </section>
 
       {offlineNotice.mounted && (
@@ -992,6 +993,8 @@ function Workout({ initial }: { initial: Session }) {
                         const editable =
                           open && (set.status === 'PENDING' || set.status === 'RUNNING')
                         const isCurrent = open && current?.set.id === set.id
+                        const isRestRow = restSet?.id === set.id
+                        const saving = busy && pending?.setId === set.id
                         const value = editable ? (drafts[set.id] ?? set.target) : set.actual
                         return (
                           <li key={set.id}>
@@ -1064,16 +1067,37 @@ function Workout({ initial }: { initial: Session }) {
                                     {t(($) => $.setStatuses[set.status])}
                                   </span>
                                 )}
-                                {isCurrent && !paused && (
-                                  <LoadingButton
-                                    className={styles.doneButton}
-                                    busy={busy && pending?.setId === set.id}
-                                    busyLabel={t(($) => $.saving)}
+                                {isRestRow && restSeconds !== undefined && (
+                                  <RestCountdown
+                                    seconds={restSeconds}
+                                    targetSeconds={rest?.targetSeconds ?? 0}
+                                    busy={restStarting}
                                     disabled={frozen}
+                                    label={restLabel}
+                                    onClick={() => act({ action: 'START_SET', setId: set.id })}
+                                  />
+                                )}
+                                {isCurrent && !paused && !isRestRow && (
+                                  <Button
+                                    type="submit"
+                                    className={styles.doneButton}
+                                    disabled={frozen}
+                                    aria-busy={saving || undefined}
                                     aria-label={t(($) => $.completeSet)}
                                   >
                                     <WorkoutIcon kind="check" />
-                                  </LoadingButton>
+                                    {saving && (
+                                      <span
+                                        className={`${styles.spinner} ${styles.doneSpinner}`}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </Button>
+                                )}
+                                {saving && !isRestRow && (
+                                  <span className={styles.srOnly} role="status">
+                                    {t(($) => $.saving)}
+                                  </span>
                                 )}
                                 {editable &&
                                   (set.status === 'PENDING' || (isCurrent && !paused)) && (
@@ -1385,6 +1409,51 @@ function WorkoutValueField({
         }}
       />
     </div>
+  )
+}
+
+function RestCountdown({
+  seconds,
+  targetSeconds,
+  busy,
+  disabled,
+  label,
+  onClick,
+}: {
+  seconds: number
+  targetSeconds: number
+  busy: boolean
+  disabled: boolean
+  label: string
+  onClick: () => void
+}) {
+  const progress = targetSeconds > 0 ? Math.min(1, Math.max(0, seconds) / targetSeconds) : 0
+  return (
+    <Button
+      className={`${styles.restButton}${seconds < 0 ? ' ' + styles.overtime : ''}`}
+      aria-busy={busy}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <svg className={styles.restRing} viewBox="0 0 44 44" aria-hidden="true">
+        <circle className={styles.restRingTrack} cx="22" cy="22" r="19.5" />
+        <circle
+          className={styles.restRingValue}
+          cx="22"
+          cy="22"
+          r="19.5"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - progress}
+        />
+      </svg>
+      {busy ? (
+        <span className={`${styles.spinner} ${styles.restSpinner}`} aria-hidden="true" />
+      ) : (
+        <strong aria-hidden="true">{shortTimerLabel(seconds)}</strong>
+      )}
+    </Button>
   )
 }
 

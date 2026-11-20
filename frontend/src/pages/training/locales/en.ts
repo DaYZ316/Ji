@@ -151,6 +151,8 @@ export default {
   optional: 'Optional',
   startSet: 'Start set',
   nextSet: 'Start next set',
+  nextSetIn: 'Start next set, {{time}} remaining',
+  nextSetLate: 'Start next set, overtime {{time}}',
   completeSet: 'Complete set',
   skipSet: 'Skip set',
   skipExercise: 'Skip exercise',

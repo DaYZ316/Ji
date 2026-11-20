@@ -21,3 +21,9 @@ export function timerLabel(seconds: number) {
     String(whole % 60).padStart(2, '0')
   )
 }
+
+export function shortTimerLabel(seconds: number) {
+  const whole = Math.floor(Math.abs(seconds))
+  const minutes = Math.floor(whole / 60)
+  return (seconds < 0 ? '+' : '') + minutes + ':' + String(whole % 60).padStart(2, '0')
+}

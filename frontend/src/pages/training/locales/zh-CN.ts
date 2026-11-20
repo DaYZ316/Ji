@@ -142,6 +142,8 @@ export default {
   optional: '可不填',
   startSet: '开始本组',
   nextSet: '开始下一组',
+  nextSetIn: '开始下一组，剩余 {{time}}',
+  nextSetLate: '开始下一组，已超时 {{time}}',
   completeSet: '完成本组',
   skipSet: '跳过本组',
   skipExercise: '跳过动作',
