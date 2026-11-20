@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioActivity = 'idle' | 'thinking' | 'streaming'
+/** A message prepared outside the panel; request keeps repeated starts from reusing old text. */
+export type JioPrompt = { message: string; request: number }
 export type JioState = {
   open: boolean
   /** False for accounts whose plan does not include AI; entry controls hide rather than fail. */
@@ -17,6 +19,7 @@ export type JioState = {
   conversationRequest: number
   taskId?: string
   context: JioContextRef
+  prompt?: JioPrompt
   show: (context?: JioContextRef) => void
   close: () => void
   select: (id: string) => void
@@ -24,6 +27,7 @@ export type JioState = {
   getDraft: (id: string) => string
   saveDraft: (id: string, value: string) => void
   newTask: (context?: JioContextRef) => void
+  startTask: (message: string, context?: JioContextRef) => void
 }
 export const JioContext = createContext<JioState | null>(null)
 

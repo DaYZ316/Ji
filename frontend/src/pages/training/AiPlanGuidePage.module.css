@@ -1,0 +1,105 @@
+.dialog {
+  width: min(32rem, calc(100vw - var(--space-8)));
+  max-height: calc(100svh - var(--space-8));
+  padding: var(--space-6);
+  margin: auto;
+  overflow-y: auto;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.dialog h2 {
+  font-size: var(--font-heading-small);
+}
+
+.dialog > p {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  line-height: var(--leading-body);
+}
+
+.changes {
+  display: grid;
+  margin: var(--space-4) 0 0;
+}
+
+.change {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.change:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.change dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.change dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.changeBefore {
+  color: var(--muted);
+}
+
+.changeArrow {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--muted);
+}
+
+.changeAfter {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.dialogButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}
+
+@media (max-width: 640px) {
+  .dialogActions {
+    align-items: stretch;
+  }
+
+  .dialogButtons {
+    flex-direction: column;
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .dialogButtons button {
+    width: 100%;
+  }
+}

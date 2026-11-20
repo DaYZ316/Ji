@@ -3,7 +3,7 @@ import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
-import { Button } from '@/shared/ui/Button'
+import { ButtonLink } from '@/shared/ui/Button'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useJio } from '@/shared/jio/context'
 import { useTrainingResource } from './useTrainingResource'
@@ -40,18 +40,11 @@ export function PlanEditorPage() {
 
 function AiPlanEntry() {
   const { t } = useTranslation('training')
-  const jio = useJio()
   return (
-    <Button
-      className={styles.aiPlanEntry}
-      aria-haspopup="dialog"
-      aria-expanded={jio.open}
-      aria-controls="jio-panel"
-      onClick={() => jio.show()}
-    >
+    <ButtonLink className={styles.aiPlanEntry} to="/training/plans/ai">
       {t(($) => $.ai.title)}
       <ArrowIcon direction="up-right" className={styles.aiPlanArrow} />
-    </Button>
+    </ButtonLink>
   )
 }
 

@@ -2,7 +2,12 @@ import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from 'react
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useAiPlan } from '@/shared/account/aiPlan'
-import { JioContext, type JioActivity, type JioContextRef } from '@/shared/jio/context'
+import {
+  JioContext,
+  type JioActivity,
+  type JioContextRef,
+  type JioPrompt,
+} from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
 import { CurrentWorkoutProvider } from './CurrentWorkoutProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
@@ -36,9 +41,10 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
     }
   })
   const [context, setContext] = useState<JioContextRef>({})
+  const [prompt, setPrompt] = useState<JioPrompt>()
   const routeContext = useMemo(() => {
     const workout = /^\/training\/workouts\/([^/]+)$/.exec(location.pathname)
-    const plan = /^\/training\/plans\/(?!new$)([^/]+)$/.exec(location.pathname)
+    const plan = /^\/training\/plans\/(?!new$|ai$)([^/]+)$/.exec(location.pathname)
     return workout ? { workoutId: workout[1] } : plan ? { planId: plan[1] } : {}
   }, [location.pathname])
   const value = useMemo(
@@ -56,6 +62,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
       conversationRequest,
       taskId,
       context,
+      prompt,
       show(next?: JioContextRef) {
         setOpened(true)
         if (!taskId) setContext(next ?? routeContext)
@@ -66,6 +73,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
       },
       select(id: string) {
         setTaskId(id)
+        setPrompt(undefined)
         try {
           sessionStorage.setItem(storageKey, id)
         } catch {
@@ -76,6 +84,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
         setConversationRequest((request) => request + 1)
         setOpened(true)
         setTaskId(id)
+        setPrompt(undefined)
         setOpen(true)
         try {
           sessionStorage.setItem(storageKey, id)
@@ -93,6 +102,20 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
         setOpened(true)
         setTaskId(undefined)
         setContext(next ?? routeContext)
+        setPrompt(undefined)
+        try {
+          sessionStorage.removeItem(storageKey)
+        } catch {
+          /* Selection persistence is optional. */
+        }
+        setOpen(true)
+      },
+      startTask(message: string, next?: JioContextRef) {
+        setOpened(true)
+        setTaskId(undefined)
+        setContext(next ?? routeContext)
+        setPrompt((current) => ({ message, request: (current?.request ?? 0) + 1 }))
+        setConversationRequest((request) => request + 1)
         try {
           sessionStorage.removeItem(storageKey)
         } catch {
@@ -107,6 +130,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
       activity,
       taskId,
       context,
+      prompt,
       routeContext,
       storageKey,
       displayMode,

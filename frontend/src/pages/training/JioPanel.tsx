@@ -442,9 +442,11 @@ export function JioPanel() {
                 />
               ) : (
                 <JioStart
-                  key={JSON.stringify(jio.context)}
+                  key={JSON.stringify(jio.context) + ':' + (jio.prompt?.request ?? '')}
                   onCreated={jio.select}
                   context={jio.context}
+                  initialMessage={jio.prompt?.message}
+                  autoSend={!!jio.prompt}
                   compact
                   active={open && !historyOpen}
                 />

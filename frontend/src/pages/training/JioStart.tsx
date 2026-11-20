@@ -1,5 +1,5 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -22,6 +22,7 @@ export function JioStart({
   parentTaskId,
   onCreated,
   initialMessage = '',
+  autoSend = false,
   compact = false,
   active = true,
 }: {
@@ -31,6 +32,7 @@ export function JioStart({
   parentTaskId?: string
   onCreated: (id: string) => void
   initialMessage?: string
+  autoSend?: boolean
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
@@ -81,8 +83,7 @@ export function JioStart({
     return () => abort.abort()
   }, [compact, toast])
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
+  function send() {
     if (lock.current || !trustReady || !message.trim() || uncertain || !controller.current) return
     const signal = controller.current.signal
     lock.current = true
@@ -139,6 +140,19 @@ export function JioStart({
         if (!signal.aborted) setBusy(false)
       })
   }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    send()
+  }
+
+  const autoSent = useRef(false)
+  const autoSendInitial = useEffectEvent(() => send())
+  useEffect(() => {
+    if (!autoSend || autoSent.current || !trustReady || !message.trim() || busy || uncertain) return
+    autoSent.current = true
+    autoSendInitial()
+  }, [autoSend, trustReady, message, busy, uncertain])
 
   if (compact)
     return (

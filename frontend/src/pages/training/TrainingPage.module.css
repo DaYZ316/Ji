@@ -537,6 +537,10 @@
 }
 
 @media (max-width: 959px) {
+  .headerActions {
+    flex-wrap: wrap;
+  }
+
   .workspace[data-preview] {
     grid-template-columns: minmax(0, 1fr);
   }

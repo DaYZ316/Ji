@@ -1,16 +1,51 @@
 .form {
   display: grid;
-  gap: var(--space-6);
-  margin-block: var(--space-6);
+  gap: var(--layout-gap);
+  max-width: 64rem;
+  margin-inline: auto;
 }
 
-.form h2 {
-  margin: 0 0 var(--space-3);
+.section {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
-.hint {
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-size: var(--font-section);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.sectionHeading p {
+  max-width: 46rem;
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  line-height: var(--leading-comfortable);
+  text-wrap: pretty;
+}
+
+.sectionHeading a {
+  flex: none;
+}
+
+.status {
   margin: 0;
   color: var(--muted);
+  font-size: var(--font-small);
 }
 
 .fields {
@@ -25,7 +60,12 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: var(--space-5);
+}
+
+.wide {
+  grid-column: 1 / -1;
 }
 
 .form textarea {
@@ -34,11 +74,19 @@
 
 .actions {
   display: flex;
-  justify-content: flex-start;
+  justify-content: flex-end;
 }
 
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .actions button {
+    width: 100%;
   }
 }

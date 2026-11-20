@@ -73,5 +73,13 @@ export type TrainingProfile = {
   trainingLocation: string | null
   trainingLimitations: string | null
 }
+export type TrainingProfileUpdate = Partial<TrainingProfile>
 export const getTrainingProfile = (signal?: AbortSignal) =>
   requestJson<TrainingProfile>('/api/v1/users/me/profile', { signal })
+/** Patches only the supplied training fields; other profile fields and the nickname stay untouched. */
+export const updateTrainingProfile = (body: TrainingProfileUpdate, signal?: AbortSignal) =>
+  requestJson<TrainingProfile>('/api/v1/users/me/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    signal,
+  })

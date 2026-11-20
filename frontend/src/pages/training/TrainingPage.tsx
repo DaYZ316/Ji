@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useJio } from '@/shared/jio/context'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
 import { AddIcon } from '@/shared/ui/AddIcon'
@@ -11,6 +12,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { type Plan, type PlanSummary, type Stamp, planPath, stamp, write } from './api'
@@ -66,6 +68,7 @@ function TrainingWorkspace() {
   const { search, hash } = useLocation()
   const navigate = useNavigate()
   const toast = useToast()
+  const jio = useJio()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const workout = usePlanWorkout(() => {
     toast.show({
@@ -293,6 +296,12 @@ function TrainingWorkspace() {
                 <Skeleton />
               </span>
             )}
+            {showNewPlan && jio.aiEnabled && !atCapacity && (
+              <TextButtonLink className={emptyStyles.aiPlanEntry} to="/training/plans/ai">
+                {t(($) => $.ai.guide.entry)}
+                <ArrowIcon direction="up-right" />
+              </TextButtonLink>
+            )}
             {showNewPlan &&
               (atCapacity ? (
                 <Button className={styles.newPlan} disabled aria-describedby="plan-capacity-reason">
@@ -500,6 +509,7 @@ function TrainingWorkspace() {
 
 function EmptyPlans() {
   const { t } = useTranslation('training')
+  const jio = useJio()
   const reveal = useReveal<HTMLDivElement>()
   return (
     <div ref={reveal} className={emptyStyles.emptyPlans}>
@@ -532,8 +542,8 @@ function EmptyPlans() {
           {t(($) => $.createFirstPlan)}
           <AddIcon />
         </ButtonLink>
-        {showAiPlanEntry && (
-          <Link className={emptyStyles.aiLink} to="/training/plans/new?method=ai">
+        {showAiPlanEntry && jio.aiEnabled && (
+          <Link className={emptyStyles.aiLink} to="/training/plans/ai">
             {t(($) => $.emptyPlansAi)}
             <ArrowIcon direction="up-right" className={emptyStyles.aiArrow} />
           </Link>
