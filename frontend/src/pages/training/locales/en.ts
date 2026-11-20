@@ -293,7 +293,7 @@ export default {
       },
       stepLabel: '{{step}} / {{total}}',
       bodyHint:
-        'Height, weight, and age help Jio choose exercises and intensity. You can change them later in your profile',
+        'Height and weight help Jio judge relative load and choose exercises. You can change them later in your profile',
       trainingHint:
         'These come from your profile. Adjust them for this workout; you can choose whether to sync before sending',
       sessionHint: 'Used only for this plan and never saved to your profile',
@@ -318,14 +318,8 @@ export default {
     requirements: {
       title: 'How should this workout be planned?',
       hint: 'Fill in what you know for this workout; Jio will ask about anything left blank',
-      gender: 'Gender',
-      male: 'Male',
-      female: 'Female',
-      birthDate: 'Date of birth',
       height: 'Height',
       weight: 'Weight',
-      age: 'Age',
-      ageValue: '{{count}} years old',
       select: 'Select',
       undecided: 'Not sure yet',
       location: 'Usual workout setting',

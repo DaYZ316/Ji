@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
-import { DatePicker } from '@/shared/ui/DatePicker'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -38,8 +37,6 @@ type Props = {
 const stepIds = ['body', 'training', 'session'] as const
 
 const blank = {
-  gender: '',
-  birthDate: '',
   height: '',
   weight: '',
   goal: '',
@@ -59,19 +56,6 @@ const blank = {
 type Values = typeof blank
 
 const normalized = (value: string | null | undefined) => value?.trim() ?? ''
-
-function ageFrom(value: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return undefined
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  const today = new Date()
-  let age = today.getFullYear() - year
-  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day))
-    age--
-  return age >= 0 ? age : undefined
-}
 
 export function PlanningRequirementsForm({
   busy,
@@ -94,8 +78,6 @@ export function PlanningRequirementsForm({
   const stepHeadingId = useId()
   useErrorNotification('ai-training-profile', profileError)
   const fieldErrors = useFieldErrors([
-    'gender',
-    'birthDate',
     'heightCm',
     'weightKg',
     'goal',
@@ -147,11 +129,6 @@ export function PlanningRequirementsForm({
     { value: 'known', label: t(($) => $.ai.requirements.knownLoad) },
     { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
   ]
-  const genderOptions = [
-    { value: 'MALE', label: t(($) => $.ai.requirements.male) },
-    { value: 'FEMALE', label: t(($) => $.ai.requirements.female) },
-    { value: 'OTHER', label: t(($) => $.ai.requirements.other) },
-  ]
   const stepTitles = [
     t(($) => $.ai.guide.steps.body),
     t(($) => $.ai.guide.steps.training),
@@ -182,8 +159,6 @@ export function PlanningRequirementsForm({
           (option) => option.value !== 'other' && option.label === location,
         )
         const filled: Partial<Values> = {
-          gender: value.gender ?? '',
-          birthDate: value.birthDate ?? '',
           height: value.heightCm?.toString() ?? '',
           weight: value.weightKg?.toString() ?? '',
         }
@@ -274,22 +249,6 @@ export function PlanningRequirementsForm({
     const item = (label: string, value: string) => '- ' + label + (english ? ': ' : '：') + value
 
     const body: string[] = []
-    const gender = optionLabel(genderOptions, v.gender)
-    if (gender)
-      body.push(
-        item(
-          t(($) => $.ai.requirements.gender),
-          gender,
-        ),
-      )
-    const age = ageFrom(v.birthDate)
-    if (age !== undefined)
-      body.push(
-        item(
-          t(($) => $.ai.requirements.age),
-          t(($) => $.ai.requirements.ageValue, { count: age }),
-        ),
-      )
     if (v.height.trim())
       body.push(
         item(
@@ -410,26 +369,6 @@ export function PlanningRequirementsForm({
     const update: TrainingProfileUpdate = {}
     if (profile) {
       const unset = t(($) => $.ai.guide.unset)
-      const savedGender = profile.gender ?? ''
-      if (v.gender && v.gender !== savedGender) {
-        update.gender = v.gender as NonNullable<TrainingProfile['gender']>
-        changes.push({
-          field: 'gender',
-          label: t(($) => $.ai.requirements.gender),
-          before: savedGender ? optionLabel(genderOptions, savedGender) : unset,
-          after: optionLabel(genderOptions, v.gender),
-        })
-      }
-      const savedBirthDate = profile.birthDate ?? ''
-      if (v.birthDate && v.birthDate !== savedBirthDate) {
-        update.birthDate = v.birthDate
-        changes.push({
-          field: 'birthDate',
-          label: t(($) => $.ai.requirements.birthDate),
-          before: savedBirthDate || unset,
-          after: v.birthDate,
-        })
-      }
       const height = v.height.trim()
       if (height && Number(height) !== profile.heightCm) {
         update.heightCm = Number(height)
@@ -555,39 +494,6 @@ export function PlanningRequirementsForm({
             {step === 0 && (
               <div className={styles.grid}>
                 <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.gender)}>
-                    <SearchSelect
-                      required
-                      value={values.gender}
-                      selectedLabel={values.gender ? undefined : t(($) => $.ai.requirements.select)}
-                      onChange={(event) => set('gender')(event.target.value)}
-                      {...fieldErrors.props('gender')}
-                    >
-                      <option value="" disabled />
-                      {genderOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="gender" error={fieldErrors.fields.gender} />
-                </div>
-                <div className={styles.field}>
-                  <DatePicker
-                    required
-                    label={t(($) => $.ai.requirements.birthDate)}
-                    value={values.birthDate}
-                    max={new Date().toLocaleDateString('en-CA')}
-                    onValueChange={(value) => {
-                      set('birthDate')(value)
-                      fieldErrors.clear('birthDate')
-                    }}
-                    {...fieldErrors.props('birthDate')}
-                  />
-                  <FieldFeedback name="birthDate" error={fieldErrors.fields.birthDate} />
-                </div>
-                <div className={styles.field}>
                   <NumberField
                     required
                     label={t(($) => $.ai.requirements.height)}
@@ -595,7 +501,7 @@ export function PlanningRequirementsForm({
                     min="1"
                     max="300"
                     step="1"
-                    pickerDefaultValue={values.gender === 'FEMALE' ? 158 : 170}
+                    pickerDefaultValue={170}
                     value={values.height}
                     onValueChange={(value) => {
                       set('height')(value)
@@ -613,7 +519,7 @@ export function PlanningRequirementsForm({
                     min="1"
                     max="1000"
                     step="0.1"
-                    pickerDefaultValue={values.gender === 'FEMALE' ? 59 : 70}
+                    pickerDefaultValue={70}
                     value={values.weight}
                     onValueChange={(value) => {
                       set('weight')(value)
