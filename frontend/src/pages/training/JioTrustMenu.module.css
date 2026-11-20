@@ -1,8 +1,8 @@
 .trigger {
   --motion-button-background: transparent;
-  --button-hover-background: var(--raised);
+  --button-hover-background: var(--hover);
   --button-active-background: var(--selected);
-  --button-hover-foreground: var(--ink);
+  --button-hover-foreground: var(--brand-ink);
 
   display: inline-flex;
   flex: none;
@@ -12,7 +12,7 @@
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-button);
-  background: var(--raised);
+  background: transparent;
   color: var(--brand-ink);
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
@@ -52,11 +52,6 @@
 .trigger:disabled {
   background: transparent;
   color: var(--disabled-text);
-}
-
-.trigger[aria-expanded='true'] {
-  color: var(--ink);
-  background: var(--raised);
 }
 
 .trigger[data-trusted='true']:not(:disabled) {
