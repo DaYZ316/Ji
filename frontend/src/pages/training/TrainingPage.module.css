@@ -56,6 +56,15 @@
   white-space: nowrap;
 }
 
+.aiPlanEntry {
+  --button-background: var(--raised);
+  --button-foreground: var(--brand-ink);
+
+  flex: none;
+  border: var(--stroke-width) solid var(--primary);
+  white-space: nowrap;
+}
+
 .resumeText {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

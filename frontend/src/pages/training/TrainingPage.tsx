@@ -11,7 +11,6 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { type Plan, type PlanSummary, type Stamp, planPath, stamp, write } from './api'
@@ -265,10 +264,10 @@ function TrainingWorkspace() {
               </span>
             )}
             {showNewPlan && jio.aiEnabled && !atCapacity && (
-              <TextButtonLink className={emptyStyles.aiPlanEntry} to="/training/plans/ai">
+              <ButtonLink className={styles.aiPlanEntry} to="/training/plans/ai">
                 {t(($) => $.ai.guide.entry)}
                 <ArrowIcon direction="up-right" />
-              </TextButtonLink>
+              </ButtonLink>
             )}
             {showNewPlan &&
               (atCapacity ? (
