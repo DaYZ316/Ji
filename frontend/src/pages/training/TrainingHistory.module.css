@@ -484,7 +484,8 @@
 }
 
 .record {
-  --record-actions-width: calc(var(--button-height) * 2 + var(--space-2));
+  --record-action-size: 44px;
+  --record-actions-width: calc(var(--record-action-size) * 2 + var(--space-2));
 
   position: relative;
   border-top: 1px solid var(--border);
@@ -790,9 +791,11 @@
 .detailLink {
   --button-background: var(--raised);
   --button-foreground: var(--ink);
-  --button-icon-size: 20px;
+  --button-icon-size: 24px;
 
-  width: var(--button-height);
+  width: var(--record-action-size);
+  height: var(--record-action-size);
+  min-height: var(--record-action-size);
   padding: 0;
 }
 
@@ -802,13 +805,15 @@
   --button-hover-background: var(--negative-bg);
   --button-hover-foreground: var(--negative);
 
-  width: var(--button-height);
+  width: var(--record-action-size);
+  height: var(--record-action-size);
+  min-height: var(--record-action-size);
   padding: 0;
 }
 
 .deleteButton svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 .binLid {
