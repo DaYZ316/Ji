@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
-import { ApiError, describeError, requestJson } from '@/shared/api/client'
+import { describeError, requestJson } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -13,9 +13,17 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
-import type { ExerciseChoice } from '@/shared/exercises/catalog'
+import type { ExerciseChoice, RecordType } from '@/shared/exercises/catalog'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
+import {
+  cancelRestNotification,
+  requestRestNotificationPermission,
+  scheduleRestNotification,
+} from '@/shared/training/restNotification'
+import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import { useTrainingResource } from './useTrainingResource'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -23,14 +31,31 @@ import { usePresence } from '@/shared/ui/reveal/usePresence'
 import {
   type Command,
   defaultTarget,
+  emptyValues,
+  fetchExerciseSubstitutes,
+  fetchSetAdjustment,
+  fetchWorkoutRecap,
+  fetchWorkoutSummary,
+  type PreviousSet,
   type Session,
+  type SetAdjustmentSuggestion,
+  type SetType,
   stamp,
+  type SubstituteOption,
   type Values,
   type WorkoutItem,
   workoutPath,
+  type WorkoutReport,
   type WorkoutSet,
-  write,
 } from './api'
+import {
+  type ExerciseDisplayMeta,
+  isOpenWorkoutStatus,
+  loadPersistedQueue,
+  projectSession,
+  WorkoutCommandQueue,
+  type WorkoutQueueSnapshot,
+} from './workoutCommandQueue'
 import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
 import { exerciseLines, exerciseName } from './exerciseName'
 import { historyReturnTo } from './historyCalendar'
@@ -44,6 +69,146 @@ import { useJio } from '@/shared/jio/context'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
 const nowMs = () => Date.now()
+const SET_TYPE_CYCLE: readonly SetType[] = ['NORMAL', 'WARMUP', 'DROP', 'FAILURE']
+const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10] as const
+
+const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
+  'START_SET',
+  'COMPLETE_SET',
+  'SKIP_SET',
+  'SKIP_EXERCISE',
+  'PAUSE',
+  'RESUME',
+  'FINISH',
+  'END_EARLY',
+  'ABANDON',
+])
+
+function nextSetType(current: SetType | undefined): SetType {
+  const index = SET_TYPE_CYCLE.indexOf(current ?? 'NORMAL')
+  return SET_TYPE_CYCLE[(index + 1) % SET_TYPE_CYCLE.length]
+}
+
+function roundDecimal(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
+
+function clampFieldValue(field: 'weight' | 'reps', next: number): number {
+  const limits = valueFieldLimits(field)
+  return Math.max(limits.min, Math.min(limits.max, roundDecimal(next)))
+}
+
+function formatPreviousHint(
+  recordType: RecordType,
+  previous: PreviousSet | null | undefined,
+  units: { reps: string; weight: string; durationSeconds: string; distanceMeters: string },
+): string | undefined {
+  if (!previous) return undefined
+  const v = previous.values
+  switch (recordType) {
+    case 'WEIGHT_REPS':
+    case 'ASSISTED_REPS': {
+      if (v.weight !== null && v.reps !== null) return `${v.weight}${units.weight} × ${v.reps}`
+      if (v.weight !== null) return `${v.weight}${units.weight}`
+      if (v.reps !== null) return `${v.reps}${units.reps}`
+      return undefined
+    }
+    case 'BODYWEIGHT_REPS':
+      return v.reps !== null ? `${v.reps}${units.reps}` : undefined
+    case 'DURATION':
+      return v.durationSeconds !== null ? `${v.durationSeconds}${units.durationSeconds}` : undefined
+    case 'WEIGHT_DURATION': {
+      if (v.weight !== null && v.durationSeconds !== null)
+        return `${v.weight}${units.weight} × ${v.durationSeconds}${units.durationSeconds}`
+      if (v.weight !== null) return `${v.weight}${units.weight}`
+      if (v.durationSeconds !== null) return `${v.durationSeconds}${units.durationSeconds}`
+      return undefined
+    }
+    case 'DISTANCE_DURATION': {
+      if (v.distanceMeters !== null && v.durationSeconds !== null)
+        return `${v.distanceMeters}${units.distanceMeters} × ${v.durationSeconds}${units.durationSeconds}`
+      if (v.distanceMeters !== null) return `${v.distanceMeters}${units.distanceMeters}`
+      if (v.durationSeconds !== null) return `${v.durationSeconds}${units.durationSeconds}`
+      return undefined
+    }
+  }
+}
+
+function applyPreviousValues(
+  recordType: RecordType,
+  current: Values,
+  previous: PreviousSet,
+): Values {
+  const next = { ...current }
+  for (const field of valueFields(recordType)) {
+    if (previous.values[field] !== null) next[field] = previous.values[field]
+  }
+  return next
+}
+
+function hasUsablePrevious(
+  recordType: RecordType,
+  previous: PreviousSet | null | undefined,
+): boolean {
+  if (!previous) return false
+  return valueFields(recordType).some((field) => previous.values[field] !== null)
+}
+
+function muscleDisplayName(
+  muscle: string,
+  t: ReturnType<typeof useTranslation<'training'>>['t'],
+): string {
+  switch (muscle) {
+    case 'CHEST':
+      return t(($) => $.muscles.CHEST)
+    case 'BACK':
+      return t(($) => $.muscles.BACK)
+    case 'SHOULDERS':
+      return t(($) => $.muscles.SHOULDERS)
+    case 'BICEPS':
+      return t(($) => $.muscles.BICEPS)
+    case 'TRICEPS':
+      return t(($) => $.muscles.TRICEPS)
+    case 'FOREARMS':
+      return t(($) => $.muscles.FOREARMS)
+    case 'GLUTES':
+      return t(($) => $.muscles.GLUTES)
+    case 'QUADRICEPS':
+      return t(($) => $.muscles.QUADRICEPS)
+    case 'HAMSTRINGS':
+      return t(($) => $.muscles.HAMSTRINGS)
+    case 'CALVES':
+      return t(($) => $.muscles.CALVES)
+    case 'CORE':
+      return t(($) => $.muscles.CORE)
+    case 'ADDUCTORS':
+      return t(($) => $.muscles.ADDUCTORS)
+    case 'ABDUCTORS':
+      return t(($) => $.muscles.ABDUCTORS)
+    case 'FULL_BODY':
+      return t(($) => $.muscles.FULL_BODY)
+    case 'NECK':
+      return t(($) => $.muscles.NECK)
+    default:
+      return muscle
+  }
+}
+
+function buildAdjustedValues(
+  recordType: RecordType,
+  base: Values,
+  suggestion: SetAdjustmentSuggestion,
+): Values {
+  const next = { ...base }
+  const fields = valueFields(recordType)
+  if (fields.includes('weight') && suggestion.suggestedWeight !== null) {
+    next.weight = suggestion.suggestedWeight
+  }
+  if (fields.includes('reps') && suggestion.suggestedReps !== null) {
+    next.reps = suggestion.suggestedReps
+  }
+  return next
+}
 
 export function WorkoutPage() {
   const { id = '' } = useParams()
@@ -198,30 +363,90 @@ function Workout({ initial }: { initial: Session }) {
   const { t: common } = useTranslation('common')
   const toast = useToast()
   const { update: updateCurrentWorkout } = useCurrentWorkout()
-  const [live, setLive] = useState(() => ({ session: initial, receivedAt: nowMs() }))
-  const session = live.session
-  const open = session.status === 'IN_PROGRESS' || session.status === 'PAUSED'
+
+  const [snapshot, setSnapshot] = useState<WorkoutQueueSnapshot>(() => {
+    const persisted = isOpenWorkoutStatus(initial.status) ? loadPersistedQueue(initial.id) : []
+    return {
+      serverSession: initial,
+      projectedSession: projectSession(initial, persisted),
+      queue: persisted,
+      inFlight: false,
+      backoffMs: null,
+    }
+  })
+  const [syncClock, setSyncClock] = useState(() => ({
+    serverNow: initial.serverNow,
+    receivedAt: nowMs(),
+  }))
+  const session = snapshot.projectedSession
+  const open = isOpenWorkoutStatus(session.status)
   const paused = session.status === 'PAUSED'
+
   const [now, setNow] = useState(() => nowMs())
   const [offline, setOffline] = useState(() => !navigator.onLine)
-  const [pending, setPending] = useState<Command>()
-  const [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
   const [notes, setNotes] = useState(initial.notes)
   const [sound, setSound] = useState(false)
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
+  const [expandedRpeSetId, setExpandedRpeSetId] = useState<string | null>(null)
+
+  // 内联 AI 平替浮层状态
+  const [substituteTargetId, setSubstituteTargetId] = useState<string | null>(null)
+  const [substituteState, setSubstituteState] = useState<{
+    workoutExerciseId: string
+    loading: boolean
+    options: SubstituteOption[]
+    error?: string
+  } | null>(null)
+
+  // 内联 AI 组间负荷调整建议状态
+  const [adjustmentChip, setAdjustmentChip] = useState<{
+    workoutExerciseId: string
+    completedSetId: string
+    suggestion: SetAdjustmentSuggestion
+    remainingCount: number
+    baseTarget: Values
+  } | null>(null)
+
+  // 课后战报与小迹 30 字复盘状态
+  const [reportState, setReportState] = useState<{
+    key: string
+    report?: WorkoutReport
+  }>({ key: '' })
+  const [recapState, setRecapState] = useState<{
+    key: string
+    recap?: string
+  }>({ key: '' })
+
   const finishDialog = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
   const lineup = useRef<HTMLElement>(null)
+  const queueRef = useRef<WorkoutCommandQueue | null>(null)
+  const lastOccurredRef = useRef<number>(
+    (() => {
+      const timestamps = [
+        Date.parse(initial.serverNow),
+        ...snapshot.queue.map((item) => Date.parse(item.command.occurredAt)),
+      ].filter(Number.isFinite)
+      return timestamps.length > 0 ? Math.max(...timestamps) : nowMs()
+    })(),
+  )
+  const syncClockRef = useRef(syncClock)
+  const serverStatusRef = useRef(initial.status)
+  const scheduledRestKeyRef = useRef<string | null>(null)
+  const checkedAdjustmentKeysRef = useRef(new Set<string>())
+  const substituteAbortRef = useRef<AbortController | null>(null)
+
   const sessionReveal = useReveal<HTMLElement>(true)
   const lineupReveal = useReveal<HTMLElement>()
   const recordsReveal = useReveal<HTMLDivElement>()
   const noticeReveal = useReveal<HTMLElement>()
   const offlineNotice = usePresence(offline && open)
-  const pendingNotice = usePresence(!!pending && !busy && !finishOpen)
+  const queueNotice = usePresence(snapshot.queue.length > 0 && !finishOpen)
   const conflictNotice = usePresence(conflict)
+
   const setFocusPanel = useCallback(
     (node: HTMLElement | null) => {
       focusPanel.current = node
@@ -244,12 +469,22 @@ function Workout({ initial }: { initial: Session }) {
     },
     [lineupReveal],
   )
+
   const stepTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
-  const request = useRef<AbortController | null>(null)
-  const effectiveNow = Date.parse(session.serverNow) + now - live.receivedAt
-  const clock = () => Date.parse(session.serverNow) + nowMs() - live.receivedAt
+
+  useEffect(() => {
+    syncClockRef.current = syncClock
+  }, [syncClock])
+
+  const toastRef = useRef(toast)
+  const updateCurrentWorkoutRef = useRef(updateCurrentWorkout)
+  useEffect(() => {
+    toastRef.current = toast
+    updateCurrentWorkoutRef.current = updateCurrentWorkout
+  }, [toast, updateCurrentWorkout])
+
   const all = session.exercises.flatMap((exercise) =>
     exercise.sets.map((set) => ({ exercise, set })),
   )
@@ -266,34 +501,188 @@ function Workout({ initial }: { initial: Session }) {
     if (activeExerciseId) delete overrides[activeExerciseId]
     setExpansion({ activeId: activeExerciseId, overrides })
   }
-  const completing =
-    pending?.action === 'COMPLETE_SET' ? all.find(({ set }) => set.id === pending.setId) : undefined
-  const pendingRest =
-    completing && pending && all.some(({ set }) => set.status === 'PENDING')
-      ? {
-          id: pending.operationId,
-          afterSetId: completing.set.id,
-          beforeSetId: null,
-          targetSeconds: completing.set.restSeconds,
-          startedAt: pending.occurredAt,
-          endedAt: null,
-          actualSeconds: null,
+
+  // 初始化本地持久化 WorkoutCommandQueue 并绑定联网/可见性唤醒
+  useEffect(() => {
+    const queue = new WorkoutCommandQueue({
+      workoutId: initial.id,
+      initialSession: initial,
+      onSessionConfirm(confirmed, command, remappedIds) {
+        setSyncClock({ serverNow: confirmed.serverNow, receivedAt: nowMs() })
+        setNow(nowMs())
+        if (confirmed.status !== serverStatusRef.current) {
+          serverStatusRef.current = confirmed.status
+          updateCurrentWorkoutRef.current(confirmed)
         }
-      : undefined
-  const rest = session.rests.find((item) => !item.endedAt) ?? pendingRest
+        if (
+          (command.setId && ['COMPLETE_SET', 'SKIP_SET', 'REMOVE_SET'].includes(command.action)) ||
+          (remappedIds && remappedIds.size > 0)
+        ) {
+          setDrafts((old) => {
+            let changed = false
+            const next = { ...old }
+            if (remappedIds) {
+              for (const [localId, realId] of remappedIds) {
+                if (localId in next) {
+                  if (!(realId in next)) next[realId] = next[localId]
+                  delete next[localId]
+                  changed = true
+                }
+              }
+            }
+            if (
+              command.setId &&
+              ['COMPLETE_SET', 'SKIP_SET', 'REMOVE_SET'].includes(command.action) &&
+              command.setId in next
+            ) {
+              delete next[command.setId]
+              changed = true
+            }
+            return changed ? next : old
+          })
+        }
+        if (remappedIds && remappedIds.size > 0) {
+          setExpandedRpeSetId((old) => (old ? (remappedIds.get(old) ?? old) : null))
+          setExpansion((old) => {
+            let changed = false
+            const nextOverrides = { ...old.overrides }
+            for (const [localId, realId] of remappedIds) {
+              if (localId in nextOverrides) {
+                if (!(realId in nextOverrides)) nextOverrides[realId] = nextOverrides[localId]
+                delete nextOverrides[localId]
+                changed = true
+              }
+            }
+            const nextActiveId = old.activeId
+              ? (remappedIds.get(old.activeId) ?? old.activeId)
+              : undefined
+            if (nextActiveId !== old.activeId) changed = true
+            return changed ? { activeId: nextActiveId, overrides: nextOverrides } : old
+          })
+          setAdjustmentChip((old) => {
+            if (!old) return null
+            const nextExerciseId = remappedIds.get(old.workoutExerciseId) ?? old.workoutExerciseId
+            const nextSetId = remappedIds.get(old.completedSetId) ?? old.completedSetId
+            if (nextExerciseId === old.workoutExerciseId && nextSetId === old.completedSetId) {
+              return old
+            }
+            return { ...old, workoutExerciseId: nextExerciseId, completedSetId: nextSetId }
+          })
+        }
+      },
+      onServerSync(latest) {
+        setSyncClock({ serverNow: latest.serverNow, receivedAt: nowMs() })
+        setNow(nowMs())
+        if (latest.status !== serverStatusRef.current) {
+          serverStatusRef.current = latest.status
+          updateCurrentWorkoutRef.current(latest)
+        }
+      },
+      onConflictNotice(reason, latest) {
+        if (reason === 'rebased') {
+          setConflict(true)
+          toastRef.current.show({
+            id: 'training-conflict',
+            tone: 'info',
+            title: (
+              <LocalizedText ns="training">
+                {(translate) => translate(($) => $.queueRebased)}
+              </LocalizedText>
+            ),
+          })
+        } else {
+          setFinishOpen(false)
+          updateCurrentWorkoutRef.current(latest)
+          toastRef.current.show({
+            id: 'training-finished',
+            tone: 'warning',
+            title: (
+              <LocalizedText ns="training">
+                {(translate) => translate(($) => $.queueFinishedElsewhere)}
+              </LocalizedText>
+            ),
+          })
+        }
+      },
+      onError(error, droppedCommand) {
+        if (droppedCommand) {
+          const localPrefix = `local-${droppedCommand.operationId}-`
+          setDrafts((old) => {
+            const keysToDelete = Object.keys(old).filter(
+              (key) => key.startsWith(localPrefix) || key === droppedCommand.setId,
+            )
+            if (keysToDelete.length === 0) return old
+            const next = { ...old }
+            for (const key of keysToDelete) delete next[key]
+            return next
+          })
+          setAdjustmentChip((old) => {
+            if (!old) return null
+            const targetExercise = queue
+              .getSnapshot()
+              .projectedSession.exercises.find((item) => item.id === old.workoutExerciseId)
+            if (!targetExercise || !targetExercise.sets.some((set) => set.status === 'PENDING')) {
+              return null
+            }
+            return old
+          })
+        }
+        toastRef.current.showError({
+          id: 'training-command',
+          error: describeError(error),
+          context: 'save',
+        })
+      },
+    })
+    queueRef.current = queue
+    const unsubscribe = queue.subscribe(() => {
+      setSnapshot(queue.getSnapshot())
+    })
+    if (queue.getSnapshot().queue.length > 0) {
+      queueMicrotask(() => queue.wake())
+    }
+    const handleOnline = () => queue.wake()
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') queue.wake()
+    }
+    window.addEventListener('online', handleOnline)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      document.removeEventListener('visibilitychange', handleVisibility)
+      unsubscribe()
+      queue.dispose()
+      if (queueRef.current === queue) queueRef.current = null
+    }
+  }, [initial])
+
+  const effectiveNow = Date.parse(syncClock.serverNow) + now - syncClock.receivedAt
+  const clock = () => {
+    const raw =
+      Date.parse(syncClockRef.current.serverNow) + nowMs() - syncClockRef.current.receivedAt
+    const monotonic = Math.max(raw, lastOccurredRef.current)
+    lastOccurredRef.current = monotonic
+    return monotonic
+  }
+
+  const rest = session.rests.find((item) => !item.endedAt)
   const restSeconds = rest
     ? rest.targetSeconds - activeSeconds(rest.startedAt, effectiveNow, session.pauses)
     : undefined
-  const restSet = rest
-    ? all.find(({ set }) => set.status === 'PENDING' && set.id !== completing?.set.id)?.set
+  const restSet = rest ? all.find(({ set }) => set.status === 'PENDING')?.set : undefined
+  const restAfterExercise = rest
+    ? all.find(({ set }) => set.id === rest.afterSetId)?.exercise
     : undefined
-  const restStarting = busy && pending?.action === 'START_SET' && pending.setId === restSet?.id
+  const restExerciseLabel = restAfterExercise
+    ? exerciseName(restAfterExercise, getLocale())
+    : session.name
   const restLabel =
     restSeconds === undefined
       ? ''
       : restSeconds < 0
         ? t(($) => $.nextSetLate, { time: shortTimerLabel(restSeconds) })
         : t(($) => $.nextSetIn, { time: shortTimerLabel(restSeconds) })
+
   const completed = all.filter(({ set }) => set.status === 'COMPLETED').length
   const settled = all.filter(({ set }) => !['PENDING', 'RUNNING'].includes(set.status)).length
   const skipped = all.filter(({ set }) => set.status === 'SKIPPED').length
@@ -302,7 +691,8 @@ function Workout({ initial }: { initial: Session }) {
     session.endedAt ? Date.parse(session.endedAt) : effectiveNow,
     session.pauses,
   )
-  const frozen = busy || !!pending || paused
+  // 0ms 乐观执行：仅在暂停状态下冻结输入，网络队列同步期间绝不锁死表单
+  const frozen = paused
   const restExpired = restSeconds !== undefined && restSeconds <= 0
   const unsavedInput =
     open &&
@@ -311,17 +701,36 @@ function Workout({ initial }: { initial: Session }) {
         (set.status === 'PENDING' || set.status === 'RUNNING') && drafts[set.id] !== undefined,
     )
   usePageExitWarning(
-    !!pending || unsavedInput || (open && notes !== session.notes),
+    snapshot.queue.length > 0 || unsavedInput || (open && notes !== session.notes),
     t(($) => $.notSavedWarning),
   )
+
+  const latestCompletedSetId = (() => {
+    let latestId: string | undefined
+    let latestAt = -Infinity
+    for (const { set } of all) {
+      if (set.status !== 'COMPLETED') continue
+      const ts = set.completedAt ? Date.parse(set.completedAt) : 0
+      if (ts >= latestAt) {
+        latestAt = ts
+        latestId = set.id
+      }
+    }
+    return latestId
+  })()
 
   useEffect(() => {
     if (!open) return
     const interval = window.setInterval(() => setNow(nowMs()), 250)
     return () => window.clearInterval(interval)
   }, [open])
+
   useEffect(() => {
-    const online = () => setOffline(!navigator.onLine)
+    const online = () => {
+      const nextOffline = !navigator.onLine
+      setOffline(nextOffline)
+      if (!nextOffline) queueRef.current?.wake()
+    }
     window.addEventListener('online', online)
     window.addEventListener('offline', online)
     return () => {
@@ -329,19 +738,21 @@ function Workout({ initial }: { initial: Session }) {
       window.removeEventListener('offline', online)
     }
   }, [])
+
+  // 多标签同步与可见性恢复同步
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
     const synchronize = () => {
-      if (document.visibilityState === 'hidden' || request.current) return
+      if (document.visibilityState === 'hidden') return
+      const queue = queueRef.current
+      if (queue && queue.getSnapshot().inFlight) return
       requestJson<Session>(workoutPath(initial.id), { signal: controller.signal })
         .then((next) => {
-          if (!controller.signal.aborted) {
-            setLive((old) =>
-              next.version >= old.session.version ? { session: next, receivedAt: nowMs() } : old,
-            )
-            setNow(nowMs())
-          }
+          if (controller.signal.aborted) return
+          setSyncClock({ serverNow: next.serverNow, receivedAt: nowMs() })
+          setNow(nowMs())
+          queueRef.current?.updateServerSession(next)
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted)
@@ -358,9 +769,12 @@ function Workout({ initial }: { initial: Session }) {
       document.removeEventListener('visibilitychange', synchronize)
     }
   }, [initial.id, open, toast])
+
+  // 组件卸载清理
   useEffect(
     () => () => {
-      request.current?.abort()
+      substituteAbortRef.current?.abort()
+      cancelRestNotification()
       stepTransition.current?.skipTransition()
       stepTransition.current = null
       document.documentElement.removeAttribute('data-workout-step')
@@ -368,10 +782,40 @@ function Workout({ initial }: { initial: Session }) {
     },
     [],
   )
+
+  // 原生桥接 & Web Notification 组间休息提醒调度
   useEffect(() => {
-    if (!rest || !restExpired || paused || !open || pending || alerted.current.has(rest.id)) return
-    alerted.current.add(rest.id)
-    toast.show({ id: 'rest:' + rest.id, tone: 'info', title: t(($) => $.restReady) })
+    if (!open || paused || !rest || rest.targetSeconds <= 0) {
+      if (scheduledRestKeyRef.current !== null) {
+        scheduledRestKeyRef.current = null
+        cancelRestNotification()
+      }
+      return
+    }
+    const restKey = `${rest.afterSetId}:${rest.startedAt}:${rest.targetSeconds}`
+    if (scheduledRestKeyRef.current === restKey) return
+    scheduledRestKeyRef.current = restKey
+    const currentEffectiveNow =
+      Date.parse(syncClockRef.current.serverNow) + nowMs() - syncClockRef.current.receivedAt
+    const remainingSeconds =
+      rest.targetSeconds - activeSeconds(rest.startedAt, currentEffectiveNow, session.pauses)
+    if (remainingSeconds <= 0) return
+    const endAtEpochMs = nowMs() + remainingSeconds * 1000
+    scheduleRestNotification(
+      endAtEpochMs,
+      t(($) => $.restFinishNotificationTitle, { exercise: restExerciseLabel }),
+      t(($) => $.restFinishNotificationBody),
+      restExerciseLabel,
+    )
+  }, [open, paused, rest, restExerciseLabel, session.pauses, t])
+
+  // 到时提示音与页内 Toast（用 afterSetId + startedAt 去重，避免乐观 rest 转正式 UUID 时重复响铃）
+  useEffect(() => {
+    if (!rest || !restExpired || paused || !open) return
+    const restDedupeKey = `${rest.afterSetId}:${rest.startedAt}`
+    if (alerted.current.has(restDedupeKey)) return
+    alerted.current.add(restDedupeKey)
+    toast.show({ id: 'rest:' + restDedupeKey, tone: 'info', title: t(($) => $.restReady) })
     const context = audio.current
     if (sound && context?.state === 'running' && document.visibilityState === 'visible') {
       const oscillator = context.createOscillator()
@@ -388,7 +832,116 @@ function Workout({ initial }: { initial: Session }) {
       oscillator.start()
       oscillator.stop(context.currentTime + 0.35)
     }
-  }, [rest, restExpired, paused, open, pending, sound, t, toast])
+  }, [rest, restExpired, paused, open, sound, t, toast])
+
+  // 确认完成组后监听 serverSession，当组已在服务端落库且满足条件时触发小迹动态组间负荷调整建议
+  useEffect(() => {
+    if (!open || paused || !jio.aiEnabled) return
+    const server = snapshot.serverSession
+    let candidate: {
+      exercise: WorkoutItem
+      set: WorkoutSet
+      remainingCount: number
+    } | null = null
+    for (const exercise of server.exercises) {
+      const pendingInProjected =
+        session.exercises
+          .find((item) => item.id === exercise.id)
+          ?.sets.filter((item) => item.status === 'PENDING').length ?? 0
+      if (pendingInProjected === 0) continue
+      const serverPendingCount = exercise.sets.filter((item) => item.status === 'PENDING').length
+      if (serverPendingCount === 0) continue
+      const completedSets = exercise.sets.filter((item) => item.status === 'COMPLETED')
+      const lastCompleted = completedSets.at(-1)
+      if (!lastCompleted) continue
+      const setType = lastCompleted.setType ?? 'NORMAL'
+      if (setType === 'WARMUP') continue
+      const repsDelta =
+        lastCompleted.actual.reps !== null && lastCompleted.target.reps !== null
+          ? Math.abs(lastCompleted.actual.reps - lastCompleted.target.reps)
+          : 0
+      const highRpe =
+        lastCompleted.rpe !== null && lastCompleted.rpe !== undefined && lastCompleted.rpe >= 9.5
+      const failureSet = setType === 'FAILURE'
+      if (repsDelta >= 3 || highRpe || failureSet) {
+        candidate = { exercise, set: lastCompleted, remainingCount: pendingInProjected }
+      }
+    }
+    if (!candidate) return
+    const checkKey = `${candidate.set.id}:${candidate.set.rpe !== null && candidate.set.rpe !== undefined && candidate.set.rpe >= 9.5 ? 'rpe' : 'base'}`
+    if (checkedAdjustmentKeysRef.current.has(checkKey)) return
+    checkedAdjustmentKeysRef.current.add(checkKey)
+
+    const targetCandidate = candidate
+    const controller = new AbortController()
+    void fetchSetAdjustment(
+      {
+        workoutId: server.id,
+        workoutExerciseId: targetCandidate.exercise.id,
+        completedSetId: targetCandidate.set.id,
+      },
+      controller.signal,
+    )
+      .then((suggestion) => {
+        if (controller.signal.aborted || !suggestion.applicable) return
+        const firstPending = targetCandidate.exercise.sets.find((s) => s.status === 'PENDING')
+        setAdjustmentChip({
+          workoutExerciseId: targetCandidate.exercise.id,
+          completedSetId: targetCandidate.set.id,
+          suggestion,
+          remainingCount: targetCandidate.remainingCount,
+          baseTarget: firstPending?.target ?? emptyValues(),
+        })
+      })
+      .catch(() => {
+        // 动态调节属于增强建议，失败或额度不足时静默降级不打断训练
+      })
+    return () => controller.abort()
+  }, [snapshot.serverSession, session.exercises, open, paused, jio.aiEnabled])
+
+  const reportKey =
+    !open && snapshot.queue.length === 0
+      ? `${snapshot.serverSession.id}:${snapshot.serverSession.version}`
+      : ''
+  const reportLoading = !!reportKey && reportState.key !== reportKey
+  const recapEnabled = !!reportKey && jio.aiEnabled && snapshot.serverSession.status !== 'ABANDONED'
+  const recapLoading = recapEnabled && recapState.key !== reportKey
+
+  // 训练结束后拉取战报与小迹 30 字课后复盘
+  useEffect(() => {
+    if (!reportKey) return
+    const controller = new AbortController()
+    void fetchWorkoutSummary(snapshot.serverSession.id, controller.signal)
+      .then((report) => {
+        if (!controller.signal.aborted) {
+          setReportState({ key: reportKey, report })
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setReportState({ key: reportKey })
+          toastRef.current.showError({
+            id: 'training-report',
+            error: describeError(error),
+          })
+        }
+      })
+
+    if (recapEnabled) {
+      void fetchWorkoutRecap(snapshot.serverSession.id, controller.signal)
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setRecapState({ key: reportKey, recap: res.recap })
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setRecapState({ key: reportKey })
+          }
+        })
+    }
+    return () => controller.abort()
+  }, [reportKey, recapEnabled, snapshot.serverSession.id])
 
   useEffect(() => {
     const node = finishDialog.current
@@ -407,40 +960,20 @@ function Workout({ initial }: { initial: Session }) {
     }
   }, [finishOpen])
 
-  function showSession(next: Session, command: Command) {
-    const phaseChanged = [
-      'START_SET',
-      'COMPLETE_SET',
-      'SKIP_SET',
-      'SKIP_EXERCISE',
-      'PAUSE',
-      'RESUME',
-      'FINISH',
-      'END_EARLY',
-      'ABANDON',
-    ].includes(command.action)
-    const apply = () => {
-      flushSync(() => {
-        setLive({ session: next, receivedAt: nowMs() })
-        setNow(nowMs())
-        if (next.status !== session.status) updateCurrentWorkout(next)
-        setPending(undefined)
-        setBusy(false)
-        if (['FINISH', 'END_EARLY', 'ABANDON'].includes(command.action)) setFinishOpen(false)
-      })
+  function runWithStepTransition(action: Command['action'], apply: () => void) {
+    const phaseChanged = PHASE_CHANGING_ACTIONS.has(action)
+    const runApply = () => {
+      flushSync(apply)
       if (phaseChanged && !finishOpen) {
         const heading = focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
         const field = lineup.current?.querySelector<HTMLElement>(
           '[data-current] button[aria-haspopup="dialog"]:not(:disabled)',
         )
-        const target =
-          command.action === 'START_SET' || command.action === 'RESUME'
-            ? (field ?? heading)
-            : heading
+        const target = action === 'START_SET' || action === 'RESUME' ? (field ?? heading) : heading
         target?.focus({ preventScroll: true })
       }
       if (
-        ['REMOVE_SET', 'REMOVE_EXERCISE'].includes(command.action) &&
+        (action === 'REMOVE_SET' || action === 'REMOVE_EXERCISE') &&
         document.activeElement === document.body
       ) {
         const target =
@@ -453,6 +986,7 @@ function Workout({ initial }: { initial: Session }) {
         target?.focus({ preventScroll: true })
       }
     }
+
     stepTransition.current?.skipTransition()
     stepTransition.current = null
     const root = document.documentElement
@@ -464,12 +998,12 @@ function Workout({ initial }: { initial: Session }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       root.removeAttribute('data-workout-step')
-      apply()
+      runApply()
       return
     }
     root.setAttribute('data-workout-step', '')
     const transition = document.startViewTransition(() => {
-      if (stepTransition.current === transition) apply()
+      if (stepTransition.current === transition) runApply()
     })
     stepTransition.current = transition
     const cleanup = () => {
@@ -479,6 +1013,216 @@ function Workout({ initial }: { initial: Session }) {
     }
     void transition.ready.catch(() => transition.skipTransition())
     void transition.finished.then(cleanup, cleanup)
+  }
+
+  function enqueueCommands(
+    commands: Omit<Command, 'version' | 'operationId' | 'occurredAt'>[],
+    displayMeta?: ExerciseDisplayMeta,
+  ) {
+    const queue = queueRef.current
+    if (!queue || commands.length === 0) return
+    const lastAction = commands[commands.length - 1].action
+    runWithStepTransition(lastAction, () => {
+      let nextVersion = queue.getSnapshot().projectedSession.version
+      commands.forEach((fields, idx) => {
+        const cmd: Command = {
+          ...stamp(nextVersion, clock()),
+          ...fields,
+        }
+        queue.enqueue(cmd, idx === commands.length - 1 ? displayMeta : undefined)
+        nextVersion += 1
+      })
+      const projected = queue.getSnapshot().projectedSession
+      setAdjustmentChip((old) => {
+        if (!old) return null
+        const targetExercise = projected.exercises.find((item) => item.id === old.workoutExerciseId)
+        const pendingCount =
+          targetExercise?.sets.filter((set) => set.status === 'PENDING').length ?? 0
+        if (pendingCount === 0) return null
+        return pendingCount === old.remainingCount ? old : { ...old, remainingCount: pendingCount }
+      })
+      if (['FINISH', 'END_EARLY', 'ABANDON'].includes(lastAction)) {
+        setFinishOpen(false)
+        cancelRestNotification()
+      }
+      if (lastAction === 'START_SET' || lastAction === 'PAUSE') {
+        cancelRestNotification()
+      }
+    })
+  }
+
+  function act(
+    fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>,
+    displayMeta?: ExerciseDisplayMeta,
+  ) {
+    if (fields.action === 'START_SET') {
+      void requestRestNotificationPermission()
+    }
+    enqueueCommands([fields], displayMeta)
+  }
+
+  function complete(set: WorkoutSet) {
+    if (paused || current?.set.id !== set.id) return
+    void requestRestNotificationPermission()
+    const values = drafts[set.id] ?? set.target
+    setDrafts((old) => ({ ...old, [set.id]: values }))
+    const commands: Omit<Command, 'version' | 'operationId' | 'occurredAt'>[] = []
+    if (set.status === 'PENDING') {
+      commands.push({ action: 'START_SET', setId: set.id })
+    }
+    commands.push({
+      action: 'COMPLETE_SET',
+      setId: set.id,
+      values,
+      setType: set.setType,
+      rpe: set.rpe ?? undefined,
+    })
+    setAdjustmentChip(null)
+    enqueueCommands(commands)
+  }
+
+  function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
+    setFinishAction(action)
+    setFinishOpen(true)
+  }
+
+  function addExercise(choice: ExerciseChoice) {
+    act(
+      {
+        action: 'ADD_EXERCISE',
+        exercise: {
+          exerciseId: choice.id,
+          recordType: choice.recordType,
+          restSeconds: 90,
+          notes: '',
+          sets: Array.from({ length: 3 }, defaultTarget),
+        },
+      },
+      { name: choice.name, snapshot: choice },
+    )
+  }
+
+  function setValue(setId: string, values: Values) {
+    setDrafts((old) => ({ ...old, [setId]: values }))
+  }
+
+  function adjustDraftDelta(set: WorkoutSet, field: 'weight' | 'reps', delta: number) {
+    const base = drafts[set.id] ?? set.target
+    const currentVal = base[field]
+    const nextVal = clampFieldValue(
+      field,
+      currentVal === null
+        ? field === 'reps'
+          ? Math.max(1, delta)
+          : Math.max(0, delta)
+        : currentVal + delta,
+    )
+    setValue(set.id, { ...base, [field]: nextVal })
+  }
+
+  function toggleSubstitutePopover(exercise: WorkoutItem) {
+    if (substituteTargetId === exercise.id) {
+      substituteAbortRef.current?.abort()
+      setSubstituteTargetId(null)
+      return
+    }
+    substituteAbortRef.current?.abort()
+    const controller = new AbortController()
+    substituteAbortRef.current = controller
+    setSubstituteTargetId(exercise.id)
+    setSubstituteState({ workoutExerciseId: exercise.id, loading: true, options: [] })
+    void fetchExerciseSubstitutes(
+      { workoutId: session.id, workoutExerciseId: exercise.id },
+      controller.signal,
+    )
+      .then((res) => {
+        if (controller.signal.aborted) return
+        setSubstituteState({
+          workoutExerciseId: exercise.id,
+          loading: false,
+          options: res.options.slice(0, 3),
+        })
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        const desc = describeError(error)
+        const errorText =
+          desc.kind === 'server' ? desc.message : t(($) => $.inlineAi.substituteEmpty)
+        setSubstituteState({
+          workoutExerciseId: exercise.id,
+          loading: false,
+          options: [],
+          error: errorText,
+        })
+      })
+  }
+
+  function applySubstitute(exercise: WorkoutItem, option: SubstituteOption) {
+    const pendingOrRunningCount = exercise.sets.filter(
+      (s) => s.status === 'PENDING' || s.status === 'RUNNING',
+    ).length
+    const setCount = Math.max(1, Math.min(30, pendingOrRunningCount || exercise.sets.length))
+    const targetValues = emptyValues()
+    const fields = valueFields(option.recordType)
+    if (fields.includes('weight') && option.suggestedWeight !== null) {
+      targetValues.weight = option.suggestedWeight
+    }
+    if (fields.includes('reps') && option.suggestedReps !== null) {
+      targetValues.reps = option.suggestedReps
+    }
+    setSubstituteTargetId(null)
+    setAdjustmentChip((old) => (old?.workoutExerciseId === exercise.id ? null : old))
+    act(
+      {
+        action: 'REPLACE_EXERCISE',
+        exerciseId: exercise.id,
+        exercise: {
+          exerciseId: option.exerciseId,
+          recordType: option.recordType,
+          restSeconds: exercise.restSeconds,
+          notes: '',
+          sets: Array.from({ length: setCount }, () => ({
+            values: { ...targetValues },
+            restSeconds: null,
+          })),
+        },
+      },
+      { name: option.name, snapshot: option.snapshot },
+    )
+  }
+
+  function applyAdjustmentChip() {
+    if (!adjustmentChip) return
+    const targetExercise = session.exercises.find(
+      (item) => item.id === adjustmentChip.workoutExerciseId,
+    )
+    if (!targetExercise) {
+      setAdjustmentChip(null)
+      return
+    }
+    const nextValues = buildAdjustedValues(
+      targetExercise.recordType,
+      adjustmentChip.baseTarget,
+      adjustmentChip.suggestion,
+    )
+    act({
+      action: 'ADJUST_REMAINING_SETS',
+      exerciseId: targetExercise.id,
+      target: {
+        values: nextValues,
+        restSeconds: adjustmentChip.suggestion.suggestedRestSeconds,
+      },
+    })
+    setAdjustmentChip(null)
+    toast.show({
+      id: 'training-ai-adjusted',
+      tone: 'success',
+      title: (
+        <LocalizedText ns="training">
+          {(translate) => translate(($) => $.inlineAi.adjustmentApplied)}
+        </LocalizedText>
+      ),
+    })
   }
 
   async function enableSound(enabled: boolean) {
@@ -493,169 +1237,17 @@ function Workout({ initial }: { initial: Session }) {
     }
   }
 
-  async function refreshLatest(controller: AbortController) {
-    try {
-      const latest = await requestJson<Session>(workoutPath(session.id), {
-        signal: controller.signal,
-      })
-      if (!controller.signal.aborted) {
-        setLive({ session: latest, receivedAt: nowMs() })
-        setNow(nowMs())
-        updateCurrentWorkout(latest)
-        setConflict(true)
-        if (!['IN_PROGRESS', 'PAUSED'].includes(latest.status)) setFinishOpen(false)
-      }
-    } catch (loadError: unknown) {
-      if (!controller.signal.aborted)
-        toast.showError({ id: 'training-sync', error: describeError(loadError) })
-    }
-  }
-
-  async function perform(command: Command) {
-    if (request.current) return
-    const controller = new AbortController()
-    request.current = controller
-    setBusy(true)
-    setPending(command)
-    setConflict(false)
-    let confirmed = false
-    try {
-      const next = await write<Session>(
-        workoutPath(session.id) + '/commands',
-        'POST',
-        command,
-        controller.signal,
-      )
-      if (!controller.signal.aborted) {
-        showSession(next, command)
-        confirmed = true
-      }
-    } catch (error: unknown) {
-      if (controller.signal.aborted) return
-      toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
-      if (error instanceof ApiError && error.status < 500) {
-        setPending(undefined)
-        if (error.status === 409) await refreshLatest(controller)
-      }
-    } finally {
-      if (request.current === controller) request.current = null
-      if (!controller.signal.aborted && !confirmed) setBusy(false)
-    }
-  }
-
-  async function performSet(set: WorkoutSet, values: Values) {
-    if (request.current) return
-    const controller = new AbortController()
-    request.current = controller
-    setBusy(true)
-    setConflict(false)
-    setDrafts((old) => ({ ...old, [set.id]: values }))
-    let started: Session | null = null
-    let pendingCommand: Command
-    let confirmed = false
-    try {
-      let base = session
-      if (set.status === 'PENDING') {
-        pendingCommand = {
-          ...stamp(session.version, clock()),
-          action: 'START_SET',
-          setId: set.id,
-        }
-        setPending(pendingCommand)
-        base = await write<Session>(
-          workoutPath(session.id) + '/commands',
-          'POST',
-          pendingCommand,
-          controller.signal,
-        )
-        if (controller.signal.aborted) return
-        started = base
-      }
-      pendingCommand = {
-        ...stamp(base.version, clock()),
-        action: 'COMPLETE_SET',
-        setId: set.id,
-        values,
-      }
-      setPending(pendingCommand)
-      const next = await write<Session>(
-        workoutPath(session.id) + '/commands',
-        'POST',
-        pendingCommand,
-        controller.signal,
-      )
-      if (!controller.signal.aborted) {
-        showSession(next, pendingCommand)
-        confirmed = true
-      }
-    } catch (error: unknown) {
-      if (controller.signal.aborted) return
-      if (started) {
-        setLive({ session: started, receivedAt: nowMs() })
-        setNow(nowMs())
-      }
-      toast.showError({ id: 'training-command', error: describeError(error), context: 'save' })
-      if (error instanceof ApiError && error.status < 500) {
-        setPending(undefined)
-        if (error.status === 409) await refreshLatest(controller)
-      }
-    } finally {
-      if (request.current === controller) request.current = null
-      if (!controller.signal.aborted && !confirmed) setBusy(false)
-    }
-  }
-
-  function act(fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>) {
-    if (pending || request.current) return
-    void perform({
-      ...stamp(session.version, clock()),
-      ...fields,
-    })
-  }
-
-  function complete(set: WorkoutSet) {
-    if (busy || pending || paused || current?.set.id !== set.id) return
-    void performSet(set, drafts[set.id] ?? set.target)
-  }
-
-  function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
-    if (busy || pending) return
-    setFinishAction(action)
-    setFinishOpen(true)
-  }
-
-  function addExercise(choice: ExerciseChoice) {
-    act({
-      action: 'ADD_EXERCISE',
-      exercise: {
-        exerciseId: choice.id,
-        recordType: choice.recordType,
-        restSeconds: 90,
-        notes: '',
-        sets: Array.from({ length: 3 }, defaultTarget),
-      },
-    })
-  }
-
-  function setValue(setId: string, values: Values) {
-    setDrafts((old) => ({ ...old, [setId]: values }))
-  }
-
   const phaseLabel = !open
     ? t(($) => $.statuses[session.status])
-    : pendingRest
-      ? busy
-        ? t(($) => $.saving)
-        : t(($) => $.pendingLocked)
-      : paused
-        ? t(($) => $.paused)
-        : rest
-          ? restExpired
-            ? t(($) => $.overtime)
-            : t(($) => $.resting)
-          : current?.set.status === 'RUNNING'
-            ? t(($) => $.working)
-            : t(($) => $.readySet)
+    : paused
+      ? t(($) => $.paused)
+      : rest
+        ? restExpired
+          ? t(($) => $.overtime)
+          : t(($) => $.resting)
+        : current?.set.status === 'RUNNING'
+          ? t(($) => $.working)
+          : t(($) => $.readySet)
   const finishLabel =
     finishAction === 'FINISH'
       ? t(($) => $.finish)
@@ -667,6 +1259,27 @@ function Workout({ initial }: { initial: Session }) {
     : current?.set.status === 'RUNNING' && current.set.startedAt
       ? activeSeconds(current.set.startedAt, effectiveNow, session.pauses)
       : elapsed
+
+  const currentDisplayExercise = current?.exercise
+
+  const adjustmentTargetPreview = (() => {
+    if (!adjustmentChip) return ''
+    const parts: string[] = []
+    if (adjustmentChip.suggestion.suggestedWeight !== null) {
+      parts.push(`${adjustmentChip.suggestion.suggestedWeight}${t(($) => $.kg)}`)
+    }
+    if (adjustmentChip.suggestion.suggestedReps !== null) {
+      parts.push(`${adjustmentChip.suggestion.suggestedReps}${t(($) => $.times)}`)
+    }
+    if (parts.length === 0 && adjustmentChip.suggestion.suggestedRestSeconds !== null) {
+      parts.push(
+        t(($) => $.inlineAi.adjustmentRest, {
+          seconds: adjustmentChip.suggestion.suggestedRestSeconds,
+        }),
+      )
+    }
+    return parts.join(' × ')
+  })()
 
   return (
     <>
@@ -685,7 +1298,6 @@ function Workout({ initial }: { initial: Session }) {
             <Button
               className={styles.quietButton}
               motion="rise"
-              disabled={busy || !!pending}
               onClick={() => jio.newTask({ workoutId: session.id })}
             >
               {jioText(($) => $.adjust)}
@@ -735,15 +1347,12 @@ function Workout({ initial }: { initial: Session }) {
               >
                 <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
               </Button>
-              <LoadingButton
+              <Button
                 className={styles.quietButton}
-                busy={busy && pending?.action === (paused ? 'RESUME' : 'PAUSE')}
-                busyLabel={t(($) => $.saving)}
-                disabled={busy || !!pending}
                 onClick={() => act({ action: paused ? 'RESUME' : 'PAUSE' })}
               >
                 {paused ? t(($) => $.resume) : t(($) => $.pause)}
-              </LoadingButton>
+              </Button>
             </div>
           )}
         </div>
@@ -751,8 +1360,8 @@ function Workout({ initial }: { initial: Session }) {
         <div className={styles.currentLine}>
           <div className={styles.currentTitle}>
             <h2 id="workout-focus-title" tabIndex={-1}>
-              {open && current
-                ? exerciseName(current.exercise, getLocale())
+              {open && currentDisplayExercise
+                ? exerciseName(currentDisplayExercise, getLocale())
                 : open
                   ? t(($) => $.allSetsHandled)
                   : t(($) => $.statuses[session.status])}
@@ -779,10 +1388,8 @@ function Workout({ initial }: { initial: Session }) {
             </span>
           </div>
           {open && !paused && current?.set.status === 'PENDING' && (
-            <LoadingButton
+            <Button
               className={styles.barAction}
-              busy={busy && pending?.action === 'START_SET'}
-              busyLabel={t(($) => $.saving)}
               disabled={frozen}
               onClick={() => act({ action: 'START_SET', setId: current.set.id })}
             >
@@ -790,35 +1397,52 @@ function Workout({ initial }: { initial: Session }) {
                 direction="right"
                 label={rest ? t(($) => $.nextSet) : t(($) => $.startSet)}
               />
-            </LoadingButton>
+            </Button>
           )}
           {open && !current && !paused && (
-            <LoadingButton
-              className={styles.barAction}
-              busy={busy && pending?.action === 'FINISH'}
-              busyLabel={t(($) => $.saving)}
-              disabled={frozen}
-              onClick={() => finish('FINISH')}
-            >
+            <Button className={styles.barAction} disabled={frozen} onClick={() => finish('FINISH')}>
               {t(($) => $.finish)}
-            </LoadingButton>
+            </Button>
           )}
         </div>
         <p className={styles.timerHint}>
-          {pendingRest
-            ? t(($) => $.restPreviewHint)
-            : !open
-              ? t(($) => $.readOnlyHint)
-              : paused
-                ? t(($) => $.pausedHint)
-                : rest
-                  ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
-                  : current?.set.status === 'RUNNING'
-                    ? t(($) => $.recordActualHint)
-                    : current
-                      ? t(($) => $.readySetHint)
-                      : t(($) => $.allSetsHandledHint)}
+          {!open
+            ? t(($) => $.readOnlyHint)
+            : paused
+              ? t(($) => $.pausedHint)
+              : rest
+                ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
+                : current?.set.status === 'RUNNING'
+                  ? t(($) => $.recordActualHint)
+                  : current
+                    ? t(($) => $.readySetHint)
+                    : t(($) => $.allSetsHandledHint)}
         </p>
+
+        {open && !paused && jio.aiEnabled && adjustmentChip && (
+          <div className={styles.aiAdjustmentChip} role="status">
+            <span className={styles.aiAdjustmentText}>
+              {t(($) => $.inlineAi.adjustmentChip, {
+                count: adjustmentChip.remainingCount,
+                target: adjustmentTargetPreview,
+                reason: adjustmentChip.suggestion.reason,
+              })}
+            </span>
+            <div className={styles.aiAdjustmentActions}>
+              <Button className={styles.aiChipAction} onClick={applyAdjustmentChip}>
+                {t(($) => $.inlineAi.adjustmentApply)}
+              </Button>
+              <button
+                type="button"
+                className={styles.aiChipDismiss}
+                aria-label={t(($) => $.inlineAi.adjustmentDismiss)}
+                onClick={() => setAdjustmentChip(null)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {offlineNotice.mounted && (
@@ -832,23 +1456,25 @@ function Workout({ initial }: { initial: Session }) {
           {t(($) => $.offline)}
         </p>
       )}
-      {pendingNotice.mounted && (
+      {queueNotice.mounted && (
         <div
           ref={noticeReveal}
           className={styles.notice}
           role="status"
-          data-closing={pendingNotice.closing || undefined}
-          inert={pendingNotice.closing}
+          data-closing={queueNotice.closing || undefined}
+          inert={queueNotice.closing}
         >
-          <p>{t(($) => $.unsaved)}</p>
+          <p>
+            {snapshot.inFlight
+              ? t(($) => $.queueSyncing, { count: snapshot.queue.length })
+              : t(($) => $.queuePending, { count: snapshot.queue.length })}
+          </p>
           <LoadingButton
-            busy={busy}
+            busy={snapshot.inFlight}
             busyLabel={t(($) => $.saving)}
-            onClick={() => {
-              if (pending) void perform(pending)
-            }}
+            onClick={() => queueRef.current?.wake()}
           >
-            {t(($) => $.retrySave)}
+            {t(($) => $.queueRetryNow)}
           </LoadingButton>
         </div>
       )}
@@ -864,6 +1490,16 @@ function Workout({ initial }: { initial: Session }) {
         </p>
       )}
 
+      {!open && snapshot.queue.length === 0 && (reportLoading || reportState.report) && (
+        <WorkoutBattleReport
+          report={reportState.key === reportKey ? reportState.report : undefined}
+          reportLoading={reportLoading}
+          recap={recapState.key === reportKey ? recapState.recap : undefined}
+          recapLoading={recapLoading}
+          aiEnabled={recapEnabled}
+        />
+      )}
+
       <section ref={setLineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
         <div className={styles.sectionHeading}>
           <h2 id="workout-lineup-title">{t(($) => $.workoutLineup)}</h2>
@@ -875,6 +1511,11 @@ function Workout({ initial }: { initial: Session }) {
             const handled = exercise.sets.filter(
               (set) => !['PENDING', 'RUNNING'].includes(set.status),
             ).length
+            const hasRemainingSets = exercise.sets.some(
+              (set) => set.status === 'PENDING' || set.status === 'RUNNING',
+            )
+            const showSubstitute = open && !paused && jio.aiEnabled && hasRemainingSets
+            const substituteOpen = substituteTargetId === exercise.id
             const valueLabels = {
               reps: t(($) => $.reps),
               weight:
@@ -911,6 +1552,7 @@ function Workout({ initial }: { initial: Session }) {
                   ]
                 : []),
             ]
+            const hasHeaderActions = open && (exerciseActions.length > 0 || showSubstitute)
             return (
               <li key={exercise.id} className={styles.exerciseItem}>
                 <details
@@ -928,7 +1570,8 @@ function Workout({ initial }: { initial: Session }) {
                 >
                   <summary
                     className={styles.exerciseSummary}
-                    data-menu={(open && exerciseActions.length > 0) || undefined}
+                    data-menu={hasHeaderActions || undefined}
+                    data-substitute={showSubstitute || undefined}
                   >
                     <span className={styles.exerciseIdentity}>
                       {exercise.snapshot.thumbnail && (
@@ -962,6 +1605,70 @@ function Workout({ initial }: { initial: Session }) {
                     <WorkoutIcon kind="chevron" className={styles.chevron} />
                   </summary>
                   <div className={styles.exerciseBody}>
+                    {substituteOpen && (
+                      <section
+                        className={styles.substitutePopover}
+                        aria-label={t(($) => $.inlineAi.substituteTitle)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            setSubstituteTargetId(null)
+                          }
+                        }}
+                      >
+                        <div className={styles.substituteHeader}>
+                          <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
+                          <button
+                            type="button"
+                            className={styles.substituteClose}
+                            aria-label={t(($) => $.inlineAi.closePopover)}
+                            onClick={() => setSubstituteTargetId(null)}
+                          >
+                            <CloseIcon />
+                          </button>
+                        </div>
+                        {substituteState?.workoutExerciseId === exercise.id &&
+                        substituteState.loading ? (
+                          <p className={styles.substituteStatus}>
+                            {t(($) => $.inlineAi.substituteLoading)}
+                          </p>
+                        ) : substituteState?.workoutExerciseId === exercise.id &&
+                          substituteState.options.length > 0 ? (
+                          <ul className={styles.substituteList}>
+                            {substituteState.options.map((option) => (
+                              <li key={option.exerciseId}>
+                                <button
+                                  type="button"
+                                  className={styles.substituteOption}
+                                  onClick={() => applySubstitute(exercise, option)}
+                                >
+                                  <span className={styles.substituteMain}>
+                                    <strong>{option.name}</strong>
+                                    <span className={styles.substituteReason}>{option.reason}</span>
+                                  </span>
+                                  {option.suggestedReps !== null && (
+                                    <span className={styles.substituteLoad}>
+                                      {option.suggestedWeight !== null
+                                        ? t(($) => $.inlineAi.substituteTarget, {
+                                            weight: option.suggestedWeight,
+                                            reps: option.suggestedReps,
+                                          })
+                                        : t(($) => $.inlineAi.substituteRepsOnly, {
+                                            reps: option.suggestedReps,
+                                          })}
+                                    </span>
+                                  )}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className={styles.substituteStatus}>
+                            {substituteState?.error ?? t(($) => $.inlineAi.substituteEmpty)}
+                          </p>
+                        )}
+                      </section>
+                    )}
                     {exercise.snapshot.provenance && (
                       <ButtonLink
                         className={styles.sourceLink}
@@ -994,14 +1701,42 @@ function Workout({ initial }: { initial: Session }) {
                           open && (set.status === 'PENDING' || set.status === 'RUNNING')
                         const isCurrent = open && current?.set.id === set.id
                         const isRestRow = restSet?.id === set.id
-                        const saving = busy && pending?.setId === set.id
+                        const setType: SetType = set.setType ?? 'NORMAL'
+                        const canSwitchType =
+                          open &&
+                          !paused &&
+                          (set.status === 'PENDING' ||
+                            set.status === 'RUNNING' ||
+                            set.status === 'COMPLETED')
                         const value = editable ? (drafts[set.id] ?? set.target) : set.actual
+                        const prevHint = formatPreviousHint(
+                          exercise.recordType,
+                          set.previous,
+                          valueUnits,
+                        )
+                        const showQuickCapsules =
+                          isCurrent &&
+                          !paused &&
+                          (fields.includes('weight') ||
+                            fields.includes('reps') ||
+                            hasUsablePrevious(exercise.recordType, set.previous))
+                        const canEditRpe =
+                          open &&
+                          !paused &&
+                          setType !== 'WARMUP' &&
+                          (set.status === 'RUNNING' || set.status === 'COMPLETED')
+                        const showFullRpeStrip =
+                          canEditRpe &&
+                          (set.status === 'RUNNING' ||
+                            set.id === latestCompletedSetId ||
+                            expandedRpeSetId === set.id)
                         return (
                           <li key={set.id}>
                             <form
                               className={styles.setRow}
                               role="group"
                               data-state={set.status}
+                              data-set-type={setType}
                               data-current={isCurrent || undefined}
                               aria-label={t(($) => $.set, { number: set.position + 1 })}
                               onSubmit={(event) => {
@@ -1009,47 +1744,201 @@ function Workout({ initial }: { initial: Session }) {
                                 if (event.currentTarget.reportValidity()) complete(set)
                               }}
                             >
-                              <span className={styles.setIndex} aria-hidden="true">
-                                {String(set.position + 1).padStart(2, '0')}
-                              </span>
-                              <div
-                                className={styles.logFields}
-                                data-single={fields.length === 1 || undefined}
-                              >
-                                {fields.map((field) => {
-                                  const limits = valueFieldLimits(field)
-                                  return editable ? (
-                                    <WorkoutValueField
-                                      key={field}
-                                      label={valueLabels[field]}
-                                      contextLabel={t(($) => $.setValueLabel, {
-                                        number: set.position + 1,
-                                        field: valueLabels[field],
-                                      })}
-                                      unit={valueUnits[field]}
-                                      value={value[field]}
-                                      min={limits.min}
-                                      max={limits.max}
-                                      step={limits.step}
-                                      disabled={frozen}
-                                      onChange={(next) =>
-                                        setValue(set.id, { ...value, [field]: next })
-                                      }
-                                    />
-                                  ) : (
-                                    <div
-                                      className={styles.readValue}
-                                      key={field}
-                                      role="group"
-                                      aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
-                                    >
-                                      <strong>{value[field] ?? '—'}</strong>
-                                      <span>
-                                        {t(($) => $.target)} {set.target[field] ?? '—'}
-                                      </span>
-                                    </div>
-                                  )
-                                })}
+                              {canSwitchType ? (
+                                <button
+                                  type="button"
+                                  className={styles.setTypeButton}
+                                  data-set-type={setType}
+                                  aria-label={t(($) => $.setTypeButton, {
+                                    number: set.position + 1,
+                                    type: t(($) => $.setTypes[setType]),
+                                  })}
+                                  onClick={() =>
+                                    act({
+                                      action: 'SET_TYPE',
+                                      setId: set.id,
+                                      setType: nextSetType(setType),
+                                    })
+                                  }
+                                >
+                                  <span className={styles.setIndex}>
+                                    {String(set.position + 1).padStart(2, '0')}
+                                  </span>
+                                  {setType !== 'NORMAL' && (
+                                    <span className={styles.setTypeBadge} data-set-type={setType}>
+                                      {t(($) => $.setTypes[setType])}
+                                    </span>
+                                  )}
+                                </button>
+                              ) : (
+                                <span className={styles.setTypeStatic} data-set-type={setType}>
+                                  <span className={styles.setIndex} aria-hidden="true">
+                                    {String(set.position + 1).padStart(2, '0')}
+                                  </span>
+                                  {setType !== 'NORMAL' && (
+                                    <span className={styles.setTypeBadge} data-set-type={setType}>
+                                      {t(($) => $.setTypes[setType])}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                              <div className={styles.logCell}>
+                                <div
+                                  className={styles.logFields}
+                                  data-single={fields.length === 1 || undefined}
+                                >
+                                  {fields.map((field) => {
+                                    const limits = valueFieldLimits(field)
+                                    const prevFieldValue = set.previous?.values[field] ?? null
+                                    return editable ? (
+                                      <WorkoutValueField
+                                        key={field}
+                                        field={field}
+                                        label={valueLabels[field]}
+                                        contextLabel={t(($) => $.setValueLabel, {
+                                          number: set.position + 1,
+                                          field: valueLabels[field],
+                                        })}
+                                        unit={valueUnits[field]}
+                                        value={value[field]}
+                                        previousValue={prevFieldValue}
+                                        min={limits.min}
+                                        max={limits.max}
+                                        step={limits.step}
+                                        disabled={frozen}
+                                        onChange={(next) =>
+                                          setValue(set.id, { ...value, [field]: next })
+                                        }
+                                      />
+                                    ) : (
+                                      <div
+                                        className={styles.readValue}
+                                        key={field}
+                                        role="group"
+                                        aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
+                                      >
+                                        <strong>{value[field] ?? '—'}</strong>
+                                        <span>
+                                          {t(($) => $.target)} {set.target[field] ?? '—'}
+                                        </span>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                                {prevHint && (
+                                  <p className={styles.previousHint}>
+                                    {t(($) => $.previousHint, { value: prevHint })}
+                                  </p>
+                                )}
+                                {showQuickCapsules && (
+                                  <div className={styles.quickCapsules}>
+                                    {fields.includes('weight') && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className={styles.quickCapsule}
+                                          onClick={() => adjustDraftDelta(set, 'weight', -2.5)}
+                                        >
+                                          {t(($) => $.quickWeightMinus)}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.quickCapsule}
+                                          onClick={() => adjustDraftDelta(set, 'weight', 2.5)}
+                                        >
+                                          {t(($) => $.quickWeightPlus)}
+                                        </button>
+                                      </>
+                                    )}
+                                    {fields.includes('reps') && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className={styles.quickCapsule}
+                                          onClick={() => adjustDraftDelta(set, 'reps', -1)}
+                                        >
+                                          {t(($) => $.quickRepsMinus)}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.quickCapsule}
+                                          onClick={() => adjustDraftDelta(set, 'reps', 1)}
+                                        >
+                                          {t(($) => $.quickRepsPlus)}
+                                        </button>
+                                      </>
+                                    )}
+                                    {set.previous &&
+                                      hasUsablePrevious(exercise.recordType, set.previous) && (
+                                        <button
+                                          type="button"
+                                          className={styles.quickCapsule}
+                                          data-accent="true"
+                                          onClick={() =>
+                                            setValue(
+                                              set.id,
+                                              applyPreviousValues(
+                                                exercise.recordType,
+                                                value,
+                                                set.previous!,
+                                              ),
+                                            )
+                                          }
+                                        >
+                                          {t(($) => $.usePrevious)}
+                                        </button>
+                                      )}
+                                  </div>
+                                )}
+                                {canEditRpe && (
+                                  <div className={styles.rpeRow}>
+                                    {showFullRpeStrip ? (
+                                      <div
+                                        className={styles.rpeStrip}
+                                        role="group"
+                                        aria-label={t(($) => $.rpeLabel)}
+                                      >
+                                        <span className={styles.rpePrefix}>
+                                          {t(($) => $.rpeLabel)}
+                                        </span>
+                                        {RPE_OPTIONS.map((option) => (
+                                          <button
+                                            key={option}
+                                            type="button"
+                                            className={styles.rpePill}
+                                            aria-pressed={set.rpe === option}
+                                            onClick={() =>
+                                              act({
+                                                action: 'SET_RPE',
+                                                setId: set.id,
+                                                rpe: set.rpe === option ? null : option,
+                                              })
+                                            }
+                                          >
+                                            {Number.isInteger(option)
+                                              ? String(option)
+                                              : option.toFixed(1)}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className={styles.rpeToggle}
+                                        onClick={() => setExpandedRpeSetId(set.id)}
+                                      >
+                                        {set.rpe != null
+                                          ? t(($) => $.rpeValue, { value: set.rpe })
+                                          : `+ ${t(($) => $.rpeLabel)}`}
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                                {!canEditRpe && set.rpe != null && (
+                                  <p className={styles.rpeReadOnly}>
+                                    {t(($) => $.rpeValue, { value: set.rpe })}
+                                  </p>
+                                )}
                               </div>
                               <div className={styles.rowActions}>
                                 {set.status === 'COMPLETED' && (
@@ -1071,7 +1960,7 @@ function Workout({ initial }: { initial: Session }) {
                                   <RestCountdown
                                     seconds={restSeconds}
                                     targetSeconds={rest?.targetSeconds ?? 0}
-                                    busy={restStarting}
+                                    busy={false}
                                     disabled={frozen}
                                     label={restLabel}
                                     onClick={() => act({ action: 'START_SET', setId: set.id })}
@@ -1082,22 +1971,10 @@ function Workout({ initial }: { initial: Session }) {
                                     type="submit"
                                     className={styles.doneButton}
                                     disabled={frozen}
-                                    aria-busy={saving || undefined}
                                     aria-label={t(($) => $.completeSet)}
                                   >
                                     <WorkoutIcon kind="check" />
-                                    {saving && (
-                                      <span
-                                        className={`${styles.spinner} ${styles.doneSpinner}`}
-                                        aria-hidden="true"
-                                      />
-                                    )}
                                   </Button>
-                                )}
-                                {saving && !isRestRow && (
-                                  <span className={styles.srOnly} role="status">
-                                    {t(($) => $.saving)}
-                                  </span>
                                 )}
                                 {editable &&
                                   (set.status === 'PENDING' || (isCurrent && !paused)) && (
@@ -1164,16 +2041,27 @@ function Workout({ initial }: { initial: Session }) {
                     <Teaching exercise={exercise} />
                   </div>
                 </details>
-                {open && exerciseActions.length > 0 && (
-                  <div className={styles.exerciseMenu}>
-                    <WorkoutActions
-                      label={t(($) => $.workoutExerciseActions, {
-                        name: exerciseName(exercise, getLocale()),
-                      })}
-                      disabled={frozen}
-                      actions={exerciseActions}
-                      onSelect={act}
-                    />
+                {hasHeaderActions && (
+                  <div className={styles.exerciseHeaderActions}>
+                    {showSubstitute && (
+                      <Button
+                        className={styles.substituteChip}
+                        aria-expanded={substituteOpen}
+                        onClick={() => toggleSubstitutePopover(exercise)}
+                      >
+                        {t(($) => $.inlineAi.substituteTrigger)}
+                      </Button>
+                    )}
+                    {exerciseActions.length > 0 && (
+                      <WorkoutActions
+                        label={t(($) => $.workoutExerciseActions, {
+                          name: exerciseName(exercise, getLocale()),
+                        })}
+                        disabled={frozen}
+                        actions={exerciseActions}
+                        onSelect={act}
+                      />
+                    )}
                   </div>
                 )}
               </li>
@@ -1206,7 +2094,7 @@ function Workout({ initial }: { initial: Session }) {
                 act({ action: 'NOTES', notes })
               }}
             >
-              <fieldset className={styles.formFields} disabled={busy || !!pending}>
+              <fieldset className={styles.formFields} disabled={frozen}>
                 <FloatingField label={t(($) => $.notes)}>
                   <textarea
                     value={notes}
@@ -1215,14 +2103,9 @@ function Workout({ initial }: { initial: Session }) {
                   />
                 </FloatingField>
               </fieldset>
-              <LoadingButton
-                className={styles.quietButton}
-                busy={busy && pending?.action === 'NOTES'}
-                busyLabel={t(($) => $.saving)}
-                disabled={busy || !!pending}
-              >
+              <Button className={styles.quietButton} disabled={frozen}>
                 {t(($) => $.saveNotes)}
-              </LoadingButton>
+              </Button>
             </form>
           ) : (
             <p>{session.notes || '—'}</p>
@@ -1281,7 +2164,6 @@ function Workout({ initial }: { initial: Session }) {
               <Button
                 className={styles.quietButton}
                 motion="rise"
-                disabled={busy || !!pending}
                 onClick={() => finish('END_EARLY')}
               >
                 {t(($) => $.endEarly)}
@@ -1289,7 +2171,6 @@ function Workout({ initial }: { initial: Session }) {
               <Button
                 className={styles.dangerButton}
                 motion="rise"
-                disabled={busy || !!pending}
                 onClick={() => finish('ABANDON')}
               >
                 {t(($) => $.abandon)}
@@ -1306,7 +2187,7 @@ function Workout({ initial }: { initial: Session }) {
         aria-describedby="workout-finish-description"
         onCancel={(event) => {
           event.preventDefault()
-          if (!busy && !pending) setFinishOpen(false)
+          setFinishOpen(false)
         }}
       >
         <h2 id="workout-finish-title">{finishLabel}</h2>
@@ -1317,51 +2198,164 @@ function Workout({ initial }: { initial: Session }) {
               ? t(($) => $.abandonConfirm)
               : t(($) => $.endConfirm)}
         </p>
-        {pending && !busy && <p role="status">{t(($) => $.unsaved)}</p>}
         <div className={styles.dialogActions}>
-          <Button
-            className={styles.quietButton}
-            autoFocus
-            disabled={busy || !!pending}
-            onClick={() => setFinishOpen(false)}
-          >
+          <Button className={styles.quietButton} autoFocus onClick={() => setFinishOpen(false)}>
             {common(($) => $.picker.cancel)}
           </Button>
-          <LoadingButton
+          <Button
             className={finishAction === 'ABANDON' ? styles.dangerConfirm : undefined}
-            busy={busy}
-            busyLabel={t(($) => $.saving)}
-            onClick={() => (pending ? void perform(pending) : act({ action: finishAction }))}
+            onClick={() => act({ action: finishAction })}
           >
-            {pending && !busy ? t(($) => $.retrySave) : finishLabel}
-          </LoadingButton>
+            {finishLabel}
+          </Button>
         </div>
       </dialog>
     </>
   )
 }
 
+function WorkoutBattleReport({
+  report,
+  reportLoading,
+  recap,
+  recapLoading,
+  aiEnabled,
+}: {
+  report?: WorkoutReport
+  reportLoading: boolean
+  recap?: string
+  recapLoading: boolean
+  aiEnabled: boolean
+}) {
+  const { t } = useTranslation('training')
+  const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
+
+  return (
+    <section className={styles.reportSection} aria-labelledby="workout-report-title">
+      <div className={styles.reportHeader}>
+        <h2 id="workout-report-title">{t(($) => $.report.title)}</h2>
+      </div>
+      <LoadingRegion
+        pending={reportLoading && !report}
+        label={t(($) => $.report.loading)}
+        fallback={
+          <div className={styles.reportSkeleton} aria-hidden="true">
+            <Skeleton />
+            <Skeleton />
+          </div>
+        }
+      >
+        {report && (
+          <div className={styles.reportGrid}>
+            <dl className={styles.reportMetrics}>
+              <div>
+                <dt>{t(($) => $.report.effectiveSets)}</dt>
+                <dd>
+                  <strong className={styles.reportFigure}>{report.effectiveSets}</strong>
+                  <span> / {report.completedSets}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.report.totalVolume)}</dt>
+                <dd>
+                  <strong className={styles.reportFigure}>
+                    {number.format(report.totalVolumeKg)}
+                  </strong>
+                  <span className={styles.reportUnit}>{t(($) => $.kg)}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.report.activeTime)}</dt>
+                <dd>
+                  <strong className={styles.reportFigure}>
+                    {timerLabel(report.activeSeconds)}
+                  </strong>
+                </dd>
+              </div>
+            </dl>
+
+            {aiEnabled && (recapLoading || recap) && (
+              <div className={styles.recapCard}>
+                <span className={styles.recapLabel}>{t(($) => $.inlineAi.recapTitle)}</span>
+                <p className={styles.recapText}>
+                  {recapLoading ? t(($) => $.inlineAi.recapLoading) : recap}
+                </p>
+              </div>
+            )}
+
+            <div className={styles.prBlock}>
+              <h3>{t(($) => $.report.prsTitle)}</h3>
+              {report.prs.length > 0 ? (
+                <ul className={styles.prList}>
+                  {report.prs.map((pr) => (
+                    <li key={`${pr.setId}-${pr.kind}`} className={styles.prItem}>
+                      <span className={styles.prKind}>{t(($) => $.report.prKinds[pr.kind])}</span>
+                      <strong className={styles.prExercise}>{pr.exerciseName}</strong>
+                      <span className={styles.prValue}>
+                        {pr.previousValue !== null
+                          ? t(($) => $.report.prUpgrade, {
+                              prev: number.format(pr.previousValue),
+                              next: number.format(pr.newValue),
+                            })
+                          : t(($) => $.report.prFirst, {
+                              next: number.format(pr.newValue),
+                            })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.muted}>{t(($) => $.report.noPrs)}</p>
+              )}
+            </div>
+
+            <MuscleDistributionChart
+              title={t(($) => $.report.musclesTitle)}
+              unitLabel={t(($) => $.setsUnit)}
+              emptyLabel={t(($) => $.report.musclesEmpty)}
+              totalOverride={report.effectiveSets}
+              primaryLegendLabel={t(($) => $.report.primaryLegend)}
+              secondaryLegendLabel={t(($) => $.report.secondaryLegend)}
+              items={report.muscleSets.map((entry) => ({
+                key: entry.muscle,
+                label: muscleDisplayName(entry.muscle, t),
+                primarySets: entry.primarySets,
+                secondarySets: entry.secondarySets,
+              }))}
+            />
+          </div>
+        )}
+      </LoadingRegion>
+    </section>
+  )
+}
+
 function WorkoutValueField({
+  field,
   label,
   contextLabel,
   unit,
   value,
+  previousValue,
   min,
   max,
   step,
   disabled,
   onChange,
 }: {
+  field: 'weight' | 'reps' | 'durationSeconds' | 'distanceMeters'
   label: string
   contextLabel: string
   unit: string
   value: number | null
+  previousValue: number | null
   min: number
   max: number
   step: number
   disabled: boolean
   onChange: (value: number | null) => void
 }) {
+  const { t } = useTranslation('training')
   const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const editor = useRef<HTMLDivElement>(null)
@@ -1386,6 +2380,14 @@ function WorkoutValueField({
         <strong>{value ?? '—'}</strong>
       </button>
     )
+
+  const adjust = (delta: number) => {
+    const next = roundDecimal(
+      value === null ? (field === 'reps' ? Math.max(1, delta) : Math.max(0, delta)) : value + delta,
+    )
+    onChange(Math.max(min, Math.min(max, next)))
+  }
+
   return (
     <div ref={editor} className={styles.valueEditor}>
       <NumberField
@@ -1408,6 +2410,66 @@ function WorkoutValueField({
           setEditing(false)
         }}
       />
+      {(field === 'weight' || field === 'reps' || previousValue !== null) && (
+        <div className={styles.fieldQuickBar}>
+          {field === 'weight' && (
+            <>
+              <button
+                type="button"
+                className={styles.quickCapsule}
+                disabled={disabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => adjust(-2.5)}
+              >
+                {t(($) => $.quickWeightMinus)}
+              </button>
+              <button
+                type="button"
+                className={styles.quickCapsule}
+                disabled={disabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => adjust(2.5)}
+              >
+                {t(($) => $.quickWeightPlus)}
+              </button>
+            </>
+          )}
+          {field === 'reps' && (
+            <>
+              <button
+                type="button"
+                className={styles.quickCapsule}
+                disabled={disabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => adjust(-1)}
+              >
+                {t(($) => $.quickRepsMinus)}
+              </button>
+              <button
+                type="button"
+                className={styles.quickCapsule}
+                disabled={disabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => adjust(1)}
+              >
+                {t(($) => $.quickRepsPlus)}
+              </button>
+            </>
+          )}
+          {previousValue !== null && (
+            <button
+              type="button"
+              className={styles.quickCapsule}
+              data-accent="true"
+              disabled={disabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => onChange(previousValue)}
+            >
+              {t(($) => $.usePrevious)}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

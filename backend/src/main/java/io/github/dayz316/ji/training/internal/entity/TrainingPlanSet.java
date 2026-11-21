@@ -3,6 +3,7 @@ package io.github.dayz316.ji.training.internal.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.TrainingModels.SetType;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -18,6 +19,8 @@ public class TrainingPlanSet {
     public BigDecimal durationSeconds;
     public BigDecimal distanceMeters;
     public Integer restSeconds;
+    public SetType setType;
+    public BigDecimal rpe;
 
     public UUID getId() {
         return id;
@@ -49,5 +52,13 @@ public class TrainingPlanSet {
 
     public Integer getRestSeconds() {
         return restSeconds;
+    }
+
+    public SetType getSetType() {
+        return setType;
+    }
+
+    public BigDecimal getRpe() {
+        return rpe;
     }
 }

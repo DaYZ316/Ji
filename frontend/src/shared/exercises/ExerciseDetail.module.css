@@ -792,6 +792,110 @@
   line-height: var(--leading-body);
 }
 
+.progressSection {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.progressHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.progressTitle {
+  margin: 0;
+  font-size: var(--font-section);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+}
+
+.progressMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4) 0;
+  margin: 0;
+}
+
+.progressMetrics > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline: var(--space-4);
+  border-inline-start: 1px solid var(--border);
+}
+
+.progressMetrics > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.progressMetrics dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.progressMetrics dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.progressFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.progressUnit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.progressMissing {
+  color: var(--muted);
+  font-size: var(--font-lead);
+}
+
+.progressEmpty {
+  margin: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.progressSkeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.progressChartSkeleton {
+  height: 220px;
+}
+
+.progressChartSkeleton > span {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-control);
+}
+
 .attribution {
   margin-top: var(--space-8);
 }
@@ -1028,6 +1132,15 @@
   margin-top: var(--space-6);
 }
 
+.detail[data-embedded='true'] .progressMetrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail[data-embedded='true'] .progressMetrics > div:nth-child(odd) {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
 @media (max-width: 959px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -1075,6 +1188,15 @@
   .muscleGroup {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+  }
+
+  .progressMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progressMetrics > div:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }
 

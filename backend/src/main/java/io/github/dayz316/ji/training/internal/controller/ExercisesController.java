@@ -1,8 +1,11 @@
 package io.github.dayz316.ji.training.internal.controller;
 
+import io.github.dayz316.ji.training.api.TrainingModels.ExerciseStats;
 import io.github.dayz316.ji.training.internal.service.ExerciseService;
+import io.github.dayz316.ji.training.internal.service.TrainingStatusService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,11 +23,18 @@ import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 @RequestMapping("/api/v1/exercises")
 public class ExercisesController {
     private final ExerciseService exercises;
+    private final TrainingStatusService status;
     private final MessageSource messages;
 
-    public ExercisesController(ExerciseService exercises, MessageSource messages) {
+    @Autowired
+    public ExercisesController(ExerciseService exercises, TrainingStatusService status, MessageSource messages) {
         this.exercises = exercises;
+        this.status = status;
         this.messages = messages;
+    }
+
+    public ExercisesController(ExerciseService exercises, MessageSource messages) {
+        this(exercises, null, messages);
     }
 
     @GetMapping
@@ -53,6 +63,13 @@ public class ExercisesController {
     @GetMapping("/{id}/source")
     public SourceSummary source(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return exercises.copySource(user, id);
+    }
+
+    @GetMapping("/{id}/stats")
+    public ExerciseStats stats(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                               @RequestParam(defaultValue = "90") int days,
+                               @RequestParam(required = false) String timeZone) {
+        return status.exerciseStats(user, id, days, timeZone);
     }
 
     @PostMapping

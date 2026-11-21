@@ -4,13 +4,18 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 import static io.github.dayz316.ji.training.api.TrainingModels.Pause;
+import static io.github.dayz316.ji.training.api.TrainingModels.SetStatus;
+import static io.github.dayz316.ji.training.api.TrainingModels.SetType;
 import static io.github.dayz316.ji.training.api.TrainingModels.Values;
 
 /**
@@ -66,6 +71,38 @@ final class TrainingRules {
             }
         }
         return BigDecimal.valueOf(Math.max(0, millis), 3);
+    }
+
+    static SetType setType(SetType value) {
+        return value == null ? SetType.NORMAL : value;
+    }
+
+    static boolean isEffectiveSet(SetStatus status, SetType type) {
+        return status == SetStatus.COMPLETED && setType(type) != SetType.WARMUP;
+    }
+
+    static BigDecimal setVolume(RecordType recordType, SetStatus status, SetType type, BigDecimal weight, Integer reps) {
+        if (recordType != RecordType.WEIGHT_REPS || !isEffectiveSet(status, type)
+            || weight == null || reps == null) {
+            return BigDecimal.ZERO;
+        }
+        return weight.multiply(BigDecimal.valueOf(reps));
+    }
+
+    static BigDecimal epleyE1rm(RecordType recordType, SetStatus status, SetType type, BigDecimal weight, Integer reps) {
+        if (recordType != RecordType.WEIGHT_REPS || !isEffectiveSet(status, type)
+            || weight == null || weight.signum() <= 0 || reps == null || reps < 1) {
+            return null;
+        }
+        BigDecimal ratio = BigDecimal.valueOf(reps).divide(BigDecimal.valueOf(30), MathContext.DECIMAL64);
+        return weight.multiply(BigDecimal.ONE.add(ratio)).setScale(1, RoundingMode.HALF_UP);
+    }
+
+    static ZoneId timeZone(String value) {
+        if (value == null || !ZoneId.getAvailableZoneIds().contains(value)) {
+            throw invalid();
+        }
+        return ZoneId.of(value);
     }
 
     static String clean(String s) {

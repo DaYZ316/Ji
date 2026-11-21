@@ -162,7 +162,7 @@
 }
 
 .distributionBar > span {
-  flex: 1 1 0;
+  flex: var(--segment-grow, 1) 1 0;
   min-width: 6px;
   border-radius: 2px;
   background: var(--brand-ink);
@@ -493,10 +493,48 @@
 }
 
 /* 新列表按前后方向逐条接入；仅填充起始帧，不压住删除收起的过渡。 */
-.records[data-direction] > .record,
-.empty[data-direction] {
+.records[data-direction] > .record {
   animation: recordIn var(--motion-move) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+
+.records[data-direction] > .record:nth-child(1),
+.detail .exercises > li:nth-child(1) {
+  --i: 0;
+}
+
+.records[data-direction] > .record:nth-child(2),
+.detail .exercises > li:nth-child(2) {
+  --i: 1;
+}
+
+.records[data-direction] > .record:nth-child(3),
+.detail .exercises > li:nth-child(3) {
+  --i: 2;
+}
+
+.records[data-direction] > .record:nth-child(4),
+.detail .exercises > li:nth-child(4) {
+  --i: 3;
+}
+
+.records[data-direction] > .record:nth-child(5),
+.detail .exercises > li:nth-child(5) {
+  --i: 4;
+}
+
+.records[data-direction] > .record:nth-child(6),
+.detail .exercises > li:nth-child(6) {
+  --i: 5;
+}
+
+.records[data-direction] > .record:nth-child(n + 7),
+.detail .exercises > li:nth-child(n + 7) {
+  --i: 6;
+}
+
+.empty[data-direction] {
+  animation: recordIn var(--motion-move) var(--ease-out) backwards;
 }
 
 .records[data-direction='back'] > .record,
@@ -1168,4 +1206,52 @@
   ) {
     animation: none;
   }
+}
+
+.musclePanel {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--layout-gap);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.musclePanelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.musclePanelHeader h3 {
+  margin: 0;
+  font-size: var(--font-section);
+}
+
+.musclePanelMeta {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.muscleSkeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.muscleSkeletonRow {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.muscleSkeletonRow > span:first-child {
+  width: 5rem;
+  height: var(--font-small);
+}
+
+.muscleSkeletonRow > span:last-child {
+  width: 100%;
+  height: 8px;
 }

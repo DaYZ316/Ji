@@ -17,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -431,6 +432,325 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         }
     }
 
+    @Test
+    void setTypeRpePreviousCommandsSummaryStatsAndDailyBriefWorkEndToEnd() throws Exception {
+        var a = new Browser();
+        a.register();
+        var b = new Browser();
+        b.register();
+
+        // Auth checks for new GET endpoints
+        assertEquals(401, get("/api/v1/workouts/daily-brief").statusCode());
+        assertEquals(401, get("/api/v1/workouts/stats/muscles").statusCode());
+        assertEquals(401, get("/api/v1/workouts/" + UUID.randomUUID() + "/summary").statusCode());
+        assertEquals(401, get("/api/v1/exercises/" + UUID.randomUUID() + "/stats").statusCode());
+
+        String chestExercise = a.exercise("哑铃卧推", List.of("CHEST"), List.of("TRICEPS"));
+        String backExercise = a.exercise("杠铃划船", List.of("BACK"), List.of("BICEPS"));
+        String thirdExercise = a.exercise("高位下拉", List.of("BACK"), List.of());
+
+        // Plan with setType & RPE + copy preservation
+        var chestPlanInput = stamp(0, 0);
+        chestPlanInput.put("name", "推日计划");
+        chestPlanInput.put("notes", "");
+        chestPlanInput.put("exercises", List.of(Map.of(
+            "exerciseId", chestExercise, "recordType", "WEIGHT_REPS", "restSeconds", 90, "notes", "",
+            "sets", List.of(
+                Map.of("values", Map.of("reps", 10, "weight", 40), "setType", "WARMUP", "rpe", 6.0),
+                Map.of("values", Map.of("reps", 8, "weight", 80), "setType", "NORMAL", "rpe", 8.5),
+                Map.of("values", Map.of("reps", 8, "weight", 80), "setType", "FAILURE")
+            ))));
+        var createdPlan = a.send("POST", "/training-plans", chestPlanInput, true);
+        assertEquals(201, createdPlan.statusCode(), createdPlan.body());
+        var chestPlan = json(createdPlan);
+        String chestPlanId = chestPlan.get("id").asString();
+        assertEquals("WARMUP", chestPlan.get("exercises").get(0).get("sets").get(0).get("setType").asString());
+        assertEquals(6.0, chestPlan.get("exercises").get(0).get("sets").get(0).get("rpe").asDouble(), 0.01);
+
+        var copiedResp = a.send("POST", "/training-plans/" + chestPlanId + "/copy", stamp(0, 1), true);
+        assertEquals(201, copiedResp.statusCode(), copiedResp.body());
+        var copiedPlan = json(copiedResp);
+        assertEquals("FAILURE", copiedPlan.get("exercises").get(0).get("sets").get(2).get("setType").asString());
+        assertEquals(8.5, copiedPlan.get("exercises").get(0).get("sets").get(1).get("rpe").asDouble(), 0.01);
+
+        var backPlanInput = stamp(0, 2);
+        backPlanInput.put("name", "拉日计划");
+        backPlanInput.put("notes", "");
+        backPlanInput.put("exercises", List.of(Map.of(
+            "exerciseId", backExercise, "recordType", "WEIGHT_REPS", "restSeconds", 90, "notes", "",
+            "sets", List.of(Map.of("values", Map.of("reps", 8, "weight", 60))))));
+        String backPlanId = json(a.send("POST", "/training-plans", backPlanInput, true)).get("id").asString();
+
+        // Daily brief before any workout
+        var initialBrief = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        assertTrue(initialBrief.get("activeWorkout").isNull());
+        assertTrue(initialBrief.get("daysSinceLastWorkout").isNull());
+        assertEquals("FIRST_PLAN", initialBrief.get("recommendedPlan").get("reasonCode").asString());
+        assertFalse(initialBrief.get("briefText").asString().endsWith("。"));
+
+        // Start Workout 1
+        var start1 = new HashMap<String, Object>(stamp(0, 3));
+        start1.remove("version");
+        start1.put("planId", chestPlanId);
+        start1.put("planVersion", 0);
+        var w1 = json(a.send("POST", "/workouts", start1, true));
+        String w1Id = w1.get("id").asString();
+        assertEquals("WARMUP", set(w1, 0).get("setType").asString());
+        assertTrue(set(w1, 0).get("rpe").isNull());
+
+        // Daily brief while active
+        var activeBrief = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        assertEquals(w1Id, activeBrief.get("activeWorkout").get("id").asString());
+
+        // Validation: invalid RPE returns 400; SET_RPE on PENDING set returns 400
+        String s0 = set(w1, 0).get("id").asString();
+        String s1 = set(w1, 1).get("id").asString();
+        String s2 = set(w1, 2).get("id").asString();
+        assertEquals(400, a.send("POST", "/workouts/" + w1Id + "/commands",
+            commandInput(w1.get("version").asLong(), 4, "SET_RPE", Map.of("setId", s0, "rpe", 8.0)), true).statusCode());
+        assertEquals(400, a.send("POST", "/workouts/" + w1Id + "/commands",
+            commandInput(w1.get("version").asLong(), 4, "SET_RPE", Map.of("setId", s0, "rpe", 4.5)), true).statusCode());
+        assertEquals(400, a.send("POST", "/workouts/" + w1Id + "/commands",
+            commandInput(w1.get("version").asLong(), 4, "SET_RPE", Map.of("setId", s0, "rpe", 10.5)), true).statusCode());
+
+        // Complete s0 as WARMUP with heavier weight (120kg x 10) -> must be EXCLUDED from PRs, volume, e1RM, muscles!
+        w1 = a.command(w1Id, w1.get("version").asLong(), 5, "START_SET", Map.of("setId", s0));
+        w1 = a.command(w1Id, w1.get("version").asLong(), 6, "COMPLETE_SET",
+            Map.of("setId", s0, "values", Map.of("reps", 10, "weight", 120), "rpe", 6.0));
+        assertEquals(6.0, set(w1, 0).get("rpe").asDouble(), 0.01);
+
+        // Complete s1 as NORMAL (80kg x 8, rpe 8.5), then toggle setType and clear/re-set RPE
+        w1 = a.command(w1Id, w1.get("version").asLong(), 7, "START_SET", Map.of("setId", s1));
+        w1 = a.command(w1Id, w1.get("version").asLong(), 8, "COMPLETE_SET",
+            Map.of("setId", s1, "values", Map.of("reps", 8, "weight", 80), "rpe", 8.5));
+        w1 = a.command(w1Id, w1.get("version").asLong(), 9, "SET_TYPE", Map.of("setId", s1, "setType", "DROP"));
+        assertEquals("DROP", set(w1, 1).get("setType").asString());
+        w1 = a.command(w1Id, w1.get("version").asLong(), 10, "SET_TYPE", Map.of("setId", s1, "setType", "NORMAL"));
+        // Clear RPE with null then set back to 8.0
+        var clearRpe = commandInput(w1.get("version").asLong(), 11, "SET_RPE", new HashMap<>());
+        clearRpe.put("setId", s1);
+        clearRpe.put("rpe", null);
+        w1 = a.commandBody(w1Id, clearRpe);
+        assertTrue(set(w1, 1).get("rpe").isNull());
+        w1 = a.command(w1Id, w1.get("version").asLong(), 12, "SET_RPE", Map.of("setId", s1, "rpe", 8.0));
+        assertEquals(8.0, set(w1, 1).get("rpe").asDouble(), 0.01);
+
+        // ADJUST_REMAINING_SETS updates only PENDING set s2
+        String w1ItemId = w1.get("exercises").get(0).get("id").asString();
+        w1 = a.command(w1Id, w1.get("version").asLong(), 13, "ADJUST_REMAINING_SETS",
+            Map.of("exerciseId", w1ItemId, "target", Map.of("values", Map.of("reps", 10, "weight", 75), "restSeconds", 120)));
+        assertEquals(75, set(w1, 2).get("target").get("weight").asInt());
+        assertEquals(120, set(w1, 2).get("restSeconds").asInt());
+        assertEquals(80, set(w1, 1).get("target").get("weight").asInt());
+
+        // Complete s2 with 75kg x 10 (volume 750 > 640, e1RM 75*(1+10/30)=100.0 vs 80*(1+8/30)=101.3)
+        w1 = a.command(w1Id, w1.get("version").asLong(), 14, "START_SET", Map.of("setId", s2));
+        w1 = a.command(w1Id, w1.get("version").asLong(), 15, "COMPLETE_SET",
+            Map.of("setId", s2, "values", Map.of("reps", 10, "weight", 75)));
+        // No PENDING sets left -> ADJUST_REMAINING_SETS returns 400
+        assertEquals(400, a.send("POST", "/workouts/" + w1Id + "/commands",
+            commandInput(w1.get("version").asLong(), 16, "ADJUST_REMAINING_SETS",
+                Map.of("exerciseId", w1ItemId, "target", Map.of("values", Map.of("reps", 8, "weight", 70)))), true).statusCode());
+
+        w1 = a.command(w1Id, w1.get("version").asLong(), 17, "FINISH", Map.of());
+        assertEquals("COMPLETED", w1.get("status").asString());
+
+        // Summary for Workout 1 (PRs ignore 120kg warmup; effectiveSets=2, completedSets=3, volume=640+750=1390)
+        assertEquals(404, b.send("GET", "/workouts/" + w1Id + "/summary", null, false).statusCode());
+        var report1 = json(a.send("GET", "/workouts/" + w1Id + "/summary", null, false));
+        assertEquals(3, report1.get("completedSets").asInt());
+        assertEquals(2, report1.get("effectiveSets").asInt());
+        assertEquals(0, new java.math.BigDecimal("1390").compareTo(report1.get("totalVolumeKg").decimalValue()));
+        assertEquals(3, report1.get("prs").size());
+        var prs1 = new HashMap<String, JsonNode>();
+        for (var pr : report1.get("prs")) {
+            prs1.put(pr.get("kind").asString(), pr);
+        }
+        assertEquals(0, new java.math.BigDecimal("80").compareTo(prs1.get("MAX_WEIGHT").get("newValue").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("101.3").compareTo(prs1.get("MAX_E1RM").get("newValue").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("750").compareTo(prs1.get("MAX_SET_VOLUME").get("newValue").decimalValue()));
+        assertEquals("CHEST", report1.get("muscleSets").get(0).get("muscle").asString());
+        assertEquals(2, report1.get("muscleSets").get(0).get("primarySets").asInt());
+
+        // Daily brief after Workout 1 -> recommends NEXT_ROTATION (拉日计划)
+        var afterW1Brief = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        assertEquals(0, afterW1Brief.get("daysSinceLastWorkout").asInt());
+        assertEquals(backPlanId, afterW1Brief.get("recommendedPlan").get("id").asString());
+        assertEquals("NEXT_ROTATION", afterW1Brief.get("recommendedPlan").get("reasonCode").asString());
+
+        // Start Workout 2 using chestPlan -> verify `previous` backfill & REPLACE_EXERCISE
+        var start2 = new HashMap<String, Object>(stamp(0, 20));
+        start2.remove("version");
+        start2.put("planId", chestPlanId);
+        start2.put("planVersion", 0);
+        var w2 = json(a.send("POST", "/workouts", start2, true));
+        String w2Id = w2.get("id").asString();
+        assertEquals(120, set(w2, 0).get("previous").get("values").get("weight").asInt());
+        assertEquals(80, set(w2, 1).get("previous").get("values").get("weight").asInt());
+        assertEquals(8.0, set(w2, 1).get("previous").get("rpe").asDouble(), 0.01);
+        assertEquals(75, set(w2, 2).get("previous").get("values").get("weight").asInt());
+
+        // Add backExercise so we can test REPLACE_EXERCISE Case 1 (all PENDING) and Case 2 (partial completed + later shift)
+        w2 = a.command(w2Id, w2.get("version").asLong(), 21, "ADD_EXERCISE", Map.of("exercise", Map.of(
+            "exerciseId", backExercise, "recordType", "WEIGHT_REPS", "restSeconds", 90, "notes", "",
+            "sets", List.of(Map.of("values", Map.of("reps", 10, "weight", 50))))));
+        String addedItemId = w2.get("exercises").get(1).get("id").asString();
+        // Case 1: replace all-PENDING item at position 1 with thirdExercise in-place
+        w2 = a.command(w2Id, w2.get("version").asLong(), 22, "REPLACE_EXERCISE", Map.of(
+            "exerciseId", addedItemId,
+            "exercise", Map.of("exerciseId", thirdExercise, "recordType", "WEIGHT_REPS", "restSeconds", 60, "notes", "替换",
+                "sets", List.of(Map.of("values", Map.of("reps", 12, "weight", 45))))));
+        assertEquals(2, w2.get("exercises").size());
+        assertEquals(thirdExercise, w2.get("exercises").get(1).get("exerciseId").asString());
+        assertEquals(addedItemId, w2.get("exercises").get(1).get("id").asString());
+
+        // Now complete set 0 of chestExercise (position 0) with PR weight 90 x 8 (beats 80, 101.3->114.0, 750->720 no PR on vol),
+        // then REPLACE_EXERCISE Case 2 on position 0 -> skips remaining sets of chestExercise, shifts thirdExercise to pos 2, inserts backExercise at pos 1!
+        String w2ChestItemId = w2.get("exercises").get(0).get("id").asString();
+        String w2s0 = set(w2, 0).get("id").asString();
+        w2 = a.command(w2Id, w2.get("version").asLong(), 23, "SET_TYPE", Map.of("setId", w2s0, "setType", "NORMAL"));
+        w2 = a.command(w2Id, w2.get("version").asLong(), 24, "START_SET", Map.of("setId", w2s0));
+        w2 = a.command(w2Id, w2.get("version").asLong(), 25, "COMPLETE_SET",
+            Map.of("setId", w2s0, "values", Map.of("reps", 8, "weight", 90)));
+        w2 = a.command(w2Id, w2.get("version").asLong(), 26, "REPLACE_EXERCISE", Map.of(
+            "exerciseId", w2ChestItemId,
+            "exercise", Map.of("exerciseId", backExercise, "recordType", "WEIGHT_REPS", "restSeconds", 90, "notes", "",
+                "sets", List.of(Map.of("values", Map.of("reps", 10, "weight", 60))))));
+        assertEquals(3, w2.get("exercises").size());
+        assertEquals("SKIPPED", set(w2, 1).get("status").asString());
+        assertEquals("SKIPPED", set(w2, 2).get("status").asString());
+        assertEquals(backExercise, w2.get("exercises").get(1).get("exerciseId").asString());
+        assertEquals(thirdExercise, w2.get("exercises").get(2).get("exerciseId").asString());
+
+        // Skip remaining pending sets of items 1 & 2 and finish Workout 2
+        w2 = a.command(w2Id, w2.get("version").asLong(), 27, "SKIP_EXERCISE",
+            Map.of("exerciseId", w2.get("exercises").get(1).get("id").asString()));
+        w2 = a.command(w2Id, w2.get("version").asLong(), 28, "SKIP_EXERCISE",
+            Map.of("exerciseId", w2.get("exercises").get(2).get("id").asString()));
+        w2 = a.command(w2Id, w2.get("version").asLong(), 29, "FINISH", Map.of());
+
+        var report2 = json(a.send("GET", "/workouts/" + w2Id + "/summary", null, false));
+        var prs2 = new HashMap<String, JsonNode>();
+        for (var pr : report2.get("prs")) {
+            prs2.put(pr.get("kind").asString(), pr);
+        }
+        assertEquals(2, prs2.size());
+        assertEquals(0, new java.math.BigDecimal("80").compareTo(prs2.get("MAX_WEIGHT").get("previousValue").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("90").compareTo(prs2.get("MAX_WEIGHT").get("newValue").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("101.3").compareTo(prs2.get("MAX_E1RM").get("previousValue").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("114.0").compareTo(prs2.get("MAX_E1RM").get("newValue").decimalValue()));
+
+        // Exercise stats endpoint + access control + bounds check
+        assertEquals(404, b.send("GET", "/exercises/" + chestExercise + "/stats", null, false).statusCode());
+        assertEquals(400, a.send("GET", "/exercises/" + chestExercise + "/stats?days=3", null, false).statusCode());
+        assertEquals(400, a.send("GET", "/exercises/" + chestExercise + "/stats?days=366", null, false).statusCode());
+        var exStats = json(a.send("GET", "/exercises/" + chestExercise + "/stats?days=90", null, false));
+        assertEquals(0, new java.math.BigDecimal("90").compareTo(exStats.get("bestWeight").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("114.0").compareTo(exStats.get("bestE1rm").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("750").compareTo(exStats.get("bestSetVolume").decimalValue()));
+        assertEquals(3, exStats.get("totalEffectiveSets").asInt());
+        assertEquals(2, exStats.get("e1rmTrend").size());
+        assertEquals(0, new java.math.BigDecimal("101.3").compareTo(exStats.get("e1rmTrend").get(0).get("e1rm").decimalValue()));
+        assertEquals(0, new java.math.BigDecimal("114.0").compareTo(exStats.get("e1rmTrend").get(1).get("e1rm").decimalValue()));
+        assertEquals(4, exStats.get("recentSets").size());
+        assertEquals("WARMUP", exStats.get("recentSets").get(3).get("setType").asString());
+
+        // Muscle distribution endpoint + validation
+        assertEquals(400, a.send("GET", "/workouts/stats/muscles?days=14&timeZone=UTC", null, false).statusCode());
+        assertEquals(400, a.send("GET", "/workouts/stats/muscles?days=7&timeZone=invalid", null, false).statusCode());
+        var muscleStats = json(a.send("GET", "/workouts/stats/muscles?days=7&timeZone=UTC", null, false));
+        assertEquals(7, muscleStats.get("days").asInt());
+        assertEquals(3, muscleStats.get("totalEffectiveSets").asInt());
+        assertEquals(2, muscleStats.get("workoutCount").asInt());
+        assertEquals("CHEST", muscleStats.get("muscles").get(0).get("muscle").asString());
+        assertEquals(3, muscleStats.get("muscles").get(0).get("primarySets").asInt());
+        assertEquals("TRICEPS", muscleStats.get("muscles").get(1).get("muscle").asString());
+        assertEquals(3, muscleStats.get("muscles").get(1).get("secondarySets").asInt());
+
+        // REPLACE_EXERCISE rejected when all sets are COMPLETED/SKIPPED, and ABANDONED workout has empty PRs
+        var start3 = new HashMap<String, Object>(stamp(0, 30));
+        start3.remove("version");
+        start3.put("planId", backPlanId);
+        start3.put("planVersion", 0);
+        var w3 = json(a.send("POST", "/workouts", start3, true));
+        String w3Id = w3.get("id").asString();
+        String w3ItemId = w3.get("exercises").get(0).get("id").asString();
+        String w3Set0 = set(w3, 0).get("id").asString();
+        w3 = a.command(w3Id, w3.get("version").asLong(), 31, "START_SET", Map.of("setId", w3Set0));
+        w3 = a.command(w3Id, w3.get("version").asLong(), 32, "COMPLETE_SET",
+            Map.of("setId", w3Set0, "values", Map.of("reps", 12, "weight", 150)));
+        assertEquals(400, a.send("POST", "/workouts/" + w3Id + "/commands",
+            commandInput(w3.get("version").asLong(), 33, "REPLACE_EXERCISE", Map.of(
+                "exerciseId", w3ItemId,
+                "exercise", Map.of("exerciseId", thirdExercise, "recordType", "WEIGHT_REPS", "restSeconds", 60, "notes", "",
+                    "sets", List.of(Map.of("values", Map.of("reps", 10, "weight", 40)))))), true).statusCode());
+        w3 = a.command(w3Id, w3.get("version").asLong(), 34, "ABANDON", Map.of());
+        assertEquals("ABANDONED", w3.get("status").asString());
+        var abandonedReport = json(a.send("GET", "/workouts/" + w3Id + "/summary", null, false));
+        assertTrue(abandonedReport.get("prs").isEmpty());
+
+        // Verify daily-brief recovery statuses: CHEST trained just now -> FATIGUED, QUADRICEPS 40h ago -> RECOVERING, CALVES 90h ago -> FRESH
+        String quadExercise = a.exercise("深蹲", List.of("QUADRICEPS"), List.of());
+        String calfExercise = a.exercise("提踵", List.of("CALVES"), List.of());
+        seedEffectiveMuscleSet(a.id, Instant.now().minus(Duration.ofHours(40)), quadExercise, "QUADRICEPS");
+        seedEffectiveMuscleSet(a.id, Instant.now().minus(Duration.ofHours(90)), calfExercise, "CALVES");
+        var recoveryBrief = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        var recoveryByMuscle = new HashMap<String, JsonNode>();
+        for (var mr : recoveryBrief.get("muscleRecovery")) {
+            recoveryByMuscle.put(mr.get("muscle").asString(), mr);
+        }
+        assertEquals("FATIGUED", recoveryByMuscle.get("CHEST").get("status").asString());
+        assertEquals("RECOVERING", recoveryByMuscle.get("QUADRICEPS").get("status").asString());
+        assertEquals("FRESH", recoveryByMuscle.get("CALVES").get("status").asString());
+    }
+
+    @Test
+    void exerciseStatsUsesTimeZoneForTrendDatesAndValidatesTimeZone() throws Exception {
+        var a = new Browser();
+        a.register();
+        String exerciseId = a.exercise("时区卧推", List.of("CHEST"), List.of());
+
+        LocalDate utcDate = LocalDate.now(ZoneOffset.UTC).minusDays(2);
+        Instant utcEvening = utcDate.atTime(18, 0).toInstant(ZoneOffset.UTC);
+        seedEffectiveMuscleSet(a.id, utcEvening, exerciseId, "CHEST");
+
+        assertEquals(400, a.send("GET", "/exercises/" + exerciseId + "/stats?days=7&timeZone=invalid", null, false).statusCode());
+
+        var defaultStats = json(a.send("GET", "/exercises/" + exerciseId + "/stats?days=7", null, false));
+        assertEquals(1, defaultStats.get("e1rmTrend").size());
+        assertEquals(utcDate.toString(), defaultStats.get("e1rmTrend").get(0).get("date").asString());
+
+        var blankTzStats = json(a.send("GET", "/exercises/" + exerciseId + "/stats?days=7&timeZone=", null, false));
+        assertEquals(utcDate.toString(), blankTzStats.get("e1rmTrend").get(0).get("date").asString());
+
+        var shanghaiStats = json(a.send("GET", "/exercises/" + exerciseId + "/stats?days=7&timeZone=Asia%2FShanghai", null, false));
+        assertEquals(1, shanghaiStats.get("e1rmTrend").size());
+        assertEquals(utcDate.plusDays(1).toString(), shanghaiStats.get("e1rmTrend").get(0).get("date").asString());
+    }
+
+    private void seedEffectiveMuscleSet(UUID user, Instant at, String exerciseId, String primaryMuscle) throws Exception {
+        UUID workoutId = seedWorkout(user, at.toString(), 2);
+        UUID entryId = UUID.randomUUID();
+        String snapshot = "{\"primaryMuscles\":[\"" + primaryMuscle + "\"],\"secondaryMuscles\":[]}";
+        try (var connection = dataSource.getConnection()) {
+            try (var insert = connection.prepareStatement(
+                "insert into workout_exercise(id,workout_id,exercise_id,position,name,record_type,snapshot,rest_seconds) values(?,?,?,0,'恢复测试',0,?,60)")) {
+                insert.setObject(1, entryId);
+                insert.setObject(2, workoutId);
+                insert.setObject(3, UUID.fromString(exerciseId));
+                insert.setString(4, snapshot);
+                insert.executeUpdate();
+            }
+            try (var insert = connection.prepareStatement(
+                "insert into workout_set(id,workout_exercise_id,position,status,reps,weight,rest_seconds,set_type,completed_at) values(?,?,0,2,8,50,60,0,?)")) {
+                insert.setObject(1, UUID.randomUUID());
+                insert.setObject(2, entryId);
+                insert.setObject(3, at.plusSeconds(60).atOffset(ZoneOffset.UTC));
+                insert.executeUpdate();
+            }
+        }
+    }
+
     private UUID seedWorkout(UUID user, String at, int status) throws Exception {
         UUID id = UUID.randomUUID();
         var start = Instant.parse(at);
@@ -497,7 +817,14 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         }
 
         String exercise() throws Exception {
-            var response = send("POST", "/exercises", ExerciseLibraryTests.input("个人训练动作"), true);
+            return exercise("个人训练动作", List.of("CHEST"), List.of());
+        }
+
+        String exercise(String name, List<String> primary, List<String> secondary) throws Exception {
+            var body = ExerciseLibraryTests.input(name);
+            body.put("primaryMuscles", primary);
+            body.put("secondaryMuscles", secondary);
+            var response = send("POST", "/exercises", body, true);
             assertEquals(201, response.statusCode(), response.body());
             return json(response).get("id").asString();
         }

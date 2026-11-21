@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static io.github.dayz316.ji.training.api.ExerciseModels.Detail;
+import static io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 
 public final class TrainingModels {
@@ -42,7 +43,26 @@ public final class TrainingModels {
         }
     }
 
-    public enum Action {START_SET, COMPLETE_SET, SKIP_SET, SKIP_EXERCISE, ADD_EXERCISE, ADD_SET, REMOVE_SET, REMOVE_EXERCISE, PAUSE, RESUME, FINISH, END_EARLY, ABANDON, NOTES}
+    public enum SetType {
+        NORMAL(0), WARMUP(1), DROP(2), FAILURE(3);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        SetType(int code) {
+            this.code = code;
+        }
+    }
+
+    public enum RecordKind {
+        MAX_WEIGHT, MAX_E1RM, MAX_SET_VOLUME
+    }
+
+    public enum Action {
+        START_SET, COMPLETE_SET, SKIP_SET, SKIP_EXERCISE, ADD_EXERCISE, ADD_SET, REMOVE_SET, REMOVE_EXERCISE,
+        PAUSE, RESUME, FINISH, END_EARLY, ABANDON, NOTES,
+        SET_TYPE, SET_RPE, ADJUST_REMAINING_SETS, REPLACE_EXERCISE
+    }
 
     public record Values(
         @Min(1) @Max(100000) Integer reps,
@@ -51,7 +71,11 @@ public final class TrainingModels {
         @DecimalMin("0.001") @DecimalMax("10000000") @Digits(integer = 8, fraction = 3) BigDecimal distanceMeters) {
     }
 
-    public record Target(@Valid Values values, @Min(0) @Max(3600) Integer restSeconds) {
+    public record Target(@Valid Values values, @Min(0) @Max(3600) Integer restSeconds, SetType setType,
+                         @DecimalMin("5.0") @DecimalMax("10.0") @Digits(integer = 2, fraction = 1) BigDecimal rpe) {
+        public Target(Values values, Integer restSeconds) {
+            this(values, restSeconds, SetType.NORMAL, null);
+        }
     }
 
     public record PlanItemInput(@NotNull UUID exerciseId, @NotNull RecordType recordType,
@@ -74,7 +98,13 @@ public final class TrainingModels {
 
     public record Command(@NotNull UUID operationId, @NotNull Instant occurredAt, @Min(0) long version,
                           @NotNull Action action, UUID setId, UUID exerciseId, @Valid Values values,
-                          @Valid PlanItemInput exercise, @Valid Target target, @Size(max = 2000) String notes) {
+                          @Valid PlanItemInput exercise, @Valid Target target, @Size(max = 2000) String notes,
+                          SetType setType,
+                          @DecimalMin("5.0") @DecimalMax("10.0") @Digits(integer = 2, fraction = 1) BigDecimal rpe) {
+        public Command(UUID operationId, Instant occurredAt, long version, Action action, UUID setId,
+                       UUID exerciseId, Values values, PlanItemInput exercise, Target target, String notes) {
+            this(operationId, occurredAt, version, action, setId, exerciseId, values, exercise, target, notes, null, null);
+        }
     }
 
     public record PlanItem(UUID id, UUID exerciseId, String name, RecordType recordType,
@@ -87,8 +117,16 @@ public final class TrainingModels {
     public record PlanSummary(UUID id, String name, String notes, long version, Instant updatedAt, int exerciseCount) {
     }
 
+    public record PreviousSet(Values values, BigDecimal rpe, Instant completedAt) {
+    }
+
     public record SetView(UUID id, int position, SetStatus status, Values target, Values actual,
-                          int restSeconds, Instant startedAt, Instant completedAt) {
+                          int restSeconds, Instant startedAt, Instant completedAt,
+                          SetType setType, BigDecimal rpe, PreviousSet previous) {
+        public SetView(UUID id, int position, SetStatus status, Values target, Values actual,
+                       int restSeconds, Instant startedAt, Instant completedAt) {
+            this(id, position, status, target, actual, restSeconds, startedAt, completedAt, SetType.NORMAL, null, null);
+        }
     }
 
     public record WorkoutItem(UUID id, UUID exerciseId, String name, RecordType recordType,
@@ -119,5 +157,33 @@ public final class TrainingModels {
     }
 
     public record HistoryCalendar(String month, String timeZone, List<CalendarDay> days) {
+    }
+
+    public record PersonalRecord(UUID exerciseId, String exerciseName, RecordKind kind,
+                                 BigDecimal previousValue, BigDecimal newValue, UUID setId) {
+    }
+
+    public record MuscleSetCount(Muscle muscle, int primarySets, int secondarySets) {
+    }
+
+    public record WorkoutReport(UUID workoutId, WorkoutStatus status, Instant startedAt, Instant endedAt,
+                                long totalSeconds, long activeSeconds, int completedSets, int effectiveSets,
+                                int skippedSets, int unfinishedSets, BigDecimal totalVolumeKg,
+                                List<PersonalRecord> prs, List<MuscleSetCount> muscleSets) {
+    }
+
+    public record E1rmPoint(String date, Instant workoutAt, UUID workoutId, BigDecimal weight, int reps,
+                            BigDecimal e1rm) {
+    }
+
+    public record RecentSetPoint(Instant workoutAt, int position, SetType setType, Values actual, BigDecimal rpe) {
+    }
+
+    public record ExerciseStats(UUID exerciseId, RecordType recordType, BigDecimal bestWeight,
+                                BigDecimal bestE1rm, BigDecimal bestSetVolume, int totalEffectiveSets,
+                                List<E1rmPoint> e1rmTrend, List<RecentSetPoint> recentSets) {
+    }
+
+    public record MuscleDistribution(int days, int totalEffectiveSets, int workoutCount, List<MuscleSetCount> muscles) {
     }
 }

@@ -13,6 +13,7 @@ import {
   validDay,
   validMonth,
 } from '../src/pages/training/historyCalendar.ts'
+import { exerciseVolume } from '../src/pages/training/historySummary.ts'
 import {
   legacyPlanLocation,
   planDetailRoute,
@@ -166,4 +167,65 @@ test('only explicit overlapping pauses are excluded, including an unfinished pau
 test('an operation before the timer starts cannot produce negative elapsed time', () => {
   assert.equal(activeSeconds(start, time(-10), []), 0)
   assert.equal(timerLabel(3661), '61:01')
+})
+
+test('exerciseVolume excludes WARMUP sets while counting NORMAL, DROP, and FAILURE completed sets', () => {
+  const baseExercise = {
+    id: 'we-1',
+    exerciseId: 'ex-1',
+    name: '深蹲',
+    recordType: 'WEIGHT_REPS',
+    restSeconds: 90,
+    notes: '',
+    snapshot: {
+      id: 'ex-1',
+      name: '深蹲',
+      origin: 'SYSTEM',
+      status: 'ACTIVE',
+      recordType: 'WEIGHT_REPS',
+    },
+    sets: [
+      {
+        id: 's-1',
+        position: 0,
+        status: 'COMPLETED',
+        setType: 'WARMUP',
+        target: { reps: 10, weight: 60, durationSeconds: null, distanceMeters: null },
+        actual: { reps: 10, weight: 60, durationSeconds: null, distanceMeters: null },
+        restSeconds: 60,
+        startedAt: null,
+        completedAt: null,
+      },
+      {
+        id: 's-2',
+        position: 1,
+        status: 'COMPLETED',
+        setType: 'NORMAL',
+        target: { reps: 5, weight: 100, durationSeconds: null, distanceMeters: null },
+        actual: { reps: 5, weight: 100, durationSeconds: null, distanceMeters: null },
+        restSeconds: 90,
+        startedAt: null,
+        completedAt: null,
+      },
+      {
+        id: 's-3',
+        position: 2,
+        status: 'COMPLETED',
+        setType: 'DROP',
+        target: { reps: 8, weight: 80, durationSeconds: null, distanceMeters: null },
+        actual: { reps: 8, weight: 80, durationSeconds: null, distanceMeters: null },
+        restSeconds: 90,
+        startedAt: null,
+        completedAt: null,
+      },
+    ],
+  }
+  assert.equal(exerciseVolume(baseExercise), 1140)
+  assert.equal(
+    exerciseVolume({
+      ...baseExercise,
+      sets: [baseExercise.sets[0]],
+    }),
+    undefined,
+  )
 })

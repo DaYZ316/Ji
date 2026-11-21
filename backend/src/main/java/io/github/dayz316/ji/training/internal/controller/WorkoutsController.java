@@ -1,6 +1,8 @@
 package io.github.dayz316.ji.training.internal.controller;
 
+import io.github.dayz316.ji.training.api.TrainingStatusQueries.DailyBrief;
 import io.github.dayz316.ji.training.internal.service.TrainingService;
+import io.github.dayz316.ji.training.internal.service.TrainingStatusService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,9 +17,11 @@ import static io.github.dayz316.ji.training.api.TrainingModels.*;
 @RequestMapping("/api/v1/workouts")
 public class WorkoutsController {
     private final TrainingService training;
+    private final TrainingStatusService status;
 
-    public WorkoutsController(TrainingService training) {
+    public WorkoutsController(TrainingService training, TrainingStatusService status) {
         this.training = training;
+        this.status = status;
     }
 
     @GetMapping
@@ -39,9 +43,27 @@ public class WorkoutsController {
         return session == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(session);
     }
 
+    @GetMapping("/stats/muscles")
+    public MuscleDistribution muscleStats(@AuthenticationPrincipal UUID user,
+                                          @RequestParam(defaultValue = "7") int days,
+                                          @RequestParam(defaultValue = "UTC") String timeZone) {
+        return status.muscleStats(user, days, timeZone);
+    }
+
+    @GetMapping("/daily-brief")
+    public DailyBrief dailyBrief(@AuthenticationPrincipal UUID user,
+                                 @RequestParam(defaultValue = "UTC") String timeZone) {
+        return status.dailyBrief(user, timeZone);
+    }
+
     @GetMapping("/{id}")
     public Session detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return training.session(user, id);
+    }
+
+    @GetMapping("/{id}/summary")
+    public WorkoutReport summary(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return status.workoutReport(user, id);
     }
 
     @DeleteMapping("/{id}")

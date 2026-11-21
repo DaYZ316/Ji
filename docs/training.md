@@ -61,23 +61,39 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 组、实际值与时间；新动作 / 新组追加，原项保留相对顺序，替换限完全未开始动作。建议绑定
 workoutVersion，进度变化不自动套用旧方案；应用与去重同事务，失败回滚。完整流程见[AI 接入](ai.md)。
 
-提示音由用户在训练页开启，通过用户交互初始化 AudioContext，可随时关闭；浏览器后台可能不播放声音，本期不做系统通知或后台服务。
+提示音由用户在训练页开启，通过用户交互初始化 AudioContext，可随时关闭。组间休息提醒同时接入跨端通知：在 Android WebView 壳内，同源页面通过 `window.JiNative?.scheduleRestTimer(endAtEpochMs, exerciseName)` 与 `cancelRestTimer()` 桥接 `MainActivity` 中的 `AlarmManager`（支持精确闹钟时使用 `setExactAndAllowWhileIdle`，否则降级 `setAndAllowWhileIdle`），到点由 `RestTimerReceiver` 发送高优先级系统通知（渠道 `ji_rest_timer`、震动与点按回跳，Android 13+ 按需申请 `POST_NOTIFICATIONS` 权限）；普通浏览器接入 Web Notifications API，仅在标签页隐藏时触发到点系统通知并按 `tag` 去重，避免与页内提醒重复打扰。
 
-断网时计时继续，输入和单个未确认操作保留在当前页面，并提示手动保存；完成组的未确认操作可预览其组间休息计时，保存前不能继续下一步。仅服务端确认的数据保证跨刷新恢复；不提供离线队列或持久离线训练。卸载取消请求，不把迟到响应写入新页面。
+训练进行页接入基于 `localStorage`（键 `ji.workout.queue.v1:<workoutId>`，受限环境自动降级内存队列）的串行 `WorkoutCommandQueue`：开始本组、勾选完成、跳过、改备注、调整组类型 / RPE、增删组或动作、替换动作及结束操作先通过 `projectSession` 以 0 延迟投影更新页面状态与组间休息倒计时（仅 `PAUSED` 暂停状态冻结输入），再按 `operationId` 与单调 `occurredAt` 串行提交 `POST /api/v1/workouts/{id}/commands`。网络异常或 `408 / 429 / 5xx` 时保持队头命令字节不变按指数退避（`1s / 2s / 4s / 8s / 15s`）自动重试，并在联网（`online`）或页面恢复可见（`visibilitychange`）时唤醒，也支持手动「立即同步」。遇到 `409 TRAINING_VERSION_CONFLICT` 时自动拉取最新快照，将队头未落库命令基于最新 `version` 重基（rebase）一次并继续重放；若服务端已结束（`TRAINING_FINISHED`）则清空未提交队列并同步终态；永久性 4xx 报错时丢弃该失败命令并拉取快照提示。存在未同步队列、未保存输入草稿或未保存备注时触发离页提醒。
+
+### 组属性、RPE、历史参考与嵌入式调整
+
+- **组属性（`set_type`）与 RPE（`rpe`）**：V37 为 `training_plan_set` 与 `workout_set` 增加 `set_type`（`NORMAL=0` 正式组、`WARMUP=1` 热身组、`DROP=2` 递减组、`FAILURE=3` 力竭组）与可空 `rpe`（`numeric(3,1)`，范围 `5.0–10.0`）。训练行首序号为可点击切换胶囊（`PENDING / RUNNING / COMPLETED` 组可切换）；`RUNNING / COMPLETED` 且非热身组支持点击选择 RPE（`6–10` 半档，再点清除）。热身组（`WARMUP=1`）不计入有效正式组数、有效容量（`weight × reps`）、肌群有效组数分布、肌群恢复统计、Epley e1RM 及 PR 判定。
+- **单手调参与历史参考回填**：读取训练会话时，后端按 `(exercise_id, position)` 查询本人最近一次已完成或提前结束场次（`COMPLETED / ENDED_EARLY`、组状态 `COMPLETED`）的实际完成值与 RPE 随 `SetView.previous` 返回；页面在组内展示「上次 …」灰字，并在当前组及重量 / 次数编辑态提供 `-2.5kg`、`+2.5kg`、`-1次`、`+1次` 与「沿用上次」快捷胶囊。
+- **嵌入式小迹与即时调整**：在 `aiEnabled` 且未暂停时，每个仍有未处理组的动作旁提供 `⚡ 平替` 入口，调用无状态平替接口原地展示 1–3 个替代动作及建议起始负荷，点击后通过 `REPLACE_EXERCISE` 替换（全未开始时原地替换；已部分完成且动作数未达 50 上限时，将剩余未处理组标为 `SKIPPED` 并在其后插入新动作）。当非热身组确认完成且实际次数与目标偏离 ≥ 3 次、或 `RPE ≥ 9.5`、或组类型为 `FAILURE` 时，自动请求组间动态负荷建议并在休息条下方显示单行胶囊，点击「一键应用」通过 `ADJUST_REMAINING_SETS` 原子更新该动作剩余 `PENDING` 组的目标值及可选休息时长；内联 AI 异常或额度不足时静默降级不阻塞训练。接口与校验见[AI 接入](ai.md#嵌入式小迹m1)。
+
+## 成长反馈与今日行动中枢
+
+- **课后战报与 PR 破纪录**：训练结束后且命令队列排空时，页面拉取 `GET /api/v1/workouts/{id}/summary`，展示有效正式组数、有效总容量（kg，仅 `WEIGHT_REPS` 非热身完成组）、有效用时、本场突破的 PR 清单（`MAX_WEIGHT` 最高重量、`MAX_E1RM` 最高估算 1RM、`MAX_SET_VOLUME` 单组最高容量，对比本人更早 `COMPLETED / ENDED_EARLY` 场次的有效组；`ABANDONED` 场次不计入 PR）及各肌群主 / 协同有效组数分布；当 `aiEnabled` 且非 `ABANDONED` 时额外获取 30 字内小迹课后复盘。
+- **力量进步与肌群分布图表**：`/exercises/:id` 非管理详情页通过 `GET /api/v1/exercises/{id}/stats?days=...`（后端支持 `7–365` 天，页面提供 `30 / 90 / 180 / 365` 天切换）展示历史最佳重量（排除 `ASSISTED_REPS`）、最高 Epley 估算 1RM（`e1RM = w × (1 + r / 30)`，保留 1 位小数）、单组最高容量、累计有效组数、按场次聚合的 e1RM 进步曲线与最近 20 条完成组记录；`/training` 历史区通过 `GET /api/v1/workouts/stats/muscles?days=7|30&timeZone=...` 展示近 7 / 30 天肌群有效组数分布。
+- **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮（携带 `operationId` 与 `occurredAt`）。
 
 ## 接口与一致性
 
-| 接口                                                                      | 行为                                                                                                                                                       |
-|---------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| GET /api/v1/training-plans、GET /api/v1/training-plans/{id}               | 本人计划列表及详情                                                                                                                                         |
-| POST /api/v1/training-plans、PUT /api/v1/training-plans/{id}              | 新建及整体保存计划                                                                                                                                         |
-| POST /api/v1/training-plans/{id}/copy、DELETE /api/v1/training-plans/{id} | 复制及删除                                                                                                                                                 |
-| POST /api/v1/workouts                                                     | 从 planId 与 planVersion 开始训练                                                                                                                          |
-| GET /api/v1/workouts/current                                              | 当前训练；没有时返回 204                                                                                                                                   |
-| GET /api/v1/workouts、GET /api/v1/workouts/{id}                           | 历史分页及本人训练详情                                                                                                                                     |
-| GET /api/v1/workouts/calendar                                             | month=YYYY-MM、timeZone=IANA 时区；返回 month、timeZone、days，每天包含 date、recordCount、completed、endedEarly、abandoned、completedSets，仅列有记录日期 |
-| DELETE /api/v1/workouts/{id}                                              | 删除本人已结束的训练历史；携带 Mutation，成功及同请求重放返回 204                                                                                          |
-| POST /api/v1/workouts/{id}/commands                                       | 逐组操作、本次编排、暂停 / 恢复、备注与结束                                                                                                                |
+| 接口 | 行为 |
+|---|---|
+| GET /api/v1/training-plans、GET /api/v1/training-plans/{id} | 本人计划列表及详情 |
+| POST /api/v1/training-plans、PUT /api/v1/training-plans/{id} | 新建及整体保存计划 |
+| POST /api/v1/training-plans/{id}/copy、DELETE /api/v1/training-plans/{id} | 复制及删除 |
+| POST /api/v1/workouts | 从 planId 与 planVersion 开始训练 |
+| GET /api/v1/workouts/current | 当前训练；没有时返回 204 |
+| GET /api/v1/workouts、GET /api/v1/workouts/{id} | 历史分页及本人训练详情 |
+| GET /api/v1/workouts/calendar | month=YYYY-MM、timeZone=IANA 时区；返回 month、timeZone、days，每天包含 date、recordCount、completed、endedEarly、abandoned、completedSets，仅列有记录日期 |
+| GET /api/v1/workouts/{id}/summary | 本人场次课后战报（有效组、有效容量、PR 突破及肌群有效组数） |
+| GET /api/v1/workouts/stats/muscles | days=7 或 30、timeZone=IANA 时区；近 7 / 30 天有效肌群组数分布 |
+| GET /api/v1/workouts/daily-brief | timeZone=IANA 时区；今日简报（进行中训练、距上次天数、肌群恢复度与推荐计划） |
+| GET /api/v1/exercises/{id}/stats | days=7–365（默认 90）；动作最佳指标、Epley e1RM 进步曲线与近期完成组 |
+| DELETE /api/v1/workouts/{id} | 删除本人已结束的训练历史；携带 Mutation，成功及同请求重放返回 204 |
+| POST /api/v1/workouts/{id}/commands | 逐组操作、本次编排、组类型 / RPE、批量调参 / 替换、暂停 / 恢复、备注与结束 |
 
 历史分页可成对传 date=YYYY-MM-DD 与 timeZone 按当天筛选，不传保留旧分页契约；日期按本地日零点到次日零点的半开 UTC
 区间查询，包含夏令时变化。日期、月份格式和时区无效或参数不成对返回 400。月历单次聚合，分页批量读取组数，禁止按天或场次循环查询，不增加表或迁移。
@@ -87,8 +103,8 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 409。版本冲突同样返回 409，前端读取最新状态并保留用户输入，核对后重新提交。
 
 训练命令 action 为
-START_SET、COMPLETE_SET、SKIP_SET、SKIP_EXERCISE、ADD_EXERCISE、ADD_SET、REMOVE_SET、REMOVE_EXERCISE、PAUSE、RESUME、FINISH、END_EARLY、ABANDON、NOTES。按操作传
-setId、训练动作项 exerciseId、values、exercise、target 或 notes；客户端不能提交归属、来源或官方内容写入。
+START_SET、COMPLETE_SET、SKIP_SET、SKIP_EXERCISE、ADD_EXERCISE、ADD_SET、REMOVE_SET、REMOVE_EXERCISE、PAUSE、RESUME、FINISH、END_EARLY、ABANDON、NOTES、SET_TYPE、SET_RPE、ADJUST_REMAINING_SETS、REPLACE_EXERCISE。按操作传
+setId、训练动作项 exerciseId、values、exercise、target、notes、setType 或 rpe；客户端不能提交归属、来源或官方内容写入。
 
 发生时间保存为 UTC；不得早于前一个已接受的训练事件，也不得超过服务端当前时间 5
 秒。每次操作另存服务端接收时间。计划默认值仅用于当前组待提交的记录，用户点击完成并获服务端确认后才写入实际值；未提交的实际值与未记录的时间保持缺失，不以计划或计时截止时间自动标记完成。
@@ -97,7 +113,7 @@ setId、训练动作项 exerciseId、values、exercise、target 或 notes；客�
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用

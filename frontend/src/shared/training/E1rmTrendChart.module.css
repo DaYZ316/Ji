@@ -1,0 +1,229 @@
+.chart {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.titleBlock {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+}
+
+.inspectLine {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3) 0;
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding-inline: var(--space-4);
+  border-inline-start: 1px solid var(--border);
+}
+
+.stat:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
+}
+
+.statValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.figure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.stat[data-peak='true'] .figure {
+  color: var(--positive);
+}
+
+.unit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--font-small);
+  text-align: center;
+}
+
+.canvasWrap {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  animation: chartReveal var(--motion-move) var(--ease-out) backwards;
+}
+
+.gridLine {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.baseline {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.axisLabel {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.area {
+  fill: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pointGroup {
+  cursor: pointer;
+  outline: none;
+}
+
+.pointHit {
+  fill: transparent;
+}
+
+.pointRing {
+  fill: transparent;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  opacity: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.pointDot {
+  fill: var(--surface);
+  stroke: var(--primary);
+  stroke-width: 2.25;
+  transition:
+    r var(--motion-press) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.pointGroup[data-peak='true'] .pointDot {
+  stroke: var(--positive);
+}
+
+.pointGroup[data-active='true'] .pointDot,
+.pointGroup:hover .pointDot,
+.pointGroup:focus-visible .pointDot {
+  fill: var(--primary);
+}
+
+.pointGroup[data-peak='true'][data-active='true'] .pointDot,
+.pointGroup[data-peak='true']:hover .pointDot,
+.pointGroup[data-peak='true']:focus-visible .pointDot {
+  fill: var(--positive);
+}
+
+.pointGroup:focus-visible .pointRing,
+.pointGroup[data-active='true'] .pointRing {
+  opacity: 1;
+}
+
+.pointGroup[data-peak='true'] .pointRing {
+  stroke: var(--positive);
+}
+
+@keyframes chartReveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
+@media (max-width: 639px) {
+  .chart {
+    padding: var(--space-4);
+  }
+
+  .figure {
+    font-size: var(--font-section);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svg {
+    animation: none;
+  }
+
+  .pointRing,
+  .pointDot {
+    transition: none;
+  }
+}

@@ -9,6 +9,8 @@ import java.util.UUID;
 
 import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType.*;
 import static io.github.dayz316.ji.training.api.TrainingModels.Pause;
+import static io.github.dayz316.ji.training.api.TrainingModels.SetStatus;
+import static io.github.dayz316.ji.training.api.TrainingModels.SetType;
 import static io.github.dayz316.ji.training.api.TrainingModels.Values;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,5 +42,42 @@ class TrainingRulesTests {
             assertDoesNotThrow(() -> TrainingService.validateValues(type, null));
             assertDoesNotThrow(() -> TrainingService.validateValues(type, new Values(null, null, null, null)));
         }
+    }
+
+    @Test
+    void epleyE1rmComputesScaleOneAndExcludesWarmupAndInvalidSets() {
+        assertEquals(new BigDecimal("133.3"),
+            TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("100"), 10));
+        assertEquals(new BigDecimal("70.0"),
+            TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.DROP, new BigDecimal("60"), 5));
+        assertEquals(new BigDecimal("82.7"),
+            TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.FAILURE, new BigDecimal("80"), 1));
+        assertEquals(new BigDecimal("133.3"),
+            TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, null, new BigDecimal("100"), 10));
+        assertNull(TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.WARMUP, new BigDecimal("120"), 10));
+        assertNull(TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.PENDING, SetType.NORMAL, new BigDecimal("100"), 10));
+        assertNull(TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.SKIPPED, SetType.NORMAL, new BigDecimal("100"), 10));
+        assertNull(TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, BigDecimal.ZERO, 10));
+        assertNull(TrainingRules.epleyE1rm(WEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("100"), null));
+        assertNull(TrainingRules.epleyE1rm(BODYWEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("100"), 10));
+        assertNull(TrainingRules.epleyE1rm(ASSISTED_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("30"), 10));
+    }
+
+    @Test
+    void effectiveVolumeExcludesWarmupsNonCompletedAndNonWeightRepsSets() {
+        assertEquals(0, new BigDecimal("660.0").compareTo(
+            TrainingRules.setVolume(WEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("82.5"), 8)));
+        assertEquals(0, new BigDecimal("500").compareTo(
+            TrainingRules.setVolume(WEIGHT_REPS, SetStatus.COMPLETED, SetType.FAILURE, new BigDecimal("50"), 10)));
+        assertEquals(BigDecimal.ZERO,
+            TrainingRules.setVolume(WEIGHT_REPS, SetStatus.COMPLETED, SetType.WARMUP, new BigDecimal("100"), 10));
+        assertEquals(BigDecimal.ZERO,
+            TrainingRules.setVolume(WEIGHT_REPS, SetStatus.UNFINISHED, SetType.NORMAL, new BigDecimal("100"), 10));
+        assertEquals(BigDecimal.ZERO,
+            TrainingRules.setVolume(WEIGHT_REPS, SetStatus.COMPLETED, SetType.NORMAL, null, 10));
+        assertEquals(BigDecimal.ZERO,
+            TrainingRules.setVolume(ASSISTED_REPS, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("40"), 10));
+        assertEquals(BigDecimal.ZERO,
+            TrainingRules.setVolume(WEIGHT_DURATION, SetStatus.COMPLETED, SetType.NORMAL, new BigDecimal("40"), null));
     }
 }

@@ -31,7 +31,11 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("36", rows.getString(1));
+                assertEquals("37", rows.getString(1));
+            }
+            try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
+                assertTrue(rows.next());
+                assertEquals(4, rows.getInt(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='ai_daily_usage' AND column_name='points'")) {
                 assertTrue(rows.next());
@@ -344,6 +348,75 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
     private void drop(String schema) throws SQLException {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             sql.execute("DROP SCHEMA " + schema + " CASCADE");
+        }
+    }
+
+    @Test
+    void v37DefaultsExistingPlanAndWorkoutSetsAndChecksSetTypeAndRpeBounds() throws Exception {
+        String schema = "set_type_rpe_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "36").migrate();
+        UUID user = UUID.randomUUID();
+        UUID plan = UUID.randomUUID();
+        UUID planExercise = UUID.randomUUID();
+        UUID planSet = UUID.randomUUID();
+        UUID workout = UUID.randomUUID();
+        UUID workoutExercise = UUID.randomUUID();
+        UUID workoutSet = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                UUID exercise;
+                try (var rows = sql.executeQuery("SELECT id FROM exercise LIMIT 1")) {
+                    assertTrue(rows.next());
+                    exercise = UUID.fromString(rows.getString(1));
+                }
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','set_type_upgrade','set_type_upgrade','test-only',now())");
+                sql.executeUpdate("INSERT INTO training_plan(id,user_id,name,created_at,updated_at) VALUES ('" + plan + "','" + user + "','升级前模板',now(),now())");
+                sql.executeUpdate("INSERT INTO training_plan_exercise(id,plan_id,exercise_id,position,name,record_type,snapshot) VALUES ('" + planExercise + "','" + plan + "','" + exercise + "',0,'卧推',0,'{}')");
+                sql.executeUpdate("INSERT INTO training_plan_set(id,plan_exercise_id,position,reps,weight) VALUES ('" + planSet + "','" + planExercise + "',0,8,60)");
+                sql.executeUpdate("INSERT INTO workout(id,user_id,plan_id,name,status,started_at,ended_at,last_event_at,received_at) VALUES ('" + workout + "','" + user + "','" + plan + "','升级前训练',2,now(),now(),now(),now())");
+                sql.executeUpdate("INSERT INTO workout_exercise(id,workout_id,exercise_id,position,name,record_type,snapshot,rest_seconds) VALUES ('" + workoutExercise + "','" + workout + "','" + exercise + "',0,'卧推',0,'{}',90)");
+                sql.executeUpdate("INSERT INTO workout_set(id,workout_exercise_id,position,status,reps,weight,rest_seconds) VALUES ('" + workoutSet + "','" + workoutExercise + "',0,2,8,60,90)");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                try (var rows = sql.executeQuery("SELECT set_type, rpe FROM training_plan_set WHERE id='" + planSet + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                    assertNull(rows.getBigDecimal(2));
+                }
+                try (var rows = sql.executeQuery("SELECT set_type, rpe FROM workout_set WHERE id='" + workoutSet + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                    assertNull(rows.getBigDecimal(2));
+                }
+                sql.executeUpdate("UPDATE training_plan_set SET set_type=1, rpe=6.5 WHERE id='" + planSet + "'");
+                sql.executeUpdate("UPDATE workout_set SET set_type=3, rpe=10.0 WHERE id='" + workoutSet + "'");
+                for (String invalid : new String[]{
+                    "UPDATE training_plan_set SET set_type=-1 WHERE id='" + planSet + "'",
+                    "UPDATE training_plan_set SET set_type=4 WHERE id='" + planSet + "'",
+                    "UPDATE training_plan_set SET rpe=4.9 WHERE id='" + planSet + "'",
+                    "UPDATE training_plan_set SET rpe=10.1 WHERE id='" + planSet + "'",
+                    "UPDATE workout_set SET set_type=-1 WHERE id='" + workoutSet + "'",
+                    "UPDATE workout_set SET set_type=4 WHERE id='" + workoutSet + "'",
+                    "UPDATE workout_set SET rpe=4.9 WHERE id='" + workoutSet + "'",
+                    "UPDATE workout_set SET rpe=10.1 WHERE id='" + workoutSet + "'"
+                }) {
+                    var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", error.getSQLState(), invalid);
+                }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
         }
     }
 }

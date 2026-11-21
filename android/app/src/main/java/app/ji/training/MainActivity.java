@@ -1,12 +1,18 @@
 package app.ji.training;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +32,9 @@ import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -38,6 +47,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 public class MainActivity extends ComponentActivity {
 
     private static final String THEME_BRIDGE = "JiShell";
+    private static final String NATIVE_BRIDGE = "JiNative";
+    private static final int REST_ALARM_REQUEST_CODE = 1001;
+    private static final int REST_NOTIFICATION_ID = RestTimerReceiver.REST_NOTIFICATION_ID;
     // 网页主题可能与系统深色模式不同（站内可单独选择），壳层按网页实际主题取色。
     private static final String THEME_SYNC_SCRIPT =
             "(function(){"
@@ -57,6 +69,9 @@ public class MainActivity extends ComponentActivity {
     private WebView webView;
     private View errorView;
     private String pageTheme;
+    private boolean notificationPermissionRequested;
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +103,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         configureWebView();
+        RestTimerReceiver.ensureNotificationChannel(this);
         updateSystemBarAppearance();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -138,6 +154,7 @@ public class MainActivity extends ComponentActivity {
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         webView.addJavascriptInterface(new ThemeBridge(), THEME_BRIDGE);
+        webView.addJavascriptInterface(new NativeBridge(), NATIVE_BRIDGE);
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -178,13 +195,152 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    /**
+     * 网页通过 JiNative 桥接原生组间休息闹钟与通知能力。
+     */
+    private final class NativeBridge {
+        @JavascriptInterface
+        public void scheduleRestTimer(long endAtEpochMs, String exerciseName) {
+            runOnUiThread(() -> {
+                if (!isAppPage()) {
+                    return;
+                }
+                scheduleRestAlarm(endAtEpochMs, exerciseName);
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelRestTimer() {
+            runOnUiThread(() -> {
+                if (!isAppPage()) {
+                    return;
+                }
+                cancelRestAlarm();
+            });
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        if (notificationPermissionRequested) {
+            return;
+        }
+        notificationPermissionRequested = true;
+        try {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } catch (RuntimeException ignored) {
+            // 权限弹窗不可用或被拒绝时，不中断训练计时。
+        }
+    }
+
+    private void scheduleRestAlarm(long endAtEpochMs, String exerciseName) {
+        cancelPendingRestAlarm();
+        if (endAtEpochMs <= System.currentTimeMillis()) {
+            return;
+        }
+        requestNotificationPermissionIfNeeded();
+        AlarmManager alarmManager = getSystemService(AlarmManager.class);
+        if (alarmManager == null) {
+            return;
+        }
+        PendingIntent pendingIntent =
+                buildRestAlarmIntent(exerciseName, PendingIntent.FLAG_UPDATE_CURRENT);
+        if (pendingIntent == null) {
+            return;
+        }
+        boolean canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || alarmManager.canScheduleExactAlarms();
+        if (canExact) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, endAtEpochMs, pendingIntent);
+            } catch (SecurityException ignored) {
+                alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, endAtEpochMs, pendingIntent);
+            }
+        } else {
+            alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, endAtEpochMs, pendingIntent);
+        }
+    }
+
+    private void cancelRestAlarm() {
+        cancelPendingRestAlarm();
+        NotificationManager notificationManager = getSystemService(NotificationManager.class);
+        if (notificationManager != null) {
+            notificationManager.cancel(REST_NOTIFICATION_ID);
+        }
+    }
+
+    private void cancelPendingRestAlarm() {
+        PendingIntent existing = buildRestAlarmIntent("", PendingIntent.FLAG_NO_CREATE);
+        if (existing == null) {
+            return;
+        }
+        AlarmManager alarmManager = getSystemService(AlarmManager.class);
+        if (alarmManager != null) {
+            alarmManager.cancel(existing);
+        }
+        existing.cancel();
+    }
+
+    private PendingIntent buildRestAlarmIntent(String exerciseName, int flags) {
+        Intent intent = new Intent(this, RestTimerReceiver.class);
+        intent.setAction(RestTimerReceiver.ACTION_REST_TIMER_EXPIRED);
+        intent.putExtra(
+                RestTimerReceiver.EXTRA_EXERCISE_NAME,
+                exerciseName == null ? "" : exerciseName);
+        return PendingIntent.getBroadcast(
+                this,
+                REST_ALARM_REQUEST_CODE,
+                intent,
+                flags | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private boolean isAppPage() {
         String current = webView == null ? null : webView.getUrl();
         if (current == null) {
             return false;
         }
-        String host = Uri.parse(BuildConfig.START_URL).getHost();
-        return host != null && host.equals(Uri.parse(current).getHost());
+        Uri appUri = Uri.parse(BuildConfig.START_URL);
+        Uri pageUri = Uri.parse(current);
+        String appScheme = appUri.getScheme();
+        String pageScheme = pageUri.getScheme();
+        if (appScheme == null
+                || pageScheme == null
+                || !("http".equalsIgnoreCase(appScheme) || "https".equalsIgnoreCase(appScheme))
+                || !appScheme.equalsIgnoreCase(pageScheme)) {
+            return false;
+        }
+        String appHost = appUri.getHost();
+        String pageHost = pageUri.getHost();
+        if (appHost == null || pageHost == null || !appHost.equalsIgnoreCase(pageHost)) {
+            return false;
+        }
+        int appPort = getEffectivePort(appUri);
+        int pagePort = getEffectivePort(pageUri);
+        return appPort != -1 && appPort == pagePort;
+    }
+
+    private static int getEffectivePort(Uri uri) {
+        int port = uri.getPort();
+        if (port != -1) {
+            return port;
+        }
+        String scheme = uri.getScheme();
+        if ("https".equalsIgnoreCase(scheme)) {
+            return 443;
+        }
+        if ("http".equalsIgnoreCase(scheme)) {
+            return 80;
+        }
+        return -1;
     }
 
     private void applyPageTheme(String theme) {

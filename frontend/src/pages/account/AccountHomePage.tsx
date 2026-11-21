@@ -1,48 +1,170 @@
-import { Link } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
 import { Avatar } from '@/shared/ui/Avatar'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { ButtonLink } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
-import {
-  calendarTotals,
-  currentMonth,
-  monthLength,
-  monthStart,
-  useHomeCalendar,
-  useHomePlans,
-} from './homeData'
+import * as homeData from './homeData'
+import type { DailyBrief, MuscleRecovery, RecommendedPlan } from './homeData'
 import styles from './AccountHomePage.module.css'
+
+type MuscleCode =
+  | 'CHEST'
+  | 'BACK'
+  | 'SHOULDERS'
+  | 'BICEPS'
+  | 'TRICEPS'
+  | 'FOREARMS'
+  | 'GLUTES'
+  | 'QUADRICEPS'
+  | 'HAMSTRINGS'
+  | 'CALVES'
+  | 'CORE'
+  | 'ADDUCTORS'
+  | 'ABDUCTORS'
+  | 'FULL_BODY'
+  | 'NECK'
+
+const KNOWN_MUSCLES = new Set<string>([
+  'CHEST',
+  'BACK',
+  'SHOULDERS',
+  'BICEPS',
+  'TRICEPS',
+  'FOREARMS',
+  'GLUTES',
+  'QUADRICEPS',
+  'HAMSTRINGS',
+  'CALVES',
+  'CORE',
+  'ADDUCTORS',
+  'ABDUCTORS',
+  'FULL_BODY',
+  'NECK',
+])
+
+const fallbackBriefHook = (): { data?: DailyBrief; loaded: boolean } => ({ loaded: true })
+const useBriefResource =
+  typeof (homeData as Partial<typeof homeData>).useHomeBrief === 'function'
+    ? homeData.useHomeBrief
+    : fallbackBriefHook
+
+function isKnownMuscle(code: string): code is MuscleCode {
+  return KNOWN_MUSCLES.has(code)
+}
 
 export function AccountHomePage() {
   const { t } = useTranslation('account')
+  const navigate = useNavigate()
   const { user } = useCurrentUser()
+  const jio = useJio()
   const workout = useCurrentWorkout()
-  const plans = useHomePlans()
-  const month = currentMonth()
-  const calendar = useHomeCalendar(month)
+  const brief = useBriefResource()
+  const plans = homeData.useHomePlans()
+  const month = homeData.currentMonth()
+  const calendar = homeData.useHomeCalendar(month)
   const locale = getLocale()
-  const monthLabel = formatDate(monthStart(month), locale, { month: 'long' })
+  const monthLabel = formatDate(homeData.monthStart(month), locale, { month: 'long' })
   const headingReveal = useReveal<HTMLElement>()
   const dashboardReveal = useReveal<HTMLDivElement>()
   const plansReveal = useReveal<HTMLElement>()
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<ErrorDescription>()
+  const startController = useRef<AbortController | null>(null)
+  const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
   useErrorNotification('home:current-workout', workout.error)
+  useErrorNotification('home:start-workout', startError, 'save')
+  useEffect(() => () => startController.current?.abort(), [])
+
   const displayName = user?.nickname || user?.username
-  const current = workout.data
-  const totals = calendar.data ? calendarTotals(calendar.data.days) : undefined
+  const current = workout.loaded
+    ? workout.data
+    : (workout.data ?? brief.data?.activeWorkout ?? undefined)
+  const briefData = brief.data
+  const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
+  const noPlans = plans.data?.length === 0
+  const recoveryItems: MuscleRecovery[] =
+    briefData &&
+    typeof (homeData as Partial<typeof homeData>).selectVisibleMuscleRecovery === 'function'
+      ? homeData.selectVisibleMuscleRecovery(
+          briefData.muscleRecovery,
+          briefData.recommendedPlan?.targetMuscles ?? [],
+        )
+      : []
+
+  const totals = calendar.data ? homeData.calendarTotals(calendar.data.days) : undefined
   const recordedDays = calendar.data
     ? new Set(calendar.data.days.map((day) => day.date))
     : undefined
+  const pendingFocus = !workout.loaded && !brief.loaded
+
+  async function handleStartRecommended(plan: RecommendedPlan) {
+    if (starting) return
+    const starter = (homeData as Partial<typeof homeData>).startPlanWorkout
+    if (typeof starter !== 'function') return
+    const key = `${plan.id}:${plan.version}`
+    const attempt = startAttempts.current.get(key) ?? {
+      operationId: crypto.randomUUID(),
+      occurredAt: new Date().toISOString(),
+    }
+    startAttempts.current.set(key, attempt)
+    const controller = new AbortController()
+    startController.current = controller
+    setStarting(true)
+    setStartError(undefined)
+    try {
+      const started = await starter(plan.id, plan.version, {
+        operationId: attempt.operationId,
+        occurredAt: attempt.occurredAt,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      startAttempts.current.delete(key)
+      workout.update(started)
+      void navigate(workoutRoute(started.id))
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) {
+        if (
+          error instanceof ApiError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 408 &&
+          error.status !== 429
+        ) {
+          startAttempts.current.delete(key)
+        }
+        setStartError(describeError(error))
+        workout.refresh()
+      }
+    } finally {
+      if (startController.current === controller) startController.current = null
+      if (!controller.signal.aborted) setStarting(false)
+    }
+  }
+
+  const daysLabel =
+    briefData == null
+      ? undefined
+      : briefData.daysSinceLastWorkout === null
+        ? t(($) => $.home.brief.firstWorkout)
+        : briefData.daysSinceLastWorkout === 0
+          ? t(($) => $.home.brief.trainedToday)
+          : t(($) => $.home.brief.daysSince, { count: briefData.daysSinceLastWorkout })
 
   return (
     <Shell wide>
@@ -64,12 +186,12 @@ export function AccountHomePage() {
       <div ref={dashboardReveal} className={styles.dashboard}>
         <section
           className={styles.focus}
-          data-state={current ? 'active' : 'ready'}
+          data-state={current ? 'active' : briefData ? 'brief' : 'ready'}
           aria-labelledby="home-focus-title"
-          aria-busy={!workout.loaded}
+          aria-busy={pendingFocus}
         >
           <div className={styles.focusCopy}>
-            {!workout.loaded ? (
+            {pendingFocus ? (
               <h2 id="home-focus-title">{t(($) => $.home.current.checking)}</h2>
             ) : current ? (
               <>
@@ -79,7 +201,50 @@ export function AccountHomePage() {
                     : t(($) => $.home.current.inProgress)}
                 </p>
                 <h2 id="home-focus-title">{current.name}</h2>
-                <p className={styles.focusNote}>{t(($) => $.home.current.resumeNote)}</p>
+                <p className={styles.focusNote} lang={briefData?.briefText ? 'zh-CN' : undefined}>
+                  {briefData?.briefText || t(($) => $.home.current.resumeNote)}
+                </p>
+              </>
+            ) : briefData ? (
+              <>
+                <div className={styles.briefMeta}>
+                  <p className={styles.eyebrow} data-brief="true">
+                    {t(($) => $.home.brief.eyebrow)}
+                  </p>
+                  {daysLabel && <span className={styles.daysBadge}>{daysLabel}</span>}
+                </div>
+                <h2 id="home-focus-title">
+                  {recommended
+                    ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
+                    : t(($) => $.home.ready.title)}
+                </h2>
+                <p className={styles.focusNote} lang="zh-CN">
+                  {briefData.briefText}
+                </p>
+                {recoveryItems.length > 0 && (
+                  <ul
+                    className={styles.recoveryList}
+                    aria-label={t(($) => $.home.brief.recoveryLabel)}
+                  >
+                    {recoveryItems.map((item) => (
+                      <li
+                        key={item.muscle}
+                        className={styles.recoveryBadge}
+                        data-status={item.status}
+                      >
+                        <span className={styles.recoveryDot} aria-hidden="true" />
+                        <span>
+                          {isKnownMuscle(item.muscle)
+                            ? t(($) => $.home.brief.muscles[item.muscle as MuscleCode])
+                            : item.muscle}
+                        </span>
+                        <span className={styles.recoveryStatus}>
+                          {t(($) => $.home.brief.statuses[item.status])}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             ) : (
               <>
@@ -90,20 +255,44 @@ export function AccountHomePage() {
             )}
           </div>
           <div className={styles.focusAction}>
-            {workout.loaded ? (
-              <ButtonLink
-                className={styles.focusButton}
-                to={current ? workoutRoute(current.id) : '/training'}
-              >
-                <ArrowButtonContent
-                  direction="right"
-                  label={current ? t(($) => $.home.current.resume) : t(($) => $.home.ready.start)}
-                />
-              </ButtonLink>
-            ) : (
+            {pendingFocus ? (
               <span className={styles.focusSkeleton} aria-hidden="true">
                 <Skeleton shape="rectangle" />
               </span>
+            ) : current ? (
+              <ButtonLink className={styles.focusButton} to={workoutRoute(current.id)}>
+                <ArrowButtonContent direction="right" label={t(($) => $.home.current.resume)} />
+              </ButtonLink>
+            ) : recommended ? (
+              <LoadingButton
+                type="button"
+                className={styles.focusButton}
+                busy={starting}
+                busyLabel={t(($) => $.home.brief.starting)}
+                disabled={starting}
+                onClick={() => void handleStartRecommended(recommended)}
+              >
+                <ArrowButtonContent
+                  direction="right"
+                  label={t(($) => $.home.brief.directStart, { name: recommended.name })}
+                />
+              </LoadingButton>
+            ) : noPlans ? (
+              <div className={styles.focusActionsGroup}>
+                <ButtonLink className={styles.focusButton} to="/training/plans/new">
+                  <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
+                </ButtonLink>
+                {jio.aiEnabled && (
+                  <TextButtonLink to="/training/plans/ai">
+                    {t(($) => $.home.brief.askJio)}
+                    <ArrowIcon direction="up-right" />
+                  </TextButtonLink>
+                )}
+              </div>
+            ) : (
+              <ButtonLink className={styles.focusButton} to="/training">
+                <ArrowButtonContent direction="right" label={t(($) => $.home.ready.start)} />
+              </ButtonLink>
             )}
           </div>
         </section>
@@ -121,7 +310,7 @@ export function AccountHomePage() {
           </div>
           {calendar.data ? (
             <div className={styles.trail} aria-hidden="true">
-              {Array.from({ length: monthLength(month) }, (_, index) => {
+              {Array.from({ length: homeData.monthLength(month) }, (_, index) => {
                 const day = `${month}-${String(index + 1).padStart(2, '0')}`
                 return <span key={day} data-recorded={recordedDays?.has(day) ? '' : undefined} />
               })}

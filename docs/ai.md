@@ -366,10 +366,26 @@ workoutVersion；只调整未开始组，增删未开始部分，替换完全未
 `training.api.ExerciseCatalog` 提供分页 candidates、按稳定 UUID 获取 reference、按中英名称 / 翻译 / 别名精确
 match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义时返回空，不创建动作，不猜测相似名称。单次计划生成的候选接口与规则见下文；未知名称进入追问流程。动作来源及翻译规则见[动作库](exercises.md#标准开源文本库2026-11-02)。
 
+## 嵌入式小迹（M1）
+
+训练进行页与结算页的三个内联建议接口（`AiInlineController` / `AiInlineService`）采用**无状态单次直返**模式，直接复用 `AiService.selectedTarget` 与 `AiService.generate` 调用用户当前选中渠道，**不创建 `ai_task`、不写入聊天历史或成果快照**。
+
+- **会员权限与配额**：调用入口受同一套会员方案与积分规则约束——Free 返回 403 `AI_PLAN_REQUIRED`，Go 使用官方渠道并按 `GENERATE` 类型计入 `ai_connection_usage` 与 `ai_daily_usage.points`，Plus 可用官方积分或 BYOK；失败同样保留已占请求计数与最低 1 分占额语义。
+- **提示词与业务数据分离**：系统提示词固定置于 `system` 消息，训练会话、个人训练资料、近期历史与候选动作库均以 JSON 放入 `user` 消息；提示词明确声明业务数据不可改写输出结构或规则，避免训练备注或动作名触发提示注入。
+- **严格 Schema 与业务校验**：上游输出先去除可选代码块围栏，再通过禁用未知字段与尾部冗余字符的 `JsonMapper` 解码并执行 Jakarta Bean Validation；任何格式越界、候选动作不存在/重复、字段与动作 `recordType` 不匹配或理由为空均映射为 502 `AI_RESPONSE_INVALID`。训练状态不符（如对已结束训练请求平替或调重）返回 409 `AI_TASK_WORKOUT_FINISHED`，对进行中训练请求复盘或对非 `COMPLETED` 组请求调重返回 400 `AI_INVALID`。
+
+接口前缀 `/api/v1/ai/inline`，均要求登录并保留 CSRF 校验：
+
+| 接口 | 用途与输入约束 | 输出与前端消费 |
+|---|---|---|
+| `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与近 90 天历史从候选动作库匹配（15 秒期限） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），训练页点击后执行 `REPLACE_EXERCISE` |
+| `POST /set-adjustment` | 传 `workoutId`、`workoutExerciseId` 与已完成组 `completedSetId`；结合本组目标/实际/RPE/组类型与剩余 `PENDING` 组评估（12 秒期限） | 返回 `applicable`、匹配 `recordType` 的建议重量/次数、可选 `suggestedRestSeconds`（0–3600）与 ≤40 字理由；前端在非热身组次数偏离 ≥3、RPE ≥9.5 或力竭时触发并支持一键 `ADJUST_REMAINING_SETS` |
+| `POST /workout-recap` | 传已结束的 `workoutId`；基于 `TrainingStatusQueries.workoutReport` 与动作完成摘要生成（12 秒期限） | 返回 ≤30 字中文 `recap`（服务端按码点截断并清理末尾标点），在训练战报卡中展示；失败静默降级 |
+
 ## 当前能力
 
 AI 使用范围按会员方案控制：Free 不可使用，Go 仅可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、默认选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
-Agent 工具提供自由对话与训练业务操作；饮食 AI、周计划仍未实现。
+Agent 工具提供自由对话与训练业务操作，并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食 AI、周计划仍未实现。
 
 ## AI 单次训练规划（2026-11-04）
 

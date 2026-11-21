@@ -88,7 +88,17 @@ mock.module('../src/shared/training/currentWorkout.ts', {
 })
 const { useTrainingMutation, useTrainingResource } =
   await import('../src/pages/training/useTrainingResource.ts')
-const { planBody, write, stamp } = await import('../src/pages/training/api.ts')
+const {
+  fetchExerciseSubstitutes,
+  fetchMuscleStats,
+  fetchSetAdjustment,
+  fetchWorkoutRecap,
+  fetchWorkoutSummary,
+  planBody,
+  sendWorkoutCommand,
+  stamp,
+  write,
+} = await import('../src/pages/training/api.ts')
 const { useHistoryResource } = await import('../src/pages/training/useHistoryResource.ts')
 const { usePlanWorkout } = await import('../src/pages/training/usePlanWorkout.ts')
 const reset = () => {
@@ -370,4 +380,34 @@ test('a failed calendar read is loaded without being reported as an empty histor
   assert.equal(failed.loaded, true)
   assert.equal(failed.data, undefined)
   unmount()
+})
+
+test('new M1 workout stats, command, and inline AI callers target expected endpoints and payloads', async () => {
+  reset()
+  responder = async () => ({ ok: true })
+  const cmd = {
+    ...stamp(2, Date.parse('2026-11-21T10:00:00Z')),
+    action: 'SET_TYPE',
+    setId: 'set-1',
+    setType: 'WARMUP',
+  }
+  await sendWorkoutCommand('w/1', cmd)
+  await fetchWorkoutSummary('w/1')
+  await fetchMuscleStats(30, 'Asia/Shanghai')
+  await fetchExerciseSubstitutes({ workoutId: 'w-1', workoutExerciseId: 'we-1' })
+  await fetchSetAdjustment({
+    workoutId: 'w-1',
+    workoutExerciseId: 'we-1',
+    completedSetId: 's-1',
+  })
+  await fetchWorkoutRecap('w-1')
+
+  assert.equal(calls[0].path, '/api/v1/workouts/w%2F1/commands')
+  assert.equal(calls[0].options.method, 'POST')
+  assert.equal(JSON.parse(calls[0].options.body).setType, 'WARMUP')
+  assert.equal(calls[1].path, '/api/v1/workouts/w%2F1/summary')
+  assert.equal(calls[2].path, '/api/v1/workouts/stats/muscles?days=30&timeZone=Asia%2FShanghai')
+  assert.equal(calls[3].path, '/api/v1/ai/inline/exercise-substitutes')
+  assert.equal(calls[4].path, '/api/v1/ai/inline/set-adjustment')
+  assert.equal(calls[5].path, '/api/v1/ai/inline/workout-recap')
 })

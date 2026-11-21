@@ -143,7 +143,8 @@ public class TrainingPlanService {
             }
             items.add(new PlanItem(UUID.randomUUID(), detail.id(), detail.name(), detail.recordType(),
                 item.restSeconds(), clean(item.notes()), detail, item.sets().stream()
-                .map(target -> new Target(values(target.values()), target.restSeconds())).toList()));
+                .map(target -> new Target(values(target.values()), target.restSeconds(),
+                    setType(target.setType()), target.rpe())).toList()));
         }
         return new Plan(null, draft.name().strip(), clean(draft.notes()), 0, clock.instant(), items);
     }
@@ -201,6 +202,8 @@ public class TrainingPlanService {
                 s.durationSeconds = source.durationSeconds;
                 s.distanceMeters = source.distanceMeters;
                 s.restSeconds = source.restSeconds;
+                s.setType = setType(source.setType);
+                s.rpe = source.rpe;
                 planSets.insert(s);
             }
         }
@@ -280,12 +283,15 @@ public class TrainingPlanService {
             s.durationSeconds = values.durationSeconds();
             s.distanceMeters = values.distanceMeters();
             s.restSeconds = target.restSeconds();
+            s.setType = setType(target.setType());
+            s.rpe = target.rpe();
             planSets.insert(s);
         }
     }
 
     private Target target(TrainingPlanSet s) {
-        return new Target(new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds);
+        return new Target(new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds,
+            setType(s.setType), s.rpe);
     }
 
     /**

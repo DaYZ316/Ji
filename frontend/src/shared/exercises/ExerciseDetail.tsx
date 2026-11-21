@@ -4,23 +4,33 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
+import type { Locale } from '@/shared/i18n/locale'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
+import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
+import { formatMetricValue } from '@/shared/training/e1rm'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { CopyIcon } from '@/shared/ui/CopyIcon'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { ExerciseCreditsDisclosure } from './ExerciseCreditsDisclosure'
 import type { ExerciseChoice } from './catalog'
 import { useExerciseMutation, useExerciseResource } from './useExerciseResource'
 import {
   type Credit,
   type ExerciseDetail,
+  type ExerciseStats,
   exercisePath,
   exerciseReturn,
+  fetchExerciseStats,
   type Media,
   type Metadata,
   setExerciseStatus,
@@ -29,6 +39,8 @@ import {
   subscribeFavorites,
 } from './api'
 import styles from './ExerciseDetail.module.css'
+
+type StatsWindow = 30 | 90 | 180 | 365
 
 export function ExerciseDetail({
   id,
@@ -65,6 +77,54 @@ export function ExerciseDetail({
   }, [])
   const { busy, run } = useExerciseMutation()
   const sectionId = 'exercise-' + useId().replace(/[^\w-]/g, '')
+  const showProgress = !admin && !onSelect
+  const [statsDays, setStatsDays] = useState<StatsWindow>(90)
+  const [statsRevision, setStatsRevision] = useState(0)
+  const [statsResult, setStatsResult] = useState<{
+    id: string
+    days: number
+    data?: ExerciseStats
+    loaded: boolean
+    error?: ErrorDescription
+  }>()
+  const currentStats =
+    statsResult?.id === id && statsResult.days === statsDays ? statsResult : undefined
+  useErrorNotification('exercise-stats-' + id, showProgress ? currentStats?.error : undefined)
+
+  useEffect(() => {
+    if (!showProgress) return
+    const refresh = () => setStatsRevision((value) => value + 1)
+    window.addEventListener('ji:workout-updated', refresh)
+    window.addEventListener('ji:agent-data-updated', refresh)
+    return () => {
+      window.removeEventListener('ji:workout-updated', refresh)
+      window.removeEventListener('ji:agent-data-updated', refresh)
+    }
+  }, [showProgress])
+
+  useEffect(() => {
+    if (!showProgress || !id) return
+    const controller = new AbortController()
+    fetchExerciseStats(id, statsDays, controller.signal)
+      .then((stats) => {
+        if (!controller.signal.aborted) {
+          setStatsResult({ id, days: statsDays, data: stats, loaded: true })
+        }
+      })
+      .catch((fetchError: unknown) => {
+        if (!controller.signal.aborted) {
+          setStatsResult((previous) => ({
+            id,
+            days: statsDays,
+            data: previous?.id === id && previous.days === statsDays ? previous.data : undefined,
+            loaded: true,
+            error: describeError(fetchError),
+          }))
+        }
+      })
+    return () => controller.abort()
+  }, [showProgress, id, statsDays, statsRevision])
+
   const data = updated?.locale === locale ? updated.data : original
   const acceptUpdate = (result: ExerciseDetail) => setUpdated({ locale, data: result })
   if (!data)
@@ -406,8 +466,184 @@ export function ExerciseDetail({
           )}
         </div>
       </section>
+      {showProgress && (
+        <ExerciseProgressSection
+          exerciseName={data.name}
+          recordType={data.recordType}
+          days={statsDays}
+          onDaysChange={setStatsDays}
+          stats={currentStats?.data}
+          loaded={!!currentStats?.loaded}
+          embedded={embedded}
+          locale={locale}
+        />
+      )}
       <Credits data={data} />
     </article>
+  )
+}
+
+function ExerciseProgressSection({
+  exerciseName,
+  recordType,
+  days,
+  onDaysChange,
+  stats,
+  loaded,
+  embedded,
+  locale,
+}: {
+  exerciseName: string
+  recordType: string
+  days: StatsWindow
+  onDaysChange: (value: StatsWindow) => void
+  stats?: ExerciseStats
+  loaded: boolean
+  embedded: boolean
+  locale: Locale
+}) {
+  const { t } = useTranslation('exercises')
+  const headingId = useId().replace(/[^\w-]/g, '') + '-progress'
+  const showChart = recordType === 'WEIGHT_REPS' || (stats?.e1rmTrend.length ?? 0) > 0
+  const SectionTitle = embedded ? 'h3' : 'h2'
+
+  if (loaded && !stats) return null
+  if (loaded && stats && !showChart && stats.totalEffectiveSets === 0) {
+    return (
+      <section className={styles.progressSection} aria-labelledby={headingId}>
+        <div className={styles.progressHeader}>
+          <SectionTitle id={headingId} className={styles.progressTitle}>
+            {t(($) => $.progress.title)}
+          </SectionTitle>
+        </div>
+        <p className={styles.progressEmpty}>{t(($) => $.progress.emptyStats)}</p>
+      </section>
+    )
+  }
+
+  return (
+    <section className={styles.progressSection} aria-labelledby={headingId} aria-busy={!loaded}>
+      <div className={styles.progressHeader}>
+        <SectionTitle id={headingId} className={styles.progressTitle}>
+          {t(($) => $.progress.title)}
+        </SectionTitle>
+        {showChart && (
+          <SegmentedControl
+            label={t(($) => $.progress.windowLabel)}
+            value={String(days)}
+            options={[
+              { value: '30', label: t(($) => $.progress.days30) },
+              { value: '90', label: t(($) => $.progress.days90) },
+              { value: '180', label: t(($) => $.progress.days180) },
+              { value: '365', label: t(($) => $.progress.days365) },
+            ]}
+            onChange={(value) => {
+              const parsed = Number(value)
+              if (parsed === 30 || parsed === 90 || parsed === 180 || parsed === 365) {
+                onDaysChange(parsed)
+              }
+            }}
+          />
+        )}
+      </div>
+      {!loaded ? (
+        <LoadingRegion
+          pending
+          label={t(($) => $.progress.loading)}
+          fallback={
+            <div className={styles.progressSkeleton} aria-hidden="true">
+              <div className={styles.progressMetrics}>
+                {[0, 1, 2, 3].map((item) => (
+                  <div key={item}>
+                    <span className={styles.skeletonLabel}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.skeletonStat}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className={styles.progressChartSkeleton}>
+                <Skeleton shape="rectangle" />
+              </div>
+            </div>
+          }
+        />
+      ) : (
+        stats && (
+          <>
+            <dl className={styles.progressMetrics}>
+              <div>
+                <dt>{t(($) => $.progress.bestWeight)}</dt>
+                <dd>
+                  {stats.bestWeight !== null ? (
+                    <>
+                      <span className={styles.progressFigure}>
+                        {formatMetricValue(stats.bestWeight)}
+                      </span>
+                      <span className={styles.progressUnit}>KG</span>
+                    </>
+                  ) : (
+                    <span className={styles.progressMissing}>—</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.progress.bestE1rm)}</dt>
+                <dd>
+                  {stats.bestE1rm !== null ? (
+                    <>
+                      <span className={styles.progressFigure}>
+                        {formatMetricValue(stats.bestE1rm)}
+                      </span>
+                      <span className={styles.progressUnit}>KG</span>
+                    </>
+                  ) : (
+                    <span className={styles.progressMissing}>—</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.progress.bestSetVolume)}</dt>
+                <dd>
+                  {stats.bestSetVolume !== null ? (
+                    <>
+                      <span className={styles.progressFigure}>
+                        {formatMetricValue(stats.bestSetVolume)}
+                      </span>
+                      <span className={styles.progressUnit}>KG</span>
+                    </>
+                  ) : (
+                    <span className={styles.progressMissing}>—</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.progress.totalEffectiveSets)}</dt>
+                <dd>
+                  <span className={styles.progressFigure}>
+                    {formatNumber(stats.totalEffectiveSets, locale)}
+                  </span>
+                  <span className={styles.progressUnit}>{t(($) => $.progress.setsUnit)}</span>
+                </dd>
+              </div>
+            </dl>
+            {showChart && (
+              <E1rmTrendChart
+                points={stats.e1rmTrend}
+                title={t(($) => $.progress.chartTitle)}
+                unitLabel="KG"
+                emptyLabel={t(($) => $.progress.emptyTrend, { days })}
+                latestLabel={t(($) => $.progress.latest)}
+                peakLabel={t(($) => $.progress.peak)}
+                ariaLabel={t(($) => $.progress.chartAria, { name: exerciseName })}
+              />
+            )}
+          </>
+        )
+      )}
+    </section>
   )
 }
 

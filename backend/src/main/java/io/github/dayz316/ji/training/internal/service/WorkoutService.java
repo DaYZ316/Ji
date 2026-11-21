@@ -116,11 +116,16 @@ public class WorkoutService {
         var w = ownedWorkout(user, id);
         var items = workoutItems(id);
         var sets = actualSets(items);
+        var previous = previousByExerciseAndPosition(user, id, items);
         return new Session(w.id, w.planId, w.name, w.notes, w.status, w.version, w.startedAt, w.endedAt, clock.instant(),
-            items.stream().map(e -> new WorkoutItem(e.id, e.exerciseId, e.name, e.recordType, e.restSeconds, e.notes, exercises.snapshot(e.snapshot),
-                sets.getOrDefault(e.id, List.of()).stream().map(s -> new SetView(s.id, s.position, s.status,
-                    new Values(s.targetReps, s.targetWeight, s.targetDurationSeconds, s.targetDistanceMeters),
-                    new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds, s.startedAt, s.completedAt)).toList())).toList(),
+            items.stream().map(e -> {
+                var exercisePrevious = previous.getOrDefault(e.exerciseId, Map.of());
+                return new WorkoutItem(e.id, e.exerciseId, e.name, e.recordType, e.restSeconds, e.notes, exercises.snapshot(e.snapshot),
+                    sets.getOrDefault(e.id, List.of()).stream().map(s -> new SetView(s.id, s.position, s.status,
+                        new Values(s.targetReps, s.targetWeight, s.targetDurationSeconds, s.targetDistanceMeters),
+                        new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds, s.startedAt,
+                        s.completedAt, setType(s.setType), s.rpe, exercisePrevious.get(s.position))).toList());
+            }).toList(),
             restRows(id).stream().map(r -> new Rest(r.id, r.afterSetId, r.beforeSetId, r.targetSeconds, r.startedAt, r.endedAt, r.actualSeconds)).toList(),
             pauseRows(id).stream().map(p -> new Pause(p.id, p.startedAt, p.endedAt)).toList());
     }
@@ -162,7 +167,6 @@ public class WorkoutService {
         var grouped = actualSets(items);
         var all = items.stream().flatMap(e -> grouped.getOrDefault(e.id, List.of()).stream()).toList();
         Instant at = input.occurredAt();
-        previewCommand(user, id, input);
         switch (input.action()) {
             case START_SET -> {
                 var s = findSet(all, input.setId());
@@ -190,6 +194,12 @@ public class WorkoutService {
                 s.weight = actual.weight();
                 s.durationSeconds = actual.durationSeconds();
                 s.distanceMeters = actual.distanceMeters();
+                if (input.setType() != null) {
+                    s.setType = input.setType();
+                }
+                if (input.rpe() != null) {
+                    s.rpe = input.rpe();
+                }
                 s.status = SetStatus.COMPLETED;
                 s.completedAt = at;
                 workoutSets.updateById(s);
@@ -319,6 +329,108 @@ public class WorkoutService {
                     input.action() == Action.ABANDON ? WorkoutStatus.ABANDONED : WorkoutStatus.ENDED_EARLY;
             }
             case NOTES -> w.notes = clean(input.notes());
+            case SET_TYPE -> {
+                if (input.setType() == null) {
+                    throw invalid();
+                }
+                var s = findSet(all, input.setId());
+                if (s.status != SetStatus.PENDING && s.status != SetStatus.RUNNING && s.status != SetStatus.COMPLETED) {
+                    throw invalid();
+                }
+                s.setType = input.setType();
+                workoutSets.updateById(s);
+            }
+            case SET_RPE -> {
+                var s = findSet(all, input.setId());
+                if (s.status != SetStatus.RUNNING && s.status != SetStatus.COMPLETED) {
+                    throw invalid();
+                }
+                workoutSets.update(null, Wrappers.lambdaUpdate(WorkoutSet.class)
+                    .eq(WorkoutSet::getId, s.id)
+                    .set(WorkoutSet::getRpe, input.rpe()));
+            }
+            case ADJUST_REMAINING_SETS -> {
+                var e = findItem(items, input.exerciseId());
+                if (input.target() == null) {
+                    throw invalid();
+                }
+                var targetValues = values(input.target().values());
+                validateValues(e.recordType, targetValues);
+                var pending = grouped.getOrDefault(e.id, List.of()).stream()
+                    .filter(s -> s.status == SetStatus.PENDING).toList();
+                if (pending.isEmpty()) {
+                    throw invalid();
+                }
+                var update = Wrappers.lambdaUpdate(WorkoutSet.class)
+                    .eq(WorkoutSet::getWorkoutExerciseId, e.id)
+                    .eq(WorkoutSet::getStatus, SetStatus.PENDING)
+                    .set(WorkoutSet::getTargetReps, targetValues.reps())
+                    .set(WorkoutSet::getTargetWeight, targetValues.weight())
+                    .set(WorkoutSet::getTargetDurationSeconds, targetValues.durationSeconds())
+                    .set(WorkoutSet::getTargetDistanceMeters, targetValues.distanceMeters());
+                if (input.target().restSeconds() != null) {
+                    update.set(WorkoutSet::getRestSeconds, input.target().restSeconds());
+                }
+                workoutSets.update(null, update);
+            }
+            case REPLACE_EXERCISE -> {
+                var e = findItem(items, input.exerciseId());
+                if (input.exercise() == null) {
+                    throw invalid();
+                }
+                var sets = grouped.getOrDefault(e.id, List.of());
+                boolean allPending = sets.stream().allMatch(s -> s.status == SetStatus.PENDING);
+                if (!allPending && (sets.stream().noneMatch(s -> s.status == SetStatus.PENDING || s.status == SetStatus.RUNNING)
+                    || items.size() >= 50)) {
+                    throw invalid();
+                }
+                exercises.lockExercises(List.of(input.exercise().exerciseId()));
+                exercises.requireActive(user, input.exercise().exerciseId(), input.exercise().recordType());
+                var detail = exercises.resolve(user, input.exercise(), null);
+                if (allPending) {
+                    workoutSets.delete(Wrappers.lambdaQuery(WorkoutSet.class).eq(WorkoutSet::getWorkoutExerciseId, e.id));
+                    e.exerciseId = detail.id();
+                    e.name = detail.name();
+                    e.recordType = detail.recordType();
+                    e.snapshot = exercises.toSnapshot(detail);
+                    e.restSeconds = input.exercise().restSeconds();
+                    e.notes = clean(input.exercise().notes());
+                    workoutExercises.updateById(e);
+                    for (int i = 0; i < input.exercise().sets().size(); i++) {
+                        addWorkoutSet(e, i, input.exercise().sets().get(i));
+                    }
+                } else {
+                    for (var s : sets) {
+                        if (s.status == SetStatus.PENDING || s.status == SetStatus.RUNNING) {
+                            s.status = SetStatus.SKIPPED;
+                            s.completedAt = at;
+                            workoutSets.updateById(s);
+                        }
+                    }
+                    // Shift later exercises in descending position order to avoid violating (workout_id, position).
+                    for (int i = items.size() - 1; i >= 0; i--) {
+                        var later = items.get(i);
+                        if (later.position > e.position) {
+                            later.position++;
+                            workoutExercises.updateById(later);
+                        }
+                    }
+                    var inserted = new WorkoutExercise();
+                    inserted.id = UUID.randomUUID();
+                    inserted.workoutId = id;
+                    inserted.exerciseId = detail.id();
+                    inserted.position = e.position + 1;
+                    inserted.name = detail.name();
+                    inserted.recordType = detail.recordType();
+                    inserted.snapshot = exercises.toSnapshot(detail);
+                    inserted.restSeconds = input.exercise().restSeconds();
+                    inserted.notes = clean(input.exercise().notes());
+                    workoutExercises.insert(inserted);
+                    for (int i = 0; i < input.exercise().sets().size(); i++) {
+                        addWorkoutSet(inserted, i, input.exercise().sets().get(i));
+                    }
+                }
+            }
         }
         w.version++;
         w.lastEventAt = at;
@@ -403,6 +515,45 @@ public class WorkoutService {
                     throw conflict("TRAINING_INCOMPLETE", "problem.trainingIncomplete");
                 }
             }
+            case SET_TYPE -> {
+                if (input.setType() == null) {
+                    throw invalid();
+                }
+                var s = findSet(all, input.setId());
+                if (s.status != SetStatus.PENDING && s.status != SetStatus.RUNNING && s.status != SetStatus.COMPLETED) {
+                    throw invalid();
+                }
+            }
+            case SET_RPE -> {
+                var s = findSet(all, input.setId());
+                if (s.status != SetStatus.RUNNING && s.status != SetStatus.COMPLETED) {
+                    throw invalid();
+                }
+            }
+            case ADJUST_REMAINING_SETS -> {
+                var e = findItem(items, input.exerciseId());
+                if (input.target() == null) {
+                    throw invalid();
+                }
+                validateValues(e.recordType, input.target().values());
+                if (grouped.getOrDefault(e.id, List.of()).stream().noneMatch(s -> s.status == SetStatus.PENDING)) {
+                    throw invalid();
+                }
+            }
+            case REPLACE_EXERCISE -> {
+                var e = findItem(items, input.exerciseId());
+                if (input.exercise() == null) {
+                    throw invalid();
+                }
+                var sets = grouped.getOrDefault(e.id, List.of());
+                boolean allPending = sets.stream().allMatch(s -> s.status == SetStatus.PENDING);
+                if (!allPending && (sets.stream().noneMatch(s -> s.status == SetStatus.PENDING || s.status == SetStatus.RUNNING)
+                    || items.size() >= 50)) {
+                    throw invalid();
+                }
+                exercises.requireActive(user, input.exercise().exerciseId(), input.exercise().recordType());
+                exercises.resolve(user, input.exercise(), null);
+            }
             default -> {
             }
         }
@@ -484,9 +635,12 @@ public class WorkoutService {
                     if (!sameValues(v, existing.target()) || rest != existing.restSeconds()) {
                         throw invalid();
                     }
-                    sets.add(new SetView(existing.id(), sets.size(), existing.status(), existing.target(), existing.actual(), existing.restSeconds(), existing.startedAt(), existing.completedAt()));
+                    sets.add(new SetView(existing.id(), sets.size(), existing.status(), existing.target(), existing.actual(),
+                        existing.restSeconds(), existing.startedAt(), existing.completedAt(),
+                        setType(existing.setType()), existing.rpe(), existing.previous()));
                 } else {
-                    sets.add(new SetView(proposed.setId(), sets.size(), SetStatus.PENDING, v, values(null), rest, null, null));
+                    sets.add(new SetView(proposed.setId(), sets.size(), SetStatus.PENDING, v, values(null), rest, null, null,
+                        setType(proposed.target().setType()), null, existing == null ? null : existing.previous()));
                 }
             }
             if (old != null && old.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING && !seenSets.contains(s.id()))) {
@@ -553,7 +707,7 @@ public class WorkoutService {
             var oldSets = grouped.getOrDefault(e.id, List.of());
             for (var target : proposed.sets()) {
                 if (target.id() == null) {
-                    addWorkoutSet(e, target.position(), new Target(target.target(), target.restSeconds()));
+                    addWorkoutSet(e, target.position(), new Target(target.target(), target.restSeconds(), setType(target.setType()), null));
                 } else {
                     var s = findSet(oldSets, target.id());
                     s.position = target.position();
@@ -562,7 +716,8 @@ public class WorkoutService {
                         workoutSets.update(null, Wrappers.lambdaUpdate(WorkoutSet.class).eq(WorkoutSet::getId, s.id)
                             .set(WorkoutSet::getPosition, s.position).set(WorkoutSet::getTargetReps, v.reps()).set(WorkoutSet::getTargetWeight, v.weight())
                             .set(WorkoutSet::getTargetDurationSeconds, v.durationSeconds()).set(WorkoutSet::getTargetDistanceMeters, v.distanceMeters())
-                            .set(WorkoutSet::getRestSeconds, target.restSeconds()));
+                            .set(WorkoutSet::getRestSeconds, target.restSeconds())
+                            .set(WorkoutSet::getSetType, setType(target.setType())));
                     } else {
                         workoutSets.updateById(s);
                     }
@@ -613,6 +768,21 @@ public class WorkoutService {
         return pauses.selectList(Wrappers.lambdaQuery(WorkoutPause.class).eq(WorkoutPause::getWorkoutId, id).orderByAsc(WorkoutPause::getStartedAt));
     }
 
+    private Map<UUID, Map<Integer, PreviousSet>> previousByExerciseAndPosition(UUID user, UUID workoutId,
+                                                                              List<WorkoutExercise> items) {
+        var exerciseIds = items.stream().map(e -> e.exerciseId).distinct().toList();
+        if (exerciseIds.isEmpty()) {
+            return Map.of();
+        }
+        var result = new HashMap<UUID, Map<Integer, PreviousSet>>();
+        for (var row : workoutSets.previousSets(user, workoutId, exerciseIds)) {
+            result.computeIfAbsent(row.exerciseId(), unused -> new HashMap<>()).put(row.position(),
+                new PreviousSet(new Values(row.reps(), row.weight(), row.durationSeconds(), row.distanceMeters()),
+                    row.rpe(), row.completedAt()));
+        }
+        return result;
+    }
+
     private void addWorkoutSet(WorkoutExercise e, int position, Target target) {
         var v = values(target.values());
         var s = new WorkoutSet();
@@ -625,11 +795,14 @@ public class WorkoutService {
         s.targetDurationSeconds = v.durationSeconds();
         s.targetDistanceMeters = v.distanceMeters();
         s.restSeconds = target.restSeconds() == null ? e.restSeconds : target.restSeconds();
+        s.setType = setType(target.setType());
+        s.rpe = null;
         workoutSets.insert(s);
     }
 
     private Target target(TrainingPlanSet s) {
-        return new Target(new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds);
+        return new Target(new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds,
+            setType(s.setType), s.rpe);
     }
 
     private void closePause(Workout w, Instant at) {

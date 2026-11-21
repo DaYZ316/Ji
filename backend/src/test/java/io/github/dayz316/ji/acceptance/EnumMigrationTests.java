@@ -44,6 +44,9 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.RecordType.class, "WEIGHT_REPS BODYWEIGHT_REPS ASSISTED_REPS DURATION WEIGHT_DURATION DISTANCE_DURATION");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Muscle.class, "CHEST BACK SHOULDERS BICEPS TRICEPS FOREARMS GLUTES QUADRICEPS HAMSTRINGS CALVES CORE ADDUCTORS ABDUCTORS FULL_BODY NECK");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Equipment.class, "BARBELL DUMBBELL CABLE SMITH MACHINE BODYWEIGHT KETTLEBELL BAND BENCH PULL_UP_BAR PARALLETTES RINGS SUSPENSION MEDICINE_BALL STABILITY_BALL AB_WHEEL FOAM_ROLLER BOX CARDIO_MACHINE ROPE LANDMINE TRAP_BAR PLATE EZ_BAR OTHER UNKNOWN");
+        assertCodes(io.github.dayz316.ji.training.api.TrainingModels.WorkoutStatus.class, "IN_PROGRESS PAUSED COMPLETED ENDED_EARLY ABANDONED");
+        assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetStatus.class, "PENDING RUNNING COMPLETED SKIPPED UNFINISHED");
+        assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetType.class, "NORMAL WARMUP DROP FAILURE");
     }
 
     private <T extends Enum<T>> void assertCodes(Class<T> type, String names) throws Exception {

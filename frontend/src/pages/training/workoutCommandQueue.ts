@@ -1,0 +1,831 @@
+import { ApiError } from '@/shared/api/errors'
+import type { ExerciseSnapshot } from '@/shared/exercises/catalog'
+import type { WorkoutStatus } from '@/shared/training/currentWorkout'
+import {
+  type Command,
+  emptyValues,
+  fetchWorkoutSession,
+  sendWorkoutCommand,
+  type Session,
+  type WorkoutItem,
+  type WorkoutSet,
+} from './api'
+
+export type ExerciseDisplayMeta = {
+  name: string
+  snapshot: ExerciseSnapshot
+}
+
+export type QueuedCommand = {
+  command: Command
+  enqueuedAt: number
+  attempts: number
+  displayMeta?: ExerciseDisplayMeta
+}
+
+export type StorageLike = {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+export type WorkoutQueueSnapshot = {
+  serverSession: Session
+  projectedSession: Session
+  queue: readonly QueuedCommand[]
+  inFlight: boolean
+  backoffMs: number | null
+}
+
+export const WORKOUT_QUEUE_BACKOFF_MS = [1000, 2000, 4000, 8000, 15000] as const
+
+export function workoutQueueStorageKey(workoutId: string): string {
+  return `ji.workout.queue.v1:${workoutId}`
+}
+
+export function loadPersistedQueue(
+  workoutId: string,
+  storage?: StorageLike | null,
+): QueuedCommand[] {
+  return readPersistedQueue(
+    storage === undefined ? defaultStorage() : storage,
+    workoutQueueStorageKey(workoutId),
+  )
+}
+
+export function isOpenWorkoutStatus(status: WorkoutStatus): boolean {
+  return status === 'IN_PROGRESS' || status === 'PAUSED'
+}
+
+function defaultStorage(): StorageLike | null {
+  try {
+    return typeof globalThis.localStorage === 'undefined' ? null : globalThis.localStorage
+  } catch {
+    return null
+  }
+}
+
+function readPersistedQueue(storage: StorageLike | null, key: string): QueuedCommand[] {
+  if (!storage) return []
+  try {
+    const raw = storage.getItem(key)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is QueuedCommand =>
+        !!item &&
+        typeof item === 'object' &&
+        typeof (item as QueuedCommand).enqueuedAt === 'number' &&
+        typeof (item as QueuedCommand).attempts === 'number' &&
+        !!(item as QueuedCommand).command &&
+        typeof (item as QueuedCommand).command.operationId === 'string' &&
+        typeof (item as QueuedCommand).command.action === 'string' &&
+        ((item as QueuedCommand).displayMeta === undefined ||
+          (typeof (item as QueuedCommand).displayMeta === 'object' &&
+            (item as QueuedCommand).displayMeta !== null &&
+            typeof (item as QueuedCommand).displayMeta?.name === 'string' &&
+            typeof (item as QueuedCommand).displayMeta?.snapshot === 'object' &&
+            (item as QueuedCommand).displayMeta?.snapshot !== null)),
+    )
+  } catch {
+    return []
+  }
+}
+
+function writePersistedQueue(
+  storage: StorageLike | null,
+  key: string,
+  queue: readonly QueuedCommand[],
+): void {
+  if (!storage) return
+  try {
+    if (queue.length === 0) storage.removeItem(key)
+    else storage.setItem(key, JSON.stringify(queue))
+  } catch {
+    // 浏览器隐私模式或存储受限时降级为纯内存队列，不阻断训练交互。
+  }
+}
+
+function findProjectedSet(
+  session: Session,
+  setId: string | undefined,
+): { exercise: WorkoutItem; set: WorkoutSet; index: number } | undefined {
+  if (!setId) return undefined
+  for (const exercise of session.exercises) {
+    const index = exercise.sets.findIndex((item) => item.id === setId)
+    if (index >= 0) return { exercise, set: exercise.sets[index], index }
+  }
+  return undefined
+}
+
+function closeOpenRests(session: Session, at: string, beforeSetId: string | null = null): void {
+  for (const rest of session.rests) {
+    if (rest.endedAt === null) {
+      rest.endedAt = at
+      rest.beforeSetId = beforeSetId
+    }
+  }
+}
+
+function closeOpenPauses(session: Session, at: string): void {
+  for (const pause of session.pauses) {
+    if (pause.endedAt === null) {
+      pause.endedAt = at
+    }
+  }
+}
+
+function hasPendingSets(session: Session): boolean {
+  return session.exercises.some((exercise) => exercise.sets.some((set) => set.status === 'PENDING'))
+}
+
+function hasOpenSets(session: Session): boolean {
+  return session.exercises.some((exercise) =>
+    exercise.sets.some((set) => set.status === 'PENDING' || set.status === 'RUNNING'),
+  )
+}
+
+export function projectSession(serverSession: Session, queue: readonly QueuedCommand[]): Session {
+  const projected = structuredClone(serverSession)
+  for (const item of queue) {
+    if (!isOpenWorkoutStatus(projected.status)) break
+    const cmd = item.command
+    if (
+      projected.status === 'PAUSED' &&
+      !['RESUME', 'END_EARLY', 'ABANDON', 'NOTES'].includes(cmd.action)
+    ) {
+      continue
+    }
+    switch (cmd.action) {
+      case 'START_SET': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || hit.set.status !== 'PENDING') break
+        closeOpenRests(projected, cmd.occurredAt, hit.set.id)
+        hit.set.status = 'RUNNING'
+        hit.set.startedAt = cmd.occurredAt
+        break
+      }
+      case 'COMPLETE_SET': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || hit.set.status !== 'RUNNING') break
+        hit.set.status = 'COMPLETED'
+        hit.set.completedAt = cmd.occurredAt
+        if (cmd.values) hit.set.actual = { ...cmd.values }
+        if (cmd.setType != null) hit.set.setType = cmd.setType
+        if (cmd.rpe !== undefined && cmd.rpe !== null) hit.set.rpe = cmd.rpe
+        if (hasPendingSets(projected)) {
+          projected.rests.push({
+            id: `local-${cmd.operationId}`,
+            afterSetId: hit.set.id,
+            beforeSetId: null,
+            targetSeconds: hit.set.restSeconds,
+            startedAt: cmd.occurredAt,
+            endedAt: null,
+            actualSeconds: null,
+          })
+        }
+        break
+      }
+      case 'SKIP_SET': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || (hit.set.status !== 'PENDING' && hit.set.status !== 'RUNNING')) break
+        hit.set.status = 'SKIPPED'
+        hit.set.completedAt = cmd.occurredAt
+        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+        break
+      }
+      case 'SKIP_EXERCISE': {
+        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+        if (!exercise) break
+        for (const set of exercise.sets) {
+          if (set.status === 'PENDING' || set.status === 'RUNNING') {
+            set.status = 'SKIPPED'
+            set.completedAt = cmd.occurredAt
+          }
+        }
+        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+        break
+      }
+      case 'ADD_SET': {
+        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+        if (!exercise || !cmd.target) break
+        exercise.sets.push({
+          id: `local-${cmd.operationId}-set`,
+          position: exercise.sets.length,
+          status: 'PENDING',
+          target: { ...cmd.target.values },
+          actual: emptyValues(),
+          restSeconds: cmd.target.restSeconds ?? exercise.restSeconds,
+          startedAt: null,
+          completedAt: null,
+          setType: cmd.target.setType ?? 'NORMAL',
+          rpe: null,
+          previous: null,
+        })
+        break
+      }
+      case 'REMOVE_SET': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || hit.set.status !== 'PENDING' || hit.exercise.sets.length <= 1) break
+        hit.exercise.sets.splice(hit.index, 1)
+        hit.exercise.sets.forEach((set, idx) => {
+          set.position = idx
+        })
+        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+        break
+      }
+      case 'ADD_EXERCISE': {
+        const input = cmd.exercise
+        if (!input) break
+        const meta = item.displayMeta
+        projected.exercises.push({
+          id: `local-${cmd.operationId}-exercise`,
+          exerciseId: input.exerciseId,
+          name: meta?.name ?? '',
+          recordType: input.recordType,
+          restSeconds: input.restSeconds,
+          notes: input.notes,
+          snapshot: meta?.snapshot ?? {
+            id: input.exerciseId,
+            name: meta?.name ?? '',
+            origin: 'SYSTEM',
+            status: 'ACTIVE',
+            recordType: input.recordType,
+          },
+          sets: input.sets.map((target, idx) => ({
+            id: `local-${cmd.operationId}-set-${idx}`,
+            position: idx,
+            status: 'PENDING',
+            target: { ...target.values },
+            actual: emptyValues(),
+            restSeconds: target.restSeconds ?? input.restSeconds,
+            startedAt: null,
+            completedAt: null,
+            setType: target.setType ?? 'NORMAL',
+            rpe: null,
+            previous: null,
+          })),
+        })
+        break
+      }
+      case 'REMOVE_EXERCISE': {
+        const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
+        if (idx < 0) break
+        if (projected.exercises[idx].sets.some((set) => set.status !== 'PENDING')) break
+        projected.exercises.splice(idx, 1)
+        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+        break
+      }
+      case 'PAUSE': {
+        if (projected.status !== 'IN_PROGRESS') break
+        projected.status = 'PAUSED'
+        projected.pauses.push({
+          id: `local-${cmd.operationId}`,
+          startedAt: cmd.occurredAt,
+          endedAt: null,
+        })
+        break
+      }
+      case 'RESUME': {
+        if (projected.status !== 'PAUSED') break
+        projected.status = 'IN_PROGRESS'
+        closeOpenPauses(projected, cmd.occurredAt)
+        break
+      }
+      case 'FINISH':
+      case 'END_EARLY':
+      case 'ABANDON': {
+        if (cmd.action === 'FINISH' && hasOpenSets(projected)) break
+        closeOpenPauses(projected, cmd.occurredAt)
+        closeOpenRests(projected, cmd.occurredAt, null)
+        for (const exercise of projected.exercises) {
+          for (const set of exercise.sets) {
+            if (set.status === 'RUNNING') set.status = 'UNFINISHED'
+          }
+        }
+        projected.endedAt = cmd.occurredAt
+        projected.status =
+          cmd.action === 'FINISH'
+            ? 'COMPLETED'
+            : cmd.action === 'ABANDON'
+              ? 'ABANDONED'
+              : 'ENDED_EARLY'
+        break
+      }
+      case 'NOTES': {
+        projected.notes = cmd.notes ?? ''
+        break
+      }
+      case 'SET_TYPE': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || !cmd.setType) break
+        if (!['PENDING', 'RUNNING', 'COMPLETED'].includes(hit.set.status)) break
+        hit.set.setType = cmd.setType
+        break
+      }
+      case 'SET_RPE': {
+        const hit = findProjectedSet(projected, cmd.setId)
+        if (!hit || (hit.set.status !== 'RUNNING' && hit.set.status !== 'COMPLETED')) break
+        hit.set.rpe = cmd.rpe ?? null
+        break
+      }
+      case 'ADJUST_REMAINING_SETS': {
+        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+        if (!exercise || !cmd.target) break
+        for (const set of exercise.sets) {
+          if (set.status !== 'PENDING') continue
+          set.target = { ...cmd.target.values }
+          if (cmd.target.restSeconds != null) set.restSeconds = cmd.target.restSeconds
+        }
+        break
+      }
+      case 'REPLACE_EXERCISE': {
+        const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
+        const input = cmd.exercise
+        if (idx < 0 || !input) break
+        const currentExercise = projected.exercises[idx]
+        if (!currentExercise.sets.some((s) => s.status === 'PENDING' || s.status === 'RUNNING')) {
+          break
+        }
+        const allPending = currentExercise.sets.every((set) => set.status === 'PENDING')
+        if (!allPending && projected.exercises.length >= 50) break
+        const meta = item.displayMeta
+        const replacementSets: WorkoutSet[] = input.sets.map((target, setIdx) => ({
+          id: `local-${cmd.operationId}-set-${setIdx}`,
+          position: setIdx,
+          status: 'PENDING',
+          target: { ...target.values },
+          actual: emptyValues(),
+          restSeconds: target.restSeconds ?? input.restSeconds,
+          startedAt: null,
+          completedAt: null,
+          setType: target.setType ?? 'NORMAL',
+          rpe: null,
+          previous: null,
+        }))
+        if (allPending) {
+          currentExercise.exerciseId = input.exerciseId
+          currentExercise.recordType = input.recordType
+          currentExercise.restSeconds = input.restSeconds
+          currentExercise.notes = input.notes
+          currentExercise.name = meta?.name ?? ''
+          currentExercise.snapshot = meta?.snapshot ?? {
+            id: input.exerciseId,
+            name: meta?.name ?? '',
+            origin: 'SYSTEM',
+            status: 'ACTIVE',
+            recordType: input.recordType,
+          }
+          currentExercise.sets = replacementSets
+        } else {
+          for (const set of currentExercise.sets) {
+            if (set.status === 'PENDING' || set.status === 'RUNNING') {
+              set.status = 'SKIPPED'
+              set.completedAt = cmd.occurredAt
+            }
+          }
+          projected.exercises.splice(idx + 1, 0, {
+            id: `local-${cmd.operationId}-exercise`,
+            exerciseId: input.exerciseId,
+            name: meta?.name ?? '',
+            recordType: input.recordType,
+            restSeconds: input.restSeconds,
+            notes: input.notes,
+            snapshot: meta?.snapshot ?? {
+              id: input.exerciseId,
+              name: meta?.name ?? '',
+              origin: 'SYSTEM',
+              status: 'ACTIVE',
+              recordType: input.recordType,
+            },
+            sets: replacementSets,
+          })
+        }
+        break
+      }
+    }
+  }
+
+  let completedCount = 0
+  let totalCount = 0
+  for (const exercise of projected.exercises) {
+    for (const set of exercise.sets) {
+      totalCount++
+      if (set.status === 'COMPLETED') completedCount++
+    }
+  }
+  projected.completedSets = completedCount
+  projected.totalSets = totalCount
+  return projected
+}
+
+export type WorkoutCommandQueueOptions = {
+  workoutId: string
+  initialSession: Session
+  sendCommand?: (workoutId: string, command: Command, signal: AbortSignal) => Promise<Session>
+  fetchSession?: (workoutId: string, signal: AbortSignal) => Promise<Session>
+  storage?: StorageLike | null
+  now?: () => number
+  setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimer?: (id: ReturnType<typeof setTimeout>) => void
+  onSessionConfirm?: (
+    session: Session,
+    command: Command,
+    remappedIds?: ReadonlyMap<string, string>,
+  ) => void
+  onServerSync?: (session: Session) => void
+  onConflictNotice?: (reason: 'finished' | 'rebased', session: Session) => void
+  onError?: (error: unknown, droppedCommand?: Command) => void
+}
+
+const MAX_REBASE_ATTEMPTS = 3
+
+function collectRemappedIds(
+  prevSession: Session,
+  confirmed: Session,
+  command: Command,
+): Map<string, string> {
+  const map = new Map<string, string>()
+
+  if (command.action === 'ADD_SET' && command.exerciseId) {
+    const prevExercise = prevSession.exercises.find((entry) => entry.id === command.exerciseId)
+    const nextExercise = confirmed.exercises.find((entry) => entry.id === command.exerciseId)
+    if (nextExercise) {
+      const prevSetIds = new Set(prevExercise?.sets.map((set) => set.id) ?? [])
+      const addedSet =
+        nextExercise.sets.find(
+          (set) => !prevSetIds.has(set.id) && set.position === (prevExercise?.sets.length ?? -1),
+        ) ?? nextExercise.sets.filter((set) => !prevSetIds.has(set.id)).at(-1)
+      if (addedSet) {
+        map.set(`local-${command.operationId}-set`, addedSet.id)
+      }
+    }
+  } else if (command.action === 'ADD_EXERCISE' && command.exercise) {
+    const prevExIds = new Set(prevSession.exercises.map((entry) => entry.id))
+    const targetExerciseId = command.exercise.exerciseId
+    const addedExercise =
+      confirmed.exercises
+        .slice(prevSession.exercises.length)
+        .find((entry) => !prevExIds.has(entry.id) && entry.exerciseId === targetExerciseId) ??
+      confirmed.exercises
+        .filter((entry) => !prevExIds.has(entry.id) && entry.exerciseId === targetExerciseId)
+        .at(-1) ??
+      confirmed.exercises.filter((entry) => !prevExIds.has(entry.id)).at(-1)
+    if (addedExercise) {
+      map.set(`local-${command.operationId}-exercise`, addedExercise.id)
+      const count = Math.min(command.exercise.sets.length, addedExercise.sets.length)
+      for (let idx = 0; idx < count; idx++) {
+        map.set(`local-${command.operationId}-set-${idx}`, addedExercise.sets[idx].id)
+      }
+    }
+  } else if (command.action === 'REPLACE_EXERCISE' && command.exerciseId && command.exercise) {
+    const prevExercise = prevSession.exercises.find((entry) => entry.id === command.exerciseId)
+    const wasAllPending = prevExercise
+      ? prevExercise.sets.every((set) => set.status === 'PENDING')
+      : false
+    if (wasAllPending) {
+      const nextExercise = confirmed.exercises.find((entry) => entry.id === command.exerciseId)
+      if (nextExercise) {
+        const count = Math.min(command.exercise.sets.length, nextExercise.sets.length)
+        for (let idx = 0; idx < count; idx++) {
+          map.set(`local-${command.operationId}-set-${idx}`, nextExercise.sets[idx].id)
+        }
+      }
+    } else {
+      const prevExIds = new Set(prevSession.exercises.map((entry) => entry.id))
+      const sourceIndex = confirmed.exercises.findIndex((entry) => entry.id === command.exerciseId)
+      const candidateAtNext = sourceIndex >= 0 ? confirmed.exercises[sourceIndex + 1] : undefined
+      const targetExerciseId = command.exercise.exerciseId
+      const insertedExercise =
+        (candidateAtNext &&
+        !prevExIds.has(candidateAtNext.id) &&
+        candidateAtNext.exerciseId === targetExerciseId
+          ? candidateAtNext
+          : undefined) ??
+        confirmed.exercises
+          .filter((entry) => !prevExIds.has(entry.id) && entry.exerciseId === targetExerciseId)
+          .at(-1) ??
+        confirmed.exercises.filter((entry) => !prevExIds.has(entry.id)).at(-1)
+      if (insertedExercise) {
+        map.set(`local-${command.operationId}-exercise`, insertedExercise.id)
+        const count = Math.min(command.exercise.sets.length, insertedExercise.sets.length)
+        for (let idx = 0; idx < count; idx++) {
+          map.set(`local-${command.operationId}-set-${idx}`, insertedExercise.sets[idx].id)
+        }
+      }
+    }
+  }
+
+  return map
+}
+
+function rewriteQueuedCommandIds(
+  queue: QueuedCommand[],
+  idMap: ReadonlyMap<string, string>,
+): boolean {
+  if (idMap.size === 0) return false
+  let changed = false
+  for (const entry of queue) {
+    const { exerciseId, setId } = entry.command
+    const mappedExerciseId = exerciseId ? idMap.get(exerciseId) : undefined
+    const mappedSetId = setId ? idMap.get(setId) : undefined
+    if (mappedExerciseId !== undefined || mappedSetId !== undefined) {
+      entry.command = {
+        ...entry.command,
+        ...(mappedExerciseId !== undefined ? { exerciseId: mappedExerciseId } : {}),
+        ...(mappedSetId !== undefined ? { setId: mappedSetId } : {}),
+      }
+      changed = true
+    }
+  }
+  return changed
+}
+
+function isPermanentClientError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  if (error.status === 401 || error.status === 408 || error.status === 429) return false
+  return error.status >= 400 && error.status < 500
+}
+
+export class WorkoutCommandQueue {
+  readonly workoutId: string
+  readonly storageKey: string
+  private readonly storage: StorageLike | null
+  private readonly sendCommand: (
+    workoutId: string,
+    command: Command,
+    signal: AbortSignal,
+  ) => Promise<Session>
+  private readonly fetchSession: (workoutId: string, signal: AbortSignal) => Promise<Session>
+  private readonly now: () => number
+  private readonly setTimer: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
+  private readonly clearTimer: (id: ReturnType<typeof setTimeout>) => void
+  private readonly onSessionConfirm?: (
+    session: Session,
+    command: Command,
+    remappedIds?: ReadonlyMap<string, string>,
+  ) => void
+  private readonly onServerSync?: (session: Session) => void
+  private readonly onConflictNotice?: (reason: 'finished' | 'rebased', session: Session) => void
+  private readonly onError?: (error: unknown, droppedCommand?: Command) => void
+
+  private serverSession: Session
+  private projectedSession: Session
+  private queue: QueuedCommand[]
+  private inFlight = false
+  private backoffMs: number | null = null
+  private backoffTimer: ReturnType<typeof setTimeout> | null = null
+  private activeController: AbortController | null = null
+  private disposed = false
+  private readonly rebaseCounts = new Map<string, number>()
+  private readonly listeners = new Set<() => void>()
+  private snapshot: WorkoutQueueSnapshot
+
+  constructor(options: WorkoutCommandQueueOptions) {
+    this.workoutId = options.workoutId
+    this.storageKey = workoutQueueStorageKey(options.workoutId)
+    this.storage = options.storage === undefined ? defaultStorage() : options.storage
+    this.sendCommand = options.sendCommand ?? sendWorkoutCommand
+    this.fetchSession = options.fetchSession ?? fetchWorkoutSession
+    this.now = options.now ?? (() => Date.now())
+    this.setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms))
+    this.clearTimer = options.clearTimer ?? ((id) => globalThis.clearTimeout(id))
+    this.onSessionConfirm = options.onSessionConfirm
+    this.onServerSync = options.onServerSync
+    this.onConflictNotice = options.onConflictNotice
+    this.onError = options.onError
+
+    this.serverSession = options.initialSession
+    this.queue = isOpenWorkoutStatus(options.initialSession.status)
+      ? readPersistedQueue(this.storage, this.storageKey)
+      : []
+    if (!isOpenWorkoutStatus(options.initialSession.status)) {
+      writePersistedQueue(this.storage, this.storageKey, [])
+    }
+    this.projectedSession = projectSession(this.serverSession, this.queue)
+    this.snapshot = this.createSnapshot()
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  getSnapshot(): WorkoutQueueSnapshot {
+    return this.snapshot
+  }
+
+  enqueue(command: Command, displayMeta?: ExerciseDisplayMeta): void {
+    if (this.disposed) return
+    if (!isOpenWorkoutStatus(this.projectedSession.status)) return
+    const entry: QueuedCommand = displayMeta
+      ? { command, enqueuedAt: this.now(), attempts: 0, displayMeta }
+      : { command, enqueuedAt: this.now(), attempts: 0 }
+    this.queue.push(entry)
+    this.persist()
+    this.refreshSnapshot()
+    this.wake()
+  }
+
+  updateServerSession(next: Session): void {
+    if (this.disposed) return
+    if (next.version < this.serverSession.version) return
+    this.serverSession = next
+    if (!isOpenWorkoutStatus(next.status) && this.queue.length > 0) {
+      this.queue = []
+      this.persist()
+    }
+    this.refreshSnapshot()
+  }
+
+  wake(): void {
+    if (this.disposed) return
+    this.clearBackoffTimer()
+    if (this.queue.length > 0 && !this.inFlight) {
+      void this.drain()
+    }
+  }
+
+  async drain(): Promise<void> {
+    if (this.disposed || this.inFlight || this.queue.length === 0) return
+    this.clearBackoffTimer()
+    this.inFlight = true
+    this.refreshSnapshot()
+
+    try {
+      while (!this.disposed && this.queue.length > 0) {
+        const head = this.queue[0]
+        if (head.attempts === 0 && head.command.version !== this.serverSession.version) {
+          head.command = { ...head.command, version: this.serverSession.version }
+          this.persist()
+        }
+
+        const controller = new AbortController()
+        this.activeController = controller
+        try {
+          const prevSession = this.serverSession
+          const confirmed = await this.sendCommand(this.workoutId, head.command, controller.signal)
+          if (this.disposed || controller.signal.aborted) return
+          const remappedIds = collectRemappedIds(prevSession, confirmed, head.command)
+          this.serverSession = confirmed
+          this.queue.shift()
+          this.rebaseCounts.delete(head.command.operationId)
+          rewriteQueuedCommandIds(this.queue, remappedIds)
+          this.persist()
+          this.refreshSnapshot()
+          this.onSessionConfirm?.(
+            confirmed,
+            head.command,
+            remappedIds.size > 0 ? remappedIds : undefined,
+          )
+        } catch (error: unknown) {
+          if (this.disposed || controller.signal.aborted) return
+
+          if (error instanceof ApiError && error.status === 409) {
+            if (error.code === 'TRAINING_VERSION_CONFLICT') {
+              let latest: Session
+              try {
+                latest = await this.fetchSession(this.workoutId, controller.signal)
+              } catch (syncError: unknown) {
+                if (this.disposed || controller.signal.aborted) return
+                this.scheduleBackoff(head)
+                this.onError?.(syncError)
+                break
+              }
+              if (this.disposed || controller.signal.aborted) return
+              this.serverSession = latest
+              this.onServerSync?.(latest)
+              if (!isOpenWorkoutStatus(latest.status)) {
+                this.queue = []
+                this.persist()
+                this.refreshSnapshot()
+                this.onConflictNotice?.('finished', latest)
+                break
+              }
+              const rebaseCount = this.rebaseCounts.get(head.command.operationId) ?? 0
+              if (rebaseCount < MAX_REBASE_ATTEMPTS) {
+                this.rebaseCounts.set(head.command.operationId, rebaseCount + 1)
+                head.command = { ...head.command, version: latest.version }
+                this.persist()
+                this.refreshSnapshot()
+                this.onConflictNotice?.('rebased', latest)
+                continue
+              }
+              this.queue.shift()
+              this.rebaseCounts.delete(head.command.operationId)
+              this.persist()
+              this.refreshSnapshot()
+              this.onError?.(error, head.command)
+              continue
+            }
+
+            if (error.code === 'TRAINING_FINISHED') {
+              try {
+                const latest = await this.fetchSession(this.workoutId, controller.signal)
+                if (this.disposed || controller.signal.aborted) return
+                this.serverSession = latest
+                this.onServerSync?.(latest)
+                this.queue = []
+                this.persist()
+                this.refreshSnapshot()
+                this.onConflictNotice?.('finished', latest)
+              } catch (syncError: unknown) {
+                if (this.disposed || controller.signal.aborted) return
+                this.onError?.(syncError)
+              }
+              break
+            }
+          }
+
+          if (isPermanentClientError(error)) {
+            this.queue.shift()
+            this.rebaseCounts.delete(head.command.operationId)
+            this.persist()
+            try {
+              const latest = await this.fetchSession(this.workoutId, controller.signal)
+              if (this.disposed || controller.signal.aborted) return
+              this.serverSession = latest
+              this.onServerSync?.(latest)
+            } catch {
+              // 刷新失败时保留现有 serverSession，仍向调用方报告被拒绝的命令错误。
+            }
+            this.refreshSnapshot()
+            this.onError?.(error, head.command)
+            continue
+          }
+
+          if (error instanceof ApiError && error.status === 401) {
+            this.onError?.(error)
+            break
+          }
+
+          // 网络异常或 5xx：保持 queue[0] 字节级完全不变，按指数退避自动重试以保证后端幂等重放。
+          this.scheduleBackoff(head)
+          break
+        } finally {
+          if (this.activeController === controller) {
+            this.activeController = null
+          }
+        }
+      }
+    } finally {
+      this.inFlight = false
+      this.refreshSnapshot()
+    }
+  }
+
+  private scheduleBackoff(head: QueuedCommand): void {
+    head.attempts += 1
+    this.persist()
+    const delay =
+      WORKOUT_QUEUE_BACKOFF_MS[Math.min(head.attempts - 1, WORKOUT_QUEUE_BACKOFF_MS.length - 1)]
+    this.backoffMs = delay
+    this.backoffTimer = this.setTimer(() => {
+      this.backoffTimer = null
+      this.backoffMs = null
+      void this.drain()
+    }, delay)
+    this.refreshSnapshot()
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.clearBackoffTimer()
+    this.activeController?.abort()
+    this.activeController = null
+    this.listeners.clear()
+  }
+
+  private clearBackoffTimer(): void {
+    if (this.backoffTimer !== null) {
+      this.clearTimer(this.backoffTimer)
+      this.backoffTimer = null
+    }
+    this.backoffMs = null
+  }
+
+  private persist(): void {
+    writePersistedQueue(this.storage, this.storageKey, this.queue)
+  }
+
+  private createSnapshot(): WorkoutQueueSnapshot {
+    return {
+      serverSession: this.serverSession,
+      projectedSession: this.projectedSession,
+      queue: [...this.queue],
+      inFlight: this.inFlight,
+      backoffMs: this.backoffMs,
+    }
+  }
+
+  private refreshSnapshot(): void {
+    this.projectedSession = projectSession(this.serverSession, this.queue)
+    this.snapshot = this.createSnapshot()
+    for (const listener of this.listeners) {
+      listener()
+    }
+  }
+}

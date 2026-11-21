@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.github.dayz316.ji.training.api.TrainingModels.SetStatus;
+import io.github.dayz316.ji.training.api.TrainingModels.SetType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,6 +28,8 @@ public class WorkoutSet {
     public Integer restSeconds;
     public Instant startedAt;
     public Instant completedAt;
+    public SetType setType;
+    public BigDecimal rpe;
 
     public UUID getId() {
         return id;
@@ -86,5 +89,13 @@ public class WorkoutSet {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public SetType getSetType() {
+        return setType;
+    }
+
+    public BigDecimal getRpe() {
+        return rpe;
     }
 }

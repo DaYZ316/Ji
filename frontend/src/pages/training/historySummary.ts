@@ -36,12 +36,13 @@ export function exerciseProgress(exercise: WorkoutItem) {
   }
 }
 
-/** 仅负重 × 次数动作计算容量，只统计已完成且两项都有实际值的组。 */
+/** 仅负重 × 次数动作计算有效容量，排除热身组，只统计已完成且两项都有实际值的组。 */
 export function exerciseVolume(exercise: WorkoutItem) {
   if (exercise.recordType !== 'WEIGHT_REPS') return undefined
   let volume = 0
   let counted = false
   for (const set of exercise.sets) {
+    if (set.setType === 'WARMUP') continue
     const { weight, reps } = set.actual
     if (set.status !== 'COMPLETED' || weight === null || reps === null) continue
     volume += weight * reps

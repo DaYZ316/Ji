@@ -4,13 +4,21 @@ import type { WorkoutSummary, WorkoutStatus } from '@/shared/training/currentWor
 
 export { workoutPath } from '@/shared/training/currentWorkout'
 
+export type SetType = 'NORMAL' | 'WARMUP' | 'DROP' | 'FAILURE'
+export type RecordKind = 'MAX_WEIGHT' | 'MAX_E1RM' | 'MAX_SET_VOLUME'
+
 export type Values = {
   reps: number | null
   weight: number | null
   durationSeconds: number | null
   distanceMeters: number | null
 }
-export type Target = { values: Values; restSeconds: number | null }
+export type Target = {
+  values: Values
+  restSeconds: number | null
+  setType?: SetType
+  rpe?: number | null
+}
 export type PlanItemInput = {
   exerciseId: string
   recordType: RecordType
@@ -29,6 +37,11 @@ export type Plan = {
 }
 export type PlanSummary = Omit<Plan, 'exercises'> & { exerciseCount: number }
 export type SetStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'SKIPPED' | 'UNFINISHED'
+export type PreviousSet = {
+  values: Values
+  rpe: number | null
+  completedAt: string
+}
 export type WorkoutSet = {
   id: string
   position: number
@@ -38,6 +51,9 @@ export type WorkoutSet = {
   restSeconds: number
   startedAt: string | null
   completedAt: string | null
+  setType?: SetType
+  rpe?: number | null
+  previous?: PreviousSet | null
 }
 export type WorkoutItem = Omit<PlanItem, 'sets'> & { sets: WorkoutSet[] }
 export type Rest = {
@@ -60,6 +76,8 @@ export type Session = WorkoutSummary & {
   exercises: WorkoutItem[]
   rests: Rest[]
   pauses: Pause[]
+  completedSets?: number
+  totalSets?: number
 }
 export type History = {
   items: {
@@ -84,6 +102,62 @@ export type CalendarDay = {
   completedSets: number
 }
 export type HistoryCalendar = { month: string; timeZone: string; days: CalendarDay[] }
+export type PersonalRecord = {
+  exerciseId: string
+  exerciseName: string
+  kind: RecordKind
+  previousValue: number | null
+  newValue: number
+  setId: string
+}
+export type MuscleSetCount = {
+  muscle: string
+  primarySets: number
+  secondarySets: number
+}
+export type WorkoutReport = {
+  workoutId: string
+  status: WorkoutStatus
+  startedAt: string
+  endedAt: string | null
+  totalSeconds: number
+  activeSeconds: number
+  completedSets: number
+  effectiveSets: number
+  skippedSets: number
+  unfinishedSets: number
+  totalVolumeKg: number
+  prs: PersonalRecord[]
+  muscleSets: MuscleSetCount[]
+}
+export type MuscleDistribution = {
+  days: number
+  totalEffectiveSets: number
+  workoutCount: number
+  muscles: MuscleSetCount[]
+}
+export type SubstituteOption = {
+  exerciseId: string
+  name: string
+  recordType: RecordType
+  suggestedWeight: number | null
+  suggestedReps: number | null
+  reason: string
+  snapshot: ExerciseSnapshot
+}
+export type SubstituteResponse = {
+  options: SubstituteOption[]
+}
+export type SetAdjustmentSuggestion = {
+  applicable: boolean
+  suggestedWeight: number | null
+  suggestedReps: number | null
+  suggestedRestSeconds: number | null
+  reason: string
+}
+export type WorkoutRecapResponse = {
+  recap: string
+}
 export type Stamp = { operationId: string; occurredAt: string; version: number }
 export type Command = Stamp & {
   action:
@@ -101,12 +175,18 @@ export type Command = Stamp & {
     | 'END_EARLY'
     | 'ABANDON'
     | 'NOTES'
+    | 'SET_TYPE'
+    | 'SET_RPE'
+    | 'ADJUST_REMAINING_SETS'
+    | 'REPLACE_EXERCISE'
   setId?: string
   exerciseId?: string
   values?: Values
   exercise?: PlanItemInput
   target?: Target
   notes?: string
+  setType?: SetType
+  rpe?: number | null
 }
 export const emptyValues = (): Values => ({
   reps: null,
@@ -122,8 +202,66 @@ export const stamp = (version = 0, now = Date.now()): Stamp => ({
 })
 export const planPath = (id?: string) =>
   '/api/v1/training-plans' + (id ? '/' + encodeURIComponent(id) : '')
-export const write = <T>(path: string, method: string, body: unknown, signal: AbortSignal) =>
+export const write = <T>(path: string, method: string, body: unknown, signal?: AbortSignal) =>
   requestJson<T>(path, { method, body: JSON.stringify(body), signal })
+
+export function fetchWorkoutSession(id: string, signal?: AbortSignal) {
+  return requestJson<Session>('/api/v1/workouts/' + encodeURIComponent(id), { signal })
+}
+
+export function sendWorkoutCommand(id: string, command: Command, signal?: AbortSignal) {
+  return requestJson<Session>('/api/v1/workouts/' + encodeURIComponent(id) + '/commands', {
+    method: 'POST',
+    body: JSON.stringify(command),
+    signal,
+  })
+}
+
+export function fetchWorkoutSummary(id: string, signal?: AbortSignal) {
+  return requestJson<WorkoutReport>('/api/v1/workouts/' + encodeURIComponent(id) + '/summary', {
+    signal,
+  })
+}
+
+export function fetchMuscleStats(days: 7 | 30, timeZone: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ days: String(days), timeZone })
+  return requestJson<MuscleDistribution>('/api/v1/workouts/stats/muscles?' + params.toString(), {
+    signal,
+  })
+}
+
+export function fetchExerciseSubstitutes(
+  input: { workoutId: string; workoutExerciseId: string; reason?: string },
+  signal?: AbortSignal,
+) {
+  return requestJson<SubstituteResponse>('/api/v1/ai/inline/exercise-substitutes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+    timeoutMs: 15000,
+  })
+}
+
+export function fetchSetAdjustment(
+  input: { workoutId: string; workoutExerciseId: string; completedSetId: string },
+  signal?: AbortSignal,
+) {
+  return requestJson<SetAdjustmentSuggestion>('/api/v1/ai/inline/set-adjustment', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+    timeoutMs: 12000,
+  })
+}
+
+export function fetchWorkoutRecap(workoutId: string, signal?: AbortSignal) {
+  return requestJson<WorkoutRecapResponse>('/api/v1/ai/inline/workout-recap', {
+    method: 'POST',
+    body: JSON.stringify({ workoutId }),
+    signal,
+    timeoutMs: 12000,
+  })
+}
 
 export function planBody(
   plan: Pick<Plan, 'name' | 'notes' | 'exercises' | 'version'>,

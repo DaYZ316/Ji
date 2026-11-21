@@ -103,6 +103,103 @@
   background: var(--primary);
 }
 
+.eyebrow[data-brief='true'] {
+  color: var(--ai);
+}
+
+.eyebrow[data-brief='true']::before {
+  background: var(--ai);
+}
+
+.briefMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.daysBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+}
+
+.recoveryList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recoveryBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
+}
+
+.recoveryDot {
+  flex: none;
+  width: var(--status-size);
+  height: var(--status-size);
+  border-radius: var(--radius-circle);
+  background: var(--muted);
+}
+
+.recoveryStatus {
+  font-weight: var(--weight-semibold);
+}
+
+.recoveryBadge[data-status='FRESH'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.recoveryBadge[data-status='FRESH'] .recoveryDot {
+  background: var(--positive);
+}
+
+.recoveryBadge[data-status='RECOVERING'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.recoveryBadge[data-status='RECOVERING'] .recoveryDot {
+  background: var(--warning);
+}
+
+.recoveryBadge[data-status='FATIGUED'] {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.recoveryBadge[data-status='FATIGUED'] .recoveryDot {
+  background: var(--negative);
+}
+
+.focusActionsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
 .focus h2 {
   margin-top: var(--space-3);
   font-size: var(--font-statement);
@@ -388,6 +485,10 @@
 
   .focusAction {
     align-self: stretch;
+  }
+
+  .focusActionsGroup {
+    justify-content: flex-start;
   }
 
   .focusButton,

@@ -1,12 +1,7 @@
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +24,7 @@ import {
   type CalendarDay,
   type History,
   type HistoryCalendar,
+  type MuscleDistribution,
   type Session,
   stamp,
   type Stamp,
@@ -106,6 +102,7 @@ export function TrainingHistory() {
   const month = selection.month ?? today.slice(0, 7)
   const page = selection.page
   const [revision, setRevision] = useState(0)
+  const [muscleDays, setMuscleDays] = useState<7 | 30>(7)
   const [details] = useState(() => new Map<string, Session>())
   const [focusDay, setFocusDay] = useState<string>()
   const transition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
@@ -114,6 +111,12 @@ export function TrainingHistory() {
   const revealDay = useRef(false)
   const calendar = useHistoryResource<HistoryCalendar>(
     workoutPath() + '/calendar?' + new URLSearchParams({ month, timeZone }).toString(),
+    revision,
+  )
+  const muscleStats = useHistoryResource<MuscleDistribution>(
+    workoutPath() +
+      '/stats/muscles?' +
+      new URLSearchParams({ days: String(muscleDays), timeZone }).toString(),
     revision,
   )
   const date =
@@ -274,7 +277,7 @@ export function TrainingHistory() {
   }
 
   return (
-    <section className={styles.history} aria-labelledby={trainingHistoryAnchor} lang="zh-CN">
+    <section className={styles.history} aria-labelledby={trainingHistoryAnchor}>
       <h2 ref={headingReveal} id={trainingHistoryAnchor} className={styles.heading}>
         {t(($) => $.history)}
       </h2>
@@ -344,7 +347,12 @@ export function TrainingHistory() {
                           <span
                             key={item}
                             data-status={item}
-                            style={{ flexGrow: status[statusFields[i]] }}
+                            ref={(node) => {
+                              node?.style.setProperty(
+                                '--segment-grow',
+                                String(status[statusFields[i]]),
+                              )
+                            }}
                           />
                         ),
                     )}
@@ -485,6 +493,49 @@ export function TrainingHistory() {
           </section>
         )}
       </div>
+      <section className={styles.musclePanel} aria-labelledby="history-muscle-stats-title">
+        <div className={styles.musclePanelHeader}>
+          <div>
+            <h3 id="history-muscle-stats-title">{t(($) => $.muscleStats.title)}</h3>
+            {muscleStats.data && (
+              <p className={styles.musclePanelMeta}>
+                {t(($) => $.muscleStats.workoutsCount, { count: muscleStats.data.workoutCount })}
+              </p>
+            )}
+          </div>
+          <SegmentedControl
+            label={t(($) => $.muscleStats.rangeLabel)}
+            value={String(muscleDays)}
+            options={[
+              { value: '7', label: t(($) => $.muscleStats.days7) },
+              { value: '30', label: t(($) => $.muscleStats.days30) },
+            ]}
+            onChange={(value) => setMuscleDays(value === '30' ? 30 : 7)}
+          />
+        </div>
+        <LoadingRegion
+          pending={!muscleStats.loaded}
+          label={t(($) => $.loadingHistory)}
+          fallback={<MuscleStatsSkeleton />}
+        >
+          <MuscleDistributionChart
+            title={
+              muscleDays === 7 ? t(($) => $.muscleStats.days7) : t(($) => $.muscleStats.days30)
+            }
+            unitLabel={t(($) => $.setsUnit)}
+            emptyLabel={t(($) => $.muscleStats.empty)}
+            totalOverride={muscleStats.data?.totalEffectiveSets}
+            primaryLegendLabel={t(($) => $.report.primaryLegend)}
+            secondaryLegendLabel={t(($) => $.report.secondaryLegend)}
+            items={(muscleStats.data?.muscles ?? []).map((entry) => ({
+              key: entry.muscle,
+              label: muscleDisplayName(entry.muscle, t),
+              primarySets: entry.primarySets,
+              secondarySets: entry.secondarySets,
+            }))}
+          />
+        </LoadingRegion>
+      </section>
     </section>
   )
 }
@@ -597,8 +648,13 @@ function DayRecords({
   }, [lastPage, page, onPageChange])
   const returnTo = historyLocation(month, date, page)
   const recordQuery = new URLSearchParams({ returnTo }).toString()
-  const adjacent = days ? adjacentDays(days, date) : {}
-  const nearest = days && nearestDay(days.filter((item) => item.date !== date), date)
+  const adjacent: { previous?: string; next?: string } = days ? adjacentDays(days, date) : {}
+  const nearest =
+    days &&
+    nearestDay(
+      days.filter((item) => item.date !== date),
+      date,
+    )
   const items = data?.items ?? []
   const pageDuration = items.reduce((sum, item) => sum + elapsed(item.startedAt, item.endedAt), 0)
   const daySets = day?.completedSets ?? items.reduce((sum, item) => sum + item.completedSets, 0)
@@ -745,7 +801,7 @@ function DayRecords({
             data-direction={shown.direction}
             inert={pending}
           >
-            {items.map((item, index) => {
+            {items.map((item) => {
               const open = expandedId === item.id
               const session = cache.get(workoutPath(item.id))
               const recordUrl = workoutRoute(item.id) + '?' + recordQuery
@@ -754,15 +810,17 @@ function DayRecords({
                   key={item.id}
                   className={styles.record}
                   data-record-id={item.id}
-                  style={{ '--i': index } as CSSProperties}
                   data-removing={removingId === item.id || undefined}
                 >
                   <details className={styles.recordDisclosure} open={open}>
                     <summary
                       className={styles.recordSummary}
-                      aria-label={t(($) => (open ? $.calendar.closeRecord : $.calendar.openRecord), {
-                        name: item.name,
-                      })}
+                      aria-label={t(
+                        ($) => (open ? $.calendar.closeRecord : $.calendar.openRecord),
+                        {
+                          name: item.name,
+                        },
+                      )}
                       onPointerEnter={() => prefetch(item.id)}
                       onPointerLeave={() => window.clearTimeout(prefetchTimer.current)}
                       onFocus={() => prefetch(item.id)}
@@ -913,10 +971,7 @@ function RecordDetail({ session }: { session: Session }) {
         ? t(($) => $.reading.restMinutes, { minutes: Math.floor(rest / 60), seconds: rest % 60 })
         : t(($) => $.reading.restSeconds, { seconds: rest }),
     ])
-  facts.push([
-    undefined,
-    t(($) => $.calendar.exerciseCount, { count: session.exercises.length }),
-  ])
+  facts.push([undefined, t(($) => $.calendar.exerciseCount, { count: session.exercises.length })])
   return (
     <div className={styles.detail}>
       <ul className={styles.detailFacts}>
@@ -939,11 +994,11 @@ function RecordDetail({ session }: { session: Session }) {
         </section>
       )}
       <ol className={styles.exercises}>
-        {session.exercises.map((exercise, index) => {
+        {session.exercises.map((exercise) => {
           const progress = exerciseProgress(exercise)
           const volume = exerciseVolume(exercise)
           return (
-            <li key={exercise.id} style={{ '--i': index } as CSSProperties}>
+            <li key={exercise.id}>
               <div className={styles.exerciseHeading}>
                 <h4>{exerciseName(exercise, getLocale())}</h4>
                 <span className={styles.exerciseMeta}>
@@ -958,7 +1013,13 @@ function RecordDetail({ session }: { session: Session }) {
                   <li key={set.id} className={styles.setRow} data-status={set.status}>
                     <div>
                       <strong>{t(($) => $.set, { number: set.position + 1 })}</strong>
-                      <span>{t(($) => $.setStatuses[set.status])}</span>
+                      <span>
+                        {t(($) => $.setStatuses[set.status])}
+                        {set.setType && set.setType !== 'NORMAL'
+                          ? ` · ${t(($) => $.setTypes[set.setType!])}`
+                          : ''}
+                        {set.rpe != null ? ` · ${t(($) => $.rpeValue, { value: set.rpe })}` : ''}
+                      </span>
                     </div>
                     <div>
                       <span>{t(($) => $.target)}</span>
@@ -1242,6 +1303,56 @@ function HistoryListSkeleton() {
         </li>
       ))}
     </ol>
+  )
+}
+
+function muscleDisplayName(muscle: string, t: ReturnType<typeof useTranslation<'training'>>['t']) {
+  switch (muscle) {
+    case 'CHEST':
+      return t(($) => $.muscles.CHEST)
+    case 'BACK':
+      return t(($) => $.muscles.BACK)
+    case 'SHOULDERS':
+      return t(($) => $.muscles.SHOULDERS)
+    case 'BICEPS':
+      return t(($) => $.muscles.BICEPS)
+    case 'TRICEPS':
+      return t(($) => $.muscles.TRICEPS)
+    case 'FOREARMS':
+      return t(($) => $.muscles.FOREARMS)
+    case 'GLUTES':
+      return t(($) => $.muscles.GLUTES)
+    case 'QUADRICEPS':
+      return t(($) => $.muscles.QUADRICEPS)
+    case 'HAMSTRINGS':
+      return t(($) => $.muscles.HAMSTRINGS)
+    case 'CALVES':
+      return t(($) => $.muscles.CALVES)
+    case 'CORE':
+      return t(($) => $.muscles.CORE)
+    case 'ADDUCTORS':
+      return t(($) => $.muscles.ADDUCTORS)
+    case 'ABDUCTORS':
+      return t(($) => $.muscles.ABDUCTORS)
+    case 'FULL_BODY':
+      return t(($) => $.muscles.FULL_BODY)
+    case 'NECK':
+      return t(($) => $.muscles.NECK)
+    default:
+      return muscle
+  }
+}
+
+function MuscleStatsSkeleton() {
+  return (
+    <div className={styles.muscleSkeleton} aria-hidden="true">
+      {[0, 1, 2, 3].map((row) => (
+        <div key={row} className={styles.muscleSkeletonRow}>
+          <Skeleton />
+          <Skeleton />
+        </div>
+      ))}
+    </div>
   )
 }
 

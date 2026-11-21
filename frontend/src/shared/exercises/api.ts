@@ -75,8 +75,47 @@ export type ExercisePage = {
   totalElements: number
   totalPages: number
 }
+export type ExerciseE1rmPoint = {
+  date: string
+  workoutAt: string
+  workoutId: string
+  weight: number
+  reps: number
+  e1rm: number
+}
+export type ExerciseRecentSetPoint = {
+  workoutAt: string
+  position: number
+  setType: 'NORMAL' | 'WARMUP' | 'DROP' | 'FAILURE'
+  actual: {
+    reps: number | null
+    weight: number | null
+    durationSeconds: number | null
+    distanceMeters: number | null
+  }
+  rpe: number | null
+}
+export type ExerciseStats = {
+  exerciseId: string
+  recordType: RecordType
+  bestWeight: number | null
+  bestE1rm: number | null
+  bestSetVolume: number | null
+  totalEffectiveSets: number
+  e1rmTrend: ExerciseE1rmPoint[]
+  recentSets: ExerciseRecentSetPoint[]
+}
 export const exercisePath = (id: string, admin = false) =>
   `/api/v1/${admin ? 'admin/' : ''}exercises/${encodeURIComponent(id)}`
+
+export function exerciseStatsPath(id: string, days = 90) {
+  const params = new URLSearchParams({ days: String(days) })
+  return `${exercisePath(id)}/stats?${params.toString()}`
+}
+
+export function fetchExerciseStats(id: string, days = 90, signal?: AbortSignal) {
+  return requestJson<ExerciseStats>(exerciseStatsPath(id, days), { signal })
+}
 
 export function saveExercise(
   input: ExerciseInput,

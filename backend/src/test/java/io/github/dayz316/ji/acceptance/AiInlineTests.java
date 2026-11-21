@@ -1,0 +1,577 @@
+package io.github.dayz316.ji.acceptance;
+
+import io.github.dayz316.ji.ai.internal.service.AiUpstream;
+import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.identity.internal.service.UserProfileService;
+import io.github.dayz316.ji.membership.api.MembershipTier;
+import io.github.dayz316.ji.membership.internal.service.MembershipService;
+import io.github.dayz316.ji.support.InfrastructureTestSupport;
+import io.github.dayz316.ji.training.api.ExerciseModels.Category;
+import io.github.dayz316.ji.training.api.ExerciseModels.Detail;
+import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
+import io.github.dayz316.ji.training.api.ExerciseModels.Input;
+import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
+import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
+import io.github.dayz316.ji.training.api.TrainingModels.Action;
+import io.github.dayz316.ji.training.api.TrainingModels.Command;
+import io.github.dayz316.ji.training.api.TrainingModels.PlanInput;
+import io.github.dayz316.ji.training.api.TrainingModels.PlanItemInput;
+import io.github.dayz316.ji.training.api.TrainingModels.Session;
+import io.github.dayz316.ji.training.api.TrainingModels.StartInput;
+import io.github.dayz316.ji.training.api.TrainingModels.Target;
+import io.github.dayz316.ji.training.api.TrainingModels.Values;
+import io.github.dayz316.ji.training.internal.service.ExerciseService;
+import io.github.dayz316.ji.training.internal.service.TrainingService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+@ActiveProfiles("dev")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = {
+    "AI_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
+    "AI_BUILTIN_API_KEY=inline-test-secret", "AI_BUILTIN_MODEL=inline-model",
+    "AI_LIMIT_MEMBER_BUILTIN=100", "AI_LIMIT_PREMIUM_BUILTIN=100",
+    "AI_POINTS_GO_MONTHLY=100", "AI_POINTS_PLUS_MONTHLY=200"
+})
+class AiInlineTests extends InfrastructureTestSupport {
+    @Autowired
+    IdentityService identity;
+    @Autowired
+    MembershipService membership;
+    @Autowired
+    UserProfileService profiles;
+    @Autowired
+    ExerciseService exercises;
+    @Autowired
+    TrainingService training;
+    @Autowired
+    DataSource dataSource;
+    @MockitoBean
+    AiUpstream upstream;
+
+    @BeforeEach
+    void prepare() {
+        reset(upstream);
+    }
+
+    private UUID createUser(MembershipTier tier) {
+        UUID id = identity.createAccount("inl_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12),
+            "inline-test-password-123").id;
+        if (tier != null && tier != MembershipTier.FREE) {
+            membership.grant(id, tier, Instant.now(), null, "测试会员");
+        }
+        return id;
+    }
+
+    private Detail createExercise(UUID user, String name, Muscle muscle, Equipment equipment, RecordType recordType) {
+        return exercises.save(user, null, new Input(name, null, List.of(), List.of(muscle), List.of(),
+            List.of(equipment), Category.STRENGTH, recordType, "动作教学", "", "", null));
+    }
+
+    private Session startWorkout(UUID user, Detail exercise, Values targetValues, int setCount, Instant startedAt) {
+        var sets = java.util.stream.IntStream.range(0, setCount)
+            .mapToObj(i -> new Target(targetValues, 60))
+            .toList();
+        var plan = training.savePlan(user, null, new PlanInput(UUID.randomUUID(), startedAt.minusSeconds(10), 0,
+            "内联测试计划", "", List.of(new PlanItemInput(exercise.id(), exercise.recordType(), 60, "", sets))));
+        return training.start(user, new StartInput(UUID.randomUUID(), startedAt, plan.id(), plan.version()));
+    }
+
+    private HttpResponse<String> post(UUID user, String path, Object body) throws Exception {
+        var cookie = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        var http = HttpClient.newBuilder().cookieHandler(cookie).connectTimeout(Duration.ofSeconds(5)).build();
+        String base = "http://127.0.0.1:" + port + "/api/v1";
+        var csrf = json(http.send(HttpRequest.newBuilder(URI.create(base + "/auth/csrf")).GET().build(),
+            HttpResponse.BodyHandlers.ofString()));
+        var builder = HttpRequest.newBuilder(URI.create(base + path))
+            .timeout(Duration.ofSeconds(15))
+            .header(csrf.get("headerName").asString(), csrf.get("token").asString())
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)));
+        if (user != null) {
+            String token = identity.issueSession(user, false).accessToken();
+            builder.header("Authorization", "Bearer " + token);
+        }
+        return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long aiTaskCountForUser(UUID user) throws Exception {
+        try (var connection = dataSource.getConnection();
+             var stmt = connection.prepareStatement("select count(*) from ai_task where user_id = ?")) {
+            stmt.setObject(1, user);
+            try (var rs = stmt.executeQuery()) {
+                assertTrue(rs.next());
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    @Test
+    void unauthenticatedAndFreeUsersAreRejectedWithoutCreatingTasks() throws Exception {
+        UUID free = createUser(MembershipTier.FREE);
+        UUID workoutId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        UUID setId = UUID.randomUUID();
+
+        var subBody = Map.of("workoutId", workoutId, "workoutExerciseId", exerciseId);
+        var adjBody = Map.of("workoutId", workoutId, "workoutExerciseId", exerciseId, "completedSetId", setId);
+        var recapBody = Map.of("workoutId", workoutId);
+
+        assertEquals(401, post(null, "/ai/inline/exercise-substitutes", subBody).statusCode());
+        assertEquals(401, post(null, "/ai/inline/set-adjustment", adjBody).statusCode());
+        assertEquals(401, post(null, "/ai/inline/workout-recap", recapBody).statusCode());
+
+        var freeSub = post(free, "/ai/inline/exercise-substitutes", subBody);
+        assertEquals(403, freeSub.statusCode());
+        assertEquals("AI_PLAN_REQUIRED", json(freeSub).get("code").asString());
+
+        var freeAdj = post(free, "/ai/inline/set-adjustment", adjBody);
+        assertEquals(403, freeAdj.statusCode());
+        assertEquals("AI_PLAN_REQUIRED", json(freeAdj).get("code").asString());
+
+        var freeRecap = post(free, "/ai/inline/workout-recap", recapBody);
+        assertEquals(403, freeRecap.statusCode());
+        assertEquals("AI_PLAN_REQUIRED", json(freeRecap).get("code").asString());
+
+        verifyNoInteractions(upstream);
+        assertEquals(0L, aiTaskCountForUser(free));
+    }
+
+    @Test
+    void exerciseSubstitutesSupportsGoAndPlusEnrichesCandidatesAndFallsBackWithoutMuscles() throws Exception {
+        UUID goUser = createUser(MembershipTier.MEMBER);
+        profiles.save(goUser, "不能外泄的昵称", null, null, new BigDecimal("178"), new BigDecimal("72"), "secret@example.com");
+        var current = createExercise(goUser, "当前卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        var alt = createExercise(goUser, "哑铃飞鸟平替", Muscle.CHEST, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
+        var cableBack = createExercise(goUser, "绳索划船兜底", Muscle.BACK, Equipment.CABLE, RecordType.WEIGHT_REPS);
+
+        Instant startedAt = Instant.now().minusSeconds(120);
+        var session = startWorkout(goUser, current, new Values(8, new BigDecimal("60"), null, null), 2, startedAt);
+        UUID workoutExerciseId = session.exercises().getFirst().id();
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                ```json
+                {"options":[{"exerciseId":"%s","suggestedWeight":20,"suggestedReps":10,"reason":"同肌群哑铃平替"}]}
+                ```
+                """.formatted(alt.id()), 12L, 8L));
+
+        var response = post(goUser, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", workoutExerciseId,
+            "reason", "卧推架被占",
+            "availableEquipment", List.of("DUMBBELL")
+        ));
+        assertEquals(200, response.statusCode(), response.body());
+        var body = json(response);
+        assertEquals(1, body.get("options").size());
+        var opt = body.get("options").get(0);
+        assertEquals(alt.id().toString(), opt.get("exerciseId").asString());
+        assertEquals("哑铃飞鸟平替", opt.get("name").asString());
+        assertEquals("WEIGHT_REPS", opt.get("recordType").asString());
+        assertEquals(0, new BigDecimal("20").compareTo(opt.get("suggestedWeight").decimalValue()));
+        assertEquals(10, opt.get("suggestedReps").asInt());
+        assertEquals("同肌群哑铃平替", opt.get("reason").asString());
+        assertEquals("动作教学", opt.get("snapshot").get("instructions").asString());
+
+        var captor = ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
+        String sentPrompt = jsonMapper.writeValueAsString(captor.getValue());
+        assertFalse(sentPrompt.contains("secret@example.com"));
+        assertFalse(sentPrompt.contains("不能外泄的昵称"));
+        assertTrue(sentPrompt.contains(alt.id().toString()));
+        assertFalse(sentPrompt.contains("\"candidates\":[{\"id\":\"" + current.id() + "\""));
+
+        // Fallback without muscle filter when primary muscle + equipment yields empty candidates
+        UUID plusUser = createUser(MembershipTier.PREMIUM);
+        Muscle emptyMuscle = java.util.Arrays.stream(Muscle.values())
+            .filter(m -> exercises.planningCandidates(plusUser, List.of(Equipment.TRAP_BAR), List.of(m), List.of(), List.of()).items().isEmpty())
+            .findFirst()
+            .orElse(null);
+        assertNotNull(emptyMuscle, "Expected at least one muscle without TRAP_BAR/BODYWEIGHT system candidates");
+        Muscle otherMuscle = emptyMuscle == Muscle.BACK ? Muscle.CHEST : Muscle.BACK;
+        var currentEmptyMuscle = createExercise(plusUser, "冷门目标动作", emptyMuscle, Equipment.BARBELL, RecordType.BODYWEIGHT_REPS);
+        var plusSession = startWorkout(plusUser, currentEmptyMuscle, new Values(10, null, null, null), 1, startedAt);
+        var fallbackCandidate = createExercise(plusUser, "六角杠兜底动作", otherMuscle, Equipment.TRAP_BAR, RecordType.WEIGHT_REPS);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":50,"suggestedReps":8,"reason":"器械受限兜底"}]}
+                """.formatted(fallbackCandidate.id()), 10L, 6L));
+
+        var fallbackResp = post(plusUser, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", plusSession.id(),
+            "workoutExerciseId", plusSession.exercises().getFirst().id(),
+            "reason", "只剩六角杠",
+            "availableEquipment", List.of("TRAP_BAR")
+        ));
+        assertEquals(200, fallbackResp.statusCode(), fallbackResp.body());
+        assertEquals(fallbackCandidate.id().toString(), json(fallbackResp).get("options").get(0).get("exerciseId").asString());
+        assertEquals(0L, aiTaskCountForUser(goUser));
+        assertEquals(0L, aiTaskCountForUser(plusUser));
+        assertNotNull(cableBack.id());
+    }
+
+    @Test
+    void exerciseSubstitutesRejectsHallucinatedIdsInvalidJsonAndFinishedWorkouts() throws Exception {
+        UUID user = createUser(MembershipTier.MEMBER);
+        UUID other = createUser(MembershipTier.MEMBER);
+        var current = createExercise(user, "标准深蹲", Muscle.QUADRICEPS, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        var foreign = createExercise(other, "他人私有动作", Muscle.QUADRICEPS, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        Instant t = Instant.now().minusSeconds(120);
+        var session = startWorkout(user, current, new Values(8, new BigDecimal("80"), null, null), 1, t);
+        UUID itemId = session.exercises().getFirst().id();
+
+        // Hallucinated / foreign exerciseId
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":70,"suggestedReps":8,"reason":"伪造ID"}]}
+                """.formatted(foreign.id()), 10L, 5L));
+        var hallucinated = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(502, hallucinated.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(hallucinated).get("code").asString());
+
+        // Unknown field / strict JSON rejection
+        var validCandidate = createExercise(user, "高脚杯深蹲", Muscle.QUADRICEPS, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":20,"suggestedReps":10,"reason":"合法","unexpected":1}]}
+                """.formatted(validCandidate.id()), 10L, 5L));
+        var unknownField = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(502, unknownField.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(unknownField).get("code").asString());
+
+        // Candidate recordType mismatch: BODYWEIGHT_REPS with non-null suggestedWeight -> 502
+        var bwCandidate = createExercise(user, "自重保加利亚分腿蹲", Muscle.QUADRICEPS, Equipment.BODYWEIGHT, RecordType.BODYWEIGHT_REPS);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":20,"suggestedReps":12,"reason":"自重不应带负重"}]}
+                """.formatted(bwCandidate.id()), 10L, 5L));
+        var bwSubBad = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(502, bwSubBad.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(bwSubBad).get("code").asString());
+
+        // Candidate recordType mismatch: WEIGHT_DURATION with non-null suggestedReps -> 502; null reps -> 200
+        var wdCandidate = createExercise(user, "负重靠墙静蹲", Muscle.QUADRICEPS, Equipment.BODYWEIGHT, RecordType.WEIGHT_DURATION);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":10,"suggestedReps":12,"reason":"静蹲不应给次数"}]}
+                """.formatted(wdCandidate.id()), 10L, 5L));
+        var wdSubBad = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(502, wdSubBad.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(wdSubBad).get("code").asString());
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":10,"suggestedReps":null,"reason":"负重静蹲平替"}]}
+                """.formatted(wdCandidate.id()), 10L, 5L));
+        var wdSubOk = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(200, wdSubOk.statusCode(), wdSubOk.body());
+        assertTrue(json(wdSubOk).get("options").get(0).get("suggestedReps").isNull());
+
+        // Other user ownership -> 404
+        assertEquals(404, post(other, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        )).statusCode());
+
+        // Finished workout -> 409
+        UUID setId = session.exercises().getFirst().sets().getFirst().id();
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(1), session.version(),
+            Action.START_SET, setId, null, null, null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(10),
+            session.version(), Action.COMPLETE_SET, setId, null, new Values(8, new BigDecimal("80"), null, null),
+            null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(11),
+            session.version(), Action.FINISH, null, null, null, null, null, null));
+
+        var finished = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(409, finished.statusCode());
+        assertEquals("AI_TASK_WORKOUT_FINISHED", json(finished).get("code").asString());
+        assertEquals(0L, aiTaskCountForUser(user));
+    }
+
+    @Test
+    void setAdjustmentValidatesRecordTypesAndShortCircuitsWhenNoPendingSetsRemain() throws Exception {
+        UUID user = createUser(MembershipTier.MEMBER);
+        var weighted = createExercise(user, "杠铃卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        Instant t = Instant.now().minusSeconds(120);
+        var session = startWorkout(user, weighted, new Values(8, new BigDecimal("80"), null, null), 2, t);
+        UUID itemId = session.exercises().getFirst().id();
+        UUID set1 = session.exercises().getFirst().sets().get(0).id();
+        UUID set2 = session.exercises().getFirst().sets().get(1).id();
+
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(1), session.version(),
+            Action.START_SET, set1, null, null, null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(10),
+            session.version(), Action.COMPLETE_SET, set1, null, new Values(5, new BigDecimal("80"), null, null),
+            null, null, null));
+
+        // Valid WEIGHT_REPS adjustment
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":75,"suggestedReps":8,"suggestedRestSeconds":90,"reason":"次数偏低，降重保质量"}
+                """, 10L, 6L));
+        var ok = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set1
+        ));
+        assertEquals(200, ok.statusCode(), ok.body());
+        var okJson = json(ok);
+        assertTrue(okJson.get("applicable").asBoolean());
+        assertEquals(0, new BigDecimal("75").compareTo(okJson.get("suggestedWeight").decimalValue()));
+        assertEquals(8, okJson.get("suggestedReps").asInt());
+        assertEquals(90, okJson.get("suggestedRestSeconds").asInt());
+        assertEquals("次数偏低，降重保质量", okJson.get("reason").asString());
+
+        // Incompatible WEIGHT_REPS (missing suggestedWeight when applicable=true) -> 502
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":null,"suggestedReps":8,"suggestedRestSeconds":90,"reason":"缺重量"}
+                """, 10L, 6L));
+        var missingWeight = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set1
+        ));
+        assertEquals(502, missingWeight.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(missingWeight).get("code").asString());
+
+        // Complete remaining pending set -> short-circuit without calling upstream
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(20),
+            session.version(), Action.START_SET, set2, null, null, null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(30),
+            session.version(), Action.COMPLETE_SET, set2, null, new Values(8, new BigDecimal("75"), null, null),
+            null, null, null));
+
+        verify(upstream, times(2)).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
+        reset(upstream);
+
+        var noPending = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set2
+        ));
+        assertEquals(200, noPending.statusCode(), noPending.body());
+        var noPendingJson = json(noPending);
+        assertFalse(noPendingJson.get("applicable").asBoolean());
+        assertTrue(noPendingJson.get("suggestedWeight").isNull());
+        assertTrue(noPendingJson.get("suggestedReps").isNull());
+        assertTrue(noPendingJson.get("suggestedRestSeconds").isNull());
+        assertEquals("", noPendingJson.get("reason").asString());
+        verifyNoInteractions(upstream);
+
+        // Finish first workout so we can test BODYWEIGHT_REPS and DURATION
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(35),
+            session.version(), Action.FINISH, null, null, null, null, null, null));
+        assertEquals(409, post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set2
+        )).statusCode());
+
+        // BODYWEIGHT_REPS must reject non-null suggestedWeight
+        var bw = createExercise(user, "标准俯卧撑", Muscle.CHEST, Equipment.BODYWEIGHT, RecordType.BODYWEIGHT_REPS);
+        var bwSession = startWorkout(user, bw, new Values(12, null, null, null), 2, t.plusSeconds(36));
+        UUID bwItem = bwSession.exercises().getFirst().id();
+        UUID bwSet1 = bwSession.exercises().getFirst().sets().getFirst().id();
+        bwSession = training.command(user, bwSession.id(), new Command(UUID.randomUUID(), t.plusSeconds(40),
+            bwSession.version(), Action.START_SET, bwSet1, null, null, null, null, null));
+        bwSession = training.command(user, bwSession.id(), new Command(UUID.randomUUID(), t.plusSeconds(50),
+            bwSession.version(), Action.COMPLETE_SET, bwSet1, null, new Values(8, null, null, null),
+            null, null, null));
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":20,"suggestedReps":10,"suggestedRestSeconds":60,"reason":"非法负重"}
+                """, 10L, 6L));
+        var bwBad = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", bwSession.id(),
+            "workoutExerciseId", bwItem,
+            "completedSetId", bwSet1
+        ));
+        assertEquals(502, bwBad.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(bwBad).get("code").asString());
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":null,"suggestedReps":10,"suggestedRestSeconds":90,"reason":"下调目标次数"}
+                """, 10L, 6L));
+        var bwOk = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", bwSession.id(),
+            "workoutExerciseId", bwItem,
+            "completedSetId", bwSet1
+        ));
+        assertEquals(200, bwOk.statusCode(), bwOk.body());
+        assertTrue(json(bwOk).get("suggestedWeight").isNull());
+        assertEquals(10, json(bwOk).get("suggestedReps").asInt());
+        assertEquals(0L, aiTaskCountForUser(user));
+    }
+
+    @Test
+    void durationRecordTypeRejectsWeightOrRepsInSetAdjustment() throws Exception {
+        UUID user = createUser(MembershipTier.PREMIUM);
+        var plank = createExercise(user, "平板支撑", Muscle.CORE, Equipment.BODYWEIGHT, RecordType.DURATION);
+        Instant t = Instant.now().minusSeconds(120);
+        var session = startWorkout(user, plank, new Values(null, null, new BigDecimal("60"), null), 2, t);
+        UUID itemId = session.exercises().getFirst().id();
+        UUID set1 = session.exercises().getFirst().sets().getFirst().id();
+
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(1), session.version(),
+            Action.START_SET, set1, null, null, null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(30),
+            session.version(), Action.COMPLETE_SET, set1, null, new Values(null, null, new BigDecimal("40"), null),
+            null, null, null));
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":null,"suggestedReps":10,"suggestedRestSeconds":60,"reason":"时长不应给次数"}
+                """, 10L, 5L));
+        var bad = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set1
+        ));
+        assertEquals(502, bad.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(bad).get("code").asString());
+
+        // applicable=true with all adjustment fields null -> 502
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":null,"suggestedReps":null,"suggestedRestSeconds":null,"reason":"无实际建议"}
+                """, 10L, 5L));
+        var allNull = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set1
+        ));
+        assertEquals(502, allNull.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(allNull).get("code").asString());
+
+        // applicable=true with suggestedRestSeconds only -> 200
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"applicable":true,"suggestedWeight":null,"suggestedReps":null,"suggestedRestSeconds":90,"reason":"延长休息保状态"}
+                """, 10L, 5L));
+        var restOnly = post(user, "/ai/inline/set-adjustment", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId,
+            "completedSetId", set1
+        ));
+        assertEquals(200, restOnly.statusCode(), restOnly.body());
+        assertEquals(90, json(restOnly).get("suggestedRestSeconds").asInt());
+        assertEquals(0L, aiTaskCountForUser(user));
+    }
+
+    @Test
+    void workoutRecapRejectsOpenWorkoutTrimsOver30CharsAndCreatesZeroTasks() throws Exception {
+        UUID user = createUser(MembershipTier.MEMBER);
+        var exercise = createExercise(user, "硬拉", Muscle.BACK, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        Instant t = Instant.now().minusSeconds(120);
+        var session = startWorkout(user, exercise, new Values(5, new BigDecimal("100"), null, null), 1, t);
+
+        // Open workout -> 400
+        var openResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
+        assertEquals(400, openResp.statusCode());
+        assertEquals("AI_INVALID", json(openResp).get("code").asString());
+        verifyNoInteractions(upstream);
+
+        // Finish workout
+        UUID set1 = session.exercises().getFirst().sets().getFirst().id();
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(1), session.version(),
+            Action.START_SET, set1, null, null, null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(15),
+            session.version(), Action.COMPLETE_SET, set1, null, new Values(5, new BigDecimal("100"), null, null),
+            null, null, null));
+        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(20),
+            session.version(), Action.FINISH, null, null, null, null, null, null));
+
+        // Short recap with trailing period -> period stripped
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"recap":"完成硬拉突破，状态极佳。"}
+                """, 15L, 12L));
+        var shortPunctResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
+        assertEquals(200, shortPunctResp.statusCode(), shortPunctResp.body());
+        assertEquals("完成硬拉突破，状态极佳", json(shortPunctResp).get("recap").asString());
+
+        // Model returns > 30 chars ending with punctuation at cut boundary -> trimmed cleanly without trailing punctuation
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"recap":"今天完成了全部硬拉有效训练并且成功刷新了个人最大重量和容量，继续保持"}
+                """, 15L, 12L));
+        var recapResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
+        assertEquals(200, recapResp.statusCode(), recapResp.body());
+        String recap = json(recapResp).get("recap").asString();
+        assertFalse(recap.isBlank());
+        assertTrue(recap.length() <= 30, "recap length was " + recap.length() + ": " + recap);
+        assertFalse(recap.matches(".*[。.，,、；;：:\\s]$"), "trailing punctuation remained: " + recap);
+
+        // Blank or punctuation-only recap -> 502
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("{\"recap\":\"   \"}", 5L, 2L));
+        var invalidResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
+        assertEquals(502, invalidResp.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(invalidResp).get("code").asString());
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("{\"recap\":\"。。。\"}", 5L, 2L));
+        var punctOnlyResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
+        assertEquals(502, punctOnlyResp.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(punctOnlyResp).get("code").asString());
+        assertEquals(0L, aiTaskCountForUser(user));
+    }
+}
