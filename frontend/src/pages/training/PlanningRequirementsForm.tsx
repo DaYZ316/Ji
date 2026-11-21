@@ -1,14 +1,25 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { Button } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
+import { signalFieldError } from '@/shared/ui/fieldFeedbackMotion'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { NumberField } from '@/shared/ui/NumberField'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
-import { TextButton } from '@/shared/ui/TextButton'
+import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { getTrainingProfile, type TrainingProfile, type TrainingProfileUpdate } from './planningApi'
@@ -25,16 +36,35 @@ export type PlanningSubmission = {
   changes: PlanningProfileChange[]
   update: TrainingProfileUpdate
 }
+export type PlanningPreviewFact = {
+  label: string
+  value: string
+}
+export type PlanningPreview = {
+  loading: boolean
+  facts: PlanningPreviewFact[]
+  runway: {
+    height: string
+    weight: string
+    habits: string
+    session: string
+  }
+}
 
 type Props = {
+  step: number
   busy: boolean
   disabled: boolean
   submitDisabled: boolean
+  onStepRequest: (next: number, direction: 1 | -1) => void
+  onPreviewChange: (preview: PlanningPreview) => void
+  onUserEdit: () => void
   onSubmit: (submission: PlanningSubmission) => void
   onDirtyChange: (dirty: boolean) => void
 }
 
 const stepIds = ['body', 'training', 'session'] as const
+const durationPresets = [20, 30, 45, 60, 90] as const
 
 const blank = {
   height: '',
@@ -57,10 +87,122 @@ type Values = typeof blank
 
 const normalized = (value: string | null | undefined) => value?.trim() ?? ''
 
+function focusReveal(box: RefObject<HTMLDivElement | null>) {
+  requestAnimationFrame(() => {
+    box.current
+      ?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])')
+      ?.focus({ preventScroll: true })
+  })
+}
+
+function toggleBodyPart(current: string, part: string, english: boolean) {
+  const tokens = current
+    .split(/[、,，]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+  const index = tokens.indexOf(part)
+  const next = index >= 0 ? tokens.filter((_, i) => i !== index) : [...tokens, part]
+  return next.join(english ? ', ' : '、')
+}
+
+function OptionGroup({
+  label,
+  optionalLabel,
+  options,
+  value,
+  onSelect,
+  allowDeselect = false,
+  groupRef,
+  invalid = false,
+  describedBy,
+  disabled = false,
+}: {
+  label: string
+  optionalLabel?: string
+  options: { value: string; label: ReactNode }[]
+  value: string
+  onSelect: (value: string) => void
+  allowDeselect?: boolean
+  groupRef?: RefObject<HTMLDivElement | null>
+  invalid?: boolean
+  describedBy?: string
+  disabled?: boolean
+}) {
+  const labelId = useId()
+  return (
+    <div className={styles.optionGroup}>
+      <div className={styles.groupHeader}>
+        <span id={labelId} className={styles.groupLabel}>
+          {label}
+        </span>
+        {optionalLabel && <span className={styles.optionalTag}>{optionalLabel}</span>}
+      </div>
+      <div
+        ref={groupRef}
+        className={styles.pillGroup}
+        role="group"
+        aria-labelledby={labelId}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+      >
+        {options.map((option) => {
+          const selected = value === option.value
+          return (
+            <Button
+              key={option.value}
+              type="button"
+              motion="expand"
+              className={styles.optionPill}
+              aria-pressed={selected}
+              disabled={disabled}
+              onClick={() => onSelect(allowDeselect && selected ? '' : option.value)}
+            >
+              <span className={styles.pillDot} aria-hidden="true" />
+              <span className={styles.pillLabel}>{option.label}</span>
+            </Button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function ConditionalReveal({
+  open,
+  disabled,
+  boxRef,
+  children,
+}: {
+  open: boolean
+  disabled: boolean
+  boxRef?: RefObject<HTMLDivElement | null>
+  children: ReactNode
+}) {
+  return (
+    <div
+      ref={boxRef}
+      className={styles.conditionalReveal}
+      data-open={open || undefined}
+      inert={!open || undefined}
+      aria-hidden={!open || undefined}
+    >
+      <div className={styles.conditionalClip}>
+        <fieldset className={styles.conditionalFieldset} disabled={disabled || !open}>
+          <div className={styles.conditionalInner}>{children}</div>
+        </fieldset>
+      </div>
+    </div>
+  )
+}
+
 export function PlanningRequirementsForm({
+  step,
   busy,
   disabled,
   submitDisabled,
+  onStepRequest,
+  onPreviewChange,
+  onUserEdit,
   onSubmit,
   onDirtyChange,
 }: Props) {
@@ -70,12 +212,15 @@ export function PlanningRequirementsForm({
   const [profile, setProfile] = useState<TrainingProfile>()
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [profileError, setProfileError] = useState<ErrorDescription>()
-  const [step, setStep] = useState(0)
-  const [direction, setDirection] = useState(1)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const mounted = useRef(false)
+  const [trackedStep, setTrackedStep] = useState(step)
+  const customGoalRef = useRef<HTMLDivElement>(null)
+  const customLocationRef = useRef<HTMLDivElement>(null)
+  const limitationDetailsRef = useRef<HTMLDivElement>(null)
+  const durationGroupRef = useRef<HTMLDivElement>(null)
+  const customDurationRef = useRef<HTMLDivElement>(null)
+  const knownWeightsRef = useRef<HTMLDivElement>(null)
   const last = stepIds.length - 1
-  const stepHeadingId = useId()
+  const loadLabelId = useId()
   useErrorNotification('ai-training-profile', profileError)
   const fieldErrors = useFieldErrors([
     'heightCm',
@@ -94,6 +239,10 @@ export function PlanningRequirementsForm({
     'knownWeights',
     'notes',
   ])
+  if (trackedStep !== step) {
+    setTrackedStep(step)
+    fieldErrors.clear()
+  }
   const set = (key: keyof Values) => (value: string) =>
     setValues((old) => ({ ...old, [key]: value }))
   const goals = useMemo<string[]>(
@@ -106,11 +255,14 @@ export function PlanningRequirementsForm({
     ],
     [t],
   )
-  const experiences = [
-    { value: 'BEGINNER', label: t(($) => $.ai.requirements.experiences.beginner) },
-    { value: 'SOME', label: t(($) => $.ai.requirements.experiences.some) },
-    { value: 'REGULAR', label: t(($) => $.ai.requirements.experiences.regular) },
-  ]
+  const experiences = useMemo(
+    () => [
+      { value: 'BEGINNER', label: t(($) => $.ai.requirements.experiences.beginner) },
+      { value: 'SOME', label: t(($) => $.ai.requirements.experiences.some) },
+      { value: 'REGULAR', label: t(($) => $.ai.requirements.experiences.regular) },
+    ],
+    [t],
+  )
   const locations = useMemo(
     () => [
       { value: 'home', label: t(($) => $.ai.requirements.home) },
@@ -129,6 +281,15 @@ export function PlanningRequirementsForm({
     { value: 'known', label: t(($) => $.ai.requirements.knownLoad) },
     { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
   ]
+  const bodyPartOptions = [
+    t(($) => $.ai.guide.bodyParts.fullBody),
+    t(($) => $.ai.guide.bodyParts.upper),
+    t(($) => $.ai.guide.bodyParts.lower),
+    t(($) => $.ai.guide.bodyParts.chest),
+    t(($) => $.ai.guide.bodyParts.back),
+    t(($) => $.ai.guide.bodyParts.shoulders),
+    t(($) => $.ai.guide.bodyParts.core),
+  ]
   const stepTitles = [
     t(($) => $.ai.guide.steps.body),
     t(($) => $.ai.guide.steps.training),
@@ -140,6 +301,7 @@ export function PlanningRequirementsForm({
     t(($) => $.ai.guide.sessionHint),
   ]
   const dirty = (Object.keys(blank) as (keyof Values)[]).some((key) => values[key] !== initial[key])
+
   useEffect(() => {
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
@@ -189,39 +351,85 @@ export function PlanningRequirementsForm({
     return () => controller.abort()
   }, [goals, locations])
 
-  useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true
-      return
+  const preview = useMemo<PlanningPreview>(() => {
+    const heightText = values.height.trim()
+    const weightText = values.weight.trim()
+    const goalBrief = values.goal === 'other' ? values.customGoal.trim() : values.goal
+    const experienceBrief =
+      experiences.find((option) => option.value === values.experience)?.label ?? ''
+    const locationBrief =
+      values.location === 'other'
+        ? values.customLocation.trim()
+        : (locations.find((option) => option.value === values.location)?.label ?? '')
+    const limitationsBrief =
+      values.limitations === 'none'
+        ? t(($) => $.ai.guide.noLimitationsShort)
+        : values.limitations === 'some'
+          ? values.limitationDetails.trim() || t(($) => $.ai.guide.hasLimitationsShort)
+          : ''
+    const durationBrief =
+      values.duration === ''
+        ? ''
+        : values.duration === 'unknown'
+          ? t(($) => $.ai.requirements.unknown)
+          : values.duration === 'custom'
+            ? values.minutes.trim()
+              ? t(($) => $.ai.requirements.minutesValue, { count: Number(values.minutes.trim()) })
+              : ''
+            : t(($) => $.ai.requirements.minutesValue, { count: Number(values.duration) })
+    const bodyPartBrief = values.bodyPart.trim()
+    const loadBrief =
+      values.load === 'known'
+        ? values.knownWeights.trim() || t(($) => $.ai.requirements.knownLoad)
+        : values.load === 'unknown'
+          ? t(($) => $.ai.requirements.unknown)
+          : t(($) => $.ai.requirements.emptyLoad)
+    const showLoad = step === 2 || values.load !== 'empty'
+    const notesBrief = values.notes.trim()
+    return {
+      loading: loadingProfile,
+      facts: [
+        { label: t(($) => $.ai.requirements.height), value: heightText ? heightText + ' cm' : '' },
+        { label: t(($) => $.ai.requirements.weight), value: weightText ? weightText + ' kg' : '' },
+        { label: t(($) => $.ai.requirements.goal), value: goalBrief },
+        { label: t(($) => $.ai.requirements.experience), value: experienceBrief },
+        { label: t(($) => $.ai.requirements.location), value: locationBrief },
+        { label: t(($) => $.ai.requirements.limitations), value: limitationsBrief },
+        { label: t(($) => $.ai.requirements.duration), value: durationBrief },
+        { label: t(($) => $.ai.requirements.bodyPart), value: bodyPartBrief },
+        { label: t(($) => $.ai.requirements.load), value: showLoad ? loadBrief : '' },
+        { label: t(($) => $.ai.requirements.notes), value: notesBrief },
+      ],
+      runway: {
+        height: heightText,
+        weight: weightText,
+        habits: [goalBrief, experienceBrief, locationBrief, limitationsBrief]
+          .filter(Boolean)
+          .join(' · '),
+        session: [durationBrief, bodyPartBrief, showLoad ? loadBrief : '']
+          .filter(Boolean)
+          .join(' · '),
+      },
     }
-    heading.current?.focus({ preventScroll: true })
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    heading.current
-      ?.closest('section')
-      ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
-  }, [step])
+  }, [experiences, loadingProfile, locations, step, t, values])
 
-  function goTo(next: number) {
-    if (next >= step || disabled) return
-    fieldErrors.clear()
-    setDirection(-1)
-    setStep(next)
-  }
-
-  function back() {
-    if (step === 0 || disabled) return
-    fieldErrors.clear()
-    setDirection(-1)
-    setStep(step - 1)
-  }
+  useEffect(() => {
+    onPreviewChange(preview)
+  }, [preview, onPreviewChange])
 
   function goNext(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (disabled || loadingProfile) return
     fieldErrors.clear()
+    if (step === last && !values.duration) {
+      fieldErrors.set('duration', { kind: 'local', key: 'required' })
+      if (durationGroupRef.current) signalFieldError(durationGroupRef.current)
+      durationGroupRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+      return
+    }
     if (!event.currentTarget.reportValidity()) return
     if (step < last) {
-      setDirection(1)
-      setStep(step + 1)
+      onStepRequest(step + 1, 1)
       return
     }
     onSubmit(submission())
@@ -444,138 +652,164 @@ export function PlanningRequirementsForm({
     return { message: lines.join('\n'), changes, update }
   }
 
+  const english = getLocale() !== 'zh-CN'
+  const showPrefilled =
+    !loadingProfile &&
+    profile?.heightCm != null &&
+    profile?.weightKg != null &&
+    values.height === initial.height &&
+    values.weight === initial.weight &&
+    values.height !== '' &&
+    values.weight !== ''
+
+  const activeBodyParts = useMemo(
+    () =>
+      new Set(
+        values.bodyPart
+          .split(/[、,，]+/)
+          .map((item) => item.trim())
+          .filter(Boolean),
+      ),
+    [values.bodyPart],
+  )
+
+  const goalOptions = [
+    ...goals.map((goal) => ({ value: goal, label: goal })),
+    { value: 'other', label: t(($) => $.ai.requirements.other) },
+  ]
+  const durationOptions = [
+    ...durationPresets.map((minutes) => ({
+      value: String(minutes),
+      label: (
+        <span className={styles.durationValue}>
+          <span className={styles.durationNumber}>{minutes}</span>
+          <span className={styles.durationUnit}>{t(($) => $.ai.guide.minutesShort)}</span>
+        </span>
+      ),
+    })),
+    { value: 'custom', label: t(($) => $.ai.requirements.customDuration) },
+    { value: 'unknown', label: t(($) => $.ai.requirements.unknown) },
+  ]
+
   return (
-    <form
-      className={styles.form}
-      onSubmit={goNext}
-      aria-busy={busy || undefined}
-      onInputCapture={fieldErrors.onInput}
-      onInvalidCapture={fieldErrors.onInvalid}
-    >
-      <nav className={styles.steps} aria-label={t(($) => $.ai.guide.stepsLabel)}>
-        <ol>
-          {stepIds.map((id, index) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-current={index === step ? 'step' : undefined}
-                disabled={index > step || disabled}
-                onClick={() => goTo(index)}
-              >
-                <span className={styles.stepNumber} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span>{stepTitles[index]}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <section className={styles.section} aria-labelledby={stepHeadingId}>
-        <header className={styles.stepHeading}>
-          <div>
-            <h2 ref={heading} id={stepHeadingId} tabIndex={-1}>
-              {stepTitles[step]}
-            </h2>
-            <p>{stepHints[step]}</p>
-          </div>
-          <span className={styles.stepCount} aria-hidden="true">
-            {t(($) => $.ai.guide.stepLabel, { step: step + 1, total: stepIds.length })}
-          </span>
-        </header>
-        {loadingProfile && (
-          <p className={styles.status} role="status">
-            {t(($) => $.ai.guide.profileLoading)}
-          </p>
+    <>
+      <div className={styles.panelHeading}>
+        <div className={styles.headingRow}>
+          {step > 0 && (
+            <Button
+              type="button"
+              motion="rise"
+              className={styles.backAction}
+              disabled={disabled || busy}
+              onClick={() => {
+                fieldErrors.clear()
+                onStepRequest(step - 1, -1)
+              }}
+            >
+              <ArrowButtonContent direction="left" label={t(($) => $.ai.guide.previous)} />
+            </Button>
+          )}
+          <h2 className={styles.stepTitle}>{stepTitles[step]}</h2>
+        </div>
+        <span className={styles.stepLabel} aria-hidden="true">
+          <span className={styles.currentStep}>{step + 1}</span>
+          <span>/ {stepIds.length}</span>
+        </span>
+      </div>
+      <div className={styles.stepIntro}>
+        <p>{stepHints[step]}</p>
+        {step === 0 && showPrefilled && (
+          <span className={styles.prefilledTag}>{t(($) => $.ai.guide.prefilled)}</span>
         )}
-        <fieldset className={styles.fields} disabled={disabled}>
-          <div key={step} className={styles.stepContent} data-direction={direction}>
-            {step === 0 && (
-              <div className={styles.grid}>
-                <div className={styles.field}>
-                  <NumberField
-                    required
-                    label={t(($) => $.ai.requirements.height)}
-                    unit="cm"
-                    min="1"
-                    max="300"
-                    step="1"
-                    pickerDefaultValue={170}
-                    value={values.height}
-                    onValueChange={(value) => {
-                      set('height')(value)
-                      fieldErrors.clear('heightCm')
-                    }}
-                    {...fieldErrors.props('heightCm')}
-                  />
-                  <FieldFeedback name="heightCm" error={fieldErrors.fields.heightCm} />
-                </div>
-                <div className={styles.field}>
-                  <NumberField
-                    required
-                    label={t(($) => $.ai.requirements.weight)}
-                    unit="kg"
-                    min="1"
-                    max="1000"
-                    step="0.1"
-                    pickerDefaultValue={70}
-                    value={values.weight}
-                    onValueChange={(value) => {
-                      set('weight')(value)
-                      fieldErrors.clear('weightKg')
-                    }}
-                    {...fieldErrors.props('weightKg')}
-                  />
-                  <FieldFeedback name="weightKg" error={fieldErrors.fields.weightKg} />
-                </div>
-              </div>
-            )}
+      </div>
 
-            {step === 1 && (
-              <div className={styles.grid}>
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.goal)}>
-                    <SearchSelect
-                      value={values.goal}
-                      selectedLabel={
-                        values.goal ? undefined : t(($) => $.ai.requirements.undecided)
-                      }
-                      onChange={(event) => set('goal')(event.target.value)}
-                      {...fieldErrors.props('goal')}
-                    >
-                      <option value="">{t(($) => $.ai.requirements.undecided)}</option>
-                      {goals.map((goal) => (
-                        <option key={goal} value={goal}>
-                          {goal}
-                        </option>
-                      ))}
-                      <option value="other">{t(($) => $.ai.requirements.other)}</option>
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="goal" error={fieldErrors.fields.goal} />
+      <form
+        key={step}
+        className={styles.form}
+        onChangeCapture={onUserEdit}
+        onInputCapture={fieldErrors.onInput}
+        onInvalidCapture={fieldErrors.onInvalid}
+        onSubmit={goNext}
+        aria-busy={busy || undefined}
+      >
+        <fieldset className={styles.fields} disabled={disabled}>
+          {step === 0 && (
+            <LoadingRegion
+              pending={loadingProfile}
+              label={t(($) => $.ai.guide.profileLoading)}
+              fallback={
+                <div className={styles.fields} aria-hidden="true">
+                  <div className={styles.skeletonField}>
+                    <Skeleton shape="rectangle" />
+                  </div>
+                  <div className={styles.skeletonField}>
+                    <Skeleton shape="rectangle" />
+                  </div>
                 </div>
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.experience)}>
-                    <SearchSelect
-                      value={values.experience}
-                      selectedLabel={
-                        values.experience ? undefined : t(($) => $.ai.requirements.undecided)
-                      }
-                      onChange={(event) => set('experience')(event.target.value)}
-                      {...fieldErrors.props('experience')}
-                    >
-                      <option value="">{t(($) => $.ai.requirements.undecided)}</option>
-                      {experiences.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="experience" error={fieldErrors.fields.experience} />
-                </div>
-                {values.goal === 'other' && (
+              }
+            >
+              <div className={styles.field}>
+                <NumberField
+                  required
+                  label={t(($) => $.ai.requirements.height)}
+                  unit="cm"
+                  min="1"
+                  max="300"
+                  step="1"
+                  pickerDefaultValue={170}
+                  value={values.height}
+                  onValueChange={(value) => {
+                    onUserEdit()
+                    set('height')(value)
+                    fieldErrors.clear('heightCm')
+                  }}
+                  {...fieldErrors.props('heightCm')}
+                />
+                <FieldFeedback name="heightCm" error={fieldErrors.fields.heightCm} />
+              </div>
+              <div className={styles.field}>
+                <NumberField
+                  required
+                  label={t(($) => $.ai.requirements.weight)}
+                  unit="kg"
+                  min="1"
+                  max="1000"
+                  step="0.1"
+                  pickerDefaultValue={70}
+                  value={values.weight}
+                  onValueChange={(value) => {
+                    onUserEdit()
+                    set('weight')(value)
+                    fieldErrors.clear('weightKg')
+                  }}
+                  {...fieldErrors.props('weightKg')}
+                />
+                <FieldFeedback name="weightKg" error={fieldErrors.fields.weightKg} />
+              </div>
+            </LoadingRegion>
+          )}
+
+          {step === 1 && (
+            <>
+              <div className={styles.field}>
+                <OptionGroup
+                  label={t(($) => $.ai.requirements.goal)}
+                  optionalLabel={t(($) => $.ai.guide.optional)}
+                  options={goalOptions}
+                  value={values.goal}
+                  allowDeselect
+                  onSelect={(next) => {
+                    onUserEdit()
+                    set('goal')(next)
+                    fieldErrors.clear('customGoal')
+                    if (next === 'other') focusReveal(customGoalRef)
+                  }}
+                />
+                <ConditionalReveal
+                  open={values.goal === 'other'}
+                  disabled={disabled}
+                  boxRef={customGoalRef}
+                >
                   <div className={styles.field}>
                     <FloatingField label={t(($) => $.ai.requirements.customGoal)}>
                       <input
@@ -589,48 +823,40 @@ export function PlanningRequirementsForm({
                     </FloatingField>
                     <FieldFeedback name="customGoal" error={fieldErrors.fields.customGoal} />
                   </div>
-                )}
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.location)}>
-                    <SearchSelect
-                      value={values.location}
-                      selectedLabel={
-                        values.location ? undefined : t(($) => $.ai.requirements.undecided)
-                      }
-                      onChange={(event) => set('location')(event.target.value)}
-                      {...fieldErrors.props('location')}
-                    >
-                      <option value="">{t(($) => $.ai.requirements.undecided)}</option>
-                      {locations.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="location" error={fieldErrors.fields.location} />
-                </div>
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.limitations)}>
-                    <SearchSelect
-                      value={values.limitations}
-                      selectedLabel={
-                        values.limitations ? undefined : t(($) => $.ai.requirements.undecided)
-                      }
-                      onChange={(event) => set('limitations')(event.target.value)}
-                      {...fieldErrors.props('limitations')}
-                    >
-                      <option value="">{t(($) => $.ai.requirements.undecided)}</option>
-                      {limitationOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="limitations" error={fieldErrors.fields.limitations} />
-                </div>
-                {values.location === 'other' && (
+                </ConditionalReveal>
+              </div>
+
+              <OptionGroup
+                label={t(($) => $.ai.requirements.experience)}
+                optionalLabel={t(($) => $.ai.guide.optional)}
+                options={experiences}
+                value={values.experience}
+                allowDeselect
+                onSelect={(next) => {
+                  onUserEdit()
+                  set('experience')(next)
+                }}
+              />
+
+              <div className={styles.field}>
+                <OptionGroup
+                  label={t(($) => $.ai.requirements.location)}
+                  optionalLabel={t(($) => $.ai.guide.optional)}
+                  options={locations}
+                  value={values.location}
+                  allowDeselect
+                  onSelect={(next) => {
+                    onUserEdit()
+                    set('location')(next)
+                    fieldErrors.clear('customLocation')
+                    if (next === 'other') focusReveal(customLocationRef)
+                  }}
+                />
+                <ConditionalReveal
+                  open={values.location === 'other'}
+                  disabled={disabled}
+                  boxRef={customLocationRef}
+                >
                   <div className={styles.field}>
                     <FloatingField label={t(($) => $.ai.requirements.customLocation)}>
                       <input
@@ -647,11 +873,32 @@ export function PlanningRequirementsForm({
                       error={fieldErrors.fields.customLocation}
                     />
                   </div>
-                )}
-                {values.limitations === 'some' && (
-                  <div className={styles.field + ' ' + styles.wide}>
+                </ConditionalReveal>
+              </div>
+
+              <div className={styles.field}>
+                <OptionGroup
+                  label={t(($) => $.ai.requirements.limitations)}
+                  optionalLabel={t(($) => $.ai.guide.optional)}
+                  options={limitationOptions}
+                  value={values.limitations}
+                  allowDeselect
+                  onSelect={(next) => {
+                    onUserEdit()
+                    set('limitations')(next)
+                    fieldErrors.clear('limitationDetails')
+                    if (next === 'some') focusReveal(limitationDetailsRef)
+                  }}
+                />
+                <ConditionalReveal
+                  open={values.limitations === 'some'}
+                  disabled={disabled}
+                  boxRef={limitationDetailsRef}
+                >
+                  <div className={styles.field}>
                     <FloatingField label={t(($) => $.ai.requirements.limitationDetails)}>
                       <textarea
+                        rows={3}
                         required
                         maxLength={500}
                         value={values.limitationDetails}
@@ -664,36 +911,35 @@ export function PlanningRequirementsForm({
                       error={fieldErrors.fields.limitationDetails}
                     />
                   </div>
-                )}
+                </ConditionalReveal>
               </div>
-            )}
+            </>
+          )}
 
-            {step === 2 && (
-              <div className={styles.grid}>
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.duration)}>
-                    <SearchSelect
-                      required
-                      value={values.duration}
-                      selectedLabel={
-                        values.duration ? undefined : t(($) => $.ai.requirements.select)
-                      }
-                      onChange={(event) => set('duration')(event.target.value)}
-                      {...fieldErrors.props('duration')}
-                    >
-                      <option value="" disabled />
-                      {[20, 30, 45, 60, 90].map((value) => (
-                        <option key={value} value={value}>
-                          {t(($) => $.ai.requirements.minutesValue, { count: value })}
-                        </option>
-                      ))}
-                      <option value="custom">{t(($) => $.ai.requirements.customDuration)}</option>
-                      <option value="unknown">{t(($) => $.ai.requirements.unknown)}</option>
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="duration" error={fieldErrors.fields.duration} />
-                </div>
-                {values.duration === 'custom' && (
+          {step === 2 && (
+            <>
+              <div className={styles.field}>
+                <OptionGroup
+                  label={t(($) => $.ai.requirements.duration)}
+                  options={durationOptions}
+                  value={values.duration}
+                  groupRef={durationGroupRef}
+                  invalid={!!fieldErrors.fields.duration}
+                  describedBy={fieldErrors.fields.duration ? 'field-error-duration' : undefined}
+                  onSelect={(next) => {
+                    onUserEdit()
+                    set('duration')(next)
+                    fieldErrors.clear('duration')
+                    fieldErrors.clear('minutes')
+                    if (next === 'custom') focusReveal(customDurationRef)
+                  }}
+                />
+                <FieldFeedback name="duration" error={fieldErrors.fields.duration} />
+                <ConditionalReveal
+                  open={values.duration === 'custom'}
+                  disabled={disabled}
+                  boxRef={customDurationRef}
+                >
                   <div className={styles.field}>
                     <NumberField
                       required
@@ -702,8 +948,10 @@ export function PlanningRequirementsForm({
                       min="1"
                       max="360"
                       step="1"
+                      pickerDefaultValue={45}
                       value={values.minutes}
                       onValueChange={(value) => {
+                        onUserEdit()
                         set('minutes')(value)
                         fieldErrors.clear('minutes')
                       }}
@@ -711,40 +959,89 @@ export function PlanningRequirementsForm({
                     />
                     <FieldFeedback name="minutes" error={fieldErrors.fields.minutes} />
                   </div>
-                )}
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.bodyPart)}>
-                    <input
-                      maxLength={200}
-                      value={values.bodyPart}
-                      placeholder={t(($) => $.ai.requirements.bodyPartHint)}
-                      onChange={(event) => set('bodyPart')(event.target.value)}
-                      {...fieldErrors.props('bodyPart')}
-                    />
-                  </FloatingField>
-                  <FieldFeedback name="bodyPart" error={fieldErrors.fields.bodyPart} />
+                </ConditionalReveal>
+              </div>
+
+              <div className={styles.field}>
+                <FloatingField label={t(($) => $.ai.requirements.bodyPart)}>
+                  <input
+                    maxLength={200}
+                    value={values.bodyPart}
+                    placeholder={t(($) => $.ai.requirements.bodyPartHint)}
+                    onChange={(event) => set('bodyPart')(event.target.value)}
+                    {...fieldErrors.props('bodyPart')}
+                  />
+                </FloatingField>
+                <FieldFeedback name="bodyPart" error={fieldErrors.fields.bodyPart} />
+                <div
+                  className={styles.pillGroup}
+                  role="group"
+                  aria-label={t(($) => $.ai.requirements.bodyPart)}
+                >
+                  {bodyPartOptions.map((part) => {
+                    const selected = activeBodyParts.has(part)
+                    return (
+                      <Button
+                        key={part}
+                        type="button"
+                        motion="expand"
+                        className={styles.optionPill}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          onUserEdit()
+                          set('bodyPart')(toggleBodyPart(values.bodyPart, part, english))
+                        }}
+                      >
+                        <span className={styles.pillDot} aria-hidden="true" />
+                        <span className={styles.pillLabel}>{part}</span>
+                      </Button>
+                    )
+                  })}
                 </div>
-                <div className={styles.field}>
-                  <FloatingField label={t(($) => $.ai.requirements.load)}>
-                    <SearchSelect
-                      required
-                      value={values.load}
-                      onChange={(event) => set('load')(event.target.value)}
-                      {...fieldErrors.props('load')}
-                    >
-                      {loadOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </SearchSelect>
-                  </FloatingField>
-                  <FieldFeedback name="load" error={fieldErrors.fields.load} />
+              </div>
+
+              <div className={styles.optionGroup}>
+                <div className={styles.groupHeader}>
+                  <span id={loadLabelId} className={styles.groupLabel}>
+                    {t(($) => $.ai.requirements.load)}
+                  </span>
                 </div>
-                {values.load === 'known' && (
-                  <div className={styles.field + ' ' + styles.wide}>
+                <div className={styles.choiceList} role="group" aria-labelledby={loadLabelId}>
+                  {loadOptions.map((option) => {
+                    const selected = values.load === option.value
+                    return (
+                      <Button
+                        key={option.value}
+                        type="button"
+                        motion="fade"
+                        className={styles.choiceRow}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          onUserEdit()
+                          set('load')(option.value)
+                          fieldErrors.clear('knownWeights')
+                          if (option.value === 'known') focusReveal(knownWeightsRef)
+                        }}
+                      >
+                        <span className={styles.choiceLabel}>{option.label}</span>
+                        <span className={styles.choiceIndicator} aria-hidden="true">
+                          <svg viewBox="0 0 16 16" fill="none">
+                            <path d="M3.5 8.2 6.5 11.2 12.5 4.8" pathLength={1} />
+                          </svg>
+                        </span>
+                      </Button>
+                    )
+                  })}
+                </div>
+                <ConditionalReveal
+                  open={values.load === 'known'}
+                  disabled={disabled}
+                  boxRef={knownWeightsRef}
+                >
+                  <div className={styles.field}>
                     <FloatingField label={t(($) => $.ai.requirements.knownWeights)}>
                       <textarea
+                        rows={3}
                         required
                         maxLength={500}
                         value={values.knownWeights}
@@ -755,39 +1052,40 @@ export function PlanningRequirementsForm({
                     </FloatingField>
                     <FieldFeedback name="knownWeights" error={fieldErrors.fields.knownWeights} />
                   </div>
-                )}
-                <div className={styles.field + ' ' + styles.wide}>
-                  <FloatingField label={t(($) => $.ai.requirements.notes)}>
-                    <textarea
-                      maxLength={500}
-                      value={values.notes}
-                      placeholder={t(($) => $.ai.requirements.notesHint)}
-                      onChange={(event) => set('notes')(event.target.value)}
-                      {...fieldErrors.props('notes')}
-                    />
-                  </FloatingField>
-                  <FieldFeedback name="notes" error={fieldErrors.fields.notes} />
-                </div>
+                </ConditionalReveal>
               </div>
-            )}
-          </div>
+
+              <div className={styles.field}>
+                <FloatingField label={t(($) => $.ai.requirements.notes)}>
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={values.notes}
+                    placeholder={t(($) => $.ai.requirements.notesHint)}
+                    onChange={(event) => set('notes')(event.target.value)}
+                    {...fieldErrors.props('notes')}
+                  />
+                </FloatingField>
+                <FieldFeedback name="notes" error={fieldErrors.fields.notes} />
+              </div>
+            </>
+          )}
         </fieldset>
 
-        <div className={styles.actions}>
-          {step > 0 && (
-            <TextButton type="button" disabled={disabled || busy} onClick={back}>
-              {t(($) => $.ai.guide.previous)}
-            </TextButton>
-          )}
-          <LoadingButton
-            busy={busy && step === last}
-            busyLabel={t(($) => $.ai.guide.sending)}
-            disabled={submitDisabled || loadingProfile}
-          >
-            {step === last ? t(($) => $.ai.guide.send) : t(($) => $.ai.guide.next)}
-          </LoadingButton>
-        </div>
-      </section>
-    </form>
+        <LoadingButton
+          type="submit"
+          className={styles.submitButton}
+          busy={busy && step === last}
+          busyLabel={t(($) => $.ai.guide.sending)}
+          disabled={submitDisabled || loadingProfile}
+        >
+          <ArrowButtonContent
+            direction="right"
+            strokeWidth="2.4"
+            label={step === last ? t(($) => $.ai.guide.send) : t(($) => $.ai.guide.next)}
+          />
+        </LoadingButton>
+      </form>
+    </>
   )
 }
