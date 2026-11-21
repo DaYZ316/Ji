@@ -153,29 +153,28 @@
 .distributionBar {
   display: flex;
   gap: 2px;
-  height: 4px;
+  height: 8px;
   overflow: hidden;
-  border-radius: var(--radius-circle);
-  background: var(--border);
+  border-radius: var(--radius-label);
+  background: var(--raised);
   transform-origin: left center;
   animation: barIn var(--motion-resize) var(--ease-out) backwards;
 }
 
 .distributionBar > span {
   flex: 1 1 0;
-  min-width: 4px;
-  border-radius: var(--radius-circle);
+  min-width: 6px;
+  border-radius: 2px;
   background: var(--brand-ink);
   transition: flex-grow var(--motion-move) var(--ease-out);
 }
 
 .distributionBar > [data-status='ENDED_EARLY'] {
-  background: color-mix(in srgb, var(--brand-ink) 50%, var(--surface));
+  background: color-mix(in srgb, var(--brand-ink) 45%, var(--surface));
 }
 
 .distributionBar > [data-status='ABANDONED'] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--brand-ink);
+  background: color-mix(in srgb, var(--muted) 35%, var(--surface));
 }
 
 @keyframes barIn {
