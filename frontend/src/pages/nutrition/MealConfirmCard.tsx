@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MealType, OilLevel } from '@/shared/nutrition/api'
 import { rebaseItem, recalculateOil, sumItems, withOilLevel } from '@/shared/nutrition/oilMath'
@@ -10,6 +10,8 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { NumberField } from '@/shared/ui/NumberField'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { oilCalorieDelta } from './dateStrip'
 import type { MealDraft } from './draft'
 import { newItem } from './draft'
 import styles from './NutritionPage.module.css'
@@ -20,6 +22,12 @@ const OIL_LEVELS: OilLevel[] = ['LIGHT', 'NORMAL', 'HEAVY']
 function numeric(value: string) {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+}
+
+function reducedMotion() {
+  return (
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
 }
 
 export function MealConfirmCard({
@@ -37,8 +45,43 @@ export function MealConfirmCard({
 }) {
   const { t } = useTranslation('nutrition')
   const [error, setError] = useState<string>()
-  const totals = sumItems(draft.items)
+  const [removingKeys, setRemovingKeys] = useState<string[]>([])
+  const [oilFlash, setOilFlash] = useState(false)
+  const draftRef = useRef(draft)
+  const templateInputRef = useRef<HTMLInputElement>(null)
+  const removeTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const oilFlashTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
+
+  useEffect(() => {
+    const timers = removeTimersRef.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+      if (oilFlashTimerRef.current !== undefined) {
+        clearTimeout(oilFlashTimerRef.current)
+      }
+    }
+  }, [])
+
+  const activeItems = draft.items.filter((item) => !removingKeys.includes(item.clientKey))
+  const totals = sumItems(activeItems)
+  const oilDelta = oilCalorieDelta(activeItems, draft.oilLevel)
   const confidence = draft.confidence
+
+  const proteinKcal = Math.max(0, totals.proteinG) * 4
+  const carbsKcal = Math.max(0, totals.carbsG) * 4
+  const fatKcal = Math.max(0, totals.fatG) * 9
+  const totalMacroKcal = proteinKcal + carbsKcal + fatKcal
+  const proteinPct = totalMacroKcal > 0 ? Math.round((proteinKcal / totalMacroKcal) * 100) : 0
+  const carbsPct =
+    totalMacroKcal > 0
+      ? Math.min(100 - proteinPct, Math.round((carbsKcal / totalMacroKcal) * 100))
+      : 0
+  const fatPct = totalMacroKcal > 0 ? Math.max(0, 100 - proteinPct - carbsPct) : 0
 
   function updateItem(index: number, patch: Partial<MealDraft['items'][number]>) {
     const items = draft.items.map((item, position) => {
@@ -78,16 +121,47 @@ export function MealConfirmCard({
     setItem(index, { ...next, ...recalculateOil(next, draft.oilLevel) })
   }
 
+  function removeItem(clientKey: string) {
+    if (removingKeys.includes(clientKey)) return
+    if (reducedMotion()) {
+      onChange({
+        ...draft,
+        items: draft.items.filter((item) => item.clientKey !== clientKey),
+      })
+      return
+    }
+    setRemovingKeys((current) => [...current, clientKey])
+    const timer = setTimeout(() => {
+      removeTimersRef.current.delete(clientKey)
+      setRemovingKeys((current) => current.filter((key) => key !== clientKey))
+      const latest = draftRef.current
+      onChange({
+        ...latest,
+        items: latest.items.filter((item) => item.clientKey !== clientKey),
+      })
+    }, 260)
+    removeTimersRef.current.set(clientKey, timer)
+  }
+
   function changeOil(level: OilLevel) {
+    if (saving || level === draft.oilLevel) return
     onChange({ ...draft, oilLevel: level, items: withOilLevel(draft.items, level) })
+    if (!reducedMotion()) {
+      setOilFlash(true)
+      if (oilFlashTimerRef.current !== undefined) clearTimeout(oilFlashTimerRef.current)
+      oilFlashTimerRef.current = setTimeout(() => {
+        oilFlashTimerRef.current = undefined
+        setOilFlash(false)
+      }, 420)
+    }
   }
 
   function save() {
-    if (draft.items.length === 0) {
+    if (activeItems.length === 0) {
       setError(t(($) => $.confirm.emptyItems))
       return
     }
-    if (draft.items.some((item) => !item.name.trim())) {
+    if (activeItems.some((item) => !item.name.trim())) {
       setError(t(($) => $.confirm.itemRequired))
       return
     }
@@ -103,9 +177,11 @@ export function MealConfirmCard({
     <section className={styles.confirm} aria-labelledby="nutrition-confirm-title">
       <header className={styles.confirmHeader}>
         <div className={styles.confirmTitleGroup}>
-          <h2 id="nutrition-confirm-title">
-            {draft.id ? t(($) => $.confirm.editTitle) : t(($) => $.confirm.title)}
-          </h2>
+          <div className={styles.headingWithAccent}>
+            <h2 id="nutrition-confirm-title">
+              {draft.id ? t(($) => $.confirm.editTitle) : t(($) => $.confirm.title)}
+            </h2>
+          </div>
           <div className={styles.badges}>
             <span className={styles.badge}>{t(($) => $.sources[draft.source])}</span>
             {confidence && (
@@ -179,149 +255,216 @@ export function MealConfirmCard({
           </Button>
         </div>
 
-        {draft.items.length === 0 ? (
+        {activeItems.length === 0 && draft.items.length === 0 ? (
           <p className={styles.emptyNote}>{t(($) => $.confirm.emptyItems)}</p>
         ) : (
           <ul className={styles.itemList}>
-            {draft.items.map((item, index) => (
-              <li key={item.clientKey} className={styles.itemCard}>
-                <div className={styles.itemPrimary}>
-                  <FloatingField label={t(($) => $.confirm.name)}>
-                    <input
-                      value={item.name}
-                      maxLength={100}
-                      disabled={saving}
-                      onChange={(event) => {
-                        updateItem(index, { name: event.target.value })
-                        if (error) setError(undefined)
-                      }}
-                    />
-                  </FloatingField>
-                  <NumberField
-                    picker={false}
-                    label={t(($) => $.confirm.grams)}
-                    unit={t(($) => $.units.g)}
-                    min={0}
-                    max={5000}
-                    step={1}
-                    disabled={saving}
-                    value={item.estimatedGrams}
-                    onValueChange={(value) => updateGrams(index, numeric(value))}
-                  />
-                  <Button
-                    type="button"
-                    className={styles.iconButton}
-                    disabled={saving}
-                    aria-label={t(($) => $.confirm.removeItem, { name: item.name || '—' })}
-                    onClick={() =>
-                      onChange({
-                        ...draft,
-                        items: draft.items.filter((_, position) => position !== index),
-                      })
-                    }
-                  >
-                    <CloseIcon />
-                  </Button>
-                </div>
-                <div className={styles.itemMacros}>
-                  <NumberField
-                    picker={false}
-                    label={t(($) => $.confirm.calories)}
-                    unit={t(($) => $.units.kcal)}
-                    min={0}
-                    max={20000}
-                    step={1}
-                    disabled={saving}
-                    value={item.caloriesKcal}
-                    onValueChange={(value) => updateItem(index, { caloriesKcal: numeric(value) })}
-                  />
-                  <NumberField
-                    picker={false}
-                    label={t(($) => $.confirm.protein)}
-                    unit={t(($) => $.units.g)}
-                    min={0}
-                    max={2000}
-                    step={0.1}
-                    disabled={saving}
-                    value={item.proteinG}
-                    onValueChange={(value) => updateItem(index, { proteinG: numeric(value) })}
-                  />
-                  <NumberField
-                    picker={false}
-                    label={t(($) => $.confirm.carbs)}
-                    unit={t(($) => $.units.g)}
-                    min={0}
-                    max={2000}
-                    step={0.1}
-                    disabled={saving}
-                    value={item.carbsG}
-                    onValueChange={(value) => updateItem(index, { carbsG: numeric(value) })}
-                  />
-                  <NumberField
-                    picker={false}
-                    label={t(($) => $.confirm.fat)}
-                    unit={t(($) => $.units.g)}
-                    min={0}
-                    max={2000}
-                    step={0.1}
-                    disabled={saving}
-                    value={item.fatG}
-                    onValueChange={(value) => updateItem(index, { fatG: numeric(value) })}
-                  />
-                </div>
-              </li>
-            ))}
+            {draft.items.map((item, index) => {
+              const isRemoving = removingKeys.includes(item.clientKey)
+              const orderLabel = String(index + 1).padStart(2, '0')
+              return (
+                <li
+                  key={item.clientKey}
+                  className={styles.itemSlot}
+                  data-removing={isRemoving || undefined}
+                  aria-hidden={isRemoving || undefined}
+                  inert={isRemoving || undefined}
+                >
+                  <div className={styles.itemSlotInner}>
+                    <div className={styles.itemCard}>
+                      <div className={styles.itemPrimary}>
+                        <span className={styles.itemOrder} aria-hidden="true">
+                          {orderLabel}
+                        </span>
+                        <FloatingField label={t(($) => $.confirm.name)}>
+                          <input
+                            value={item.name}
+                            maxLength={100}
+                            disabled={saving || isRemoving}
+                            onChange={(event) => {
+                              updateItem(index, { name: event.target.value })
+                              if (error) setError(undefined)
+                            }}
+                          />
+                        </FloatingField>
+                        <NumberField
+                          picker={false}
+                          label={t(($) => $.confirm.grams)}
+                          unit={t(($) => $.units.g)}
+                          min={0}
+                          max={5000}
+                          step={1}
+                          disabled={saving || isRemoving}
+                          value={item.estimatedGrams}
+                          onValueChange={(value) => updateGrams(index, numeric(value))}
+                        />
+                        <Button
+                          type="button"
+                          className={styles.iconButton}
+                          disabled={saving || isRemoving}
+                          aria-label={t(($) => $.confirm.removeItem, { name: item.name || '—' })}
+                          onClick={() => removeItem(item.clientKey)}
+                        >
+                          <CloseIcon />
+                        </Button>
+                      </div>
+                      <div className={styles.itemMacros}>
+                        <NumberField
+                          picker={false}
+                          label={t(($) => $.confirm.calories)}
+                          unit={t(($) => $.units.kcal)}
+                          min={0}
+                          max={20000}
+                          step={1}
+                          disabled={saving || isRemoving}
+                          value={item.caloriesKcal}
+                          onValueChange={(value) =>
+                            updateItem(index, { caloriesKcal: numeric(value) })
+                          }
+                        />
+                        <NumberField
+                          picker={false}
+                          label={t(($) => $.confirm.protein)}
+                          unit={t(($) => $.units.g)}
+                          min={0}
+                          max={2000}
+                          step={0.1}
+                          disabled={saving || isRemoving}
+                          value={item.proteinG}
+                          onValueChange={(value) => updateItem(index, { proteinG: numeric(value) })}
+                        />
+                        <NumberField
+                          picker={false}
+                          label={t(($) => $.confirm.carbs)}
+                          unit={t(($) => $.units.g)}
+                          min={0}
+                          max={2000}
+                          step={0.1}
+                          disabled={saving || isRemoving}
+                          value={item.carbsG}
+                          onValueChange={(value) => updateItem(index, { carbsG: numeric(value) })}
+                        />
+                        <NumberField
+                          picker={false}
+                          label={t(($) => $.confirm.fat)}
+                          unit={t(($) => $.units.g)}
+                          min={0}
+                          max={2000}
+                          step={0.1}
+                          disabled={saving || isRemoving}
+                          value={item.fatG}
+                          onValueChange={(value) => updateItem(index, { fatG: numeric(value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
 
         <div className={styles.fieldGroup}>
-          <span className={styles.groupLabel}>{t(($) => $.confirm.oil)}</span>
-          <div className={styles.pillTrack} role="group" aria-label={t(($) => $.confirm.oil)}>
-            {OIL_LEVELS.map((level) => (
-              <button
-                key={level}
-                type="button"
-                className={styles.trackOption}
-                aria-pressed={draft.oilLevel === level}
-                disabled={saving}
-                onClick={() => changeOil(level)}
-              >
-                {t(($) => $.oils[level])}
-              </button>
-            ))}
+          <div className={styles.oilHeader}>
+            <span className={styles.groupLabel}>{t(($) => $.confirm.oil)}</span>
+            <span
+              className={styles.oilDeltaBadge}
+              data-tone={oilDelta < 0 ? 'light' : oilDelta > 0 ? 'heavy' : 'normal'}
+            >
+              {draft.oilLevel === 'NORMAL'
+                ? t(($) => $.confirm.oilNormalHint)
+                : t(($) => $.confirm.oilDelta, {
+                    delta: oilDelta > 0 ? `+${oilDelta}` : String(oilDelta),
+                  })}
+            </span>
           </div>
+          <fieldset className={styles.segmentFieldset} disabled={saving}>
+            <div className={styles.segmentWrap}>
+              <SegmentedControl
+                label={t(($) => $.confirm.oil)}
+                value={draft.oilLevel}
+                options={OIL_LEVELS.map((level) => ({
+                  value: level,
+                  label: t(($) => $.oils[level]),
+                }))}
+                onChange={(value) => changeOil(value as OilLevel)}
+                variant="option"
+              />
+            </div>
+          </fieldset>
         </div>
 
-        <dl className={styles.confirmTotals}>
-          <div>
-            <dt>{t(($) => $.confirm.calories)}</dt>
-            <dd>
-              <span className={styles.sportFigure}>{Math.round(totals.caloriesKcal)}</span>
-              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.confirm.protein)}</dt>
-            <dd>
-              <span className={styles.sportFigure}>{totals.proteinG}</span>
-              <span className={styles.unit}>{t(($) => $.units.g)}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.confirm.carbs)}</dt>
-            <dd>
-              <span className={styles.sportFigure}>{totals.carbsG}</span>
-              <span className={styles.unit}>{t(($) => $.units.g)}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t(($) => $.confirm.fat)}</dt>
-            <dd>
-              <span className={styles.sportFigure}>{totals.fatG}</span>
-              <span className={styles.unit}>{t(($) => $.units.g)}</span>
-            </dd>
-          </div>
-        </dl>
+        <div className={styles.confirmTotalsBlock}>
+          <dl className={styles.confirmTotals} data-oil-flash={oilFlash || undefined}>
+            <div className={styles.oilAffected}>
+              <dt>{t(($) => $.confirm.calories)}</dt>
+              <dd>
+                <span className={styles.sportFigure}>{Math.round(totals.caloriesKcal)}</span>
+                <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{t(($) => $.confirm.protein)}</dt>
+              <dd>
+                <span className={styles.sportFigure}>{totals.proteinG}</span>
+                <span className={styles.unit}>{t(($) => $.units.g)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{t(($) => $.confirm.carbs)}</dt>
+              <dd>
+                <span className={styles.sportFigure}>{totals.carbsG}</span>
+                <span className={styles.unit}>{t(($) => $.units.g)}</span>
+              </dd>
+            </div>
+            <div className={styles.oilAffected}>
+              <dt>{t(($) => $.confirm.fat)}</dt>
+              <dd>
+                <span className={styles.sportFigure}>{totals.fatG}</span>
+                <span className={styles.unit}>{t(($) => $.units.g)}</span>
+              </dd>
+            </div>
+          </dl>
+          {totalMacroKcal > 0 && (
+            <div className={styles.confirmMacroSplit}>
+              <div className={styles.confirmMacroSplitText}>
+                <span>{t(($) => $.confirm.macroSplitTitle)}</span>
+                <span>
+                  {t(($) => $.confirm.protein)} {proteinPct}% · {t(($) => $.confirm.carbs)}{' '}
+                  {carbsPct}% · {t(($) => $.confirm.fat)} {fatPct}%
+                </span>
+              </div>
+              <svg
+                className={styles.microMacroBar}
+                viewBox="0 0 100 3"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {proteinPct > 0 && (
+                  <rect className={styles.microProtein} x={0} y={0} width={proteinPct} height={3} />
+                )}
+                {carbsPct > 0 && (
+                  <rect
+                    className={styles.microCarbs}
+                    x={proteinPct}
+                    y={0}
+                    width={carbsPct}
+                    height={3}
+                  />
+                )}
+                {fatPct > 0 && (
+                  <rect
+                    className={styles.microFat}
+                    x={proteinPct + carbsPct}
+                    y={0}
+                    width={fatPct}
+                    height={3}
+                  />
+                )}
+              </svg>
+            </div>
+          )}
+        </div>
 
         <FloatingField label={t(($) => $.confirm.notes)}>
           <input
@@ -337,22 +480,38 @@ export function MealConfirmCard({
           className={styles.favoriteCheck}
           checked={draft.saveAsTemplate}
           disabled={saving}
-          onChange={(event) => onChange({ ...draft, saveAsTemplate: event.currentTarget.checked })}
+          onChange={(event) => {
+            const checked = event.currentTarget.checked
+            onChange({ ...draft, saveAsTemplate: checked })
+            if (checked) {
+              requestAnimationFrame(() => templateInputRef.current?.focus())
+            }
+          }}
         >
           {t(($) => $.confirm.saveAsTemplate)}
         </Checkbox>
 
-        {draft.saveAsTemplate && (
-          <FloatingField label={t(($) => $.confirm.templateName)}>
-            <input
-              value={draft.templateName}
-              maxLength={100}
-              disabled={saving}
-              placeholder={t(($) => $.confirm.templateNamePlaceholder)}
-              onChange={(event) => onChange({ ...draft, templateName: event.target.value })}
-            />
-          </FloatingField>
-        )}
+        <div
+          className={styles.collapsibleSlot}
+          data-open={draft.saveAsTemplate ? 'true' : undefined}
+          aria-hidden={!draft.saveAsTemplate || undefined}
+          inert={!draft.saveAsTemplate || undefined}
+        >
+          <div className={styles.collapsibleInner}>
+            <div className={styles.templateNameSlot}>
+              <FloatingField label={t(($) => $.confirm.templateName)}>
+                <input
+                  ref={templateInputRef}
+                  value={draft.templateName}
+                  maxLength={100}
+                  disabled={saving || !draft.saveAsTemplate}
+                  placeholder={t(($) => $.confirm.templateNamePlaceholder)}
+                  onChange={(event) => onChange({ ...draft, templateName: event.target.value })}
+                />
+              </FloatingField>
+            </div>
+          </div>
+        </div>
 
         {error && (
           <p className={styles.composerError} role="alert">

@@ -1,45 +1,101 @@
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import type { MealType } from '@/shared/nutrition/api'
+import { compressImage, type CompressedImage } from '@/shared/nutrition/imageCompress'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { compressImage, type CompressedImage } from '@/shared/nutrition/imageCompress'
 import styles from './NutritionPage.module.css'
+
+const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
+
+function reducedMotion() {
+  return (
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
 
 export function MealComposer({
   aiEnabled,
   busy,
   hasTemplates,
   onParse,
+  onCancelParse,
   onManual,
   onOpenTemplates,
 }: {
   aiEnabled: boolean
   busy: boolean
   hasTemplates: boolean
-  onParse: (text: string, imageDataUrl?: string) => void
-  onManual: () => void
+  onParse: (text: string, imageDataUrl?: string, mealTypeHint?: MealType) => void
+  onCancelParse: () => void
+  onManual: (mealTypeHint?: MealType) => void
   onOpenTemplates: () => void
 }) {
   const { t } = useTranslation('nutrition')
   const [text, setText] = useState('')
+  const [mealHint, setMealHint] = useState<MealType | undefined>()
   const [image, setImage] = useState<CompressedImage>()
+  const [imageOpen, setImageOpen] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string>()
   const fileInput = useRef<HTMLInputElement>(null)
+  const dragDepth = useRef(0)
+  const imageClearTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(
+    () => () => {
+      if (imageClearTimer.current !== undefined) {
+        clearTimeout(imageClearTimer.current)
+      }
+    },
+    [],
+  )
+
+  function clearScheduledImageReset() {
+    if (imageClearTimer.current !== undefined) {
+      clearTimeout(imageClearTimer.current)
+      imageClearTimer.current = undefined
+    }
+  }
 
   async function read(file: File | undefined) {
     if (!file) return
     try {
       const compressed = await compressImage(file)
+      clearScheduledImageReset()
       setImage(compressed)
+      setImageOpen(true)
       setError(undefined)
     } catch {
       setError(t(($) => $.composer.imageTooLarge))
     }
+  }
+
+  function removeImage() {
+    clearScheduledImageReset()
+    if (reducedMotion()) {
+      setImageOpen(false)
+      setImage(undefined)
+      return
+    }
+    setImageOpen(false)
+    imageClearTimer.current = setTimeout(() => {
+      imageClearTimer.current = undefined
+      setImage(undefined)
+    }, 260)
   }
 
   function paste(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -52,6 +108,40 @@ export function MealComposer({
     }
   }
 
+  function hasFileTransfer(event: DragEvent<HTMLElement>) {
+    return Array.from(event.dataTransfer.types).includes('Files')
+  }
+
+  function handleDragEnter(event: DragEvent<HTMLElement>) {
+    if (busy || !hasFileTransfer(event)) return
+    event.preventDefault()
+    dragDepth.current += 1
+    setDragging(true)
+  }
+
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    if (busy || !hasFileTransfer(event)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    if (!hasFileTransfer(event)) return
+    event.preventDefault()
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragging(false)
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    dragDepth.current = 0
+    setDragging(false)
+    if (busy || !hasFileTransfer(event)) return
+    event.preventDefault()
+    const files = Array.from(event.dataTransfer.files)
+    const file = files.find((item) => item.type.startsWith('image/')) ?? files[0]
+    void read(file)
+  }
+
   function parse() {
     if (text.length > 500) {
       setError(t(($) => $.composer.textTooLong))
@@ -62,7 +152,7 @@ export function MealComposer({
       return
     }
     setError(undefined)
-    onParse(text.trim(), image?.dataUrl)
+    onParse(text.trim(), image?.dataUrl, mealHint)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -73,9 +163,17 @@ export function MealComposer({
   }
 
   return (
-    <section className={styles.composer} aria-labelledby="nutrition-composer-title">
+    <section
+      className={styles.composer}
+      data-dragging={dragging || undefined}
+      aria-labelledby="nutrition-composer-title"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className={styles.sectionHeading}>
-        <div>
+        <div className={styles.headingWithAccent}>
           <h2 id="nutrition-composer-title">{t(($) => $.composer.title)}</h2>
           <p className={styles.sectionNote}>{t(($) => $.composer.hint)}</p>
         </div>
@@ -84,37 +182,101 @@ export function MealComposer({
         )}
       </div>
 
-      <FloatingField label={t(($) => $.composer.title)}>
-        <textarea
-          value={text}
-          maxLength={500}
-          rows={2}
-          placeholder={t(($) => $.composer.placeholder)}
-          disabled={busy}
-          aria-invalid={error ? true : undefined}
-          onChange={(event) => {
-            setText(event.target.value)
-            if (error) setError(undefined)
-          }}
-          onPaste={paste}
-          onKeyDown={handleKeyDown}
-        />
-      </FloatingField>
+      <div className={styles.composerFieldWrap}>
+        <FloatingField label={t(($) => $.composer.title)}>
+          <textarea
+            value={text}
+            maxLength={500}
+            rows={3}
+            placeholder={t(($) => $.composer.placeholder)}
+            disabled={busy}
+            aria-invalid={error ? true : undefined}
+            onChange={(event) => {
+              setText(event.target.value)
+              if (error) setError(undefined)
+            }}
+            onPaste={paste}
+            onKeyDown={handleKeyDown}
+          />
+        </FloatingField>
+        {dragging && (
+          <div className={styles.dropOverlay} aria-hidden="true">
+            <span>{t(($) => $.composer.dropPrompt)}</span>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.composerMealHintRow}>
+        <span className={styles.composerHintLabel}>{t(($) => $.composer.mealTypeOptional)}</span>
+        <div
+          className={styles.compactPillGroup}
+          role="group"
+          aria-label={t(($) => $.composer.mealTypeOptional)}
+        >
+          {MEAL_TYPES.map((type) => {
+            const active = mealHint === type
+            return (
+              <button
+                key={type}
+                type="button"
+                className={styles.compactPill}
+                aria-pressed={active}
+                disabled={busy}
+                onClick={() => setMealHint(active ? undefined : type)}
+              >
+                {t(($) => $.mealTypes[type])}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       {image && (
-        <div className={styles.imagePreview}>
-          <img src={image.dataUrl} alt={t(($) => $.composer.imageSelected)} />
-          <span className={styles.imageCaption}>{t(($) => $.composer.imageSelected)}</span>
-          <Button
-            type="button"
-            className={styles.iconButton}
-            disabled={busy}
-            aria-label={t(($) => $.composer.removeImage)}
-            onClick={() => setImage(undefined)}
-          >
-            <CloseIcon />
-          </Button>
+        <div
+          className={styles.collapsibleSlot}
+          data-open={imageOpen ? 'true' : undefined}
+          aria-hidden={!imageOpen || undefined}
+          inert={!imageOpen || undefined}
+        >
+          <div className={styles.collapsibleInner}>
+            <div className={styles.imagePreview}>
+              <img src={image.dataUrl} alt={t(($) => $.composer.imageSelected)} />
+              <span className={styles.imageCaption}>{t(($) => $.composer.imageSelected)}</span>
+              <Button
+                type="button"
+                className={styles.iconButton}
+                disabled={busy}
+                aria-label={t(($) => $.composer.removeImage)}
+                onClick={removeImage}
+              >
+                <CloseIcon />
+              </Button>
+            </div>
+          </div>
         </div>
+      )}
+
+      <div
+        className={styles.collapsibleSlot}
+        data-open={busy ? 'true' : undefined}
+        aria-hidden={!busy || undefined}
+        inert={!busy || undefined}
+      >
+        <div className={styles.collapsibleInner}>
+          <div className={styles.parsingStatus}>
+            <span className={styles.parsingTrack} aria-hidden="true" />
+            <div className={styles.parsingBar}>
+              <span className={styles.parsingCopy}>{t(($) => $.composer.parsing)}</span>
+              <TextButton onClick={onCancelParse}>{t(($) => $.composer.cancelParse)}</TextButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {text.length > 250 && (
+        <p className={styles.charCounter}>
+          {t(($) => $.composer.charCount, { count: text.length })}
+        </p>
       )}
 
       {error && (
@@ -154,7 +316,7 @@ export function MealComposer({
               motion="drop"
               className={styles.raisedAction}
               disabled={busy}
-              onClick={onManual}
+              onClick={() => onManual(mealHint)}
             >
               <AddIcon />
               {t(($) => $.composer.manual)}
@@ -206,7 +368,7 @@ export function MealComposer({
             <ArrowButtonContent direction="right" label={t(($) => $.composer.parse)} />
           </LoadingButton>
         ) : (
-          <Button type="button" motion="drop" disabled={busy} onClick={onManual}>
+          <Button type="button" motion="drop" disabled={busy} onClick={() => onManual(mealHint)}>
             <AddIcon />
             {t(($) => $.composer.manual)}
           </Button>

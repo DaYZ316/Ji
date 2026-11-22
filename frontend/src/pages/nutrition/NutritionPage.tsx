@@ -6,13 +6,22 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
-import type { Daily, Meal, NutritionProfile, Template } from '@/shared/nutrition/api'
+import type {
+  Daily,
+  Meal,
+  MealCalendarDay,
+  MealType,
+  NutritionProfile,
+  Targets,
+  Template,
+} from '@/shared/nutrition/api'
 import {
   announceNutritionUpdated,
   createMeal,
   currentTimeZone,
   deleteMeal,
   deleteTemplate,
+  fetchCalendar,
   fetchDaily,
   fetchProfile,
   fetchTemplates,
@@ -24,6 +33,7 @@ import {
   updateMeal,
 } from '@/shared/nutrition/api'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
+import { sumItems } from '@/shared/nutrition/oilMath'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
@@ -34,12 +44,20 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { NumberField } from '@/shared/ui/NumberField'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ServiceIconButton } from '@/shared/ui/ServiceList'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Switch } from '@/shared/ui/Switch'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useToast } from '@/shared/ui/toast/toastContext'
+import { usePresence } from '@/shared/ui/reveal/usePresence'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import {
+  buildWeekStrip,
+  formatWeekdayShort,
+  inferDefaultMealType,
+  monthsInDates,
+} from './dateStrip'
 import { emptyDraft, draftInput, mealDraft, parsedDraft, type MealDraft } from './draft'
 import { MealComposer } from './MealComposer'
 import { MealConfirmCard } from './MealConfirmCard'
@@ -74,28 +92,45 @@ function timeLabel(value: string) {
   )
 }
 
+function macroShares(proteinG: number, carbsG: number, fatG: number) {
+  const p = Math.max(0, proteinG) * 4
+  const c = Math.max(0, carbsG) * 4
+  const f = Math.max(0, fatG) * 9
+  const total = p + c + f
+  if (total <= 0) return null
+  const proteinPct = Math.round((p / total) * 100)
+  const carbsPct = Math.min(100 - proteinPct, Math.round((c / total) * 100))
+  const fatPct = Math.max(0, 100 - proteinPct - carbsPct)
+  return { proteinPct, carbsPct, fatPct, estimatedKcal: Math.round(total) }
+}
+
 export function NutritionPage() {
   const { t } = useTranslation('nutrition')
+  const locale = getLocale()
   const jio = useJio()
   const toast = useToast()
   const timeZone = currentTimeZone()
   const [searchParams, setSearchParams] = useSearchParams()
   const today = localDateString()
   const date = validDateParam(searchParams.get('date')) ?? today
+  const [dateDirection, setDateDirection] = useState<'prev' | 'next' | null>(null)
   const [daily, setDaily] = useState<Daily>()
   const [profile, setProfile] = useState<NutritionProfile>()
   const [templates, setTemplates] = useState<Template[]>([])
+  const [calendarDays, setCalendarDays] = useState<Record<string, MealCalendarDay>>({})
   const [revision, setRevision] = useState(0)
   const [dailyError, setDailyError] = useState<ErrorDescription>()
   const [profileLoadError, setProfileLoadError] = useState<ErrorDescription>()
   const [templatesError, setTemplatesError] = useState<ErrorDescription>()
   const [actionError, setActionError] = useState<ErrorDescription>()
   const [draft, setDraft] = useState<MealDraft>()
+  const [hoveredTemplate, setHoveredTemplate] = useState<Template | null>(null)
   const [parsing, setParsing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [loggingTemplateId, setLoggingTemplateId] = useState<string | null>(null)
   const [expandedMealId, setExpandedMealId] = useState<string | null>(null)
+  const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Meal>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [templateDelete, setTemplateDelete] = useState<Template>()
@@ -114,18 +149,27 @@ export function NutritionPage() {
   const bonusSwitchId = useId()
   const bonusDescId = useId()
   const headingReveal = useReveal<HTMLElement>()
+  const stripReveal = useReveal<HTMLElement>()
   const summaryReveal = useReveal<HTMLElement>()
   const confirmReveal = useReveal<HTMLDivElement>()
   const timelineReveal = useReveal<HTMLElement>()
   const favoritesReveal = useReveal<HTMLElement>()
 
+  const weekDays = buildWeekStrip(date, today)
+  const weekMonthsKey = monthsInDates(weekDays.map((day) => day.date)).join('|')
+  const todayJumpPresence = usePresence(date !== today, 220)
+  const onboardingPresence = usePresence(Boolean(profile && profile.version === 0), 260)
+
   function setDate(next: string | ((current: string) => string)) {
+    const resolved = typeof next === 'function' ? next(date) : next
+    const clamped = resolved > today ? today : resolved
+    if (clamped !== date) {
+      setDateDirection(clamped < date ? 'prev' : 'next')
+    }
     setSearchParams((prev) => {
-      const current = validDateParam(prev.get('date')) ?? localDateString()
-      const resolved = typeof next === 'function' ? next(current) : next
       const updated = new URLSearchParams(prev)
-      if (resolved === localDateString()) updated.delete('date')
-      else updated.set('date', resolved)
+      if (clamped === localDateString()) updated.delete('date')
+      else updated.set('date', clamped)
       return updated
     })
   }
@@ -148,6 +192,34 @@ export function NutritionPage() {
       })
     return () => controller.abort()
   }, [date, timeZone, revision])
+
+  useEffect(() => {
+    const months = weekMonthsKey ? weekMonthsKey.split('|') : []
+    if (months.length === 0) return
+    const controller = new AbortController()
+    Promise.all(months.map((month) => fetchCalendar(month, controller.signal)))
+      .then((calendars) => {
+        if (controller.signal.aborted) return
+        setCalendarDays((previous) => {
+          const next = { ...previous }
+          for (const month of months) {
+            for (const key of Object.keys(next)) {
+              if (key.startsWith(`${month}-`)) delete next[key]
+            }
+          }
+          for (const calendar of calendars) {
+            for (const day of calendar.days) {
+              next[day.date] = day
+            }
+          }
+          return next
+        })
+      })
+      .catch(() => {
+        // Calendar dots are supplemental; primary errors are surfaced by daily/profile fetches.
+      })
+    return () => controller.abort()
+  }, [weekMonthsKey, revision])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -209,6 +281,7 @@ export function NutritionPage() {
 
   function focusCapture(next: MealDraft) {
     setDraft(next)
+    setHoveredTemplate(null)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     requestAnimationFrame(() => {
       captureSection.current?.scrollIntoView({
@@ -222,7 +295,13 @@ export function NutritionPage() {
     setDraft({ ...next, operationId: undefined, occurredAt: undefined })
   }
 
-  async function parse(text: string, imageDataUrl?: string) {
+  function cancelParse() {
+    parseController.current?.abort()
+    parseController.current = null
+    setParsing(false)
+  }
+
+  async function parse(text: string, imageDataUrl?: string, mealTypeHint?: MealType) {
     if (!jio.aiEnabled) {
       toast.show({
         id: 'nutrition-ai-unavailable',
@@ -236,10 +315,14 @@ export function NutritionPage() {
     parseController.current = controller
     setParsing(true)
     try {
-      const parsed = await parseMeal({ text, imageDataUrl, date, timeZone }, controller.signal)
+      const parsed = await parseMeal(
+        { text, imageDataUrl, mealTypeHint, date, timeZone },
+        controller.signal,
+      )
       if (controller.signal.aborted) return
       focusCapture({
         ...parsedDraft(parsed, date),
+        mealType: mealTypeHint ?? parsed.mealType,
         source: imageDataUrl ? 'AI_IMAGE' : 'AI_TEXT',
         rawInputSnapshot: text.slice(0, 2000) || null,
       })
@@ -470,6 +553,43 @@ export function NutritionPage() {
   const targets = daily?.effectiveTargets
   const consumed = daily?.consumed
   const meals = daily?.meals ?? []
+  const isRefreshingDate = daily !== undefined && daily.date !== date && !dailyError
+
+  const ringPreview: Targets | null = (() => {
+    if (draft) {
+      const draftTotals = sumItems(draft.items)
+      if (draft.id) {
+        const original = meals.find((meal) => meal.id === draft.id)
+        if (original) {
+          return {
+            caloriesKcal: draftTotals.caloriesKcal - original.totals.caloriesKcal,
+            proteinG: draftTotals.proteinG - original.totals.proteinG,
+            carbsG: draftTotals.carbsG - original.totals.carbsG,
+            fatG: draftTotals.fatG - original.totals.fatG,
+          }
+        }
+      }
+      return draftTotals
+    }
+    if (hoveredTemplate) return hoveredTemplate.totals
+    return null
+  })()
+
+  const activeGoalLabel =
+    profile && profile.version > 0 ? t(($) => $.profile.goals[profile.goal]) : undefined
+
+  const profileMacroCheck = profileForm
+    ? macroShares(
+        Number(profileForm.protein) || 0,
+        Number(profileForm.carbs) || 0,
+        Number(profileForm.fat) || 0,
+      )
+    : null
+  const profileCaloriesNum = profileForm ? Math.round(Number(profileForm.calories) || 0) : 0
+  const profileCalorieGap =
+    profileMacroCheck && profileCaloriesNum > 0
+      ? profileMacroCheck.estimatedKcal - profileCaloriesNum
+      : null
 
   return (
     <Shell wide>
@@ -480,45 +600,16 @@ export function NutritionPage() {
         </div>
 
         <div className={styles.headerTools}>
-          <div className={styles.dateStepper}>
-            <Button
-              type="button"
-              className={styles.iconButton}
-              aria-label={t(($) => $.date.previous)}
-              onClick={() => setDate((value) => shiftDate(value, -1))}
-            >
-              <ArrowIcon direction="left" />
-            </Button>
-            <div className={styles.datePickerWrap}>
-              <DatePicker
-                label={t(($) => $.date.label)}
-                name="nutrition-date"
-                value={date}
-                max={today}
-                onValueChange={(value) => {
-                  if (value) setDate(value)
-                }}
-              />
-            </div>
-            <Button
-              type="button"
-              className={styles.iconButton}
-              disabled={date >= today}
-              aria-label={t(($) => $.date.next)}
-              onClick={() => setDate((value) => shiftDate(value, 1))}
-            >
-              <ArrowIcon direction="right" />
-            </Button>
-            {date !== today && (
-              <Button
-                type="button"
-                motion="rise"
-                className={styles.raisedAction}
-                onClick={() => setDate(today)}
-              >
-                {t(($) => $.date.today)}
-              </Button>
-            )}
+          <div className={styles.datePickerWrap}>
+            <DatePicker
+              label={t(($) => $.date.label)}
+              name="nutrition-date"
+              value={date}
+              max={today}
+              onValueChange={(value) => {
+                if (value) setDate(value)
+              }}
+            />
           </div>
           <Button
             type="button"
@@ -527,35 +618,110 @@ export function NutritionPage() {
             disabled={!profile}
             onClick={openProfile}
           >
-            {t(($) => $.profile.title)}
+            <span>{t(($) => $.profile.title)}</span>
+            {activeGoalLabel && <span className={styles.goalButtonTag}>{activeGoalLabel}</span>}
           </Button>
         </div>
       </header>
 
-      <div className={styles.workspace}>
-        <div className={styles.primaryColumn}>
-          <section
-            ref={summaryReveal}
-            className={styles.summary}
-            aria-labelledby="nutrition-summary-title"
-            aria-busy={daily === undefined && !dailyError}
-          >
-            <div className={styles.sectionHeading}>
-              <h2 id="nutrition-summary-title">{t(($) => $.summary.title)}</h2>
-              {targets && daily && (
-                <div className={styles.summaryTarget}>
-                  <span className={styles.targetLabel}>{t(($) => $.summary.target)}</span>
-                  <span className={styles.sportFigure}>{Math.round(targets.caloriesKcal)}</span>
-                  <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                </div>
-              )}
-            </div>
+      <nav ref={stripReveal} className={styles.weekStrip} aria-label={t(($) => $.date.stripLabel)}>
+        <Button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t(($) => $.date.previous)}
+          onClick={() => setDate((value) => shiftDate(value, -1))}
+        >
+          <ArrowIcon direction="left" />
+        </Button>
 
-            {targets && consumed && daily ? (
+        <div className={styles.weekDays} role="group" aria-label={t(($) => $.date.stripLabel)}>
+          {weekDays.map((day) => {
+            const cal = calendarDays[day.date]
+            const mealCount = day.date === daily?.date ? daily.meals.length : (cal?.mealCount ?? 0)
+            const dotState = mealCount >= 2 ? 'multi' : mealCount === 1 ? 'single' : 'none'
+            return (
+              <button
+                key={day.date}
+                type="button"
+                className={styles.weekDay}
+                aria-pressed={day.isSelected}
+                aria-label={`${day.date}${day.isToday ? ` · ${t(($) => $.date.todayBadge)}` : ''}${mealCount > 0 ? ` · ${t(($) => $.date.mealsCount, { count: mealCount })}` : ''}`}
+                data-today={day.isToday || undefined}
+                disabled={day.isFuture}
+                onClick={() => setDate(day.date)}
+              >
+                <span className={styles.weekDayName}>
+                  {day.isToday ? t(($) => $.date.todayBadge) : formatWeekdayShort(day.date, locale)}
+                </span>
+                <span className={styles.weekDayNum}>{day.dayNum}</span>
+                <span className={styles.weekDayDot} data-recorded={dotState} aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+
+        <div className={styles.weekStripRight}>
+          <Button
+            type="button"
+            className={styles.iconButton}
+            disabled={date >= today}
+            aria-label={t(($) => $.date.next)}
+            onClick={() => setDate((value) => shiftDate(value, 1))}
+          >
+            <ArrowIcon direction="right" />
+          </Button>
+          {todayJumpPresence.mounted && (
+            <div
+              className={styles.todayJumpSlot}
+              data-closing={todayJumpPresence.closing || undefined}
+            >
+              <Button
+                type="button"
+                motion="rise"
+                className={styles.raisedAction}
+                disabled={todayJumpPresence.closing}
+                onClick={() => setDate(today)}
+              >
+                {t(($) => $.date.today)}
+              </Button>
+            </div>
+          )}
+        </div>
+      </nav>
+
+      <section
+        ref={summaryReveal}
+        className={styles.heroPanel}
+        data-refreshing={isRefreshingDate || undefined}
+        aria-labelledby="nutrition-summary-title"
+        aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
+      >
+        <div className={styles.sectionHeading}>
+          <div className={styles.headingWithAccent}>
+            <h2 id="nutrition-summary-title">{t(($) => $.summary.title)}</h2>
+          </div>
+          {profile && (
+            <EditIconButton aria-label={t(($) => $.summary.editTargets)} onClick={openProfile} />
+          )}
+        </div>
+
+        {targets && consumed && daily ? (
+          <div className={styles.heroGrid}>
+            <div className={styles.heroRing}>
               <CalorieRing
+                variant="hero"
                 consumed={consumed}
                 target={targets}
                 bonus={daily.bonus}
+                preview={ringPreview}
+                goalLabel={activeGoalLabel}
+                previewLabel={t(($) => $.summary.previewLabel)}
+                macroSplitLabels={{
+                  title: t(($) => $.summary.macroSplitTitle),
+                  protein: t(($) => $.summary.protein),
+                  carbs: t(($) => $.summary.carbs),
+                  fat: t(($) => $.summary.fat),
+                }}
                 labels={{
                   kcal: t(($) => $.summary.kcal),
                   remaining: t(($) => $.summary.remaining),
@@ -566,14 +732,54 @@ export function NutritionPage() {
                   bonus: t(($) => $.summary.bonus),
                 }}
               />
-            ) : dailyError ? null : (
-              <div className={styles.summarySkeleton} aria-hidden="true">
-                <Skeleton />
-                <Skeleton />
-              </div>
-            )}
+            </div>
 
-            {profile && profile.version === 0 && (
+            <dl className={styles.heroRunway}>
+              <div>
+                <dt>{t(($) => $.summary.effectiveTarget)}</dt>
+                <dd>
+                  <strong className={styles.heroStatFigure}>
+                    {Math.round(targets.caloriesKcal)}
+                  </strong>
+                  <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.summary.baseTarget)}</dt>
+                <dd>
+                  <strong className={styles.sportFigure}>
+                    {Math.round(daily.baseTargets.caloriesKcal)}
+                  </strong>
+                  <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                  {daily.bonus.level !== 'NONE' && daily.bonus.caloriesKcal > 0 && (
+                    <span className={styles.bonusInlineTag}>+{daily.bonus.caloriesKcal}</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.summary.mealsToday)}</dt>
+                <dd>
+                  <strong className={styles.sportFigure}>{meals.length}</strong>
+                  <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : dailyError ? null : (
+          <div className={styles.summarySkeleton} aria-hidden="true">
+            <Skeleton />
+            <Skeleton />
+          </div>
+        )}
+
+        {onboardingPresence.mounted && profile && (
+          <div
+            className={styles.collapsibleSlot}
+            data-open={!onboardingPresence.closing ? 'true' : undefined}
+            aria-hidden={onboardingPresence.closing || undefined}
+            inert={onboardingPresence.closing || undefined}
+          >
+            <div className={styles.collapsibleInner}>
               <div className={styles.onboardingFooter}>
                 <div className={styles.onboardingCopy}>
                   <h3>{t(($) => $.onboarding.title)}</h3>
@@ -607,9 +813,13 @@ export function NutritionPage() {
                   </LoadingButton>
                 </div>
               </div>
-            )}
-          </section>
+            </div>
+          </div>
+        )}
+      </section>
 
+      <div className={styles.workspace}>
+        <div className={styles.primaryColumn}>
           <div
             ref={(node) => {
               captureSection.current = node
@@ -619,6 +829,7 @@ export function NutritionPage() {
           >
             {draft ? (
               <MealConfirmCard
+                key={draft.id ?? `draft-${draft.source}`}
                 draft={draft}
                 saving={saving}
                 onChange={updateDraft}
@@ -630,8 +841,11 @@ export function NutritionPage() {
                 aiEnabled={jio.aiEnabled}
                 busy={parsing}
                 hasTemplates={templates.length > 0}
-                onParse={(text, image) => void parse(text, image)}
-                onManual={() => focusCapture(emptyDraft(date))}
+                onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
+                onCancelParse={cancelParse}
+                onManual={(mealHint) =>
+                  focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()))
+                }
                 onOpenTemplates={() => {
                   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
                   templatesSection.current?.scrollIntoView({
@@ -641,20 +855,189 @@ export function NutritionPage() {
               />
             )}
           </div>
+
+          <section
+            ref={(node) => {
+              templatesSection.current = node
+              return favoritesReveal(node)
+            }}
+            className={styles.favorites}
+            aria-labelledby="nutrition-favorites-title"
+          >
+            <div className={styles.sectionHeading}>
+              <div className={styles.headingWithAccent}>
+                <h2 id="nutrition-favorites-title">{t(($) => $.templates.title)}</h2>
+              </div>
+              {templates.length > 0 && (
+                <div className={styles.capacityReadout}>
+                  <span className={styles.capacityCurrent}>{templates.length}</span>
+                  <span className={styles.templateCount}>
+                    {t(($) => $.templates.capacityLimit)}
+                  </span>
+                </div>
+              )}
+            </div>
+            {templates.length === 0 ? (
+              <p className={styles.emptyNote}>{t(($) => $.templates.empty)}</p>
+            ) : (
+              <ul className={styles.favoriteList}>
+                {templates.map((template) => {
+                  const expanded = expandedTemplateId === template.id
+                  const canExpand = template.items.length > 0
+                  return (
+                    <li
+                      key={template.id}
+                      className={styles.favoriteRow}
+                      data-expanded={expanded || undefined}
+                      onMouseEnter={() => {
+                        if (!draft) setHoveredTemplate(template)
+                      }}
+                      onMouseLeave={() =>
+                        setHoveredTemplate((current) =>
+                          current?.id === template.id ? null : current,
+                        )
+                      }
+                      onFocus={() => {
+                        if (!draft) setHoveredTemplate(template)
+                      }}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) {
+                          setHoveredTemplate((current) =>
+                            current?.id === template.id ? null : current,
+                          )
+                        }
+                      }}
+                    >
+                      <div className={styles.favoriteMain}>
+                        {canExpand ? (
+                          <button
+                            type="button"
+                            className={styles.favoriteToggle}
+                            aria-expanded={expanded}
+                            aria-label={t(($) => $.templates.previewToggle, {
+                              name: template.name,
+                            })}
+                            onClick={() => setExpandedTemplateId(expanded ? null : template.id)}
+                          >
+                            <span className={styles.favoriteTitleLine}>
+                              <strong>{template.name}</strong>
+                              <svg
+                                className={styles.chevron}
+                                data-expanded={expanded ? 'true' : undefined}
+                                viewBox="0 0 16 16"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="m4 6 4 4 4-4"
+                                  stroke="currentColor"
+                                  strokeWidth="1.6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </span>
+                            <span className={styles.mealFacts}>
+                              {Math.round(template.totals.caloriesKcal)} {t(($) => $.units.kcal)} ·{' '}
+                              {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
+                              {t(($) => $.templates.itemsCount, { count: template.items.length })} ·{' '}
+                              {t(($) => $.templates.uses, { count: template.useCount })}
+                            </span>
+                          </button>
+                        ) : (
+                          <div className={styles.favoriteCopy}>
+                            <strong>{template.name}</strong>
+                            <span className={styles.mealFacts}>
+                              {Math.round(template.totals.caloriesKcal)} {t(($) => $.units.kcal)} ·{' '}
+                              {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
+                              {t(($) => $.templates.uses, { count: template.useCount })}
+                            </span>
+                          </div>
+                        )}
+                        <div className={styles.mealActions}>
+                          <LoadingButton
+                            type="button"
+                            motion="drop"
+                            className={styles.raisedAction}
+                            busy={loggingTemplateId === template.id}
+                            busyLabel={t(($) => $.templates.logging)}
+                            disabled={loggingTemplateId !== null}
+                            onClick={() => void logFavorite(template)}
+                          >
+                            <AddIcon />
+                            {t(($) => $.templates.log)}
+                          </LoadingButton>
+                          <ServiceIconButton
+                            action="delete"
+                            aria-label={t(($) => $.templates.delete, { name: template.name })}
+                            onClick={() => {
+                              setTemplateDelete(template)
+                              setTemplateDeleteOpen(true)
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {canExpand && (
+                        <div
+                          className={styles.mealItemsDrawer}
+                          data-open={expanded ? 'true' : undefined}
+                          aria-hidden={!expanded || undefined}
+                          inert={!expanded || undefined}
+                        >
+                          <div className={styles.mealItemsDrawerInner}>
+                            <ul
+                              className={styles.mealItems}
+                              aria-label={t(($) => $.timeline.itemsLabel, { name: template.name })}
+                            >
+                              {template.items.map((item, index) => (
+                                <li key={item.id ?? index} className={styles.mealItemRow}>
+                                  <span className={styles.mealItemName}>
+                                    <strong>{item.name}</strong>
+                                    {item.portionLabel
+                                      ? ` · ${item.portionLabel}`
+                                      : item.estimatedGrams > 0
+                                        ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
+                                        : ''}
+                                  </span>
+                                  <span className={styles.mealItemNumbers}>
+                                    <span className={styles.mealItemKcal}>
+                                      {Math.round(item.caloriesKcal)}{' '}
+                                      <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                                    </span>
+                                    <span>
+                                      {t(($) => $.timeline.protein, { value: item.proteinG })}
+                                    </span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
         </div>
 
         <div className={styles.secondaryColumn}>
           <section
             ref={timelineReveal}
             className={styles.timeline}
+            data-refreshing={isRefreshingDate || undefined}
             aria-labelledby="nutrition-timeline-title"
-            aria-busy={daily === undefined && !dailyError}
+            aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
           >
             <div className={styles.sectionHeading}>
-              <h2 id="nutrition-timeline-title">{t(($) => $.timeline.title)}</h2>
+              <div className={styles.headingWithAccent}>
+                <h2 id="nutrition-timeline-title">{t(($) => $.timeline.title)}</h2>
+              </div>
               {meals.length > 0 && (
                 <div className={styles.summaryTarget}>
-                  <span className={styles.sportFigure}>{meals.length}</span>
+                  <span className={styles.capacityCurrent}>{meals.length}</span>
                   <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
                 </div>
               )}
@@ -667,21 +1050,45 @@ export function NutritionPage() {
               </div>
             ) : meals.length === 0 ? (
               <div className={styles.timelineEmpty}>
+                <svg
+                  className={styles.emptyPlateIcon}
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="2.2" />
+                  <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="1.4" />
+                  <path
+                    className={styles.emptyPlateAccent}
+                    d="M32 23v18M23 32h18"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
                 <p className={styles.emptyNote}>{t(($) => $.timeline.empty)}</p>
                 <Button
                   type="button"
                   motion="drop"
                   className={styles.raisedAction}
-                  onClick={() => focusCapture(emptyDraft(date))}
+                  onClick={() => focusCapture(emptyDraft(date, inferDefaultMealType()))}
                 >
                   <AddIcon />
                   {t(($) => $.composer.manual)}
                 </Button>
               </div>
             ) : (
-              <ul className={styles.mealList}>
+              <ul
+                key={daily?.date ?? date}
+                className={styles.mealList}
+                data-dir={dateDirection ?? undefined}
+              >
                 {meals.map((meal) => {
                   const expanded = expandedMealId === meal.id
+                  const shares = macroShares(
+                    meal.totals.proteinG,
+                    meal.totals.carbsG,
+                    meal.totals.fatG,
+                  )
                   const summaryBody = (
                     <>
                       <span className={styles.mealMeta}>
@@ -718,10 +1125,51 @@ export function NutritionPage() {
                         {t(($) => $.timeline.fat, { value: meal.totals.fatG })} ·{' '}
                         {t(($) => $.oils[meal.oilLevel])}
                       </span>
+                      {shares && (
+                        <svg
+                          className={styles.mealMacroStrip}
+                          viewBox="0 0 100 3"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          {shares.proteinPct > 0 && (
+                            <rect
+                              className={styles.microProtein}
+                              x={0}
+                              y={0}
+                              width={shares.proteinPct}
+                              height={3}
+                            />
+                          )}
+                          {shares.carbsPct > 0 && (
+                            <rect
+                              className={styles.microCarbs}
+                              x={shares.proteinPct}
+                              y={0}
+                              width={shares.carbsPct}
+                              height={3}
+                            />
+                          )}
+                          {shares.fatPct > 0 && (
+                            <rect
+                              className={styles.microFat}
+                              x={shares.proteinPct + shares.carbsPct}
+                              y={0}
+                              width={shares.fatPct}
+                              height={3}
+                            />
+                          )}
+                        </svg>
+                      )}
                     </>
                   )
                   return (
-                    <li key={meal.id} className={styles.mealRow}>
+                    <li
+                      key={meal.id}
+                      className={styles.mealRow}
+                      data-expanded={expanded || undefined}
+                    >
+                      <span className={styles.timelineNode} aria-hidden="true" />
                       <div className={styles.mealHeader}>
                         {meal.items.length > 0 ? (
                           <button
@@ -759,95 +1207,46 @@ export function NutritionPage() {
                           </div>
                         </div>
                       </div>
-                      {expanded && meal.items.length > 0 && (
-                        <ul
-                          className={styles.mealItems}
-                          aria-label={t(($) => $.timeline.itemsLabel, { name: meal.title })}
+                      {meal.items.length > 0 && (
+                        <div
+                          className={styles.mealItemsDrawer}
+                          data-open={expanded ? 'true' : undefined}
+                          aria-hidden={!expanded || undefined}
+                          inert={!expanded || undefined}
                         >
-                          {meal.items.map((item, index) => (
-                            <li key={item.id ?? index} className={styles.mealItemRow}>
-                              <span className={styles.mealItemName}>
-                                <strong>{item.name}</strong>
-                                {item.portionLabel
-                                  ? ` · ${item.portionLabel}`
-                                  : item.estimatedGrams > 0
-                                    ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
-                                    : ''}
-                              </span>
-                              <span className={styles.mealItemNumbers}>
-                                <span className={styles.mealItemKcal}>
-                                  {Math.round(item.caloriesKcal)}{' '}
-                                  <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                                </span>
-                                <span>
-                                  {t(($) => $.timeline.protein, { value: item.proteinG })}
-                                </span>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                          <div className={styles.mealItemsDrawerInner}>
+                            <ul
+                              className={styles.mealItems}
+                              aria-label={t(($) => $.timeline.itemsLabel, { name: meal.title })}
+                            >
+                              {meal.items.map((item, index) => (
+                                <li key={item.id ?? index} className={styles.mealItemRow}>
+                                  <span className={styles.mealItemName}>
+                                    <strong>{item.name}</strong>
+                                    {item.portionLabel
+                                      ? ` · ${item.portionLabel}`
+                                      : item.estimatedGrams > 0
+                                        ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
+                                        : ''}
+                                  </span>
+                                  <span className={styles.mealItemNumbers}>
+                                    <span className={styles.mealItemKcal}>
+                                      {Math.round(item.caloriesKcal)}{' '}
+                                      <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                                    </span>
+                                    <span>
+                                      {t(($) => $.timeline.protein, { value: item.proteinG })}
+                                    </span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
                       )}
                     </li>
                   )
                 })}
-              </ul>
-            )}
-          </section>
-
-          <section
-            ref={(node) => {
-              templatesSection.current = node
-              return favoritesReveal(node)
-            }}
-            className={styles.favorites}
-            aria-labelledby="nutrition-favorites-title"
-          >
-            <div className={styles.sectionHeading}>
-              <h2 id="nutrition-favorites-title">{t(($) => $.templates.title)}</h2>
-              {templates.length > 0 && (
-                <span className={styles.templateCount}>
-                  {t(($) => $.templates.capacity, { count: templates.length })}
-                </span>
-              )}
-            </div>
-            {templates.length === 0 ? (
-              <p className={styles.emptyNote}>{t(($) => $.templates.empty)}</p>
-            ) : (
-              <ul className={styles.favoriteList}>
-                {templates.map((template) => (
-                  <li key={template.id} className={styles.favoriteRow}>
-                    <div className={styles.favoriteCopy}>
-                      <strong>{template.name}</strong>
-                      <span className={styles.mealFacts}>
-                        {Math.round(template.totals.caloriesKcal)} {t(($) => $.units.kcal)} ·{' '}
-                        {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
-                        {t(($) => $.templates.uses, { count: template.useCount })}
-                      </span>
-                    </div>
-                    <div className={styles.mealActions}>
-                      <LoadingButton
-                        type="button"
-                        motion="drop"
-                        className={styles.raisedAction}
-                        busy={loggingTemplateId === template.id}
-                        busyLabel={t(($) => $.templates.logging)}
-                        disabled={loggingTemplateId !== null}
-                        onClick={() => void logFavorite(template)}
-                      >
-                        <AddIcon />
-                        {t(($) => $.templates.log)}
-                      </LoadingButton>
-                      <ServiceIconButton
-                        action="delete"
-                        aria-label={t(($) => $.templates.delete, { name: template.name })}
-                        onClick={() => {
-                          setTemplateDelete(template)
-                          setTemplateDeleteOpen(true)
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
               </ul>
             )}
           </section>
@@ -889,6 +1288,11 @@ export function NutritionPage() {
         className={styles.profileDialog}
         aria-labelledby={profileTitleId}
         aria-describedby={profileDescId}
+        onClick={(event) => {
+          if (event.target === profileDialog.current && !profileSaving) {
+            setProfileOpen(false)
+          }
+        }}
         onCancel={(event) => {
           event.preventDefault()
           if (!profileSaving) setProfileOpen(false)
@@ -914,24 +1318,25 @@ export function NutritionPage() {
             <div className={styles.dialogBody}>
               <div className={styles.fieldGroup}>
                 <span className={styles.groupLabel}>{t(($) => $.profile.goal)}</span>
-                <div
-                  className={styles.pillTrack}
-                  role="group"
-                  aria-label={t(($) => $.profile.goal)}
-                >
-                  {GOALS.map((goal) => (
-                    <button
-                      key={goal}
-                      type="button"
-                      className={styles.trackOption}
-                      aria-pressed={profileForm.goal === goal}
-                      disabled={profileSaving}
-                      onClick={() => setProfileForm({ ...profileForm, goal })}
-                    >
-                      {t(($) => $.profile.goals[goal])}
-                    </button>
-                  ))}
-                </div>
+                <fieldset className={styles.segmentFieldset} disabled={profileSaving}>
+                  <div className={styles.segmentWrap}>
+                    <SegmentedControl
+                      label={t(($) => $.profile.goal)}
+                      value={profileForm.goal}
+                      options={GOALS.map((goal) => ({
+                        value: goal,
+                        label: t(($) => $.profile.goals[goal]),
+                      }))}
+                      onChange={(goal) =>
+                        setProfileForm({
+                          ...profileForm,
+                          goal: goal as NutritionProfile['goal'],
+                        })
+                      }
+                      variant="option"
+                    />
+                  </div>
+                </fieldset>
               </div>
 
               <div className={styles.profileGrid}>
@@ -992,6 +1397,68 @@ export function NutritionPage() {
                   }}
                 />
               </div>
+
+              {profileMacroCheck && (
+                <div className={styles.profileMacroSummary}>
+                  <div className={styles.profileMacroHeader}>
+                    <span>
+                      {t(($) => $.profile.macroEstimate)}{' '}
+                      <strong>
+                        {profileMacroCheck.estimatedKcal} {t(($) => $.units.kcal)}
+                      </strong>
+                    </span>
+                    {profileCalorieGap !== null && (
+                      <span
+                        className={styles.profileMacroGap}
+                        data-match={Math.abs(profileCalorieGap) <= 30 || undefined}
+                      >
+                        {Math.abs(profileCalorieGap) <= 30
+                          ? t(($) => $.profile.macroMatch)
+                          : t(($) => $.profile.macroGap, {
+                              delta:
+                                profileCalorieGap > 0
+                                  ? `+${profileCalorieGap}`
+                                  : String(profileCalorieGap),
+                            })}
+                      </span>
+                    )}
+                  </div>
+                  <svg
+                    className={styles.microMacroBar}
+                    viewBox="0 0 100 3"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    {profileMacroCheck.proteinPct > 0 && (
+                      <rect
+                        className={styles.microProtein}
+                        x={0}
+                        y={0}
+                        width={profileMacroCheck.proteinPct}
+                        height={3}
+                      />
+                    )}
+                    {profileMacroCheck.carbsPct > 0 && (
+                      <rect
+                        className={styles.microCarbs}
+                        x={profileMacroCheck.proteinPct}
+                        y={0}
+                        width={profileMacroCheck.carbsPct}
+                        height={3}
+                      />
+                    )}
+                    {profileMacroCheck.fatPct > 0 && (
+                      <rect
+                        className={styles.microFat}
+                        x={profileMacroCheck.proteinPct + profileMacroCheck.carbsPct}
+                        y={0}
+                        width={profileMacroCheck.fatPct}
+                        height={3}
+                      />
+                    )}
+                  </svg>
+                </div>
+              )}
 
               <div className={styles.dialogSwitchRow}>
                 <div className={styles.dialogSwitchCopy}>

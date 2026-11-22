@@ -5,6 +5,11 @@
   align-items: center;
 }
 
+.ring[data-variant='hero'] {
+  grid-template-columns: minmax(176px, 212px) minmax(0, 1fr);
+  gap: var(--space-7);
+}
+
 .canvas {
   position: relative;
   aspect-ratio: 1;
@@ -16,6 +21,18 @@
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
+}
+
+.dialTick {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.dialTickMajor {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 .track {
@@ -35,13 +52,57 @@
   stroke: var(--primary);
   stroke-width: 11;
   stroke-linecap: round;
-  animation: arcReveal var(--motion-move) var(--ease-out) backwards;
+  animation: arcReveal 540ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition:
-    stroke-dasharray var(--motion-move) var(--ease-out),
+    stroke-dasharray 520ms cubic-bezier(0.16, 1, 0.3, 1),
     stroke var(--motion-feedback) var(--ease-out);
 }
 
 .progress[data-over='true'] {
+  stroke: var(--negative);
+}
+
+.previewArc {
+  fill: none;
+  stroke: color-mix(in srgb, var(--primary) 34%, transparent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition:
+    stroke-dasharray var(--motion-move) var(--ease-out),
+    stroke-dashoffset var(--motion-move) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.previewArc[data-mode='over'] {
+  stroke: color-mix(in srgb, var(--negative) 40%, transparent);
+}
+
+.previewArc[data-mode='reduce'] {
+  stroke: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.tipGroup {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  transform: rotate(var(--tip-angle, 0deg));
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.tipGroup[data-visible='true'] {
+  opacity: 1;
+}
+
+.tipDot {
+  fill: var(--surface);
+  stroke: var(--primary);
+  stroke-width: 2.25;
+  transition: stroke var(--motion-feedback) var(--ease-out);
+}
+
+.tipGroup[data-over='true'] .tipDot {
   stroke: var(--negative);
 }
 
@@ -63,6 +124,16 @@
   text-align: center;
 }
 
+.goalTag {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
 .value {
   display: inline-block;
   font-size: clamp(1.85rem, 4vw, 2.35rem);
@@ -73,6 +144,10 @@
   transform: skewX(var(--figure-slant));
 }
 
+.ring[data-variant='hero'] .value {
+  font-size: clamp(2.1rem, 4.4vw, 2.7rem);
+}
+
 .unit {
   color: var(--primary);
   font-size: var(--font-id);
@@ -81,19 +156,40 @@
   text-transform: uppercase;
 }
 
-.delta {
+.delta,
+.previewDelta {
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .delta[data-over='true'] {
   background: var(--negative-bg);
   color: var(--negative);
   font-weight: var(--weight-semibold);
+}
+
+.previewDelta {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.previewDelta[data-tone='over'] {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.previewDelta[data-tone='sub'] {
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .nutrients {
@@ -116,9 +212,22 @@
   font-size: var(--font-small);
 }
 
+.nutrientLabelGroup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .nutrientLabel {
   color: var(--muted);
   font-weight: var(--weight-medium);
+}
+
+.nutrientPercent {
+  color: var(--tertiary);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .nutrientValue {
@@ -138,6 +247,20 @@
   color: var(--negative);
 }
 
+.nutrientDelta {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.nutrientDelta[data-tone='over'] {
+  color: var(--negative);
+}
+
+.nutrientDelta[data-tone='sub'] {
+  color: var(--muted);
+}
+
 .nutrientTarget {
   color: var(--muted);
 }
@@ -152,10 +275,28 @@
 .nutrientTrack {
   display: block;
   width: 100%;
-  height: 6px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--radius-label);
   background: var(--raised);
+}
+
+.nutrientPreview {
+  fill: color-mix(in srgb, var(--primary) 30%, transparent);
+  transition:
+    width var(--motion-move) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.nutrientPreview[data-over='true'] {
+  fill: color-mix(in srgb, var(--negative) 32%, transparent);
+}
+
+.nutrientReduce {
+  fill: color-mix(in srgb, var(--ink) 20%, transparent);
+  transition:
+    x var(--motion-move) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
 }
 
 .nutrientFill {
@@ -169,9 +310,88 @@
   fill: var(--negative);
 }
 
+.macroSplit {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.macroSplitHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.macroSplitLegend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.splitLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.splitDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-label);
+  background: var(--control);
+}
+
+.splitDot[data-macro='protein'] {
+  background: var(--primary);
+}
+
+.splitDot[data-macro='carbs'] {
+  background: var(--ink);
+}
+
+.splitDot[data-macro='fat'] {
+  background: var(--control);
+}
+
+.macroSplitBar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  background: var(--raised);
+}
+
+.splitProtein {
+  fill: var(--primary);
+  transition: width var(--motion-move) var(--ease-out);
+}
+
+.splitCarbs {
+  fill: var(--ink);
+  transition:
+    x var(--motion-move) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
+}
+
+.splitFat {
+  fill: var(--control);
+  transition:
+    x var(--motion-move) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
+}
+
 .bonus {
   display: inline-flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
   justify-self: start;
   margin: var(--space-1) 0 0;
@@ -183,6 +403,13 @@
   font-weight: var(--weight-semibold);
 }
 
+.bonusIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--primary);
+}
+
 .bonusValue {
   display: inline-block;
   font-weight: var(--weight-bold);
@@ -190,15 +417,22 @@
   transform: skewX(var(--figure-slant));
 }
 
-@media (max-width: 520px) {
-  .ring {
+.bonusSplit {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .ring,
+  .ring[data-variant='hero'] {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-4);
   }
 
   .canvas {
-    max-width: 190px;
+    max-width: 204px;
   }
 
   .nutrients {
@@ -207,12 +441,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress {
+  .progress,
+  .previewArc,
+  .tipGroup,
+  .tipDot,
+  .delta,
+  .previewDelta,
+  .nutrientPreview,
+  .nutrientReduce,
+  .nutrientFill,
+  .splitProtein,
+  .splitCarbs,
+  .splitFat {
     animation: none;
-    transition: none;
-  }
-
-  .nutrientFill {
     transition: none;
   }
 }
