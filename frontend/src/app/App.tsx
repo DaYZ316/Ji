@@ -20,6 +20,7 @@ import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { MobileNavigation } from '@/shared/layout/MobileNavigation'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
+import { PageExitConfirmHost } from '@/shared/ui/PageExitConfirmHost'
 import { PageTransition } from '@/shared/ui/PageTransition'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -147,6 +148,7 @@ export function App() {
   return (
     <BrowserRouter>
       <GlobalScrollbar />
+      <PageExitConfirmHost />
       <ApplicationProviders>
         <PageTransition
           layout={

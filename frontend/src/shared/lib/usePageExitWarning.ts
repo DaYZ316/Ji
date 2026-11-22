@@ -1,4 +1,47 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+
+export interface PageExitRequest {
+  open: boolean
+  message: string
+  href: string
+}
+
+let currentRequest: PageExitRequest = {
+  open: false,
+  message: '',
+  href: '',
+}
+const listeners = new Set<() => void>()
+
+function emit() {
+  for (const listener of listeners) listener()
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function getSnapshot() {
+  return currentRequest
+}
+
+export function requestPageExitConfirmation(message: string, href: string) {
+  currentRequest = { open: true, message, href }
+  emit()
+}
+
+export function clearPageExitConfirmation() {
+  if (!currentRequest.open) return
+  currentRequest = { ...currentRequest, open: false }
+  emit()
+}
+
+export function usePageExitConfirmation() {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
 
 export function usePageExitWarning(dirty: boolean, message: string) {
   useEffect(() => {
@@ -31,10 +74,9 @@ export function usePageExitWarning(dirty: boolean, message: string) {
         url.search === location.search
       )
         return
-      if (!window.confirm(message)) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
+      event.preventDefault()
+      event.stopPropagation()
+      requestPageExitConfirmation(message, anchor.href)
     }
     window.addEventListener('beforeunload', unload)
     document.addEventListener('click', navigate, true)

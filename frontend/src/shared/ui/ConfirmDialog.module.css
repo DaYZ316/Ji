@@ -1,0 +1,42 @@
+.dialog {
+  width: min(26rem, calc(100vw - var(--space-8)));
+  max-height: calc(100svh - var(--space-8));
+  margin: auto;
+  padding: var(--space-6);
+  overflow-y: auto;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: var(--font-heading-small);
+}
+
+.dialog p {
+  margin-block: var(--space-3) var(--space-6);
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.danger {
+  --button-background: var(--negative);
+  --button-foreground: var(--surface);
+  --button-hover-background: var(--negative);
+  --button-hover-foreground: var(--surface);
+  --button-active-background: var(--negative);
+  --button-active-foreground: var(--surface);
+}

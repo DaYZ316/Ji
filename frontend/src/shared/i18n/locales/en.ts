@@ -25,6 +25,10 @@ export default {
     integer: 'Whole number',
     fraction: 'Decimal',
   },
+  leaveWarning: {
+    title: 'Leave this page?',
+    confirm: 'Leave',
+  },
   pagination: {
     previous: 'Previous',
     next: 'Next',

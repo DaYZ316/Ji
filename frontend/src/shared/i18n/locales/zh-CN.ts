@@ -25,6 +25,10 @@ export default {
     integer: '整数',
     fraction: '小数',
   },
+  leaveWarning: {
+    title: '确认离开？',
+    confirm: '离开',
+  },
   pagination: {
     previous: '上一页',
     next: '下一页',
