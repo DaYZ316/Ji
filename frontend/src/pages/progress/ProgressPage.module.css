@@ -1,0 +1,271 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--layout-gap);
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: var(--font-title);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--font-body);
+  line-height: var(--leading-body);
+}
+
+.headerAction {
+  flex: none;
+}
+
+.monthPanel {
+  margin-bottom: var(--layout-gap);
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.analyticsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--layout-gap);
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-size: var(--font-section);
+  letter-spacing: var(--tracking-heading);
+}
+
+.sectionNote {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.monthBadge {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-heading);
+  white-space: nowrap;
+}
+
+.detailLink {
+  flex: none;
+  white-space: nowrap;
+}
+
+.trendControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.selectWrap {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.pillTrack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  flex: none;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  gap: 2px;
+}
+
+.pillTrack .trackOption {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.pillTrack .trackOption:not(:disabled, [aria-pressed='true']):is(:hover, :focus-visible) {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.pillTrack .trackOption[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.pillTrack .trackOption:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.pillTrack .trackOption:active {
+  transform: none;
+}
+
+.panel .embeddedChart {
+  padding: var(--space-4) 0 0;
+  border-top: var(--stroke-width) solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.chartSkeleton {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.monthSkeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.monthSkeletonItem {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.monthStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.monthStats > div:nth-child(n + 2) {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.monthStats dt {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.monthStats dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.sportFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-statement);
+  font-weight: var(--weight-bold);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-heading);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.unit {
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+@media (max-width: 1023px) {
+  .analyticsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sectionHeading {
+    flex-direction: column;
+  }
+
+  .trendControls,
+  .selectWrap {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .pillTrack {
+    width: 100%;
+  }
+
+  .pillTrack .trackOption {
+    padding: 0 var(--space-2);
+  }
+
+  .monthSkeleton,
+  .monthStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monthStats > div:nth-child(2n + 1) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .monthStats > div:nth-child(n + 3) {
+    padding-top: var(--space-3);
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}

@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("37", rows.getString(1));
+                assertEquals("38", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -411,6 +411,99 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                 }) {
                     var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
                     assertEquals("23514", error.getSQLState(), invalid);
+                }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v38AddsNutritionTablesWithDefaultedEnumsChecksAndDeleteSemantics() throws Exception {
+        String schema = "nutrition_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "37").migrate();
+        UUID user = UUID.randomUUID(), workout = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','nutrition_upgrade','nutrition_upgrade','test-only',now())");
+                sql.executeUpdate("INSERT INTO workout(id,user_id,name,status,started_at,ended_at,last_event_at,received_at) VALUES ('" + workout + "','" + user + "','练后训练',2,now(),now(),now(),now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            UUID template = UUID.randomUUID(), templateItem = UUID.randomUUID();
+            UUID meal = UUID.randomUUID(), mealItem = UUID.randomUUID();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO nutrition_profile(user_id,target_calories_kcal,target_protein_g,target_carbs_g,target_fat_g,created_at,updated_at) VALUES ('" + user + "',2200,150,240,65,now(),now())");
+                sql.executeUpdate("INSERT INTO personal_meal_template(id,user_id,name,created_at,updated_at) VALUES ('" + template + "','" + user + "','常吃鸡胸',now(),now())");
+                sql.executeUpdate("INSERT INTO personal_meal_template_item(id,template_id,position,name) VALUES ('" + templateItem + "','" + template + "',0,'鸡胸肉')");
+                sql.executeUpdate("INSERT INTO meal_entry(id,user_id,meal_date,meal_type,title,workout_id,template_id,eaten_at,created_at,updated_at) VALUES ('" + meal + "','" + user + "',current_date,1,'午餐','" + workout + "','" + template + "',now(),now(),now())");
+                sql.executeUpdate("INSERT INTO meal_entry_item(id,meal_entry_id,position,name) VALUES ('" + mealItem + "','" + meal + "',0,'米饭')");
+                try (var rows = sql.executeQuery("SELECT goal,training_day_bonus_enabled,version FROM nutrition_profile WHERE user_id='" + user + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getInt(1));
+                    assertTrue(rows.getBoolean(2));
+                    assertEquals(1, rows.getLong(3));
+                }
+                try (var rows = sql.executeQuery("SELECT oil_level,source,confidence,version,calories_kcal FROM meal_entry WHERE id='" + meal + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getInt(1));
+                    assertEquals(0, rows.getInt(2));
+                    assertEquals(0, rows.getInt(3));
+                    assertTrue(rows.wasNull());
+                    assertEquals(1, rows.getLong(4));
+                    assertEquals(0, rows.getInt(5));
+                }
+                sql.executeUpdate("DELETE FROM personal_meal_template WHERE id='" + template + "'");
+                try (var rows = sql.executeQuery("SELECT template_id FROM meal_entry WHERE id='" + meal + "'")) {
+                    assertTrue(rows.next());
+                    assertNull(rows.getString(1));
+                }
+                try (var rows = sql.executeQuery("SELECT count(*) FROM personal_meal_template_item WHERE id='" + templateItem + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+                sql.executeUpdate("DELETE FROM workout WHERE id='" + workout + "'");
+                try (var rows = sql.executeQuery("SELECT workout_id FROM meal_entry WHERE id='" + meal + "'")) {
+                    assertTrue(rows.next());
+                    assertNull(rows.getString(1));
+                }
+                for (String invalid : new String[]{
+                    "UPDATE nutrition_profile SET goal=3 WHERE user_id='" + user + "'",
+                    "UPDATE nutrition_profile SET target_calories_kcal=799 WHERE user_id='" + user + "'",
+                    "UPDATE nutrition_profile SET target_protein_g=-1 WHERE user_id='" + user + "'",
+                    "UPDATE nutrition_profile SET version=0 WHERE user_id='" + user + "'",
+                    "UPDATE meal_entry SET meal_type=5 WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET oil_level=3 WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET source=5 WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET confidence=3 WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET title='' WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET title='   ' WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET raw_input_snapshot=repeat('a',2001) WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET notes=repeat('a',501) WHERE id='" + meal + "'",
+                    "UPDATE meal_entry SET version=0 WHERE id='" + meal + "'",
+                    "UPDATE meal_entry_item SET position=30 WHERE id='" + mealItem + "'",
+                    "UPDATE meal_entry_item SET name='' WHERE id='" + mealItem + "'",
+                    "UPDATE meal_entry_item SET name='   ' WHERE id='" + mealItem + "'",
+                    "UPDATE meal_entry_item SET estimated_grams=5001 WHERE id='" + mealItem + "'",
+                    "INSERT INTO nutrition_operation(id,user_id,resource_id,kind,request_hash,occurred_at,received_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','" + meal + "','   ','" + "0".repeat(64) + "',now(),now())"
+                }) {
+                    var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", error.getSQLState(), invalid);
+                }
+                sql.executeUpdate("DELETE FROM meal_entry WHERE id='" + meal + "'");
+                try (var rows = sql.executeQuery("SELECT count(*) FROM meal_entry_item WHERE id='" + mealItem + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
                 }
             } finally {
                 connection.setSchema(original);

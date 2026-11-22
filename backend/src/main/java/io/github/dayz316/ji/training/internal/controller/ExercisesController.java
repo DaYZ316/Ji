@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.training.internal.controller;
 
 import io.github.dayz316.ji.training.api.TrainingModels.ExerciseStats;
+import io.github.dayz316.ji.training.api.TrainingStatusQueries.RecentExercise;
 import io.github.dayz316.ji.training.internal.service.ExerciseService;
 import io.github.dayz316.ji.training.internal.service.TrainingStatusService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -53,6 +54,12 @@ public class ExercisesController {
         return new Metadata(labels(Muscle.values(), "muscles", locale),
             labels(Equipment.values(), "equipment", locale), labels(Category.values(), "categories", locale),
             labels(RecordType.values(), "recordTypes", locale), labels(Difficulty.values(), "difficulties", locale));
+    }
+
+    @GetMapping("/recent")
+    public java.util.List<RecentExercise> recent(@AuthenticationPrincipal UUID user,
+                                                 @RequestParam(defaultValue = "6") int limit) {
+        return status.recentExercises(user, limit);
     }
 
     @GetMapping("/{id}")

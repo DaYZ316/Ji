@@ -28,11 +28,17 @@ import exercisesEn from '@/pages/exercises/locales/en'
 import trainingZh from '@/pages/training/locales/zh-CN'
 import trainingEn from '@/pages/training/locales/en'
 import jioZh from '@/pages/training/locales/jio.zh-CN'
+import nutritionZh from '@/pages/nutrition/locales/zh-CN'
+import nutritionEn from '@/pages/nutrition/locales/en'
+import progressZh from '@/pages/progress/locales/zh-CN'
+import progressEn from '@/pages/progress/locales/en'
 
 export const resources = {
   'zh-CN': {
     jio: jioZh,
     training: trainingZh,
+    nutrition: nutritionZh,
+    progress: progressZh,
     ai: aiZh,
     aiConnection: aiConnectionZh,
     officialAi: officialAiZh,
@@ -51,6 +57,8 @@ export const resources = {
   },
   en: {
     training: trainingEn,
+    nutrition: nutritionEn,
+    progress: progressEn,
     jio: {
       ...jioZh,
       name: 'Jio',

@@ -111,7 +111,21 @@ final class ResponsesCodec {
                         instructions.append(content);
                     }
                 }
-                case "user" -> input.add(Map.of("role", "user", "content", content));
+                case "user" -> {
+                    var images = images(message);
+                    if (images.isEmpty()) {
+                        input.add(Map.of("role", "user", "content", content));
+                    } else {
+                        var parts = new ArrayList<>();
+                        if (!content.isBlank()) {
+                            parts.add(Map.of("type", "input_text", "text", content));
+                        }
+                        for (var image : images) {
+                            parts.add(Map.of("type", "input_image", "image_url", dataUrl(image)));
+                        }
+                        input.add(Map.of("role", "user", "content", parts));
+                    }
+                }
                 case "assistant" -> {
                     if (message.containsKey("responses_output")) {
                         for (var item : JSON.valueToTree(message.get("responses_output"))) {

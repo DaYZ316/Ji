@@ -41,6 +41,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -573,5 +576,103 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals(502, punctOnlyResp.statusCode());
         assertEquals("AI_RESPONSE_INVALID", json(punctOnlyResp).get("code").asString());
         assertEquals(0L, aiTaskCountForUser(user));
+    }
+
+    @Test
+    void mealParseRequiresMembershipHandlesTextAndImageAndValidatesInputAndOutput() throws Exception {
+        String date = LocalDate.now().toString();
+        var validText = new HashMap<String, Object>();
+        validText.put("text", "鸡胸肉沙拉配油醋汁");
+        validText.put("date", date);
+        validText.put("timeZone", "UTC");
+
+        // Unauthenticated -> 401
+        assertEquals(401, post(null, "/ai/inline/meal-parse", validText).statusCode());
+
+        // Free user -> 403 AI_PLAN_REQUIRED without upstream invocation
+        UUID free = createUser(MembershipTier.FREE);
+        var freeResp = post(free, "/ai/inline/meal-parse", validText);
+        assertEquals(403, freeResp.statusCode());
+        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
+        verifyNoInteractions(upstream);
+
+        // Go (MEMBER) input validation before upstream
+        UUID goUser = createUser(MembershipTier.MEMBER);
+        var emptyReq = Map.of("text", "   ", "date", date, "timeZone", "UTC");
+        var emptyResp = post(goUser, "/ai/inline/meal-parse", emptyReq);
+        assertEquals(400, emptyResp.statusCode());
+        assertEquals("AI_INVALID", json(emptyResp).get("code").asString());
+
+        var badMimeReq = Map.of(
+            "text", "",
+            "imageDataUrl", "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString("<svg/>".getBytes()),
+            "date", date,
+            "timeZone", "UTC"
+        );
+        var badMimeResp = post(goUser, "/ai/inline/meal-parse", badMimeReq);
+        assertEquals(400, badMimeResp.statusCode());
+        assertEquals("AI_IMAGE_INVALID", json(badMimeResp).get("code").asString());
+
+        var badMagicReq = Map.of(
+            "text", "",
+            "imageDataUrl", "data:image/png;base64,bm90cG5n",
+            "date", date,
+            "timeZone", "UTC"
+        );
+        var badMagicResp = post(goUser, "/ai/inline/meal-parse", badMagicReq);
+        assertEquals(400, badMagicResp.statusCode());
+        assertEquals("AI_IMAGE_INVALID", json(badMagicResp).get("code").asString());
+        verifyNoInteractions(upstream);
+
+        // Text-only meal parse -> 200 with daily context and zero ai_task rows
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"轻食鸡胸肉沙拉","items":[{"name":"鸡胸肉沙拉","grams":260,"portion":"1 份","calories":320,"protein":34,"carbs":14,"fat":12}],"note":"酱汁按少油估算"}
+                """, 40L, 28L));
+        var textResp = post(goUser, "/ai/inline/meal-parse", validText);
+        assertEquals(200, textResp.statusCode(), textResp.body());
+        var parsed = json(textResp);
+        assertEquals("轻食鸡胸肉沙拉", parsed.get("title").asString());
+        assertEquals("LUNCH", parsed.get("mealType").asString());
+        assertEquals("LIGHT", parsed.get("oilLevel").asString());
+        assertEquals(1, parsed.get("items").size());
+
+        var captor = ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
+        String sentUserMsg = jsonMapper.writeValueAsString(captor.getValue());
+        assertTrue(sentUserMsg.contains("\"today\""));
+        assertTrue(sentUserMsg.contains("鸡胸肉沙拉配油醋汁"));
+
+        // Valid PNG image + text -> 200 and user message carries image payload
+        reset(upstream);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"DINNER","oilLevel":"NORMAL","confidence":"MEDIUM","title":"牛肉面","items":[{"name":"红烧牛肉面","grams":450,"portion":"1 碗","calories":620,"protein":28,"carbs":72,"fat":22}],"note":""}
+                """, 80L, 35L));
+        byte[] pngBytes = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        String pngDataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
+        var imageResp = post(goUser, "/ai/inline/meal-parse", Map.of(
+            "text", "加了点牛肉",
+            "imageDataUrl", pngDataUrl,
+            "date", date,
+            "timeZone", "UTC"
+        ));
+        assertEquals(200, imageResp.statusCode(), imageResp.body());
+        assertEquals("牛肉面", json(imageResp).get("title").asString());
+
+        var imageCaptor = ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), imageCaptor.capture(), anyLong());
+        String sentWithImage = jsonMapper.writeValueAsString(imageCaptor.getValue());
+        assertTrue(sentWithImage.contains("\"mediaType\":\"image/png\""));
+
+        // Summed item calories > 20000 -> 502 AI_RESPONSE_INVALID
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"DINNER","oilLevel":"NORMAL","confidence":"LOW","title":"超标餐","items":[{"name":"A","grams":500,"portion":"1 份","calories":12000,"protein":100,"carbs":200,"fat":100},{"name":"B","grams":500,"portion":"1 份","calories":9000,"protein":100,"carbs":200,"fat":100}],"note":""}
+                """, 20L, 20L));
+        var hugeResp = post(goUser, "/ai/inline/meal-parse", validText);
+        assertEquals(502, hugeResp.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(hugeResp).get("code").asString());
+        assertEquals(0L, aiTaskCountForUser(goUser));
     }
 }

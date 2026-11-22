@@ -559,4 +559,48 @@ class AiUpstreamTests {
         assertEquals(2L, check.input());
         assertEquals(1L, check.output());
     }
+
+    @Test
+    void codecsEncodeMultimodalUserImagesAndKeepTextOnlyStrings() throws Exception {
+        var imageMap = java.util.Map.of("mediaType", "image/png", "data", "AQID");
+        var userWithImage = new java.util.LinkedHashMap<String, Object>();
+        userWithImage.put("role", "user");
+        userWithImage.put("content", "identify meal");
+        userWithImage.put("images", java.util.List.of(imageMap));
+        var assistantWithImage = new java.util.LinkedHashMap<String, Object>();
+        assistantWithImage.put("role", "assistant");
+        assistantWithImage.put("content", "previous");
+        assistantWithImage.put("images", java.util.List.of(imageMap));
+        var textOnlyUser = message("user", "plain text");
+
+        var chatBody = AiProtocolCodec.body(AiModels.Protocol.CHAT_COMPLETIONS, "gpt-4o",
+            java.util.List.of(message("system", "rules"), userWithImage, textOnlyUser), java.util.List.of(), false, 512);
+        String chatJson = AiCodecSupport.JSON.writeValueAsString(chatBody);
+        assertTrue(chatJson.contains("\"type\":\"image_url\""));
+        assertTrue(chatJson.contains("\"url\":\"data:image/png;base64,AQID\""));
+        assertTrue(chatJson.contains("\"content\":\"plain text\""));
+
+        var respBody = AiProtocolCodec.body(AiModels.Protocol.RESPONSES, "gpt-4o",
+            java.util.List.of(message("system", "rules"), userWithImage, textOnlyUser), java.util.List.of(), false, 512);
+        String respJson = AiCodecSupport.JSON.writeValueAsString(respBody);
+        assertTrue(respJson.contains("\"type\":\"input_text\""));
+        assertTrue(respJson.contains("\"type\":\"input_image\""));
+        assertTrue(respJson.contains("\"image_url\":\"data:image/png;base64,AQID\""));
+        assertTrue(respJson.contains("\"content\":\"plain text\""));
+
+        var anthBody = AiProtocolCodec.body(AiModels.Protocol.ANTHROPIC_MESSAGES, "claude",
+            java.util.List.of(message("system", "rules"), userWithImage, assistantWithImage),
+            java.util.List.of(), false, 512);
+        String anthJson = AiCodecSupport.JSON.writeValueAsString(anthBody);
+        assertTrue(anthJson.contains("\"type\":\"image\""));
+        assertTrue(anthJson.contains("\"media_type\":\"image/png\""));
+        assertTrue(anthJson.contains("\"data\":\"AQID\""));
+        // Assistant role must omit image blocks in Anthropic Messages codec.
+        var anthMessages = AiCodecSupport.JSON.readTree(anthJson).get("messages");
+        assertEquals(2, anthMessages.size());
+        assertFalse(anthMessages.get(1).toString().contains("\"image\""));
+        assertEquals(1, anthMessages.get(1).get("content").size());
+        assertEquals("text", anthMessages.get(1).get("content").get(0).get("type").asString());
+        assertEquals("previous", anthMessages.get(1).get("content").get(0).get("text").asString());
+    }
 }

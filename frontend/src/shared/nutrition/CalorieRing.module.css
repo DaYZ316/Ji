@@ -1,0 +1,218 @@
+.ring {
+  display: grid;
+  grid-template-columns: minmax(148px, 176px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.canvas {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+}
+
+.canvas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track {
+  fill: none;
+  stroke: var(--raised);
+  stroke-width: 11;
+}
+
+.hairline {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.progress {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 11;
+  stroke-linecap: round;
+  animation: arcReveal var(--motion-move) var(--ease-out) backwards;
+  transition:
+    stroke-dasharray var(--motion-move) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.progress[data-over='true'] {
+  stroke: var(--negative);
+}
+
+@keyframes arcReveal {
+  from {
+    stroke-dasharray: 0 465;
+  }
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.value {
+  display: inline-block;
+  font-size: clamp(1.85rem, 4vw, 2.35rem);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.unit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.delta {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.delta[data-over='true'] {
+  background: var(--negative-bg);
+  color: var(--negative);
+  font-weight: var(--weight-semibold);
+}
+
+.nutrients {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.nutrient {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nutrientHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-small);
+}
+
+.nutrientLabel {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.nutrientValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nutrientConsumed {
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+
+.nutrientConsumed[data-over='true'] {
+  color: var(--negative);
+}
+
+.nutrientTarget {
+  color: var(--muted);
+}
+
+.macroUnit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.nutrientTrack {
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  background: var(--raised);
+}
+
+.nutrientFill {
+  fill: var(--primary);
+  transition:
+    width var(--motion-move) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.nutrientFill[data-over='true'] {
+  fill: var(--negative);
+}
+
+.bonus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  justify-self: start;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.bonusValue {
+  display: inline-block;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+@media (max-width: 520px) {
+  .ring {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .canvas {
+    max-width: 190px;
+  }
+
+  .nutrients {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    animation: none;
+    transition: none;
+  }
+
+  .nutrientFill {
+    transition: none;
+  }
+}

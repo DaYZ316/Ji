@@ -1,5 +1,7 @@
 package io.github.dayz316.ji.ai.internal.controller;
 
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseRequest;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteRequest;
@@ -41,5 +43,11 @@ public class AiInlineController {
     public WorkoutRecapResponse workoutRecap(@AuthenticationPrincipal UUID user,
                                              @Valid @RequestBody WorkoutRecapRequest request) {
         return inline.workoutRecap(user, request);
+    }
+
+    @PostMapping("/meal-parse")
+    public MealParseResponse mealParse(@AuthenticationPrincipal UUID user,
+                                       @Valid @RequestBody MealParseRequest request) {
+        return inline.mealParse(user, request);
     }
 }

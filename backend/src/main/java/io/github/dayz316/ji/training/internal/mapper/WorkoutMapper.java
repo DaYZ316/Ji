@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.training.internal.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 import io.github.dayz316.ji.training.api.TrainingModels.CalendarDay;
 import io.github.dayz316.ji.training.internal.entity.Workout;
 import org.apache.ibatis.annotations.Mapper;
@@ -50,5 +51,25 @@ public interface WorkoutMapper extends BaseMapper<Workout> {
                                @Param("end") Instant end, @Param("zone") String zone);
 
     record SetCountRow(UUID workoutId, long completedSets, long totalSets) {
+    }
+
+    // Fixed storage codes: workout COMPLETED=2, ENDED_EARLY=3; set COMPLETED=2; set_type WARMUP=1.
+    @Select("""
+        select exercise_id, name, record_type, snapshot from (
+            select distinct on (e.exercise_id) e.exercise_id, e.name, e.record_type, e.snapshot, w.started_at
+            from workout_exercise e join workout w on w.id = e.workout_id
+            where w.user_id = #{user} and w.status in (2, 3)
+                and exists (
+                    select 1 from workout_set s
+                    where s.workout_exercise_id = e.id and s.status = 2 and s.set_type <> 1
+                )
+            order by e.exercise_id, w.started_at desc, e.position
+        ) recent
+        order by started_at desc
+        limit #{limit}
+        """)
+    List<RecentExerciseRow> recentExercises(@Param("user") UUID user, @Param("limit") int limit);
+
+    record RecentExerciseRow(UUID exerciseId, String name, RecordType recordType, String snapshot) {
     }
 }

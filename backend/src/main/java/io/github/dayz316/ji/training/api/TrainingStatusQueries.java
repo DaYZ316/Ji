@@ -1,10 +1,13 @@
 package io.github.dayz316.ji.training.api;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import static io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
+import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 import static io.github.dayz316.ji.training.api.TrainingModels.WorkoutReport;
 import static io.github.dayz316.ji.training.api.TrainingModels.WorkoutSummary;
 
@@ -13,8 +16,23 @@ public interface TrainingStatusQueries {
 
     WorkoutReport workoutReport(UUID user, UUID workoutId);
 
+    DailyTrainingLoad dailyTrainingLoad(UUID user, LocalDate date, String timeZone);
+
+    List<RecentExercise> recentExercises(UUID user, int limit);
+
+    record RecentExercise(UUID id, String name, RecordType recordType) {
+    }
+
     enum RecoveryStatus {
         FRESH, RECOVERING, FATIGUED
+    }
+
+    enum LoadLevel {
+        NONE, LIGHT, MODERATE, HIGH
+    }
+
+    record DailyTrainingLoad(LocalDate date, LoadLevel level, int effectiveSets, BigDecimal volumeKg,
+                             long activeSeconds, List<Muscle> muscles) {
     }
 
     record MuscleRecovery(Muscle muscle, int setsLast7Days, Integer hoursSinceLastTrained, RecoveryStatus status) {

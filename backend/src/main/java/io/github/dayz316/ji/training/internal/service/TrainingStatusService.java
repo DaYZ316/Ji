@@ -7,6 +7,7 @@ import io.github.dayz316.ji.training.api.TrainingStatusQueries;
 import io.github.dayz316.ji.training.internal.entity.*;
 import io.github.dayz316.ji.training.internal.mapper.*;
 import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -28,6 +29,8 @@ import static io.github.dayz316.ji.training.internal.service.TrainingRules.*;
 @Service
 @Transactional(readOnly = true)
 public class TrainingStatusService implements TrainingStatusQueries {
+    private static final Set<Muscle> BIG_MUSCLES = Set.of(Muscle.CHEST, Muscle.BACK, Muscle.GLUTES,
+        Muscle.QUADRICEPS, Muscle.HAMSTRINGS, Muscle.FULL_BODY);
     private final WorkoutMapper workouts;
     private final WorkoutExerciseMapper workoutExercises;
     private final WorkoutSetMapper workoutSets;
@@ -188,6 +191,90 @@ public class TrainingStatusService implements TrainingStatusQueries {
         }
         return new MuscleDistribution(days, rows.size(), (int) workoutCount,
             toMuscleSetCounts(primaryCounts, secondaryCounts));
+    }
+
+    @Override
+    public DailyTrainingLoad dailyTrainingLoad(UUID user, LocalDate date, String timeZone) {
+        ZoneId zone = timeZone(timeZone);
+        Instant start = date.atStartOfDay(zone).toInstant();
+        Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
+        var rows = workoutSets.dailyLoadSets(user, start, end);
+        if (rows.isEmpty()) {
+            return new DailyTrainingLoad(date, LoadLevel.NONE, 0, BigDecimal.ZERO, 0, List.of());
+        }
+        int effectiveSets = rows.size();
+        BigDecimal volume = BigDecimal.ZERO;
+        var muscles = new LinkedHashSet<Muscle>();
+        var workouts = new LinkedHashMap<UUID, Instant[]>();
+        for (var row : rows) {
+            volume = volume.add(setVolume(row.recordType(), SetStatus.COMPLETED, SetType.NORMAL, row.weight(), row.reps()));
+            muscles.addAll(safeSnapshot(row.snapshot()).primaryMuscles());
+            workouts.putIfAbsent(row.workoutId(), new Instant[]{row.startedAt(), row.endedAt()});
+        }
+        long activeSeconds = 0;
+        var pauseRows = pauses.selectList(Wrappers.lambdaQuery(WorkoutPause.class)
+            .in(WorkoutPause::getWorkoutId, workouts.keySet())
+            .orderByAsc(WorkoutPause::getStartedAt));
+        var pausesByWorkout = pauseRows.stream().collect(Collectors.groupingBy(p -> p.workoutId));
+        for (var entry : workouts.entrySet()) {
+            Instant[] span = entry.getValue();
+            if (span[0] == null) {
+                continue;
+            }
+            Instant workoutEnd = span[1] != null ? span[1] : span[0];
+            var pauseList = pausesByWorkout.getOrDefault(entry.getKey(), List.of()).stream()
+                .map(p -> new Pause(p.id, p.startedAt, p.endedAt)).toList();
+            activeSeconds += activeSeconds(span[0], workoutEnd, pauseList).longValue();
+        }
+        boolean bigMuscle = muscles.stream().anyMatch(BIG_MUSCLES::contains);
+        LoadLevel level = effectiveSets >= 16
+            || (bigMuscle && effectiveSets >= 12)
+            || volume.compareTo(new BigDecimal("8000")) >= 0
+            ? LoadLevel.HIGH
+            : effectiveSets >= 6 || activeSeconds >= 1800
+            ? LoadLevel.MODERATE
+            : effectiveSets >= 1 ? LoadLevel.LIGHT : LoadLevel.NONE;
+        return new DailyTrainingLoad(date, level, effectiveSets, volume, activeSeconds, List.copyOf(muscles));
+    }
+
+    @Override
+    public List<RecentExercise> recentExercises(UUID user, int limit) {
+        if (limit < 1 || limit > 20) {
+            throw invalid();
+        }
+        String localeKey = "en".equals(LocaleContextHolder.getLocale().getLanguage()) ? "en" : "zh-CN";
+        return workouts.recentExercises(user, limit).stream()
+            .map(row -> new RecentExercise(row.exerciseId(), localizedExerciseName(row.name(), row.snapshot(), localeKey),
+                row.recordType()))
+            .toList();
+    }
+
+    private String localizedExerciseName(String fallbackName, String rawSnapshot, String localeKey) {
+        if (rawSnapshot == null || rawSnapshot.isBlank()) {
+            return fallbackName;
+        }
+        JsonNode root = json.readTree(rawSnapshot);
+        if (root == null || !root.isObject()) {
+            return fallbackName;
+        }
+        String origin = root.path("origin").asString("");
+        if ("SYSTEM".equals(origin)) {
+            JsonNode translations = root.path("translations");
+            String localized = translations.path(localeKey).path("name").asString("").strip();
+            if (!localized.isBlank()) {
+                return localized;
+            }
+            String english = translations.path("en").path("name").asString("").strip();
+            if (!english.isBlank()) {
+                return english;
+            }
+            String englishName = root.path("englishName").asString("").strip();
+            if (!englishName.isBlank()) {
+                return englishName;
+            }
+        }
+        String snapshotName = root.path("name").asString("").strip();
+        return snapshotName.isBlank() ? fallbackName : snapshotName;
     }
 
     @Override

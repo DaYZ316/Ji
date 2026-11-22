@@ -9,6 +9,8 @@ import type { Locale } from '@/shared/i18n/locale'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
+import type { Daily } from '@/shared/nutrition/api'
+import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
 import { Avatar } from '@/shared/ui/Avatar'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
@@ -64,6 +66,16 @@ const useBriefResource =
     ? homeData.useHomeBrief
     : fallbackBriefHook
 
+const fallbackNutritionHook = (): {
+  data?: Daily
+  loaded: boolean
+  error?: ErrorDescription
+} => ({ loaded: true })
+const useNutritionResource =
+  typeof (homeData as Partial<typeof homeData>).useHomeNutrition === 'function'
+    ? homeData.useHomeNutrition
+    : fallbackNutritionHook
+
 function isKnownMuscle(code: string): code is MuscleCode {
   return KNOWN_MUSCLES.has(code)
 }
@@ -76,6 +88,7 @@ export function AccountHomePage() {
   const workout = useCurrentWorkout()
   const brief = useBriefResource()
   const plans = homeData.useHomePlans()
+  const nutrition = useNutritionResource()
   const month = homeData.currentMonth()
   const calendar = homeData.useHomeCalendar(month)
   const locale = getLocale()
@@ -83,6 +96,7 @@ export function AccountHomePage() {
   const headingReveal = useReveal<HTMLElement>()
   const dashboardReveal = useReveal<HTMLDivElement>()
   const plansReveal = useReveal<HTMLElement>()
+  const nutritionReveal = useReveal<HTMLElement>()
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
   const startController = useRef<AbortController | null>(null)
@@ -353,6 +367,45 @@ export function AccountHomePage() {
           )}
         </section>
       </div>
+      <section
+        ref={nutritionReveal}
+        className={styles.nutrition}
+        aria-labelledby="home-nutrition-title"
+        aria-busy={!nutrition.loaded}
+      >
+        <div className={styles.sectionHeading}>
+          <h2 id="home-nutrition-title">{t(($) => $.home.nutrition.title)}</h2>
+          <TextButtonLink to="/nutrition">
+            {t(($) => $.home.nutrition.action)}
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
+        </div>
+        {nutrition.data ? (
+          <CalorieRing
+            consumed={nutrition.data.consumed}
+            target={nutrition.data.effectiveTargets}
+            bonus={nutrition.data.bonus}
+            labels={{
+              kcal: t(($) => $.home.nutrition.kcal),
+              remaining: t(($) => $.home.nutrition.remaining),
+              over: t(($) => $.home.nutrition.over),
+              protein: t(($) => $.home.nutrition.protein),
+              carbs: t(($) => $.home.nutrition.carbs),
+              fat: t(($) => $.home.nutrition.fat),
+              bonus: t(($) => $.home.nutrition.bonus),
+            }}
+          />
+        ) : nutrition.loaded ? (
+          nutrition.error ? null : (
+            <p className={styles.nutritionEmpty}>{t(($) => $.home.nutrition.empty)}</p>
+          )
+        ) : (
+          <div className={styles.nutritionSkeleton} aria-hidden="true">
+            <Skeleton />
+            <Skeleton />
+          </div>
+        )}
+      </section>
       <section
         ref={plansReveal}
         className={styles.plans}

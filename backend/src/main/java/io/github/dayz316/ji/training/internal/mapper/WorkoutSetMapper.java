@@ -102,4 +102,25 @@ public interface WorkoutSetMapper extends BaseMapper<WorkoutSet> {
 
     record EffectiveMuscleSetRow(UUID workoutId, Instant startedAt, Instant endedAt, String snapshot) {
     }
+
+    // Fixed storage codes: workout COMPLETED=2, ENDED_EARLY=3; set COMPLETED=2; set_type WARMUP=1.
+    @Select("""
+        select w.id as workout_id, w.started_at, w.ended_at,
+               e.record_type, e.snapshot, s.weight, s.reps
+        from workout_set s
+        join workout_exercise e on e.id = s.workout_exercise_id
+        join workout w on w.id = e.workout_id
+        where w.user_id = #{user}
+            and w.status in (2, 3)
+            and w.started_at >= #{start}
+            and w.started_at < #{end}
+            and s.status = 2
+            and s.set_type <> 1
+        """)
+    List<DailyLoadSetRow> dailyLoadSets(@Param("user") UUID user, @Param("start") Instant start,
+                                        @Param("end") Instant end);
+
+    record DailyLoadSetRow(UUID workoutId, Instant startedAt, Instant endedAt, RecordType recordType,
+                           String snapshot, BigDecimal weight, Integer reps) {
+    }
 }

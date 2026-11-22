@@ -20,7 +20,7 @@ sql: null；其余执行信息仍保留。前端列表在服务端筛选和分�
 
 一个 React 网页应用，一个 Spring Boot 应用，一套 PostgreSQL 数据库。
 已实现工程基础、账号登录闭环、会员框架、动作库及训练计划 /
-逐组记录代码。训练的验证状态见[训练记录](verification/2026-11-03-training.md)，饮食业务尚未实现。
+逐组记录代码。训练的验证状态见[训练记录](verification/2026-11-03-training.md)，饮食业务见[饮食模块](nutrition.md)。
 
 不添加占位业务接口、示例账号、模拟 Token、空业务服务或预设业务表。
 个人资料使用可选 Redis 缓存；AI 可复用云端 Redis Streams 分发已提交事件的唤醒通知，PostgreSQL
@@ -90,13 +90,13 @@ DDL。
 | administration | 通过账号和会员公开接口组合用户列表、详情与普通用户启停                                                     |
 | shared         | 通用业务异常、统一错误响应、时钟与全局网页配置                                                             |
 | training       | 官方 / 个人动作分库、收藏与复制来源，手动计划、逐组记录、组间休息与暂停、历史快照                              |
+| nutrition      | 营养目标、每日汇总、训练日加成、餐食与常吃、油量换算、练后补给建议                                            |
 | membership     | 服务端会员状态与权益判断；支付另行设计                                                                     |
-| nutrition      | 饮食规划、摄入记录与营养目标                                                                               |
 | ai             | 连接、限额、小迹任务编排、历史与确认记忆；通过公开接口读取资料和训练、确认更新资料、保存计划及应用本次调整 |
 | integration    | 对外 API 授权、访问范围与额度，复用业务服务及用户权限                                                      |
 
-identity、membership、administration、training、ai 和 shared
-已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)。
+identity、membership、administration、training、nutrition、ai 和 shared
+已实现当前范围；其他模块保留为未来职责边界，不创建占位实现。动作模块的数据及接口规则见[动作库](exercises.md)，饮食规则见[饮食模块](nutrition.md)。
 用户身份校验与会员权益判断分别处理；不能把前端会员标识当作服务端授权依据。
 对外开放 API 未来复用同一业务层，不能绕过用户数据隔离。
 
@@ -131,7 +131,8 @@ controller/service/mapper 目录。
 | membership     | identity::api、shared::api                                 |
 | administration | identity::api、membership::api、training::api              |
 | training       | identity::api、shared::api                                 |
-| ai             | identity::api、membership::api、training::api、shared::api |
+| nutrition      | identity::api、training::api、shared::api                  |
+| ai             | identity::api、membership::api、training::api、nutrition::api、shared::api |
 | shared         | 无业务模块依赖                                             |
 
 UserDirectory 提供包含昵称和状态、支持状态筛选的分页用户摘要和 lockExisting；锁定方法要求已有事务（MANDATORY），锁一直保持到调用方事务结束。

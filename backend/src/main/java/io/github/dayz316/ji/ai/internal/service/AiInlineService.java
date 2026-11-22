@@ -1,5 +1,9 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseAiOutput;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseRequest;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseResponse;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ParsedMealItem;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentAiOutput;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentResponse;
@@ -11,6 +15,7 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapAiOut
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapResponse;
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
+import io.github.dayz316.ji.nutrition.api.NutritionQueries;
 import io.github.dayz316.ji.training.api.ExerciseCatalog;
 import io.github.dayz316.ji.training.api.ExerciseCatalog.PlanningCandidate;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
@@ -29,7 +34,9 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,8 +53,11 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AiInlineService {
     private static final long SUBSTITUTES_DEADLINE_NANOS = 15_000_000_000L;
     private static final long SHORT_DEADLINE_NANOS = 12_000_000_000L;
+    private static final long MEAL_DEADLINE_NANOS = 25_000_000_000L;
+    private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     private static final int MAX_RECAP_LENGTH = 30;
     private static final Pattern TRAILING_RECAP_PUNCTUATION = Pattern.compile("[。.，,、；;：:\\s]+$");
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
     private final AiService ai;
     private final TrainingAgentAccess training;
@@ -55,19 +65,21 @@ public class AiInlineService {
     private final TrainingPlanning planning;
     private final ExerciseCatalog catalog;
     private final TrainingProfileQueries profiles;
+    private final NutritionQueries nutrition;
     private final Validator validator;
     private final JsonMapper json;
     private final JsonMapper strictJson;
 
     public AiInlineService(AiService ai, TrainingAgentAccess training, TrainingStatusQueries statusQueries,
                            TrainingPlanning planning, ExerciseCatalog catalog, TrainingProfileQueries profiles,
-                           Validator validator, JsonMapper json) {
+                           NutritionQueries nutrition, Validator validator, JsonMapper json) {
         this.ai = ai;
         this.training = training;
         this.statusQueries = statusQueries;
         this.planning = planning;
         this.catalog = catalog;
         this.profiles = profiles;
+        this.nutrition = nutrition;
         this.validator = validator;
         this.json = json;
         this.strictJson = json.rebuild()
@@ -200,6 +212,121 @@ public class AiInlineService {
 
         long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
         return ai.generate(user, target, prompt(AiInlinePrompts.WORKOUT_RECAP, context), deadline, this::decodeRecap);
+    }
+
+    public MealParseResponse mealParse(UUID user, MealParseRequest request) {
+        var target = ai.selectedTarget(user);
+        String text = request.text() == null ? "" : request.text().strip();
+        var image = decodeImage(request.imageDataUrl());
+        if (text.isBlank() && image == null) {
+            throw problem(400, "AI_INVALID");
+        }
+        ZoneId zone = timeZone(request.timeZone());
+        var context = nutrition.dailyContext(user, request.date(), zone.getId());
+        var input = new LinkedHashMap<String, Object>();
+        input.put("date", request.date());
+        input.put("timeZone", zone.getId());
+        input.put("mealTypeHint", request.mealTypeHint());
+        input.put("description", text);
+        input.put("today", context);
+        var messages = List.of(
+            new AiUpstream.Message("system", AiInlinePrompts.MEAL_PARSE),
+            new AiUpstream.Message("user", json.writeValueAsString(input),
+                image == null ? List.of() : List.of(image)));
+        long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
+        return ai.generate(user, target, messages, deadline, this::decodeMealParse);
+    }
+
+    private MealParseResponse decodeMealParse(String content) {
+        var output = strictDecode(content, MealParseAiOutput.class);
+        BigDecimal totalCalories = BigDecimal.ZERO;
+        BigDecimal totalProtein = BigDecimal.ZERO;
+        BigDecimal totalCarbs = BigDecimal.ZERO;
+        BigDecimal totalFat = BigDecimal.ZERO;
+        for (var item : output.items()) {
+            totalCalories = totalCalories.add(item.calories());
+            totalProtein = totalProtein.add(item.protein());
+            totalCarbs = totalCarbs.add(item.carbs());
+            totalFat = totalFat.add(item.fat());
+        }
+        BigDecimal maxCalories = new BigDecimal("20000");
+        BigDecimal maxMacro = new BigDecimal("2000");
+        if (totalCalories.compareTo(maxCalories) > 0
+            || totalProtein.compareTo(maxMacro) > 0
+            || totalCarbs.compareTo(maxMacro) > 0
+            || totalFat.compareTo(maxMacro) > 0) {
+            throw problem(502, "AI_RESPONSE_INVALID");
+        }
+        var items = output.items().stream()
+            .map(item -> new ParsedMealItem(item.name().strip(), item.grams() == null ? BigDecimal.ZERO : item.grams(),
+                item.portion() == null ? null : item.portion().strip(), item.calories(), item.protein(),
+                item.carbs(), item.fat()))
+            .toList();
+        return new MealParseResponse(output.title().strip(), output.mealType(), output.oilLevel(),
+            output.confidence(), items, output.note() == null ? "" : output.note().strip());
+    }
+
+    private static ZoneId timeZone(String value) {
+        if (value == null || !ZoneId.getAvailableZoneIds().contains(value)) {
+            throw problem(400, "AI_INVALID");
+        }
+        return ZoneId.of(value);
+    }
+
+    private static AiUpstream.ImagePart decodeImage(String dataUrl) {
+        if (dataUrl == null || dataUrl.isBlank()) {
+            return null;
+        }
+        String trimmed = dataUrl.strip();
+        if (!trimmed.startsWith("data:")) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        int marker = trimmed.indexOf(";base64,");
+        if (marker <= "data:".length()) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        String mediaType = trimmed.substring("data:".length(), marker);
+        if (!ALLOWED_IMAGE_TYPES.contains(mediaType)) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        String payload = stripAsciiWhitespace(trimmed.substring(marker + ";base64,".length()));
+        if (payload.isEmpty()) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(payload);
+        } catch (IllegalArgumentException ex) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        if (bytes.length == 0 || bytes.length > MAX_IMAGE_BYTES || !matchesMagic(mediaType, bytes)) {
+            throw problem(400, "AI_IMAGE_INVALID");
+        }
+        return new AiUpstream.ImagePart(mediaType, Base64.getEncoder().encodeToString(bytes));
+    }
+
+    private static String stripAsciiWhitespace(String value) {
+        var sb = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (!Character.isWhitespace(ch)) {
+                sb.append(ch);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean matchesMagic(String mediaType, byte[] bytes) {
+        return switch (mediaType) {
+            case "image/jpeg" -> bytes.length >= 3 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8
+                && (bytes[2] & 0xFF) == 0xFF;
+            case "image/png" -> bytes.length >= 8 && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50
+                && bytes[2] == 0x4E && bytes[3] == 0x47 && bytes[4] == 0x0D && bytes[5] == 0x0A
+                && bytes[6] == 0x1A && bytes[7] == 0x0A;
+            case "image/webp" -> bytes.length >= 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F'
+                && bytes[3] == 'F' && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+            default -> false;
+        };
     }
 
     private List<PlanningCandidate> findCandidates(UUID user, List<Equipment> equipment, List<Muscle> muscles,

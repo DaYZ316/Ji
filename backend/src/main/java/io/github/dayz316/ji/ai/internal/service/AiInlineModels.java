@@ -1,5 +1,8 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.nutrition.api.NutritionModels.MealType;
+import io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionConfidence;
+import io.github.dayz316.ji.nutrition.api.NutritionModels.OilLevel;
 import io.github.dayz316.ji.training.api.ExerciseModels;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
@@ -14,6 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -88,5 +92,56 @@ public final class AiInlineModels {
     }
 
     record WorkoutRecapAiOutput(@NotBlank String recap) {
+    }
+
+    public record MealParseRequest(
+        @Size(max = 500) String text,
+        @Size(max = 3_000_000) String imageDataUrl,
+        MealType mealTypeHint,
+        @NotNull LocalDate date,
+        @NotNull @Size(max = 64) String timeZone
+    ) {
+    }
+
+    public record ParsedMealItem(
+        String name,
+        BigDecimal estimatedGrams,
+        String portionLabel,
+        BigDecimal caloriesKcal,
+        BigDecimal proteinG,
+        BigDecimal carbsG,
+        BigDecimal fatG
+    ) {
+    }
+
+    public record MealParseResponse(
+        String title,
+        MealType mealType,
+        OilLevel oilLevel,
+        NutritionConfidence confidence,
+        List<ParsedMealItem> items,
+        String note
+    ) {
+    }
+
+    record MealParseAiItem(
+        @NotBlank @Size(max = 100) String name,
+        @DecimalMin("0") @DecimalMax("5000") BigDecimal grams,
+        @Size(max = 40) String portion,
+        @NotNull @DecimalMin("0") @DecimalMax("20000") BigDecimal calories,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal protein,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal carbs,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal fat
+    ) {
+    }
+
+    record MealParseAiOutput(
+        @NotNull MealType mealType,
+        @NotNull OilLevel oilLevel,
+        @NotNull NutritionConfidence confidence,
+        @NotBlank @Size(max = 100) String title,
+        @NotEmpty @Size(max = 30) List<@NotNull @Valid MealParseAiItem> items,
+        @Size(max = 200) String note
+    ) {
     }
 }

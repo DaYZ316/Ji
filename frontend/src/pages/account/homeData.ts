@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import type { Daily } from '@/shared/nutrition/api'
 import type { WorkoutSummary } from '@/shared/training/currentWorkout'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
@@ -108,6 +109,18 @@ export function currentMonth(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+export function currentLocalDate(now = new Date()) {
+  return `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+export function nutritionDailyPath() {
+  const params = new URLSearchParams({
+    date: currentLocalDate(),
+    timeZone: currentTimeZone(),
+  })
+  return '/api/v1/nutrition/daily?' + params.toString()
+}
+
 export function monthLength(month: string) {
   const [year, value] = month.split('-').map(Number)
   return new Date(year, value, 0).getDate()
@@ -145,9 +158,11 @@ function useHomeResource<T>(key: string, path: string) {
     const refresh = () => setRevision((value) => value + 1)
     window.addEventListener('ji:agent-data-updated', refresh)
     window.addEventListener('ji:workout-updated', refresh)
+    window.addEventListener('ji:nutrition-updated', refresh)
     return () => {
       window.removeEventListener('ji:agent-data-updated', refresh)
       window.removeEventListener('ji:workout-updated', refresh)
+      window.removeEventListener('ji:nutrition-updated', refresh)
     }
   }, [])
 
@@ -164,7 +179,7 @@ function useHomeResource<T>(key: string, path: string) {
     return () => controller.abort()
   }, [path, revision])
 
-  return { data: current?.data, loaded: !!current?.loaded }
+  return { data: current?.data, loaded: !!current?.loaded, error: current?.error }
 }
 
 export function useHomePlans() {
@@ -177,4 +192,8 @@ export function useHomeCalendar(month: string) {
 
 export function useHomeBrief() {
   return useHomeResource<DailyBrief>('home:brief', dailyBriefPath())
+}
+
+export function useHomeNutrition() {
+  return useHomeResource<Daily>('home:nutrition', nutritionDailyPath())
 }

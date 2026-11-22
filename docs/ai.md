@@ -381,11 +381,14 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 | `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与近 90 天历史从候选动作库匹配（15 秒期限） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），训练页点击后执行 `REPLACE_EXERCISE` |
 | `POST /set-adjustment` | 传 `workoutId`、`workoutExerciseId` 与已完成组 `completedSetId`；结合本组目标/实际/RPE/组类型与剩余 `PENDING` 组评估（12 秒期限） | 返回 `applicable`、匹配 `recordType` 的建议重量/次数、可选 `suggestedRestSeconds`（0–3600）与 ≤40 字理由；前端在非热身组次数偏离 ≥3、RPE ≥9.5 或力竭时触发并支持一键 `ADJUST_REMAINING_SETS` |
 | `POST /workout-recap` | 传已结束的 `workoutId`；基于 `TrainingStatusQueries.workoutReport` 与动作完成摘要生成（12 秒期限） | 返回 ≤30 字中文 `recap`（服务端按码点截断并清理末尾标点），在训练战报卡中展示；失败静默降级 |
+| `POST /meal-parse` | 传文字（≤500 字）或图片 `imageDataUrl` 至少一项，附 `date`、`timeZone` 与可选 `mealTypeHint`；读取当日营养目标与已摄入上下文（25 秒期限） | 返回按正常堂食口径拆解的标题、餐次、油量、识别把握与 1–30 项食材；通过三协议视觉编码发送，图片只在内存转发上游，不落盘、不入库、不写日志 |
+
+图片入口只接受 JPEG / PNG / WebP 的 base64 data URL，解码后不超过 2 MiB 并校验真实文件头魔数，非法返回 400 `AI_IMAGE_INVALID`。三个协议在存在图片时分别编码为 Chat Completions 的 `image_url`、Responses 的 `input_image` 与 Anthropic Messages 的 `image` 块；无图片消息保持原有纯文本格式。识别结果必须先进入前端确认卡，由用户核对与改油量后再调用饮食接口落库。
 
 ## 当前能力
 
 AI 使用范围按会员方案控制：Free 不可使用，Go 仅可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、默认选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
-Agent 工具提供自由对话与训练业务操作，并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食 AI、周计划仍未实现。
+Agent 工具提供自由对话与训练业务操作，并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口，周计划仍未实现。
 
 ## AI 单次训练规划（2026-11-04）
 

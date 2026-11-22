@@ -47,6 +47,11 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.WorkoutStatus.class, "IN_PROGRESS PAUSED COMPLETED ENDED_EARLY ABANDONED");
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetStatus.class, "PENDING RUNNING COMPLETED SKIPPED UNFINISHED");
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetType.class, "NORMAL WARMUP DROP FAILURE");
+        assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionGoal.class, "CUT MAINTAIN BULK");
+        assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.MealType.class, "BREAKFAST LUNCH DINNER SNACK POST_WORKOUT");
+        assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.OilLevel.class, "LIGHT NORMAL HEAVY");
+        assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.MealEntrySource.class, "MANUAL AI_TEXT AI_IMAGE TEMPLATE POST_WORKOUT_PRESET");
+        assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionConfidence.class, "LOW MEDIUM HIGH");
     }
 
     private <T extends Enum<T>> void assertCodes(Class<T> type, String names) throws Exception {

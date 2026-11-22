@@ -19,7 +19,7 @@
   }
 
   .navigationRow {
-    --dock-width: 336px;
+    --dock-width: 448px;
 
     display: flex;
     align-items: center;
@@ -36,7 +36,7 @@
     position: relative;
     display: grid;
     flex: 1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     min-width: 0;
     border-radius: var(--radius-button);
     background: var(--raised);
@@ -47,7 +47,7 @@
     position: absolute;
     inset-block: 0;
     left: 0;
-    width: calc(100% / 3);
+    width: calc(100% / 4);
     border-radius: var(--radius-button);
     background: var(--primary);
     opacity: 0;
@@ -73,17 +73,19 @@
   .link {
     position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: var(--space-0-5);
     min-width: 0;
-    min-height: 44px;
-    padding-inline: var(--space-0-5);
+    min-height: 48px;
+    padding: var(--space-1) var(--space-0-5);
     border-radius: var(--radius-button);
     color: var(--ink);
-    font-size: var(--button-font-size);
+    font-size: var(--font-id);
     font-weight: var(--button-font-weight);
-    line-height: var(--button-line-height);
+    line-height: 1.1;
+    white-space: nowrap;
     text-decoration: none;
     transition: color var(--motion-feedback) var(--ease-out);
   }
@@ -113,7 +115,9 @@
 
   .link span {
     min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: center;
   }
 
@@ -136,13 +140,6 @@
 
   .workoutLink:is(:hover, :focus-visible, :active) .workoutIconAccent {
     stroke: var(--on-primary);
-  }
-}
-
-@media (max-width: 399px) {
-  .navigationRow:has(.workoutLink) .link {
-    flex-direction: column;
-    gap: var(--space-0-5);
   }
 }
 

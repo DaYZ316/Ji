@@ -73,6 +73,7 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 
 - **课后战报与 PR 破纪录**：训练结束后且命令队列排空时，页面拉取 `GET /api/v1/workouts/{id}/summary`，展示有效正式组数、有效总容量（kg，仅 `WEIGHT_REPS` 非热身完成组）、有效用时、本场突破的 PR 清单（`MAX_WEIGHT` 最高重量、`MAX_E1RM` 最高估算 1RM、`MAX_SET_VOLUME` 单组最高容量，对比本人更早 `COMPLETED / ENDED_EARLY` 场次的有效组；`ABANDONED` 场次不计入 PR）及各肌群主 / 协同有效组数分布；当 `aiEnabled` 且非 `ABANDONED` 时额外获取 30 字内小迹课后复盘。
 - **力量进步与肌群分布图表**：`/exercises/:id` 非管理详情页通过 `GET /api/v1/exercises/{id}/stats?days=...`（后端支持 `7–365` 天，页面提供 `30 / 90 / 180 / 365` 天切换）展示历史最佳重量（排除 `ASSISTED_REPS`）、最高 Epley 估算 1RM（`e1RM = w × (1 + r / 30)`，保留 1 位小数）、单组最高容量、累计有效组数、按场次聚合的 e1RM 进步曲线与最近 20 条完成组记录；`/training` 历史区通过 `GET /api/v1/workouts/stats/muscles?days=7|30&timeZone=...` 展示近 7 / 30 天肌群有效组数分布。
+- **训练日负荷供饮食模块**：`training::api` 的 `dailyTrainingLoad(user, date, timeZone)` 按本地日聚合本人 `COMPLETED / ENDED_EARLY` 场次的有效组数、有效容量、扣除暂停后的有效时长与主肌群，并按 16 / 12 / 6 组、8000 kg 容量、30 分钟时长和 1 组门槛划分 `HIGH / MODERATE / LIGHT / NONE`。饮食模块据此叠加训练日营养加成，规则见[饮食模块](nutrition.md#目标与每日汇总)。
 - **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮（携带 `operationId` 与 `occurredAt`）。
 
 ## 接口与一致性

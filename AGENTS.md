@@ -15,6 +15,7 @@
 | --- | --- |
 | 产品范围与进度 | [产品说明](docs/product.md)、[路线图](docs/roadmap.md) |
 | 训练计划、逐组执行、计时、恢复与历史 | [训练模块](docs/training.md) |
+| 饮食目标、记餐、油量换算、常吃与练后补给 | [饮食模块](docs/nutrition.md) |
 | 动作库、官方 / 个人分库、复制来源、导入与图片 | [动作模块](docs/exercises.md) |
 | AI 连接、密钥、限额、多轮训练规划与数据边界 | [AI 接入](docs/ai.md) |
 | 认证、OAuth、用户与训练资料、会员、资料缓存 | [账号与会员](docs/account-membership.md) |

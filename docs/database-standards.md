@@ -42,6 +42,11 @@ ordinal，已分配的编码不可修改或复用。
 | AI 连接协议（V29）  | CHAT_COMPLETIONS、RESPONSES、ANTHROPIC_MESSAGES                                                                                                                                                                                                                |
 | 训练场次状态（V21） | IN_PROGRESS、PAUSED、COMPLETED、ENDED_EARLY、ABANDONED                                                                                                                                                                                                         |
 | 训练组状态（V21）   | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED                                                                                                                                                                                                               |
+| 营养目标（V38）     | CUT、MAINTAIN、BULK                                                                                                                                                                                                                                             |
+| 餐次（V38）         | BREAKFAST、LUNCH、DINNER、SNACK、POST_WORKOUT                                                                                                                                                                                                                    |
+| 油量口径（V38）     | LIGHT、NORMAL、HEAVY                                                                                                                                                                                                                                            |
+| 饮食来源（V38）     | MANUAL、AI_TEXT、AI_IMAGE、TEMPLATE、POST_WORKOUT_PRESET                                                                                                                                                                                                         |
+| 识别把握（V38）     | LOW、MEDIUM、HIGH                                                                                                                                                                                                                                               |
 | 肌群                | CHEST、BACK、SHOULDERS、BICEPS、TRICEPS、FOREARMS、GLUTES、QUADRICEPS、HAMSTRINGS、CALVES、CORE、ADDUCTORS、ABDUCTORS、FULL_BODY、NECK                                                                                                                         |
 | 器械                | BARBELL、DUMBBELL、CABLE、SMITH、MACHINE、BODYWEIGHT、KETTLEBELL、BAND、BENCH、PULL_UP_BAR、PARALLETTES、RINGS、SUSPENSION、MEDICINE_BALL、STABILITY_BALL、AB_WHEEL、FOAM_ROLLER、BOX、CARDIO_MACHINE、ROPE、LANDMINE、TRAP_BAR、PLATE、EZ_BAR、OTHER、UNKNOWN |
 
@@ -235,3 +240,9 @@ V36 为 `ai_daily_usage` 增加 `points`（bigint NOT NULL，默认 0，非负�
 订阅窗口按当前生效订阅的 `startsAt` 计算，汇总窗口内同一用户的 `source=BUILTIN` 行；BYOK 行不写积分。占额、补差与积分检查沿用既有用户锁短事务，外部 HTTP
 不持事务。旧 `AI_LIMIT_*` 次数字段与全局预算继续保留为可选运维上限。积分倍率、窗口与接口语义见
 [AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。
+
+## 饮食目标与记录（V38）
+
+V38 增加 `nutrition_profile`、`personal_meal_template`、`personal_meal_template_item`、`meal_entry`、`meal_entry_item` 与 `nutrition_operation`。营养目标以用户为主键，热量 800–10000、三大营养素 0–1000 / 2000 克，版本从 1 起；餐食保存本地日期、餐次、油量、来源、可空识别把握与不超过 2000 字的原始文字快照，标题 1–100 字、备注不超过 500 字。食材最多 30 项，位置 `(template_id|meal_entry_id, position)` 唯一，克数 0–5000、热量与营养素非负。
+
+模板随账号存在，删除时阻止账号删除；餐食引用模板或训练场次，删除来源后 `template_id` / `workout_id` 置空；食材随模板或餐食级联删除。`(user_id, meal_date, eaten_at, id)` 服务当日读取，非空的外键列另有部分索引。`nutrition_operation` 与训练操作表同构，保存 64 位请求哈希用于幂等。油量三档、训练日加成、食材复用与 AI 识图边界见[饮食模块](nutrition.md)。

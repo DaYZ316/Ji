@@ -43,7 +43,9 @@ export default {
   brand: { name: 'Ji' },
   navigation: {
     main: 'Main navigation',
-    home: 'Home',
+    home: 'Today',
+    nutrition: 'Nutrition',
+    progress: 'Progress',
     exercises: 'Exercises',
     account: 'Account',
     personalHome: 'Personal home',

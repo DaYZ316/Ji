@@ -17,6 +17,10 @@
   white-space: nowrap;
 }
 
+.libraryLink {
+  white-space: nowrap;
+}
+
 .viewSwitch > div {
   margin-bottom: 0;
 }

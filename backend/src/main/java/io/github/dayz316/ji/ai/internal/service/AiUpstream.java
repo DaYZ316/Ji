@@ -46,7 +46,17 @@ public class AiUpstream {
     }
 
     private static List<Map<String, Object>> plainMessages(List<Message> messages) {
-        return messages.stream().map(message -> Map.<String, Object>of("role", message.role(), "content", message.content())).toList();
+        return messages.stream().map(message -> {
+            var body = new java.util.LinkedHashMap<String, Object>();
+            body.put("role", message.role());
+            body.put("content", message.content());
+            if (message.images() != null && !message.images().isEmpty()) {
+                body.put("images", message.images().stream()
+                    .map(image -> Map.<String, Object>of("mediaType", image.mediaType(), "data", image.base64Data()))
+                    .toList());
+            }
+            return (Map<String, Object>) body;
+        }).toList();
     }
 
     static String endpoint(String baseUrl, Protocol protocol) {
@@ -299,7 +309,13 @@ public class AiUpstream {
     public record QuotaResponse(int status, byte[] body) {
     }
 
-    public record Message(String role, String content) {
+    public record Message(String role, String content, List<ImagePart> images) {
+        public Message(String role, String content) {
+            this(role, content, List.of());
+        }
+    }
+
+    public record ImagePart(String mediaType, String base64Data) {
     }
 
     public record Completion(String content, Long input, Long output) {

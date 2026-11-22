@@ -72,6 +72,30 @@ final class AiCodecSupport {
         return Map.of("role", role, "content", content);
     }
 
+    static List<Image> images(Map<String, Object> message) {
+        if (!(message.get("images") instanceof List<?> list)) {
+            return List.of();
+        }
+        var result = new ArrayList<Image>();
+        for (var item : list) {
+            if (item instanceof Map<?, ?> map) {
+                String mediaType = Objects.toString(map.get("mediaType"), "");
+                String data = Objects.toString(map.get("data"), "");
+                if (!mediaType.isBlank() && !data.isBlank()) {
+                    result.add(new Image(mediaType, data));
+                }
+            }
+        }
+        return result;
+    }
+
+    static String dataUrl(Image image) {
+        return "data:" + image.mediaType() + ";base64," + image.data();
+    }
+
+    record Image(String mediaType, String data) {
+    }
+
     static ApiProblem invalidResponse() {
         return problem(502, "AI_RESPONSE_INVALID");
     }

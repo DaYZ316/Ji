@@ -29,6 +29,19 @@ final class ChatCompletionsCodec {
                     filtered.put(field, message.get(field));
                 }
             }
+            var images = images(message);
+            if (!images.isEmpty() && "user".equals(Objects.toString(message.get("role"), ""))) {
+                var parts = new ArrayList<Map<String, Object>>();
+                String content = Objects.toString(message.get("content"), "");
+                if (!content.isBlank()) {
+                    parts.add(Map.of("type", "text", "text", content));
+                }
+                for (var image : images) {
+                    parts.add(Map.of("type", "image_url",
+                        "image_url", Map.of("url", dataUrl(image), "detail", "auto")));
+                }
+                filtered.put("content", parts);
+            }
             return filtered;
         }).toList());
         if (tools != null && !tools.isEmpty()) {

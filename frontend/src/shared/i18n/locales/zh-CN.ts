@@ -43,7 +43,9 @@ export default {
   brand: { name: '迹' },
   navigation: {
     main: '主导航',
-    home: '主页',
+    home: '今日',
+    nutrition: '饮食',
+    progress: '进步',
     exercises: '动作库',
     account: '个人中心',
     personalHome: '个人主页',

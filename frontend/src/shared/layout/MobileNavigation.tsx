@@ -11,7 +11,8 @@ import styles from './MobileNavigation.module.css'
 const icons = {
   home: 'm3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9',
   training: 'M8 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-2M8 3h8v4H8zM8 12h2m3 0h3m-8 4h2m3 0h3',
-  exercises: 'M3 9v6m3-9v12m0-6h12m0-6v12m3-9v6',
+  nutrition: 'M4 11h16a8 8 0 0 1-16 0Zm8 0V4m-4 0c0 2.2 1.8 4 4 4m4-4c0 2.2-1.8 4-4 4',
+  progress: 'M4 19V5m0 14h16M7.5 15.5l3.5-4 3 2.5 4.5-5.5',
 }
 
 export function MobileNavigation() {

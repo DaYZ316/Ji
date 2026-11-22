@@ -6,6 +6,7 @@ export function useAppNavigation() {
   return [
     { path: '/home', label: t(($) => $.navigation.home), icon: 'home' },
     { path: '/training', label: trainingText(($) => $.title), icon: 'training' },
-    { path: '/exercises', label: t(($) => $.navigation.exercises), icon: 'exercises' },
+    { path: '/nutrition', label: t(($) => $.navigation.nutrition), icon: 'nutrition' },
+    { path: '/progress', label: t(($) => $.navigation.progress), icon: 'progress' },
   ] as const
 }

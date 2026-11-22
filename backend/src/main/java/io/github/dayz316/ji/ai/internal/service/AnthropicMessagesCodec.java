@@ -136,8 +136,16 @@ final class AnthropicMessagesCodec {
                 converted.add(Map.of("type", "tool_result",
                     "tool_use_id", Objects.toString(message.get("tool_call_id"), ""),
                     "content", List.of(Map.of("type", "text", "text", content))));
-            } else if (!content.isBlank()) {
-                converted.add(Map.of("type", "text", "text", content));
+            } else {
+                if (!content.isBlank()) {
+                    converted.add(Map.of("type", "text", "text", content));
+                }
+                if ("user".equals(role)) {
+                    for (var image : images(message)) {
+                        converted.add(Map.of("type", "image",
+                            "source", Map.of("type", "base64", "media_type", image.mediaType(), "data", image.data())));
+                    }
+                }
             }
             if ("assistant".equals(role)) {
                 for (var call : toolCalls(message)) {

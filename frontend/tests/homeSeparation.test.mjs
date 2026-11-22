@@ -111,6 +111,7 @@ mock.module('../src/pages/account/homeData.ts', {
         { days: 0, records: 0, sets: 0 },
       ),
     useHomePlans: () => ({ loaded: true, data: [] }),
+    useHomeNutrition: () => ({ loaded: true, data: undefined }),
     useHomeCalendar: () => ({ loaded: true, data: calendar }),
   },
 })

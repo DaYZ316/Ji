@@ -82,6 +82,12 @@ const ExerciseEditorPage = lazy(() =>
     default: module.ExerciseEditorPage,
   })),
 )
+const NutritionPage = lazy(() =>
+  import('@/pages/nutrition/NutritionPage').then((module) => ({ default: module.NutritionPage })),
+)
+const ProgressPage = lazy(() =>
+  import('@/pages/progress/ProgressPage').then((module) => ({ default: module.ProgressPage })),
+)
 
 const LoadingPreview = import.meta.env.DEV
   ? lazy(() =>
@@ -327,6 +333,30 @@ export function App() {
                 <RouteErrorBoundary>
                   <Suspense fallback={<RouteLoading variant="details" />}>
                     <ExerciseSourcePage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/nutrition"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <NutritionPage />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </Protected>
+            }
+          />
+          <Route
+            path="/progress"
+            element={
+              <Protected>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<RouteLoading variant="list" />}>
+                    <ProgressPage />
                   </Suspense>
                 </RouteErrorBoundary>
               </Protected>
