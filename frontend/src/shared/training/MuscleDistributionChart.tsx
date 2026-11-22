@@ -1,9 +1,17 @@
-import { useId } from 'react'
+import { type KeyboardEvent, useId, useState } from 'react'
 import {
   buildMuscleDistributionLayout,
   formatMetricValue,
   type MuscleDistributionItem,
+  type MuscleDistributionRow,
 } from './e1rm'
+import {
+  ANATOMY_OUTLINE,
+  ANATOMY_PARTS,
+  ANATOMY_VIEWBOX,
+  type AnatomyPart,
+  type AnatomyView,
+} from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
 
 export type MuscleDistributionChartProps = {
@@ -14,8 +22,61 @@ export type MuscleDistributionChartProps = {
   totalOverride?: number
   primaryLegendLabel?: string
   secondaryLegendLabel?: string
+  frontLabel?: string
+  backLabel?: string
   ariaLabel?: string
   className?: string
+}
+
+type IntensityLevel = 'none' | 'secondary' | 'low' | 'medium' | 'high'
+
+const ANATOMY_VIEWS: readonly AnatomyView[] = ['front', 'back']
+
+function getIntensityLevel(
+  row: MuscleDistributionRow | undefined,
+  maxPrimarySets: number,
+): IntensityLevel {
+  if (!row || row.totalSets <= 0) return 'none'
+  if (row.primarySets <= 0) return 'secondary'
+  const ratio = maxPrimarySets > 0 ? row.primarySets / maxPrimarySets : 1
+  if (ratio >= 0.67) return 'high'
+  if (ratio >= 0.34) return 'medium'
+  return 'low'
+}
+
+function resolvePartRow(
+  part: AnatomyPart,
+  rowByKey: ReadonlyMap<string, MuscleDistributionRow>,
+): MuscleDistributionRow | undefined {
+  if (!part.muscle) return undefined
+  const direct = rowByKey.get(part.muscle)
+  if (part.slug === 'gluteal') {
+    const abductors = rowByKey.get('ABDUCTORS')
+    if (abductors && (!direct || abductors.primarySets > direct.primarySets)) {
+      return abductors
+    }
+  }
+  if (direct) return direct
+  return rowByKey.get('FULL_BODY')
+}
+
+function matchesActiveMuscle(part: AnatomyPart, activeKey: string | null): boolean {
+  if (!activeKey || !part.muscle) return false
+  if (activeKey === 'FULL_BODY') return true
+  if (part.muscle === activeKey) return true
+  if (activeKey === 'ABDUCTORS' && part.slug === 'gluteal') return true
+  return false
+}
+
+function buildRowSummary(
+  row: MuscleDistributionRow,
+  unitLabel: string,
+  primaryLegendLabel: string,
+  secondaryLegendLabel: string,
+): string {
+  return row.secondarySets > 0
+    ? `${row.label}: ${formatMetricValue(row.primarySets)} ${unitLabel} (${primaryLegendLabel}), +${formatMetricValue(row.secondarySets)} ${unitLabel} (${secondaryLegendLabel})`
+    : `${row.label}: ${formatMetricValue(row.primarySets)} ${unitLabel}`
 }
 
 export function MuscleDistributionChart({
@@ -26,18 +87,48 @@ export function MuscleDistributionChart({
   totalOverride,
   primaryLegendLabel = '主肌群',
   secondaryLegendLabel = '协同肌群',
+  frontLabel = '正面',
+  backLabel = '背面',
   ariaLabel,
   className,
 }: MuscleDistributionChartProps) {
   const baseId = useId().replace(/[^\w-]/g, '')
   const headingId = `muscle-dist-heading-${baseId}`
   const layout = buildMuscleDistributionLayout(items)
+  const hasRows = layout.rows.length > 0
   const hasSecondary = layout.totalSecondarySets > 0
   const displayTotal =
     totalOverride !== undefined && Number.isFinite(totalOverride) && totalOverride >= 0
       ? totalOverride
       : layout.totalPrimarySets
+
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+
+  const rowByKey = new Map(layout.rows.map((row) => [row.key, row] as const))
+  const maxPrimarySets = layout.rows.reduce((max, row) => Math.max(max, row.primarySets), 0)
+
+  const effectiveSelectedKey = selectedKey && rowByKey.has(selectedKey) ? selectedKey : null
+  const effectiveHoveredKey = hoveredKey && rowByKey.has(hoveredKey) ? hoveredKey : null
+  const activeKey = effectiveHoveredKey ?? effectiveSelectedKey
+  const activeRow = activeKey ? rowByKey.get(activeKey) : undefined
+  const activeLevel = getIntensityLevel(activeRow, maxPrimarySets)
+
   const rootClass = className ? `${styles.chart} ${className}` : styles.chart
+
+  function toggleSelect(key: string) {
+    setSelectedKey((current) => (current === key ? null : key))
+  }
+
+  function handlePartKeyDown(event: KeyboardEvent<SVGGElement>, key: string) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      toggleSelect(key)
+    } else if (event.key === 'Escape') {
+      setSelectedKey(null)
+      setHoveredKey(null)
+    }
+  }
 
   return (
     <section className={rootClass} aria-labelledby={headingId}>
@@ -46,20 +137,26 @@ export function MuscleDistributionChart({
           <h3 id={headingId} className={styles.title}>
             {title}
           </h3>
-          {hasSecondary && (
+          {hasRows && (
             <ul className={styles.legend} aria-hidden="true">
               <li className={styles.legendItem}>
-                <span className={styles.legendMark} data-kind="primary" />
+                <span className={styles.legendScale}>
+                  <span className={styles.legendMark} data-level="low" />
+                  <span className={styles.legendMark} data-level="medium" />
+                  <span className={styles.legendMark} data-level="high" />
+                </span>
                 <span>{primaryLegendLabel}</span>
               </li>
-              <li className={styles.legendItem}>
-                <span className={styles.legendMark} data-kind="secondary" />
-                <span>{secondaryLegendLabel}</span>
-              </li>
+              {hasSecondary && (
+                <li className={styles.legendItem}>
+                  <span className={styles.legendMark} data-level="secondary" />
+                  <span>{secondaryLegendLabel}</span>
+                </li>
+              )}
             </ul>
           )}
         </div>
-        {layout.rows.length > 0 && (
+        {hasRows && (
           <div className={styles.total}>
             <span className={styles.totalFigure}>{formatMetricValue(displayTotal)}</span>
             <span className={styles.unit}>{unitLabel}</span>
@@ -67,52 +164,182 @@ export function MuscleDistributionChart({
         )}
       </header>
 
-      {layout.rows.length === 0 ? (
-        <p className={styles.empty}>{emptyLabel}</p>
-      ) : (
-        <ul className={styles.list} aria-label={ariaLabel ?? title}>
-          {layout.rows.map((row) => {
-            const totalBarWidth = Math.min(100, row.barPrimaryWidth + row.barSecondaryWidth)
-            const rowSummary =
-              row.secondarySets > 0
-                ? `${row.label}: ${formatMetricValue(row.primarySets)} ${unitLabel} (${primaryLegendLabel}), +${formatMetricValue(row.secondarySets)} ${unitLabel} (${secondaryLegendLabel})`
-                : `${row.label}: ${formatMetricValue(row.primarySets)} ${unitLabel}`
-
+      <div className={styles.content} data-empty={!hasRows || undefined}>
+        <div
+          className={styles.bodyStage}
+          role="img"
+          aria-label={ariaLabel ?? title}
+          data-has-active={activeKey !== null || undefined}
+        >
+          {ANATOMY_VIEWS.map((view) => {
+            const viewLabel = view === 'front' ? frontLabel : backLabel
             return (
-              <li key={row.key} className={styles.row}>
-                <div className={styles.rowHeader}>
-                  <span className={styles.label}>{row.label}</span>
-                  <span className={styles.counts}>
-                    <span className={styles.primaryCount}>
-                      {formatMetricValue(row.primarySets)}
-                    </span>
-                    {row.secondarySets > 0 && (
-                      <span className={styles.secondaryCount}>
-                        +{formatMetricValue(row.secondarySets)}
-                      </span>
-                    )}
-                    <span className={styles.countUnit}>{unitLabel}</span>
-                  </span>
-                </div>
-                <div
-                  className={styles.track}
-                  role="img"
-                  aria-label={rowSummary}
-                  title={rowSummary}
-                  ref={(node) => {
-                    if (!node) return
-                    node.style.setProperty('--bar-total-width', `${totalBarWidth}%`)
-                    node.style.setProperty('--bar-primary-width', `${row.barPrimaryWidth}%`)
-                  }}
+              <figure key={view} className={styles.figure}>
+                <svg
+                  className={styles.bodySvg}
+                  viewBox={ANATOMY_VIEWBOX[view]}
+                  aria-label={`${title} - ${viewLabel}`}
                 >
-                  <span className={styles.barSecondary} aria-hidden="true" />
-                  <span className={styles.barPrimary} aria-hidden="true" />
-                </div>
-              </li>
+                  <path
+                    className={styles.outline}
+                    d={ANATOMY_OUTLINE[view]}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {ANATOMY_PARTS[view].map((part) => {
+                    if (!part.muscle) {
+                      return (
+                        <g key={part.slug} className={styles.structural} aria-hidden="true">
+                          {part.paths.map((d, index) => (
+                            <path key={index} d={d} />
+                          ))}
+                        </g>
+                      )
+                    }
+
+                    const row = resolvePartRow(part, rowByKey)
+                    const level = getIntensityLevel(row, maxPrimarySets)
+                    const isTrained = Boolean(row)
+                    const isActive = matchesActiveMuscle(part, activeKey)
+                    const isDimmed = activeKey !== null && isTrained && !isActive
+
+                    if (!row) {
+                      return (
+                        <g
+                          key={part.slug}
+                          className={styles.muscleGroup}
+                          data-level="none"
+                          aria-hidden="true"
+                        >
+                          {part.paths.map((d, index) => (
+                            <path key={index} d={d} />
+                          ))}
+                        </g>
+                      )
+                    }
+
+                    const summary = buildRowSummary(
+                      row,
+                      unitLabel,
+                      primaryLegendLabel,
+                      secondaryLegendLabel,
+                    )
+
+                    return (
+                      <g
+                        key={part.slug}
+                        className={styles.muscleGroup}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={summary}
+                        aria-pressed={effectiveSelectedKey === row.key}
+                        data-level={level}
+                        data-interactive="true"
+                        data-active={isActive || undefined}
+                        data-dimmed={isDimmed || undefined}
+                        onMouseEnter={() => setHoveredKey(row.key)}
+                        onMouseLeave={() =>
+                          setHoveredKey((current) => (current === row.key ? null : current))
+                        }
+                        onFocus={() => setHoveredKey(row.key)}
+                        onBlur={() =>
+                          setHoveredKey((current) => (current === row.key ? null : current))
+                        }
+                        onClick={() => toggleSelect(row.key)}
+                        onKeyDown={(event) => handlePartKeyDown(event, row.key)}
+                      >
+                        <title>{summary}</title>
+                        {part.paths.map((d, index) => (
+                          <path key={index} d={d} />
+                        ))}
+                      </g>
+                    )
+                  })}
+                </svg>
+                <figcaption className={styles.viewLabel}>{viewLabel}</figcaption>
+              </figure>
             )
           })}
-        </ul>
-      )}
+        </div>
+
+        {!hasRows ? (
+          <p className={styles.empty}>{emptyLabel}</p>
+        ) : (
+          <div className={styles.details}>
+            {activeRow && (
+              <div className={styles.focusReadout} aria-live="polite">
+                <span className={styles.focusName}>
+                  <span className={styles.swatch} data-level={activeLevel} aria-hidden="true" />
+                  <span>{activeRow.label}</span>
+                </span>
+                <span className={styles.focusMetrics}>
+                  <strong className={styles.primaryCount}>
+                    {formatMetricValue(activeRow.primarySets)}
+                  </strong>
+                  {activeRow.secondarySets > 0 && (
+                    <span className={styles.secondaryCount}>
+                      +{formatMetricValue(activeRow.secondarySets)}
+                    </span>
+                  )}
+                  <span className={styles.countUnit}>{unitLabel}</span>
+                  <span className={styles.shareBadge}>{activeRow.sharePercent}%</span>
+                </span>
+              </div>
+            )}
+
+            <ul className={styles.list} aria-label={ariaLabel ?? title}>
+              {layout.rows.map((row) => {
+                const level = getIntensityLevel(row, maxPrimarySets)
+                const isSelected = effectiveSelectedKey === row.key
+                const isActive = activeKey === row.key
+                const summary = buildRowSummary(
+                  row,
+                  unitLabel,
+                  primaryLegendLabel,
+                  secondaryLegendLabel,
+                )
+
+                return (
+                  <li key={row.key} className={styles.item}>
+                    <button
+                      type="button"
+                      className={styles.chip}
+                      aria-label={summary}
+                      aria-pressed={isSelected}
+                      data-active={isActive || undefined}
+                      data-selected={isSelected || undefined}
+                      onMouseEnter={() => setHoveredKey(row.key)}
+                      onMouseLeave={() =>
+                        setHoveredKey((current) => (current === row.key ? null : current))
+                      }
+                      onFocus={() => setHoveredKey(row.key)}
+                      onBlur={() =>
+                        setHoveredKey((current) => (current === row.key ? null : current))
+                      }
+                      onClick={() => toggleSelect(row.key)}
+                    >
+                      <span className={styles.chipMain}>
+                        <span className={styles.swatch} data-level={level} aria-hidden="true" />
+                        <span className={styles.label}>{row.label}</span>
+                      </span>
+                      <span className={styles.counts}>
+                        <span className={styles.primaryCount}>
+                          {formatMetricValue(row.primarySets)}
+                        </span>
+                        {row.secondarySets > 0 && (
+                          <span className={styles.secondaryCount}>
+                            +{formatMetricValue(row.secondarySets)}
+                          </span>
+                        )}
+                        <span className={styles.countUnit}>{unitLabel}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
