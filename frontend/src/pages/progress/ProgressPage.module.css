@@ -100,50 +100,14 @@
   min-width: 0;
 }
 
-.pillTrack {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  flex: none;
-  padding: 3px;
-  border-radius: var(--radius-button);
-  background: var(--raised);
-  gap: 2px;
+.rangeSwitch {
+  min-width: 0;
+  max-width: 100%;
 }
 
-.pillTrack .trackOption {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  text-transform: none;
-  white-space: nowrap;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.pillTrack .trackOption:not(:disabled, [aria-pressed='true']):is(:hover, :focus-visible) {
-  background: var(--surface);
-  color: var(--primary);
-}
-
-.pillTrack .trackOption[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.pillTrack .trackOption:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-}
-
-.pillTrack .trackOption:active {
-  transform: none;
+/* The shared control carries page-level bottom spacing; inline in a panel heading it aligns with the field. */
+.rangeSwitch > div[class] {
+  margin-bottom: 0;
 }
 
 .panel .embeddedChart {
@@ -246,12 +210,8 @@
     flex-basis: 100%;
   }
 
-  .pillTrack {
+  .rangeSwitch {
     width: 100%;
-  }
-
-  .pillTrack .trackOption {
-    padding: 0 var(--space-2);
   }
 
   .monthSkeleton,

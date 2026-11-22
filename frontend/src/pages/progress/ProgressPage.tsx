@@ -23,6 +23,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { ButtonLink } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -49,6 +50,9 @@ const MUSCLES = [
 
 type MuscleCode = (typeof MUSCLES)[number]
 
+const TREND_DAYS = ['30', '90', '180', '365'] as const
+const MUSCLE_DAYS = ['7', '30'] as const
+
 function isMuscle(code: string): code is MuscleCode {
   return (MUSCLES as readonly string[]).includes(code)
 }
@@ -67,13 +71,13 @@ export function ProgressPage() {
   const { t: training } = useTranslation('training')
   const timeZone = currentTimeZone()
   const month = currentMonth()
-  const [trendDays, setTrendDays] = useState<'30' | '90' | '180' | '365'>('180')
+  const [trendDays, setTrendDays] = useState<(typeof TREND_DAYS)[number]>('180')
   const [exercises, setExercises] = useState<RecentExercise[]>()
   const [exercisesLoaded, setExercisesLoaded] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [stats, setStats] = useState<ExerciseStats>()
   const [statsLoaded, setStatsLoaded] = useState(false)
-  const [muscleDays, setMuscleDays] = useState<'7' | '30'>('7')
+  const [muscleDays, setMuscleDays] = useState<(typeof MUSCLE_DAYS)[number]>('7')
   const [muscles, setMuscles] = useState<MuscleDistribution>()
   const [calendar, setCalendar] = useState<WorkoutCalendar>()
   const [meals, setMeals] = useState<MealCalendar>()
@@ -308,25 +312,20 @@ export function ProgressPage() {
                   </SearchSelect>
                 </FloatingField>
               </div>
-              <div
-                className={styles.pillTrack}
-                role="group"
-                aria-label={t(($) => $.trend.rangeLabel)}
-              >
-                {(['30', '90', '180', '365'] as const).map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    className={styles.trackOption}
-                    aria-pressed={trendDays === days}
-                    onClick={() => {
-                      setStatsLoaded(false)
-                      setTrendDays(days)
-                    }}
-                  >
-                    {t(($) => $.trend[`days${days}`])}
-                  </button>
-                ))}
+              <div className={styles.rangeSwitch}>
+                <SegmentedControl
+                  label={t(($) => $.trend.rangeLabel)}
+                  value={trendDays}
+                  options={TREND_DAYS.map((days) => ({
+                    value: days,
+                    label: t(($) => $.trend[`days${days}`]),
+                  }))}
+                  onChange={(value) => {
+                    setStatsLoaded(false)
+                    setTrendDays(value as (typeof TREND_DAYS)[number])
+                  }}
+                  variant="option"
+                />
               </div>
             </div>
           )}
@@ -368,22 +367,17 @@ export function ProgressPage() {
               <h2 id="progress-muscle-title">{t(($) => $.muscles.title)}</h2>
               <p className={styles.sectionNote}>{t(($) => $.muscles.subtitle)}</p>
             </div>
-            <div
-              className={styles.pillTrack}
-              role="group"
-              aria-label={t(($) => $.muscles.rangeLabel)}
-            >
-              {(['7', '30'] as const).map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  className={styles.trackOption}
-                  aria-pressed={muscleDays === days}
-                  onClick={() => setMuscleDays(days)}
-                >
-                  {t(($) => $.muscles[`days${days}`])}
-                </button>
-              ))}
+            <div className={styles.rangeSwitch}>
+              <SegmentedControl
+                label={t(($) => $.muscles.rangeLabel)}
+                value={muscleDays}
+                options={MUSCLE_DAYS.map((days) => ({
+                  value: days,
+                  label: t(($) => $.muscles[`days${days}`]),
+                }))}
+                onChange={(value) => setMuscleDays(value as (typeof MUSCLE_DAYS)[number])}
+                variant="option"
+              />
             </div>
           </div>
           <MuscleDistributionChart

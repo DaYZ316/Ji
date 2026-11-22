@@ -6,9 +6,16 @@ type Props = {
   value: string
   options: readonly { value: string; label: string; icon?: ReactNode }[]
   onChange: (value: string) => void
+  variant?: 'navigation' | 'option'
 }
 
-export function SegmentedControl({ label, value, options, onChange }: Props) {
+export function SegmentedControl({
+  label,
+  value,
+  options,
+  onChange,
+  variant = 'navigation',
+}: Props) {
   const scroll = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
@@ -98,7 +105,13 @@ export function SegmentedControl({ label, value, options, onChange }: Props) {
   }, [value, layoutKey, canCompact])
   return (
     <div className={styles.scroll} ref={scroll}>
-      <div className={styles.track} ref={track} role="group" aria-label={label}>
+      <div
+        className={styles.track}
+        ref={track}
+        role="group"
+        aria-label={label}
+        data-variant={variant}
+      >
         <span className={styles.thumb} ref={thumb} aria-hidden="true" />
         {options.map((option) => (
           <button

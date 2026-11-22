@@ -543,6 +543,7 @@ function ExerciseProgressSection({
                 onDaysChange(parsed)
               }
             }}
+            variant="option"
           />
         )}
       </div>

@@ -511,6 +511,7 @@ export function TrainingHistory() {
               { value: '30', label: t(($) => $.muscleStats.days30) },
             ]}
             onChange={(value) => setMuscleDays(value === '30' ? 30 : 7)}
+            variant="option"
           />
         </div>
         <LoadingRegion

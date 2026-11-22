@@ -219,6 +219,7 @@ function Detail({ id }: { id: string }) {
                 value={tier ?? data.membership.tier}
                 options={tiers.map((value) => ({ value, label: tierName(value) }))}
                 onChange={(value) => setTier(value as Tier)}
+                variant="option"
               />
               {tier === 'FREE' && data.membership.tier !== 'FREE' && (
                 <p className={styles.membershipNote}>{t(($) => $.membershipFreeNote)}</p>

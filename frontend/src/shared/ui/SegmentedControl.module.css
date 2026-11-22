@@ -54,6 +54,10 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
+.track[data-variant='option'] button {
+  font-size: var(--font-small);
+}
+
 .track button:not([aria-pressed='true']):is(:hover, :focus-visible) {
   color: var(--primary);
 }

@@ -431,6 +431,7 @@ export function AiUsagePage() {
                 label: t(($) => $.usagePage.usage.periods[option.label]),
               }))}
               onChange={(value) => setPeriod(value as UsagePeriod)}
+              variant="option"
             />
             {!visibleSummary && usageBusy && (
               <LoadingState label={t(($) => $.usagePage.loading)} layout="block" />

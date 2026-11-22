@@ -94,36 +94,20 @@ export function MuscleDistributionChart({
                     <span className={styles.countUnit}>{unitLabel}</span>
                   </span>
                 </div>
-                <svg
+                <div
                   className={styles.track}
-                  viewBox="0 0 100 8"
-                  preserveAspectRatio="none"
                   role="img"
                   aria-label={rowSummary}
+                  title={rowSummary}
+                  ref={(node) => {
+                    if (!node) return
+                    node.style.setProperty('--bar-total-width', `${totalBarWidth}%`)
+                    node.style.setProperty('--bar-primary-width', `${row.barPrimaryWidth}%`)
+                  }}
                 >
-                  <title>{rowSummary}</title>
-                  <rect className={styles.trackBg} x={0} y={0} width={100} height={8} rx={4} />
-                  {row.barSecondaryWidth > 0 && (
-                    <rect
-                      className={styles.barSecondary}
-                      x={0}
-                      y={0}
-                      width={totalBarWidth}
-                      height={8}
-                      rx={4}
-                    />
-                  )}
-                  {row.barPrimaryWidth > 0 && (
-                    <rect
-                      className={styles.barPrimary}
-                      x={0}
-                      y={0}
-                      width={row.barPrimaryWidth}
-                      height={8}
-                      rx={4}
-                    />
-                  )}
-                </svg>
+                  <span className={styles.barSecondary} aria-hidden="true" />
+                  <span className={styles.barPrimary} aria-hidden="true" />
+                </div>
               </li>
             )
           })}
