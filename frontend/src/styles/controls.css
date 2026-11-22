@@ -312,6 +312,7 @@ textarea[aria-invalid='true']:focus {
 
 /* Keep dialogs in the top layer until their closing transition finishes. */
 dialog {
+  box-shadow: var(--shadow);
   opacity: 0;
   translate: 0 var(--space-3);
   scale: 0.97;
@@ -325,6 +326,8 @@ dialog {
 
 dialog h2 {
   color: var(--primary);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 dialog[open] {
@@ -334,6 +337,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
+  background: var(--backdrop);
   opacity: 0;
   transition:
     opacity var(--motion-move) var(--ease-out),

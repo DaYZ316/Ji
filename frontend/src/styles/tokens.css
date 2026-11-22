@@ -16,6 +16,7 @@
   --tertiary: #7e8895;
   --border: #e3e8ee;
   --border-strong: #d0d7e0;
+  --backdrop: rgb(15 17 21 / 38%);
   --shadow: 0 2px 12px rgb(29 33 38 / 10%);
   --control: #7e8895;
   --input-background: var(--surface);
@@ -196,6 +197,7 @@
   --tertiary: #96a0ad;
   --border: #232830;
   --border-strong: #313844;
+  --backdrop: rgb(0 0 0 / 64%);
   --shadow: 0 2px 12px rgb(0 0 0 / 45%);
   --control: #6b7583;
   --input-border: var(--control);

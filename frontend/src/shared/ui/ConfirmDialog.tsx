@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
+import { TextButton } from './TextButton'
 import styles from './ConfirmDialog.module.css'
 
 export interface ConfirmDialogProps {
@@ -60,9 +61,9 @@ export function ConfirmDialog({
       <h2 id={titleId}>{title}</h2>
       <p id={descriptionId}>{description}</p>
       <div className={styles.actions}>
-        <Button className="secondary" autoFocus onClick={onCancel}>
+        <TextButton autoFocus onClick={onCancel}>
           {cancelLabel ?? t(($) => $.picker.cancel)}
-        </Button>
+        </TextButton>
         <Button className={intent === 'danger' ? styles.danger : undefined} onClick={onConfirm}>
           {confirmLabel ?? t(($) => $.picker.confirm)}
         </Button>
