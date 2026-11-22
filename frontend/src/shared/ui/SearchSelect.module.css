@@ -243,10 +243,14 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.popup
-  [role='option']:is([aria-selected='true'], [data-active='true']):not([aria-disabled='true']) {
+.popup [role='option'][aria-selected='true']:not([aria-disabled='true']) {
   background-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+/* 悬停与键盘定位只把未选项文字转为橙色，背景保持不变 */
+.popup [role='option'][data-active='true']:not([aria-selected='true'], [aria-disabled='true']) {
+  color: var(--primary);
 }
 
 .popup [role='option']:active:not([aria-disabled='true']) {
