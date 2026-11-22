@@ -1,4 +1,11 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import {
   buildE1rmTrendLayout,
   formatMetricValue,
@@ -14,6 +21,8 @@ export type E1rmTrendChartProps = {
   emptyLabel: string
   latestLabel?: string
   peakLabel?: string
+  deltaLabel?: string
+  loading?: boolean
   ariaLabel?: string
   className?: string
 }
@@ -38,6 +47,8 @@ export function E1rmTrendChart({
   emptyLabel,
   latestLabel = '最新',
   peakLabel = '峰值',
+  deltaLabel = '变化',
+  loading = false,
   ariaLabel,
   className,
 }: E1rmTrendChartProps) {
@@ -45,38 +56,102 @@ export function E1rmTrendChart({
   const headingId = `e1rm-heading-${baseId}`
   const svgTitleId = `e1rm-svg-title-${baseId}`
   const svgDescId = `e1rm-svg-desc-${baseId}`
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const crosshairRef = useRef<SVGGElement>(null)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
 
   const layout = buildE1rmTrendLayout(points)
-  const inspectedIndex =
-    activeIndex !== null && activeIndex >= 0 && activeIndex < layout.points.length
-      ? activeIndex
-      : null
+  const validIndex = (value: number | null) =>
+    value !== null && value >= 0 && value < layout.points.length ? value : null
+
+  const inspectedIndex = validIndex(hoveredIndex) ?? validIndex(pinnedIndex)
   const activePoint = inspectedIndex !== null ? layout.points[inspectedIndex] : layout.latest
+  const isInspecting = inspectedIndex !== null
+
+  const firstPoint = layout.points[0] ?? null
+  const deltaValue =
+    layout.points.length >= 2 && firstPoint && layout.latest
+      ? Math.round((layout.latest.e1rm - firstPoint.e1rm) * 10) / 10
+      : null
+  const deltaPercent =
+    deltaValue !== null && firstPoint && firstPoint.e1rm > 0
+      ? Math.round((deltaValue / firstPoint.e1rm) * 1000) / 10
+      : null
+  const deltaTone =
+    deltaValue === null ? null : deltaValue > 0 ? 'up' : deltaValue < 0 ? 'down' : 'flat'
+
+  const seriesKey = layout.points.map((point) => `${point.date}:${point.e1rm}`).join('|')
+
+  useLayoutEffect(() => {
+    const node = crosshairRef.current
+    if (!node || !activePoint) return
+    node.style.setProperty('--crosshair-x', `${activePoint.x}px`)
+  }, [activePoint])
 
   const rootClass = className ? `${styles.chart} ${className}` : styles.chart
 
+  function scrubToPointer(event: PointerEvent<SVGSVGElement>) {
+    const svg = svgRef.current
+    if (!svg || layout.points.length === 0) return
+    const rect = svg.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const svgX = ((event.clientX - rect.left) / rect.width) * layout.width
+    if (svgX < layout.padding.left - 18 || svgX > layout.width - layout.padding.right + 18) {
+      setHoveredIndex(null)
+      return
+    }
+    let closest = layout.points[0]
+    let minDist = Math.abs(closest.x - svgX)
+    for (let i = 1; i < layout.points.length; i++) {
+      const dist = Math.abs(layout.points[i].x - svgX)
+      if (dist < minDist) {
+        closest = layout.points[i]
+        minDist = dist
+      }
+    }
+    setHoveredIndex(closest.index)
+  }
+
   const handlePointKeyDown = (event: KeyboardEvent<SVGGElement>, index: number) => {
     if (event.key === 'Escape') {
-      setActiveIndex(null)
+      setPinnedIndex(null)
+      setHoveredIndex(null)
       return
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      setActiveIndex((current) => (current === index ? null : index))
+      setPinnedIndex((current) => (current === index ? null : index))
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const next =
+        event.key === 'ArrowLeft'
+          ? Math.max(0, index - 1)
+          : Math.min(layout.points.length - 1, index + 1)
+      if (next !== index) {
+        event.preventDefault()
+        const target = svgRef.current?.querySelector<SVGGElement>(`[data-point-index='${next}']`)
+        target?.focus()
+      }
     }
   }
 
   return (
-    <section className={rootClass} aria-labelledby={headingId}>
+    <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h3 id={headingId} className={styles.title}>
             {title}
           </h3>
           {activePoint && (
-            <p className={styles.inspectLine} aria-live="polite">
-              {pointDetailText(activePoint, unitLabel)}
+            <p
+              className={styles.inspectLine}
+              data-inspecting={isInspecting || undefined}
+              aria-live="polite"
+            >
+              <span className={styles.inspectDot} aria-hidden="true" />
+              <span>{pointDetailText(activePoint, unitLabel)}</span>
             </p>
           )}
         </div>
@@ -96,6 +171,22 @@ export function E1rmTrendChart({
                 <span className={styles.unit}>{unitLabel}</span>
               </dd>
             </div>
+            {deltaValue !== null && deltaTone && (
+              <div className={styles.stat} data-delta={deltaTone}>
+                <dt className={styles.statLabel}>{deltaLabel}</dt>
+                <dd className={styles.statValue}>
+                  <span className={styles.deltaPill} data-tone={deltaTone}>
+                    {deltaValue > 0
+                      ? `+${formatMetricValue(deltaValue)}`
+                      : formatMetricValue(deltaValue)}{' '}
+                    {unitLabel}
+                    {deltaPercent !== null && deltaPercent !== 0
+                      ? ` (${deltaPercent > 0 ? '+' : ''}${deltaPercent}%)`
+                      : ''}
+                  </span>
+                </dd>
+              </div>
+            )}
           </dl>
         )}
       </header>
@@ -105,11 +196,15 @@ export function E1rmTrendChart({
       ) : (
         <div className={styles.canvasWrap}>
           <svg
+            ref={svgRef}
             className={styles.svg}
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             role="group"
             aria-labelledby={svgTitleId}
             aria-describedby={svgDescId}
+            onPointerMove={scrubToPointer}
+            onPointerDown={scrubToPointer}
+            onPointerLeave={() => setHoveredIndex(null)}
           >
             <title id={svgTitleId}>{ariaLabel ?? title}</title>
             <desc id={svgDescId}>
@@ -138,6 +233,17 @@ export function E1rmTrendChart({
               </g>
             ))}
 
+            {layout.points.length > 1 && layout.peak && (
+              <line
+                className={styles.peakGuide}
+                x1={layout.padding.left}
+                y1={layout.peak.y}
+                x2={layout.width - layout.padding.right}
+                y2={layout.peak.y}
+                aria-hidden="true"
+              />
+            )}
+
             {layout.xLabels.map((label) => (
               <text
                 key={`${label.index}-${label.label}`}
@@ -156,37 +262,59 @@ export function E1rmTrendChart({
               </text>
             ))}
 
-            {layout.areaPath && <path className={styles.area} d={layout.areaPath} />}
-            {layout.points.length > 1 && <path className={styles.line} d={layout.linePath} />}
+            {layout.areaPath && (
+              <path key={`area-${seriesKey}`} className={styles.area} d={layout.areaPath} />
+            )}
+            {layout.points.length > 1 && (
+              <path
+                key={`line-${seriesKey}`}
+                className={styles.line}
+                pathLength={1}
+                d={layout.linePath}
+              />
+            )}
+
+            <g
+              ref={crosshairRef}
+              className={styles.crosshair}
+              data-visible={isInspecting || undefined}
+              aria-hidden="true"
+            >
+              <line
+                x1={0}
+                y1={layout.padding.top}
+                x2={0}
+                y2={layout.height - layout.padding.bottom}
+              />
+            </g>
 
             {layout.points.map((point) => {
               const isPeak = layout.peak?.index === point.index
               const isActive = inspectedIndex === point.index
+              const isPinned = validIndex(pinnedIndex) === point.index
               return (
                 <g
                   key={`${point.date}-${point.index}`}
                   className={styles.pointGroup}
+                  data-point-index={point.index}
                   tabIndex={0}
                   role="button"
                   aria-label={pointDetailText(point, unitLabel)}
-                  aria-pressed={isActive}
+                  aria-pressed={isPinned}
                   data-peak={isPeak || undefined}
                   data-active={isActive || undefined}
-                  onMouseEnter={() => setActiveIndex(point.index)}
-                  onMouseLeave={() =>
-                    setActiveIndex((current) => (current === point.index ? null : current))
-                  }
-                  onFocus={() => setActiveIndex(point.index)}
+                  onMouseEnter={() => setHoveredIndex(point.index)}
+                  onFocus={() => setHoveredIndex(point.index)}
                   onBlur={() =>
-                    setActiveIndex((current) => (current === point.index ? null : current))
+                    setHoveredIndex((current) => (current === point.index ? null : current))
                   }
                   onClick={() =>
-                    setActiveIndex((current) => (current === point.index ? null : point.index))
+                    setPinnedIndex((current) => (current === point.index ? null : point.index))
                   }
                   onKeyDown={(event) => handlePointKeyDown(event, point.index)}
                 >
                   <circle className={styles.pointHit} cx={point.x} cy={point.y} r={14} />
-                  <circle className={styles.pointRing} cx={point.x} cy={point.y} r={8} />
+                  <circle className={styles.pointRing} cx={point.x} cy={point.y} r={8.5} />
                   <circle
                     className={styles.pointDot}
                     cx={point.x}

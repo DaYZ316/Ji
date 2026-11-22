@@ -24,6 +24,8 @@ export type MuscleDistributionChartProps = {
   secondaryLegendLabel?: string
   frontLabel?: string
   backLabel?: string
+  topLabel?: string
+  loading?: boolean
   ariaLabel?: string
   className?: string
 }
@@ -89,6 +91,8 @@ export function MuscleDistributionChart({
   secondaryLegendLabel = '协同肌群',
   frontLabel = '正面',
   backLabel = '背面',
+  topLabel = '主力',
+  loading = false,
   ariaLabel,
   className,
 }: MuscleDistributionChartProps) {
@@ -112,7 +116,9 @@ export function MuscleDistributionChart({
   const effectiveHoveredKey = hoveredKey && rowByKey.has(hoveredKey) ? hoveredKey : null
   const activeKey = effectiveHoveredKey ?? effectiveSelectedKey
   const activeRow = activeKey ? rowByKey.get(activeKey) : undefined
-  const activeLevel = getIntensityLevel(activeRow, maxPrimarySets)
+  const spotlightRow = activeRow ?? layout.rows[0]
+  const spotlightLevel = getIntensityLevel(spotlightRow, maxPrimarySets)
+  const isDefaultSpotlight = activeRow === undefined
 
   const rootClass = className ? `${styles.chart} ${className}` : styles.chart
 
@@ -131,7 +137,7 @@ export function MuscleDistributionChart({
   }
 
   return (
-    <section className={rootClass} aria-labelledby={headingId}>
+    <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h3 id={headingId} className={styles.title}>
@@ -265,23 +271,28 @@ export function MuscleDistributionChart({
           <p className={styles.empty}>{emptyLabel}</p>
         ) : (
           <div className={styles.details}>
-            {activeRow && (
-              <div className={styles.focusReadout} aria-live="polite">
+            {spotlightRow && (
+              <div
+                className={styles.focusReadout}
+                data-active={!isDefaultSpotlight || undefined}
+                aria-live="polite"
+              >
                 <span className={styles.focusName}>
-                  <span className={styles.swatch} data-level={activeLevel} aria-hidden="true" />
-                  <span>{activeRow.label}</span>
+                  <span className={styles.swatch} data-level={spotlightLevel} aria-hidden="true" />
+                  {isDefaultSpotlight && <span className={styles.topBadge}>{topLabel}</span>}
+                  <span>{spotlightRow.label}</span>
                 </span>
                 <span className={styles.focusMetrics}>
                   <strong className={styles.primaryCount}>
-                    {formatMetricValue(activeRow.primarySets)}
+                    {formatMetricValue(spotlightRow.primarySets)}
                   </strong>
-                  {activeRow.secondarySets > 0 && (
+                  {spotlightRow.secondarySets > 0 && (
                     <span className={styles.secondaryCount}>
-                      +{formatMetricValue(activeRow.secondarySets)}
+                      +{formatMetricValue(spotlightRow.secondarySets)}
                     </span>
                   )}
                   <span className={styles.countUnit}>{unitLabel}</span>
-                  <span className={styles.shareBadge}>{activeRow.sharePercent}%</span>
+                  <span className={styles.shareBadge}>{spotlightRow.sharePercent}%</span>
                 </span>
               </div>
             )}
@@ -317,21 +328,50 @@ export function MuscleDistributionChart({
                       }
                       onClick={() => toggleSelect(row.key)}
                     >
-                      <span className={styles.chipMain}>
-                        <span className={styles.swatch} data-level={level} aria-hidden="true" />
-                        <span className={styles.label}>{row.label}</span>
-                      </span>
-                      <span className={styles.counts}>
-                        <span className={styles.primaryCount}>
-                          {formatMetricValue(row.primarySets)}
+                      <span className={styles.chipTop}>
+                        <span className={styles.chipMain}>
+                          <span className={styles.swatch} data-level={level} aria-hidden="true" />
+                          <span className={styles.label}>{row.label}</span>
                         </span>
-                        {row.secondarySets > 0 && (
-                          <span className={styles.secondaryCount}>
-                            +{formatMetricValue(row.secondarySets)}
+                        <span className={styles.counts}>
+                          <span className={styles.primaryCount}>
+                            {formatMetricValue(row.primarySets)}
                           </span>
-                        )}
-                        <span className={styles.countUnit}>{unitLabel}</span>
+                          {row.secondarySets > 0 && (
+                            <span className={styles.secondaryCount}>
+                              +{formatMetricValue(row.secondarySets)}
+                            </span>
+                          )}
+                          <span className={styles.countUnit}>{unitLabel}</span>
+                        </span>
                       </span>
+                      <svg
+                        className={styles.chipBar}
+                        viewBox="0 0 100 3"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        {row.barPrimaryWidth > 0 && (
+                          <rect
+                            className={styles.chipBarPrimary}
+                            x={0}
+                            y={0}
+                            width={row.barPrimaryWidth}
+                            height={3}
+                            rx={1.5}
+                          />
+                        )}
+                        {row.barSecondaryWidth > 0 && (
+                          <rect
+                            className={styles.chipBarSecondary}
+                            x={row.barPrimaryWidth}
+                            y={0}
+                            width={row.barSecondaryWidth}
+                            height={3}
+                            rx={1.5}
+                          />
+                        )}
+                      </svg>
                     </button>
                   </li>
                 )

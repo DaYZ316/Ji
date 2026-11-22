@@ -1,4 +1,5 @@
 .chart {
+  position: relative;
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -6,6 +7,35 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.chart[data-loading='true'] {
+  opacity: 0.6;
+}
+
+.chart[data-loading='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  animation: chartProgress 1.1s var(--ease-out) infinite;
+}
+
+@keyframes chartProgress {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  50% {
+    clip-path: inset(0 25% 0 25%);
+  }
+
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
 }
 
 .header {
@@ -32,12 +62,43 @@
 }
 
 .inspectLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  min-height: 1.4em;
+  min-height: 1.6em;
+  padding: 2px var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-2));
+  border-radius: var(--radius-label);
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-control);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.inspectLine[data-inspecting='true'] {
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.inspectDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-label);
+  background: var(--control);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.inspectLine[data-inspecting='true'] .inspectDot {
+  background: var(--primary);
+  transform: scale(1.2);
 }
 
 .summary {
@@ -96,6 +157,29 @@
   text-transform: uppercase;
 }
 
+.deltaPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deltaPill[data-tone='up'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.deltaPill[data-tone='down'] {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
 .empty {
   margin: 0;
   padding: var(--space-6) var(--space-4);
@@ -116,13 +200,20 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  animation: chartReveal var(--motion-move) var(--ease-out) backwards;
+  touch-action: pan-y;
 }
 
 .gridLine {
   stroke: var(--border);
   stroke-width: 1;
   stroke-dasharray: 3 3;
+}
+
+.peakGuide {
+  stroke: color-mix(in srgb, var(--positive) 38%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
 }
 
 .baseline {
@@ -137,7 +228,8 @@
 }
 
 .area {
-  fill: color-mix(in srgb, var(--primary) 16%, transparent);
+  fill: color-mix(in srgb, var(--primary) 15%, transparent);
+  animation: areaFade var(--motion-move) var(--ease-out) 140ms backwards;
 }
 
 .line {
@@ -146,6 +238,40 @@
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: lineDraw 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes lineDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes areaFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.crosshair {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--crosshair-x, 0));
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.crosshair line {
+  stroke: color-mix(in srgb, var(--primary) 45%, transparent);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+}
+
+.crosshair[data-visible='true'] {
+  opacity: 1;
 }
 
 .pointGroup {
@@ -162,7 +288,12 @@
   stroke: var(--primary);
   stroke-width: 1.5;
   opacity: 0;
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.65);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
 .pointDot {
@@ -194,17 +325,11 @@
 .pointGroup:focus-visible .pointRing,
 .pointGroup[data-active='true'] .pointRing {
   opacity: 1;
+  transform: scale(1);
 }
 
 .pointGroup[data-peak='true'] .pointRing {
   stroke: var(--positive);
-}
-
-@keyframes chartReveal {
-  from {
-    opacity: 0;
-    translate: 0 var(--space-2);
-  }
 }
 
 @media (max-width: 639px) {
@@ -218,12 +343,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .svg {
-    animation: none;
-  }
-
+  .chart,
+  .chart[data-loading='true']::before,
+  .area,
+  .line,
+  .crosshair,
+  .inspectLine,
+  .inspectDot,
   .pointRing,
   .pointDot {
+    animation: none;
     transition: none;
   }
 }

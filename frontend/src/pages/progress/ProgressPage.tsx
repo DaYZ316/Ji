@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import type { ExerciseStats } from '@/shared/exercises/api'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import type { MealCalendar } from '@/shared/nutrition/api'
-import { fetchCalendar as fetchMealCalendar } from '@/shared/nutrition/api'
+import { fetchCalendar as fetchMealCalendar, localDateString } from '@/shared/nutrition/api'
+import { formatMetricValue } from '@/shared/training/e1rm'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import type {
@@ -21,13 +23,13 @@ import {
 } from '@/shared/training/progress'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { ButtonLink } from '@/shared/ui/Button'
-import { FloatingField } from '@/shared/ui/FloatingField'
-import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { currentMonthString } from './cadence'
+import { MonthlyCadencePanel } from './MonthlyCadencePanel'
 import styles from './ProgressPage.module.css'
 
 const MUSCLES = [
@@ -61,33 +63,36 @@ function currentTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 }
 
-function currentMonth() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
-
 export function ProgressPage() {
   const { t } = useTranslation('progress')
   const { t: training } = useTranslation('training')
+  const locale = getLocale()
   const timeZone = currentTimeZone()
-  const month = currentMonth()
+  const today = localDateString()
+  const currentMonth = currentMonthString()
+  const [month, setMonth] = useState(currentMonth)
+  const [monthDirection, setMonthDirection] = useState<'prev' | 'next' | null>(null)
   const [trendDays, setTrendDays] = useState<(typeof TREND_DAYS)[number]>('180')
   const [exercises, setExercises] = useState<RecentExercise[]>()
   const [exercisesLoaded, setExercisesLoaded] = useState(false)
   const [selected, setSelected] = useState<string>()
-  const [stats, setStats] = useState<ExerciseStats>()
-  const [statsLoaded, setStatsLoaded] = useState(false)
+  const [statsResult, setStatsResult] = useState<{ key: string; data: ExerciseStats }>()
   const [muscleDays, setMuscleDays] = useState<(typeof MUSCLE_DAYS)[number]>('7')
-  const [muscles, setMuscles] = useState<MuscleDistribution>()
-  const [calendar, setCalendar] = useState<WorkoutCalendar>()
-  const [meals, setMeals] = useState<MealCalendar>()
-  const [monthLoaded, setMonthLoaded] = useState(false)
+  const [muscleResult, setMuscleResult] = useState<{
+    days: string
+    data: MuscleDistribution
+  }>()
+  const [monthResult, setMonthResult] = useState<{
+    month: string
+    training: WorkoutCalendar
+    meal: MealCalendar
+  }>()
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState<ErrorDescription>()
   const headingReveal = useReveal<HTMLElement>()
   const trendReveal = useReveal<HTMLElement>()
   const muscleReveal = useReveal<HTMLElement>()
-  const monthReveal = useReveal<HTMLElement>()
+  const monthReveal = useReveal<HTMLDivElement>()
 
   useErrorNotification('progress:data', error)
 
@@ -125,16 +130,15 @@ export function ProgressPage() {
   useEffect(() => {
     if (!selected) return
     const controller = new AbortController()
+    const requestKey = `${selected}:${trendDays}`
     fetchExerciseProgressStats(selected, timeZone, Number(trendDays), controller.signal)
       .then((value) => {
         if (controller.signal.aborted) return
-        setStats(value)
-        setStatsLoaded(true)
+        setStatsResult({ key: requestKey, data: value })
         setError(undefined)
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
-        setStatsLoaded(true)
         setError(describeError(reason))
       })
     return () => controller.abort()
@@ -144,7 +148,9 @@ export function ProgressPage() {
     const controller = new AbortController()
     fetchMuscleStats(Number(muscleDays) as 7 | 30, timeZone, controller.signal)
       .then((value) => {
-        if (!controller.signal.aborted) setMuscles(value)
+        if (!controller.signal.aborted) {
+          setMuscleResult({ days: muscleDays, data: value })
+        }
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(describeError(reason))
@@ -160,39 +166,41 @@ export function ProgressPage() {
     ])
       .then(([trainingValue, mealValue]) => {
         if (controller.signal.aborted) return
-        setCalendar(trainingValue)
-        setMeals(mealValue)
-        setMonthLoaded(true)
+        setMonthResult({ month, training: trainingValue, meal: mealValue })
         setError(undefined)
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
-        setMonthLoaded(true)
         setError(describeError(reason))
       })
     return () => controller.abort()
   }, [month, timeZone, revision])
 
-  const trainingTotals = (calendar?.days ?? []).reduce(
-    (total, day) => ({
-      records: total.records + day.recordCount,
-      sets: total.sets + day.completedSets,
-    }),
-    { records: 0, sets: 0 },
-  )
-  const mealTotals = (meals?.days ?? []).reduce(
-    (total, day) => ({
-      meals: total.meals + day.mealCount,
-      calories: total.calories + day.caloriesKcal,
-    }),
-    { meals: 0, calories: 0 },
-  )
+  function handleMonthChange(nextMonth: string) {
+    const clamped = nextMonth > currentMonth ? currentMonth : nextMonth
+    if (clamped === month) return
+    setMonthDirection(clamped < month ? 'prev' : 'next')
+    setMonth(clamped)
+  }
 
   function muscleName(code: string) {
     return isMuscle(code) ? training(($) => $.muscles[code]) : code
   }
 
   const selectedExercise = exercises?.find((item) => item.id === selected)
+  const requestedStatsKey = selected ? `${selected}:${trendDays}` : null
+  const stats = statsResult?.data
+  const statsInitialLoading =
+    !exercisesLoaded || (Boolean(requestedStatsKey) && !statsResult && !error)
+  const statsRefreshing = Boolean(
+    requestedStatsKey && statsResult && statsResult.key !== requestedStatsKey && !error,
+  )
+
+  const muscles = muscleResult?.data
+  const musclesRefreshing = Boolean(muscleResult && muscleResult.days !== muscleDays && !error)
+
+  const monthLoaded = monthResult !== undefined || Boolean(error)
+  const monthRefreshing = Boolean(monthResult && monthResult.month !== month && !error)
 
   return (
     <Shell wide>
@@ -207,77 +215,30 @@ export function ProgressPage() {
         </ButtonLink>
       </header>
 
-      <section
-        ref={monthReveal}
-        className={styles.monthPanel}
-        aria-labelledby="progress-month-title"
-        aria-busy={!monthLoaded}
-      >
-        <div className={styles.sectionHeading}>
-          <div>
-            <h2 id="progress-month-title">{t(($) => $.month.title)}</h2>
-            <p className={styles.sectionNote}>{t(($) => $.month.subtitle)}</p>
-          </div>
-          <span className={styles.monthBadge}>{month}</span>
-        </div>
-        {!monthLoaded ? (
-          <div
-            className={styles.monthSkeleton}
-            aria-hidden="true"
-            aria-label={t(($) => $.month.loading)}
-          >
-            {[0, 1, 2, 3].map((slot) => (
-              <div key={slot} className={styles.monthSkeletonItem}>
-                <Skeleton />
-                <Skeleton />
-              </div>
-            ))}
-          </div>
-        ) : trainingTotals.records === 0 && mealTotals.meals === 0 ? (
-          <p className={styles.empty}>{t(($) => $.month.empty)}</p>
-        ) : (
-          <dl className={styles.monthStats}>
-            <div>
-              <dt>{t(($) => $.month.trainingRecords)}</dt>
-              <dd>
-                <strong className={styles.sportFigure}>{trainingTotals.records}</strong>
-                <span className={styles.unit}>{t(($) => $.month.units.records)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.month.completedSets)}</dt>
-              <dd>
-                <strong className={styles.sportFigure}>{trainingTotals.sets}</strong>
-                <span className={styles.unit}>{t(($) => $.month.units.sets)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.month.meals)}</dt>
-              <dd>
-                <strong className={styles.sportFigure}>{mealTotals.meals}</strong>
-                <span className={styles.unit}>{t(($) => $.month.units.meals)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.month.calories)}</dt>
-              <dd>
-                <strong className={styles.sportFigure}>{Math.round(mealTotals.calories)}</strong>
-                <span className={styles.unit}>{t(($) => $.month.units.calories)}</span>
-              </dd>
-            </div>
-          </dl>
-        )}
-      </section>
+      <div ref={monthReveal}>
+        <MonthlyCadencePanel
+          month={month}
+          currentMonth={currentMonth}
+          today={today}
+          locale={locale}
+          loaded={monthLoaded}
+          refreshing={monthRefreshing}
+          monthDirection={monthDirection}
+          workoutCalendar={monthResult?.training}
+          mealCalendar={monthResult?.meal}
+          onMonthChange={handleMonthChange}
+        />
+      </div>
 
       <div className={styles.analyticsGrid}>
         <section
           ref={trendReveal}
           className={styles.panel}
           aria-labelledby="progress-trend-title"
-          aria-busy={!exercisesLoaded || (Boolean(selected) && !statsLoaded)}
+          aria-busy={statsInitialLoading || statsRefreshing}
         >
           <div className={styles.sectionHeading}>
-            <div>
+            <div className={styles.headingWithAccent}>
               <h2 id="progress-trend-title">{t(($) => $.trend.title)}</h2>
               <p className={styles.sectionNote}>{t(($) => $.trend.subtitle)}</p>
             </div>
@@ -291,26 +252,25 @@ export function ProgressPage() {
               </TextButtonLink>
             )}
           </div>
+
           {exercises && exercises.length > 0 && (
             <div className={styles.trendControls}>
-              <div className={styles.selectWrap}>
-                <FloatingField label={t(($) => $.trend.selectLabel)}>
-                  <SearchSelect
-                    searchable={exercises.length > 6}
-                    value={selected ?? ''}
-                    onChange={(event) => {
-                      setStatsLoaded(false)
-                      setStats(undefined)
-                      setSelected(event.target.value)
-                    }}
+              <div
+                className={styles.exercisePills}
+                role="group"
+                aria-label={t(($) => $.trend.selectLabel)}
+              >
+                {exercises.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={styles.exercisePill}
+                    aria-pressed={item.id === selected}
+                    onClick={() => setSelected(item.id)}
                   >
-                    {exercises.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </SearchSelect>
-                </FloatingField>
+                    {item.name}
+                  </button>
+                ))}
               </div>
               <div className={styles.rangeSwitch}>
                 <SegmentedControl
@@ -320,16 +280,14 @@ export function ProgressPage() {
                     value: days,
                     label: t(($) => $.trend[`days${days}`]),
                   }))}
-                  onChange={(value) => {
-                    setStatsLoaded(false)
-                    setTrendDays(value as (typeof TREND_DAYS)[number])
-                  }}
+                  onChange={(value) => setTrendDays(value as (typeof TREND_DAYS)[number])}
                   variant="option"
                 />
               </div>
             </div>
           )}
-          {!exercisesLoaded || (Boolean(selected) && !statsLoaded) ? (
+
+          {statsInitialLoading ? (
             <div
               className={styles.chartSkeleton}
               aria-hidden="true"
@@ -339,20 +297,85 @@ export function ProgressPage() {
               <Skeleton />
             </div>
           ) : exercises && exercises.length === 0 ? (
-            <p className={styles.empty}>
-              {t(($) => $.trend.noRecent)}{' '}
-              <TextButtonLink to="/exercises">{t(($) => $.library)}</TextButtonLink>
-            </p>
+            <div className={styles.trendEmpty}>
+              <svg
+                className={styles.emptyChartIcon}
+                viewBox="0 0 64 44"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M6 34h52" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <path
+                  className={styles.emptyChartAccent}
+                  d="M10 28 24 19l14 4 16-13"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="54" cy="10" r="3" fill="currentColor" />
+              </svg>
+              <p className={styles.empty}>{t(($) => $.trend.noRecent)}</p>
+              <div className={styles.emptyActions}>
+                <ButtonLink motion="expand" to="/training">
+                  {t(($) => $.trend.startTraining)}
+                  <ArrowIcon direction="right" />
+                </ButtonLink>
+                <TextButtonLink to="/exercises">
+                  {t(($) => $.library)}
+                  <ArrowIcon direction="up-right" />
+                </TextButtonLink>
+              </div>
+            </div>
           ) : (
-            <E1rmTrendChart
-              className={styles.embeddedChart}
-              points={stats?.e1rmTrend ?? []}
-              title={selectedExercise?.name ?? t(($) => $.trend.title)}
-              unitLabel={t(($) => $.trend.unit)}
-              emptyLabel={t(($) => $.trend.empty)}
-              latestLabel={t(($) => $.trend.latest)}
-              peakLabel={t(($) => $.trend.peak)}
-            />
+            <>
+              <E1rmTrendChart
+                className={styles.embeddedChart}
+                points={stats?.e1rmTrend ?? []}
+                title={selectedExercise?.name ?? t(($) => $.trend.title)}
+                unitLabel={t(($) => $.trend.unit)}
+                emptyLabel={t(($) => $.trend.empty)}
+                latestLabel={t(($) => $.trend.latest)}
+                peakLabel={t(($) => $.trend.peak)}
+                deltaLabel={t(($) => $.trend.delta)}
+                loading={statsRefreshing}
+              />
+
+              {stats && (
+                <dl className={styles.trendHighlights}>
+                  <div>
+                    <dt>{t(($) => $.trend.bestWeight)}</dt>
+                    <dd>
+                      <strong className={styles.highlightFigure}>
+                        {stats.bestWeight !== null ? formatMetricValue(stats.bestWeight) : '—'}
+                      </strong>
+                      {stats.bestWeight !== null && (
+                        <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.trend.bestVolume)}</dt>
+                    <dd>
+                      <strong className={styles.highlightFigure}>
+                        {stats.bestSetVolume !== null
+                          ? formatMetricValue(stats.bestSetVolume)
+                          : '—'}
+                      </strong>
+                      {stats.bestSetVolume !== null && (
+                        <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.trend.effectiveSets)}</dt>
+                    <dd>
+                      <strong className={styles.highlightFigure}>{stats.totalEffectiveSets}</strong>
+                      <span className={styles.unit}>{t(($) => $.trend.setsUnit)}</span>
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </>
           )}
         </section>
 
@@ -360,10 +383,10 @@ export function ProgressPage() {
           ref={muscleReveal}
           className={styles.panel}
           aria-labelledby="progress-muscle-title"
-          aria-busy={muscles === undefined && !error}
+          aria-busy={(muscles === undefined && !error) || musclesRefreshing}
         >
           <div className={styles.sectionHeading}>
-            <div>
+            <div className={styles.headingWithAccent}>
               <h2 id="progress-muscle-title">{t(($) => $.muscles.title)}</h2>
               <p className={styles.sectionNote}>{t(($) => $.muscles.subtitle)}</p>
             </div>
@@ -392,6 +415,12 @@ export function ProgressPage() {
             unitLabel={t(($) => $.muscles.setsUnit)}
             emptyLabel={t(($) => $.muscles.empty)}
             totalOverride={muscles?.totalEffectiveSets}
+            primaryLegendLabel={t(($) => $.muscles.primaryLegend)}
+            secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
+            frontLabel={t(($) => $.muscles.frontLabel)}
+            backLabel={t(($) => $.muscles.backLabel)}
+            topLabel={t(($) => $.muscles.topLabel)}
+            loading={musclesRefreshing}
           />
         </section>
       </div>

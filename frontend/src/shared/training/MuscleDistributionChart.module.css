@@ -1,4 +1,5 @@
 .chart {
+  position: relative;
   container-type: inline-size;
   display: grid;
   gap: var(--space-4);
@@ -7,6 +8,35 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.chart[data-loading='true'] {
+  opacity: 0.6;
+}
+
+.chart[data-loading='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  animation: muscleProgress 1.1s var(--ease-out) infinite;
+}
+
+@keyframes muscleProgress {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  50% {
+    clip-path: inset(0 25% 0 25%);
+  }
+
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
 }
 
 .header {
@@ -247,11 +277,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--brand-soft);
+  background: var(--raised);
   color: var(--ink);
   font-size: var(--font-small);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.focusReadout[data-active='true'] {
+  background: var(--brand-soft);
 }
 
 .focusName {
@@ -259,6 +295,16 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.topBadge {
+  flex: none;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
   font-weight: var(--weight-semibold);
 }
 
@@ -291,12 +337,11 @@
 }
 
 .chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
   width: 100%;
   min-width: 0;
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
@@ -316,8 +361,28 @@
   background: var(--hover);
 }
 
+.chip:hover .label,
+.chip[data-active='true'] .label {
+  color: var(--brand-ink);
+}
+
 .chip[data-selected='true'] {
-  background: var(--selected);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.chip[data-selected='true'] .label,
+.chip[data-selected='true'] .primaryCount {
+  color: var(--button-hover-foreground);
+}
+
+.chip[data-selected='true'] .secondaryCount,
+.chip[data-selected='true'] .countUnit {
+  color: color-mix(in srgb, var(--button-hover-foreground) 84%, transparent);
+}
+
+.chip[data-selected='true'] .swatch {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--button-hover-foreground) 55%, transparent);
 }
 
 .chip:active {
@@ -325,8 +390,16 @@
 }
 
 .chip:focus-visible {
-  outline: var(--focus-width) solid var(--ink);
+  outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
+}
+
+.chipTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .chipMain {
@@ -344,6 +417,7 @@
   font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .counts {
@@ -371,10 +445,46 @@
   font-size: var(--font-id);
 }
 
-@container (min-width: 640px) {
+.chipBar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.chipBarPrimary {
+  fill: var(--primary);
+  transition:
+    width var(--motion-move) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.chipBarSecondary {
+  fill: color-mix(in srgb, var(--primary) 40%, var(--control));
+  transition:
+    x var(--motion-move) var(--ease-out),
+    width var(--motion-move) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.chip[data-selected='true'] .chipBar {
+  background: color-mix(in srgb, var(--button-hover-foreground) 25%, transparent);
+}
+
+.chip[data-selected='true'] .chipBarPrimary {
+  fill: var(--button-hover-foreground);
+}
+
+.chip[data-selected='true'] .chipBarSecondary {
+  fill: color-mix(in srgb, var(--button-hover-foreground) 72%, transparent);
+}
+
+@container (min-width: 500px) {
   .content:not([data-empty='true']) {
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-    gap: var(--space-6);
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    gap: var(--space-5);
     align-items: center;
   }
 
@@ -408,12 +518,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chart,
+  .chart[data-loading='true']::before,
   .content {
     animation: none;
   }
 
+  .chart,
+  .focusReadout,
   .muscleGroup,
-  .chip {
+  .chip,
+  .label,
+  .chipBarPrimary,
+  .chipBarSecondary {
     transition: none;
   }
 
