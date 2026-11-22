@@ -196,12 +196,9 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
-input::placeholder {
+:is(input, textarea)::placeholder {
   color: var(--muted);
   opacity: 1;
-}
-
-:is(input, textarea)::placeholder {
   font-weight: var(--weight-semibold);
 }
 
