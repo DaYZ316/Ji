@@ -247,15 +247,24 @@
   place-items: center;
   width: var(--space-6);
   height: var(--space-6);
+  padding-top: 1px;
   border: 1px solid transparent;
   border-radius: var(--radius-circle);
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-heading);
+  line-height: 1;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     border-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
+}
+
+@supports (text-box-trim: trim-both) {
+  .dayNumber {
+    padding-top: 0;
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
 }
 
 .day[aria-current='date'] .dayNumber {
