@@ -11,6 +11,8 @@ export function ValuesFields({
   onChange,
   required = false,
   disabled = false,
+  compact = false,
+  setNumber,
   className,
 }: {
   type: RecordType
@@ -18,6 +20,8 @@ export function ValuesFields({
   onChange: (value: Values) => void
   required?: boolean
   disabled?: boolean
+  compact?: boolean
+  setNumber?: number
   className?: string
 }) {
   const { t } = useTranslation('training')
@@ -41,9 +45,15 @@ export function ValuesFields({
           <NumberField
             key={field}
             picker={false}
-            label={labels[field]}
+            compact={compact}
+            label={
+              compact && setNumber !== undefined
+                ? t(($) => $.setValueLabel, { number: setNumber, field: labels[field] })
+                : labels[field]
+            }
             unit={units[field]}
             value={value[field] ?? ''}
+            placeholder={compact ? '—' : undefined}
             min={limits.min}
             max={limits.max}
             step={limits.step}

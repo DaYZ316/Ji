@@ -11,7 +11,7 @@ import { type Plan, planPath } from './api'
 import { PlanEditor } from './PlanEditor'
 import { BackLink } from '@/shared/ui/BackLink'
 import { showAiPlanEntry } from './aiPlanEntry'
-import styles from './Training.module.css'
+import styles from './PlanEditor.module.css'
 
 export function PlanEditorPage() {
   const { id } = useParams()
@@ -43,7 +43,7 @@ function AiPlanEntry() {
   return (
     <ButtonLink className={styles.aiPlanEntry} to="/training/plans/ai">
       {t(($) => $.ai.title)}
-      <ArrowIcon direction="up-right" className={styles.aiPlanArrow} />
+      <ArrowIcon direction="up-right" />
     </ButtonLink>
   )
 }
