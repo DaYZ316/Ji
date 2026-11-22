@@ -20,7 +20,7 @@ Radix Tooltip 的公开类型排除了 Popper 的 `onPlaced`，不能直接传�
 
 ## 输入框说明与错误（2026-11-17）
 
-输入框和文本域的填写说明统一放入 placeholder，聚焦后显示，失焦后隐藏。FloatingField 的说明沿用输入内容的主题文字色 `ink`，可搜索下拉展开后的 `searchPlaceholder` 沿用常规占位色。输入框、文本域和可搜索下拉的占位提示统一使用 `weight-semibold`（600）。移除说明节点时同步清理 `aria-describedby` 引用及专属样式。
+输入框和文本域的填写说明统一放入 placeholder，聚焦后显示，失焦后隐藏。全局输入框、文本域（含 `FloatingField`）与可搜索下拉展开后的 `searchPlaceholder` 统一使用二级文字颜色 `muted`（2026-11-22 用户要求）和 `weight-semibold`（600）。移除说明节点时同步清理 `aria-describedby` 引用及专属样式。
 
 必填、格式和服务端字段错误同样显示在框内：`FieldFeedback` 与登录注册的校验通过共享 `FieldMessage` 放入对应 `FloatingField` 的反馈层，保留错误 ID、alert 与字段关联；未接入自定义校验的字段由 FloatingField 接管原生校验提示。报错触发不自动聚焦或转移当前焦点；需要时仅展开字段所在步骤或折叠区。有错时即使未聚焦，标题也保持上浮，边框及框内提示使用 negative；未聚焦时用错误文案替代可见读数，聚焦有值字段时恢复值以便修正，空字段继续显示错误，输入后清除。按 onetake 的因果和连续性原则，每次校验失败或重新提交都可再次触发轻微位移并回稳，提示淡入、清除反向淡出；减少动态禁用位移和过渡。页面介绍、业务状态和字数计数不作为填写说明处理。实际交互由用户本地验收。
 
@@ -51,6 +51,28 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
   `absolute` 等定位时，须用父级限定（如 `.historyRow .historyDelete`
   ）提高优先级，相应的悬停、触屏和减少动态覆盖也要同级限定；否则按钮会退回文档流另起一行。小迹历史删除按钮曾因此落到条目下方。
 
+### 按钮变体、尺寸与宽度范围（2026-11-22）
+
+`Button`、`ButtonLink` 与 `LoadingButton` 支持统一的语义变体、尺寸、宽度模式与形状属性，页面不再手写 `--button-background` 等变量覆写常见样式；变体和默认/自动宽度约束均放在 `:where()` 中，保留单类页面级变量覆写能力：
+
+- **`variant`（默认 `primary`）**：
+  - `primary`：系统反色主按钮（浅色黑底白字 / 深色白底黑字），悬停扩散品牌橙；保留继承 `:root` 变量以兼容存量页面局部覆写。
+  - `secondary`：中性 `raised` 实底与 `ink` 文字，悬停扩散品牌橙，适合常规次要动作。
+  - `accent`：品牌橙实底与白字，悬停扩散 `primary-pressed`，按下使用明暗主题各自的 `--button-accent-active`。
+  - `brand-outline`：透明底 + 柔化橙色细边框 + `brand-ink` 橙字，悬停扩散品牌橙白字。
+  - `brand-soft`：`brand-soft` 浅橙底 + `brand-ink` 橙字，悬停扩散品牌橙白字。
+  - `outline`：透明底 + `border-strong` 中性细边框 + `ink` 文字，悬停扩散品牌橙白字。
+  - `ghost`：透明底 + `ink` 文字，悬停铺开 `raised` 与 `brand-ink`，适合列表或卡片轻操作。
+  - `danger` / `danger-soft`：危险实底（红底反色字，悬停与按下使用 `--button-danger-hover` / `--button-danger-active`）与危险次级（`raised` 底红字，悬停扩散红底反色字）；`disabled` 与 `aria-disabled="true"`（非加载中）统一退回禁用中性态，避免误触发品牌或危险描边。
+- **`size`（默认 `md`）与宽度范围**：
+  - `sm`：高度 `36px`（`--button-height-sm`，搭配 `shape="circle"` 时同样以 `--button-height-sm` 为直径），最小宽度 `4.5rem`（72px），最大宽度 `min(100%, 16rem)`。
+  - `md`：高度 `--button-height`（≥44px），最小宽度 `6rem`（96px），最大宽度 `min(100%, 20rem)`。
+  - `lg`：高度 `52px`（`--button-height-lg`），最小宽度 `7.5rem`（120px），最大宽度 `min(100%, 24rem)`。
+- **`width`（默认 `default`）与 `shape`（默认 `pill`）**：
+  - `default` 套用对应尺寸的 `[min-width, max-width]` 约束；`compact` 取消最小宽度限制；`full` 铺满容器宽度；`auto` 保留最小宽度并放开最大宽度至 `100%`。
+  - `shape="circle"` 与仅含单个图形子节点的按钮（`:has(> :is(svg, [data-add-icon]):only-child)`）自动豁免胶囊最小宽度。
+- **`LoadingButton` 联动**：忙碌态自动保持所属 `variant` 的底色、前景色与边框，`accent` / `danger` 自动切换为 `--loading-dot-on-accent`，`danger-soft` 使用 `negative` 加载点。
+
 ## 箭头接替动画（2026-11-16）
 
 方向图形使用 `shared/ui/ArrowIcon`；带文字的左右箭头按钮统一使用 `shared/ui/ArrowButtonContent`，按原 Back 按钮的方式与文字换位：右箭头原先在文字右侧，悬停或键盘可见聚焦时从按钮右边界退出，新箭头从按钮左侧进入并停在文字左侧，文字向右让出图标宽度与间距；左箭头反向，退出左边界，新箭头从右侧进入并停在文字右侧，文字左移。补入箭头不能穿过按钮后又回到原图标位置。整个过程中按钮尺寸和文字宽度保持不变，移开或失焦后反向恢复，快速反向由 CSS 衔接当前进度。
@@ -72,7 +94,8 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
 普通无底色文字操作统一使用 `@/shared/ui/TextButton`，不再通过覆盖 `Button` 的填色动画实现。`TextButton` 默认
 `type="button"`，直接转发原生按钮属性、事件及 ref；表单提交按需显式指定 `type="submit"`。图标作为 children 放在文字旁，颜色随文字继承。
 
-组件统一使用 14px 字号、中等字重、muted 常态文字和至少 44px 点击高度；悬停、键盘聚焦及按下只转为品牌高亮，不填色、不缩放、不加下划线。
+组件统一使用至少 44px 点击高度、中等字重与 `nowrap` 排版；悬停、键盘聚焦及按下仅改变文字颜色（`tone="brand"` 使用高对比 `--brand-ink-hover` / `--brand-ink-active`），不填色、不缩放、不加下划线。
+`TextButton`、`TextButtonLink`、`TextButtonAnchor` 支持 `tone`（默认 `muted`，可选 `brand` 品牌橙字、`ink` 深色正文、`danger` 危险红字）与 `size`（默认 `md` 14px，可选 `sm` 12px 紧凑标签字号）。
 保留清晰键盘焦点、原生 disabled 及父 fieldset 禁用状态，减少动态时取消颜色过渡。页面的 className 只处理位置、宽度、间距等局部布局，不重复定义交互皮肤。
 普通实底操作继续使用 Button / LoadingButton。文字样式的路由导航使用同模块的 `TextButtonLink`，页内锚点使用 `TextButtonAnchor`，两者保留链接语义并复用同一交互皮肤。选项、折叠、菜单及图标专属控件保持各自的状态与反馈。
 
@@ -245,8 +268,8 @@ negative，禁用态不受悬停覆盖；进入与离开沿用系统颜色过渡
 
 分段选项与个人设置切换栏统一使用 700 字重，涵盖所有语言及选中状态。动作库、动作管理和训练动作选择器的筛选控件使用 600 字重。
 
-共享 SegmentedControl 用于动作库视图、管理状态和编辑分区，参照个人主页 / 设置切换：等宽选项、无内边距的
-raised 胶囊轨、primary 橙色滑块与白色选中文字。2026-11-14 新建计划页移除手动 / AI 制定分段后不再使用该控件。完整布局下切换时滑块收为底部短线，移动后展开；首次加载及减少动态直接呈现终态。按用户
+共享 SegmentedControl 分导航切换与选项切换两种，共用等宽选项、无内边距的
+raised 胶囊轨、primary 橙色滑块与白色选中文字。导航切换用于动作库视图、管理状态、编辑分区、页面标签与视图入口，沿用 `font-heading-small`（18px）；选项切换用于周期、统计范围和会员档位等选项，使用 `font-small`（14px）。2026-11-14 新建计划页移除手动 / AI 制定分段后不再使用该控件。完整布局下切换时滑块收为底部短线，移动后展开；首次加载及减少动态直接呈现终态。按用户
 2026-11-04 要求，这类分段切换的未选项悬停或键盘可见聚焦时仅文字变为 primary
 橙色，背景保持原样，移开或失焦后文字恢复；已选项保持橙底白字。所有选项提供图标时，控件按实际可用宽度与当前语言的标签宽度决定何时收紧。紧凑时选中项显示完整文字，其余项显示图标，切换后两者同步互换，每项保留可访问名称与至少 44px 的触控区。动作库和动作选择器共用官方库、收藏、自建的入口与图标。未提供图标或紧凑后仍超宽时，保留控件内横向滚动。
 
