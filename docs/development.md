@@ -31,6 +31,10 @@ bash ./mvnw spring-boot:run
 上述独立安装路径不是仓库自带内容；新机器需先安装正式版 Temurin 25，并替换实际路径。
 IDE 的项目 SDK、Maven Runner 和 Importer 均选 Java 25，不需要修改全局默认 Java。首次切换或移动包后先执行 bash ./mvnw clean
 verify，清除旧包的构建残留。
+
+Windows 上可能同时装有 Java 21 与 25。先在 `Get-ChildItem "$env:USERPROFILE\.jdks"` 找到 25 的实际目录，只在当前 PowerShell
+会话设置 `$env:JAVA_HOME='…\jdk-25…'`，再运行 `.\mvnw.cmd`。若编译报“不支持发行版本 25”，说明当前终端仍指向 Java
+21，先核对 `java -version` 与 `$env:JAVA_HOME`，不要修改项目的 `<java.version>`。
 下文 PowerShell 流程用于 Windows；macOS 复制配置使用 cp，Maven 使用 bash ./mvnw。
 
 ### 1. 数据库
