@@ -31,6 +31,10 @@
   .icon[data-arrow-motion] .current,
   .icon[data-arrow-motion] .incoming {
     transform-box: view-box;
+  }
+
+  .icon[data-arrow-ready] .current,
+  .icon[data-arrow-ready] .incoming {
     transition: translate var(--motion-move) var(--ease-out);
   }
 

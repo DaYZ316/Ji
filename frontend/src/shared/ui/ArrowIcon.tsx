@@ -26,6 +26,7 @@ export function ArrowIcon({
     if (!node || !button) return
     const content = node.closest<HTMLElement>('[data-arrow-swap]')
     const label = content?.querySelector<HTMLElement>('[data-arrow-label]')
+    let readyFrame = 0
     const measure = () => {
       const bounds = button.getBoundingClientRect()
       const glyph = node.getBoundingClientRect()
@@ -57,6 +58,12 @@ export function ArrowIcon({
       }
       node.style.setProperty('--arrow-rest-x', landing + 'px')
       node.dataset.arrowMotion = ''
+      if (!('arrowReady' in node.dataset) && !readyFrame) {
+        readyFrame = requestAnimationFrame(() => {
+          readyFrame = 0
+          node.dataset.arrowReady = ''
+        })
+      }
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -66,10 +73,12 @@ export function ArrowIcon({
     button.addEventListener('pointerenter', measure)
     button.addEventListener('focusin', measure)
     return () => {
+      cancelAnimationFrame(readyFrame)
       observer.disconnect()
       button.removeEventListener('pointerenter', measure)
       button.removeEventListener('focusin', measure)
       delete node.dataset.arrowMotion
+      delete node.dataset.arrowReady
     }
   }, [direction, viewBox])
   const glyph = children ?? <path d={paths[direction]} />
