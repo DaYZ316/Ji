@@ -138,44 +138,6 @@
   overflow-wrap: anywhere;
 }
 
-/* 页面内次要动作：紧凑胶囊，填充从底部升起 */
-.compact {
-  --motion-button-background: var(--raised);
-  --button-hover-background: var(--primary);
-  --button-active-background: var(--primary-pressed);
-
-  min-height: 44px;
-  padding-inline: var(--space-4);
-  border-color: transparent;
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-small);
-}
-
-.compact.compact[aria-busy='true']:disabled {
-  border-color: transparent;
-  background: var(--raised);
-  color: var(--ink);
-}
-
-.danger {
-  --button-hover-background: var(--negative);
-  --button-active-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-
-  color: var(--negative);
-}
-
-.danger.danger[aria-busy='true']:disabled {
-  border-color: transparent;
-  background: var(--raised);
-  color: var(--negative);
-}
-
-.danger :global([data-page-transition-dot]) {
-  color: var(--negative);
-}
-
 .empty {
   color: var(--muted);
   font-size: var(--font-small);

@@ -117,7 +117,8 @@ export function MonthlyCadencePanel({
         <div className={styles.monthStepper}>
           <Button
             type="button"
-            className={styles.iconButton}
+            variant="secondary"
+            shape="circle"
             aria-label={t(($) => $.month.prevMonth)}
             onClick={() => onMonthChange(shiftMonth(month, -1))}
           >
@@ -126,7 +127,8 @@ export function MonthlyCadencePanel({
           <span className={styles.monthBadge}>{formatMonthLabel(month, locale)}</span>
           <Button
             type="button"
-            className={styles.iconButton}
+            variant="secondary"
+            shape="circle"
             disabled={month >= currentMonth}
             aria-label={t(($) => $.month.nextMonth)}
             onClick={() => onMonthChange(shiftMonth(month, 1))}
@@ -140,6 +142,8 @@ export function MonthlyCadencePanel({
             >
               <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 motion="rise"
                 className={styles.raisedAction}
                 disabled={backCurrentPresence.closing}

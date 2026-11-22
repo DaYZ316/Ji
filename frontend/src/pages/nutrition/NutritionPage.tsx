@@ -613,6 +613,7 @@ export function NutritionPage() {
           </div>
           <Button
             type="button"
+            variant="secondary"
             motion="rise"
             className={styles.raisedAction}
             disabled={!profile}
@@ -627,7 +628,8 @@ export function NutritionPage() {
       <nav ref={stripReveal} className={styles.weekStrip} aria-label={t(($) => $.date.stripLabel)}>
         <Button
           type="button"
-          className={styles.iconButton}
+          variant="secondary"
+          shape="circle"
           aria-label={t(($) => $.date.previous)}
           onClick={() => setDate((value) => shiftDate(value, -1))}
         >
@@ -663,7 +665,8 @@ export function NutritionPage() {
         <div className={styles.weekStripRight}>
           <Button
             type="button"
-            className={styles.iconButton}
+            variant="secondary"
+            shape="circle"
             disabled={date >= today}
             aria-label={t(($) => $.date.next)}
             onClick={() => setDate((value) => shiftDate(value, 1))}
@@ -677,6 +680,7 @@ export function NutritionPage() {
             >
               <Button
                 type="button"
+                variant="secondary"
                 motion="rise"
                 className={styles.raisedAction}
                 disabled={todayJumpPresence.closing}
@@ -795,6 +799,7 @@ export function NutritionPage() {
                 <div className={styles.onboardingActions}>
                   <Button
                     type="button"
+                    variant="secondary"
                     motion="rise"
                     className={styles.raisedAction}
                     disabled={applyingDefault}
@@ -957,6 +962,7 @@ export function NutritionPage() {
                         <div className={styles.mealActions}>
                           <LoadingButton
                             type="button"
+                            variant="secondary"
                             motion="drop"
                             className={styles.raisedAction}
                             busy={loggingTemplateId === template.id}
@@ -1068,6 +1074,7 @@ export function NutritionPage() {
                 <p className={styles.emptyNote}>{t(($) => $.timeline.empty)}</p>
                 <Button
                   type="button"
+                  variant="secondary"
                   motion="drop"
                   className={styles.raisedAction}
                   onClick={() => focusCapture(emptyDraft(date, inferDefaultMealType()))}
@@ -1307,7 +1314,8 @@ export function NutritionPage() {
               </div>
               <Button
                 type="button"
-                className={styles.iconButton}
+                variant="secondary"
+                shape="circle"
                 disabled={profileSaving}
                 aria-label={t(($) => $.profile.close)}
                 onClick={() => setProfileOpen(false)}
@@ -1488,6 +1496,8 @@ export function NutritionPage() {
                   </span>
                   <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     motion="rise"
                     className={styles.raisedAction}
                     disabled={profileSaving}
@@ -1507,6 +1517,7 @@ export function NutritionPage() {
             <div className={styles.dialogActions}>
               <Button
                 type="button"
+                variant="secondary"
                 motion="rise"
                 className={styles.raisedAction}
                 disabled={profileSaving}

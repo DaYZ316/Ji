@@ -444,7 +444,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                       <LoadingButton
                         id={'ai-confirm-' + item.id}
                         type="button"
-                        className={`${styles.compact} ${styles.danger}`}
+                        variant="danger-soft"
+                        size="sm"
                         motion="rise"
                         busy={pendingAction === 'delete' && confirmingDelete}
                         busyLabel={t(($) => $.deleting)}
@@ -455,7 +456,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                       </LoadingButton>
                       <Button
                         type="button"
-                        className={styles.compact}
+                        variant="secondary"
+                        size="sm"
                         motion="rise"
                         disabled={busy}
                         onClick={() => cancelDelete(item.id)}

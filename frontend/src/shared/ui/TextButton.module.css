@@ -1,34 +1,69 @@
 .button[data-text-button] {
+  --text-btn-color: var(--muted);
+  --text-btn-hover-color: var(--brand-ink);
+  --text-btn-active-color: var(--primary-pressed);
+  --text-btn-focus-color: var(--primary);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
+  min-width: 0;
   min-height: 44px;
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-button);
   background: transparent;
-  color: var(--muted);
+  color: var(--text-btn-color);
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
+  line-height: var(--button-line-height);
+  letter-spacing: 0.01em;
   text-decoration: none;
   text-transform: none;
+  white-space: nowrap;
   transform: none;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.button[data-text-button]:not(:disabled, [aria-disabled='true']):is(
-    :hover,
-    :focus-visible,
-    :active
-  ) {
+.button[data-text-button-tone='brand'] {
+  --text-btn-color: var(--brand-ink);
+  --text-btn-hover-color: var(--primary);
+  --text-btn-active-color: var(--primary-pressed);
+}
+
+.button[data-text-button-tone='ink'] {
+  --text-btn-color: var(--ink);
+  --text-btn-hover-color: var(--brand-ink);
+  --text-btn-active-color: var(--primary-pressed);
+}
+
+.button[data-text-button-tone='danger'] {
+  --text-btn-color: var(--negative);
+  --text-btn-hover-color: color-mix(in srgb, var(--negative) 78%, var(--ink));
+  --text-btn-active-color: color-mix(in srgb, var(--negative) 64%, var(--ink));
+  --text-btn-focus-color: var(--negative);
+}
+
+.button[data-text-button-size='sm'] {
+  padding: var(--space-0-5) var(--space-1-5, var(--space-1));
+  font-size: var(--font-id);
+}
+
+.button[data-text-button]:not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
   background: transparent;
-  color: var(--brand-ink);
+  color: var(--text-btn-hover-color);
+  transform: none;
+}
+
+.button[data-text-button]:not(:disabled, [aria-disabled='true']):active {
+  background: transparent;
+  color: var(--text-btn-active-color);
   transform: none;
 }
 
 .button[data-text-button]:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
+  outline: var(--focus-width) solid var(--text-btn-focus-color);
   outline-offset: 2px;
 }
 

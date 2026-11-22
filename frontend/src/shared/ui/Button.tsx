@@ -2,7 +2,29 @@ import type { ComponentProps, FocusEvent, PointerEvent } from 'react'
 import { Link } from 'react-router'
 import styles from './Button.module.css'
 
-type ButtonMotion = 'expand' | 'rise' | 'sweep' | 'drop' | 'fade'
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'brand-outline'
+  | 'brand-soft'
+  | 'outline'
+  | 'ghost'
+  | 'danger'
+  | 'danger-soft'
+
+export type ButtonSize = 'sm' | 'md' | 'lg'
+export type ButtonWidth = 'default' | 'compact' | 'full' | 'auto'
+export type ButtonShape = 'pill' | 'circle'
+export type ButtonMotion = 'expand' | 'rise' | 'sweep' | 'drop' | 'fade'
+
+export type ButtonAppearanceProps = {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  width?: ButtonWidth
+  shape?: ButtonShape
+  motion?: ButtonMotion
+}
 
 function setPointerOrigin(event: PointerEvent<HTMLElement>) {
   const rect = event.currentTarget.getBoundingClientRect()
@@ -18,18 +40,26 @@ function setFocusOrigin(event: FocusEvent<HTMLElement>) {
 }
 
 export function Button({
+  variant = 'primary',
+  size = 'md',
+  width = 'default',
+  shape = 'pill',
   motion = 'expand',
   type = 'button',
   className,
   onPointerEnter,
   onFocus,
   ...props
-}: ComponentProps<'button'> & { motion?: ButtonMotion }) {
+}: ComponentProps<'button'> & ButtonAppearanceProps) {
   return (
     <button
       {...props}
       type={type}
       className={`${styles.button}${className ? ' ' + className : ''}`}
+      data-button-variant={variant}
+      data-button-size={size}
+      data-button-width={width}
+      data-button-shape={shape}
       data-button-motion={motion}
       onPointerEnter={(event) => {
         setPointerOrigin(event)
@@ -44,16 +74,24 @@ export function Button({
 }
 
 export function ButtonLink({
+  variant = 'primary',
+  size = 'md',
+  width = 'default',
+  shape = 'pill',
   motion = 'expand',
   className,
   onPointerEnter,
   onFocus,
   ...props
-}: ComponentProps<typeof Link> & { motion?: ButtonMotion }) {
+}: ComponentProps<typeof Link> & ButtonAppearanceProps) {
   return (
     <Link
       {...props}
       className={`${styles.button} button${className ? ' ' + className : ''}`}
+      data-button-variant={variant}
+      data-button-size={size}
+      data-button-width={width}
+      data-button-shape={shape}
       data-button-motion={motion}
       onPointerEnter={(event) => {
         setPointerOrigin(event)

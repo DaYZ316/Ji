@@ -37,6 +37,14 @@
   --button-active-foreground: var(--button-hover-foreground);
   --button-font-size: calc(clamp(1rem, 1vw, 1.5rem) * 0.875);
   --button-height: max(44px, calc(var(--button-font-size) * 3.2));
+  --button-height-sm: 36px;
+  --button-height-lg: 52px;
+  --button-min-width-sm: 4.5rem;
+  --button-min-width-md: 6rem;
+  --button-min-width-lg: 7.5rem;
+  --button-max-width-sm: 16rem;
+  --button-max-width-md: 20rem;
+  --button-max-width-lg: 24rem;
   --button-font-weight: var(--weight-semibold);
   --button-font-weight-en: var(--weight-bold);
   --button-line-height: 1.15;

@@ -15,10 +15,14 @@
   pointer-events: none;
 }
 
+.loader :global([data-page-transition-dot]) {
+  color: var(--loading-dot-color, var(--primary));
+}
+
 .button[aria-busy='true']:disabled {
   color: var(--button-foreground);
   background: var(--button-background);
-  border-color: var(--button-background);
+  border-color: var(--button-border-color, var(--button-background));
 }
 
 .button[aria-busy='true']:global(.secondary) {

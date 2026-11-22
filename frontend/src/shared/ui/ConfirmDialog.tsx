@@ -64,7 +64,7 @@ export function ConfirmDialog({
         <TextButton autoFocus onClick={onCancel}>
           {cancelLabel ?? t(($) => $.picker.cancel)}
         </TextButton>
-        <Button className={intent === 'danger' ? styles.danger : undefined} onClick={onConfirm}>
+        <Button variant={intent === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>
           {confirmLabel ?? t(($) => $.picker.confirm)}
         </Button>
       </div>

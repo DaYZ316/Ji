@@ -2,10 +2,15 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Shell } from '@/shared/layout/Shell'
+import { AddIcon } from '@/shared/ui/AddIcon'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { Button } from '@/shared/ui/Button'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
+import { TextButton } from '@/shared/ui/TextButton'
 import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale } from '@/shared/i18n/i18n'
 import styles from './LoadingPreviewPage.module.css'
@@ -71,6 +76,91 @@ export function LoadingPreviewPage() {
             </LoadingButton>
           </section>
         </div>
+        <section className={styles.buttonMatrix} aria-label="全局按钮样式矩阵">
+          <h2>全局按钮样式矩阵</h2>
+          <div className={styles.matrixGroup}>
+            <h3>常规与拓展变体（默认 md · 最小宽 96px）</h3>
+            <div className={styles.matrixRow}>
+              <Button variant="primary">保存</Button>
+              <Button variant="secondary" motion="rise">
+                取消
+              </Button>
+              <Button variant="accent">立即开始</Button>
+              <Button variant="brand-outline">小迹制定</Button>
+              <Button variant="brand-soft">快速推荐</Button>
+              <Button variant="outline">更多筛选</Button>
+              <Button variant="ghost" motion="fade">
+                查看详情
+              </Button>
+              <Button variant="danger">确认删除</Button>
+              <Button variant="danger-soft" motion="rise">
+                移除记录
+              </Button>
+              <Button disabled>已禁用</Button>
+            </div>
+          </div>
+          <div className={styles.matrixGroup}>
+            <h3>尺寸与圆形图标（sm 36px / md 44–48px / lg 52px）</h3>
+            <div className={styles.matrixRow}>
+              <Button size="sm" variant="secondary">
+                小号按钮
+              </Button>
+              <Button size="md" variant="primary">
+                <ArrowButtonContent direction="right" label="标准按钮" />
+              </Button>
+              <Button size="lg" variant="accent">
+                大号强调
+              </Button>
+              <Button size="sm" shape="circle" variant="secondary" aria-label="上一项">
+                <ArrowIcon direction="left" />
+              </Button>
+              <Button size="md" shape="circle" variant="brand-soft" aria-label="新增">
+                <AddIcon />
+              </Button>
+              <Button size="lg" shape="circle" variant="primary" aria-label="下一步">
+                <ArrowIcon direction="right" />
+              </Button>
+            </div>
+          </div>
+          <div className={styles.matrixGroup}>
+            <h3>文字按钮（muted / brand / ink / danger）</h3>
+            <div className={styles.matrixRow}>
+              <TextButton tone="muted">跳过此步</TextButton>
+              <TextButton tone="brand">重新生成</TextButton>
+              <TextButton tone="ink">编辑资料</TextButton>
+              <TextButton tone="danger">清空全部</TextButton>
+              <TextButton size="sm" tone="brand">
+                小号橙字
+              </TextButton>
+              <TextButton disabled>禁用文字</TextButton>
+            </div>
+          </div>
+          <div className={styles.matrixGroup}>
+            <h3>加载态继承与宽度约束（full / compact）</h3>
+            <div className={styles.matrixRow}>
+              <LoadingButton busy={active} busyLabel="提交中" variant="primary">
+                主按钮加载
+              </LoadingButton>
+              <LoadingButton busy={active} busyLabel="提交中" variant="accent">
+                橙底加载
+              </LoadingButton>
+              <LoadingButton busy={active} busyLabel="删除中" variant="danger">
+                危险加载
+              </LoadingButton>
+              <LoadingButton busy={active} busyLabel="删除中" variant="danger-soft">
+                危险次级
+              </LoadingButton>
+              <Button width="compact" variant="outline">
+                紧凑
+              </Button>
+            </div>
+            <div className={styles.fullRow}>
+              <Button width="full" variant="primary">
+                全宽表单提交按钮（width="full"）
+              </Button>
+            </div>
+          </div>
+        </section>
         <p className={styles.note}>{t(($) => $.loadingPreview.motion)}</p>
         <Link to="/">{t(($) => $.loadingPreview.back)}</Link>
       </div>

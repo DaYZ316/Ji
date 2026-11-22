@@ -30,15 +30,6 @@
   gap: var(--space-3);
 }
 
-.danger {
-  --button-background: var(--negative);
-  --button-foreground: var(--surface);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
-}
-
 @media (max-width: 639px) {
   .dialog {
     padding: var(--space-5);

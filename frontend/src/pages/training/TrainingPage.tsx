@@ -268,7 +268,11 @@ function TrainingWorkspace() {
             </span>
           )}
           {showNewPlan && jio.aiEnabled && !atCapacity && (
-            <ButtonLink className={styles.aiPlanEntry} to="/training/plans/ai">
+            <ButtonLink
+              variant="brand-outline"
+              className={styles.aiPlanEntry}
+              to="/training/plans/ai"
+            >
               {t(($) => $.ai.guide.entry)}
               <ArrowIcon direction="up-right" />
             </ButtonLink>

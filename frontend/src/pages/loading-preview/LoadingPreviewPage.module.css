@@ -46,6 +46,41 @@
   margin-top: var(--space-6);
 }
 
+.buttonMatrix {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.buttonMatrix h2 {
+  font-size: var(--font-heading-small);
+}
+
+.matrixGroup {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.matrixGroup h3 {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.matrixRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fullRow {
+  max-width: 24rem;
+}
+
 @media (max-width: 600px) {
   .examples {
     grid-template-columns: minmax(0, 1fr);

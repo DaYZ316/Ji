@@ -61,11 +61,7 @@
 }
 
 .aiPlanEntry {
-  --button-background: var(--raised);
-  --button-foreground: var(--brand-ink);
-
   flex: none;
-  border: var(--stroke-width) solid var(--primary);
   white-space: nowrap;
 }
 

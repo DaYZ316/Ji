@@ -79,26 +79,7 @@
 }
 
 .raisedAction {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-  --motion-button-background: var(--raised);
-
   flex: none;
-  border-color: var(--raised);
-}
-
-.iconButton {
-  --button-height: 44px;
-  --button-padding-start: 0;
-  --button-padding-end: 0;
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-  --motion-button-background: var(--raised);
-
-  flex: none;
-  width: var(--button-height);
-  height: var(--button-height);
-  border-color: var(--raised);
 }
 
 .backCurrentSlot {
