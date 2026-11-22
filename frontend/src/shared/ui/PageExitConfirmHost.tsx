@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import {
-  clearPageExitConfirmation,
-  usePageExitConfirmation,
-} from '@/shared/lib/usePageExitWarning'
+import { clearPageExitConfirmation, usePageExitConfirmation } from '@/shared/lib/usePageExitWarning'
 import { ConfirmDialog } from './ConfirmDialog'
 
 export function PageExitConfirmHost() {
