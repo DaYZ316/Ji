@@ -5,7 +5,12 @@ import styles from './EditIconButton.module.css'
 /* 编辑图标按钮：沿用大模型服务页的铅笔图形、橙色笔尖与书写下划线。 */
 export function EditIconButton({ className, ...props }: ComponentProps<typeof Button>) {
   return (
-    <Button {...props} className={`${styles.button}${className ? ' ' + className : ''}`}>
+    <Button
+      variant="ghost"
+      shape="circle"
+      {...props}
+      className={`${styles.button}${className ? ' ' + className : ''}`}
+    >
       <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
         <g className={styles.pencil} fill="currentColor">
           <path

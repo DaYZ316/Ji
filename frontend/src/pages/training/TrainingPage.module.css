@@ -17,10 +17,6 @@
   white-space: nowrap;
 }
 
-.libraryLink {
-  white-space: nowrap;
-}
-
 .viewSwitch > div {
   margin-bottom: 0;
 }
@@ -57,12 +53,10 @@
 
 .newPlan {
   flex: none;
-  white-space: nowrap;
 }
 
 .aiPlanEntry {
   flex: none;
-  white-space: nowrap;
 }
 
 .resumeText {
@@ -322,8 +316,6 @@
     var(--button-hover-foreground)
   );
 
-  width: var(--button-height);
-  padding: 0;
   scale: calc(0.86 + 0.14 * var(--plan-actions-expanded));
 }
 
@@ -467,6 +459,7 @@
   --button-foreground: var(--negative);
   --button-hover-background: var(--negative);
   --button-active-background: var(--negative);
+  --loading-dot-color: var(--negative);
 }
 
 .menuItem:focus-visible,
@@ -518,15 +511,6 @@
   justify-content: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-6);
-}
-
-.deleteConfirm {
-  --button-background: var(--negative);
-  --button-foreground: var(--surface);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
 }
 
 @media (max-width: 959px) {

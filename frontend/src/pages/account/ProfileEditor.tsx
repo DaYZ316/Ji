@@ -8,9 +8,7 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import {
-  type FocusEvent,
   type FormEvent,
-  type PointerEvent,
   type ReactNode,
   useContext,
   useEffect,
@@ -24,6 +22,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useCircleHover } from '@/shared/layout/useCircleHover'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -35,19 +34,6 @@ import styles from './AccountPage.module.css'
 import authStyles from './Account.module.css'
 import welcomeStyles from './OAuth.module.css'
 import board from './Profile.module.css'
-
-// Forward actions reuse Welcome's submit: orange spreads from the pointer, or the center on keyboard focus.
-function setSubmitOrigin(event: PointerEvent<HTMLButtonElement>) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--submit-hover-x', `${event.clientX - rect.left}px`)
-  event.currentTarget.style.setProperty('--submit-hover-y', `${event.clientY - rect.top}px`)
-}
-
-function centerSubmitOrigin(event: FocusEvent<HTMLButtonElement>) {
-  if (!event.currentTarget.matches(':focus-visible')) return
-  event.currentTarget.style.setProperty('--submit-hover-x', '50%')
-  event.currentTarget.style.setProperty('--submit-hover-y', '50%')
-}
 
 function SubmitContent({ label }: { label: string }) {
   return (
@@ -505,15 +491,15 @@ export function ProfileEditor({
                     <h2 id="profile-dialog-title">{t(($) => $.profile.edit)}</h2>
                     <p id="profile-dialog-description">{t(($) => $.profile.description)}</p>
                   </div>
-                  <button
-                    type="button"
-                    className={board.editButton}
+                  <Button
+                    variant="secondary"
+                    shape="circle"
                     disabled={saving}
                     aria-label={t(($) => $.profile.cancel)}
                     onClick={cancelEditing}
                   >
                     <CloseIcon />
-                  </button>
+                  </Button>
                 </div>
                 <form
                   className={board.dialogForm}
@@ -800,12 +786,10 @@ export function ProfileEditor({
                       />
                     </button>
                     <LoadingButton
-                      className={welcomeStyles.submitButton}
+                      width="auto"
                       busy={saving}
                       disabled={disabled || saving}
                       busyLabel={t(($) => $.profile.saving)}
-                      onPointerEnter={setSubmitOrigin}
-                      onFocus={centerSubmitOrigin}
                     >
                       <SubmitContent label={t(($) => $.profile.save)} />
                     </LoadingButton>

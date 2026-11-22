@@ -169,13 +169,17 @@ export function ServiceIconButton({
   busy = false,
   disabled,
   ...props
-}: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & {
+}: Omit<
+  ComponentProps<typeof Button>,
+  'children' | 'className' | 'variant' | 'size' | 'width' | 'shape'
+> & {
   action: 'use' | 'disable' | 'delete' | 'check'
   busy?: boolean
 }) {
   return (
     <Button
       {...props}
+      shape="circle"
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={`${styles.iconAction}${action === 'delete' ? ' ' + styles.deleteAction : ''}`}

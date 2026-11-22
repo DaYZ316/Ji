@@ -1306,7 +1306,7 @@ function Workout({ initial }: { initial: Session }) {
           open &&
           jio.aiEnabled && (
             <Button
-              className={styles.quietButton}
+              variant="secondary"
               motion="rise"
               onClick={() => jio.newTask({ workoutId: session.id })}
             >
@@ -1351,6 +1351,8 @@ function Workout({ initial }: { initial: Session }) {
             <div className={styles.focusControls}>
               <Button
                 className={styles.soundButton}
+                variant={sound ? 'brand-soft' : 'secondary'}
+                shape="circle"
                 aria-label={t(($) => $.sound)}
                 aria-pressed={sound}
                 onClick={() => void enableSound(!sound)}
@@ -1358,7 +1360,7 @@ function Workout({ initial }: { initial: Session }) {
                 <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
               </Button>
               <Button
-                className={styles.quietButton}
+                variant="secondary"
                 onClick={() => act({ action: paused ? 'RESUME' : 'PAUSE' })}
               >
                 {paused ? t(($) => $.resume) : t(($) => $.pause)}
@@ -1400,6 +1402,7 @@ function Workout({ initial }: { initial: Session }) {
           {open && !paused && current?.set.status === 'PENDING' && (
             <Button
               className={styles.barAction}
+              width="compact"
               disabled={frozen}
               onClick={() => act({ action: 'START_SET', setId: current.set.id })}
             >
@@ -1410,7 +1413,12 @@ function Workout({ initial }: { initial: Session }) {
             </Button>
           )}
           {open && !current && !paused && (
-            <Button className={styles.barAction} disabled={frozen} onClick={() => finish('FINISH')}>
+            <Button
+              className={styles.barAction}
+              width="compact"
+              disabled={frozen}
+              onClick={() => finish('FINISH')}
+            >
               {t(($) => $.finish)}
             </Button>
           )}
@@ -1439,17 +1447,17 @@ function Workout({ initial }: { initial: Session }) {
               })}
             </span>
             <div className={styles.aiAdjustmentActions}>
-              <Button className={styles.aiChipAction} onClick={applyAdjustmentChip}>
+              <Button className={styles.aiChipAction} width="compact" onClick={applyAdjustmentChip}>
                 {t(($) => $.inlineAi.adjustmentApply)}
               </Button>
-              <button
-                type="button"
-                className={styles.aiChipDismiss}
+              <Button
+                variant="ghost"
+                shape="circle"
                 aria-label={t(($) => $.inlineAi.adjustmentDismiss)}
                 onClick={() => setAdjustmentChip(null)}
               >
                 <CloseIcon />
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1628,14 +1636,14 @@ function Workout({ initial }: { initial: Session }) {
                       >
                         <div className={styles.substituteHeader}>
                           <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
-                          <button
-                            type="button"
-                            className={styles.substituteClose}
+                          <Button
+                            variant="ghost"
+                            shape="circle"
                             aria-label={t(($) => $.inlineAi.closePopover)}
                             onClick={() => setSubstituteTargetId(null)}
                           >
                             <CloseIcon />
-                          </button>
+                          </Button>
                         </div>
                         {substituteState?.workoutExerciseId === exercise.id &&
                         substituteState.loading ? (
@@ -1681,6 +1689,8 @@ function Workout({ initial }: { initial: Session }) {
                     )}
                     {exercise.snapshot.provenance && (
                       <ButtonLink
+                        variant="secondary"
+                        width="auto"
                         className={styles.sourceLink}
                         to={'/exercises/' + exercise.exerciseId + '/source'}
                       >
@@ -1979,6 +1989,7 @@ function Workout({ initial }: { initial: Session }) {
                                 {isCurrent && !paused && !isRestRow && (
                                   <Button
                                     type="submit"
+                                    shape="circle"
                                     className={styles.doneButton}
                                     disabled={frozen}
                                     aria-label={t(($) => $.completeSet)}
@@ -2034,7 +2045,8 @@ function Workout({ initial }: { initial: Session }) {
                     </ol>
                     {open && (
                       <Button
-                        className={styles.quietButton}
+                        variant="secondary"
+                        motion="drop"
                         disabled={frozen || exercise.sets.length >= 30}
                         onClick={() =>
                           act({
@@ -2056,6 +2068,7 @@ function Workout({ initial }: { initial: Session }) {
                     {showSubstitute && (
                       <Button
                         className={styles.substituteChip}
+                        width="compact"
                         aria-expanded={substituteOpen}
                         onClick={() => toggleSubstitutePopover(exercise)}
                       >
@@ -2113,7 +2126,7 @@ function Workout({ initial }: { initial: Session }) {
                   />
                 </FloatingField>
               </fieldset>
-              <Button className={styles.quietButton} disabled={frozen}>
+              <Button type="submit" variant="secondary" disabled={frozen}>
                 {t(($) => $.saveNotes)}
               </Button>
             </form>
@@ -2171,18 +2184,10 @@ function Workout({ initial }: { initial: Session }) {
               <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
             </summary>
             <div className={styles.secondaryActions}>
-              <Button
-                className={styles.quietButton}
-                motion="rise"
-                onClick={() => finish('END_EARLY')}
-              >
+              <Button variant="secondary" motion="rise" onClick={() => finish('END_EARLY')}>
                 {t(($) => $.endEarly)}
               </Button>
-              <Button
-                className={styles.dangerButton}
-                motion="rise"
-                onClick={() => finish('ABANDON')}
-              >
+              <Button variant="danger-soft" motion="rise" onClick={() => finish('ABANDON')}>
                 {t(($) => $.abandon)}
               </Button>
             </div>
@@ -2209,11 +2214,11 @@ function Workout({ initial }: { initial: Session }) {
               : t(($) => $.endConfirm)}
         </p>
         <div className={styles.dialogActions}>
-          <Button className={styles.quietButton} autoFocus onClick={() => setFinishOpen(false)}>
+          <Button variant="secondary" autoFocus onClick={() => setFinishOpen(false)}>
             {common(($) => $.picker.cancel)}
           </Button>
           <Button
-            className={finishAction === 'ABANDON' ? styles.dangerConfirm : undefined}
+            variant={finishAction === 'ABANDON' ? 'danger' : 'primary'}
             onClick={() => act({ action: finishAction })}
           >
             {finishLabel}
@@ -2404,6 +2409,7 @@ function WorkoutBattleReport({
                         <LoadingButton
                           key={code}
                           type="button"
+                          width="auto"
                           motion="rise"
                           className={styles.postWorkoutPreset}
                           busy={loggingCode === code}
@@ -2640,6 +2646,7 @@ function RestCountdown({
   const progress = targetSeconds > 0 ? Math.min(1, Math.max(0, seconds) / targetSeconds) : 0
   return (
     <Button
+      shape="circle"
       className={`${styles.restButton}${seconds < 0 ? ' ' + styles.overtime : ''}`}
       aria-busy={busy}
       aria-label={label}

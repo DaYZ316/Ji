@@ -9,6 +9,8 @@ export function JioLauncher() {
   const { t } = useTranslation('jio')
   return (
     <Button
+      variant="secondary"
+      shape="circle"
       className={styles.launcher}
       aria-label={jio.open ? t(($) => $.close) : t(($) => $.name)}
       aria-haspopup="dialog"

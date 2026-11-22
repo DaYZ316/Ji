@@ -80,6 +80,8 @@ export function MobileNavigation() {
         </div>
         {workout && (
           <ButtonLink
+            variant="primary"
+            shape="circle"
             className={styles.workoutLink}
             to={workoutRoute(workout.id)}
             aria-label={trainingText(($) => $.continue)}

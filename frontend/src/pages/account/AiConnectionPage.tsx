@@ -31,8 +31,6 @@ import {
   SubmitContent,
 } from './AiSettings'
 import { connectionName, normalizedBaseUrl, presetName } from './presetNames'
-import { centerSubmitOrigin, setSubmitOrigin } from './submitMotion'
-import welcomeStyles from './OAuth.module.css'
 import styles from './AiConnectionPage.module.css'
 
 type Form = {
@@ -523,7 +521,9 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
         ) : !official && settings.plan && !settings.plan.byokEnabled ? (
           <div className={styles.hint}>
             <p>{settings.plan.aiEnabled ? text(($) => $.plusOnly) : text(($) => $.planRequired)}</p>
-            <ButtonLink to="/membership">{text(($) => $.viewPlans)}</ButtonLink>
+            <ButtonLink to="/membership" width="auto">
+              {text(($) => $.viewPlans)}
+            </ButtonLink>
           </div>
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
@@ -535,6 +535,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                   <Button
                     key={item.title}
                     className={styles.stepButton}
+                    width="full"
                     aria-current={step === index ? 'step' : undefined}
                     disabled={busy}
                     onClick={() => changeStep(index === 0 ? 0 : 1)}
@@ -712,6 +713,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             <span className={styles.keyAction}>
                               <Button
                                 className={styles.keyToggle}
+                                variant="ghost"
+                                width="compact"
                                 aria-label={
                                   keyVisible ? text(($) => $.hideKey) : text(($) => $.showKey)
                                 }
@@ -839,6 +842,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                         >
                           <Button
                             className={styles.modeButton}
+                            variant={!manual ? 'primary' : 'secondary'}
+                            width="compact"
                             aria-pressed={!manual}
                             disabled={busy}
                             onClick={() => {
@@ -850,6 +855,8 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                           </Button>
                           <Button
                             className={styles.modeButton}
+                            variant={manual ? 'primary' : 'secondary'}
+                            width="compact"
                             aria-pressed={manual}
                             disabled={busy}
                             onClick={() => {
@@ -933,7 +940,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                 <div className={styles.actions}>
                   {step === 1 && (
                     <Button
-                      className={styles.compact}
+                      variant="secondary"
                       motion="rise"
                       disabled={busy}
                       onClick={() => changeStep(0)}
@@ -941,17 +948,15 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       {text(($) => $.previous)}
                     </Button>
                   )}
-                  <ButtonLink className={styles.mobileCancel} to={sourcesPath}>
+                  <ButtonLink className={styles.mobileCancel} variant="secondary" to={sourcesPath}>
                     {t(($) => $.cancel)}
                   </ButtonLink>
                   <LoadingButton
                     type="submit"
-                    className={welcomeStyles.submitButton}
+                    width="auto"
                     busy={saving}
                     disabled={busy}
                     busyLabel={t(($) => $.saving)}
-                    onPointerEnter={setSubmitOrigin}
-                    onFocus={centerSubmitOrigin}
                   >
                     <SubmitContent
                       label={

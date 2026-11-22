@@ -43,7 +43,9 @@ export function JioCopyButton({ text, code = false }: { text: string; code?: boo
     <Tooltip content={label}>
       <Button
         className={styles.copy}
-        motion="rise"
+        variant="ghost"
+        width="compact"
+        motion="fade"
         aria-label={label}
         disabled={!text}
         data-copied={copied || undefined}

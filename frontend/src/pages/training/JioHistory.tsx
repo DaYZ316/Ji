@@ -130,6 +130,9 @@ export function JioHistory({
                     <Tooltip content={t(($) => $.deleteConversation)}>
                       <Button
                         className={styles.historyDelete}
+                        variant="ghost"
+                        size="sm"
+                        shape="circle"
                         aria-label={t(($) => $.deleteConversationNamed, { title: task.title })}
                         onClick={() => {
                           setRemoving(task)
@@ -266,12 +269,12 @@ function DeleteDialog({
         {t(($) => $.deleteMemories)}
       </Checkbox>
       <div className={styles.historyDialogActions}>
-        <Button className="secondary" disabled={busy} autoFocus onClick={onClose}>
+        <Button variant="secondary" motion="rise" disabled={busy} autoFocus onClick={onClose}>
           {common(($) => $.picker.cancel)}
         </Button>
         <LoadingButton
           type="button"
-          className={styles.historyDialogConfirm}
+          variant="danger"
           busy={busy}
           busyLabel={t(($) => $.deleting)}
           onClick={() => void confirm()}

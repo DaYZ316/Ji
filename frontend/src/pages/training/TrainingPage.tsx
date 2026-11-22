@@ -235,12 +235,13 @@ function TrainingWorkspace() {
           />
         </div>
         <div className={styles.headerActions}>
-          <TextButtonLink to="/exercises" className={styles.libraryLink}>
+          <TextButtonLink to="/exercises">
             {common(($) => $.navigation.exercises)}
             <ArrowIcon direction="up-right" />
           </TextButtonLink>
           {activeWorkout ? (
             <ButtonLink
+              width="auto"
               className={styles.resume}
               motion="sweep"
               to={workoutRoute(activeWorkout.id)}
@@ -370,6 +371,7 @@ function TrainingWorkspace() {
                         <div ref={trackPlanActions} className={styles.planRowActions}>
                           <LoadingButton
                             type="button"
+                            shape="circle"
                             className={styles.listStart}
                             busy={workout.busy && workout.starting === plan.id}
                             busyLabel={t(($) => $.startingWorkout)}
@@ -453,7 +455,8 @@ function TrainingWorkspace() {
         <div className={styles.deleteDialogActions}>
           <Button
             type="button"
-            className="secondary"
+            variant="secondary"
+            motion="rise"
             autoFocus
             disabled={workout.busy}
             onClick={() => setDeleteOpen(false)}
@@ -462,7 +465,7 @@ function TrainingWorkspace() {
           </Button>
           <LoadingButton
             type="button"
-            className={styles.deleteConfirm}
+            variant="danger"
             busy={workout.busy && pending?.action === 'delete'}
             busyLabel={t(($) => $.deletingPlan)}
             disabled={workout.busy}
@@ -514,10 +517,10 @@ function EmptyPlans() {
           <AddIcon />
         </ButtonLink>
         {showAiPlanEntry && jio.aiEnabled && (
-          <Link className={emptyStyles.aiLink} to="/training/plans/ai">
+          <TextButtonLink tone="brand" to="/training/plans/ai">
             {t(($) => $.emptyPlansAi)}
-            <ArrowIcon direction="up-right" className={emptyStyles.aiArrow} />
-          </Link>
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
         )}
       </div>
     </div>

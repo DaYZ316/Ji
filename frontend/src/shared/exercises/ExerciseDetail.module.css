@@ -4,59 +4,6 @@
   overflow-wrap: anywhere;
 }
 
-.actionButton,
-.actionLink {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-button);
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-control);
-  text-align: center;
-  text-decoration: none;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-press) var(--ease-out);
-}
-
-.actionButton::before,
-.actionLink::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--primary);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.detail :is(.actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible) {
-  background: var(--raised);
-  color: var(--button-hover-foreground);
-  text-decoration: none;
-}
-
-:is(.actionButton, .actionLink):not(:disabled):is(:hover, :focus-visible)::before {
-  transform: scaleY(1);
-}
-
-:is(.actionButton, .actionLink):not(:disabled):active::before {
-  background: var(--primary-pressed);
-}
-
 .back {
   margin-bottom: var(--space-4);
 }
@@ -269,18 +216,10 @@
 }
 
 .detail .quickButton {
-  --motion-button-background: var(--raised);
+  --button-height: 44px;
 
   display: grid;
   place-items: center;
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--ink);
   text-decoration: none;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -587,11 +526,6 @@
 .actions {
   flex-shrink: 0;
   max-width: 100%;
-}
-
-.actionButton[aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--brand-ink);
 }
 
 .statusActions {
@@ -1207,11 +1141,6 @@
 
   .overview > a,
   .overviewFigure {
-    transition: none;
-  }
-
-  .actionButton::before,
-  .actionLink::before {
     transition: none;
   }
 

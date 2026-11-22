@@ -13,7 +13,10 @@ export function RefreshButton({
   disabled,
   variant = 'plain',
   ...props
-}: Omit<ComponentProps<typeof Button>, 'children' | 'className'> & {
+}: Omit<
+  ComponentProps<typeof Button>,
+  'children' | 'className' | 'variant' | 'size' | 'width' | 'shape'
+> & {
   busy: boolean
   variant?: 'plain' | 'header'
 }) {
@@ -82,6 +85,8 @@ export function RefreshButton({
   return (
     <Button
       {...props}
+      shape={variant === 'header' ? 'circle' : 'pill'}
+      width={variant === 'plain' ? 'compact' : 'default'}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={variant === 'header' ? styles.header : styles.refresh}

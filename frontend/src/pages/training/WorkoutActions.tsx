@@ -101,6 +101,7 @@ export function WorkoutActions({
       <Button
         ref={trigger}
         className={styles.trigger}
+        shape="circle"
         disabled={disabled}
         aria-label={label}
         aria-haspopup="menu"

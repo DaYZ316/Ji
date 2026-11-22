@@ -41,17 +41,6 @@
   gap: var(--space-2);
 }
 
-.monthArrow,
-.quietButton {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-}
-
-.monthArrow {
-  width: var(--button-height);
-  padding: 0;
-}
-
 .icon {
   display: block;
   flex-shrink: 0;
@@ -493,7 +482,7 @@
 }
 
 .record {
-  --record-action-size: 44px;
+  --record-action-size: var(--button-height);
   --record-actions-width: calc(var(--record-action-size) * 2 + var(--space-2));
 
   position: relative;
@@ -836,26 +825,15 @@
 }
 
 .detailLink {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
   --button-icon-size: 24px;
-
-  width: var(--record-action-size);
-  height: var(--record-action-size);
-  min-height: var(--record-action-size);
-  padding: 0;
 }
 
 .deleteButton {
   --button-background: var(--raised);
+  --motion-button-background: var(--raised);
   --button-foreground: var(--muted);
   --button-hover-background: var(--negative-bg);
   --button-hover-foreground: var(--negative);
-
-  width: var(--record-action-size);
-  height: var(--record-action-size);
-  min-height: var(--record-action-size);
-  padding: 0;
 }
 
 .deleteButton svg {
@@ -974,15 +952,6 @@
   justify-content: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-6);
-}
-
-.dangerConfirm {
-  --button-background: var(--negative);
-  --button-foreground: var(--surface);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
 }
 
 .dayTitleSkeleton {

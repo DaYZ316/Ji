@@ -25,7 +25,6 @@ import { setTheme, usePreferences } from '@/shared/lib/preferences'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
-import welcomeStyles from './OAuth.module.css'
 import workspace from './AccountWorkspace.module.css'
 
 function ThemeChoice({ tooltip, ...props }: ComponentProps<'button'> & { tooltip: string }) {
@@ -388,6 +387,7 @@ export function AccountPage() {
                     >
                       <Button
                         className={`${styles.preferenceChoice} ${styles.languageChoice}`}
+                        shape="circle"
                         aria-label={
                           value === 'zh-CN' ? accountText(($) => $.settings.chinese) : 'English'
                         }
@@ -454,14 +454,14 @@ export function AccountPage() {
                     </p>
                   </div>
                   {data?.user.passwordEnabled === false && (
-                    <button
-                      type="button"
-                      className={styles.compact}
+                    <Button
+                      variant="secondary"
+                      width="auto"
                       onClick={() => selectSection('connections')}
                     >
                       {accountText(($) => $.oauth.managementTitle)}{' '}
                       <ArrowIcon direction="up-right" />
-                    </button>
+                    </Button>
                   )}
                   {data?.user.passwordEnabled !== false && (
                     <>
@@ -528,36 +528,20 @@ export function AccountPage() {
                             </div>
                           </fieldset>
                           <div className={`${styles.actions} ${styles.passwordActions}`}>
-                            <button
+                            <Button
                               id="password-cancel"
-                              type="button"
-                              className={styles.compact}
+                              variant="secondary"
                               disabled={busy}
                               onClick={resetPassword}
                             >
                               {t(($) => $.actions.reset)}
-                            </button>
+                            </Button>
                             <LoadingButton
-                              className={welcomeStyles.submitButton}
+                              width="auto"
                               type="submit"
                               busy={operation === 'password'}
                               disabled={busy || !data}
                               busyLabel={t(($) => $.loading.changingPassword)}
-                              onPointerEnter={(event) => {
-                                const rect = event.currentTarget.getBoundingClientRect()
-                                event.currentTarget.style.setProperty(
-                                  '--submit-hover-x',
-                                  `${event.clientX - rect.left}px`,
-                                )
-                                event.currentTarget.style.setProperty(
-                                  '--submit-hover-y',
-                                  `${event.clientY - rect.top}px`,
-                                )
-                              }}
-                              onFocus={(event) => {
-                                event.currentTarget.style.setProperty('--submit-hover-x', '50%')
-                                event.currentTarget.style.setProperty('--submit-hover-y', '50%')
-                              }}
                             >
                               {t(($) => $.actions.changePassword)}
                             </LoadingButton>
@@ -572,7 +556,9 @@ export function AccountPage() {
                       <p>{accountText(($) => $.settings.logoutNote)}</p>
                     </div>
                     <LoadingButton
-                      className={`${styles.compact} ${styles.logoutButton}`}
+                      variant="danger-soft"
+                      width="auto"
+                      motion="rise"
                       busy={operation === 'logout'}
                       disabled={busy}
                       busyLabel={t(($) => $.loading.signingOut)}

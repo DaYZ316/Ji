@@ -89,8 +89,10 @@ function Users() {
             </SearchSelect>
           </FloatingField>
         </div>
-        <button>{t(($) => $.search)}</button>
+        <Button type="submit">{t(($) => $.search)}</Button>
         <Button
+          variant="secondary"
+          motion="rise"
           className={styles.reset}
           onClick={() => {
             if (query || status) setTotal(undefined)
@@ -213,6 +215,7 @@ function Results({
                 <td data-label={t(($) => $.status)}>{t(($) => $.statuses[user.status])}</td>
                 <td>
                   <Button
+                    variant="secondary"
                     className={styles.rowAction}
                     onClick={() => {
                       void navigate('/users/' + user.id)

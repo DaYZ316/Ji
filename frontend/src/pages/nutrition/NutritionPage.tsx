@@ -681,6 +681,7 @@ export function NutritionPage() {
               <Button
                 type="button"
                 variant="secondary"
+                size="sm"
                 motion="rise"
                 className={styles.raisedAction}
                 disabled={todayJumpPresence.closing}
@@ -800,6 +801,7 @@ export function NutritionPage() {
                   <Button
                     type="button"
                     variant="secondary"
+                    width="auto"
                     motion="rise"
                     className={styles.raisedAction}
                     disabled={applyingDefault}
@@ -809,6 +811,7 @@ export function NutritionPage() {
                   </Button>
                   <LoadingButton
                     type="button"
+                    width="auto"
                     busy={applyingDefault}
                     busyLabel={t(($) => $.onboarding.applying)}
                     disabled={applyingDefault}
@@ -963,6 +966,7 @@ export function NutritionPage() {
                           <LoadingButton
                             type="button"
                             variant="secondary"
+                            width="compact"
                             motion="drop"
                             className={styles.raisedAction}
                             busy={loggingTemplateId === template.id}
@@ -1496,7 +1500,7 @@ export function NutritionPage() {
                   </span>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="brand-outline"
                     size="sm"
                     motion="rise"
                     className={styles.raisedAction}
@@ -1518,6 +1522,7 @@ export function NutritionPage() {
               <Button
                 type="button"
                 variant="secondary"
+                width="auto"
                 motion="rise"
                 className={styles.raisedAction}
                 disabled={profileSaving}
@@ -1527,6 +1532,7 @@ export function NutritionPage() {
               </Button>
               <LoadingButton
                 type="button"
+                width="auto"
                 busy={profileSaving}
                 busyLabel={t(($) => $.profile.saving)}
                 disabled={profileSaving}

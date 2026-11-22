@@ -14,17 +14,15 @@ button,
   gap: var(--button-gap);
   padding: var(--button-padding-block) var(--button-padding-end) var(--button-padding-block)
     var(--button-padding-start);
-  border: var(--button-border-width) solid var(--button-background);
+  border: var(--button-border-width) solid var(--button-border-color, var(--button-background));
   border-radius: var(--radius-button);
   background: var(--button-background);
   color: var(--button-foreground);
   font-size: var(--button-font-size);
   font-weight: var(--button-font-weight);
   line-height: var(--button-line-height);
-  letter-spacing: 0.01em;
   text-transform: var(--button-text-transform);
   text-decoration: none;
-  white-space: nowrap;
   cursor: pointer;
   transition:
     var(--transition-shape),
@@ -55,7 +53,6 @@ button:active,
 button:lang(en),
 .button:lang(en) {
   font-weight: var(--button-font-weight-en);
-  letter-spacing: 0.03em;
 }
 
 button.secondary,

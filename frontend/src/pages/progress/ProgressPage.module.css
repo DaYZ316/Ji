@@ -172,7 +172,6 @@
 
 .detailLink {
   flex: none;
-  white-space: nowrap;
 }
 
 .trendControls {
@@ -506,11 +505,6 @@
 .cadenceReadout {
   color: var(--ink);
   font-weight: var(--weight-medium);
-}
-
-.cadenceDayLink {
-  font-size: var(--font-id);
-  white-space: nowrap;
 }
 
 .cadenceCanvasWrap {

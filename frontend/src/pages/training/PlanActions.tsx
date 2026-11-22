@@ -126,6 +126,7 @@ export function PlanActions({
     <>
       <Button
         ref={trigger}
+        shape="circle"
         className={styles.moreButton}
         aria-label={t(($) => $.planMoreActions, { name: plan.name })}
         aria-haspopup="menu"
@@ -155,6 +156,7 @@ export function PlanActions({
         }}
       >
         <ButtonLink
+          width="full"
           motion="fade"
           role="menuitem"
           className={styles.menuItem}
@@ -169,6 +171,7 @@ export function PlanActions({
         </ButtonLink>
         <LoadingButton
           type="button"
+          width="full"
           motion="fade"
           role="menuitem"
           className={styles.menuItem}
@@ -184,6 +187,7 @@ export function PlanActions({
         </LoadingButton>
         <LoadingButton
           type="button"
+          width="full"
           motion="fade"
           role="menuitem"
           className={`${styles.menuItem} ${styles.deleteItem}`}

@@ -333,6 +333,7 @@
   font: inherit;
   text-align: start;
   text-transform: none;
+  white-space: normal;
   cursor: pointer;
   transition: color var(--motion-feedback) var(--ease-out);
 }
@@ -550,12 +551,6 @@
   justify-content: flex-end;
   gap: var(--space-3);
   margin-inline-start: auto;
-}
-
-.dialogSecondary {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-  --motion-button-background: var(--raised);
 }
 
 @media (max-width: 1023px) {

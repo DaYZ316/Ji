@@ -193,7 +193,8 @@ export function MealConfirmCard({
         </div>
         <Button
           type="button"
-          className={styles.iconButton}
+          variant="secondary"
+          shape="circle"
           disabled={saving}
           aria-label={t(($) => $.confirm.close)}
           onClick={onCancel}
@@ -245,6 +246,7 @@ export function MealConfirmCard({
           <h3>{t(($) => $.confirm.items)}</h3>
           <Button
             type="button"
+            variant="secondary"
             motion="drop"
             className={styles.raisedAction}
             disabled={saving}
@@ -300,7 +302,8 @@ export function MealConfirmCard({
                         />
                         <Button
                           type="button"
-                          className={styles.iconButton}
+                          variant="danger-soft"
+                          shape="circle"
                           disabled={saving || isRemoving}
                           aria-label={t(($) => $.confirm.removeItem, { name: item.name || '—' })}
                           onClick={() => removeItem(item.clientKey)}
@@ -522,6 +525,8 @@ export function MealConfirmCard({
         <div className={styles.confirmActions}>
           <Button
             type="button"
+            variant="secondary"
+            width="auto"
             motion="rise"
             className={styles.raisedAction}
             disabled={saving}
@@ -531,6 +536,7 @@ export function MealConfirmCard({
           </Button>
           <LoadingButton
             type="button"
+            width="auto"
             busy={saving}
             busyLabel={t(($) => $.confirm.saving)}
             disabled={saving}

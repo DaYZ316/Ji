@@ -60,6 +60,11 @@
   --button-motion-dot: 100ms;
   --button-ease: cubic-bezier(0.4, 0, 0.1, 1);
   --brand-ink: #ad3514;
+  --brand-ink-hover: #8f290d;
+  --brand-ink-active: #732009;
+  --button-accent-active: #c9431d;
+  --button-danger-hover: #991b1b;
+  --button-danger-active: #7f1d1d;
   --brand-soft: #fff3ef;
   --selected: #ffe4da;
   --hover: #fff3ef;
@@ -213,6 +218,11 @@
   --on-primary: #191c20;
   --checkbox-strike-color: #fff;
   --brand-ink: #ff9a74;
+  --brand-ink-hover: #ffb596;
+  --brand-ink-active: #ffc9b2;
+  --button-accent-active: #e5481d;
+  --button-danger-hover: #fda4af;
+  --button-danger-active: #fecdd3;
   --brand-soft: #2e1b17;
   --selected: #2a1b17;
   --hover: #1b2027;

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
+import { ButtonLink } from '@/shared/ui/Button'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useExerciseResource } from '@/shared/exercises/useExerciseResource'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -23,9 +24,9 @@ export function ExerciseSourcePage() {
           <>
             <h1 ref={reveal}>{data.name}</h1>
             {data.status === 'ACTIVE' ? (
-              <Link ref={linkReveal} className="button" to={'/exercises/' + data.id}>
+              <ButtonLink ref={linkReveal} variant="primary" to={'/exercises/' + data.id}>
                 {t(($) => $.source)}
-              </Link>
+              </ButtonLink>
             ) : (
               <p ref={reveal}>{t(($) => $.sourceArchived)}</p>
             )}

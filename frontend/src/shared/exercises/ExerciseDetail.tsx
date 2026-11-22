@@ -247,6 +247,8 @@ export function ExerciseDetail({
                 <Tooltip content={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}>
                   <Button
                     type="button"
+                    variant="secondary"
+                    shape="circle"
                     className={styles.quickButton}
                     aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
                     aria-pressed={data.favorite}
@@ -279,6 +281,8 @@ export function ExerciseDetail({
                 </Tooltip>
                 <Tooltip content={t(($) => $.copy)}>
                   <ButtonLink
+                    variant="secondary"
+                    shape="circle"
                     className={styles.quickButton}
                     aria-label={t(($) => $.copy)}
                     to={
@@ -351,12 +355,12 @@ export function ExerciseDetail({
           )}
           {!onSelect && (admin || data.origin === 'CUSTOM') && (
             <div className={styles.actions}>
-              <Link
-                className={'button ' + styles.actionButton}
+              <ButtonLink
+                variant="primary"
                 to={base + '/' + id + '/edit?returnTo=' + encodeURIComponent(returnTo)}
               >
                 {t(($) => $.edit)}
-              </Link>
+              </ButtonLink>
             </div>
           )}
           {!onSelect && (admin || data.origin === 'CUSTOM') && (
@@ -364,40 +368,37 @@ export function ExerciseDetail({
               {admin ? (
                 <>
                   {data.status !== 'ACTIVE' && (
-                    <button
+                    <Button
+                      variant="primary"
                       disabled={busy || missing.length > 0}
                       onClick={() => changeStatus('ACTIVE')}
                     >
                       {t(($) => $.publish)}
-                    </button>
+                    </Button>
                   )}
                   {data.status !== 'DRAFT' && (
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => changeStatus('DRAFT')}
-                    >
+                    <Button variant="outline" disabled={busy} onClick={() => changeStatus('DRAFT')}>
                       {t(($) => $.draft)}
-                    </button>
+                    </Button>
                   )}
                   {data.status !== 'ARCHIVED' && (
-                    <button
-                      className="secondary"
+                    <Button
+                      variant="danger-soft"
                       disabled={busy}
                       onClick={() => changeStatus('ARCHIVED')}
                     >
                       {t(($) => $.unpublish)}
-                    </button>
+                    </Button>
                   )}
                 </>
               ) : (
-                <button
-                  className="secondary"
+                <Button
+                  variant={data.status === 'ARCHIVED' ? 'secondary' : 'danger-soft'}
                   disabled={busy}
                   onClick={() => changeStatus(data.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED')}
                 >
                   {data.status === 'ARCHIVED' ? t(($) => $.restore) : t(($) => $.archive)}
-                </button>
+                </Button>
               )}
             </div>
           )}

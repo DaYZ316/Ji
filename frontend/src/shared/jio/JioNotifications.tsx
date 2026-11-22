@@ -89,6 +89,8 @@ export function JioNotifications() {
     <div className={styles.root} ref={root} inert={jio.open} aria-hidden={jio.open || undefined}>
       <Button
         ref={trigger}
+        variant="secondary"
+        shape="circle"
         className={styles.trigger}
         aria-label={unread ? t(($) => $.unreadCount, { count: unread }) : t(($) => $.notifications)}
         aria-expanded={open}
@@ -228,6 +230,9 @@ export function JioNotifications() {
                             )}
                             {!notice.readAt && (
                               <Button
+                                variant="secondary"
+                                size="sm"
+                                width="compact"
                                 className={styles.action}
                                 onClick={(event) => {
                                   event.stopPropagation()

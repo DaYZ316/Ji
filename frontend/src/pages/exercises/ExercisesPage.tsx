@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -245,7 +245,12 @@ export function ExercisesPage() {
                 }}
               />
             </FloatingField>
-            <Button type="submit" className={styles.searchButton} aria-label={t(($) => $.search)}>
+            <Button
+              type="submit"
+              width="compact"
+              className={styles.searchButton}
+              aria-label={t(($) => $.search)}
+            >
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -260,6 +265,9 @@ export function ExercisesPage() {
             </Button>
             {view === 'MINE' && (
               <ButtonLink
+                variant="brand-soft"
+                shape="circle"
+                motion="drop"
                 className={styles.createButton}
                 to={createPath}
                 aria-label={t(($) => $.create)}
@@ -364,9 +372,9 @@ export function ExercisesPage() {
                   ['', t(($) => $.any)] as [string, string],
                   ...Object.entries(meta?.muscles || {}),
                 ].map(([code, label]) => (
-                  <Button
+                  <button
                     key={code || 'any'}
-                    motion="rise"
+                    type="button"
                     className={styles.mobileMuscle}
                     aria-pressed={muscle === code}
                     disabled={!!code && !meta}
@@ -375,7 +383,7 @@ export function ExercisesPage() {
                     }}
                   >
                     {label}
-                  </Button>
+                  </button>
                 ))}
           </nav>
           <div className={styles.browserMain}>
@@ -434,6 +442,7 @@ export function ExercisesPage() {
                   </Checkbox>
                 )}
                 <Button
+                  width="full"
                   onClick={() => {
                     const panel = mobileFilters.current
                     if (panel) {
@@ -474,6 +483,8 @@ export function ExercisesPage() {
                 ].map(({ key, label, text }) => (
                   <Button
                     key={key}
+                    variant="secondary"
+                    width="compact"
                     motion="rise"
                     className={styles.activeChip}
                     aria-label={t(($) => $.removeFilter, { label, value: text })}
@@ -513,7 +524,13 @@ export function ExercisesPage() {
                   )}
                 </h2>
                 {hasConditions && (
-                  <Button motion="rise" className={styles.chip} onClick={clearConditions}>
+                  <Button
+                    variant="secondary"
+                    width="compact"
+                    motion="rise"
+                    className={styles.chip}
+                    onClick={clearConditions}
+                  >
                     {t(($) => $.clear)}
                   </Button>
                 )}
@@ -552,29 +569,25 @@ export function ExercisesPage() {
                 <div ref={emptyReveal} className={styles.empty}>
                   <p>{emptyText}</p>
                   {page > 0 ? (
-                    <Button
-                      motion="rise"
-                      className={styles.chip}
-                      onClick={() => change('page', '')}
-                    >
+                    <Button variant="secondary" motion="rise" onClick={() => change('page', '')}>
                       {t(($) => $.back)}
                     </Button>
                   ) : hasConditions ? (
-                    <Button motion="rise" className={styles.chip} onClick={clearConditions}>
+                    <Button variant="secondary" motion="rise" onClick={clearConditions}>
                       {t(($) => $.clear)}
                     </Button>
                   ) : view === 'FAVORITES' ? (
                     <Button
+                      variant="secondary"
                       motion="rise"
-                      className={styles.chip}
                       onClick={() => change('view', 'OFFICIAL')}
                     >
                       {t(($) => $.browseAll)}
                     </Button>
                   ) : view === 'MINE' ? (
-                    <Link className="button" to={createPath}>
+                    <ButtonLink variant="primary" motion="drop" to={createPath}>
                       {t(($) => $.create)} <AddIcon />
-                    </Link>
+                    </ButtonLink>
                   ) : null}
                 </div>
               )}
@@ -630,6 +643,8 @@ function Rail({
           : [['', any] as [string, string], ...options].map(([code, text]) => (
               <Button
                 key={code || 'any'}
+                variant="secondary"
+                width="compact"
                 motion="rise"
                 className={styles.chip}
                 aria-pressed={value === code}

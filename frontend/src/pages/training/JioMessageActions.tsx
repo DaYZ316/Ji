@@ -82,6 +82,9 @@ export function JioMessageActions({
             <Tooltip key={value} content={label}>
               <Button
                 className={styles.messageAction}
+                variant={selected === value ? 'accent' : 'ghost'}
+                size="sm"
+                shape="circle"
                 motion="rise"
                 aria-label={label}
                 aria-pressed={selected === value}

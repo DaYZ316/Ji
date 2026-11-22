@@ -5,7 +5,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
-import { Button, ButtonLink } from '@/shared/ui/Button'
+import { ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
@@ -105,7 +105,7 @@ function PlanReading({ plan }: { plan: Plan }) {
         actions={
           <div className={styles.planActions}>
             <ButtonLink
-              className={styles.editPlan}
+              variant="secondary"
               to={'/training/plans/' + encodeURIComponent(plan.id)}
               aria-disabled={workout.busy || undefined}
               onClick={(event) => {
@@ -185,8 +185,9 @@ function PlanReading({ plan }: { plan: Plan }) {
             setDirectoryOpen(false)
           }}
         >
-          <Button
+          <button
             ref={directoryToggle}
+            type="button"
             className={styles.railToggle}
             aria-label={t(($) => $.reading.contents)}
             aria-expanded={directoryOpen}
@@ -210,7 +211,7 @@ function PlanReading({ plan }: { plan: Plan }) {
                 />
               ))}
             </span>
-          </Button>
+          </button>
           <nav
             ref={contents}
             id="plan-reading-contents-panel"

@@ -1,10 +1,10 @@
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { statusName, tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { useAccountData } from './useAccountData'
 import { LoadState } from './LoadState'
 import { Shell } from '@/shared/layout/Shell'
+import { ButtonLink } from '@/shared/ui/Button'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './AccountWorkspace.module.css'
 
@@ -27,9 +27,9 @@ export function MembershipPage() {
           <h1>{t(($) => $.membership.title)}</h1>
           <p>{t(($) => $.membership.description)}</p>
         </div>
-        <Link className="button secondary" to="/profile">
+        <ButtonLink variant="outline" width="auto" to="/profile">
           {t(($) => $.membership.account)}
-        </Link>
+        </ButtonLink>
       </div>
       <section
         ref={summaryReveal}

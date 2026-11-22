@@ -12,8 +12,8 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ExerciseDetail } from './ExerciseDetail'
 import { ExerciseViewSwitch } from './ExerciseViewSwitch'
-import { Button } from '@/shared/ui/Button'
-import { TextButton } from '@/shared/ui/TextButton'
+import { Button, ButtonLink } from '@/shared/ui/Button'
+import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import type { ExerciseChoice } from './catalog'
@@ -181,9 +181,13 @@ export function ExerciseBrowser({
             <p>{admin ? t(($) => $.adminIntro) : t(($) => $.intro)}</p>
           </div>
           <div className={styles.actions}>
-            <Link className="button" to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}>
+            <ButtonLink
+              variant="primary"
+              motion="drop"
+              to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}
+            >
               {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       )}
@@ -200,7 +204,7 @@ export function ExerciseBrowser({
               />
             </FloatingField>
           </div>
-          <button className={styles.searchButton}>
+          <Button type="submit" variant="primary" className={styles.searchButton}>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -212,7 +216,7 @@ export function ExerciseBrowser({
               <path d="m16 16 4.5 4.5" />
             </svg>
             {t(($) => $.search)}
-          </button>
+          </Button>
         </form>
         <div className={styles.viewSwitch}>
           <ExerciseViewSwitch value={view} onChange={(value) => change('view', value)} />
@@ -276,6 +280,7 @@ export function ExerciseBrowser({
           <div className={styles.activeFilters}>
             {query && (
               <button
+                type="button"
                 aria-label={t(($) => $.removeFilter, { label: t(($) => $.query), value: query })}
                 onClick={() => {
                   setDraft({ query: '', value: '' })
@@ -288,6 +293,7 @@ export function ExerciseBrowser({
             {activeFilters.map(([key, label, values]) => (
               <button
                 key={key}
+                type="button"
                 aria-label={t(($) => $.removeFilter, {
                   label,
                   value: values?.[params.get(key) || ''] || params.get(key) || '',
@@ -299,6 +305,7 @@ export function ExerciseBrowser({
             ))}
             {params.get('archived') === 'true' && (
               <button
+                type="button"
                 aria-label={t(($) => $.removeFilter, {
                   label: t(($) => $.mine),
                   value: t(($) => $.archived),
@@ -401,20 +408,29 @@ export function ExerciseBrowser({
                             : t(($) => $.empty)}
                   </p>
                   {page > 0 ? (
-                    <button onClick={() => change('page', '0')}>{t(($) => $.back)}</button>
+                    <Button variant="secondary" motion="rise" onClick={() => change('page', '0')}>
+                      {t(($) => $.back)}
+                    </Button>
                   ) : hasConditions ? (
-                    <button onClick={clearFilters}>{t(($) => $.clear)}</button>
+                    <Button variant="secondary" motion="rise" onClick={clearFilters}>
+                      {t(($) => $.clear)}
+                    </Button>
                   ) : view === 'FAVORITES' ? (
-                    <button onClick={() => change('view', 'OFFICIAL')}>
+                    <Button
+                      variant="secondary"
+                      motion="rise"
+                      onClick={() => change('view', 'OFFICIAL')}
+                    >
                       {t(($) => $.browseAll)}
-                    </button>
+                    </Button>
                   ) : (
-                    <Link
-                      className="button"
+                    <ButtonLink
+                      variant="primary"
+                      motion="drop"
                       to={createPath + '?returnTo=' + encodeURIComponent(returnTo)}
                     >
                       {officialAdmin ? t(($) => $.createSystem) : t(($) => $.create)} <AddIcon />
-                    </Link>
+                    </ButtonLink>
                   )}
                 </div>
               )}
@@ -438,8 +454,7 @@ export function ExerciseBrowser({
           >
             {previewId && (
               <div className={styles.previewToolbar}>
-                <Link
-                  className={styles.previewLink}
+                <TextButtonLink
                   target={onSelect ? '_blank' : undefined}
                   rel={onSelect ? 'noreferrer' : undefined}
                   to={
@@ -450,10 +465,13 @@ export function ExerciseBrowser({
                   }
                 >
                   {t(($) => $.openDetail)}
-                  <ArrowIcon direction="up-right" className={styles.previewArrow} />
-                </Link>
+                  <ArrowIcon direction="up-right" />
+                </TextButtonLink>
                 <Tooltip content={t(($) => $.closePreview)}>
-                  <button
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    shape="circle"
                     className={styles.previewControl}
                     aria-label={t(($) => $.closePreview)}
                     onClick={() => {
@@ -464,7 +482,7 @@ export function ExerciseBrowser({
                     }}
                   >
                     <CloseIcon />
-                  </button>
+                  </Button>
                 </Tooltip>
               </div>
             )}
@@ -621,6 +639,10 @@ function ExerciseRow({
       </Link>
       {onAdd ? (
         <Button
+          variant="brand-soft"
+          size="sm"
+          shape="circle"
+          motion="drop"
           className={styles.pickerAdd}
           disabled={disabled || item.status !== 'ACTIVE'}
           onClick={onAdd}

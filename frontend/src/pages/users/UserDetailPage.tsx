@@ -14,6 +14,7 @@ import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -227,6 +228,7 @@ function Detail({ id }: { id: string }) {
               <div className={styles.actions}>
                 <LoadingButton
                   type="button"
+                  width="auto"
                   busy={savingTier}
                   disabled={saving || savingTier || !tier || tier === data.membership.tier}
                   busyLabel={t(($) => $.membershipSaving)}
@@ -249,9 +251,9 @@ function Detail({ id }: { id: string }) {
                     : t(($) => $.enableImpact, { username: user.username })}
                 </p>
                 {!editing ? (
-                  <button className="secondary" type="button" onClick={() => setEditing(true)}>
+                  <Button variant="secondary" motion="rise" onClick={() => setEditing(true)}>
                     {user.status === 'ACTIVE' ? t(($) => $.disable) : t(($) => $.enable)}
-                  </button>
+                  </Button>
                 ) : (
                   <form
                     className={styles.statusForm}
@@ -283,9 +285,9 @@ function Detail({ id }: { id: string }) {
                       >
                         {t(($) => $.confirm)}
                       </LoadingButton>
-                      <button
-                        type="button"
-                        className="secondary"
+                      <Button
+                        variant="secondary"
+                        motion="rise"
                         disabled={saving}
                         onClick={() => {
                           setEditing(false)
@@ -295,7 +297,7 @@ function Detail({ id }: { id: string }) {
                         }}
                       >
                         {t(($) => $.cancel)}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}

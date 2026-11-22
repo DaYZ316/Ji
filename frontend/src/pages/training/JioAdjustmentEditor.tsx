@@ -87,6 +87,9 @@ export function JioAdjustmentEditor({
                   />
                   {!frozen && item.sets.length > 1 && (
                     <Button
+                      variant="danger-soft"
+                      size="sm"
+                      width="compact"
                       onClick={() =>
                         change({
                           ...draft,
@@ -104,6 +107,7 @@ export function JioAdjustmentEditor({
             })}
             <div className={styles.actions}>
               <Button
+                variant="secondary"
                 motion="drop"
                 disabled={item.sets.length >= 30}
                 onClick={() =>
@@ -121,6 +125,7 @@ export function JioAdjustmentEditor({
               </Button>
               {!protectedItem && (
                 <Button
+                  variant="danger-soft"
                   onClick={() =>
                     change({ ...draft, exercises: draft.exercises.filter((_, n) => n !== i) })
                   }
@@ -133,6 +138,7 @@ export function JioAdjustmentEditor({
         )
       })}
       <Button
+        variant="secondary"
         motion="drop"
         disabled={disabled || draft.exercises.length >= 50}
         onClick={() => setAddOpen(!addOpen)}

@@ -13,6 +13,7 @@
   font: inherit;
   font-weight: var(--weight-semibold);
   text-align: left;
+  white-space: normal;
   cursor: pointer;
 }
 

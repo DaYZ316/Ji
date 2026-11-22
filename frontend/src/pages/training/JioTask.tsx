@@ -272,12 +272,19 @@ export function JioTask({
       {data.pages > 1 && (
         <div className={styles.actions}>
           <Button
+            variant="secondary"
+            size="sm"
             disabled={data.page + 1 >= data.pages || busy}
             onClick={() => data.setPage(data.page + 1)}
           >
             {t(($) => $.older)}
           </Button>
-          <Button disabled={data.page === 0 || busy} onClick={() => data.setPage(data.page - 1)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={data.page === 0 || busy}
+            onClick={() => data.setPage(data.page - 1)}
+          >
             {t(($) => $.newer)}
           </Button>
         </div>
@@ -297,6 +304,8 @@ export function JioTask({
                   {question.options.map((option) => (
                     <Button
                       key={option}
+                      variant={answers[question.id] === option ? 'accent' : 'secondary'}
+                      width="auto"
                       aria-pressed={answers[question.id] === option}
                       onClick={() =>
                         setAnswers((old) => ({
@@ -324,7 +333,6 @@ export function JioTask({
           <div className={styles.actions}>
             {compact && <div className={styles.trust}>{trust}</div>}
             <LoadingButton
-              className={styles.sendButton}
               busy={busy}
               busyLabel={task.processing ? t(($) => $.thinking) : t(($) => $.sending)}
               disabled={locked || (!message.trim() && !Object.values(answers).some(Boolean))}
@@ -339,6 +347,7 @@ export function JioTask({
         <div className={styles.notice}>
           <p>{t(($) => $[data.blocked === 'conflict' ? 'conflict' : 'uncertain'])}</p>
           <Button
+            size="sm"
             onClick={() => {
               void data.reconcile().then((result) => {
                 if (!result) return
@@ -355,6 +364,8 @@ export function JioTask({
           </Button>
           {dirty && (
             <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 void data.reconcile().then((result) => {
                   if (result) {
@@ -431,6 +442,7 @@ export function JioTask({
         task.status === 'OPEN' &&
         !data.blocked && (
           <Button
+            variant="secondary"
             disabled={busy}
             onClick={() => {
               draft.current = null
@@ -454,6 +466,7 @@ export function JioTask({
       <div className={styles.actions}>
         {task.status === 'OPEN' && (
           <Button
+            variant="danger-soft"
             disabled={busy}
             onClick={() => {
               if (window.confirm(t(($) => $.cancelConfirm)))
@@ -485,6 +498,7 @@ export function JioTask({
             {t(($) => $.deleteMemories)}
           </Checkbox>
           <Button
+            variant="danger"
             disabled={busy}
             onClick={() => {
               if (!window.confirm(t(($) => $.deleteConfirm))) return
@@ -577,7 +591,11 @@ function EntryBody({
                   <Button disabled={disabled} onClick={() => onDecision(offer.id, true)}>
                     {t(($) => $.remember)}
                   </Button>
-                  <Button disabled={disabled} onClick={() => onDecision(offer.id, false)}>
+                  <Button
+                    variant="secondary"
+                    disabled={disabled}
+                    onClick={() => onDecision(offer.id, false)}
+                  >
                     {t(($) => $.reject)}
                   </Button>
                 </div>

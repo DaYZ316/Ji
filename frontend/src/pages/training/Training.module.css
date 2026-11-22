@@ -92,33 +92,6 @@
   margin-top: var(--space-8);
 }
 
-.aiLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  color: var(--ink);
-  font-size: var(--button-font-size);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.aiLink:hover,
-.aiLink:focus-visible {
-  color: var(--brand-ink);
-  text-decoration: none;
-}
-
-.aiArrow {
-  position: relative;
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  overflow: hidden;
-  line-height: 1;
-}
-
 .values {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

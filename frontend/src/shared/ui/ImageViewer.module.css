@@ -45,14 +45,9 @@
   z-index: 1;
   top: var(--space-3);
   right: var(--space-3);
-  display: grid;
-  place-items: center;
   width: 44px;
   min-height: 44px;
   height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
   background: var(--motion-button-background);
   color: var(--ink);
   transition:

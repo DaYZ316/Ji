@@ -4,17 +4,11 @@
 }
 
 .trigger {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
+  --button-height: var(--header-control-size);
   --button-hover-foreground: var(--ink);
   --notice-accent: var(--primary);
 
   position: relative;
-  width: var(--header-control-size);
-  min-width: var(--header-control-size);
-  height: var(--header-control-size);
-  padding: 0;
-  border-radius: var(--radius-circle);
 }
 
 .icon {
@@ -324,15 +318,8 @@
 }
 
 .action {
-  --motion-button-background: var(--raised);
   position: relative;
   z-index: 2;
-  min-height: 44px;
-  border: 0;
-  padding: var(--space-1) var(--space-4);
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-small);
 }
 
 .deleted,

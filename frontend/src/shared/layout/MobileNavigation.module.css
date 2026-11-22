@@ -123,13 +123,8 @@
 
   .workoutLink {
     --button-height: var(--space-12);
-    --button-padding-start: 0;
-    --button-padding-end: 0;
     --button-icon-size: var(--space-6);
 
-    flex: none;
-    width: var(--button-height);
-    height: var(--button-height);
     pointer-events: auto;
   }
 

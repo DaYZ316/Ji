@@ -200,6 +200,8 @@ export function JioTrustMenu({
       <Button
         ref={trigger}
         className={styles.trigger}
+        variant="ghost"
+        width="compact"
         aria-label={t(($) => $.trust) + '：' + t(($) => $.trustLevels[value])}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -270,8 +272,9 @@ export function JioTrustMenu({
       >
         <p className={styles.heading}>{t(($) => $.trust)}</p>
         {modes.map((mode) => (
-          <Button
+          <button
             key={mode}
+            type="button"
             role="menuitemradio"
             tabIndex={-1}
             aria-checked={shown === mode}
@@ -294,7 +297,7 @@ export function JioTrustMenu({
             <span className={styles.selection} aria-hidden="true">
               {shown === mode && <JioActionIcon name="check" />}
             </span>
-          </Button>
+          </button>
         ))}
       </div>
       <dialog
@@ -311,7 +314,8 @@ export function JioTrustMenu({
         <p id={confirmDescriptionId}>{t(($) => $.trustConfirmDescription)}</p>
         <div className={styles.confirmActions}>
           <Button
-            className="secondary"
+            variant="secondary"
+            motion="rise"
             disabled={!!pending}
             autoFocus
             onClick={() => setConfirmingTrust(false)}

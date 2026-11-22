@@ -151,6 +151,7 @@ function OptionGroup({
             <Button
               key={option.value}
               type="button"
+              width="compact"
               motion="expand"
               className={styles.optionPill}
               aria-pressed={selected}
@@ -984,6 +985,7 @@ export function PlanningRequirementsForm({
                       <Button
                         key={part}
                         type="button"
+                        width="compact"
                         motion="expand"
                         className={styles.optionPill}
                         aria-pressed={selected}
@@ -1013,6 +1015,7 @@ export function PlanningRequirementsForm({
                       <Button
                         key={option.value}
                         type="button"
+                        width="full"
                         motion="fade"
                         className={styles.choiceRow}
                         aria-pressed={selected}
@@ -1074,6 +1077,7 @@ export function PlanningRequirementsForm({
 
         <LoadingButton
           type="submit"
+          width="full"
           className={styles.submitButton}
           busy={busy && step === last}
           busyLabel={t(($) => $.ai.guide.sending)}

@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ConnectionsLoading } from './SettingsLoading'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -218,7 +219,9 @@ export function OAuthBindings({
                           ((passwordEnabled && !row.binding) ||
                             (!passwordEnabled && row.binding)) && (
                             <LoadingButton
-                              className={`${accountStyles.compact} ${accountStyles.bindingButton}`}
+                              className={accountStyles.bindingButton}
+                              variant="secondary"
+                              width="auto"
                               busy={operation === row.provider}
                               busyLabel={t(($) => $.oauth.authorizing)}
                               disabled={disabled || !!operation || !!unlinking}
@@ -230,8 +233,11 @@ export function OAuthBindings({
                             </LoadingButton>
                           )}
                         {passwordEnabled && row.binding && (
-                          <button
-                            className={`${accountStyles.compact} ${accountStyles.bindingButton} ${accountStyles.unlinkButton}`}
+                          <Button
+                            className={`${accountStyles.bindingButton} ${accountStyles.unlinkButton}`}
+                            variant="danger-soft"
+                            width="auto"
+                            motion="rise"
                             data-hidden={unlinking?.id === row.binding.id || undefined}
                             aria-hidden={unlinking?.id === row.binding.id || undefined}
                             tabIndex={unlinking?.id === row.binding.id ? -1 : undefined}
@@ -245,7 +251,7 @@ export function OAuthBindings({
                             }}
                           >
                             {t(($) => $.oauth.unlink)}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -322,16 +328,16 @@ export function OAuthBindings({
                               >
                                 {t(($) => $.oauth.confirmUnlink)}
                               </LoadingButton>
-                              <button
-                                type="button"
-                                className={accountStyles.compact}
+                              <Button
+                                variant="secondary"
+                                motion="rise"
                                 disabled={!!operation}
                                 onClick={() => {
                                   closeUnlink()
                                 }}
                               >
                                 {t(($) => $.oauth.cancelUnlink)}
-                              </button>
+                              </Button>
                             </div>
                           </form>
                         </div>

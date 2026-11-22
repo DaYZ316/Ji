@@ -15,6 +15,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Brand } from '@/shared/ui/Brand'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -667,25 +668,10 @@ export function OAuthCompletePage() {
                   <LoadingButton
                     type="submit"
                     className={styles.submitButton}
+                    width="full"
                     busy={busy === 'save'}
                     disabled={!!busy}
                     busyLabel={t(($) => $.oauth.verifying)}
-                    onPointerEnter={(event) => {
-                      const rect = event.currentTarget.getBoundingClientRect()
-                      event.currentTarget.style.setProperty(
-                        '--submit-hover-x',
-                        `${event.clientX - rect.left}px`,
-                      )
-                      event.currentTarget.style.setProperty(
-                        '--submit-hover-y',
-                        `${event.clientY - rect.top}px`,
-                      )
-                    }}
-                    onFocus={(event) => {
-                      if (!event.currentTarget.matches(':focus-visible')) return
-                      event.currentTarget.style.setProperty('--submit-hover-x', '50%')
-                      event.currentTarget.style.setProperty('--submit-hover-y', '50%')
-                    }}
                   >
                     <ArrowButtonContent
                       direction="right"
@@ -704,9 +690,10 @@ export function OAuthCompletePage() {
                     />
                   </LoadingButton>
                   {replacement && (
-                    <button
-                      type="button"
-                      className="secondary"
+                    <Button
+                      variant="outline"
+                      width="full"
+                      motion="rise"
                       disabled={!!busy}
                       onClick={() => {
                         void move(-1, () => {
@@ -716,7 +703,7 @@ export function OAuthCompletePage() {
                       }}
                     >
                       {t(($) => $.oauth.keepExisting)}
-                    </button>
+                    </Button>
                   )}
                 </form>
               )}

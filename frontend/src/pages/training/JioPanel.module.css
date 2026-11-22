@@ -79,7 +79,6 @@
 }
 
 .panelButton {
-  --button-background: transparent;
   --button-foreground: var(--ink);
   --button-hover-background: transparent;
   --button-active-background: transparent;
@@ -96,12 +95,8 @@
   border: 0;
   border-radius: 0;
   padding: 0;
-  background: var(--motion-button-background);
+  background: transparent;
   color: var(--ink);
-}
-
-.panelButton[data-button-motion]::before {
-  content: none;
 }
 
 .panelButton svg {

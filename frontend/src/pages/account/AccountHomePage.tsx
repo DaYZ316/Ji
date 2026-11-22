@@ -274,13 +274,14 @@ export function AccountHomePage() {
                 <Skeleton shape="rectangle" />
               </span>
             ) : current ? (
-              <ButtonLink className={styles.focusButton} to={workoutRoute(current.id)}>
+              <ButtonLink className={styles.focusButton} width="auto" to={workoutRoute(current.id)}>
                 <ArrowButtonContent direction="right" label={t(($) => $.home.current.resume)} />
               </ButtonLink>
             ) : recommended ? (
               <LoadingButton
                 type="button"
                 className={styles.focusButton}
+                width="auto"
                 busy={starting}
                 busyLabel={t(($) => $.home.brief.starting)}
                 disabled={starting}
@@ -293,7 +294,7 @@ export function AccountHomePage() {
               </LoadingButton>
             ) : noPlans ? (
               <div className={styles.focusActionsGroup}>
-                <ButtonLink className={styles.focusButton} to="/training/plans/new">
+                <ButtonLink className={styles.focusButton} width="auto" to="/training/plans/new">
                   <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
                 </ButtonLink>
                 {jio.aiEnabled && (
@@ -304,7 +305,7 @@ export function AccountHomePage() {
                 )}
               </div>
             ) : (
-              <ButtonLink className={styles.focusButton} to="/training">
+              <ButtonLink className={styles.focusButton} width="auto" to="/training">
                 <ArrowButtonContent direction="right" label={t(($) => $.home.ready.start)} />
               </ButtonLink>
             )}
@@ -447,7 +448,7 @@ export function AccountHomePage() {
               <h3>{t(($) => $.home.plans.emptyTitle)}</h3>
               <p>{t(($) => $.home.plans.emptyNote)}</p>
             </div>
-            <ButtonLink className={styles.emptyAction} to="/training/plans/new">
+            <ButtonLink className={styles.emptyAction} width="auto" to="/training/plans/new">
               <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
             </ButtonLink>
           </div>

@@ -26,12 +26,12 @@ export function LoadingPreviewPage() {
         <h1>{t(($) => $.loadingPreview.title)}</h1>
         <p>{t(($) => $.loadingPreview.description)}</p>
         <div className={styles.controls}>
-          <button type="button" onClick={() => setActive((value) => !value)}>
+          <Button width="auto" onClick={() => setActive((value) => !value)}>
             {active ? t(($) => $.loadingPreview.stop) : t(($) => $.loadingPreview.start)}
-          </button>
-          <button type="button" className="secondary" onClick={toggleTheme}>
+          </Button>
+          <Button variant="secondary" width="auto" motion="rise" onClick={toggleTheme}>
             {theme === 'dark' ? t(($) => $.header.themeLight) : t(($) => $.header.themeDark)}
-          </button>
+          </Button>
           <Checkbox checked={still} onChange={(event) => setStill(event.target.checked)}>
             {t(($) => $.loadingPreview.static)}
           </Checkbox>

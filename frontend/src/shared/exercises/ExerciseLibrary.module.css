@@ -5,9 +5,6 @@
 
 .pickerAdd {
   justify-self: center;
-  min-width: 36px;
-  min-height: 44px;
-  padding-inline: var(--space-2);
 }
 
 .heading {
@@ -292,7 +289,7 @@
   margin-top: var(--space-3);
 }
 
-.activeFilters button {
+.activeFilters > button:not([data-text-button]) {
   --button-hover-foreground: var(--primary);
 
   gap: var(--space-3);
@@ -304,6 +301,7 @@
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -311,13 +309,13 @@
   font-weight: var(--weight-semibold);
 }
 
-.activeFilters button svg {
+.activeFilters > button:not([data-text-button]) svg {
   flex: none;
   width: 16px;
   height: 16px;
 }
 
-.activeFilters button:is(:hover, :focus-visible) {
+.activeFilters > button:not([data-text-button]):is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--ink);
 }
@@ -729,63 +727,16 @@
   background: var(--surface);
 }
 
-.previewToolbar .previewLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  color: var(--muted);
-  font-size: var(--font-small);
-  text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.previewToolbar .previewLink:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-  text-decoration: none;
-}
-
-.previewArrow {
-  position: relative;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  overflow: hidden;
-  line-height: 1;
-}
-
 .previewToolbar .previewControl {
-  --button-hover-foreground: var(--primary);
-
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  width: 44px;
-  height: 44px;
-  padding: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: var(--raised);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-press) var(--ease-out);
+  --button-hover-background: var(--selected);
+  --button-hover-foreground: var(--brand-ink);
+  --motion-button-background: var(--raised);
 }
 
 .previewToolbar .previewControl svg {
   flex: none;
   width: 20px;
   height: 20px;
-}
-
-.previewToolbar .previewControl:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
-  text-decoration: none;
 }
 
 @keyframes laneStart {

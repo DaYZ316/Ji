@@ -1,6 +1,6 @@
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { ButtonLink } from '@/shared/ui/Button'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useTranslation } from 'react-i18next'
@@ -29,9 +29,9 @@ export function AdminOnly({ children, title }: { children: ReactNode; title?: st
         <p className="state-description">
           <LocalizedText ns="usersFeedback">{(text) => text(($) => $.denied)}</LocalizedText>
         </p>
-        <Link className="button" to="/home">
+        <ButtonLink variant="primary" to="/home">
           <LocalizedText ns="usersFeedback">{(text) => text(($) => $.backHome)}</LocalizedText>
-        </Link>
+        </ButtonLink>
       </>
     )
   return children

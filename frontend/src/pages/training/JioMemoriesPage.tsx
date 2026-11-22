@@ -129,6 +129,7 @@ function MemoryEditor({
           {t(($) => $.update)}
         </Button>
         <Button
+          variant="danger-soft"
           disabled={disabled}
           onClick={() => {
             if (window.confirm(t(($) => $.deleteMemoryConfirm))) onChange()

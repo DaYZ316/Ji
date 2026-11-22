@@ -1,12 +1,12 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { AddIcon } from '@/shared/ui/AddIcon'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { tierName } from '@/shared/account/labels'
@@ -127,9 +127,9 @@ function AiPlanCard({ plan }: { plan: Plan }) {
         </dl>
       )}
       {!plan.aiEnabled && (
-        <Link className="button secondary" to="/membership">
+        <ButtonLink variant="secondary" width="auto" to="/membership">
           {t(($) => $.plan.upgrade)}
-        </Link>
+        </ButtonLink>
       )}
     </section>
   )

@@ -17,6 +17,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Brand } from '@/shared/ui/Brand'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
@@ -365,9 +366,9 @@ export function WelcomeProfilePage() {
                         <Avatar seed={user?.id} url={profile.avatarUrl} />
                       </div>
                       <div className={styles.avatarActions}>
-                        <button type="button" className="secondary" disabled>
+                        <Button variant="outline" size="sm" disabled>
                           {t(($) => $.welcome.upload)}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     <div data-field className={accountStyles.field}>
@@ -470,25 +471,10 @@ export function WelcomeProfilePage() {
               <LoadingButton
                 type="submit"
                 className={styles.submitButton}
+                width="full"
                 busy={busy}
                 disabled={busy || signingOut}
                 busyLabel={t(($) => $.welcome.saving)}
-                onPointerEnter={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  event.currentTarget.style.setProperty(
-                    '--submit-hover-x',
-                    `${event.clientX - rect.left}px`,
-                  )
-                  event.currentTarget.style.setProperty(
-                    '--submit-hover-y',
-                    `${event.clientY - rect.top}px`,
-                  )
-                }}
-                onFocus={(event) => {
-                  if (!event.currentTarget.matches(':focus-visible')) return
-                  event.currentTarget.style.setProperty('--submit-hover-x', '50%')
-                  event.currentTarget.style.setProperty('--submit-hover-y', '50%')
-                }}
               >
                 <ArrowButtonContent
                   direction="right"

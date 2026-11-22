@@ -73,7 +73,7 @@
   margin-bottom: var(--space-2);
 }
 
-.popup button {
+.popup button:not([data-button-variant]) {
   min-width: 0;
   min-height: 44px;
   padding: 0;
@@ -96,17 +96,17 @@
   text-overflow: ellipsis;
 }
 
-.popup button:not(:disabled):is(:hover, :focus-visible) {
+.popup button:not([data-button-variant], :disabled):is(:hover, :focus-visible) {
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
 
-.popup button:focus-visible {
+.popup button:not([data-button-variant]):focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
 }
 
-.popup button:disabled {
+.popup button:not([data-button-variant]):disabled {
   color: var(--disabled-text);
   background: transparent;
 }
@@ -177,42 +177,6 @@
   margin-top: var(--space-2);
 }
 
-.popup .clearButton {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-button);
-  background: var(--raised);
-  font-size: var(--font-small);
-}
-
-.clearButton::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--button-hover-background);
-  clip-path: circle(0 at var(--clear-hover-x, 50%) var(--clear-hover-y, 50%));
-  pointer-events: none;
-  transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.popup .clearButton:not(:disabled):is(:hover, :focus-visible, :active) {
-  background: var(--raised);
-  color: var(--button-hover-foreground);
-}
-
-.clearButton:not(:disabled):is(:hover, :focus-visible, :active)::before {
-  clip-path: circle(150% at var(--clear-hover-x, 50%) var(--clear-hover-y, 50%));
-}
-
-.clearButton:not(:disabled):active::before {
-  background: var(--button-active-background);
-}
-
 .days,
 .years,
 .months {
@@ -246,10 +210,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clearButton::before {
-    transition: none;
-  }
-
   .popup,
   .days,
   .years,

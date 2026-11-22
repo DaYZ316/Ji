@@ -221,10 +221,6 @@
   color: var(--muted);
 }
 
-.editAction.editAction[data-button-motion]::before {
-  content: none;
-}
-
 .editAction.editAction svg {
   width: 16px;
   height: 16px;
@@ -354,15 +350,8 @@
   text-align: center;
 }
 
-/* Compact pills in Back colors, filled from below like the other secondary actions. */
 .older,
 .inlineAction {
-  --motion-button-background: var(--raised);
-  min-height: 44px;
-  border: 0;
-  padding: var(--space-1) var(--space-4);
-  background: var(--raised);
-  color: var(--ink);
   font-size: var(--font-small);
 }
 

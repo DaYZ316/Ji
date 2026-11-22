@@ -1,14 +1,8 @@
 .launcher {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
+  --button-height: var(--header-control-size);
   --button-hover-foreground: var(--ink);
   --jio-icon-size: calc(var(--header-control-size) * 0.8);
 
-  width: var(--header-control-size);
-  min-width: var(--header-control-size);
-  height: var(--header-control-size);
-  padding: 0;
-  border-radius: var(--radius-circle);
   transition:
     color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);

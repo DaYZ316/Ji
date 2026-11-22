@@ -392,6 +392,7 @@ export function JioChat({
             {olderPage + 1 < data.pages && (
               <Button
                 className={styles.older}
+                variant="secondary"
                 motion="rise"
                 disabled={loadingOlder}
                 aria-busy={loadingOlder}
@@ -499,6 +500,7 @@ export function JioChat({
             {task.displayState === 'FAILED' && !data.blocked && (
               <Button
                 className={styles.inlineAction}
+                variant="secondary"
                 motion="rise"
                 disabled={data.busy}
                 onClick={() => {
@@ -517,6 +519,7 @@ export function JioChat({
             {data.blocked && (
               <Button
                 className={styles.inlineAction}
+                variant="secondary"
                 motion="rise"
                 onClick={() => {
                   void data.reconcile()
@@ -898,6 +901,9 @@ function UserMessage({
             <Tooltip content={t(($) => $.editMessage)}>
               <EditIconButton
                 className={styles.editAction}
+                shape="pill"
+                width="compact"
+                motion="fade"
                 aria-label={t(($) => $.editMessage)}
                 onClick={() => {
                   setDraft(text)

@@ -28,8 +28,8 @@
 
 .button[data-text-button-tone='brand'] {
   --text-btn-color: var(--brand-ink);
-  --text-btn-hover-color: var(--primary);
-  --text-btn-active-color: var(--primary-pressed);
+  --text-btn-hover-color: var(--brand-ink-hover);
+  --text-btn-active-color: var(--brand-ink-active);
 }
 
 .button[data-text-button-tone='ink'] {
@@ -46,7 +46,7 @@
 }
 
 .button[data-text-button-size='sm'] {
-  padding: var(--space-0-5) var(--space-1-5, var(--space-1));
+  padding: var(--space-0-5) var(--space-1);
   font-size: var(--font-id);
 }
 

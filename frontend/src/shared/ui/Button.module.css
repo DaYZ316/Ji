@@ -6,54 +6,61 @@
   --button-current-max-width: var(--button-max-width-md);
 }
 
+:where(.button[data-button-motion]) {
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+:where(.button[data-button-motion]:lang(en)) {
+  letter-spacing: 0.03em;
+}
+
 .button:global(.secondary) {
   --motion-button-background: transparent;
 }
 
 /* Variants: primary inherits :root tokens so page-level overrides remain compatible. */
-.button[data-button-variant='secondary'] {
+:where(.button[data-button-variant='secondary']) {
   --button-background: var(--raised);
   --button-foreground: var(--ink);
   --motion-button-background: var(--raised);
   --button-border-color: transparent;
 }
 
-.button[data-button-variant='accent'] {
+:where(.button[data-button-variant='accent']) {
   --button-background: var(--primary);
   --button-foreground: var(--button-hover-foreground);
   --button-hover-background: var(--primary-pressed);
-  --button-active-background: color-mix(in srgb, var(--primary-pressed) 86%, var(--ink));
+  --button-active-background: var(--button-accent-active);
   --motion-button-background: var(--primary);
   --button-border-color: transparent;
   --loading-dot-color: var(--loading-dot-on-accent);
 }
 
-.button[data-button-variant='brand-outline'] {
+:where(.button[data-button-variant='brand-outline']) {
   --button-background: transparent;
   --button-foreground: var(--brand-ink);
   --motion-button-background: transparent;
+  --button-border-width: var(--stroke-width);
   --button-border-color: color-mix(in srgb, var(--primary) 62%, transparent);
-
-  border: var(--stroke-width) solid var(--button-border-color);
 }
 
-.button[data-button-variant='brand-soft'] {
+:where(.button[data-button-variant='brand-soft']) {
   --button-background: var(--brand-soft);
   --button-foreground: var(--brand-ink);
   --motion-button-background: var(--brand-soft);
   --button-border-color: transparent;
 }
 
-.button[data-button-variant='outline'] {
+:where(.button[data-button-variant='outline']) {
   --button-background: transparent;
   --button-foreground: var(--ink);
   --motion-button-background: transparent;
+  --button-border-width: var(--stroke-width);
   --button-border-color: var(--border-strong);
-
-  border: var(--stroke-width) solid var(--button-border-color);
 }
 
-.button[data-button-variant='ghost'] {
+:where(.button[data-button-variant='ghost']) {
   --button-background: transparent;
   --button-foreground: var(--ink);
   --button-hover-background: var(--raised);
@@ -64,12 +71,12 @@
   --button-border-color: transparent;
 }
 
-.button[data-button-variant='danger'] {
+:where(.button[data-button-variant='danger']) {
   --button-background: var(--negative);
   --button-foreground: var(--surface);
-  --button-hover-background: color-mix(in srgb, var(--negative) 84%, var(--ink));
+  --button-hover-background: var(--button-danger-hover);
   --button-hover-foreground: var(--surface);
-  --button-active-background: color-mix(in srgb, var(--negative) 72%, var(--ink));
+  --button-active-background: var(--button-danger-active);
   --button-active-foreground: var(--surface);
   --motion-button-background: var(--negative);
   --button-border-color: transparent;
@@ -77,12 +84,12 @@
   --loading-dot-color: var(--loading-dot-on-accent);
 }
 
-.button[data-button-variant='danger-soft'] {
+:where(.button[data-button-variant='danger-soft']) {
   --button-background: var(--raised);
   --button-foreground: var(--negative);
   --button-hover-background: var(--negative);
   --button-hover-foreground: var(--surface);
-  --button-active-background: color-mix(in srgb, var(--negative) 84%, var(--ink));
+  --button-active-background: var(--button-danger-hover);
   --button-active-foreground: var(--surface);
   --motion-button-background: var(--raised);
   --button-border-color: transparent;
@@ -109,13 +116,18 @@
   font-size: var(--font-control);
 }
 
-/* Width constraints (exempt circle buttons and single-icon buttons) */
-.button[data-button-width='default']:not([data-button-shape='circle'], :has(> svg:only-child)) {
+/* Width constraints use :where() so page-level overrides remain cleanly applicable. */
+:where(
+  .button[data-button-width='default']:not(
+      [data-button-shape='circle'],
+      :has(> :is(svg, [data-add-icon]):only-child)
+    )
+) {
   min-width: var(--button-current-min-width);
   max-width: min(100%, var(--button-current-max-width));
 }
 
-.button[data-button-width='compact'] {
+:where(.button[data-button-width='compact']) {
   min-width: auto;
   max-width: min(100%, var(--button-current-max-width));
 }
@@ -126,7 +138,12 @@
   max-width: none;
 }
 
-.button[data-button-width='auto']:not([data-button-shape='circle'], :has(> svg:only-child)) {
+:where(
+  .button[data-button-width='auto']:not(
+      [data-button-shape='circle'],
+      :has(> :is(svg, [data-add-icon]):only-child)
+    )
+) {
   min-width: var(--button-current-min-width);
   max-width: 100%;
 }
@@ -243,7 +260,15 @@
   background: var(--button-active-background);
 }
 
-.button[data-button-variant='ghost']:disabled {
+.button[data-button-motion]:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  border-color: var(--border);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.button[data-button-variant='ghost']:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
   background: transparent;
   border-color: transparent;
 }

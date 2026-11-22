@@ -7,6 +7,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Avatar } from '@/shared/ui/Avatar'
+import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { LanguageButton } from './LanguageButton'
@@ -350,17 +351,18 @@ export function AccountMenu() {
         <h2 id={logoutTitleId}>{t(($) => $.header.logoutTitle)}</h2>
         <p id={logoutDescriptionId}>{t(($) => $.header.logoutDescription)}</p>
         <div className={styles.logoutActions}>
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
+            motion="rise"
             disabled={leaving}
             onClick={() => setConfirmingLogout(false)}
           >
             {t(($) => $.picker.cancel)}
-          </button>
+          </Button>
           <LoadingButton
             type="button"
-            className={styles.logoutConfirm}
+            variant="danger"
             busy={leaving}
             busyLabel={t(($) => $.loading.signingOut)}
             onClick={() => void exit()}

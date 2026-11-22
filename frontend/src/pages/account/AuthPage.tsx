@@ -373,6 +373,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
                     <LoadingButton
                       className={styles.loginSubmit}
+                      width="full"
                       onPointerEnter={setLoginHoverOrigin}
                       onFocus={(event) => {
                         if (!event.currentTarget.matches(':focus-visible')) return
@@ -398,6 +399,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   <div className={styles.loginPasswordStage} inert={loginStep !== 'password'}>
                     <LoadingButton
                       className={styles.loginSubmit}
+                      width="full"
                       onPointerEnter={setLoginHoverOrigin}
                       onFocus={(event) => {
                         if (!event.currentTarget.matches(':focus-visible')) return

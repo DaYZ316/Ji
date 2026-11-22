@@ -284,8 +284,9 @@ export function AiPlanGuidePage() {
             <div className={styles.dialogButtons}>
               <Button
                 type="button"
+                variant="secondary"
+                width="auto"
                 motion="rise"
-                className={styles.dialogSecondary}
                 disabled={syncing}
                 onClick={sendOnlyThisTime}
               >
@@ -293,6 +294,7 @@ export function AiPlanGuidePage() {
               </Button>
               <LoadingButton
                 type="button"
+                width="auto"
                 busy={syncing}
                 busyLabel={t(($) => $.ai.guide.syncing)}
                 onClick={() => void syncAndSend()}

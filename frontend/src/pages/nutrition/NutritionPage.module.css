@@ -1123,6 +1123,7 @@
   color: var(--ink);
   font-weight: inherit;
   text-transform: none;
+  white-space: normal;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 

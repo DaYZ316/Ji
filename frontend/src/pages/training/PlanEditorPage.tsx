@@ -41,7 +41,7 @@ export function PlanEditorPage() {
 function AiPlanEntry() {
   const { t } = useTranslation('training')
   return (
-    <ButtonLink className={styles.aiPlanEntry} to="/training/plans/ai">
+    <ButtonLink variant="brand-outline" className={styles.aiPlanEntry} to="/training/plans/ai">
       {t(($) => $.ai.title)}
       <ArrowIcon direction="up-right" />
     </ButtonLink>

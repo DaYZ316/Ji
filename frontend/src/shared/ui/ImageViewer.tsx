@@ -40,6 +40,8 @@ export function ImageViewer({
       <img src={src} alt={alt} referrerPolicy={referrerPolicy} loading="lazy" />
       <Button
         type="button"
+        variant="secondary"
+        shape="circle"
         className={styles.close}
         aria-label={closeLabel}
         onClick={() => ref.current?.close()}

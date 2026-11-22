@@ -1,19 +1,5 @@
-a.aiPlanEntry[data-button-motion] {
-  --button-background: var(--raised);
-  --button-foreground: var(--brand-ink);
-
+.aiPlanEntry {
   flex: none;
-  border: var(--stroke-width) solid var(--primary);
-  color: var(--brand-ink);
-  white-space: nowrap;
-}
-
-a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
-    :hover,
-    :focus-visible,
-    :active
-  ) {
-  color: var(--button-hover-foreground);
 }
 
 .draftTitle {
@@ -138,9 +124,6 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
 .sectionAddButton,
 .addMoreButton,
 .addSetButton {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
   min-height: 44px;
   padding-inline: var(--space-4);
   font-size: var(--font-small);
@@ -282,6 +265,7 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   font-weight: var(--weight-semibold);
   text-align: start;
   text-transform: none;
+  white-space: normal;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
@@ -374,23 +358,10 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   gap: var(--space-2);
 }
 
-.iconAction,
 .dangerIconAction,
 .removeSetButton {
   --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
-  flex: none;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--radius-circle);
-}
-
-.dangerIconAction,
-.removeSetButton {
+  --motion-button-background: var(--raised);
   --button-foreground: var(--muted);
   --button-hover-background: var(--negative);
   --button-hover-foreground: var(--surface);
@@ -470,13 +441,13 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
 }
 
 .setTable {
-  --set-columns: 2.75rem minmax(0, 1fr) minmax(0, 1fr) minmax(5.5rem, 0.85fr) 44px;
+  --set-columns: 2.75rem minmax(0, 1fr) minmax(0, 1fr) minmax(5.5rem, 0.85fr) var(--button-height);
 
   min-width: 0;
 }
 
 .setTable[data-fields='1'] {
-  --set-columns: 2.75rem minmax(0, 1.35fr) minmax(5.5rem, 0.85fr) 44px;
+  --set-columns: 2.75rem minmax(0, 1.35fr) minmax(5.5rem, 0.85fr) var(--button-height);
 }
 
 .setHeader,
@@ -847,17 +818,6 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   gap: var(--space-3);
 }
 
-.editorAdd {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
-  width: 100%;
-}
-
-.saveButton {
-  width: 100%;
-}
-
 .editorActions .mobileCancel {
   display: none;
 }
@@ -961,19 +921,6 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   min-height: 44px;
   padding-inline: var(--space-4);
   font-size: var(--font-small);
-}
-
-.pickerClose {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-
-  flex: none;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--radius-circle);
 }
 
 .pickerBody {
@@ -1113,9 +1060,6 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   }
 
   .editorLayout .editorActions .mobileCancel {
-    --button-background: var(--raised);
-    --button-foreground: var(--ink);
-
     display: inline-flex;
   }
 
@@ -1161,11 +1105,11 @@ a.aiPlanEntry[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-b
   }
 
   .setTable[data-fields='1'] {
-    --set-columns: 2rem minmax(0, 1.2fr) minmax(0, 1fr) 44px;
+    --set-columns: 2rem minmax(0, 1.2fr) minmax(0, 1fr) var(--button-height);
   }
 
   .setTable[data-fields='2'] {
-    --set-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) 44px;
+    --set-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) var(--button-height);
   }
 
   .setTable[data-fields='2'] .setHeader > span:nth-child(4) {

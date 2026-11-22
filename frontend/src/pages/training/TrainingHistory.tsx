@@ -296,6 +296,8 @@ export function TrainingHistory() {
             </h3>
             <div className={styles.monthActions}>
               <Button
+                variant="secondary"
+                shape="circle"
                 className={styles.monthArrow}
                 disabled={month === '0001-01'}
                 aria-label={t(($) => $.calendar.previousMonth)}
@@ -304,6 +306,8 @@ export function TrainingHistory() {
                 <HistoryIcon kind="previous" />
               </Button>
               <Button
+                variant="secondary"
+                shape="circle"
                 className={styles.monthArrow}
                 disabled={month === '9999-12'}
                 aria-label={t(($) => $.calendar.nextMonth)}
@@ -396,7 +400,8 @@ export function TrainingHistory() {
                           return (
                             <td key={day ?? column}>
                               {day && (
-                                <Button
+                                <button
+                                  type="button"
                                   className={styles.day}
                                   data-day={day}
                                   data-heat={heatLevel(entry?.completedSets ?? 0, maxSets)}
@@ -441,7 +446,7 @@ export function TrainingHistory() {
                                       </span>
                                     )}
                                   </span>
-                                </Button>
+                                </button>
                               )}
                             </td>
                           )
@@ -708,6 +713,8 @@ function DayRecords({
         {days && days.length > 0 && (
           <div className={styles.monthActions}>
             <Button
+              variant="secondary"
+              shape="circle"
               className={styles.monthArrow}
               disabled={!adjacent.previous}
               aria-label={t(($) => $.calendar.previousDay)}
@@ -716,6 +723,8 @@ function DayRecords({
               <HistoryIcon kind="previous" />
             </Button>
             <Button
+              variant="secondary"
+              shape="circle"
               className={styles.monthArrow}
               disabled={!adjacent.next}
               aria-label={t(($) => $.calendar.nextDay)}
@@ -772,7 +781,7 @@ function DayRecords({
             </p>
             {nearest ? (
               <Button
-                className={styles.quietButton}
+                variant="secondary"
                 motion="rise"
                 disabled={pending}
                 onClick={() => onSelectDate(nearest)}
@@ -782,12 +791,7 @@ function DayRecords({
             ) : (
               days &&
               !isCurrentMonth && (
-                <Button
-                  className={styles.quietButton}
-                  motion="rise"
-                  disabled={pending}
-                  onClick={onThisMonth}
-                >
+                <Button variant="secondary" motion="rise" disabled={pending} onClick={onThisMonth}>
                   {t(($) => $.calendar.thisMonth)}
                 </Button>
               )
@@ -897,6 +901,8 @@ function DayRecords({
                   <div className={styles.recordActions}>
                     <Tooltip content={t(($) => $.historyDetail)}>
                       <ButtonLink
+                        variant="secondary"
+                        shape="circle"
                         className={styles.detailLink}
                         motion="rise"
                         to={recordUrl}
@@ -907,6 +913,7 @@ function DayRecords({
                     </Tooltip>
                     <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
                       <Button
+                        shape="circle"
                         className={styles.deleteButton}
                         motion="rise"
                         aria-label={t(($) => $.deleteHistoryLabel, { name: item.name })}
@@ -1159,17 +1166,12 @@ function HistoryDeleteDialog({
       </p>
       <p id="history-delete-description">{t(($) => $.deleteHistoryDescription)}</p>
       <div className={styles.dialogActions}>
-        <Button
-          className={styles.quietButton}
-          motion="rise"
-          autoFocus
-          disabled={busy}
-          onClick={onClose}
-        >
+        <Button variant="secondary" motion="rise" autoFocus disabled={busy} onClick={onClose}>
           {common(($) => $.picker.cancel)}
         </Button>
         <LoadingButton
-          className={styles.dangerConfirm}
+          type="button"
+          variant="danger"
           busy={busy}
           busyLabel={t(($) => $.deletingHistory)}
           onClick={remove}

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Button } from './Button'
 import { FloatingField } from './FloatingField'
 import styles from './DatePicker.module.css'
 
@@ -430,29 +431,16 @@ export function DatePicker({
           </div>
         )}
         <div className={styles.footer}>
-          <button
+          <Button
             type="button"
-            className={styles.clearButton}
-            onPointerEnter={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect()
-              event.currentTarget.style.setProperty(
-                '--clear-hover-x',
-                `${event.clientX - rect.left}px`,
-              )
-              event.currentTarget.style.setProperty(
-                '--clear-hover-y',
-                `${event.clientY - rect.top}px`,
-              )
-            }}
-            onFocus={(event) => {
-              if (!event.currentTarget.matches(':focus-visible')) return
-              event.currentTarget.style.setProperty('--clear-hover-x', '50%')
-              event.currentTarget.style.setProperty('--clear-hover-y', '50%')
-            }}
+            variant="secondary"
+            size="sm"
+            width="compact"
+            motion="expand"
             onClick={() => choose('')}
           >
             {t(($) => $.picker.clear)}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

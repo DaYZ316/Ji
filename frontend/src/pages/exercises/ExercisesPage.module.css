@@ -76,16 +76,9 @@
 }
 
 .activeChip {
-  --motion-button-background: var(--raised);
-
-  min-width: 0;
-  max-width: 100%;
   min-height: 44px;
   gap: var(--space-2);
   padding-inline: var(--space-3);
-  border: 0;
-  background: var(--raised);
-  color: var(--ink);
   font-size: var(--font-small);
 }
 
@@ -128,19 +121,7 @@
 }
 
 .createButton {
-  --button-background: var(--raised);
-  --button-foreground: var(--brand-ink);
-
-  flex: none;
-  width: 48px;
-  min-height: 48px;
-  padding: 0;
-  border-radius: var(--radius-circle);
-}
-
-.createButton svg {
-  width: 24px;
-  height: 24px;
+  --button-height: var(--control-height);
 }
 
 .rail {
@@ -171,15 +152,9 @@
 
 /* Chips use the shared rise fill; the selected one stays orange on hover. */
 .chip {
-  --motion-button-background: var(--raised);
-
   min-height: 44px;
   padding-inline: var(--space-4);
-  border: 0;
-  background: var(--raised);
-  color: var(--ink);
   font-size: var(--font-control);
-  white-space: nowrap;
 }
 
 :is(.chip, .activeChip, .mobileMuscle, .searchButton, .mobileFilterFields > button):lang(en) {
@@ -728,7 +703,6 @@
 
   .searchButton {
     width: var(--control-height);
-    min-width: var(--control-height);
     padding: 0;
     border-radius: var(--radius-circle);
   }
@@ -765,12 +739,6 @@
   }
 
   .mobileMuscle {
-    --motion-button-background: transparent;
-    --button-hover-background: transparent;
-    --button-active-background: transparent;
-    --button-hover-foreground: var(--brand-ink);
-    --button-active-foreground: var(--brand-ink);
-
     justify-content: flex-start;
     min-width: 0;
     min-height: 48px;
@@ -786,7 +754,9 @@
     overflow-wrap: anywhere;
   }
 
+  .mobileMuscle:is(:hover, :focus-visible, :active),
   .mobileMuscle[aria-pressed='true'] {
+    background: transparent;
     color: var(--brand-ink);
   }
 

@@ -155,7 +155,9 @@ export const JioChatComposer = memo(function JioChatComposer({
               <Tooltip content={t(($) => $.questionAnswer)}>
                 <Button
                   className={styles.questionSwitch}
-                  motion="rise"
+                  variant="ghost"
+                  width="compact"
+                  motion="fade"
                   aria-label={t(($) => $.questionAnswer)}
                   aria-expanded={questionOpen}
                   aria-controls={questionPanelId}

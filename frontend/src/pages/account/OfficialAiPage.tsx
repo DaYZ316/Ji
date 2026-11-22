@@ -202,7 +202,8 @@ export function OfficialAiPage() {
           <>
             <span className={shared.confirmText}>{t(($) => $.removeHint)}</span>
             <Button
-              className={`${shared.compact} ${shared.danger}`}
+              variant="danger-soft"
+              size="sm"
               motion="rise"
               disabled={busy}
               onClick={() => void act('/connections/' + item.id, 'DELETE')}
@@ -210,7 +211,8 @@ export function OfficialAiPage() {
               {t(($) => $.confirmRemove)}
             </Button>
             <Button
-              className={shared.compact}
+              variant="secondary"
+              size="sm"
               motion="rise"
               disabled={busy}
               onClick={() => setDeleting(undefined)}
@@ -231,7 +233,11 @@ export function OfficialAiPage() {
             <h1>{t(($) => $.title)}</h1>
             <p>{t(($) => $.intro)}</p>
           </div>
-          <Button disabled={busy} onClick={() => void navigate('/admin/ai/connections/new')}>
+          <Button
+            width="auto"
+            disabled={busy}
+            onClick={() => void navigate('/admin/ai/connections/new')}
+          >
             {t(($) => $.addTitle)}
             <AddIcon />
           </Button>

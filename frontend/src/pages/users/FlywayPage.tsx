@@ -238,6 +238,8 @@ function Browser() {
                   <td>
                     <Button
                       className={styles.rowAction}
+                      variant="secondary"
+                      width="compact"
                       disabled={!row.version}
                       aria-label={t(($) => $.viewDetailNamed, {
                         version: row.version || row.description,

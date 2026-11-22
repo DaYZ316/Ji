@@ -33,7 +33,7 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
             </time>
           </p>
           <TextButtonLink
-            className={styles.detailsLink}
+            tone="ink"
             to={planDetailRoute(summary.id)}
             aria-disabled={busy || undefined}
             onClick={(event) => {

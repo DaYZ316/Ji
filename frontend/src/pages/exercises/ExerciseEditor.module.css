@@ -297,8 +297,6 @@
 }
 
 .secondaryButton {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
   justify-self: start;
 }
 
@@ -435,9 +433,6 @@
   }
 
   .mobileCancel {
-    --button-background: var(--raised);
-    --button-foreground: var(--ink);
-
     display: inline-flex;
   }
 

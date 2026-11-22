@@ -72,6 +72,9 @@ export function AgentQuestions({
                 <Tooltip content={t(($) => $.questionPrevious)}>
                   <Button
                     className={styles.iconButton}
+                    variant="ghost"
+                    width="compact"
+                    motion="fade"
                     aria-label={t(($) => $.questionPrevious)}
                     disabled={disabled || currentPage === 0}
                     onClick={() => changePage(currentPage - 1)}
@@ -85,6 +88,9 @@ export function AgentQuestions({
                 <Tooltip content={t(($) => $.questionNext)}>
                   <Button
                     className={`${styles.iconButton} ${styles.nextButton}`}
+                    variant="ghost"
+                    width="compact"
+                    motion="fade"
                     aria-label={t(($) => $.questionNext)}
                     disabled={disabled || currentPage === questions.length - 1}
                     onClick={() => changePage(currentPage + 1)}
@@ -98,7 +104,9 @@ export function AgentQuestions({
               <Tooltip content={t(($) => $.questionClose)}>
                 <Button
                   className={styles.iconButton}
-                  motion="rise"
+                  variant="ghost"
+                  width="compact"
+                  motion="fade"
                   data-question-close
                   aria-label={t(($) => $.questionClose)}
                   onClick={onClose}
@@ -125,8 +133,9 @@ export function AgentQuestions({
           </legend>
           <div className={styles.options}>
             {q.options.map((option, index) => (
-              <Button
+              <button
                 key={option}
+                type="button"
                 className={styles.option}
                 aria-pressed={choices[q.id] === index}
                 onPointerDown={setChoiceOrigin}
@@ -137,10 +146,11 @@ export function AgentQuestions({
                 {option === q.recommendedOption && (
                   <span className={styles.recommended}>{t(($) => $.questionRecommended)}</span>
                 )}
-              </Button>
+              </button>
             ))}
             <div className={styles.otherChoice} data-selected={choices[q.id] === -1}>
-              <Button
+              <button
+                type="button"
                 className={`${styles.option} ${styles.otherButton}`}
                 aria-pressed={choices[q.id] === -1}
                 onPointerDown={setChoiceOrigin}
@@ -151,7 +161,7 @@ export function AgentQuestions({
                 }}
               >
                 {t(($) => $.questionOther)}
-              </Button>
+              </button>
               <input
                 ref={(node) => {
                   if (node && !node.disabled && focusCustom.current === q.id) {

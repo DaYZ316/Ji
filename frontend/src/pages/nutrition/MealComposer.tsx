@@ -244,7 +244,8 @@ export function MealComposer({
               <span className={styles.imageCaption}>{t(($) => $.composer.imageSelected)}</span>
               <Button
                 type="button"
-                className={styles.iconButton}
+                variant="secondary"
+                shape="circle"
                 disabled={busy}
                 aria-label={t(($) => $.composer.removeImage)}
                 onClick={removeImage}
@@ -290,7 +291,8 @@ export function MealComposer({
           <Tooltip content={t(($) => $.composer.photo)}>
             <Button
               type="button"
-              className={styles.iconButton}
+              variant="secondary"
+              shape="circle"
               disabled={busy}
               aria-label={t(($) => $.composer.photo)}
               onClick={() => fileInput.current?.click()}
@@ -313,6 +315,7 @@ export function MealComposer({
           {aiEnabled ? (
             <Button
               type="button"
+              variant="secondary"
               motion="drop"
               className={styles.raisedAction}
               disabled={busy}
@@ -324,6 +327,8 @@ export function MealComposer({
           ) : (
             <LoadingButton
               type="button"
+              variant="secondary"
+              motion="rise"
               className={styles.raisedAction}
               busy={busy}
               busyLabel={t(($) => $.composer.parsing)}
@@ -336,6 +341,8 @@ export function MealComposer({
           {hasTemplates && (
             <Button
               type="button"
+              variant="secondary"
+              width="compact"
               motion="rise"
               className={styles.raisedAction}
               disabled={busy}

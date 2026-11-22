@@ -697,6 +697,7 @@ function Editor({
                       </div>
                       <Button
                         type="button"
+                        variant="danger-soft"
                         className={styles.secondaryButton}
                         onClick={() => {
                           clear()
@@ -709,6 +710,8 @@ function Editor({
                   ))}
                   <Button
                     type="button"
+                    variant="secondary"
+                    motion="drop"
                     className={styles.secondaryButton}
                     disabled={media.length >= 8}
                     onClick={() =>
@@ -726,11 +729,17 @@ function Editor({
           </fieldset>
           <div className={styles.editorActions}>
             <span className={styles.saveHint}>{t(($) => $.editor.saveHelp)}</span>
-            <ButtonLink className={styles.mobileCancel} to={cancelTo}>
+            <ButtonLink
+              variant="secondary"
+              width="full"
+              className={styles.mobileCancel}
+              to={cancelTo}
+            >
               {t(($) => $.cancel)}
             </ButtonLink>
             <LoadingButton
               type="submit"
+              width="auto"
               busy={busy}
               busyLabel={t(($) => $.saving)}
               className={styles.saveButton}

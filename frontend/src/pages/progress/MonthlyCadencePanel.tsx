@@ -257,7 +257,7 @@ export function MonthlyCadencePanel({
                     </span>
                     {!activeDay.isFuture && (
                       <TextButtonLink
-                        className={styles.cadenceDayLink}
+                        size="sm"
                         to={
                           activeDay.date === today
                             ? '/nutrition'

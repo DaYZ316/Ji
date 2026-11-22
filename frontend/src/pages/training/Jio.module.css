@@ -130,9 +130,8 @@
   padding-block-start: var(--space-3);
 }
 
-.question button[aria-pressed='true'] {
-  background: var(--button-background);
-  color: var(--button-foreground);
+.question button {
+  white-space: normal;
 }
 
 .notice {
@@ -531,6 +530,9 @@
 
 /* Scoped to the row so it outranks the shared Button's position: relative. */
 .historyRow .historyDelete {
+  --button-height-sm: var(--history-delete-size);
+  --button-background: transparent;
+  --button-foreground: var(--muted);
   --motion-button-background: transparent;
   --button-hover-background: var(--negative);
   --button-hover-foreground: var(--surface);
@@ -540,17 +542,6 @@
   position: absolute;
   inset-block-start: 50%;
   inset-inline-end: var(--space-1);
-  display: inline-grid;
-  place-items: center;
-  width: var(--history-delete-size);
-  min-width: var(--history-delete-size);
-  height: var(--history-delete-size);
-  min-height: var(--history-delete-size);
-  border: 0;
-  border-radius: var(--radius-circle);
-  padding: 0;
-  background: transparent;
-  color: var(--muted);
   opacity: 0;
   translate: 0 -50%;
   scale: 0.85;
@@ -639,15 +630,6 @@
   justify-content: flex-end;
   gap: var(--space-3);
   margin-block-start: var(--space-5);
-}
-
-.historyDialogConfirm {
-  --button-background: var(--negative);
-  --button-foreground: var(--surface);
-  --button-hover-background: var(--negative);
-  --button-hover-foreground: var(--surface);
-  --button-active-background: var(--negative);
-  --button-active-foreground: var(--surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -874,13 +856,6 @@
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-/* Reject is the secondary answer: Back colors, filled from below. */
-.agentReject {
-  --motion-button-background: var(--raised);
-  background: var(--raised);
-  color: var(--ink);
 }
 
 .agentTool > a {

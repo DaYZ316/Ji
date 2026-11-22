@@ -342,45 +342,9 @@
   outline: none;
 }
 
-/* The expanding submit also serves the profile editor, so only the spacing stays panel-scoped. */
-.submitButton {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
+/* Panel spacing for primary submit actions. */
 .panel .submitButton {
   margin-top: var(--space-6);
-}
-
-.submitButton::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--button-hover-background);
-  clip-path: circle(0 at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
-  pointer-events: none;
-  transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.submitButton:not(:disabled):is(:hover, :focus-visible, :active) {
-  background: var(--button-background);
-  color: var(--button-hover-foreground);
-}
-
-.submitButton:not(:disabled):is(:hover, :focus-visible, :active)::before {
-  clip-path: circle(150% at var(--submit-hover-x, 50%) var(--submit-hover-y, 50%));
-}
-
-.submitButton:not(:disabled):active::before {
-  background: var(--button-active-background);
-}
-
-.submitButton:disabled::before {
-  transition: none;
 }
 
 .submitContent {
@@ -490,6 +454,7 @@
   color: var(--muted);
   text-align: left;
   text-transform: none;
+  white-space: normal;
   font-size: var(--font-section);
   transition: color var(--motion-move) var(--ease-out);
 }
@@ -847,7 +812,6 @@
   .choice .choiceButton,
   .choice .choiceButton::after,
   .choice p,
-  .submitButton::before,
   .choiceContinue::before {
     transition: none;
   }

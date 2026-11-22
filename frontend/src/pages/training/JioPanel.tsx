@@ -273,6 +273,9 @@ export function JioPanel() {
       <Tooltip content={t(($) => $.chatHistory)} side="bottom">
         <Button
           className={`${styles.panelButton} ${styles.historyButton}`}
+          variant="ghost"
+          width="compact"
+          motion="fade"
           aria-label={t(($) => $.chatHistory)}
           aria-pressed={historyOpen}
           onClick={() => {
@@ -310,6 +313,9 @@ export function JioPanel() {
       <Tooltip content={t(($) => $.newTask)} side="bottom">
         <Button
           className={`${styles.panelButton} ${styles.newChatButton}`}
+          variant="ghost"
+          width="compact"
+          motion="fade"
           aria-label={t(($) => $.newTask)}
           onClick={() => {
             setHistoryOpen(false)
@@ -337,6 +343,9 @@ export function JioPanel() {
       <Tooltip content={expanded ? t(($) => $.collapse) : t(($) => $.expand)} side="bottom">
         <Button
           className={`${styles.panelButton} ${styles.expandButton}`}
+          variant="ghost"
+          width="compact"
+          motion="fade"
           aria-label={expanded ? t(($) => $.collapse) : t(($) => $.expand)}
           aria-pressed={expanded}
           data-expanded={expanded || undefined}

@@ -780,6 +780,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                       )}
                       {draft.exercises.length < 50 && (
                         <Button
+                          variant="secondary"
                           motion="drop"
                           className={styles.sectionAddButton}
                           disabled={busy || !!pending}
@@ -934,6 +935,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                                 <div className={styles.cardActions}>
                                   <Tooltip content={t(($) => $.moveUp)}>
                                     <Button
+                                      variant="secondary"
+                                      shape="circle"
                                       className={styles.iconAction}
                                       data-move
                                       disabled={index === 0 || busy || !!pending}
@@ -945,6 +948,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                                   </Tooltip>
                                   <Tooltip content={t(($) => $.moveDown)}>
                                     <Button
+                                      variant="secondary"
+                                      shape="circle"
                                       className={styles.iconAction}
                                       data-move
                                       disabled={
@@ -958,6 +963,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                                   </Tooltip>
                                   <Tooltip content={t(($) => $.remove)}>
                                     <Button
+                                      shape="circle"
                                       className={styles.dangerIconAction}
                                       disabled={busy || !!pending}
                                       aria-label={t(($) => $.removeExerciseByName, { name })}
@@ -1116,6 +1122,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                                                 </div>
                                                 <Tooltip content={t(($) => $.remove)}>
                                                   <Button
+                                                    shape="circle"
                                                     className={styles.removeSetButton}
                                                     disabled={
                                                       activeSetCount <= 1 || busy || !!pending
@@ -1139,6 +1146,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
 
                                     <div className={styles.cardFooter}>
                                       <Button
+                                        variant="secondary"
                                         motion="drop"
                                         data-add-set=""
                                         className={styles.addSetButton}
@@ -1169,6 +1177,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                     {draft.exercises.length < 50 && (
                       <div className={styles.listFooter}>
                         <Button
+                          variant="secondary"
                           motion="drop"
                           className={styles.addMoreButton}
                           disabled={busy || !!pending}
@@ -1266,6 +1275,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
           <div className={styles.editorActions}>
             {!planning && (
               <Button
+                variant="secondary"
+                width="full"
                 motion="drop"
                 data-open-picker=""
                 className={styles.editorAdd}
@@ -1277,14 +1288,20 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
               </Button>
             )}
             {!planning && (
-              <ButtonLink className={styles.mobileCancel} motion="rise" to="/training">
+              <ButtonLink
+                variant="secondary"
+                width="full"
+                className={styles.mobileCancel}
+                motion="rise"
+                to="/training"
+              >
                 {common(($) => $.picker.cancel)}
               </ButtonLink>
             )}
             <LoadingButton
               form={formId}
               type="submit"
-              className={styles.saveButton}
+              width="full"
               busy={busy}
               busyLabel={t(($) => $.saving)}
               disabled={planning ? !planning.canSave : false}
@@ -1338,6 +1355,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                 </div>
               )}
               <Button
+                variant="secondary"
+                shape="circle"
                 className={styles.pickerClose}
                 aria-label={t(($) => $.pickerClose)}
                 onClick={closePicker}

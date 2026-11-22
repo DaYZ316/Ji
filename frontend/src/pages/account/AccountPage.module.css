@@ -73,7 +73,7 @@
     .sectionIntro,
     .preferenceRow > *,
     .securityHeading,
-    .securitySection > .compact,
+    .securitySection > button,
     .passwordFields > .field,
     .passwordActions > button,
     .exit > *,
@@ -85,7 +85,7 @@
 }
 
 .preferenceRow:nth-child(2) > :first-child,
-.securitySection > .compact,
+.securitySection > button,
 .passwordFields > .field:first-child,
 .bindingSummary > :first-child {
   --settings-enter-delay: 280ms;
@@ -262,6 +262,7 @@
   font-size: var(--font-heading-small);
   font-weight: var(--weight-bold);
   text-align: left;
+  white-space: normal;
   transition:
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
@@ -279,8 +280,7 @@
 }
 
 .tabs button:focus-visible,
-.choices button:focus-visible,
-.compact:focus-visible {
+.choices button:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 2px;
 }
@@ -291,25 +291,19 @@
   gap: var(--space-2);
 }
 
-.preferenceChoice,
-.compact {
-  min-height: 44px;
-  padding: 0 var(--space-5);
+.preferenceChoice {
+  --button-height: var(--header-control-size);
+
+  width: var(--header-control-size);
+  min-height: var(--header-control-size);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
   color: var(--ink);
   transition:
     color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
-}
-
-.preferenceChoice {
-  width: var(--header-control-size);
-  min-height: var(--header-control-size);
-  padding: 0;
-  border-radius: var(--radius-circle);
-  background: var(--raised);
 }
 
 .preferenceChoice svg {
@@ -352,15 +346,6 @@
 .preferenceChoice[data-interacting] .themeIcon {
   opacity: 1;
   transform: none;
-}
-
-.compact:is(:hover, :focus-visible) {
-  background: var(--button-hover-background);
-  color: var(--button-hover-foreground);
-}
-
-.compact {
-  background: var(--raised);
 }
 
 @media (max-width: 959px) {
@@ -641,11 +626,6 @@
   min-width: 7rem;
 }
 
-.unlinkButton,
-.logoutButton {
-  color: var(--negative);
-}
-
 .unlinkButton {
   transition:
     opacity var(--motion-feedback) var(--ease-out),
@@ -656,27 +636,6 @@
 .unlinkButton[data-hidden] {
   opacity: 0;
   pointer-events: none;
-}
-
-.unlinkButton:not(:disabled):is(:hover, :focus-visible),
-.logoutButton:not(:disabled):is(:hover, :focus-visible) {
-  background: var(--negative);
-  color: var(--surface);
-}
-
-.unlinkButton:focus-visible,
-.logoutButton:focus-visible {
-  outline-color: var(--negative);
-}
-
-.compact.logoutButton[aria-busy='true']:disabled {
-  background: var(--raised);
-  color: var(--negative);
-  border-color: transparent;
-}
-
-.logoutButton :global([data-page-transition-dot]) {
-  color: var(--negative);
 }
 
 .bindingActions {

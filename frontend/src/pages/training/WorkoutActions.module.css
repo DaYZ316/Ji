@@ -3,11 +3,6 @@
   --button-foreground: var(--muted);
 
   flex: none;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--radius-circle);
 }
 
 .trigger svg {

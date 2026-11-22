@@ -2,6 +2,7 @@
   --motion-button-background: transparent;
   --button-hover-background: var(--hover);
   --button-active-background: var(--selected);
+  --button-foreground: var(--brand-ink);
   --button-hover-foreground: var(--brand-ink);
 
   display: inline-flex;
@@ -204,12 +205,6 @@
 }
 
 .option {
-  --motion-button-background: transparent;
-  --button-hover-background: transparent;
-  --button-active-background: transparent;
-  --button-hover-foreground: var(--primary);
-  --button-active-foreground: var(--primary);
-
   position: relative;
   isolation: isolate;
   display: grid;
@@ -230,11 +225,13 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.option[data-button-motion]::before {
-  content: none;
+.option:enabled:is(:hover, :focus-visible, :active) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--brand-ink);
 }
 
-.option[data-button-motion]::after {
+.option::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -245,10 +242,18 @@
   transition: clip-path calc(var(--motion-feedback) * 2) var(--ease-out);
 }
 
-.option[aria-checked='true'] {
-  --button-hover-foreground: var(--trust-selected-foreground);
-
+.option[aria-checked='true'],
+.option[aria-checked='true']:enabled:is(:hover, :focus-visible, :active) {
+  border-color: transparent;
+  background: transparent;
   color: var(--trust-selected-foreground);
+}
+
+.option:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--disabled-text);
+  cursor: default;
 }
 
 .option[aria-checked='true']::after {
@@ -323,7 +328,7 @@
   .chevron,
   .shield,
   .option,
-  .option[data-button-motion]::after {
+  .option::after {
     transition: none;
   }
 

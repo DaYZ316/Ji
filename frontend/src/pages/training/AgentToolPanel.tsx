@@ -278,7 +278,7 @@ export function AgentToolPanel({
                   {t(($) => $.toolConfirm)}
                 </Button>
                 <Button
-                  className={styles.agentReject}
+                  variant="secondary"
                   motion="rise"
                   disabled={disabled || task.processing || task.status !== 'OPEN'}
                   onClick={() => {

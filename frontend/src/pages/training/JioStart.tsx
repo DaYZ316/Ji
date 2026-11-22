@@ -189,7 +189,9 @@ export function JioStart({
           <p className={styles.panelHint}>{t(($) => $.composerHint)}</p>
           {uncertain && <p role="status">{t(($) => $.uncertain)}</p>}
           {uncertain && (
-            <Button onClick={() => setUncertain(false)}>{t(($) => $.continueSubmission)}</Button>
+            <Button variant="secondary" onClick={() => setUncertain(false)}>
+              {t(($) => $.continueSubmission)}
+            </Button>
           )}
           {recoverId && uncertain && (
             <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
@@ -222,7 +224,6 @@ export function JioStart({
           />
         </FloatingField>
         <LoadingButton
-          className={styles.sendButton}
           busy={busy}
           busyLabel={t(($) => $.sending)}
           disabled={!message.trim() || uncertain || !trustReady}
@@ -232,7 +233,9 @@ export function JioStart({
       </form>
       {uncertain && <p role="status">{t(($) => $.uncertain)}</p>}
       {uncertain && (
-        <Button onClick={() => setUncertain(false)}>{t(($) => $.continueSubmission)}</Button>
+        <Button variant="secondary" onClick={() => setUncertain(false)}>
+          {t(($) => $.continueSubmission)}
+        </Button>
       )}
       {recoverId && uncertain && (
         <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>

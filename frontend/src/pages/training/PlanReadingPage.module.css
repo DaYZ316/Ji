@@ -749,11 +749,6 @@
   gap: var(--space-2);
 }
 
-.editPlan {
-  --button-background: var(--raised);
-  --button-foreground: var(--ink);
-}
-
 .startHint {
   flex: 1 0 100%;
   color: var(--muted);

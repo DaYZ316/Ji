@@ -241,6 +241,7 @@
   font-weight: var(--weight-semibold);
   text-align: start;
   text-transform: none;
+  white-space: normal;
 }
 
 .choiceLabel {

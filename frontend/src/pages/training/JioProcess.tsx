@@ -1,5 +1,4 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Button } from '@/shared/ui/Button'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import styles from './JioProcess.module.css'
 
@@ -57,9 +56,9 @@ export function JioProcess({
           {running && <span className={styles.dot} aria-hidden="true" />}
         </div>
       ) : (
-        <Button
+        <button
+          type="button"
           className={styles.trigger}
-          motion="rise"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => {
@@ -85,7 +84,7 @@ export function JioProcess({
             {title}
           </span>
           {running && <span className={styles.dot} aria-hidden="true" />}
-        </Button>
+        </button>
       )}
       <div className={styles.disclosure} data-open={open} onTransitionEnd={onProgress}>
         <div className={styles.clip}>

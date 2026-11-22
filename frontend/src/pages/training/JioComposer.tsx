@@ -179,6 +179,9 @@ export function JioComposer({
           {stopping ? (
             <Button
               className={styles.action}
+              variant="primary"
+              size="sm"
+              shape="circle"
               disabled={stopping.disabled}
               aria-label={t(($) => $.stop)}
               onClick={stopping.onStop}
@@ -189,6 +192,9 @@ export function JioComposer({
             <Button
               type="submit"
               className={styles.action}
+              variant="primary"
+              size="sm"
+              shape="circle"
               disabled={!canSend || busy || switching}
               aria-busy={busy}
               aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}

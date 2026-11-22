@@ -18,9 +18,6 @@
   min-width: var(--button-height);
   height: var(--button-height);
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: transparent;
   color: var(--row-icon-color, var(--ink));
 }
 

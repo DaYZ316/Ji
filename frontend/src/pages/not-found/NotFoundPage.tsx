@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { ButtonLink } from '@/shared/ui/Button'
 import { Shell } from '@/shared/layout/Shell'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -16,9 +16,9 @@ export function NotFoundPage() {
       <p ref={reveal} className="state-description">
         {t(($) => $.description)}
       </p>
-      <Link ref={linkReveal} className="button" to={auth.status === 'ready' ? '/home' : '/'}>
+      <ButtonLink ref={linkReveal} variant="primary" to={auth.status === 'ready' ? '/home' : '/'}>
         {t(($) => $.home)}
-      </Link>
+      </ButtonLink>
     </Shell>
   )
 }
