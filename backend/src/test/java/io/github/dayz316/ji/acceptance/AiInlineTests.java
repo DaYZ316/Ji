@@ -639,9 +639,15 @@ class AiInlineTests extends InfrastructureTestSupport {
 
         var captor = ArgumentCaptor.forClass(List.class);
         verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
-        String sentUserMsg = jsonMapper.writeValueAsString(captor.getValue());
-        assertTrue(sentUserMsg.contains("\"today\""));
-        assertTrue(sentUserMsg.contains("鸡胸肉沙拉配油醋汁"));
+        @SuppressWarnings("unchecked")
+        var sentMessages = (List<AiUpstream.Message>) captor.getValue();
+        String sentUserContent = sentMessages.stream()
+            .filter(message -> "user".equals(message.role()))
+            .findFirst()
+            .orElseThrow()
+            .content();
+        assertTrue(sentUserContent.contains("\"today\""));
+        assertTrue(sentUserContent.contains("鸡胸肉沙拉配油醋汁"));
 
         // Valid PNG image + text -> 200 and user message carries image payload
         reset(upstream);

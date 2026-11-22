@@ -129,11 +129,11 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         futureDelete.put("version", 2);
         assertEquals(204, owner.send("DELETE", "/nutrition/meals/" + futureId, futureDelete, true).statusCode());
 
-        // Delete template after verifying DELETE endpoint and version increment.
+        // Logging the template bumps its use count and version, so delete the current version.
         var tplDelete = new HashMap<String, Object>();
         tplDelete.put("operationId", UUID.randomUUID().toString());
         tplDelete.put("occurredAt", Instant.now().toString());
-        tplDelete.put("version", 2);
+        tplDelete.put("version", 3);
         assertEquals(204, owner.send("DELETE", "/nutrition/templates/" + templateId, tplDelete, true).statusCode());
         assertEquals(0, json(owner.send("GET", "/nutrition/templates", null, false)).size());
     }
@@ -218,7 +218,7 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         // Log post-workout meal referencing workoutId -> recorded flips to true
         var refuelMeal = mealInput(today, Instant.now(), 0, false);
         refuelMeal.put("mealType", "POST_WORKOUT");
-        refuelMeal.put("source", "POST_WORKOUT");
+        refuelMeal.put("source", "POST_WORKOUT_PRESET");
         refuelMeal.put("workoutId", workoutId);
         assertStatus(201, owner.send("POST", "/nutrition/meals", refuelMeal, true));
 
