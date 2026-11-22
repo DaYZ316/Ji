@@ -235,7 +235,6 @@
   min-height: 44px;
   padding: var(--space-1) 0 var(--space-0-5);
   border-radius: var(--radius-button);
-  font-variant-numeric: tabular-nums;
 }
 
 .day:active {
@@ -245,12 +244,13 @@
 .dayNumber {
   display: grid;
   place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--space-7);
+  height: var(--space-7);
   padding-top: 1px;
   border: 1px solid transparent;
   border-radius: var(--radius-circle);
   font-size: var(--font-body);
+  font-variant-numeric: proportional-nums;
   font-weight: var(--weight-semibold);
   line-height: 1;
   transition:
@@ -911,8 +911,8 @@
 }
 
 .dateSkeleton > span {
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--space-7);
+  height: var(--space-7);
 }
 
 .legendSkeleton > span > span:first-child {
