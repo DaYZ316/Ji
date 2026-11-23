@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MealType, OilLevel } from '@/shared/nutrition/api'
+import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
 import { rebaseItem, recalculateOil, sumItems, withOilLevel } from '@/shared/nutrition/oilMath'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
@@ -437,34 +438,7 @@ export function MealConfirmCard({
                   {carbsPct}% · {t(($) => $.confirm.fat)} {fatPct}%
                 </span>
               </div>
-              <svg
-                className={styles.microMacroBar}
-                viewBox="0 0 100 3"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {proteinPct > 0 && (
-                  <rect className={styles.microProtein} x={0} y={0} width={proteinPct} height={3} />
-                )}
-                {carbsPct > 0 && (
-                  <rect
-                    className={styles.microCarbs}
-                    x={proteinPct}
-                    y={0}
-                    width={carbsPct}
-                    height={3}
-                  />
-                )}
-                {fatPct > 0 && (
-                  <rect
-                    className={styles.microFat}
-                    x={proteinPct + carbsPct}
-                    y={0}
-                    width={fatPct}
-                    height={3}
-                  />
-                )}
-              </svg>
+              <MacroSplitBar proteinPct={proteinPct} carbsPct={carbsPct} fatPct={fatPct} />
             </div>
           )}
         </div>

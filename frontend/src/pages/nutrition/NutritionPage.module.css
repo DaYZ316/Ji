@@ -944,31 +944,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.microMacroBar,
-.mealMacroStrip {
-  display: block;
-  width: 100%;
-  height: 3px;
-  overflow: hidden;
-  border-radius: var(--radius-label);
-  background: var(--raised);
-}
-
 .mealMacroStrip {
   max-width: 13rem;
   margin-top: var(--space-1);
-}
-
-.microProtein {
-  fill: var(--primary);
-}
-
-.microCarbs {
-  fill: var(--ink);
-}
-
-.microFat {
-  fill: var(--control);
 }
 
 .favoriteCheck {

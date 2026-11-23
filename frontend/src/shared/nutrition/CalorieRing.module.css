@@ -273,7 +273,7 @@
 }
 
 .nutrientTrack {
-  display: block;
+  position: relative;
   width: 100%;
   height: 8px;
   overflow: hidden;
@@ -281,33 +281,47 @@
   background: var(--raised);
 }
 
+.nutrientPreview,
+.nutrientFill,
+.nutrientReduce {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: var(--radius-label);
+}
+
 .nutrientPreview {
-  fill: color-mix(in srgb, var(--primary) 30%, transparent);
+  width: var(--nutrient-preview, 0%);
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
   transition:
     width var(--motion-move) var(--ease-out),
-    fill var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .nutrientPreview[data-over='true'] {
-  fill: color-mix(in srgb, var(--negative) 32%, transparent);
+  background: color-mix(in srgb, var(--negative) 32%, transparent);
 }
 
 .nutrientReduce {
-  fill: color-mix(in srgb, var(--ink) 20%, transparent);
+  left: var(--nutrient-reduce-start, 0%);
+  width: var(--nutrient-reduce-width, 0%);
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
   transition:
-    x var(--motion-move) var(--ease-out),
+    left var(--motion-move) var(--ease-out),
     width var(--motion-move) var(--ease-out);
 }
 
 .nutrientFill {
-  fill: var(--primary);
+  width: var(--nutrient-fill, 0%);
+  background: var(--primary);
   transition:
     width var(--motion-move) var(--ease-out),
-    fill var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .nutrientFill[data-over='true'] {
-  fill: var(--negative);
+  background: var(--negative);
 }
 
 .macroSplit {
@@ -360,32 +374,8 @@
   background: var(--control);
 }
 
-.macroSplitBar {
-  display: block;
-  width: 100%;
+.ring .macroSplitBar {
   height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-label);
-  background: var(--raised);
-}
-
-.splitProtein {
-  fill: var(--primary);
-  transition: width var(--motion-move) var(--ease-out);
-}
-
-.splitCarbs {
-  fill: var(--ink);
-  transition:
-    x var(--motion-move) var(--ease-out),
-    width var(--motion-move) var(--ease-out);
-}
-
-.splitFat {
-  fill: var(--control);
-  transition:
-    x var(--motion-move) var(--ease-out),
-    width var(--motion-move) var(--ease-out);
 }
 
 .bonus {
@@ -449,10 +439,7 @@
   .previewDelta,
   .nutrientPreview,
   .nutrientReduce,
-  .nutrientFill,
-  .splitProtein,
-  .splitCarbs,
-  .splitFat {
+  .nutrientFill {
     animation: none;
     transition: none;
   }

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import type { Targets, TrainingBonus } from './api'
 import styles from './CalorieRing.module.css'
+import { MacroSplitBar } from './MacroSplitBar'
 
 export type CalorieRingLabels = {
   kcal: string
@@ -74,6 +75,16 @@ function NutrientTrack({
   const projectedOver = hasPreview && (target > 0 ? projected > target : projected > 0)
   const ratioPercent = target > 0 ? Math.round((consumed / target) * 100) : 0
   const deltaText = hasPreview ? formatMacroDelta(previewDelta) : null
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const node = trackRef.current
+    if (!node) return
+    node.style.setProperty('--nutrient-fill', `${fill * 100}%`)
+    node.style.setProperty('--nutrient-preview', `${projectedFill * 100}%`)
+    node.style.setProperty('--nutrient-reduce-start', `${projectedFill * 100}%`)
+    node.style.setProperty('--nutrient-reduce-width', `${(fill - projectedFill) * 100}%`)
+  }, [fill, projectedFill])
 
   return (
     <div className={styles.nutrient}>
@@ -98,43 +109,15 @@ function NutrientTrack({
           <span className={styles.macroUnit}>g</span>
         </span>
       </div>
-      <svg
-        className={styles.nutrientTrack}
-        viewBox="0 0 100 8"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      <div ref={trackRef} className={styles.nutrientTrack} aria-hidden="true">
         {hasPreview && previewDelta > 0 && projectedFill > fill && (
-          <rect
-            className={styles.nutrientPreview}
-            data-over={projectedOver ? 'true' : undefined}
-            x={0}
-            y={0}
-            width={projectedFill * 100}
-            height={8}
-            rx={4}
-          />
+          <div className={styles.nutrientPreview} data-over={projectedOver ? 'true' : undefined} />
         )}
-        <rect
-          className={styles.nutrientFill}
-          data-over={over ? 'true' : undefined}
-          x={0}
-          y={0}
-          width={fill * 100}
-          height={8}
-          rx={4}
-        />
+        <div className={styles.nutrientFill} data-over={over ? 'true' : undefined} />
         {hasPreview && previewDelta < 0 && fill > projectedFill && (
-          <rect
-            className={styles.nutrientReduce}
-            x={projectedFill * 100}
-            y={0}
-            width={(fill - projectedFill) * 100}
-            height={8}
-            rx={4}
-          />
+          <div className={styles.nutrientReduce} />
         )}
-      </svg>
+      </div>
     </div>
   )
 }
@@ -310,34 +293,12 @@ export function CalorieRing({
                 </span>
               </span>
             </div>
-            <svg
+            <MacroSplitBar
               className={styles.macroSplitBar}
-              viewBox="0 0 100 4"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {proteinPct > 0 && (
-                <rect className={styles.splitProtein} x={0} y={0} width={proteinPct} height={4} />
-              )}
-              {carbsPct > 0 && (
-                <rect
-                  className={styles.splitCarbs}
-                  x={proteinPct}
-                  y={0}
-                  width={carbsPct}
-                  height={4}
-                />
-              )}
-              {fatPct > 0 && (
-                <rect
-                  className={styles.splitFat}
-                  x={proteinPct + carbsPct}
-                  y={0}
-                  width={fatPct}
-                  height={4}
-                />
-              )}
-            </svg>
+              proteinPct={proteinPct}
+              carbsPct={carbsPct}
+              fatPct={fatPct}
+            />
           </div>
         )}
 

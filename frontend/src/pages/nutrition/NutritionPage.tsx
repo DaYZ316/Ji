@@ -36,6 +36,7 @@ import {
   updateMeal,
 } from '@/shared/nutrition/api'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
+import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
 import { sumItems } from '@/shared/nutrition/oilMath'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
@@ -1352,40 +1353,12 @@ export function NutritionPage() {
                         {t(($) => $.oils[meal.oilLevel])}
                       </span>
                       {shares && (
-                        <svg
+                        <MacroSplitBar
                           className={styles.mealMacroStrip}
-                          viewBox="0 0 100 3"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          {shares.proteinPct > 0 && (
-                            <rect
-                              className={styles.microProtein}
-                              x={0}
-                              y={0}
-                              width={shares.proteinPct}
-                              height={3}
-                            />
-                          )}
-                          {shares.carbsPct > 0 && (
-                            <rect
-                              className={styles.microCarbs}
-                              x={shares.proteinPct}
-                              y={0}
-                              width={shares.carbsPct}
-                              height={3}
-                            />
-                          )}
-                          {shares.fatPct > 0 && (
-                            <rect
-                              className={styles.microFat}
-                              x={shares.proteinPct + shares.carbsPct}
-                              y={0}
-                              width={shares.fatPct}
-                              height={3}
-                            />
-                          )}
-                        </svg>
+                          proteinPct={shares.proteinPct}
+                          carbsPct={shares.carbsPct}
+                          fatPct={shares.fatPct}
+                        />
                       )}
                     </>
                   )
@@ -1665,40 +1638,11 @@ export function NutritionPage() {
                       </span>
                     )}
                   </div>
-                  <svg
-                    className={styles.microMacroBar}
-                    viewBox="0 0 100 3"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    {profileMacroCheck.proteinPct > 0 && (
-                      <rect
-                        className={styles.microProtein}
-                        x={0}
-                        y={0}
-                        width={profileMacroCheck.proteinPct}
-                        height={3}
-                      />
-                    )}
-                    {profileMacroCheck.carbsPct > 0 && (
-                      <rect
-                        className={styles.microCarbs}
-                        x={profileMacroCheck.proteinPct}
-                        y={0}
-                        width={profileMacroCheck.carbsPct}
-                        height={3}
-                      />
-                    )}
-                    {profileMacroCheck.fatPct > 0 && (
-                      <rect
-                        className={styles.microFat}
-                        x={profileMacroCheck.proteinPct + profileMacroCheck.carbsPct}
-                        y={0}
-                        width={profileMacroCheck.fatPct}
-                        height={3}
-                      />
-                    )}
-                  </svg>
+                  <MacroSplitBar
+                    proteinPct={profileMacroCheck.proteinPct}
+                    carbsPct={profileMacroCheck.carbsPct}
+                    fatPct={profileMacroCheck.fatPct}
+                  />
                 </div>
               )}
 
