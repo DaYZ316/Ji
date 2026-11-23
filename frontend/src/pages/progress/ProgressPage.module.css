@@ -886,7 +886,6 @@
   gap: var(--space-3);
   align-content: start;
   min-width: 0;
-  padding: var(--space-4);
   border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--raised);
@@ -959,6 +958,7 @@
 .adaptiveTargets > div {
   display: grid;
   gap: var(--space-0-5);
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
