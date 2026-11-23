@@ -1,4 +1,6 @@
 .root {
+  --notice-unread: var(--negative);
+
   position: relative;
   z-index: 2;
 }
@@ -102,7 +104,7 @@
   width: var(--space-2);
   height: var(--space-2);
   border-radius: 50%;
-  background: var(--notice-accent);
+  background: var(--notice-unread);
   opacity: 0;
   pointer-events: none;
   transform: scale(0);
@@ -125,7 +127,7 @@
   right: calc(-1 * (2 * var(--header-control-size) + 2 * var(--space-3)));
   z-index: 5;
   width: min(400px, calc(100vw - 2 * var(--public-page-gutter)));
-  max-height: min(420px, 60dvh, calc(100dvh - var(--header-height) - var(--space-6)));
+  max-height: min(520px, 70dvh, calc(100dvh - var(--header-height) - var(--space-6)));
   border: 0;
   border-radius: var(--radius-panel);
   padding: 0;
@@ -191,25 +193,37 @@
 
 .list {
   display: grid;
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-3);
   list-style: none;
 }
 
 .item {
   position: relative;
   display: grid;
-  gap: var(--space-1);
-  border-block-end: 1px solid var(--border);
-  padding: var(--space-3) var(--space-2);
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+  background: var(--subtle);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
-.item:last-child {
-  border-block-end: 0;
+.item[data-unread] {
+  border-color: color-mix(in srgb, var(--notice-unread) 22%, var(--border));
+  background: color-mix(in srgb, var(--negative-bg) 32%, var(--surface));
 }
 
 .item:has(.itemOpen) {
   cursor: pointer;
+}
+
+.item:has(.itemOpen:is(:hover, :focus-visible)) {
+  border-color: var(--border-strong);
 }
 
 .panel p {
@@ -223,20 +237,20 @@
 .itemHeading {
   display: flex;
   min-width: 0;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
 .itemOpen,
 .itemOpen:is(:hover, :focus-visible, :active) {
   position: absolute;
-  inset: var(--space-1) 0;
+  inset: 0;
   z-index: 1;
   width: 100%;
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-group);
+  border-radius: calc(var(--radius-group) - 1px);
   background: transparent;
   transform: none;
   transition: background-color var(--motion-feedback) var(--ease-out);
@@ -255,7 +269,7 @@
   outline-offset: calc(-1 * var(--focus-width));
 }
 
-/* Unread items get a small brand dot before the title instead of a side rule. */
+/* Unread items use the same error-colored status dot as the bell. */
 .panel .title {
   position: relative;
   z-index: 2;
@@ -267,6 +281,7 @@
   color: var(--ink);
   font-size: var(--font-control);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
 }
 
 .item[data-unread] .title {
@@ -277,18 +292,25 @@
   content: '';
   position: absolute;
   top: 0.6em;
-  left: 0;
+  inset-inline-start: 0;
   width: var(--space-2);
   height: var(--space-2);
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--notice-unread);
 }
 
 .time {
+  flex: none;
+  padding-block-start: var(--space-0-5);
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
   white-space: nowrap;
+}
+
+.summary {
+  min-width: 0;
 }
 
 .completed {
@@ -296,7 +318,7 @@
   z-index: 2;
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 30%;
+  max-width: 100%;
   overflow: hidden;
   border-radius: var(--radius-label);
   padding: var(--space-0-5) var(--space-2);
@@ -314,13 +336,21 @@
   outline-offset: var(--focus-offset);
 }
 
+.itemFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-block-start: var(--space-1);
+  margin-inline-start: auto;
 }
 
 .action {
@@ -345,7 +375,7 @@
 
 .pages {
   flex: none;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .skeletonTitle {
@@ -355,12 +385,8 @@
   font-size: var(--font-control);
 }
 
-.skeletonTag {
-  width: 25%;
-  font-size: var(--font-id);
-}
-
 .skeletonTime {
+  flex: none;
   width: 6rem;
   padding-block: var(--space-1);
   font-size: var(--font-id);
@@ -381,15 +407,49 @@
   width: 75%;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  /* A translated ancestor would otherwise become the fixed panel's containing block. */
+  .root:has(.panel:not([hidden])) {
+    translate: none;
+  }
+
   .panel {
-    right: calc(-1 * (2 * var(--header-control-size) + var(--space-3) + var(--space-1)));
+    position: fixed;
+    top: calc(var(--header-height) + var(--space-2));
+    right: max(var(--space-3), env(safe-area-inset-right));
+    width: min(
+      400px,
+      calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+    max-height: calc(100dvh - var(--header-height) - var(--space-4) - env(safe-area-inset-bottom));
+  }
+
+  .heading {
+    padding: var(--space-4);
+  }
+
+  .body {
+    scrollbar-gutter: auto;
+  }
+
+  .list {
+    padding: var(--space-2);
   }
 }
 
 @media (max-width: 359px) {
-  .panel {
-    right: calc(-1 * (2 * var(--header-control-size) + var(--space-3) + var(--space-0-5)));
+  .itemHeading {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .time {
+    flex-basis: 100%;
+    padding-block-start: 0;
+  }
+
+  .itemFooter {
+    align-items: flex-start;
   }
 }
 
