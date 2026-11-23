@@ -89,8 +89,9 @@ function signedValue(value: number) {
 }
 
 function MetricHint({ content }: { content: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Tooltip content={content}>
+    <Tooltip content={content} open={open} onOpenChange={setOpen}>
       <Button
         type="button"
         variant="ghost"
@@ -99,6 +100,11 @@ function MetricHint({ content }: { content: string }) {
         motion="fade"
         className={styles.metricHint}
         aria-label={content}
+        onClick={(event) => {
+          // Radix closes the tooltip when its trigger is clicked; keep the click-to-open behavior.
+          event.preventDefault()
+          setOpen(true)
+        }}
       >
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6.8" stroke="currentColor" strokeWidth="1.4" />

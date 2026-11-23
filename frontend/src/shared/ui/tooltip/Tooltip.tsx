@@ -38,11 +38,15 @@ export function Tooltip({
   children,
   side = 'top',
   align = 'center',
+  open,
+  onOpenChange,
 }: {
   content: string
   children: ReactElement
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useCallback((tooltip: HTMLDivElement | null) => {
@@ -77,7 +81,7 @@ export function Tooltip({
   if (!content.trim()) return children
 
   return (
-    <TooltipPrimitive.Root>
+    <TooltipPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <TooltipPrimitive.Trigger
         ref={triggerRef}
         asChild
