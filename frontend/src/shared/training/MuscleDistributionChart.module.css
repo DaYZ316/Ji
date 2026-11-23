@@ -486,25 +486,73 @@
 
 @container (max-width: 499px) {
   .list {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
     gap: var(--space-1);
+    padding-bottom: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item {
+    flex: none;
+    scroll-snap-align: start;
   }
 
   .chip {
-    height: auto;
-    min-height: 56px;
+    width: auto;
+    min-width: max-content;
+    height: 52px;
+    min-height: 52px;
     padding: var(--space-2) var(--space-3);
   }
 
   .chipTop {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-3);
   }
 
-  .counts {
-    margin-inline-start: auto;
+  .label {
+    white-space: nowrap;
+  }
+
+  .chip[data-selected='true'] {
+    background: var(--brand-soft);
+  }
+
+  .chip[data-selected='true'] .label {
+    color: var(--brand-ink);
+  }
+
+  .chip[data-selected='true'] .counts {
+    color: var(--ink);
+  }
+
+  .chip[data-selected='true'] .countUnit {
+    color: var(--muted);
+  }
+
+  .chip[data-selected='true'] .swatch {
+    background: var(--primary);
+    box-shadow: none;
+  }
+
+  .chip[data-selected='true'] .chipBar {
+    background: var(--control);
+  }
+
+  .chip[data-selected='true'] .chipBarPrimary {
+    fill: var(--primary);
+  }
+
+  .chip[data-selected='true'] .chipBarSecondary {
+    fill: color-mix(in srgb, var(--primary) 45%, var(--control));
   }
 }
 
