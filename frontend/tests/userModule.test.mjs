@@ -401,7 +401,7 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   render(Detail, { id: 'user-id' })
   await flush()
   let tree = render(Detail, { id: 'user-id' })
-  find(tree, (node) => node.type === 'button').props.onClick()
+  find(tree, (node) => node.type?.name === 'Button').props.onClick()
   tree = render(Detail, { id: 'user-id' })
   byId(tree, 'status-reason').props.onChange({ target: { value: '  测试原因  ' } })
   failure = new ApiError(400, { fields: { reason: '请填写原因' } })
@@ -439,7 +439,7 @@ test('administrator confirmation shows the account, keeps failed reasons and sub
   render(Detail, { id: 'user-id' })
   await flush()
   assert.equal(
-    find(render(Detail, { id: 'user-id' }), (node) => node.type === 'button'),
+    find(render(Detail, { id: 'user-id' }), (node) => node.type?.name === 'Button'),
     undefined,
   )
 })

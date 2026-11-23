@@ -256,7 +256,7 @@ function byLabel(tree, label) {
   return find(
     tree,
     (node) =>
-      node.type === 'button' &&
+      (node.type === 'button' || node.type?.name === 'Button') &&
       (node.props.children === label || node.props['aria-label'] === label),
   )
 }
