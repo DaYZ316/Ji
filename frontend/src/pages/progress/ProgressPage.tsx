@@ -815,6 +815,9 @@ export function ProgressPage() {
                   trendLabel={t(($) => $.weight.trendLabel)}
                   rawLabel={t(($) => $.weight.rawLabel)}
                   deltaLabel={t(($) => $.weight.deltaLabel)}
+                  currentLabel={t(($) => $.weight.currentPoint)}
+                  selectedLabel={t(($) => $.weight.selectedPoint)}
+                  selectedHint={t(($) => $.weight.selectedHint)}
                   editLabel={t(($) => $.weight.editDay)}
                   onEditDate={(date) => openWeightEditor(date)}
                   loading={weightRefreshing}

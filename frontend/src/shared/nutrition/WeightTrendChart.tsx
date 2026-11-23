@@ -6,7 +6,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { Button } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import {
   buildWeightTrendLayout,
   formatWeightValue,
@@ -24,6 +25,9 @@ export type WeightTrendChartProps = {
   trendLabel: string
   rawLabel: string
   deltaLabel: string
+  currentLabel: string
+  selectedLabel: string
+  selectedHint: string
   editLabel?: string
   onEditDate?: (date: string) => void
   loading?: boolean
@@ -50,6 +54,9 @@ export function WeightTrendChart({
   trendLabel,
   rawLabel,
   deltaLabel,
+  currentLabel,
+  selectedLabel,
+  selectedHint,
   editLabel,
   onEditDate,
   loading = false,
@@ -70,8 +77,9 @@ export function WeightTrendChart({
     value !== null && value >= 0 && value < layout.points.length ? value : null
 
   const inspectedIndex = validIndex(hoveredIndex) ?? validIndex(pinnedIndex)
-  const activePoint = inspectedIndex !== null ? layout.points[inspectedIndex] : layout.latest
-  const isInspecting = inspectedIndex !== null
+  const inspectedPoint = inspectedIndex !== null ? layout.points[inspectedIndex] : null
+  const activePoint = inspectedPoint ?? layout.latest
+  const isInspecting = inspectedPoint !== null
 
   const seriesKey = layout.points
     .map((point) => `${point.date}:${point.weightKg}:${point.trendWeightKg}`)
@@ -147,26 +155,46 @@ export function WeightTrendChart({
           {title}
         </h3>
         {onEditDate && activePoint && editLabel && (
-          <Button
-            variant="brand-soft"
-            size="sm"
-            className={styles.editAction}
-            onClick={() => onEditDate(activePoint.date)}
-          >
-            {editLabel}
-          </Button>
+          <Tooltip content={editLabel}>
+            <EditIconButton
+              size="sm"
+              className={styles.editAction}
+              aria-label={editLabel}
+              onClick={() => onEditDate(activePoint.date)}
+            />
+          </Tooltip>
         )}
-        {activePoint && (
-          <p
-            className={styles.inspectLine}
-            data-inspecting={isInspecting || undefined}
-            aria-live="polite"
-          >
-            <span className={styles.inspectDot} aria-hidden="true" />
-            <span>
-              {pointDetailText(activePoint, unitLabel, trendLabel, rawLabel, deltaLabel)}
-            </span>
-          </p>
+        {layout.latest && (
+          <>
+            <p className={`${styles.inspectLine} ${styles.currentLine}`}>
+              <span className={styles.inspectDot} aria-hidden="true" />
+              <span className={styles.inspectState}>{currentLabel}</span>
+              <span className={styles.inspectDivider} aria-hidden="true">
+                ·
+              </span>
+              <span>
+                {pointDetailText(layout.latest, unitLabel, trendLabel, rawLabel, deltaLabel)}
+              </span>
+            </p>
+            <p
+              className={`${styles.inspectLine} ${styles.selectedLine}`}
+              data-inspecting={isInspecting || undefined}
+              aria-live="polite"
+            >
+              <span className={styles.inspectDot} aria-hidden="true" />
+              <span className={styles.inspectState} data-selected={isInspecting || undefined}>
+                {selectedLabel}
+              </span>
+              <span className={styles.inspectDivider} aria-hidden="true">
+                ·
+              </span>
+              <span>
+                {inspectedPoint
+                  ? pointDetailText(inspectedPoint, unitLabel, trendLabel, rawLabel, deltaLabel)
+                  : selectedHint}
+              </span>
+            </p>
+          </>
         )}
       </header>
 
@@ -285,6 +313,7 @@ export function WeightTrendChart({
                     aria-label={pointDetailText(point, unitLabel, trendLabel, rawLabel, deltaLabel)}
                     aria-pressed={isPinned}
                     data-active={isActive || undefined}
+                    data-pinned={isPinned || undefined}
                     onMouseEnter={() => setHoveredIndex(point.index)}
                     onFocus={() => setHoveredIndex(point.index)}
                     onBlur={() =>

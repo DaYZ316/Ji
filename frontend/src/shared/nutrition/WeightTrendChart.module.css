@@ -58,8 +58,6 @@
 }
 
 .inspectLine {
-  grid-column: 1 / -1;
-  grid-row: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -77,6 +75,16 @@
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
+}
+
+.currentLine {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.selectedLine {
+  grid-column: 1 / -1;
+  grid-row: 3;
 }
 
 .inspectLine > span:last-child {
@@ -107,6 +115,22 @@
 .inspectLine[data-inspecting='true'] .inspectDot {
   background: var(--primary);
   transform: scale(1.2);
+}
+
+.inspectState {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.inspectState[data-selected='true'] {
+  color: var(--brand-ink);
+}
+
+.inspectDivider {
+  flex: none;
+  color: var(--muted);
 }
 
 .editAction {
@@ -269,6 +293,15 @@
 .pointGroup[data-active='true'] .pointRing {
   opacity: 1;
   transform: scale(1);
+}
+
+.pointGroup[data-pinned='true'] .pointDot {
+  fill: var(--primary);
+}
+
+.pointGroup[data-pinned='true'] .pointRing {
+  opacity: 1;
+  transform: scale(1.2);
 }
 
 @media (max-width: 639px) {
