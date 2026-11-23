@@ -1038,7 +1038,7 @@
 
 .timelineNode {
   position: absolute;
-  top: calc(var(--space-4) + 4px);
+  top: calc(var(--space-4) + 7px);
   inset-inline-start: calc(-1 * var(--space-5) - 1.5px);
   width: 12px;
   height: 12px;
