@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { TextButton } from '@/shared/ui/TextButton'
+import { Button } from '@/shared/ui/Button'
 import {
   buildWeightTrendLayout,
   formatWeightValue,
@@ -143,32 +143,30 @@ export function WeightTrendChart({
   return (
     <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
       <header className={styles.header}>
-        <div className={styles.titleBlock}>
-          <h3 id={headingId} className={styles.title}>
-            {title}
-          </h3>
-          {activePoint && (
-            <p
-              className={styles.inspectLine}
-              data-inspecting={isInspecting || undefined}
-              aria-live="polite"
-            >
-              <span className={styles.inspectDot} aria-hidden="true" />
-              <span>
-                {pointDetailText(activePoint, unitLabel, trendLabel, rawLabel, deltaLabel)}
-              </span>
-            </p>
-          )}
-        </div>
+        <h3 id={headingId} className={styles.title}>
+          {title}
+        </h3>
         {onEditDate && activePoint && editLabel && (
-          <TextButton
-            tone="brand"
+          <Button
+            variant="brand-soft"
             size="sm"
             className={styles.editAction}
             onClick={() => onEditDate(activePoint.date)}
           >
             {editLabel}
-          </TextButton>
+          </Button>
+        )}
+        {activePoint && (
+          <p
+            className={styles.inspectLine}
+            data-inspecting={isInspecting || undefined}
+            aria-live="polite"
+          >
+            <span className={styles.inspectDot} aria-hidden="true" />
+            <span>
+              {pointDetailText(activePoint, unitLabel, trendLabel, rawLabel, deltaLabel)}
+            </span>
+          </p>
         )}
       </header>
 
