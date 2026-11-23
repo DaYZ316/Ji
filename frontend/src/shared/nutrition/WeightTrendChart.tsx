@@ -76,10 +76,13 @@ export function WeightTrendChart({
   const validIndex = (value: number | null) =>
     value !== null && value >= 0 && value < layout.points.length ? value : null
 
-  const inspectedIndex = validIndex(hoveredIndex) ?? validIndex(pinnedIndex)
-  const inspectedPoint = inspectedIndex !== null ? layout.points[inspectedIndex] : null
-  const activePoint = inspectedPoint ?? layout.latest
-  const isInspecting = inspectedPoint !== null
+  const hoveredIndexValid = validIndex(hoveredIndex)
+  const pinnedIndexValid = validIndex(pinnedIndex)
+  const hoveredPoint = hoveredIndexValid !== null ? layout.points[hoveredIndexValid] : null
+  const pinnedPoint = pinnedIndexValid !== null ? layout.points[pinnedIndexValid] : null
+  const activePoint = hoveredPoint ?? pinnedPoint ?? layout.latest
+  const editPoint = pinnedPoint ?? layout.latest
+  const isInspecting = hoveredPoint !== null || pinnedPoint !== null
 
   const seriesKey = layout.points
     .map((point) => `${point.date}:${point.weightKg}:${point.trendWeightKg}`)
@@ -154,43 +157,55 @@ export function WeightTrendChart({
         <h3 id={headingId} className={styles.title}>
           {title}
         </h3>
-        {onEditDate && activePoint && editLabel && (
+        {onEditDate && editPoint && editLabel && (
           <Tooltip content={editLabel}>
             <EditIconButton
               size="sm"
               className={styles.editAction}
               aria-label={editLabel}
-              onClick={() => onEditDate(activePoint.date)}
+              onClick={() => onEditDate(editPoint.date)}
             />
           </Tooltip>
         )}
         {layout.latest && (
           <>
-            <p className={`${styles.inspectLine} ${styles.currentLine}`}>
+            <p
+              className={`${styles.inspectLine} ${styles.currentLine}`}
+              data-inspecting={hoveredPoint ? true : undefined}
+              aria-live="polite"
+            >
               <span className={styles.inspectDot} aria-hidden="true" />
               <span className={styles.inspectState}>{currentLabel}</span>
               <span className={styles.inspectDivider} aria-hidden="true">
                 ·
               </span>
               <span>
-                {pointDetailText(layout.latest, unitLabel, trendLabel, rawLabel, deltaLabel)}
+                {pointDetailText(
+                  hoveredPoint ?? layout.latest,
+                  unitLabel,
+                  trendLabel,
+                  rawLabel,
+                  deltaLabel,
+                )}
               </span>
             </p>
             <p
               className={`${styles.inspectLine} ${styles.selectedLine}`}
-              data-inspecting={isInspecting || undefined}
-              aria-live="polite"
+              data-inspecting={pinnedPoint ? true : undefined}
             >
               <span className={styles.inspectDot} aria-hidden="true" />
-              <span className={styles.inspectState} data-selected={isInspecting || undefined}>
+              <span
+                className={styles.inspectState}
+                data-selected={pinnedPoint ? true : undefined}
+              >
                 {selectedLabel}
               </span>
               <span className={styles.inspectDivider} aria-hidden="true">
                 ·
               </span>
               <span>
-                {inspectedPoint
-                  ? pointDetailText(inspectedPoint, unitLabel, trendLabel, rawLabel, deltaLabel)
+                {pinnedPoint
+                  ? pointDetailText(pinnedPoint, unitLabel, trendLabel, rawLabel, deltaLabel)
                   : selectedHint}
               </span>
             </p>

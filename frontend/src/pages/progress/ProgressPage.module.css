@@ -827,44 +827,50 @@
   margin: var(--space-1) 0 0;
 }
 
-.collapsibleSlot {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.collapsibleSlot[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.collapsibleInner {
-  min-height: 0;
+.weightDialog {
+  width: min(40rem, calc(100vw - var(--space-8)));
+  max-width: none;
+  max-height: calc(100dvh - var(--space-8));
+  margin: auto;
+  padding: 0;
   overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.weightDialog::backdrop {
+  background: var(--backdrop);
 }
 
 .weightEditor {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--raised);
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
 }
 
 .weightEditorHead {
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
+  align-items: start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: var(--stroke-width) solid var(--border);
 }
 
-.weightEditorHead h3 {
+.weightEditorHead h2 {
   margin: 0;
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-lead);
+}
+
+.weightEditorBody {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-6) var(--space-6);
 }
 
 .weightEditorFields {
@@ -1122,6 +1128,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .weightEditorHead,
+  .weightEditorBody {
+    padding-inline: var(--space-5);
+  }
+
   .weightControls {
     width: 100%;
     justify-content: flex-start;
@@ -1148,7 +1159,6 @@
     transition: none;
   }
 
-  .collapsibleSlot,
   .adaptiveProgressFill {
     transition: none;
   }

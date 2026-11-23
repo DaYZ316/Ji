@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -46,7 +46,6 @@ import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { usePresence } from '@/shared/ui/reveal/usePresence'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { currentMonthString } from './cadence'
 import { MonthlyCadencePanel } from './MonthlyCadencePanel'
@@ -165,15 +164,30 @@ export function ProgressPage() {
   const [calibrating, setCalibrating] = useState(false)
   const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
   const weightDateRequest = useRef('')
+  const weightDialog = useRef<HTMLDialogElement>(null)
+  const weightEditorTitleId = useId()
   const toast = useToast()
   const headingReveal = useReveal<HTMLElement>()
   const trendReveal = useReveal<HTMLElement>()
   const muscleReveal = useReveal<HTMLElement>()
   const monthReveal = useReveal<HTMLDivElement>()
   const weightReveal = useReveal<HTMLElement>()
-  const weightEditorPresence = usePresence(weightEditorOpen, 220)
 
   useErrorNotification('progress:data', error)
+
+  useEffect(() => {
+    const node = weightDialog.current
+    if (!node || !weightEditorOpen) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [weightEditorOpen])
 
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1)
@@ -374,6 +388,7 @@ export function ProgressPage() {
         title: t(($) => $.weight.editor.saved),
       })
       announceWeightUpdated()
+      setWeightEditorOpen(false)
     } catch (reason: unknown) {
       if (
         reason instanceof ApiError &&
@@ -824,101 +839,6 @@ export function ProgressPage() {
                 />
               </>
             )}
-
-            {weightEditorPresence.mounted && (
-              <div
-                className={styles.collapsibleSlot}
-                data-open={!weightEditorPresence.closing ? 'true' : undefined}
-                aria-hidden={weightEditorPresence.closing || undefined}
-                inert={weightEditorPresence.closing || undefined}
-              >
-                <div className={styles.collapsibleInner}>
-                  <div className={styles.weightEditor}>
-                    <div className={styles.weightEditorHead}>
-                      <h3>{t(($) => $.weight.editor.title)}</h3>
-                      <TextButton
-                        tone="muted"
-                        size="sm"
-                        disabled={weightSaving || weightDeleting}
-                        onClick={() => setWeightEditorOpen(false)}
-                      >
-                        {t(($) => $.weight.editor.close)}
-                      </TextButton>
-                    </div>
-                    <div className={styles.weightEditorFields}>
-                      <DatePicker
-                        label={t(($) => $.weight.editor.date)}
-                        name="progress-weight-date"
-                        value={weightDate}
-                        max={today}
-                        onValueChange={(value) => {
-                          if (value) changeWeightDate(value)
-                        }}
-                      />
-                      <NumberField
-                        label={t(($) => $.weight.editor.weight)}
-                        unit={t(($) => $.weight.unit)}
-                        min={20}
-                        max={500}
-                        step={0.1}
-                        disabled={weightSaving || weightDeleting}
-                        value={weightValue}
-                        onValueChange={(value) => {
-                          setWeightValue(value)
-                          if (weightFormError) setWeightFormError(undefined)
-                        }}
-                      />
-                      <FloatingField
-                        label={t(($) => $.weight.editor.notes)}
-                        className={styles.weightNotes}
-                      >
-                        <input
-                          type="text"
-                          value={weightNotes}
-                          maxLength={200}
-                          placeholder={t(($) => $.weight.editor.notesPlaceholder)}
-                          disabled={weightSaving || weightDeleting}
-                          onChange={(event) => setWeightNotes(event.target.value)}
-                        />
-                      </FloatingField>
-                    </div>
-                    {weightFormError && (
-                      <p className={styles.weightFormError} role="alert">
-                        {weightFormError}
-                      </p>
-                    )}
-                    <div className={styles.weightEditorActions}>
-                      {weightEntryForDate && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          motion="rise"
-                          className={styles.raisedAction}
-                          disabled={weightSaving || weightDeleting}
-                          onClick={() => setWeightDeleteOpen(true)}
-                        >
-                          {weightDeleting
-                            ? t(($) => $.weight.editor.deleting)
-                            : t(($) => $.weight.editor.delete)}
-                        </Button>
-                      )}
-                      <LoadingButton
-                        type="button"
-                        size="sm"
-                        width="auto"
-                        busy={weightSaving}
-                        busyLabel={t(($) => $.weight.editor.saving)}
-                        disabled={weightSaving || weightDeleting}
-                        onClick={() => void commitWeight()}
-                      >
-                        {t(($) => $.weight.editor.save)}
-                      </LoadingButton>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <aside className={styles.adaptiveCard} aria-label={t(($) => $.weight.adaptive.title)}>
@@ -1107,6 +1027,107 @@ export function ProgressPage() {
           </aside>
         </div>
       </section>
+
+      <dialog
+        ref={weightDialog}
+        className={styles.weightDialog}
+        aria-labelledby={weightEditorTitleId}
+        onClick={(event) => {
+          if (event.target === weightDialog.current && !weightSaving && !weightDeleting) {
+            setWeightEditorOpen(false)
+          }
+        }}
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!weightSaving && !weightDeleting) setWeightEditorOpen(false)
+        }}
+      >
+        <div className={styles.weightEditor}>
+          <div className={styles.weightEditorHead}>
+            <h2 id={weightEditorTitleId}>{t(($) => $.weight.editor.title)}</h2>
+            <TextButton
+              tone="muted"
+              size="sm"
+              disabled={weightSaving || weightDeleting}
+              onClick={() => setWeightEditorOpen(false)}
+            >
+              {t(($) => $.weight.editor.close)}
+            </TextButton>
+          </div>
+          <div className={styles.weightEditorBody}>
+            <div className={styles.weightEditorFields}>
+              <DatePicker
+                label={t(($) => $.weight.editor.date)}
+                name="progress-weight-date"
+                value={weightDate}
+                max={today}
+                onValueChange={(value) => {
+                  if (value) changeWeightDate(value)
+                }}
+              />
+              <NumberField
+                label={t(($) => $.weight.editor.weight)}
+                unit={t(($) => $.weight.unit)}
+                min={20}
+                max={500}
+                step={0.1}
+                disabled={weightSaving || weightDeleting}
+                value={weightValue}
+                onValueChange={(value) => {
+                  setWeightValue(value)
+                  if (weightFormError) setWeightFormError(undefined)
+                }}
+              />
+              <FloatingField
+                label={t(($) => $.weight.editor.notes)}
+                className={styles.weightNotes}
+              >
+                <input
+                  type="text"
+                  value={weightNotes}
+                  maxLength={200}
+                  placeholder={t(($) => $.weight.editor.notesPlaceholder)}
+                  disabled={weightSaving || weightDeleting}
+                  onChange={(event) => setWeightNotes(event.target.value)}
+                />
+              </FloatingField>
+            </div>
+            {weightFormError && (
+              <p className={styles.weightFormError} role="alert">
+                {weightFormError}
+              </p>
+            )}
+            <div className={styles.weightEditorActions}>
+              {weightEntryForDate && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  motion="rise"
+                  className={styles.raisedAction}
+                  disabled={weightSaving || weightDeleting}
+                  onClick={() => setWeightDeleteOpen(true)}
+                >
+                  {weightDeleting
+                    ? t(($) => $.weight.editor.deleting)
+                    : t(($) => $.weight.editor.delete)}
+                </Button>
+              )}
+              <LoadingButton
+                type="button"
+                size="sm"
+                width="auto"
+                busy={weightSaving}
+                busyLabel={t(($) => $.weight.editor.saving)}
+                disabled={weightSaving || weightDeleting}
+                onClick={() => void commitWeight()}
+              >
+                {t(($) => $.weight.editor.save)}
+              </LoadingButton>
+            </div>
+          </div>
+        </div>
+      </dialog>
 
       <ConfirmDialog
         open={weightDeleteOpen}
