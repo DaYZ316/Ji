@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class NutritionModels {
@@ -166,7 +167,8 @@ public final class NutritionModels {
 
     public record DailyView(LocalDate date, String timeZone, Targets baseTargets, TrainingBonus bonus,
                             Targets effectiveTargets, Targets consumed, Targets remaining, List<MealView> meals,
-                            WeightEntryView weightEntry, BigDecimal latestTrendWeightKg) {
+                            WeightEntryView weightEntry, BigDecimal latestTrendWeightKg,
+                            BigDecimal profileWeightKg) {
     }
 
     public record CalendarDay(LocalDate date, int mealCount, int caloriesKcal) {
@@ -240,7 +242,8 @@ public final class NutritionModels {
         Targets currentBaseTargets,
         Targets recommendedTargets,
         Integer targetDeltaKcal,
-        boolean calibrationSuggested) {
+        boolean calibrationSuggested,
+        Map<NutritionGoal, Targets> recommendedByGoal) {
     }
 
     public record WeightTrendView(

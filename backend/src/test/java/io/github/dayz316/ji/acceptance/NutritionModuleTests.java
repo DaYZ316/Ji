@@ -290,6 +290,7 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         assertEquals(70.5, daily.get("weightEntry").get("weightKg").asDouble(), 0.0001);
         assertEquals(70.9, daily.get("weightEntry").get("trendWeightKg").asDouble(), 0.0001);
         assertEquals(70.9, daily.get("latestTrendWeightKg").asDouble(), 0.0001);
+        assertEquals(70.5, daily.get("profileWeightKg").asDouble(), 0.0001);
 
         // Entries stay owner-scoped.
         assertEquals(0, json(other.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false)).get("points").size());
@@ -351,6 +352,9 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         assertEquals(2000, ready.get("averageIntakeKcal").asInt());
         assertTrue(ready.get("estimatedTdeeKcal").asInt() >= 1000 && ready.get("estimatedTdeeKcal").asInt() <= 6500);
         assertTrue(ready.get("recommendedTargets").get("caloriesKcal").asInt() >= 1200);
+        assertEquals(3, ready.get("recommendedByGoal").size());
+        assertEquals(ready.get("recommendedTargets").get("caloriesKcal").asInt(),
+            ready.get("recommendedByGoal").get(ready.get("goal").asString()).get("caloriesKcal").asInt());
         var profileAdaptive = json(owner.send("GET", "/nutrition/profile?timeZone=UTC", null, false)).get("adaptiveTdee");
         assertEquals("READY", profileAdaptive.get("status").asString());
     }

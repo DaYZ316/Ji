@@ -150,6 +150,23 @@ class NutritionRulesTests {
     }
 
     @Test
+    void emaTrendConvergesThroughSmallChangesWithoutRoundingDeadband() {
+        var start = LocalDate.of(2026, 11, 1);
+        var entries = new java.util.ArrayList<NutritionRules.RawWeight>();
+        entries.add(new NutritionRules.RawWeight(start, new BigDecimal("70.0")));
+        for (int day = 1; day <= 30; day++) {
+            entries.add(new NutritionRules.RawWeight(start.plusDays(day), new BigDecimal("70.2")));
+        }
+        var trend = NutritionRules.computeEmaSeries(null, entries);
+        // Each +0.2 kg step rounds to zero on display, but the precise state must keep moving:
+        // state(n) = 70.2 - 0.2 * 0.8^n, so day 6 still shows 70.1 and day 7 reaches 70.2.
+        assertEquals(new BigDecimal("70.0"), trend.get(1));
+        assertEquals(new BigDecimal("70.1"), trend.get(6));
+        assertEquals(new BigDecimal("70.2"), trend.get(7));
+        assertEquals(new BigDecimal("70.2"), trend.getLast());
+    }
+
+    @Test
     void adaptiveTdeeStaysInsufficientUntilAllMilestonesMet() {
         var base = new Targets(2000, new BigDecimal("120"), new BigDecimal("220"), new BigDecimal("65"));
         var weights = trendPoints(4, 12, "70.0", "69.6");

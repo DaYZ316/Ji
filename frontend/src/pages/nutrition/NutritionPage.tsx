@@ -144,6 +144,7 @@ export function NutritionPage() {
   const [applyingDefault, setApplyingDefault] = useState(false)
   const [profileError, setProfileError] = useState<string>()
   const [weightEditorOpen, setWeightEditorOpen] = useState(false)
+  const [weightDeleteOpen, setWeightDeleteOpen] = useState(false)
   const [weightValue, setWeightValue] = useState('')
   const [weightSaving, setWeightSaving] = useState(false)
   const [weightDeleting, setWeightDeleting] = useState(false)
@@ -175,6 +176,11 @@ export function NutritionPage() {
     const clamped = resolved > today ? today : resolved
     if (clamped !== date) {
       setDateDirection(clamped < date ? 'prev' : 'next')
+      // The new day has its own entry; close the quick editor instead of saving stale values.
+      setWeightEditorOpen(false)
+      setWeightDeleteOpen(false)
+      setWeightFormError(undefined)
+      weightAttempt.current = null
     }
     setSearchParams((prev) => {
       const updated = new URLSearchParams(prev)
@@ -513,11 +519,14 @@ export function NutritionPage() {
 
   function useAdaptiveRecommendation() {
     const adaptive = profile?.adaptiveTdee
-    const recommended = adaptive?.recommendedTargets
-    if (!profileForm || !adaptive || adaptive.status !== 'READY' || !recommended) return
+    if (!profileForm || !adaptive || adaptive.status !== 'READY') return
+    const recommended =
+      adaptive.recommendedByGoal?.[profileForm.goal] ??
+      (profileForm.goal === adaptive.goal ? adaptive.recommendedTargets : null)
+    if (!recommended) return
+    // Respect the direction selected in the form; only fill in the recommended numbers.
     setProfileForm({
       ...profileForm,
-      goal: adaptive.goal,
       calories: String(recommended.caloriesKcal),
       protein: String(recommended.proteinG),
       carbs: String(recommended.carbsG),
@@ -530,7 +539,8 @@ export function NutritionPage() {
       setWeightEditorOpen(false)
       return
     }
-    const fallback = daily?.weightEntry?.weightKg ?? daily?.latestTrendWeightKg
+    const fallback =
+      daily?.weightEntry?.weightKg ?? daily?.latestTrendWeightKg ?? daily?.profileWeightKg
     setWeightValue(fallback != null ? String(fallback) : '')
     setWeightFormError(undefined)
     weightAttempt.current = null
@@ -582,7 +592,7 @@ export function NutritionPage() {
 
   async function removeDailyWeight() {
     const entry = daily?.weightEntry
-    if (!entry) return
+    if (!entry || weightDeleting) return
     setWeightDeleting(true)
     try {
       await deleteWeightEntry(date, {
@@ -590,6 +600,7 @@ export function NutritionPage() {
         occurredAt: new Date().toISOString(),
         version: entry.version,
       })
+      setWeightDeleteOpen(false)
       setWeightEditorOpen(false)
       toast.show({
         id: 'nutrition-weight-deleted',
@@ -813,8 +824,11 @@ export function NutritionPage() {
           </div>
           <div className={styles.summaryActions}>
             {daily && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
+                motion="rise"
                 className={styles.weightCapsule}
                 aria-expanded={weightEditorPresence.mounted && !weightEditorPresence.closing}
                 data-recorded={daily.weightEntry ? 'true' : undefined}
@@ -833,7 +847,7 @@ export function NutritionPage() {
                 ) : (
                   <span>{t(($) => $.weight.record)}</span>
                 )}
-              </button>
+              </Button>
             )}
             {profile && (
               <EditIconButton aria-label={t(($) => $.summary.editTargets)} onClick={openProfile} />
@@ -884,7 +898,7 @@ export function NutritionPage() {
                     motion="rise"
                     className={styles.raisedAction}
                     disabled={weightSaving || weightDeleting}
-                    onClick={() => void removeDailyWeight()}
+                    onClick={() => setWeightDeleteOpen(true)}
                   >
                     {weightDeleting ? t(($) => $.weight.deleting) : t(($) => $.weight.delete)}
                   </Button>
@@ -1495,6 +1509,21 @@ export function NutritionPage() {
         }}
       />
 
+      <ConfirmDialog
+        open={weightDeleteOpen}
+        title={t(($) => $.weight.deleteTitle)}
+        description={t(($) => $.weight.deleteDescription, { date })}
+        confirmLabel={t(($) => $.weight.deleteAction)}
+        cancelLabel={t(($) => $.confirm.cancel)}
+        intent="danger"
+        busy={weightDeleting}
+        onConfirm={() => void removeDailyWeight()}
+        onCancel={() => {
+          if (weightDeleting) return
+          setWeightDeleteOpen(false)
+        }}
+      />
+
       <dialog
         ref={profileDialog}
         className={styles.profileDialog}
@@ -1737,7 +1766,11 @@ export function NutritionPage() {
                       onClick={useAdaptiveRecommendation}
                     >
                       {t(($) => $.profile.applyAdaptive, {
-                        calories: adaptiveProfile.recommendedTargets.caloriesKcal,
+                        calories: (
+                          adaptiveProfile.recommendedByGoal?.[
+                            profileForm?.goal ?? adaptiveProfile.goal
+                          ] ?? adaptiveProfile.recommendedTargets
+                        ).caloriesKcal,
                       })}
                     </Button>
                   </div>

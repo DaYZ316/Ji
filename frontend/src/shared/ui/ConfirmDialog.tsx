@@ -12,6 +12,7 @@ export interface ConfirmDialogProps {
   confirmLabel?: string
   cancelLabel?: string
   intent?: 'default' | 'danger'
+  busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   intent = 'default',
+  busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -61,10 +63,14 @@ export function ConfirmDialog({
       <h2 id={titleId}>{title}</h2>
       <p id={descriptionId}>{description}</p>
       <div className={styles.actions}>
-        <TextButton autoFocus onClick={onCancel}>
+        <TextButton autoFocus disabled={busy} onClick={onCancel}>
           {cancelLabel ?? t(($) => $.picker.cancel)}
         </TextButton>
-        <Button variant={intent === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>
+        <Button
+          variant={intent === 'danger' ? 'danger' : 'primary'}
+          disabled={busy}
+          onClick={onConfirm}
+        >
           {confirmLabel ?? t(($) => $.picker.confirm)}
         </Button>
       </div>

@@ -43,6 +43,9 @@ export default {
     invalid: '体重需在 20.0–500.0 kg 之间',
     saved: '体重已保存',
     deleted: '已删除 {{date}} 的体重记录',
+    deleteTitle: '删除当日体重？',
+    deleteDescription: '将删除 {{date}} 的体重记录，趋势与自适应消耗会按剩余记录重新计算。',
+    deleteAction: '确认删除',
   },
   onboarding: {
     title: '先定一个适合你的每日目标',

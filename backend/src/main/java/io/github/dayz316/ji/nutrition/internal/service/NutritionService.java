@@ -110,12 +110,17 @@ public class NutritionService implements NutritionQueries {
 
     @Transactional(readOnly = true)
     public DailyView daily(UUID user, LocalDate date, String timeZone) {
+        return dailyInternal(user, date, timeZone, true);
+    }
+
+    private DailyView dailyInternal(UUID user, LocalDate date, String timeZone, boolean includeWeight) {
         ZoneId zone = timeZone(timeZone);
         if (date == null) {
             throw invalid();
         }
         var profile = profiles.selectById(user);
-        Targets base = profile == null ? recommendation(trainingProfiles.trainingProfile(user))
+        var body = profile == null || includeWeight ? trainingProfiles.trainingProfile(user) : null;
+        Targets base = profile == null ? recommendation(body)
             : new Targets(profile.targetCaloriesKcal,
             profile.targetProteinG, profile.targetCarbsG, profile.targetFatG);
         boolean bonusEnabled = profile == null || Boolean.TRUE.equals(profile.trainingDayBonusEnabled);
@@ -128,17 +133,22 @@ public class NutritionService implements NutritionQueries {
         Targets consumed = entries.stream().map(MealView::totals)
             .reduce(Targets.zero(), NutritionRules::add);
         Targets remaining = subtract(effective, consumed);
-        List<BodyWeightEntry> history = weightHistory(user, date);
-        List<BigDecimal> series = computeEmaSeries(null, samples(history));
-        BigDecimal latestTrend = series.isEmpty() ? null : series.getLast();
         WeightEntryView weightEntry = null;
-        if (!history.isEmpty() && history.getLast().entryDate.equals(date)) {
-            var row = history.getLast();
-            weightEntry = new WeightEntryView(row.id, row.entryDate, row.weightKg, latestTrend,
-                row.notes, row.version, row.updatedAt);
+        BigDecimal latestTrend = null;
+        BigDecimal profileWeightKg = null;
+        if (includeWeight) {
+            List<BodyWeightEntry> history = weightHistory(user, date);
+            List<BigDecimal> series = computeEmaSeries(null, samples(history));
+            latestTrend = series.isEmpty() ? null : series.getLast();
+            if (!history.isEmpty() && history.getLast().entryDate.equals(date)) {
+                var row = history.getLast();
+                weightEntry = new WeightEntryView(row.id, row.entryDate, row.weightKg, latestTrend,
+                    row.notes, row.version, row.updatedAt);
+            }
+            profileWeightKg = body == null ? null : body.weightKg();
         }
         return new DailyView(date, zone.getId(), base, bonus, effective, consumed, remaining, entries,
-            weightEntry, latestTrend);
+            weightEntry, latestTrend, profileWeightKg);
     }
 
     @Transactional(readOnly = true)
@@ -520,7 +530,8 @@ public class NutritionService implements NutritionQueries {
     @Override
     @Transactional(readOnly = true)
     public DailyContext dailyContext(UUID user, LocalDate date, String timeZone) {
-        var daily = daily(user, date, timeZone);
+        // AI meal parsing only needs targets and meal summaries; skip the weight history entirely.
+        var daily = dailyInternal(user, date, timeZone, false);
         return new DailyContext(date, goalOf(user).name(),
             daily.effectiveTargets().caloriesKcal(), daily.consumed().caloriesKcal(),
             daily.effectiveTargets().proteinG(), daily.consumed().proteinG(),
@@ -595,7 +606,7 @@ public class NutritionService implements NutritionQueries {
                 trendPoints.add(new RawWeight(history.get(i).entryDate, series.get(i)));
             }
         }
-        List<DailyIntake> intake = meals.selectDailyTotalsInRange(user, start, today).stream()
+        List<DailyIntake> intake = meals.calendar(user, start, today.plusDays(1)).stream()
             .map(day -> new DailyIntake(day.mealDate(), day.caloriesKcal())).toList();
         Targets base = row == null ? recommendation(body)
             : new Targets(row.targetCaloriesKcal, row.targetProteinG, row.targetCarbsG, row.targetFatG);

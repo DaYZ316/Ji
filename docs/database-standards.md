@@ -251,4 +251,4 @@ V38 增加 `nutrition_profile`、`personal_meal_template`、`personal_meal_templ
 
 V39 增加 `body_weight_entry`：每人每天一条体重，`(user_id, entry_date)` 具名唯一约束同时承担区间与最新记录查询索引，不再重复建索引。体重 `numeric(5,1)` 夹在 20–500 kg，日期不早于 2000-01-01（未来上限由应用按用户时区校验到明天），备注可空且非空时 1–200 字非空白，版本从 1 起。外键 `on delete restrict` 阻止账号删除，与饮食各表一致；沿用 5 秒锁等待、30 秒语句超时。
 
-体重写入在饮食模块的用户锁事务内完成，保存或删除最新日期时经 `identity::api` 同步 `user_profile.weight_kg` 并失效资料缓存；不新增 XML 或注解业务 SQL，窗口聚合复用 `meal_entry` 的固定参数化按日汇总。EMA 趋势、自适应 TDEE 门槛与接口规则见[饮食模块](nutrition.md#体重记录与自适应-tdeeem3)。
+体重写入在饮食模块的用户锁事务内完成，保存或删除最新日期时经 `identity::api` 同步 `user_profile.weight_kg` 并失效资料缓存；不新增 XML 或注解业务 SQL，窗口聚合复用 `meal_entry` 的固定参数化按日汇总。EMA 趋势、自适应 TDEE 门槛与接口规则见[饮食模块](nutrition.md#体重记录与自适应-tdeem3)。

@@ -12,7 +12,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Stateless nutrition calculations shared by profile, meal and template use cases.
@@ -170,7 +172,10 @@ final class NutritionRules {
     }
 
     /**
-     * Calendar-stepped EMA trend (alpha = 0.20); days without a measurement keep the previous trend.
+     * Calendar-stepped EMA trend (alpha = 0.20): days without a measurement carry the previous
+     * trend forward, so each new measurement applies alpha to the last trend value.
+     * The running state keeps 6 decimal places and only emitted points are rounded to 1;
+     * rounding the state itself would erase steps below 0.25 kg and stall the trend forever.
      * A non-null prior seed carries earlier history into the first window point.
      */
     static List<BigDecimal> computeEmaSeries(BigDecimal priorSeedWeight, List<RawWeight> entries) {
@@ -179,9 +184,8 @@ final class NutritionRules {
         for (RawWeight entry : entries) {
             BigDecimal value = previous == null ? entry.weightKg()
                 : EMA_ALPHA.multiply(entry.weightKg()).add(BigDecimal.ONE.subtract(EMA_ALPHA).multiply(previous));
-            value = round1(value);
-            trend.add(value);
-            previous = value;
+            trend.add(round1(value));
+            previous = value.setScale(6, RoundingMode.HALF_UP);
         }
         return trend;
     }
@@ -199,7 +203,7 @@ final class NutritionRules {
         if (mealDays < REQUIRED_MEAL_DAYS || weightEntries < REQUIRED_WEIGHT_ENTRIES || spanDays < REQUIRED_SPAN_DAYS) {
             return new AdaptiveTdeeView(AdaptiveTdeeStatus.INSUFFICIENT_DATA, null, ADAPTIVE_WINDOW_DAYS,
                 mealDays, REQUIRED_MEAL_DAYS, weightEntries, REQUIRED_WEIGHT_ENTRIES, spanDays, REQUIRED_SPAN_DAYS,
-                null, null, null, formulaTdeeKcal, null, goal, baseTargets, null, null, false);
+                null, null, null, formulaTdeeKcal, null, goal, baseTargets, null, null, false, null);
         }
         double averageIntake = validIntake.stream().mapToInt(DailyIntake::caloriesKcal).average().orElse(0);
         BigDecimal trendChange = trendPoints.getLast().weightKg().subtract(trendPoints.getFirst().weightKg());
@@ -210,13 +214,17 @@ final class NutritionRules {
         NutritionConfidence confidence = mealDays >= HIGH_MEAL_DAYS && weightEntries >= HIGH_WEIGHT_ENTRIES
             && spanDays >= HIGH_SPAN_DAYS ? NutritionConfidence.HIGH : NutritionConfidence.MEDIUM;
         Targets recommended = adaptiveTargets(estimated, goal, trendPoints.getLast().weightKg());
+        Map<NutritionGoal, Targets> recommendedByGoal = new EnumMap<>(NutritionGoal.class);
+        for (NutritionGoal option : NutritionGoal.values()) {
+            recommendedByGoal.put(option, adaptiveTargets(estimated, option, trendPoints.getLast().weightKg()));
+        }
         int delta = recommended.caloriesKcal() - baseTargets.caloriesKcal();
         BigDecimal weeklyRate = round2(trendChange.multiply(BigDecimal.valueOf(7))
             .divide(BigDecimal.valueOf(spanDays), 6, RoundingMode.HALF_UP));
         return new AdaptiveTdeeView(AdaptiveTdeeStatus.READY, confidence, ADAPTIVE_WINDOW_DAYS,
             mealDays, REQUIRED_MEAL_DAYS, weightEntries, REQUIRED_WEIGHT_ENTRIES, spanDays, REQUIRED_SPAN_DAYS,
             (int) Math.round(averageIntake), round1(trendChange), weeklyRate, formulaTdeeKcal, estimated,
-            goal, baseTargets, recommended, delta, Math.abs(delta) >= CALIBRATION_THRESHOLD_KCAL);
+            goal, baseTargets, recommended, delta, Math.abs(delta) >= CALIBRATION_THRESHOLD_KCAL, recommendedByGoal);
     }
 
     private static Targets adaptiveTargets(int tdeeKcal, NutritionGoal goal, BigDecimal trendWeightKg) {

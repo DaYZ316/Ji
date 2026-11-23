@@ -234,6 +234,21 @@ test('weight trend layout sorts dates, filters invalid weights and spans raw plu
   assert.ok(layout.xLabels.length >= 2)
 })
 
+test('weight trend layout spaces points by real calendar days, not by index', () => {
+  const layout = buildWeightTrendLayout([
+    { date: '2026-11-01', weightKg: 70 },
+    { date: '2026-11-21', weightKg: 68 },
+    { date: '2026-11-22', weightKg: 68.1 },
+  ])
+  const [first, second, third] = layout.points
+  const plotWidth = layout.width - layout.padding.left - layout.padding.right
+  assert.ok(Math.abs(first.x - layout.padding.left) < 0.01)
+  // 20 of 21 days: the long gap must occupy ~95% of the plot, the 1-day gap ~5%.
+  assert.ok(Math.abs(second.x - (layout.padding.left + (20 / 21) * plotWidth)) < 0.01)
+  assert.ok(Math.abs(third.x - (layout.width - layout.padding.right)) < 0.01)
+  assert.ok(third.x - second.x < second.x - first.x)
+})
+
 test('weight delta text keeps an explicit sign against the trend', () => {
   assert.equal(weightDeltaText(69.2, 68.7), '+0.5')
   assert.equal(weightDeltaText(68.2, 68.7), '-0.5')

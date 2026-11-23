@@ -76,6 +76,7 @@ export type Daily = {
   meals: Meal[]
   weightEntry: WeightEntry | null
   latestTrendWeightKg: number | null
+  profileWeightKg: number | null
 }
 
 export type NutritionProfile = {
@@ -237,6 +238,7 @@ export type AdaptiveTdee = {
   recommendedTargets: Targets | null
   targetDeltaKcal: number | null
   calibrationSuggested: boolean
+  recommendedByGoal: Partial<Record<NutritionGoal, Targets>> | null
 }
 
 export type WeightTrend = {

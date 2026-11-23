@@ -5,12 +5,13 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import type { ExerciseStats } from '@/shared/exercises/api'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
-import type { MealCalendar, WeightTrend } from '@/shared/nutrition/api'
+import type { MealCalendar, WeightEntry, WeightTrend } from '@/shared/nutrition/api'
 import {
   announceNutritionUpdated,
   announceWeightUpdated,
   deleteWeightEntry,
   fetchCalendar as fetchMealCalendar,
+  fetchDaily,
   fetchProfile,
   fetchWeightTrend,
   localDateString,
@@ -36,6 +37,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DatePicker } from '@/shared/ui/DatePicker'
+import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -122,8 +124,13 @@ export function ProgressPage() {
   const [weightDeleting, setWeightDeleting] = useState(false)
   const [weightFormError, setWeightFormError] = useState<string>()
   const [weightDeleteOpen, setWeightDeleteOpen] = useState(false)
+  const [weightOutsideEntry, setWeightOutsideEntry] = useState<{
+    date: string
+    entry: WeightEntry | null
+  }>()
   const [calibrating, setCalibrating] = useState(false)
   const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
+  const weightDateRequest = useRef('')
   const toast = useToast()
   const headingReveal = useReveal<HTMLElement>()
   const trendReveal = useReveal<HTMLElement>()
@@ -245,11 +252,15 @@ export function ProgressPage() {
   const weight = weightResult?.data
   const adaptive = weight?.adaptiveTdee
   const adaptiveConfidence = adaptive?.confidence ?? null
-  const weightEntryForDate = weight?.points.find((point) => point.date === weightDate)
+  const weightEntryForDate =
+    weight?.points.find((point) => point.date === weightDate) ??
+    (weightOutsideEntry?.date === weightDate ? (weightOutsideEntry.entry ?? undefined) : undefined)
 
   function openWeightEditor(date = today) {
     const point = weight?.points.find((item) => item.date === date)
     const fallback = weight?.latestEntry?.weightKg ?? weight?.profileWeightKg
+    weightDateRequest.current = date
+    setWeightOutsideEntry(undefined)
     setWeightDate(date)
     setWeightValue(point ? String(point.weightKg) : fallback != null ? String(fallback) : '')
     setWeightNotes(point?.notes ?? '')
@@ -260,13 +271,37 @@ export function ProgressPage() {
 
   function changeWeightDate(next: string) {
     setWeightDate(next)
-    const point = weight?.points.find((item) => item.date === next)
-    if (point) {
-      setWeightValue(String(point.weightKg))
-      setWeightNotes(point.notes ?? '')
-    }
     setWeightFormError(undefined)
     weightAttempt.current = null
+    weightDateRequest.current = next
+    const point = weight?.points.find((item) => item.date === next)
+    if (point) {
+      setWeightOutsideEntry(undefined)
+      setWeightValue(String(point.weightKg))
+      setWeightNotes(point.notes ?? '')
+      return
+    }
+    // Unrecorded date: never carry the previous day's value or notes over.
+    setWeightOutsideEntry(undefined)
+    const fallback = weight?.latestEntry?.weightKg ?? weight?.profileWeightKg
+    setWeightValue(fallback != null ? String(fallback) : '')
+    setWeightNotes('')
+    // Dates before the loaded window are absent from points; fetch that day so saving keeps
+    // the stored version (instead of a 409 conflict) and deletion stays available.
+    if (weight && next < weight.startDate) {
+      fetchDaily(next, timeZone)
+        .then((daily) => {
+          if (weightDateRequest.current !== next) return
+          setWeightOutsideEntry({ date: next, entry: daily.weightEntry })
+          if (daily.weightEntry) {
+            setWeightValue(String(daily.weightEntry.weightKg))
+            setWeightNotes(daily.weightEntry.notes ?? '')
+          }
+        })
+        .catch((reason: unknown) => {
+          if (weightDateRequest.current === next) setError(describeError(reason))
+        })
+    }
   }
 
   async function commitWeight() {
@@ -283,7 +318,7 @@ export function ProgressPage() {
     weightAttempt.current = attempt
     try {
       const notes = weightNotes.trim()
-      await saveWeightEntry(
+      const saved = await saveWeightEntry(
         weightDate,
         {
           ...attempt,
@@ -293,6 +328,10 @@ export function ProgressPage() {
         },
         timeZone,
       )
+      if (weightOutsideEntry?.date === weightDate) {
+        // Out-of-window entries are not refreshed with points; keep the returned version.
+        setWeightOutsideEntry({ date: weightDate, entry: saved })
+      }
       weightAttempt.current = null
       setWeightFormError(undefined)
       toast.show({
@@ -317,7 +356,7 @@ export function ProgressPage() {
   }
 
   async function removeWeight() {
-    if (!weightEntryForDate) return
+    if (!weightEntryForDate || weightDeleting) return
     setWeightDeleting(true)
     try {
       await deleteWeightEntry(weightDate, {
@@ -331,6 +370,9 @@ export function ProgressPage() {
         title: t(($) => $.weight.editor.deleted, { date: weightDate }),
       })
       setWeightDeleteOpen(false)
+      if (weightOutsideEntry?.date === weightDate) {
+        setWeightOutsideEntry({ date: weightDate, entry: null })
+      }
       setWeightValue('')
       setWeightNotes('')
       announceWeightUpdated()
@@ -635,7 +677,17 @@ export function ProgressPage() {
                   value: days,
                   label: t(($) => $.weight[`days${days}`]),
                 }))}
-                onChange={(value) => setWeightDays(value as (typeof WEIGHT_DAYS)[number])}
+                onChange={(value) => {
+                  setWeightDays(value as (typeof WEIGHT_DAYS)[number])
+                  // Reset the editor against the new window instead of keeping a stale date.
+                  weightDateRequest.current = ''
+                  setWeightEditorOpen(false)
+                  setWeightDeleteOpen(false)
+                  setWeightDate(today)
+                  setWeightOutsideEntry(undefined)
+                  setWeightFormError(undefined)
+                  weightAttempt.current = null
+                }}
                 variant="option"
               />
             </div>
@@ -768,8 +820,10 @@ export function ProgressPage() {
                           if (weightFormError) setWeightFormError(undefined)
                         }}
                       />
-                      <label className={styles.weightNotes}>
-                        <span>{t(($) => $.weight.editor.notes)}</span>
+                      <FloatingField
+                        label={t(($) => $.weight.editor.notes)}
+                        className={styles.weightNotes}
+                      >
                         <input
                           type="text"
                           value={weightNotes}
@@ -778,7 +832,7 @@ export function ProgressPage() {
                           disabled={weightSaving || weightDeleting}
                           onChange={(event) => setWeightNotes(event.target.value)}
                         />
-                      </label>
+                      </FloatingField>
                     </div>
                     {weightFormError && (
                       <p className={styles.weightFormError} role="alert">
@@ -1013,6 +1067,7 @@ export function ProgressPage() {
         confirmLabel={t(($) => $.weight.editor.deleteAction)}
         cancelLabel={t(($) => $.weight.editor.cancel)}
         intent="danger"
+        busy={weightDeleting}
         onConfirm={() => void removeWeight()}
         onCancel={() => {
           if (weightDeleting) return

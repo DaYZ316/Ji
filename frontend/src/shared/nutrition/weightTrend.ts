@@ -117,11 +117,19 @@ export function buildWeightTrendLayout(
   const valueRange = max - min || 1
   const toY = (value: number) => round2(padding.top + ((max - value) / valueRange) * plotHeight)
 
+  // X follows real calendar time, so a long weighing gap reads as a long horizontal span.
+  const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000
+  const firstDay = dayNumber(validPoints[0].date)
+  const lastDay = dayNumber(validPoints[validPoints.length - 1].date)
+  const spanDays = lastDay - firstDay
+  const timeProportional = validPoints.length > 1 && Number.isFinite(spanDays) && spanDays > 0
+
   const points: WeightChartPoint[] = validPoints.map((point, index) => {
-    const x =
-      validPoints.length === 1
+    const x = !timeProportional
+      ? validPoints.length === 1
         ? round2(padding.left + plotWidth / 2)
         : round2(padding.left + (index / (validPoints.length - 1)) * plotWidth)
+      : round2(padding.left + ((dayNumber(point.date) - firstDay) / spanDays) * plotWidth)
     return {
       index,
       date: point.date,

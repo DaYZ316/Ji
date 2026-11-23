@@ -43,6 +43,10 @@ export default {
     invalid: 'Weight must be between 20.0 and 500.0 kg',
     saved: 'Weight saved',
     deleted: 'Deleted the weight entry for {{date}}',
+    deleteTitle: 'Delete this weight entry?',
+    deleteDescription:
+      'The weight entry for {{date}} will be removed. Trend and adaptive expenditure will be recalculated from the remaining entries.',
+    deleteAction: 'Delete entry',
   },
   onboarding: {
     title: 'Set your daily targets first',
