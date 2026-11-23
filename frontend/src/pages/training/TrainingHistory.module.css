@@ -842,7 +842,7 @@
 }
 
 .binLid {
-  transform-origin: 18px 7px;
+  transform-origin: 19px 7px;
   transition: transform var(--motion-move) var(--ease-out);
 }
 

@@ -371,14 +371,14 @@
 }
 
 .binLid {
-  transform-origin: 59px 25px;
-  transform: translateY(calc(var(--icon-intent) * -7px + var(--icon-contact) * -3px))
+  transform-origin: 19px 7px;
+  transform: translateY(calc(var(--icon-intent) * -2px + var(--icon-contact) * -1px))
     rotate(calc(var(--icon-intent) * 12deg + var(--icon-contact) * 6deg));
 }
 
 .binBody {
-  transform-origin: 40px 68px;
-  transform: translateY(calc(var(--icon-intent) * 2px)) rotate(calc(var(--icon-intent) * -2deg));
+  transform-origin: 12px 19px;
+  transform: translateY(calc(var(--icon-intent) * 1px)) rotate(calc(var(--icon-intent) * -2deg));
 }
 
 .deleteAction {

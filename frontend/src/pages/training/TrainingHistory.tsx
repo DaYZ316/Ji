@@ -16,6 +16,7 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { Pagination } from '@/shared/ui/Pagination'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { TrashIcon } from '@/shared/ui/TrashIcon'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useTrainingMutation } from './useTrainingResource'
@@ -1193,9 +1194,12 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
       />
     )
   }
+  if (kind === 'delete') {
+    return <TrashIcon className={styles.icon} lidClassName={styles.binLid} />
+  }
   return (
     <svg
-      className={kind === 'expand' ? styles.chevron : styles.icon}
+      className={styles.chevron}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -1204,14 +1208,7 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === 'expand' && <path d="m7 9.5 5 5 5-5" />}
-      {kind === 'delete' && (
-        <>
-          <path className={styles.binLid} d="M4.5 7h15M9 7V4.5h6V7" />
-          <path d="m6.5 7 .7 11a2 2 0 0 0 2 2h5.6a2 2 0 0 0 2-2l.7-11M14 11v5" />
-          <path className={styles.iconAccent} d="M10 11v5" />
-        </>
-      )}
+      <path d="m7 9.5 5 5 5-5" />
     </svg>
   )
 }
