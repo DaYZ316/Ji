@@ -273,18 +273,6 @@ export function MuscleDistributionChart({
           <p className={styles.empty}>{emptyLabel}</p>
         ) : (
           <div className={styles.details}>
-            <button
-              type="button"
-              className={styles.detailsToggle}
-              aria-expanded={detailsExpanded}
-              aria-controls={listId}
-              onClick={() => setDetailsExpanded((current) => !current)}
-            >
-              <span>{title}</span>
-              <span className={styles.detailsCount}>{layout.rows.length}</span>
-              <ArrowIcon direction={detailsExpanded ? 'up' : 'down'} />
-            </button>
-
             {spotlightRow && (
               <div className={styles.focusReadout} aria-live="polite">
                 <span className={styles.focusName}>
@@ -302,6 +290,16 @@ export function MuscleDistributionChart({
                   )}
                   <span className={styles.countUnit}>{unitLabel}</span>
                   <span className={styles.shareBadge}>{spotlightRow.sharePercent}%</span>
+                  <button
+                    type="button"
+                    className={styles.detailsToggle}
+                    aria-label={title}
+                    aria-expanded={detailsExpanded}
+                    aria-controls={listId}
+                    onClick={() => setDetailsExpanded((current) => !current)}
+                  >
+                    <ArrowIcon direction={detailsExpanded ? 'up' : 'down'} />
+                  </button>
                 </span>
               </div>
             )}

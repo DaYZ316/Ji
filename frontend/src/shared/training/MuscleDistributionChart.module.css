@@ -274,39 +274,30 @@
 
 .detailsToggle {
   display: none;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 44px;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: var(--font-small);
-  text-align: start;
   cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.detailsToggle > span:first-child {
-  flex: 1;
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .detailsToggle:hover {
+  background: var(--hover);
   color: var(--brand-ink);
 }
 
 .detailsToggle:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
-}
-
-.detailsCount {
-  color: var(--brand-ink);
-  font-variant-numeric: tabular-nums;
 }
 
 .detailsToggle svg {
@@ -322,6 +313,8 @@
 
 .detailsClip {
   min-height: 0;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .focusReadout {
@@ -331,8 +324,6 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   min-height: 40px;
-  padding: 0 0 var(--space-3);
-  border-bottom: var(--stroke-width) solid var(--border);
   color: var(--ink);
   font-size: var(--font-small);
 }
@@ -580,7 +571,7 @@
 
 @container (max-width: 499px) {
   .detailsToggle {
-    display: flex;
+    display: grid;
   }
 
   .detailsCollapsible {
