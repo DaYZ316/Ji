@@ -293,6 +293,12 @@
   color: var(--brand-ink);
 }
 
+.detailsToggle:active {
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
+}
+
 .detailsToggle:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
