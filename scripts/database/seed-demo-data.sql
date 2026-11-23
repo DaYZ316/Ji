@@ -260,14 +260,13 @@ BEGIN
             )) FROM exercise_media m WHERE m.exercise_id = e.id
         ), '[]'::jsonb),
         'updatedAt', to_char(e.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-        'source', es.source,
+        'source', COALESCE(es.source, 'ji'),
         'sourceId', es.source_id,
-        'difficulty', CASE
-            WHEN e.difficulty IS NULL THEN NULL
-            WHEN upper(e.difficulty::text) = '0' THEN 'BEGINNER'
-            WHEN upper(e.difficulty::text) = '1' THEN 'INTERMEDIATE'
-            WHEN upper(e.difficulty::text) = '2' THEN 'EXPERT'
-            ELSE upper(e.difficulty::text)
+        'difficulty', CASE es.difficulty
+            WHEN 0 THEN 'BEGINNER'
+            WHEN 1 THEN 'INTERMEDIATE'
+            WHEN 2 THEN 'EXPERT'
+            ELSE NULL
         END,
         'translations', COALESCE((
             SELECT jsonb_object_agg(t.locale, jsonb_build_object(
@@ -275,12 +274,19 @@ BEGIN
                 'tips', t.tips, 'mistakes', t.mistakes
             )) FROM exercise_translation t WHERE t.exercise_id = e.id
         ), '{}'::jsonb),
-        'sourceCredit', NULL,
+        'sourceCredit', CASE WHEN es.source IS NULL THEN NULL ELSE jsonb_build_object(
+            'sourceName', es.source,
+            'sourceUrl', 'https://github.com/yuhonas/free-exercise-db/tree/' || es.revision,
+            'author', 'free-exercise-db contributors / wrkout',
+            'license', 'Unlicense',
+            'licenseUrl', 'https://unlicense.org/',
+            'changes', 'Imported text; normalized classifications; see separate media credits'
+        ) END,
         'provenance', NULL
     )::text INTO v_snapshot
     FROM exercise e
     LEFT JOIN LATERAL (
-        SELECT s.source, s.source_id
+        SELECT s.source, s.source_id, s.revision, s.difficulty
         FROM exercise_source s
         WHERE s.exercise_id = e.id
         LIMIT 1
@@ -325,9 +331,14 @@ BEGIN
         ),
         'media', '[]'::jsonb,
         'updatedAt', to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-        'source', es.source,
-        'sourceId', p.official_source_id,
-        'difficulty', NULL,
+        'source', COALESCE(es.source, 'ji'),
+        'sourceId', es.source_id,
+        'difficulty', CASE es.difficulty
+            WHEN 0 THEN 'BEGINNER'
+            WHEN 1 THEN 'INTERMEDIATE'
+            WHEN 2 THEN 'EXPERT'
+            ELSE NULL
+        END,
         'translations', jsonb_build_object(
             'zh-CN', jsonb_build_object(
                 'name', p.name, 'instructions', p.instructions,
@@ -338,7 +349,14 @@ BEGIN
                 'tips', p.tips, 'mistakes', p.mistakes
             )
         ),
-        'sourceCredit', NULL,
+        'sourceCredit', CASE WHEN es.source IS NULL THEN NULL ELSE jsonb_build_object(
+            'sourceName', es.source,
+            'sourceUrl', 'https://github.com/yuhonas/free-exercise-db/tree/' || es.revision,
+            'author', 'free-exercise-db contributors / wrkout',
+            'license', 'Unlicense',
+            'licenseUrl', 'https://unlicense.org/',
+            'changes', 'Imported text; normalized classifications; see separate media credits'
+        ) END,
         'provenance', CASE WHEN p.copied_from_id IS NOT NULL THEN jsonb_build_object(
             'copiedFromId', p.copied_from_id,
             'officialSourceId', p.official_source_id,
@@ -347,7 +365,7 @@ BEGIN
     )::text INTO v_snapshot
     FROM personal_exercise p
     LEFT JOIN LATERAL (
-        SELECT s.source, s.source_id
+        SELECT s.source, s.source_id, s.revision, s.difficulty
         FROM exercise_source s
         WHERE s.exercise_id = p.copied_from_id
         LIMIT 1
@@ -503,15 +521,18 @@ BEGIN
         instructions, tips, mistakes, source_name, source_url, author,
         license, license_url, changes, created_at, updated_at,
         copied_from_id, official_source_id, copied_from_name
-    ) VALUES (
+    )
+    SELECT
         v_id, p_name, p_english_name, lower(btrim(p_name)), lower(btrim(p_english_name)),
         1, p_owner_id, 1, p_category, p_record_type,
-        p_instructions, p_tips, p_mistakes, NULL, NULL, NULL,
-        NULL, NULL,
-        CASE WHEN v_copied_id IS NULL THEN NULL ELSE '基于官方动作调整动作节奏与提示' END,
+        p_instructions, p_tips, p_mistakes,
+        COALESCE(e.source_name, ''), COALESCE(e.source_url, ''), COALESCE(e.author, ''),
+        COALESCE(e.license, ''), COALESCE(e.license_url, ''),
+        CASE WHEN v_copied_id IS NULL THEN '' ELSE '基于官方动作调整动作节奏与提示' END,
         pg_temp.ji_ts(v_today - 54, 9, 20), pg_temp.ji_ts(v_today - 12, 21, 10),
-        v_copied_id, p_copied_source_id, v_copied_name
-    );
+        v_copied_id, v_copied_id, v_copied_name
+    FROM (SELECT 1) seed
+    LEFT JOIN exercise e ON e.id = v_copied_id;
     INSERT INTO personal_exercise_muscle (id, exercise_id, muscle, is_primary)
     VALUES (gen_random_uuid(), v_id, p_primary_muscle, true);
     INSERT INTO personal_exercise_equipment (id, exercise_id, equipment)
@@ -1400,7 +1421,7 @@ BEGIN
         round(sum((x.value->>'proteinG')::numeric), 1),
         round(sum((x.value->>'carbsG')::numeric), 1),
         round(sum((x.value->>'fatG')::numeric), 1),
-        p_notes, 1, v_eaten_at, v_created_at, v_created_at
+        COALESCE(p_notes, ''), 1, v_eaten_at, v_created_at, v_created_at
     FROM jsonb_array_elements(v_items) x(value);
 
     INSERT INTO meal_entry_item (
@@ -1678,7 +1699,7 @@ BEGIN
         parent_task_id, current_artifact_id, last_turn_operation_id, trust_level,
         title_attempted, title_source, title_connection_id, title_model, title_generating
     ) VALUES (
-        v_id, p_user_id, 0, 1, '{}'::jsonb, '[]'::jsonb, NULL, NULL,
+        v_id, p_user_id, 0, 1, '{}', '[]', NULL, NULL,
         '', NULL, NULL, NULL,
         v_created, v_created, 2, p_title, p_workout_id, p_plan_id,
         NULL, NULL, NULL, 1,
