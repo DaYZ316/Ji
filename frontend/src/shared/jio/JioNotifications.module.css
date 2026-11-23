@@ -11,6 +11,10 @@
   position: relative;
 }
 
+.trigger[data-button-motion] {
+  overflow: visible;
+}
+
 .icon {
   width: 62.5%;
   height: 62.5%;
@@ -92,13 +96,15 @@
 
 .dot {
   position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
+  top: var(--space-0-5);
+  right: var(--space-0-5);
+  z-index: 1;
   width: var(--space-2);
   height: var(--space-2);
   border-radius: 50%;
   background: var(--notice-accent);
   opacity: 0;
+  pointer-events: none;
   transform: scale(0);
   transition:
     background-color var(--motion-feedback) var(--ease-out),
