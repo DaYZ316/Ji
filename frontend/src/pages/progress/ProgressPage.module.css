@@ -804,8 +804,19 @@
 }
 
 .weightMetrics dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--font-id);
+}
+
+.metricHint {
+  --button-height-sm: 18px;
+  --button-icon-size: 13px;
+  --button-foreground: var(--muted);
+  --button-hover-background: transparent;
+  --button-hover-foreground: var(--ink);
 }
 
 .weightMetrics dd {

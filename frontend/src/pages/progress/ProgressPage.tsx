@@ -43,6 +43,7 @@ import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
@@ -85,6 +86,33 @@ function currentTimeZone() {
 
 function signedValue(value: number) {
   return value > 0 ? `+${formatMetricValue(value)}` : formatMetricValue(value)
+}
+
+function MetricHint({ content }: { content: string }) {
+  return (
+    <Tooltip content={content}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        shape="circle"
+        motion="fade"
+        className={styles.metricHint}
+        aria-label={content}
+      >
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.8" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M6.2 6.25c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8c0 .85-.55 1.58-1.35 1.82-.35.1-.55.4-.55.76v.32"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <circle cx="7.9" cy="11.4" r="0.85" fill="currentColor" />
+        </svg>
+      </Button>
+    </Tooltip>
+  )
 }
 
 export function ProgressPage() {
@@ -719,7 +747,10 @@ export function ProgressPage() {
                 {weight && weight.points.length > 0 && (
                   <dl className={styles.weightMetrics}>
                     <div>
-                      <dt>{t(($) => $.weight.latestTrend)}</dt>
+                      <dt>
+                        {t(($) => $.weight.latestTrend)}
+                        <MetricHint content={t(($) => $.weight.latestTrendHint)} />
+                      </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
                           {weight.latestTrendWeightKg !== null
@@ -730,7 +761,10 @@ export function ProgressPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{t(($) => $.weight.trendChange)}</dt>
+                      <dt>
+                        {t(($) => $.weight.trendChange)}
+                        <MetricHint content={t(($) => $.weight.trendChangeHint)} />
+                      </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
                           {weight.trendChangeKg !== null ? signedValue(weight.trendChangeKg) : '—'}
@@ -739,7 +773,10 @@ export function ProgressPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{t(($) => $.weight.weeklyRate)}</dt>
+                      <dt>
+                        {t(($) => $.weight.weeklyRate)}
+                        <MetricHint content={t(($) => $.weight.weeklyRateHint)} />
+                      </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
                           {weight.weeklyRateKg !== null ? signedValue(weight.weeklyRateKg) : '—'}
@@ -748,7 +785,10 @@ export function ProgressPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{t(($) => $.weight.weightRange)}</dt>
+                      <dt>
+                        {t(($) => $.weight.weightRange)}
+                        <MetricHint content={t(($) => $.weight.weightRangeHint)} />
+                      </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
                           {weight.lowestWeightKg !== null && weight.highestWeightKg !== null

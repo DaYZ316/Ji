@@ -61,9 +61,17 @@ export default {
     empty: 'No weight entries in this window yet — log one to start the trend',
     loading: 'Loading weight trend',
     latestTrend: 'Latest trend weight',
+    latestTrendHint:
+      'EMA trend weight: each weigh-in is smoothed with α = 0.20; the first entry seeds the trend and days without a weigh-in keep the last value, so it tracks real change better than a single reading.',
     trendChange: 'Trend change',
+    trendChangeHint:
+      'Trend change: the difference between the first and last EMA trend values in the selected window.',
     weeklyRate: 'Weekly rate',
+    weeklyRateHint:
+      'Weekly rate: the trend change converted to an average per-week pace for gain or loss.',
     weightRange: 'Measured range',
+    weightRangeHint:
+      'Measured range: the lowest and highest actual weigh-ins in the selected window, without EMA smoothing.',
     perWeek: 'kg / week',
     editor: {
       title: 'Log / edit weight',

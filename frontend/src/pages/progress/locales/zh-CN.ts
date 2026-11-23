@@ -58,9 +58,14 @@ export default {
     empty: '这段时间还没有体重记录，先记一笔开启趋势',
     loading: '正在读取体重趋势',
     latestTrend: '最新趋势体重',
+    latestTrendHint:
+      'EMA 趋势体重：按 α = 0.20 对每次称重加权平滑，首条记录作为起点，未称重日沿用上一趋势，比单次称重更接近真实变化。',
     trendChange: '区间趋势变化',
+    trendChangeHint: '区间趋势变化：所选周期内趋势体重首末两点的差值，反映这段窗口的净变化。',
     weeklyRate: '周变化率',
+    weeklyRateHint: '周变化率：把区间趋势变化折算成每周速度，便于判断增重或减重节奏。',
     weightRange: '实测区间',
+    weightRangeHint: '实测区间：所选周期内实际称重的最低到最高值，不经过 EMA 平滑。',
     perWeek: 'kg / 周',
     editor: {
       title: '记录 / 修改体重',
