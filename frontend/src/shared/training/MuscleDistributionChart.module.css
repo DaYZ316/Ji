@@ -540,12 +540,11 @@
     color: var(--brand-ink);
   }
 
-  .chip[data-selected='true'] .counts {
-    color: var(--ink);
-  }
-
+  .chip[data-selected='true'] .counts,
+  .chip[data-selected='true'] .primaryCount,
+  .chip[data-selected='true'] .secondaryCount,
   .chip[data-selected='true'] .countUnit {
-    color: var(--muted);
+    color: var(--brand-ink);
   }
 
   .chip[data-selected='true'] .swatch {
