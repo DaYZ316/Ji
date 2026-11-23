@@ -1417,7 +1417,7 @@
 
 .weightCapsule {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1);
   font-size: var(--font-small);
 }
