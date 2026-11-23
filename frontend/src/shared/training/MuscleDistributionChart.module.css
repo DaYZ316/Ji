@@ -515,7 +515,7 @@
   }
 
   .chip[data-selected='true'] {
-    background: var(--brand-soft);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
   }
 
   .chip[data-selected='true'] .label {
