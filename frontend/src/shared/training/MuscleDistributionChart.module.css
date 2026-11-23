@@ -388,7 +388,6 @@
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
@@ -397,24 +396,8 @@
   background: var(--hover);
 }
 
-.chip:hover .label,
-.chip[data-active='true'] .label {
-  color: var(--brand-ink);
-}
-
 .chip[data-selected='true'] {
   background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.chip[data-selected='true'] .label,
-.chip[data-selected='true'] .primaryCount {
-  color: var(--button-hover-foreground);
-}
-
-.chip[data-selected='true'] .secondaryCount,
-.chip[data-selected='true'] .countUnit {
-  color: color-mix(in srgb, var(--button-hover-foreground) 84%, transparent);
 }
 
 .chip[data-selected='true'] .swatch {
@@ -610,17 +593,6 @@
     background: color-mix(in srgb, var(--primary) 12%, transparent);
   }
 
-  .chip[data-selected='true'] .label {
-    color: var(--brand-ink);
-  }
-
-  .chip[data-selected='true'] .counts,
-  .chip[data-selected='true'] .primaryCount,
-  .chip[data-selected='true'] .secondaryCount,
-  .chip[data-selected='true'] .countUnit {
-    color: var(--brand-ink);
-  }
-
   .chip[data-selected='true'] .swatch {
     background: var(--primary);
     box-shadow: none;
@@ -678,10 +650,6 @@
 @media (hover: none) {
   .chip[data-active='true']:not([data-selected='true']) {
     background: transparent;
-  }
-
-  .chip[data-active='true']:not([data-selected='true']) .label {
-    color: var(--ink);
   }
 }
 
