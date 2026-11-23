@@ -1080,7 +1080,6 @@
 
 .mealHeader {
   align-items: stretch;
-  margin-inline-start: calc(-1 * var(--space-1));
 }
 
 .mealRow[data-expandable='true'] {
