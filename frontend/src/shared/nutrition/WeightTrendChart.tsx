@@ -308,8 +308,8 @@ export function WeightTrendChart({
             </g>
 
             {layout.points.map((point) => {
-              const isActive = inspectedIndex === point.index
-              const isPinned = validIndex(pinnedIndex) === point.index
+              const isActive = point.index === hoveredIndexValid || point.index === pinnedIndexValid
+              const isPinned = point.index === pinnedIndexValid
               return (
                 <g key={`${point.date}-${point.index}`}>
                   <circle
