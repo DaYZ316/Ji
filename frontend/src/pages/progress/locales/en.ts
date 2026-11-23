@@ -40,7 +40,6 @@ export default {
     secondaryLegend: 'Secondary',
     frontLabel: 'Front',
     backLabel: 'Back',
-    topLabel: 'Top',
   },
   weight: {
     title: 'Weight trend & adaptive metabolism',

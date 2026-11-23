@@ -38,7 +38,6 @@ export default {
     secondaryLegend: '协同肌群',
     frontLabel: '正面',
     backLabel: '背面',
-    topLabel: '主力',
   },
   weight: {
     title: '体重趋势与能量代谢',

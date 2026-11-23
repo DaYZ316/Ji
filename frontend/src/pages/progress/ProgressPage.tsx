@@ -651,7 +651,6 @@ export function ProgressPage() {
             secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
             frontLabel={t(($) => $.muscles.frontLabel)}
             backLabel={t(($) => $.muscles.backLabel)}
-            topLabel={t(($) => $.muscles.topLabel)}
             loading={musclesRefreshing}
           />
         </section>

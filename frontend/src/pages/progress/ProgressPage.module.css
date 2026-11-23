@@ -107,9 +107,10 @@
 
 .analyticsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--layout-gap);
   align-items: start;
+  margin-bottom: var(--layout-gap);
 }
 
 .panel {
@@ -117,6 +118,10 @@
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
+}
+
+.analyticsGrid > .panel {
+  padding: clamp(var(--space-5), 2vw, var(--space-7));
 }
 
 .sectionHeading {

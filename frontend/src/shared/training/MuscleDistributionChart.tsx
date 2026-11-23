@@ -24,7 +24,6 @@ export type MuscleDistributionChartProps = {
   secondaryLegendLabel?: string
   frontLabel?: string
   backLabel?: string
-  topLabel?: string
   loading?: boolean
   ariaLabel?: string
   className?: string
@@ -91,7 +90,6 @@ export function MuscleDistributionChart({
   secondaryLegendLabel = '协同肌群',
   frontLabel = '正面',
   backLabel = '背面',
-  topLabel = '主力',
   loading = false,
   ariaLabel,
   className,
@@ -118,7 +116,6 @@ export function MuscleDistributionChart({
   const activeRow = activeKey ? rowByKey.get(activeKey) : undefined
   const spotlightRow = activeRow ?? layout.rows[0]
   const spotlightLevel = getIntensityLevel(spotlightRow, maxPrimarySets)
-  const isDefaultSpotlight = activeRow === undefined
 
   const rootClass = className ? `${styles.chart} ${className}` : styles.chart
 
@@ -272,15 +269,10 @@ export function MuscleDistributionChart({
         ) : (
           <div className={styles.details}>
             {spotlightRow && (
-              <div
-                className={styles.focusReadout}
-                data-active={!isDefaultSpotlight || undefined}
-                aria-live="polite"
-              >
+              <div className={styles.focusReadout} aria-live="polite">
                 <span className={styles.focusName}>
                   <span className={styles.swatch} data-level={spotlightLevel} aria-hidden="true" />
-                  {isDefaultSpotlight && <span className={styles.topBadge}>{topLabel}</span>}
-                  <span>{spotlightRow.label}</span>
+                  {spotlightRow.label}
                 </span>
                 <span className={styles.focusMetrics}>
                   <strong className={styles.primaryCount}>
