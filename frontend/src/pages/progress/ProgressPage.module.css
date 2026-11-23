@@ -954,13 +954,11 @@
 
 .adaptiveTargets {
   display: grid;
-  gap: var(--space-2);
 }
 
 .adaptiveTargets > div {
   display: grid;
   gap: var(--space-0-5);
-  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
