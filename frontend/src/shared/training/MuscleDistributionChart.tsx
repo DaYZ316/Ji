@@ -14,7 +14,6 @@ import {
 } from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
-import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 
 export type MuscleDistributionChartProps = {
   items: readonly MuscleDistributionItem[]
@@ -298,7 +297,19 @@ export function MuscleDistributionChart({
                     aria-controls={listId}
                     onClick={() => setDetailsExpanded((current) => !current)}
                   >
-                    <ArrowIcon direction={detailsExpanded ? 'up' : 'down'} />
+                    <svg
+                      className={styles.detailsChevron}
+                      data-expanded={detailsExpanded || undefined}
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m4 6 4 4 4-4" />
+                    </svg>
                   </button>
                 </span>
               </div>

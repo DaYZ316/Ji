@@ -273,21 +273,29 @@
 }
 
 .detailsToggle {
+  position: relative;
   display: none;
   flex: none;
   align-self: center;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-inline-end: calc(-1 * var(--space-1));
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-circle);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
+}
+
+.detailsToggle::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-2-5));
 }
 
 .detailsToggle:hover {
@@ -300,9 +308,14 @@
   outline-offset: var(--focus-offset);
 }
 
-.detailsToggle svg {
+.detailsChevron {
   width: var(--space-4);
   height: var(--space-4);
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+
+.detailsChevron[data-expanded='true'] {
+  transform: rotate(180deg);
 }
 
 .detailsCollapsible {
@@ -691,6 +704,7 @@
 
   .chart,
   .detailsToggle,
+  .detailsChevron,
   .detailsCollapsible,
   .muscleGroup,
   .chip,
