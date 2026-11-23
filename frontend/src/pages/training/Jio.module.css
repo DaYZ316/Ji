@@ -555,6 +555,15 @@
   height: 18px;
 }
 
+.historyDelete .iconAccent {
+  color: var(--brand-ink);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.historyDelete:is(:hover, :focus-visible, :active) .iconAccent {
+  color: currentcolor;
+}
+
 .historyRow:is(:hover, :focus-within) .historyDelete {
   opacity: 1;
   scale: 1;
@@ -639,6 +648,10 @@
 
   .historyRow .historyDelete {
     scale: 1;
+  }
+
+  .historyDelete .iconAccent {
+    transition: none;
   }
 }
 

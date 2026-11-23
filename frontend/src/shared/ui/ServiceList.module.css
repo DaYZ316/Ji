@@ -382,9 +382,14 @@
 }
 
 .deleteAction {
+  --row-icon-accent: var(--brand-ink);
   --button-hover-background: var(--negative-bg);
   --button-hover-foreground: var(--negative);
   --button-active-background: var(--negative-bg);
+}
+
+.source[data-active] .deleteAction {
+  --row-icon-accent: var(--on-primary);
 }
 
 @media (hover: hover) {

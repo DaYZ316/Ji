@@ -203,7 +203,11 @@ export function ServiceIconButton({
           <path className={styles.iconAccent} d="M5.5 12h3l2-4 3 8 2-4h3" />
         </svg>
       ) : action === 'delete' ? (
-        <TrashIcon lidClassName={styles.binLid} bodyClassName={styles.binBody} />
+        <TrashIcon
+          lidClassName={styles.binLid}
+          bodyClassName={styles.binBody}
+          accentClassName={styles.iconAccent}
+        />
       ) : (
         <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
           <path

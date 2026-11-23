@@ -2,10 +2,12 @@ export function TrashIcon({
   className,
   lidClassName,
   bodyClassName,
+  accentClassName,
 }: {
   className?: string
   lidClassName?: string
   bodyClassName?: string
+  accentClassName?: string
 }) {
   return (
     <svg
@@ -20,7 +22,8 @@ export function TrashIcon({
     >
       <path className={lidClassName} d="M5 7h14M10 7V5h4v2" />
       <path className={bodyClassName} d="M7 7l1 12h8l1-12" />
-      <path d="M10.5 11v5M13.5 11v5" />
+      <path className={accentClassName} stroke="currentColor" d="M10.5 11v5" />
+      <path d="M13.5 11v5" />
     </svg>
   )
 }

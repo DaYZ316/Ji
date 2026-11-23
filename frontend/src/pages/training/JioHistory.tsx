@@ -140,7 +140,7 @@ export function JioHistory({
                           setConfirming(true)
                         }}
                       >
-                        <TrashIcon />
+                        <TrashIcon accentClassName={styles.iconAccent} />
                       </Button>
                     </Tooltip>
                   </li>

@@ -1195,7 +1195,13 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
     )
   }
   if (kind === 'delete') {
-    return <TrashIcon className={styles.icon} lidClassName={styles.binLid} />
+    return (
+      <TrashIcon
+        className={styles.icon}
+        lidClassName={styles.binLid}
+        accentClassName={styles.iconAccent}
+      />
+    )
   }
   return (
     <svg
