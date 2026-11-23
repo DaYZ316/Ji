@@ -339,41 +339,36 @@ export function MuscleDistributionChart({
                           <span className={styles.countUnit}>{unitLabel}</span>
                         </span>
                       </span>
-                      <svg
-                        className={styles.chipBar}
-                        viewBox="0 0 100 3"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                      >
-                        <rect
-                          className={styles.chipBarTrack}
-                          x={0}
-                          y={0}
-                          width={100}
-                          height={3}
-                          rx={1.5}
-                        />
-                        {row.barPrimaryWidth > 0 && (
-                          <rect
-                            className={styles.chipBarPrimary}
-                            x={0}
-                            y={0}
-                            width={row.barPrimaryWidth}
-                            height={3}
-                            rx={1.5}
-                          />
-                        )}
-                        {row.barSecondaryWidth > 0 && (
-                          <rect
-                            className={styles.chipBarSecondary}
-                            x={row.barPrimaryWidth}
-                            y={0}
-                            width={row.barSecondaryWidth}
-                            height={3}
-                            rx={1.5}
-                          />
-                        )}
-                      </svg>
+                      <span className={styles.chipBarFrame}>
+                        <span className={styles.chipBarTrack} aria-hidden="true" />
+                        <svg
+                          className={styles.chipBar}
+                          viewBox="0 0 100 3"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          {row.barPrimaryWidth > 0 && (
+                            <rect
+                              className={styles.chipBarPrimary}
+                              x={0}
+                              y={0}
+                              width={row.barPrimaryWidth}
+                              height={3}
+                              rx={1.5}
+                            />
+                          )}
+                          {row.barSecondaryWidth > 0 && (
+                            <rect
+                              className={styles.chipBarSecondary}
+                              x={row.barPrimaryWidth}
+                              y={0}
+                              width={row.barSecondaryWidth}
+                              height={3}
+                              rx={1.5}
+                            />
+                          )}
+                        </svg>
+                      </span>
                     </button>
                   </li>
                 )

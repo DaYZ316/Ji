@@ -435,7 +435,18 @@
   font-size: var(--font-id);
 }
 
+.chipBarFrame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+}
+
 .chipBar {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 3px;
@@ -445,13 +456,20 @@
 }
 
 .chipBarTrack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
   width: 0;
-  fill: color-mix(in srgb, var(--border) 60%, transparent);
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
   opacity: 0;
+  pointer-events: none;
   transition:
-    width var(--motion-move) var(--ease-out),
+    width var(--motion-resize) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out),
-    fill var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .chip:is([data-active='true'], [data-selected='true']) .chipBarTrack {
@@ -484,7 +502,7 @@
 }
 
 .chip[data-selected='true'] .chipBarTrack {
-  fill: color-mix(in srgb, var(--button-hover-foreground) 25%, transparent);
+  background: color-mix(in srgb, var(--button-hover-foreground) 25%, transparent);
 }
 
 .chip[data-selected='true'] .chipBarPrimary {
@@ -536,7 +554,7 @@
   }
 
   .chip[data-selected='true'] .chipBarTrack {
-    fill: var(--control);
+    background: var(--control);
   }
 
   .chip[data-selected='true'] .chipBarPrimary {
