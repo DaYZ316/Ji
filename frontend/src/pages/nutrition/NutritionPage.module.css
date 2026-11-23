@@ -1177,10 +1177,15 @@
 }
 
 .mealSide {
-  display: flex;
+  display: grid;
   flex: none;
   align-items: center;
-  gap: var(--space-3);
+  justify-items: end;
+}
+
+.mealKcal,
+.mealActions {
+  grid-area: 1 / 1;
 }
 
 .mealKcal {
@@ -1188,6 +1193,7 @@
   align-items: baseline;
   gap: var(--space-1);
   white-space: nowrap;
+  transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
 .mealActions {
@@ -1195,15 +1201,18 @@
   flex: none;
   align-items: center;
   gap: var(--space-1);
+  opacity: 0;
+  pointer-events: none;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
-.mealRow .mealActions {
-  opacity: 0.45;
+.mealRow:is(:hover, :focus-within) .mealKcal {
+  opacity: 0;
 }
 
-.mealRow:is(:hover, :focus-within, [data-expanded='true']) .mealActions {
+.mealRow:is(:hover, :focus-within) .mealActions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .mealItemsDrawer {
@@ -1465,8 +1474,20 @@
 }
 
 @media (hover: none) {
-  .mealRow .mealActions {
+  .mealSide {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  .mealRow .mealKcal,
+  .mealRow:is(:hover, :focus-within) .mealKcal {
     opacity: 1;
+  }
+
+  .mealRow .mealActions,
+  .mealRow:is(:hover, :focus-within) .mealActions {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -1522,8 +1543,15 @@
     margin-inline-start: auto;
   }
 
-  .mealRow .mealActions {
+  .mealRow .mealKcal,
+  .mealRow:is(:hover, :focus-within) .mealKcal {
     opacity: 1;
+  }
+
+  .mealRow .mealActions,
+  .mealRow:is(:hover, :focus-within) .mealActions {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .mealHeader,
@@ -1533,6 +1561,7 @@
   }
 
   .mealSide {
+    display: flex;
     width: 100%;
     justify-content: space-between;
   }
@@ -1626,6 +1655,7 @@
   .timelineNode,
   .mealRow .mealToggle,
   .favoriteRow .favoriteToggle,
+  .mealKcal,
   .mealActions,
   .mealItemsDrawer,
   .weightCapsule {
