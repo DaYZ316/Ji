@@ -1267,8 +1267,6 @@
   gap: 0;
   margin: 0;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--raised);
   list-style: none;
 }
 
