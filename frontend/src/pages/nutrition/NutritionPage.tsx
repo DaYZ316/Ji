@@ -851,7 +851,12 @@ export function NutritionPage() {
               </Button>
             )}
             {profile && (
-              <EditIconButton aria-label={t(($) => $.summary.editTargets)} onClick={openProfile} />
+              <EditIconButton
+                size="sm"
+                className={styles.targetEditButton}
+                aria-label={t(($) => $.summary.editTargets)}
+                onClick={openProfile}
+              />
             )}
           </div>
         </div>
