@@ -936,6 +936,7 @@
 
 .confidenceBadge[data-level='HIGH'] {
   background: var(--primary);
+
   /* 橙色实底沿用按钮悬停态的白字，普通实底使用的 on-primary 为深色。 */
   color: var(--button-hover-foreground);
 }
