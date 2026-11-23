@@ -343,6 +343,14 @@ export function MuscleDistributionChart({
                         preserveAspectRatio="none"
                         aria-hidden="true"
                       >
+                        <rect
+                          className={styles.chipBarTrack}
+                          x={0}
+                          y={0}
+                          width={100}
+                          height={3}
+                          rx={1.5}
+                        />
                         {row.barPrimaryWidth > 0 && (
                           <rect
                             className={styles.chipBarPrimary}

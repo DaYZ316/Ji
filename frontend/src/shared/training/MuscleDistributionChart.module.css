@@ -441,7 +441,30 @@
   height: 3px;
   overflow: hidden;
   border-radius: var(--radius-label);
-  background: color-mix(in srgb, var(--border) 60%, transparent);
+  background: transparent;
+}
+
+.chipBarTrack {
+  fill: color-mix(in srgb, var(--border) 60%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.chip:is([data-active='true'], [data-selected='true']) .chipBarTrack {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.chipBarPrimary,
+.chipBarSecondary {
+  transform-box: fill-box;
+  transform-origin: left center;
 }
 
 .chipBarPrimary {
@@ -459,8 +482,16 @@
     fill var(--motion-feedback) var(--ease-out);
 }
 
-.chip[data-selected='true'] .chipBar {
-  background: color-mix(in srgb, var(--button-hover-foreground) 25%, transparent);
+:where([data-revealed]) .chart :is(.chipBarPrimary, .chipBarSecondary) {
+  animation: chipBarEnter var(--motion-move) var(--ease-out) both;
+}
+
+:where([data-revealed]) .chart .chipBarSecondary {
+  animation-delay: var(--motion-move);
+}
+
+.chip[data-selected='true'] .chipBarTrack {
+  fill: color-mix(in srgb, var(--button-hover-foreground) 25%, transparent);
 }
 
 .chip[data-selected='true'] .chipBarPrimary {
@@ -469,12 +500,6 @@
 
 .chip[data-selected='true'] .chipBarSecondary {
   fill: color-mix(in srgb, var(--button-hover-foreground) 72%, transparent);
-}
-
-.chip:is([data-active='true'], [data-selected='true']) :is(.chipBarPrimary, .chipBarSecondary) {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: chipBarGrow var(--motion-resize) var(--ease-out) both;
 }
 
 @container (min-width: 500px) {
@@ -517,8 +542,8 @@
     box-shadow: none;
   }
 
-  .chip[data-selected='true'] .chipBar {
-    background: var(--control);
+  .chip[data-selected='true'] .chipBarTrack {
+    fill: var(--control);
   }
 
   .chip[data-selected='true'] .chipBarPrimary {
@@ -543,9 +568,9 @@
   }
 }
 
-@keyframes chipBarGrow {
+@keyframes chipBarEnter {
   from {
-    transform: scaleX(0.12);
+    transform: scaleX(0);
   }
 
   to {
@@ -587,7 +612,7 @@
     animation: none;
   }
 
-  .chip:is([data-active='true'], [data-selected='true']) :is(.chipBarPrimary, .chipBarSecondary) {
+  :where([data-revealed]) .chart :is(.chipBarPrimary, .chipBarSecondary) {
     animation: none;
   }
 
@@ -595,6 +620,7 @@
   .muscleGroup,
   .chip,
   .label,
+  .chipBarTrack,
   .chipBarPrimary,
   .chipBarSecondary {
     transition: none;
