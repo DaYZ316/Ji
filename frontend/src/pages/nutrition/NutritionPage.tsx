@@ -1323,33 +1323,11 @@ export function NutritionPage() {
                   )
                   const summaryBody = (
                     <>
-                      <span className={styles.mealMeta}>
+                      <span className={styles.mealTitleLine}>
+                        <strong className={styles.mealTitle}>{meal.title}</strong>
                         <span className={styles.mealTypePill}>
                           {t(($) => $.mealTypes[meal.mealType])}
                         </span>
-                        <span>{timeLabel(meal.eatenAt)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{t(($) => $.sources[meal.source])}</span>
-                      </span>
-                      <span className={styles.mealTitleLine}>
-                        <strong className={styles.mealTitle}>{meal.title}</strong>
-                        {meal.items.length > 0 && (
-                          <svg
-                            className={styles.chevron}
-                            data-expanded={expanded ? 'true' : undefined}
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="m4 6 4 4 4-4"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
                       </span>
                       <span className={styles.mealFacts}>
                         {t(($) => $.timeline.protein, { value: meal.totals.proteinG })} ·{' '}
@@ -1372,6 +1350,12 @@ export function NutritionPage() {
                       key={meal.id}
                       className={styles.mealRow}
                       data-expanded={expanded || undefined}
+                      data-expandable={meal.items.length > 0 || undefined}
+                      onClick={
+                        meal.items.length > 0
+                          ? () => setExpandedMealId(expanded ? null : meal.id)
+                          : undefined
+                      }
                     >
                       <span className={styles.timelineNode} aria-hidden="true" />
                       <div className={styles.mealHeader}>
@@ -1381,7 +1365,10 @@ export function NutritionPage() {
                             className={styles.mealToggle}
                             aria-expanded={expanded}
                             aria-label={t(($) => $.timeline.toggleItems, { name: meal.title })}
-                            onClick={() => setExpandedMealId(expanded ? null : meal.id)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setExpandedMealId(expanded ? null : meal.id)
+                            }}
                           >
                             {summaryBody}
                           </button>
@@ -1389,26 +1376,53 @@ export function NutritionPage() {
                           <div className={styles.mealMainStatic}>{summaryBody}</div>
                         )}
                         <div className={styles.mealSide}>
-                          <div className={styles.mealKcal}>
-                            <span className={styles.sportFigure}>
-                              {Math.round(meal.totals.caloriesKcal)}
-                            </span>
-                            <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                          {meal.items.length > 0 && (
+                            <svg
+                              className={styles.chevron}
+                              data-expanded={expanded ? 'true' : undefined}
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="m4 6 4 4 4-4"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                          <div className={styles.mealEnergy}>
+                            <div className={styles.mealKcal}>
+                              <span className={styles.sportFigure}>
+                                {Math.round(meal.totals.caloriesKcal)}
+                              </span>
+                              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                            </div>
+                            <div
+                              className={styles.mealActions}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <EditIconButton
+                                aria-label={t(($) => $.timeline.edit, { name: meal.title })}
+                                onClick={() => focusCapture(mealDraft(meal))}
+                              />
+                              <ServiceIconButton
+                                action="delete"
+                                aria-label={t(($) => $.timeline.delete, { name: meal.title })}
+                                onClick={() => {
+                                  setDeleteTarget(meal)
+                                  setDeleteOpen(true)
+                                }}
+                              />
+                            </div>
                           </div>
-                          <div className={styles.mealActions}>
-                            <EditIconButton
-                              aria-label={t(($) => $.timeline.edit, { name: meal.title })}
-                              onClick={() => focusCapture(mealDraft(meal))}
-                            />
-                            <ServiceIconButton
-                              action="delete"
-                              aria-label={t(($) => $.timeline.delete, { name: meal.title })}
-                              onClick={() => {
-                                setDeleteTarget(meal)
-                                setDeleteOpen(true)
-                              }}
-                            />
-                          </div>
+                          <span className={styles.mealMeta}>
+                            <span>{timeLabel(meal.eatenAt)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{t(($) => $.sources[meal.source])}</span>
+                          </span>
                         </div>
                       </div>
                       {meal.items.length > 0 && (
