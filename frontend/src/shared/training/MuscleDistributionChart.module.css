@@ -272,6 +272,58 @@
   min-width: 0;
 }
 
+.detailsToggle {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--font-small);
+  text-align: start;
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.detailsToggle > span:first-child {
+  flex: 1;
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.detailsToggle:hover {
+  color: var(--brand-ink);
+}
+
+.detailsToggle:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.detailsCount {
+  color: var(--brand-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.detailsToggle svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.detailsCollapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+}
+
+.detailsClip {
+  min-height: 0;
+}
+
 .focusReadout {
   display: flex;
   flex-wrap: nowrap;
@@ -527,6 +579,30 @@
 }
 
 @container (max-width: 499px) {
+  .detailsToggle {
+    display: flex;
+  }
+
+  .detailsCollapsible {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      grid-template-rows var(--motion-resize) var(--ease-out),
+      visibility 0s var(--motion-resize);
+  }
+
+  .detailsCollapsible[data-expanded='true'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    pointer-events: auto;
+    transition: grid-template-rows var(--motion-resize) var(--ease-out);
+  }
+
+  .detailsClip {
+    overflow: hidden;
+  }
+
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
@@ -623,6 +699,8 @@
   }
 
   .chart,
+  .detailsToggle,
+  .detailsCollapsible,
   .muscleGroup,
   .chip,
   .label,

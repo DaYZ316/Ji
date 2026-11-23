@@ -14,6 +14,7 @@ import {
 } from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 
 export type MuscleDistributionChartProps = {
   items: readonly MuscleDistributionItem[]
@@ -97,6 +98,7 @@ export function MuscleDistributionChart({
 }: MuscleDistributionChartProps) {
   const baseId = useId().replace(/[^\w-]/g, '')
   const headingId = `muscle-dist-heading-${baseId}`
+  const listId = `muscle-dist-list-${baseId}`
   const layout = buildMuscleDistributionLayout(items)
   const hasRows = layout.rows.length > 0
   const hasSecondary = layout.totalSecondarySets > 0
@@ -107,6 +109,7 @@ export function MuscleDistributionChart({
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [detailsExpanded, setDetailsExpanded] = useState(false)
   const chipReveal = useReveal<HTMLLIElement>(true)
 
   const rowByKey = new Map(layout.rows.map((row) => [row.key, row] as const))
@@ -270,6 +273,18 @@ export function MuscleDistributionChart({
           <p className={styles.empty}>{emptyLabel}</p>
         ) : (
           <div className={styles.details}>
+            <button
+              type="button"
+              className={styles.detailsToggle}
+              aria-expanded={detailsExpanded}
+              aria-controls={listId}
+              onClick={() => setDetailsExpanded((current) => !current)}
+            >
+              <span>{title}</span>
+              <span className={styles.detailsCount}>{layout.rows.length}</span>
+              <ArrowIcon direction={detailsExpanded ? 'up' : 'down'} />
+            </button>
+
             {spotlightRow && (
               <div className={styles.focusReadout} aria-live="polite">
                 <span className={styles.focusName}>
@@ -291,89 +306,97 @@ export function MuscleDistributionChart({
               </div>
             )}
 
-            <ul className={styles.list} aria-label={ariaLabel ?? title}>
-              {layout.rows.map((row) => {
-                const level = getIntensityLevel(row, maxPrimarySets)
-                const isSelected = effectiveSelectedKey === row.key
-                const isActive = activeKey === row.key
-                const summary = buildRowSummary(
-                  row,
-                  unitLabel,
-                  primaryLegendLabel,
-                  secondaryLegendLabel,
-                )
+            <div className={styles.detailsCollapsible} data-expanded={detailsExpanded || undefined}>
+              <div className={styles.detailsClip}>
+                <ul id={listId} className={styles.list} aria-label={ariaLabel ?? title}>
+                  {layout.rows.map((row) => {
+                    const level = getIntensityLevel(row, maxPrimarySets)
+                    const isSelected = effectiveSelectedKey === row.key
+                    const isActive = activeKey === row.key
+                    const summary = buildRowSummary(
+                      row,
+                      unitLabel,
+                      primaryLegendLabel,
+                      secondaryLegendLabel,
+                    )
 
-                return (
-                  <li ref={chipReveal} key={row.key} className={styles.item}>
-                    <button
-                      type="button"
-                      className={styles.chip}
-                      aria-label={summary}
-                      aria-pressed={isSelected}
-                      data-active={isActive || undefined}
-                      data-selected={isSelected || undefined}
-                      onMouseEnter={() => setHoveredKey(row.key)}
-                      onMouseLeave={() =>
-                        setHoveredKey((current) => (current === row.key ? null : current))
-                      }
-                      onFocus={() => setHoveredKey(row.key)}
-                      onBlur={() =>
-                        setHoveredKey((current) => (current === row.key ? null : current))
-                      }
-                      onClick={() => toggleSelect(row.key)}
-                    >
-                      <span className={styles.chipTop}>
-                        <span className={styles.chipMain}>
-                          <span className={styles.swatch} data-level={level} aria-hidden="true" />
-                          <span className={styles.label}>{row.label}</span>
-                        </span>
-                        <span className={styles.counts}>
-                          <span className={styles.primaryCount}>
-                            {formatMetricValue(row.primarySets)}
-                          </span>
-                          {row.secondarySets > 0 && (
-                            <span className={styles.secondaryCount}>
-                              +{formatMetricValue(row.secondarySets)}
-                            </span>
-                          )}
-                          <span className={styles.countUnit}>{unitLabel}</span>
-                        </span>
-                      </span>
-                      <span className={styles.chipBarFrame}>
-                        <span className={styles.chipBarTrack} aria-hidden="true" />
-                        <svg
-                          className={styles.chipBar}
-                          viewBox="0 0 100 3"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
+                    return (
+                      <li ref={chipReveal} key={row.key} className={styles.item}>
+                        <button
+                          type="button"
+                          className={styles.chip}
+                          aria-label={summary}
+                          aria-pressed={isSelected}
+                          data-active={isActive || undefined}
+                          data-selected={isSelected || undefined}
+                          onMouseEnter={() => setHoveredKey(row.key)}
+                          onMouseLeave={() =>
+                            setHoveredKey((current) => (current === row.key ? null : current))
+                          }
+                          onFocus={() => setHoveredKey(row.key)}
+                          onBlur={() =>
+                            setHoveredKey((current) => (current === row.key ? null : current))
+                          }
+                          onClick={() => toggleSelect(row.key)}
                         >
-                          {row.barPrimaryWidth > 0 && (
-                            <rect
-                              className={styles.chipBarPrimary}
-                              x={0}
-                              y={0}
-                              width={row.barPrimaryWidth}
-                              height={3}
-                              rx={1.5}
-                            />
-                          )}
-                          {row.barSecondaryWidth > 0 && (
-                            <rect
-                              className={styles.chipBarSecondary}
-                              x={row.barPrimaryWidth}
-                              y={0}
-                              width={row.barSecondaryWidth}
-                              height={3}
-                              rx={1.5}
-                            />
-                          )}
-                        </svg>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                          <span className={styles.chipTop}>
+                            <span className={styles.chipMain}>
+                              <span
+                                className={styles.swatch}
+                                data-level={level}
+                                aria-hidden="true"
+                              />
+                              <span className={styles.label}>{row.label}</span>
+                            </span>
+                            <span className={styles.counts}>
+                              <span className={styles.primaryCount}>
+                                {formatMetricValue(row.primarySets)}
+                              </span>
+                              {row.secondarySets > 0 && (
+                                <span className={styles.secondaryCount}>
+                                  +{formatMetricValue(row.secondarySets)}
+                                </span>
+                              )}
+                              <span className={styles.countUnit}>{unitLabel}</span>
+                            </span>
+                          </span>
+                          <span className={styles.chipBarFrame}>
+                            <span className={styles.chipBarTrack} aria-hidden="true" />
+                            <svg
+                              className={styles.chipBar}
+                              viewBox="0 0 100 3"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                            >
+                              {row.barPrimaryWidth > 0 && (
+                                <rect
+                                  className={styles.chipBarPrimary}
+                                  x={0}
+                                  y={0}
+                                  width={row.barPrimaryWidth}
+                                  height={3}
+                                  rx={1.5}
+                                />
+                              )}
+                              {row.barSecondaryWidth > 0 && (
+                                <rect
+                                  className={styles.chipBarSecondary}
+                                  x={row.barPrimaryWidth}
+                                  y={0}
+                                  width={row.barSecondaryWidth}
+                                  height={3}
+                                  rx={1.5}
+                                />
+                              )}
+                            </svg>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </div>
           </div>
         )}
       </div>
