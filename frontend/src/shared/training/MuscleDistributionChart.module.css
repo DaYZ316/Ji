@@ -445,26 +445,18 @@
 }
 
 .chipBarTrack {
+  width: 0;
   fill: color-mix(in srgb, var(--border) 60%, transparent);
   opacity: 0;
-  transform: scaleX(0);
-  transform-box: fill-box;
-  transform-origin: left center;
   transition:
+    width var(--motion-move) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-out),
     fill var(--motion-feedback) var(--ease-out);
 }
 
 .chip:is([data-active='true'], [data-selected='true']) .chipBarTrack {
+  width: 100%;
   opacity: 1;
-  transform: scaleX(1);
-}
-
-.chipBarPrimary,
-.chipBarSecondary {
-  transform-box: fill-box;
-  transform-origin: left center;
 }
 
 .chipBarPrimary {
@@ -482,11 +474,12 @@
     fill var(--motion-feedback) var(--ease-out);
 }
 
-:where([data-revealed]) .chart :is(.chipBarPrimary, .chipBarSecondary) {
-  animation: chipBarEnter var(--motion-move) var(--ease-out) both;
+.item[data-revealed] .chipBarPrimary,
+.item[data-revealed] .chipBarSecondary {
+  animation: chipBarEnter var(--motion-move) var(--ease-out) backwards;
 }
 
-:where([data-revealed]) .chart .chipBarSecondary {
+.item[data-revealed] .chipBarSecondary {
   animation-delay: var(--motion-move);
 }
 
@@ -570,11 +563,7 @@
 
 @keyframes chipBarEnter {
   from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
+    width: 0;
   }
 }
 
@@ -612,7 +601,7 @@
     animation: none;
   }
 
-  :where([data-revealed]) .chart :is(.chipBarPrimary, .chipBarSecondary) {
+  .item[data-revealed] :is(.chipBarPrimary, .chipBarSecondary) {
     animation: none;
   }
 

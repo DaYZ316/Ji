@@ -13,6 +13,7 @@ import {
   type AnatomyView,
 } from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
+import { useReveal } from '@/shared/ui/reveal/useReveal'
 
 export type MuscleDistributionChartProps = {
   items: readonly MuscleDistributionItem[]
@@ -106,6 +107,7 @@ export function MuscleDistributionChart({
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const chipReveal = useReveal<HTMLLIElement>(true)
 
   const rowByKey = new Map(layout.rows.map((row) => [row.key, row] as const))
   const maxPrimarySets = layout.rows.reduce((max, row) => Math.max(max, row.primarySets), 0)
@@ -302,7 +304,7 @@ export function MuscleDistributionChart({
                 )
 
                 return (
-                  <li key={row.key} className={styles.item}>
+                  <li ref={chipReveal} key={row.key} className={styles.item}>
                     <button
                       type="button"
                       className={styles.chip}
