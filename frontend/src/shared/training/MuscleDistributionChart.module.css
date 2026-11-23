@@ -464,6 +464,14 @@
   font-size: var(--font-id);
 }
 
+.chip:is([data-active='true'], [data-selected='true']) .primaryCount {
+  color: var(--brand-ink);
+}
+
+.chip:is([data-active='true'], [data-selected='true']) .secondaryCount {
+  color: var(--button-hover-foreground);
+}
+
 .chipBarFrame {
   position: relative;
   display: block;
