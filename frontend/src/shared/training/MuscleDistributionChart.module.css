@@ -484,9 +484,27 @@
   }
 }
 
-@container (max-width: 340px) {
+@container (max-width: 499px) {
   .list {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .chip {
+    height: auto;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .chipTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .counts {
+    margin-inline-start: auto;
   }
 }
 
@@ -517,6 +535,16 @@
 
   .totalFigure {
     font-size: var(--font-section);
+  }
+}
+
+@media (hover: none) {
+  .chip[data-active='true']:not([data-selected='true']) {
+    background: transparent;
+  }
+
+  .chip[data-active='true']:not([data-selected='true']) .label {
+    color: var(--ink);
   }
 }
 
