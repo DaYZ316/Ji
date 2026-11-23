@@ -1087,6 +1087,10 @@
   cursor: pointer;
 }
 
+.mealRow .mealToggle {
+  justify-content: start;
+}
+
 .mealRow .mealToggle,
 .mealMainStatic,
 .favoriteToggle,
