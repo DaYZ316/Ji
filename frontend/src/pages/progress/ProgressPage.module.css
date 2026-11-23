@@ -448,10 +448,9 @@
 }
 
 .cadenceBar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2) var(--space-4);
 }
 
@@ -494,13 +493,22 @@
 }
 
 .cadenceSpotlight {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
+  min-width: 0;
   min-height: 44px;
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
+}
+
+.cadenceHint,
+.cadenceReadout {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cadenceHint {
@@ -1032,6 +1040,10 @@
   .sectionHeading,
   .monthHeader {
     flex-direction: column;
+  }
+
+  .cadenceBar {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .rangeSwitch {
