@@ -74,6 +74,8 @@ export type Daily = {
   consumed: Targets
   remaining: Targets
   meals: Meal[]
+  weightEntry: WeightEntry | null
+  latestTrendWeightKg: number | null
 }
 
 export type NutritionProfile = {
@@ -85,6 +87,7 @@ export type NutritionProfile = {
   trainingDayBonusEnabled: boolean
   version: number
   recommendation: Targets
+  adaptiveTdee: AdaptiveTdee
 }
 
 export type ProfileInput = {
@@ -186,6 +189,74 @@ export type PostWorkoutSuggestion = {
   presets: PostWorkoutPreset[]
 }
 
+export type AdaptiveTdeeStatus = 'INSUFFICIENT_DATA' | 'READY'
+
+export type WeightEntry = {
+  id: string
+  date: string
+  weightKg: number
+  trendWeightKg: number | null
+  notes: string | null
+  version: number
+  updatedAt: string
+}
+
+export type WeightPoint = {
+  date: string
+  weightKg: number
+  trendWeightKg: number | null
+  notes: string | null
+  version: number
+}
+
+export type WeightInput = {
+  operationId: string
+  occurredAt: string
+  weightKg: number
+  notes?: string | null
+  version: number
+}
+
+export type AdaptiveTdee = {
+  status: AdaptiveTdeeStatus
+  confidence: NutritionConfidence | null
+  windowDays: number
+  loggedMealDays: number
+  requiredMealDays: number
+  weightEntries: number
+  requiredWeightEntries: number
+  spanDays: number
+  requiredSpanDays: number
+  averageIntakeKcal: number | null
+  trendChangeKg: number | null
+  weeklyRateKg: number | null
+  formulaTdeeKcal: number
+  estimatedTdeeKcal: number | null
+  goal: NutritionGoal
+  currentBaseTargets: Targets
+  recommendedTargets: Targets | null
+  targetDeltaKcal: number | null
+  calibrationSuggested: boolean
+}
+
+export type WeightTrend = {
+  days: number
+  startDate: string
+  endDate: string
+  profileWeightKg: number | null
+  todayEntry: WeightEntry | null
+  latestEntry: WeightEntry | null
+  startTrendWeightKg: number | null
+  latestTrendWeightKg: number | null
+  changeKg: number | null
+  trendChangeKg: number | null
+  weeklyRateKg: number | null
+  lowestWeightKg: number | null
+  highestWeightKg: number | null
+  points: WeightPoint[]
+  adaptiveTdee: AdaptiveTdee
+}
+
 const base = '/api/v1/nutrition'
 
 export function currentTimeZone() {
@@ -203,12 +274,14 @@ export function shiftDate(value: string, days: number) {
   return localDateString(date)
 }
 
-export function fetchProfile(signal?: AbortSignal) {
-  return requestJson<NutritionProfile>(base + '/profile', { signal })
+export function fetchProfile(signal?: AbortSignal, timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ timeZone })
+  return requestJson<NutritionProfile>(base + '/profile?' + params.toString(), { signal })
 }
 
-export function saveProfile(input: ProfileInput) {
-  return requestJson<NutritionProfile>(base + '/profile', {
+export function saveProfile(input: ProfileInput, timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ timeZone })
+  return requestJson<NutritionProfile>(base + '/profile?' + params.toString(), {
     method: 'PUT',
     body: JSON.stringify(input),
   })
@@ -308,4 +381,28 @@ export function fetchPostWorkoutSuggestion(
 
 export function announceNutritionUpdated() {
   window.dispatchEvent(new Event('ji:nutrition-updated'))
+}
+
+export function announceWeightUpdated() {
+  window.dispatchEvent(new Event('ji:weight-updated'))
+}
+
+export function fetchWeightTrend(days: number, timeZone = currentTimeZone(), signal?: AbortSignal) {
+  const params = new URLSearchParams({ days: String(days), timeZone })
+  return requestJson<WeightTrend>(base + '/weights?' + params.toString(), { signal })
+}
+
+export function saveWeightEntry(date: string, input: WeightInput, timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ timeZone })
+  return requestJson<WeightEntry>(
+    base + '/weights/' + encodeURIComponent(date) + '?' + params.toString(),
+    { method: 'PUT', body: JSON.stringify(input) },
+  )
+}
+
+export function deleteWeightEntry(date: string, input: Mutation) {
+  return requestJson<void>(base + '/weights/' + encodeURIComponent(date), {
+    method: 'DELETE',
+    body: JSON.stringify(input),
+  })
 }

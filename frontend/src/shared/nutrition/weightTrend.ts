@@ -1,0 +1,182 @@
+import {
+  buildAreaPath,
+  buildSmoothLinePath,
+  computeYAxisRange,
+  formatMetricValue,
+  formatShortDate,
+} from '@/shared/training/e1rm'
+
+export type WeightTrendInputPoint = {
+  date: string
+  weightKg: number
+  trendWeightKg?: number | null
+  notes?: string | null
+}
+
+export type WeightChartPoint = {
+  index: number
+  date: string
+  dateLabel: string
+  weightKg: number
+  trendWeightKg: number
+  notes: string | null
+  x: number
+  rawY: number
+  trendY: number
+}
+
+export type WeightTrendTick = { value: number; y: number; label: string }
+export type WeightTrendAxisLabel = { index: number; x: number; label: string }
+export type WeightTrendPadding = { top: number; right: number; bottom: number; left: number }
+
+export type WeightTrendLayout = {
+  width: number
+  height: number
+  padding: WeightTrendPadding
+  points: WeightChartPoint[]
+  rawPath: string
+  trendPath: string
+  areaPath: string
+  yTicks: WeightTrendTick[]
+  xLabels: WeightTrendAxisLabel[]
+  minValue: number
+  maxValue: number
+  latest: WeightChartPoint | null
+}
+
+const DEFAULT_WIDTH = 640
+const DEFAULT_HEIGHT = 240
+const DEFAULT_PADDING: WeightTrendPadding = { top: 20, right: 20, bottom: 34, left: 48 }
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function selectAxisIndices(count: number, maxLabels = 5): number[] {
+  if (count <= 0) return []
+  if (count === 1) return [0]
+  if (count <= maxLabels) return Array.from({ length: count }, (_, index) => index)
+  const indices = new Set<number>([0, count - 1])
+  const innerSlots = maxLabels - 2
+  for (let slot = 1; slot <= innerSlots; slot++) {
+    indices.add(Math.round((slot * (count - 1)) / (innerSlots + 1)))
+  }
+  return [...indices].sort((a, b) => a - b)
+}
+
+/**
+ * Dual-track weight chart layout: raw daily scatter plus the smoothed EMA trend line.
+ * Handles empty, single-point and two-point series without collapsing the Y axis.
+ */
+export function buildWeightTrendLayout(
+  inputPoints: readonly WeightTrendInputPoint[],
+  width = DEFAULT_WIDTH,
+  height = DEFAULT_HEIGHT,
+): WeightTrendLayout {
+  const padding = { ...DEFAULT_PADDING }
+  const validPoints = inputPoints
+    .filter((point) => Number.isFinite(point.weightKg) && point.weightKg > 0)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((point) => ({
+      date: point.date,
+      weightKg: round1(point.weightKg),
+      trendWeightKg:
+        point.trendWeightKg != null && Number.isFinite(point.trendWeightKg)
+          ? round1(point.trendWeightKg)
+          : round1(point.weightKg),
+      notes: point.notes ?? null,
+    }))
+
+  if (validPoints.length === 0) {
+    return {
+      width,
+      height,
+      padding,
+      points: [],
+      rawPath: '',
+      trendPath: '',
+      areaPath: '',
+      yTicks: [],
+      xLabels: [],
+      minValue: 0,
+      maxValue: 0,
+      latest: null,
+    }
+  }
+
+  const plotWidth = Math.max(1, width - padding.left - padding.right)
+  const plotHeight = Math.max(1, height - padding.top - padding.bottom)
+  const baselineY = padding.top + plotHeight
+
+  const values = validPoints.flatMap((point) => [point.weightKg, point.trendWeightKg])
+  const { min, max, ticks } = computeYAxisRange(values)
+  const valueRange = max - min || 1
+  const toY = (value: number) => round2(padding.top + ((max - value) / valueRange) * plotHeight)
+
+  const points: WeightChartPoint[] = validPoints.map((point, index) => {
+    const x =
+      validPoints.length === 1
+        ? round2(padding.left + plotWidth / 2)
+        : round2(padding.left + (index / (validPoints.length - 1)) * plotWidth)
+    return {
+      index,
+      date: point.date,
+      dateLabel: formatShortDate(point.date),
+      weightKg: point.weightKg,
+      trendWeightKg: point.trendWeightKg,
+      notes: point.notes,
+      x,
+      rawY: toY(point.weightKg),
+      trendY: toY(point.trendWeightKg),
+    }
+  })
+
+  const yTicks: WeightTrendTick[] = ticks.map((value) => ({
+    value,
+    y: toY(value),
+    label: formatMetricValue(value),
+  }))
+
+  const xLabels: WeightTrendAxisLabel[] = selectAxisIndices(points.length).map((index) => ({
+    index,
+    x: points[index].x,
+    label: points[index].dateLabel,
+  }))
+
+  const rawCoords = points.map((point) => ({ x: point.x, y: point.rawY }))
+  const trendCoords = points.map((point) => ({ x: point.x, y: point.trendY }))
+  const rawPath = rawCoords
+    .map((coord, index) => `${index === 0 ? 'M' : 'L'} ${round2(coord.x)} ${round2(coord.y)}`)
+    .join(' ')
+  const trendPath = buildSmoothLinePath(trendCoords)
+  const areaPath = buildAreaPath(trendCoords, trendPath, baselineY)
+
+  return {
+    width,
+    height,
+    padding,
+    points,
+    rawPath,
+    trendPath,
+    areaPath,
+    yTicks,
+    xLabels,
+    minValue: min,
+    maxValue: max,
+    latest: points[points.length - 1] ?? null,
+  }
+}
+
+export function formatWeightValue(value: number): string {
+  return formatMetricValue(value)
+}
+
+export function weightDeltaText(rawWeightKg: number, trendWeightKg: number): string {
+  const delta = round1(rawWeightKg - trendWeightKg)
+  if (delta === 0) return '±0'
+  return delta > 0 ? `+${formatMetricValue(delta)}` : formatMetricValue(delta)
+}

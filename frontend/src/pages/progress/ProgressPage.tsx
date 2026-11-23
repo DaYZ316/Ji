@@ -1,12 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
+import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import type { ExerciseStats } from '@/shared/exercises/api'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
-import type { MealCalendar } from '@/shared/nutrition/api'
-import { fetchCalendar as fetchMealCalendar, localDateString } from '@/shared/nutrition/api'
+import type { MealCalendar, WeightTrend } from '@/shared/nutrition/api'
+import {
+  announceNutritionUpdated,
+  announceWeightUpdated,
+  deleteWeightEntry,
+  fetchCalendar as fetchMealCalendar,
+  fetchProfile,
+  fetchWeightTrend,
+  localDateString,
+  saveProfile,
+  saveWeightEntry,
+} from '@/shared/nutrition/api'
+import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
 import { formatMetricValue } from '@/shared/training/e1rm'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
@@ -22,11 +33,17 @@ import {
   fetchWorkoutCalendar,
 } from '@/shared/training/progress'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { ButtonLink } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { TextButtonLink } from '@/shared/ui/TextButton'
+import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { usePresence } from '@/shared/ui/reveal/usePresence'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { currentMonthString } from './cadence'
 import { MonthlyCadencePanel } from './MonthlyCadencePanel'
@@ -54,6 +71,7 @@ type MuscleCode = (typeof MUSCLES)[number]
 
 const TREND_DAYS = ['30', '90', '180', '365'] as const
 const MUSCLE_DAYS = ['7', '30'] as const
+const WEIGHT_DAYS = ['30', '90', '180', '365'] as const
 
 function isMuscle(code: string): code is MuscleCode {
   return (MUSCLES as readonly string[]).includes(code)
@@ -63,9 +81,14 @@ function currentTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 }
 
+function signedValue(value: number) {
+  return value > 0 ? `+${formatMetricValue(value)}` : formatMetricValue(value)
+}
+
 export function ProgressPage() {
   const { t } = useTranslation('progress')
   const { t: training } = useTranslation('training')
+  const { t: nutrition } = useTranslation('nutrition')
   const locale = getLocale()
   const timeZone = currentTimeZone()
   const today = localDateString()
@@ -89,10 +112,25 @@ export function ProgressPage() {
   }>()
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState<ErrorDescription>()
+  const [weightDays, setWeightDays] = useState<(typeof WEIGHT_DAYS)[number]>('90')
+  const [weightResult, setWeightResult] = useState<{ days: string; data: WeightTrend }>()
+  const [weightEditorOpen, setWeightEditorOpen] = useState(false)
+  const [weightDate, setWeightDate] = useState(today)
+  const [weightValue, setWeightValue] = useState('')
+  const [weightNotes, setWeightNotes] = useState('')
+  const [weightSaving, setWeightSaving] = useState(false)
+  const [weightDeleting, setWeightDeleting] = useState(false)
+  const [weightFormError, setWeightFormError] = useState<string>()
+  const [weightDeleteOpen, setWeightDeleteOpen] = useState(false)
+  const [calibrating, setCalibrating] = useState(false)
+  const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
+  const toast = useToast()
   const headingReveal = useReveal<HTMLElement>()
   const trendReveal = useReveal<HTMLElement>()
   const muscleReveal = useReveal<HTMLElement>()
   const monthReveal = useReveal<HTMLDivElement>()
+  const weightReveal = useReveal<HTMLElement>()
+  const weightEditorPresence = usePresence(weightEditorOpen, 220)
 
   useErrorNotification('progress:data', error)
 
@@ -101,10 +139,12 @@ export function ProgressPage() {
     window.addEventListener('ji:workout-updated', refresh)
     window.addEventListener('ji:nutrition-updated', refresh)
     window.addEventListener('ji:agent-data-updated', refresh)
+    window.addEventListener('ji:weight-updated', refresh)
     return () => {
       window.removeEventListener('ji:workout-updated', refresh)
       window.removeEventListener('ji:nutrition-updated', refresh)
       window.removeEventListener('ji:agent-data-updated', refresh)
+      window.removeEventListener('ji:weight-updated', refresh)
     }
   }, [])
 
@@ -176,6 +216,21 @@ export function ProgressPage() {
     return () => controller.abort()
   }, [month, timeZone, revision])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchWeightTrend(Number(weightDays), timeZone, controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return
+        setWeightResult({ days: weightDays, data: value })
+        setError(undefined)
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return
+        setError(describeError(reason))
+      })
+    return () => controller.abort()
+  }, [weightDays, timeZone, revision])
+
   function handleMonthChange(nextMonth: string) {
     const clamped = nextMonth > currentMonth ? currentMonth : nextMonth
     if (clamped === month) return
@@ -185,6 +240,138 @@ export function ProgressPage() {
 
   function muscleName(code: string) {
     return isMuscle(code) ? training(($) => $.muscles[code]) : code
+  }
+
+  const weight = weightResult?.data
+  const adaptive = weight?.adaptiveTdee
+  const adaptiveConfidence = adaptive?.confidence ?? null
+  const weightEntryForDate = weight?.points.find((point) => point.date === weightDate)
+
+  function openWeightEditor(date = today) {
+    const point = weight?.points.find((item) => item.date === date)
+    const fallback = weight?.latestEntry?.weightKg ?? weight?.profileWeightKg
+    setWeightDate(date)
+    setWeightValue(point ? String(point.weightKg) : fallback != null ? String(fallback) : '')
+    setWeightNotes(point?.notes ?? '')
+    setWeightFormError(undefined)
+    weightAttempt.current = null
+    setWeightEditorOpen(true)
+  }
+
+  function changeWeightDate(next: string) {
+    setWeightDate(next)
+    const point = weight?.points.find((item) => item.date === next)
+    if (point) {
+      setWeightValue(String(point.weightKg))
+      setWeightNotes(point.notes ?? '')
+    }
+    setWeightFormError(undefined)
+    weightAttempt.current = null
+  }
+
+  async function commitWeight() {
+    const value = Number(weightValue)
+    if (!Number.isFinite(value) || value < 20 || value > 500) {
+      setWeightFormError(t(($) => $.weight.editor.invalid))
+      return
+    }
+    setWeightSaving(true)
+    const attempt = weightAttempt.current ?? {
+      operationId: crypto.randomUUID(),
+      occurredAt: new Date().toISOString(),
+    }
+    weightAttempt.current = attempt
+    try {
+      const notes = weightNotes.trim()
+      await saveWeightEntry(
+        weightDate,
+        {
+          ...attempt,
+          weightKg: Math.round(value * 10) / 10,
+          notes: notes ? notes.slice(0, 200) : null,
+          version: weightEntryForDate?.version ?? 0,
+        },
+        timeZone,
+      )
+      weightAttempt.current = null
+      setWeightFormError(undefined)
+      toast.show({
+        id: 'progress-weight-saved',
+        tone: 'success',
+        title: t(($) => $.weight.editor.saved),
+      })
+      announceWeightUpdated()
+    } catch (reason: unknown) {
+      if (
+        reason instanceof ApiError &&
+        !reason.outcomeUnknown &&
+        reason.status >= 400 &&
+        reason.status < 500
+      ) {
+        weightAttempt.current = null
+      }
+      setError(describeError(reason))
+    } finally {
+      setWeightSaving(false)
+    }
+  }
+
+  async function removeWeight() {
+    if (!weightEntryForDate) return
+    setWeightDeleting(true)
+    try {
+      await deleteWeightEntry(weightDate, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: weightEntryForDate.version,
+      })
+      toast.show({
+        id: 'progress-weight-deleted',
+        tone: 'success',
+        title: t(($) => $.weight.editor.deleted, { date: weightDate }),
+      })
+      setWeightDeleteOpen(false)
+      setWeightValue('')
+      setWeightNotes('')
+      announceWeightUpdated()
+    } catch (reason: unknown) {
+      setError(describeError(reason))
+    } finally {
+      setWeightDeleting(false)
+    }
+  }
+
+  async function calibrateTarget() {
+    const recommended = adaptive?.recommendedTargets
+    if (!adaptive || !recommended || calibrating) return
+    setCalibrating(true)
+    try {
+      const current = await fetchProfile(undefined, timeZone)
+      await saveProfile(
+        {
+          operationId: crypto.randomUUID(),
+          occurredAt: new Date().toISOString(),
+          goal: adaptive.goal,
+          targetCaloriesKcal: recommended.caloriesKcal,
+          targetProteinG: recommended.proteinG,
+          targetCarbsG: recommended.carbsG,
+          targetFatG: recommended.fatG,
+          trainingDayBonusEnabled: current.trainingDayBonusEnabled,
+          version: current.version,
+        },
+        timeZone,
+      )
+      toast.show({
+        id: 'progress-weight-calibrated',
+        tone: 'success',
+        title: t(($) => $.weight.adaptive.calibrated),
+      })
+      announceNutritionUpdated()
+    } catch (reason: unknown) {
+      setError(describeError(reason))
+    } finally {
+      setCalibrating(false)
+    }
   }
 
   const selectedExercise = exercises?.find((item) => item.id === selected)
@@ -201,6 +388,9 @@ export function ProgressPage() {
 
   const monthLoaded = monthResult !== undefined || Boolean(error)
   const monthRefreshing = Boolean(monthResult && monthResult.month !== month && !error)
+
+  const weightInitialLoading = !weightResult && !error
+  const weightRefreshing = Boolean(weightResult && weightResult.days !== weightDays && !error)
 
   return (
     <Shell wide>
@@ -424,6 +614,411 @@ export function ProgressPage() {
           />
         </section>
       </div>
+
+      <section
+        ref={weightReveal}
+        className={styles.panel}
+        aria-labelledby="progress-weight-title"
+        aria-busy={weightInitialLoading || weightRefreshing}
+      >
+        <div className={styles.sectionHeading}>
+          <div className={styles.headingWithAccent}>
+            <h2 id="progress-weight-title">{t(($) => $.weight.title)}</h2>
+            <p className={styles.sectionNote}>{t(($) => $.weight.subtitle)}</p>
+          </div>
+          <div className={styles.weightControls}>
+            <div className={styles.rangeSwitch}>
+              <SegmentedControl
+                label={t(($) => $.weight.rangeLabel)}
+                value={weightDays}
+                options={WEIGHT_DAYS.map((days) => ({
+                  value: days,
+                  label: t(($) => $.weight[`days${days}`]),
+                }))}
+                onChange={(value) => setWeightDays(value as (typeof WEIGHT_DAYS)[number])}
+                variant="option"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              motion="rise"
+              className={styles.raisedAction}
+              onClick={() => openWeightEditor()}
+            >
+              {t(($) => $.weight.record)}
+            </Button>
+          </div>
+        </div>
+
+        <div className={styles.weightGrid}>
+          <div className={styles.weightChartColumn}>
+            {weightInitialLoading ? (
+              <div
+                className={styles.chartSkeleton}
+                aria-hidden="true"
+                aria-label={t(($) => $.weight.loading)}
+              >
+                <Skeleton />
+                <Skeleton />
+              </div>
+            ) : (
+              <>
+                {weight && weight.points.length > 0 && (
+                  <dl className={styles.weightMetrics}>
+                    <div>
+                      <dt>{t(($) => $.weight.latestTrend)}</dt>
+                      <dd>
+                        <strong className={styles.highlightFigure}>
+                          {weight.latestTrendWeightKg !== null
+                            ? formatMetricValue(weight.latestTrendWeightKg)
+                            : '—'}
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.weight.trendChange)}</dt>
+                      <dd>
+                        <strong className={styles.highlightFigure}>
+                          {weight.trendChangeKg !== null ? signedValue(weight.trendChangeKg) : '—'}
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.weight.weeklyRate)}</dt>
+                      <dd>
+                        <strong className={styles.highlightFigure}>
+                          {weight.weeklyRateKg !== null ? signedValue(weight.weeklyRateKg) : '—'}
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.weight.weightRange)}</dt>
+                      <dd>
+                        <strong className={styles.highlightFigure}>
+                          {weight.lowestWeightKg !== null && weight.highestWeightKg !== null
+                            ? `${formatMetricValue(weight.lowestWeightKg)}–${formatMetricValue(weight.highestWeightKg)}`
+                            : '—'}
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                <WeightTrendChart
+                  className={styles.embeddedChart}
+                  points={weight?.points ?? []}
+                  title={t(($) => $.weight.chartTitle)}
+                  unitLabel={t(($) => $.weight.unit)}
+                  emptyLabel={t(($) => $.weight.empty)}
+                  trendLabel={t(($) => $.weight.trendLabel)}
+                  rawLabel={t(($) => $.weight.rawLabel)}
+                  deltaLabel={t(($) => $.weight.deltaLabel)}
+                  editLabel={t(($) => $.weight.editDay)}
+                  onEditDate={(date) => openWeightEditor(date)}
+                  loading={weightRefreshing}
+                />
+              </>
+            )}
+
+            {weightEditorPresence.mounted && (
+              <div
+                className={styles.collapsibleSlot}
+                data-open={!weightEditorPresence.closing ? 'true' : undefined}
+                aria-hidden={weightEditorPresence.closing || undefined}
+                inert={weightEditorPresence.closing || undefined}
+              >
+                <div className={styles.collapsibleInner}>
+                  <div className={styles.weightEditor}>
+                    <div className={styles.weightEditorHead}>
+                      <h3>{t(($) => $.weight.editor.title)}</h3>
+                      <TextButton
+                        tone="muted"
+                        size="sm"
+                        disabled={weightSaving || weightDeleting}
+                        onClick={() => setWeightEditorOpen(false)}
+                      >
+                        {t(($) => $.weight.editor.close)}
+                      </TextButton>
+                    </div>
+                    <div className={styles.weightEditorFields}>
+                      <DatePicker
+                        label={t(($) => $.weight.editor.date)}
+                        name="progress-weight-date"
+                        value={weightDate}
+                        max={today}
+                        onValueChange={(value) => {
+                          if (value) changeWeightDate(value)
+                        }}
+                      />
+                      <NumberField
+                        label={t(($) => $.weight.editor.weight)}
+                        unit={t(($) => $.weight.unit)}
+                        min={20}
+                        max={500}
+                        step={0.1}
+                        disabled={weightSaving || weightDeleting}
+                        value={weightValue}
+                        onValueChange={(value) => {
+                          setWeightValue(value)
+                          if (weightFormError) setWeightFormError(undefined)
+                        }}
+                      />
+                      <label className={styles.weightNotes}>
+                        <span>{t(($) => $.weight.editor.notes)}</span>
+                        <input
+                          type="text"
+                          value={weightNotes}
+                          maxLength={200}
+                          placeholder={t(($) => $.weight.editor.notesPlaceholder)}
+                          disabled={weightSaving || weightDeleting}
+                          onChange={(event) => setWeightNotes(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                    {weightFormError && (
+                      <p className={styles.weightFormError} role="alert">
+                        {weightFormError}
+                      </p>
+                    )}
+                    <div className={styles.weightEditorActions}>
+                      {weightEntryForDate && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          motion="rise"
+                          className={styles.raisedAction}
+                          disabled={weightSaving || weightDeleting}
+                          onClick={() => setWeightDeleteOpen(true)}
+                        >
+                          {weightDeleting
+                            ? t(($) => $.weight.editor.deleting)
+                            : t(($) => $.weight.editor.delete)}
+                        </Button>
+                      )}
+                      <LoadingButton
+                        type="button"
+                        size="sm"
+                        width="auto"
+                        busy={weightSaving}
+                        busyLabel={t(($) => $.weight.editor.saving)}
+                        disabled={weightSaving || weightDeleting}
+                        onClick={() => void commitWeight()}
+                      >
+                        {t(($) => $.weight.editor.save)}
+                      </LoadingButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <aside className={styles.adaptiveCard} aria-label={t(($) => $.weight.adaptive.title)}>
+            {weightInitialLoading ? (
+              <div className={styles.chartSkeleton} aria-hidden="true">
+                <Skeleton />
+                <Skeleton />
+              </div>
+            ) : adaptive?.status === 'READY' &&
+              adaptive.estimatedTdeeKcal !== null &&
+              adaptive.recommendedTargets ? (
+              <>
+                <div className={styles.adaptiveHead}>
+                  <h3>{t(($) => $.weight.adaptive.title)}</h3>
+                  {adaptiveConfidence && (
+                    <span className={styles.confidenceBadge} data-level={adaptiveConfidence}>
+                      {t(($) => $.weight.adaptive.confidence[adaptiveConfidence])}
+                    </span>
+                  )}
+                </div>
+                <p className={styles.sectionNote}>{t(($) => $.weight.adaptive.readyNote)}</p>
+                <p className={styles.adaptiveFigure}>
+                  <strong className={styles.highlightFigure}>{adaptive.estimatedTdeeKcal}</strong>
+                  <span className={styles.unit}>{t(($) => $.weight.adaptive.perDay)}</span>
+                </p>
+                <dl className={styles.adaptiveBreakdown}>
+                  <div>
+                    <dt>{t(($) => $.weight.adaptive.avgIntake)}</dt>
+                    <dd>
+                      {adaptive.averageIntakeKcal ?? '—'}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.weight.adaptive.trendDelta)}</dt>
+                    <dd>
+                      {adaptive.trendChangeKg !== null ? signedValue(adaptive.trendChangeKg) : '—'}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.weight.weeklyRate)}</dt>
+                    <dd>
+                      {adaptive.weeklyRateKg !== null ? signedValue(adaptive.weeklyRateKg) : '—'}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(($) => $.weight.adaptive.formula)}</dt>
+                    <dd>
+                      {adaptive.formulaTdeeKcal}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
+                    </dd>
+                  </div>
+                </dl>
+                <div className={styles.adaptiveTargets}>
+                  <div>
+                    <span className={styles.adaptiveTargetLabel}>
+                      {t(($) => $.weight.adaptive.currentTarget)}
+                    </span>
+                    <strong>
+                      {adaptive.currentBaseTargets.caloriesKcal}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
+                    </strong>
+                    <span className={styles.adaptiveMacros}>
+                      {nutrition(($) => $.summary.protein)}{' '}
+                      {formatMetricValue(adaptive.currentBaseTargets.proteinG)}
+                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
+                      {formatMetricValue(adaptive.currentBaseTargets.carbsG)}
+                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
+                      {formatMetricValue(adaptive.currentBaseTargets.fatG)}
+                      {nutrition(($) => $.units.g)}
+                    </span>
+                  </div>
+                  <div data-highlight="true">
+                    <span className={styles.adaptiveTargetLabel}>
+                      {t(($) => $.weight.adaptive.recommended)}
+                    </span>
+                    <strong>
+                      {adaptive.recommendedTargets.caloriesKcal}{' '}
+                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
+                    </strong>
+                    <span className={styles.adaptiveMacros}>
+                      {nutrition(($) => $.summary.protein)}{' '}
+                      {formatMetricValue(adaptive.recommendedTargets.proteinG)}
+                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
+                      {formatMetricValue(adaptive.recommendedTargets.carbsG)}
+                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
+                      {formatMetricValue(adaptive.recommendedTargets.fatG)}
+                      {nutrition(($) => $.units.g)}
+                    </span>
+                  </div>
+                </div>
+                {adaptive.calibrationSuggested && adaptive.targetDeltaKcal !== null && (
+                  <div className={styles.adaptiveCalibration}>
+                    <p className={styles.sectionNote}>
+                      {t(($) => $.weight.adaptive.targetDelta, {
+                        delta: signedValue(adaptive.targetDeltaKcal),
+                      })}
+                    </p>
+                    <LoadingButton
+                      type="button"
+                      width="full"
+                      busy={calibrating}
+                      busyLabel={t(($) => $.weight.adaptive.calibrating)}
+                      disabled={calibrating}
+                      onClick={() => void calibrateTarget()}
+                    >
+                      {t(($) => $.weight.adaptive.calibrate)}
+                    </LoadingButton>
+                  </div>
+                )}
+              </>
+            ) : adaptive ? (
+              <>
+                <h3>{t(($) => $.weight.adaptive.insufficientTitle)}</h3>
+                <p className={styles.sectionNote}>{t(($) => $.weight.adaptive.insufficientNote)}</p>
+                <ul className={styles.adaptiveProgress}>
+                  {[
+                    {
+                      key: 'mealDays',
+                      label: t(($) => $.weight.adaptive.mealDays),
+                      current: adaptive.loggedMealDays,
+                      required: adaptive.requiredMealDays,
+                      unit: t(($) => $.weight.adaptive.daysUnit),
+                    },
+                    {
+                      key: 'weightEntries',
+                      label: t(($) => $.weight.adaptive.weightEntries),
+                      current: adaptive.weightEntries,
+                      required: adaptive.requiredWeightEntries,
+                      unit: t(($) => $.weight.adaptive.timesUnit),
+                    },
+                    {
+                      key: 'spanDays',
+                      label: t(($) => $.weight.adaptive.spanDays),
+                      current: adaptive.spanDays,
+                      required: adaptive.requiredSpanDays,
+                      unit: t(($) => $.weight.adaptive.daysUnit),
+                    },
+                  ].map((milestone) => {
+                    const percent = Math.min(
+                      100,
+                      Math.round((milestone.current / milestone.required) * 100),
+                    )
+                    return (
+                      <li key={milestone.key}>
+                        <div className={styles.adaptiveProgressHead}>
+                          <span>{milestone.label}</span>
+                          <span className={styles.adaptiveProgressCount}>
+                            {milestone.current} / {milestone.required} {milestone.unit}
+                          </span>
+                        </div>
+                        <svg
+                          className={styles.adaptiveProgressBar}
+                          viewBox="0 0 100 4"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <rect
+                            className={styles.adaptiveProgressTrack}
+                            x={0}
+                            y={0}
+                            width={100}
+                            height={4}
+                          />
+                          <rect
+                            className={styles.adaptiveProgressFill}
+                            x={0}
+                            y={0}
+                            width={percent}
+                            height={4}
+                          />
+                        </svg>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className={styles.sectionNote}>
+                  {t(($) => $.weight.adaptive.formulaReference, {
+                    value: adaptive.formulaTdeeKcal,
+                  })}
+                </p>
+              </>
+            ) : null}
+          </aside>
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={weightDeleteOpen}
+        title={t(($) => $.weight.editor.deleteTitle)}
+        description={t(($) => $.weight.editor.deleteDescription, { date: weightDate })}
+        confirmLabel={t(($) => $.weight.editor.deleteAction)}
+        cancelLabel={t(($) => $.weight.editor.cancel)}
+        intent="danger"
+        onConfirm={() => void removeWeight()}
+        onCancel={() => {
+          if (weightDeleting) return
+          setWeightDeleteOpen(false)
+        }}
+      />
     </Shell>
   )
 }

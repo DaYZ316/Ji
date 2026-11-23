@@ -105,6 +105,8 @@ export default {
       bonus: 'Training day bonus',
       loading: 'Loading today’s nutrition',
       empty: 'No meals logged today',
+      todayWeight: 'Today’s weight {{value}} kg',
+      trendWeight: 'Trend weight {{value}} kg',
     },
     plans: {
       title: 'My plans',

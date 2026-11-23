@@ -22,6 +22,16 @@ public interface MealEntryMapper extends BaseMapper<MealEntry> {
     List<CalendarRow> calendar(@Param("user") UUID user, @Param("start") LocalDate start,
                                @Param("end") LocalDate end);
 
+    @Select("""
+        select meal_date, count(*)::int as meal_count, coalesce(sum(calories_kcal), 0)::int as calories_kcal
+        from meal_entry
+        where user_id = #{user} and meal_date >= #{start} and meal_date <= #{end}
+        group by meal_date
+        order by meal_date
+        """)
+    List<CalendarRow> selectDailyTotalsInRange(@Param("user") UUID user, @Param("start") LocalDate start,
+                                               @Param("end") LocalDate end);
+
     record CalendarRow(LocalDate mealDate, int mealCount, int caloriesKcal) {
     }
 }

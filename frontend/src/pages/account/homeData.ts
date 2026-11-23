@@ -159,10 +159,12 @@ function useHomeResource<T>(key: string, path: string) {
     window.addEventListener('ji:agent-data-updated', refresh)
     window.addEventListener('ji:workout-updated', refresh)
     window.addEventListener('ji:nutrition-updated', refresh)
+    window.addEventListener('ji:weight-updated', refresh)
     return () => {
       window.removeEventListener('ji:agent-data-updated', refresh)
       window.removeEventListener('ji:workout-updated', refresh)
       window.removeEventListener('ji:nutrition-updated', refresh)
+      window.removeEventListener('ji:weight-updated', refresh)
     }
   }, [])
 

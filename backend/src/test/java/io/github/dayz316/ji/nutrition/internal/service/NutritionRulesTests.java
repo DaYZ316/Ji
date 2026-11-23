@@ -1,7 +1,9 @@
 package io.github.dayz316.ji.nutrition.internal.service;
 
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
+import io.github.dayz316.ji.nutrition.api.NutritionModels.AdaptiveTdeeStatus;
 import io.github.dayz316.ji.nutrition.api.NutritionModels.MealItemInput;
+import io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionConfidence;
 import io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionGoal;
 import io.github.dayz316.ji.nutrition.api.NutritionModels.OilLevel;
 import io.github.dayz316.ji.nutrition.api.NutritionModels.Targets;
@@ -10,8 +12,11 @@ import io.github.dayz316.ji.training.api.TrainingStatusQueries.LoadLevel;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -123,6 +128,113 @@ class NutritionRulesTests {
             var expected = NutritionRules.sum(NutritionRules.normalize(preset.items(), OilLevel.NORMAL));
             assertEquals(expected, preset.totals());
         }
+    }
+
+    @Test
+    void emaTrendSmoothsDailyFluctuationsAndCarriesPriorSeed() {
+        var entries = List.of(
+            new NutritionRules.RawWeight(LocalDate.of(2026, 11, 1), new BigDecimal("70.0")),
+            new NutritionRules.RawWeight(LocalDate.of(2026, 11, 2), new BigDecimal("71.0")),
+            new NutritionRules.RawWeight(LocalDate.of(2026, 11, 3), new BigDecimal("70.2")),
+            new NutritionRules.RawWeight(LocalDate.of(2026, 11, 5), new BigDecimal("69.8")));
+
+        var trend = NutritionRules.computeEmaSeries(null, entries);
+        assertEquals(List.of(new BigDecimal("70.0"), new BigDecimal("70.2"),
+            new BigDecimal("70.2"), new BigDecimal("70.1")), trend);
+
+        var seeded = NutritionRules.computeEmaSeries(new BigDecimal("69.0"), entries);
+        assertEquals(List.of(new BigDecimal("69.2"), new BigDecimal("69.6"),
+            new BigDecimal("69.7"), new BigDecimal("69.7")), seeded);
+
+        assertTrue(NutritionRules.computeEmaSeries(null, List.of()).isEmpty());
+    }
+
+    @Test
+    void adaptiveTdeeStaysInsufficientUntilAllMilestonesMet() {
+        var base = new Targets(2000, new BigDecimal("120"), new BigDecimal("220"), new BigDecimal("65"));
+        var weights = trendPoints(4, 12, "70.0", "69.6");
+
+        var tooFewMeals = NutritionRules.computeAdaptiveTdee(mealDays(13, 2000), weights, 2400,
+            NutritionGoal.MAINTAIN, base);
+        assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooFewMeals.status());
+        assertNull(tooFewMeals.estimatedTdeeKcal());
+        assertNull(tooFewMeals.recommendedTargets());
+        assertFalse(tooFewMeals.calibrationSuggested());
+        assertEquals(2400, tooFewMeals.formulaTdeeKcal());
+
+        var tooFewWeights = NutritionRules.computeAdaptiveTdee(mealDays(14, 2000),
+            trendPoints(3, 12, "70.0", "69.7"), 2400, NutritionGoal.MAINTAIN, base);
+        assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooFewWeights.status());
+
+        var tooShortSpan = NutritionRules.computeAdaptiveTdee(mealDays(14, 2000),
+            trendPoints(4, 9, "70.0", "69.7"), 2400, NutritionGoal.MAINTAIN, base);
+        assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooShortSpan.status());
+
+        var tinyMeals = NutritionRules.computeAdaptiveTdee(mealDays(21, 799), weights, 2400,
+            NutritionGoal.MAINTAIN, base);
+        assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tinyMeals.status());
+        assertEquals(0, tinyMeals.loggedMealDays());
+    }
+
+    @Test
+    void adaptiveTdeeBlendsObservedIntakeWithFormulaPriorAndFlagsCalibration() {
+        var base = new Targets(2000, new BigDecimal("120"), new BigDecimal("220"), new BigDecimal("65"));
+
+        var high = NutritionRules.computeAdaptiveTdee(mealDays(21, 2000),
+            trendPoints(12, 20, "70.0", "69.0"), 2400, NutritionGoal.MAINTAIN, base);
+        assertEquals(AdaptiveTdeeStatus.READY, high.status());
+        assertEquals(NutritionConfidence.HIGH, high.confidence());
+        assertEquals(2000, high.averageIntakeKcal());
+        assertEquals(new BigDecimal("-1.0"), high.trendChangeKg());
+        assertEquals(new BigDecimal("-0.35"), high.weeklyRateKg());
+        assertEquals(2385, high.estimatedTdeeKcal());
+        assertEquals(2385, high.recommendedTargets().caloriesKcal());
+        assertEquals(new BigDecimal("124.2"), high.recommendedTargets().proteinG());
+        assertEquals(385, high.targetDeltaKcal());
+        assertTrue(high.calibrationSuggested());
+
+        var medium = NutritionRules.computeAdaptiveTdee(mealDays(14, 1800),
+            trendPoints(5, 12, "70.0", "70.6"), 2400, NutritionGoal.CUT,
+            new Targets(1800, new BigDecimal("120"), new BigDecimal("180"), new BigDecimal("60")));
+        assertEquals(AdaptiveTdeeStatus.READY, medium.status());
+        assertEquals(NutritionConfidence.MEDIUM, medium.confidence());
+        assertEquals(1743, medium.estimatedTdeeKcal());
+        assertEquals(1482, medium.recommendedTargets().caloriesKcal());
+        assertEquals(-318, medium.targetDeltaKcal());
+        assertTrue(medium.calibrationSuggested());
+
+        var clampedHigh = NutritionRules.computeAdaptiveTdee(mealDays(21, 6500),
+            trendPoints(12, 20, "70.0", "69.0"), 2400, NutritionGoal.MAINTAIN, base);
+        assertEquals(6500, clampedHigh.estimatedTdeeKcal());
+
+        var clampedLow = NutritionRules.computeAdaptiveTdee(mealDays(21, 900),
+            trendPoints(12, 20, "70.0", "71.0"), 2400, NutritionGoal.MAINTAIN, base);
+        assertEquals(1000, clampedLow.estimatedTdeeKcal());
+        assertEquals(1200, clampedLow.recommendedTargets().caloriesKcal());
+
+        var aligned = NutritionRules.computeAdaptiveTdee(mealDays(21, 2000),
+            trendPoints(12, 20, "70.0", "70.0"), 2000, NutritionGoal.MAINTAIN, base);
+        assertEquals(2000, aligned.estimatedTdeeKcal());
+        assertEquals(0, aligned.targetDeltaKcal());
+        assertFalse(aligned.calibrationSuggested());
+    }
+
+    private static List<NutritionRules.DailyIntake> mealDays(int count, int kcal) {
+        var start = LocalDate.of(2026, 10, 1);
+        return IntStream.range(0, count)
+            .mapToObj(i -> new NutritionRules.DailyIntake(start.plusDays(i), kcal)).toList();
+    }
+
+    private static List<NutritionRules.RawWeight> trendPoints(int count, int spanDays, String first, String last) {
+        var start = LocalDate.of(2026, 10, 1);
+        var from = new BigDecimal(first);
+        var to = new BigDecimal(last);
+        return IntStream.range(0, count).mapToObj(i -> {
+            long day = Math.round((double) i * spanDays / (count - 1));
+            var value = from.add(to.subtract(from).multiply(BigDecimal.valueOf(day))
+                .divide(BigDecimal.valueOf(spanDays), 1, RoundingMode.HALF_UP));
+            return new NutritionRules.RawWeight(start.plusDays(day), value);
+        }).toList();
     }
 
     private static void assertMacroCaloriesMatch(Targets targets) {

@@ -98,6 +98,27 @@ public class UserProfileService implements io.github.dayz316.ji.identity.api.Tra
             "trainingLimitations".equals(field) ? value : row == null ? null : row.trainingLimitations);
     }
 
+    @Override
+    @Transactional
+    public void syncLatestWeightKg(UUID userId, BigDecimal weightKg) {
+        if (weightKg == null) {
+            return;
+        }
+        Instant now = clock.instant();
+        var existing = profiles.selectById(userId);
+        if (existing == null) {
+            var row = new UserProfile();
+            row.userId = userId;
+            row.weightKg = weightKg;
+            row.updatedAt = now;
+            profiles.insert(row);
+        } else {
+            profiles.update(Wrappers.lambdaUpdate(UserProfile.class).eq(UserProfile::getUserId, userId)
+                .set(UserProfile::getWeightKg, weightKg).set(UserProfile::getUpdatedAt, now));
+        }
+        cache.evictAfterCommit(userId);
+    }
+
     @Transactional
     public Profile save(UUID userId, String nickname, Gender gender, LocalDate birthDate, BigDecimal heightCm, BigDecimal weightKg) {
         return save(userId, nickname, gender, birthDate, heightCm, weightKg, null);

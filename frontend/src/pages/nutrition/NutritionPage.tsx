@@ -17,10 +17,12 @@ import type {
 } from '@/shared/nutrition/api'
 import {
   announceNutritionUpdated,
+  announceWeightUpdated,
   createMeal,
   currentTimeZone,
   deleteMeal,
   deleteTemplate,
+  deleteWeightEntry,
   fetchCalendar,
   fetchDaily,
   fetchProfile,
@@ -29,6 +31,7 @@ import {
   logTemplate,
   parseMeal,
   saveProfile,
+  saveWeightEntry,
   shiftDate,
   updateMeal,
 } from '@/shared/nutrition/api'
@@ -140,6 +143,12 @@ export function NutritionPage() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [applyingDefault, setApplyingDefault] = useState(false)
   const [profileError, setProfileError] = useState<string>()
+  const [weightEditorOpen, setWeightEditorOpen] = useState(false)
+  const [weightValue, setWeightValue] = useState('')
+  const [weightSaving, setWeightSaving] = useState(false)
+  const [weightDeleting, setWeightDeleting] = useState(false)
+  const [weightFormError, setWeightFormError] = useState<string>()
+  const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
   const parseController = useRef<AbortController | null>(null)
   const captureSection = useRef<HTMLDivElement>(null)
@@ -159,6 +168,7 @@ export function NutritionPage() {
   const weekMonthsKey = monthsInDates(weekDays.map((day) => day.date)).join('|')
   const todayJumpPresence = usePresence(date !== today, 220)
   const onboardingPresence = usePresence(Boolean(profile && profile.version === 0), 260)
+  const weightEditorPresence = usePresence(weightEditorOpen, 220)
 
   function setDate(next: string | ((current: string) => string)) {
     const resolved = typeof next === 'function' ? next(date) : next
@@ -223,7 +233,7 @@ export function NutritionPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchProfile(controller.signal)
+    fetchProfile(controller.signal, timeZone)
       .then((value) => {
         if (controller.signal.aborted) return
         setProfile(value)
@@ -233,7 +243,7 @@ export function NutritionPage() {
         if (!controller.signal.aborted) setProfileLoadError(describeError(error))
       })
     return () => controller.abort()
-  }, [revision])
+  }, [revision, timeZone])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -253,9 +263,11 @@ export function NutritionPage() {
     const onUpdated = () => setRevision((value) => value + 1)
     window.addEventListener('ji:nutrition-updated', onUpdated)
     window.addEventListener('ji:workout-updated', onUpdated)
+    window.addEventListener('ji:weight-updated', onUpdated)
     return () => {
       window.removeEventListener('ji:nutrition-updated', onUpdated)
       window.removeEventListener('ji:workout-updated', onUpdated)
+      window.removeEventListener('ji:weight-updated', onUpdated)
     }
   }, [])
 
@@ -499,6 +511,99 @@ export function NutritionPage() {
     })
   }
 
+  function useAdaptiveRecommendation() {
+    const adaptive = profile?.adaptiveTdee
+    const recommended = adaptive?.recommendedTargets
+    if (!profileForm || !adaptive || adaptive.status !== 'READY' || !recommended) return
+    setProfileForm({
+      ...profileForm,
+      goal: adaptive.goal,
+      calories: String(recommended.caloriesKcal),
+      protein: String(recommended.proteinG),
+      carbs: String(recommended.carbsG),
+      fat: String(recommended.fatG),
+    })
+  }
+
+  function toggleWeightCapsule() {
+    if (weightEditorOpen) {
+      setWeightEditorOpen(false)
+      return
+    }
+    const fallback = daily?.weightEntry?.weightKg ?? daily?.latestTrendWeightKg
+    setWeightValue(fallback != null ? String(fallback) : '')
+    setWeightFormError(undefined)
+    weightAttempt.current = null
+    setWeightEditorOpen(true)
+  }
+
+  async function commitDailyWeight() {
+    const value = Number(weightValue)
+    if (!Number.isFinite(value) || value < 20 || value > 500) {
+      setWeightFormError(t(($) => $.weight.invalid))
+      return
+    }
+    setWeightSaving(true)
+    const attempt = weightAttempt.current ?? {
+      operationId: crypto.randomUUID(),
+      occurredAt: new Date().toISOString(),
+    }
+    weightAttempt.current = attempt
+    try {
+      await saveWeightEntry(
+        date,
+        {
+          ...attempt,
+          weightKg: Math.round(value * 10) / 10,
+          notes: daily?.weightEntry?.notes ?? null,
+          version: daily?.weightEntry?.version ?? 0,
+        },
+        timeZone,
+      )
+      weightAttempt.current = null
+      setWeightFormError(undefined)
+      setWeightEditorOpen(false)
+      toast.show({ id: 'nutrition-weight-saved', tone: 'success', title: t(($) => $.weight.saved) })
+      announceWeightUpdated()
+    } catch (error: unknown) {
+      if (
+        error instanceof ApiError &&
+        !error.outcomeUnknown &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        weightAttempt.current = null
+      }
+      setActionError(describeError(error))
+    } finally {
+      setWeightSaving(false)
+    }
+  }
+
+  async function removeDailyWeight() {
+    const entry = daily?.weightEntry
+    if (!entry) return
+    setWeightDeleting(true)
+    try {
+      await deleteWeightEntry(date, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: entry.version,
+      })
+      setWeightEditorOpen(false)
+      toast.show({
+        id: 'nutrition-weight-deleted',
+        tone: 'success',
+        title: t(($) => $.weight.deleted, { date }),
+      })
+      announceWeightUpdated()
+    } catch (error: unknown) {
+      setActionError(describeError(error))
+    } finally {
+      setWeightDeleting(false)
+    }
+  }
+
   async function commitProfile() {
     if (!profileForm) return
     const calories = Number(profileForm.calories)
@@ -577,6 +682,7 @@ export function NutritionPage() {
 
   const activeGoalLabel =
     profile && profile.version > 0 ? t(($) => $.profile.goals[profile.goal]) : undefined
+  const adaptiveProfile = profile?.adaptiveTdee?.status === 'READY' ? profile.adaptiveTdee : null
 
   const profileMacroCheck = profileForm
     ? macroShares(
@@ -705,10 +811,105 @@ export function NutritionPage() {
           <div className={styles.headingWithAccent}>
             <h2 id="nutrition-summary-title">{t(($) => $.summary.title)}</h2>
           </div>
-          {profile && (
-            <EditIconButton aria-label={t(($) => $.summary.editTargets)} onClick={openProfile} />
-          )}
+          <div className={styles.summaryActions}>
+            {daily && (
+              <button
+                type="button"
+                className={styles.weightCapsule}
+                aria-expanded={weightEditorPresence.mounted && !weightEditorPresence.closing}
+                data-recorded={daily.weightEntry ? 'true' : undefined}
+                onClick={toggleWeightCapsule}
+              >
+                {daily.weightEntry ? (
+                  <>
+                    <strong>{daily.weightEntry.weightKg.toFixed(1)}</strong>
+                    <span className={styles.weightCapsuleUnit}>{t(($) => $.weight.unit)}</span>
+                    {daily.weightEntry.trendWeightKg !== null && (
+                      <span className={styles.weightCapsuleTrend}>
+                        {t(($) => $.weight.trend)} {daily.weightEntry.trendWeightKg.toFixed(1)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span>{t(($) => $.weight.record)}</span>
+                )}
+              </button>
+            )}
+            {profile && (
+              <EditIconButton aria-label={t(($) => $.summary.editTargets)} onClick={openProfile} />
+            )}
+          </div>
         </div>
+
+        {weightEditorPresence.mounted && (
+          <div
+            className={styles.collapsibleSlot}
+            data-open={!weightEditorPresence.closing ? 'true' : undefined}
+            aria-hidden={weightEditorPresence.closing || undefined}
+            inert={weightEditorPresence.closing || undefined}
+          >
+            <div className={styles.collapsibleInner}>
+              <div className={styles.weightQuickEditor}>
+                <NumberField
+                  compact
+                  label={t(($) => $.weight.inputLabel)}
+                  unit={t(($) => $.weight.unit)}
+                  min={20}
+                  max={500}
+                  step={0.1}
+                  disabled={weightSaving || weightDeleting}
+                  value={weightValue}
+                  onValueChange={(value) => {
+                    setWeightValue(value)
+                    if (weightFormError) setWeightFormError(undefined)
+                  }}
+                />
+                <LoadingButton
+                  type="button"
+                  size="sm"
+                  width="auto"
+                  busy={weightSaving}
+                  busyLabel={t(($) => $.weight.saving)}
+                  disabled={weightSaving || weightDeleting}
+                  onClick={() => void commitDailyWeight()}
+                >
+                  {t(($) => $.weight.save)}
+                </LoadingButton>
+                {daily?.weightEntry && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    width="auto"
+                    motion="rise"
+                    className={styles.raisedAction}
+                    disabled={weightSaving || weightDeleting}
+                    onClick={() => void removeDailyWeight()}
+                  >
+                    {weightDeleting ? t(($) => $.weight.deleting) : t(($) => $.weight.delete)}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  width="auto"
+                  motion="rise"
+                  className={styles.raisedAction}
+                  disabled={weightSaving || weightDeleting}
+                  onClick={() => setWeightEditorOpen(false)}
+                >
+                  {t(($) => $.weight.close)}
+                </Button>
+              </div>
+              {weightFormError && (
+                <p className={styles.composerError} role="alert">
+                  {weightFormError}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {targets && consumed && daily ? (
           <div className={styles.heroGrid}>
@@ -1511,6 +1712,36 @@ export function NutritionPage() {
                   </Button>
                 </div>
               )}
+
+              {adaptiveProfile?.recommendedTargets &&
+                adaptiveProfile.estimatedTdeeKcal !== null && (
+                  <div className={styles.recommendation} data-adaptive="true">
+                    <span>
+                      {t(($) => $.profile.adaptiveBasis, {
+                        intake: adaptiveProfile.averageIntakeKcal ?? '—',
+                        delta:
+                          adaptiveProfile.trendChangeKg !== null
+                            ? `${adaptiveProfile.trendChangeKg > 0 ? '+' : ''}${adaptiveProfile.trendChangeKg}`
+                            : '—',
+                        tdee: adaptiveProfile.estimatedTdeeKcal,
+                        confidence: t(($) => $.confidence[adaptiveProfile.confidence ?? 'MEDIUM']),
+                      })}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="brand-outline"
+                      size="sm"
+                      motion="rise"
+                      className={styles.raisedAction}
+                      disabled={profileSaving}
+                      onClick={useAdaptiveRecommendation}
+                    >
+                      {t(($) => $.profile.applyAdaptive, {
+                        calories: adaptiveProfile.recommendedTargets.caloriesKcal,
+                      })}
+                    </Button>
+                  </div>
+                )}
 
               {profileError && (
                 <p className={styles.composerError} role="alert">

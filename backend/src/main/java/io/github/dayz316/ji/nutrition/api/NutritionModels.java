@@ -78,6 +78,10 @@ public final class NutritionModels {
         }
     }
 
+    public enum AdaptiveTdeeStatus {
+        INSUFFICIENT_DATA, READY
+    }
+
     public record Targets(
         @Min(0) @Max(20000) int caloriesKcal,
         @DecimalMin("0") @DecimalMax("2000") BigDecimal proteinG,
@@ -90,7 +94,7 @@ public final class NutritionModels {
 
     public record ProfileView(NutritionGoal goal, int targetCaloriesKcal, BigDecimal targetProteinG,
                               BigDecimal targetCarbsG, BigDecimal targetFatG, boolean trainingDayBonusEnabled,
-                              long version, Targets recommendation) {
+                              long version, Targets recommendation, AdaptiveTdeeView adaptiveTdee) {
     }
 
     public record ProfileInput(
@@ -161,7 +165,8 @@ public final class NutritionModels {
     }
 
     public record DailyView(LocalDate date, String timeZone, Targets baseTargets, TrainingBonus bonus,
-                            Targets effectiveTargets, Targets consumed, Targets remaining, List<MealView> meals) {
+                            Targets effectiveTargets, Targets consumed, Targets remaining, List<MealView> meals,
+                            WeightEntryView weightEntry, BigDecimal latestTrendWeightKg) {
     }
 
     public record CalendarDay(LocalDate date, int mealCount, int caloriesKcal) {
@@ -198,5 +203,61 @@ public final class NutritionModels {
 
     public record PostWorkoutSuggestion(UUID workoutId, boolean recorded, Targets suggested,
                                         List<PostWorkoutPreset> presets) {
+    }
+
+    public record WeightInput(
+        @NotNull UUID operationId,
+        @NotNull Instant occurredAt,
+        @NotNull @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal weightKg,
+        @Size(max = 200) String notes,
+        @Min(0) long version) {
+    }
+
+    public record WeightEntryView(UUID id, LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                                  String notes, long version, Instant updatedAt) {
+    }
+
+    public record WeightPointView(LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                                  String notes, long version) {
+    }
+
+    public record AdaptiveTdeeView(
+        AdaptiveTdeeStatus status,
+        NutritionConfidence confidence,
+        int windowDays,
+        int loggedMealDays,
+        int requiredMealDays,
+        int weightEntries,
+        int requiredWeightEntries,
+        int spanDays,
+        int requiredSpanDays,
+        Integer averageIntakeKcal,
+        BigDecimal trendChangeKg,
+        BigDecimal weeklyRateKg,
+        int formulaTdeeKcal,
+        Integer estimatedTdeeKcal,
+        NutritionGoal goal,
+        Targets currentBaseTargets,
+        Targets recommendedTargets,
+        Integer targetDeltaKcal,
+        boolean calibrationSuggested) {
+    }
+
+    public record WeightTrendView(
+        int days,
+        LocalDate startDate,
+        LocalDate endDate,
+        BigDecimal profileWeightKg,
+        WeightEntryView todayEntry,
+        WeightEntryView latestEntry,
+        BigDecimal startTrendWeightKg,
+        BigDecimal latestTrendWeightKg,
+        BigDecimal changeKg,
+        BigDecimal trendChangeKg,
+        BigDecimal weeklyRateKg,
+        BigDecimal lowestWeightKg,
+        BigDecimal highestWeightKg,
+        List<WeightPointView> points,
+        AdaptiveTdeeView adaptiveTdee) {
     }
 }

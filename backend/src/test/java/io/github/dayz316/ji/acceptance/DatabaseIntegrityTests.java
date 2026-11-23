@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("38", rows.getString(1));
+                assertEquals("39", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -502,6 +502,64 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                 }
                 sql.executeUpdate("DELETE FROM meal_entry WHERE id='" + meal + "'");
                 try (var rows = sql.executeQuery("SELECT count(*) FROM meal_entry_item WHERE id='" + mealItem + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v39AddsBodyWeightEntryTableWithUniqueDateAndBounds() throws Exception {
+        String schema = "weight_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "38").migrate();
+        UUID user = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','weight_upgrade','weight_upgrade','test-only',now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            UUID entry = UUID.randomUUID();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO body_weight_entry(id,user_id,entry_date,weight_kg,notes,created_at,updated_at) VALUES ('" + entry + "','" + user + "',current_date,68.4,'晨起空腹',now(),now())");
+                try (var rows = sql.executeQuery("SELECT version,weight_kg FROM body_weight_entry WHERE id='" + entry + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(1, rows.getLong(1));
+                    assertEquals(68.4, rows.getDouble(2), 0.0001);
+                }
+                var duplicate = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO body_weight_entry(id,user_id,entry_date,weight_kg,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "',current_date,70.0,now(),now())"));
+                assertEquals("23505", duplicate.getSQLState());
+                for (String invalid : new String[]{
+                    "UPDATE body_weight_entry SET weight_kg=19.9 WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET weight_kg=500.1 WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET notes='' WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET notes='   ' WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET notes=repeat('a',201) WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET version=0 WHERE id='" + entry + "'",
+                    "UPDATE body_weight_entry SET entry_date='1999-12-31' WHERE id='" + entry + "'"
+                }) {
+                    var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", error.getSQLState(), invalid);
+                }
+                var restrict = assertThrows(SQLException.class,
+                    () -> sql.executeUpdate("DELETE FROM app_user WHERE id='" + user + "'"));
+                assertEquals("23001", restrict.getSQLState());
+                sql.executeUpdate("DELETE FROM body_weight_entry WHERE id='" + entry + "'");
+                try (var rows = sql.executeQuery("SELECT count(*) FROM body_weight_entry WHERE user_id='" + user + "'")) {
                     assertTrue(rows.next());
                     assertEquals(0, rows.getInt(1));
                 }

@@ -382,20 +382,33 @@ export function AccountHomePage() {
           </TextButtonLink>
         </div>
         {nutrition.data ? (
-          <CalorieRing
-            consumed={nutrition.data.consumed}
-            target={nutrition.data.effectiveTargets}
-            bonus={nutrition.data.bonus}
-            labels={{
-              kcal: t(($) => $.home.nutrition.kcal),
-              remaining: t(($) => $.home.nutrition.remaining),
-              over: t(($) => $.home.nutrition.over),
-              protein: t(($) => $.home.nutrition.protein),
-              carbs: t(($) => $.home.nutrition.carbs),
-              fat: t(($) => $.home.nutrition.fat),
-              bonus: t(($) => $.home.nutrition.bonus),
-            }}
-          />
+          <>
+            <CalorieRing
+              consumed={nutrition.data.consumed}
+              target={nutrition.data.effectiveTargets}
+              bonus={nutrition.data.bonus}
+              labels={{
+                kcal: t(($) => $.home.nutrition.kcal),
+                remaining: t(($) => $.home.nutrition.remaining),
+                over: t(($) => $.home.nutrition.over),
+                protein: t(($) => $.home.nutrition.protein),
+                carbs: t(($) => $.home.nutrition.carbs),
+                fat: t(($) => $.home.nutrition.fat),
+                bonus: t(($) => $.home.nutrition.bonus),
+              }}
+            />
+            {(nutrition.data.weightEntry || nutrition.data.latestTrendWeightKg !== null) && (
+              <p className={styles.nutritionWeight}>
+                {nutrition.data.weightEntry
+                  ? t(($) => $.home.nutrition.todayWeight, {
+                      value: nutrition.data.weightEntry.weightKg.toFixed(1),
+                    })
+                  : t(($) => $.home.nutrition.trendWeight, {
+                      value: nutrition.data.latestTrendWeightKg?.toFixed(1) ?? '',
+                    })}
+              </p>
+            )}
+          </>
         ) : nutrition.loaded ? (
           nutrition.error ? null : (
             <p className={styles.nutritionEmpty}>{t(($) => $.home.nutrition.empty)}</p>

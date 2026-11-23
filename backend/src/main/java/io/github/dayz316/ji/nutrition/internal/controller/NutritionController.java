@@ -21,13 +21,15 @@ public class NutritionController {
     }
 
     @GetMapping("/profile")
-    public ProfileView profile(@AuthenticationPrincipal UUID user) {
-        return nutrition.profile(user);
+    public ProfileView profile(@AuthenticationPrincipal UUID user,
+                               @RequestParam(required = false) String timeZone) {
+        return nutrition.profile(user, timeZone == null ? "UTC" : timeZone);
     }
 
     @PutMapping("/profile")
-    public ProfileView saveProfile(@AuthenticationPrincipal UUID user, @Valid @RequestBody ProfileInput input) {
-        return nutrition.saveProfile(user, input);
+    public ProfileView saveProfile(@AuthenticationPrincipal UUID user, @Valid @RequestBody ProfileInput input,
+                                   @RequestParam(required = false) String timeZone) {
+        return nutrition.saveProfile(user, input, timeZone == null ? "UTC" : timeZone);
     }
 
     @GetMapping("/daily")
@@ -97,5 +99,26 @@ public class NutritionController {
                                                        @PathVariable UUID workoutId,
                                                        @RequestParam(required = false) String timeZone) {
         return nutrition.postWorkoutSuggestion(user, workoutId, timeZone == null ? "UTC" : timeZone);
+    }
+
+    @GetMapping("/weights")
+    public WeightTrendView weights(@AuthenticationPrincipal UUID user,
+                                   @RequestParam(defaultValue = "90") int days,
+                                   @RequestParam(required = false) String timeZone) {
+        return nutrition.weightTrend(user, days, timeZone == null ? "UTC" : timeZone);
+    }
+
+    @PutMapping("/weights/{date}")
+    public WeightEntryView saveWeight(@AuthenticationPrincipal UUID user, @PathVariable LocalDate date,
+                                      @Valid @RequestBody WeightInput input,
+                                      @RequestParam(required = false) String timeZone) {
+        return nutrition.saveWeight(user, date, input, timeZone == null ? "UTC" : timeZone);
+    }
+
+    @DeleteMapping("/weights/{date}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteWeight(@AuthenticationPrincipal UUID user, @PathVariable LocalDate date,
+                             @Valid @RequestBody Mutation input) {
+        nutrition.deleteWeight(user, date, input);
     }
 }

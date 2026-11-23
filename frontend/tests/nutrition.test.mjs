@@ -8,6 +8,7 @@ import {
   withOilLevel,
 } from '../src/shared/nutrition/oilMath.ts'
 import { emptyDraft, parsedDraft } from '../src/pages/nutrition/draft.ts'
+import { buildWeightTrendLayout, weightDeltaText } from '../src/shared/nutrition/weightTrend.ts'
 
 test('oil levels recalculate fat and calories without drift when switching back', () => {
   const base = { baseCaloriesKcal: 520, baseFatG: 20, proteinG: 30, carbsG: 50 }
@@ -172,4 +173,69 @@ test('emptyDraft starts with one editable item holding a unique clientKey', () =
   assert.ok(first.items[0].clientKey)
   assert.ok(second.items[0].clientKey)
   assert.notEqual(first.items[0].clientKey, second.items[0].clientKey)
+})
+
+test('weight trend layout handles an empty series without collapsing', () => {
+  const layout = buildWeightTrendLayout([])
+  assert.deepEqual(layout.points, [])
+  assert.equal(layout.rawPath, '')
+  assert.equal(layout.trendPath, '')
+  assert.equal(layout.areaPath, '')
+  assert.equal(layout.latest, null)
+})
+
+test('weight trend layout centers a single point and keeps a readable Y axis', () => {
+  const layout = buildWeightTrendLayout([{ date: '2026-11-20', weightKg: 68.4 }])
+  assert.equal(layout.points.length, 1)
+  const point = layout.points[0]
+  const plotCenter =
+    layout.padding.left + (layout.width - layout.padding.left - layout.padding.right) / 2
+  assert.ok(Math.abs(point.x - plotCenter) < 1)
+  assert.ok(layout.rawPath.startsWith('M'))
+  assert.ok(layout.trendPath.startsWith('M'))
+  assert.equal(layout.areaPath, '')
+  assert.ok(layout.yTicks.length >= 2)
+  assert.ok(layout.maxValue > layout.minValue)
+  assert.equal(layout.latest, point)
+  assert.equal(point.trendWeightKg, 68.4)
+})
+
+test('weight trend layout draws two points as a straight trend with an area', () => {
+  const layout = buildWeightTrendLayout([
+    { date: '2026-11-19', weightKg: 69, trendWeightKg: 69 },
+    { date: '2026-11-20', weightKg: 68.4, trendWeightKg: 68.8 },
+  ])
+  assert.equal(layout.points.length, 2)
+  assert.ok(layout.points[0].x < layout.points[1].x)
+  assert.ok(!layout.trendPath.includes('C'))
+  assert.ok(layout.areaPath.length > 0)
+  assert.equal(layout.latest.date, '2026-11-20')
+})
+
+test('weight trend layout sorts dates, filters invalid weights and spans raw plus trend values', () => {
+  const layout = buildWeightTrendLayout([
+    { date: '2026-11-21', weightKg: 67.9, trendWeightKg: 68.3 },
+    { date: '2026-11-19', weightKg: 70.2, trendWeightKg: 70.2 },
+    { date: '2026-11-20', weightKg: Number.NaN, trendWeightKg: 69 },
+    { date: '2026-11-22', weightKg: 68.1, trendWeightKg: 68.2, notes: '晨起空腹' },
+  ])
+  assert.deepEqual(
+    layout.points.map((point) => point.date),
+    ['2026-11-19', '2026-11-21', '2026-11-22'],
+  )
+  for (let i = 1; i < layout.points.length; i++) {
+    assert.ok(layout.points[i].x > layout.points[i - 1].x)
+  }
+  assert.ok(layout.trendPath.includes('C'))
+  assert.ok(layout.rawPath.includes('L'))
+  assert.ok(layout.minValue <= 67.9)
+  assert.ok(layout.maxValue >= 70.2)
+  assert.equal(layout.latest.notes, '晨起空腹')
+  assert.ok(layout.xLabels.length >= 2)
+})
+
+test('weight delta text keeps an explicit sign against the trend', () => {
+  assert.equal(weightDeltaText(69.2, 68.7), '+0.5')
+  assert.equal(weightDeltaText(68.2, 68.7), '-0.5')
+  assert.equal(weightDeltaText(68.7, 68.7), '±0')
 })

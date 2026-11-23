@@ -241,6 +241,169 @@ class NutritionModuleTests extends InfrastructureTestSupport {
             "/nutrition/workouts/" + abandonedId + "/post-workout-suggestion?timeZone=UTC", null, false).statusCode());
     }
 
+    @Test
+    void weightEntriesDriveTrendAdaptiveTdeeAndProfileSync() throws Exception {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        var owner = new Browser();
+        owner.register();
+        var other = new Browser();
+        other.register();
+        assertEquals(401, get("/api/v1/nutrition/weights?days=90&timeZone=UTC").statusCode());
+
+        var empty = json(assertStatus(200, owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false)));
+        assertEquals(0, empty.get("points").size());
+        assertEquals("INSUFFICIENT_DATA", empty.get("adaptiveTdee").get("status").asString());
+        assertTrue(empty.get("profileWeightKg").isNull());
+
+        var first = weightInput(70.0, 0, "晨起空腹");
+        var created = assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC", first, true));
+        assertEquals(1, json(created).get("version").asLong());
+        assertEquals(70.0, json(created).get("trendWeightKg").asDouble(), 0.0001);
+        // Same operationId and payload replay returns the current entry without a new version.
+        var replay = assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC", first, true));
+        assertEquals(1, json(replay).get("version").asLong());
+        var tampered = new HashMap<>(first);
+        tampered.put("weightKg", 72.0);
+        var conflict = owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC", tampered, true);
+        assertEquals(409, conflict.statusCode(), conflict.body());
+        assertEquals("NUTRITION_OPERATION_CONFLICT", json(conflict).get("code").asString());
+        assertEquals(409, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC",
+            weightInput(70.8, 0, null), true).statusCode());
+        var updated = assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC",
+            weightInput(70.5, 1, null), true));
+        assertEquals(2, json(updated).get("version").asLong());
+
+        // Saving the latest date syncs user_profile.weight_kg, visible through profileWeightKg.
+        var afterSave = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false));
+        assertEquals(70.5, afterSave.get("profileWeightKg").asDouble(), 0.0001);
+
+        // Backfilling an older date keeps the latest weight and seeds the EMA trend.
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today.minusDays(1) + "?timeZone=UTC",
+            weightInput(71.0, 0, null), true));
+        var trend = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false));
+        assertEquals(70.5, trend.get("profileWeightKg").asDouble(), 0.0001);
+        assertEquals(2, trend.get("points").size());
+        assertEquals(70.9, trend.get("latestTrendWeightKg").asDouble(), 0.0001);
+        assertEquals(70.5, trend.get("todayEntry").get("weightKg").asDouble(), 0.0001);
+
+        var daily = json(owner.send("GET", "/nutrition/daily?date=" + today + "&timeZone=UTC", null, false));
+        assertEquals(70.5, daily.get("weightEntry").get("weightKg").asDouble(), 0.0001);
+        assertEquals(70.9, daily.get("weightEntry").get("trendWeightKg").asDouble(), 0.0001);
+        assertEquals(70.9, daily.get("latestTrendWeightKg").asDouble(), 0.0001);
+
+        // Entries stay owner-scoped.
+        assertEquals(0, json(other.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false)).get("points").size());
+        assertEquals(404, other.send("DELETE", "/nutrition/weights/" + today, mutation(2), true).statusCode());
+
+        // Validation: weight bounds, date floor, tomorrow-only future limit and window bounds.
+        assertEquals(400, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC",
+            weightInput(19.9, 2, null), true).statusCode());
+        assertEquals(400, owner.send("PUT", "/nutrition/weights/1999-12-31?timeZone=UTC",
+            weightInput(70.0, 0, null), true).statusCode());
+        assertEquals(400, owner.send("PUT", "/nutrition/weights/" + today.plusDays(2) + "?timeZone=UTC",
+            weightInput(70.0, 0, null), true).statusCode());
+        assertEquals(400, owner.send("GET", "/nutrition/weights?days=6&timeZone=UTC", null, false).statusCode());
+        assertEquals(400, owner.send("GET", "/nutrition/weights?days=366&timeZone=UTC", null, false).statusCode());
+
+        // Tomorrow is allowed for pre-logging and becomes the synced latest weight.
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today.plusDays(1) + "?timeZone=UTC",
+            weightInput(69.0, 0, null), true));
+        var withTomorrow = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false));
+        assertEquals(69.0, withTomorrow.get("profileWeightKg").asDouble(), 0.0001);
+        assertEquals(today.plusDays(1).toString(), withTomorrow.get("latestEntry").get("date").asString());
+        assertTrue(withTomorrow.get("latestEntry").get("trendWeightKg").isNull());
+        assertEquals(today.toString(), withTomorrow.get("todayEntry").get("date").asString());
+
+        // Deleting the latest rolls the profile weight back to the remaining latest entry.
+        assertEquals(204, owner.send("DELETE", "/nutrition/weights/" + today.plusDays(1), mutation(1), true).statusCode());
+        assertEquals(70.5, json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false))
+            .get("profileWeightKg").asDouble(), 0.0001);
+        assertEquals(204, owner.send("DELETE", "/nutrition/weights/" + today, mutation(2), true).statusCode());
+        assertEquals(71.0, json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false))
+            .get("profileWeightKg").asDouble(), 0.0001);
+        var afterDelete = json(owner.send("GET", "/nutrition/daily?date=" + today + "&timeZone=UTC", null, false));
+        assertTrue(afterDelete.get("weightEntry").isNull());
+        assertEquals(71.0, afterDelete.get("latestTrendWeightKg").asDouble(), 0.0001);
+        assertEquals(204, owner.send("DELETE", "/nutrition/weights/" + today.minusDays(1), mutation(1), true).statusCode());
+        var cleared = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false));
+        assertEquals(0, cleared.get("points").size());
+        assertEquals(71.0, cleared.get("profileWeightKg").asDouble(), 0.0001);
+
+        // Enough valid meals plus spread weigh-ins unlock the adaptive TDEE.
+        for (int i = 13; i >= 0; i--) {
+            assertStatus(201, owner.send("POST", "/nutrition/meals",
+                mealWithCalories(today.minusDays(i), 2000), true));
+        }
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today.minusDays(12) + "?timeZone=UTC",
+            weightInput(70.0, 0, null), true));
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today.minusDays(8) + "?timeZone=UTC",
+            weightInput(69.8, 0, null), true));
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today.minusDays(4) + "?timeZone=UTC",
+            weightInput(69.5, 0, null), true));
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + today + "?timeZone=UTC",
+            weightInput(69.2, 0, null), true));
+        var ready = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false)).get("adaptiveTdee");
+        assertEquals("READY", ready.get("status").asString());
+        assertEquals("MEDIUM", ready.get("confidence").asString());
+        assertEquals(14, ready.get("loggedMealDays").asInt());
+        assertEquals(4, ready.get("weightEntries").asInt());
+        assertEquals(12, ready.get("spanDays").asInt());
+        assertEquals(2000, ready.get("averageIntakeKcal").asInt());
+        assertTrue(ready.get("estimatedTdeeKcal").asInt() >= 1000 && ready.get("estimatedTdeeKcal").asInt() <= 6500);
+        assertTrue(ready.get("recommendedTargets").get("caloriesKcal").asInt() >= 1200);
+        var profileAdaptive = json(owner.send("GET", "/nutrition/profile?timeZone=UTC", null, false)).get("adaptiveTdee");
+        assertEquals("READY", profileAdaptive.get("status").asString());
+    }
+
+    private static Map<String, Object> weightInput(double weightKg, long version, String notes) {
+        var body = new HashMap<String, Object>();
+        body.put("operationId", UUID.randomUUID().toString());
+        body.put("occurredAt", Instant.now().toString());
+        body.put("weightKg", weightKg);
+        body.put("notes", notes);
+        body.put("version", version);
+        return body;
+    }
+
+    private static Map<String, Object> mutation(long version) {
+        var body = new HashMap<String, Object>();
+        body.put("operationId", UUID.randomUUID().toString());
+        body.put("occurredAt", Instant.now().toString());
+        body.put("version", version);
+        return body;
+    }
+
+    private static Map<String, Object> mealWithCalories(LocalDate date, int calories) {
+        var item = new HashMap<String, Object>();
+        item.put("name", "自适应测试餐");
+        item.put("estimatedGrams", 300);
+        item.put("portionLabel", "1 份");
+        item.put("caloriesKcal", calories);
+        item.put("proteinG", 40);
+        item.put("carbsG", 280);
+        item.put("fatG", 80);
+        item.put("baseCaloriesKcal", calories);
+        item.put("baseFatG", 80);
+        var body = new HashMap<String, Object>();
+        body.put("operationId", UUID.randomUUID().toString());
+        body.put("occurredAt", Instant.now().toString());
+        body.put("mealDate", date.toString());
+        body.put("mealType", "LUNCH");
+        body.put("title", "自适应测试餐");
+        body.put("oilLevel", "NORMAL");
+        body.put("source", "MANUAL");
+        body.put("confidence", null);
+        body.put("rawInputSnapshot", null);
+        body.put("workoutId", null);
+        body.put("items", List.of(item));
+        body.put("notes", "");
+        body.put("eatenAt", Instant.now().toString());
+        body.put("saveAsTemplate", false);
+        body.put("templateName", "");
+        body.put("version", 0);
+        return body;
+    }
+
     private static HttpResponse<String> assertStatus(int expected, HttpResponse<String> response) {
         assertEquals(expected, response.statusCode(), response.body());
         return response;

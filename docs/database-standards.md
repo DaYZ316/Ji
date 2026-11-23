@@ -246,3 +246,9 @@ V36 为 `ai_daily_usage` 增加 `points`（bigint NOT NULL，默认 0，非负�
 V38 增加 `nutrition_profile`、`personal_meal_template`、`personal_meal_template_item`、`meal_entry`、`meal_entry_item` 与 `nutrition_operation`。营养目标以用户为主键，热量 800–10000、三大营养素 0–1000 / 2000 克，版本从 1 起；餐食保存本地日期、餐次、油量、来源、可空识别把握与不超过 2000 字的原始文字快照，标题 1–100 字、备注不超过 500 字。食材最多 30 项，位置 `(template_id|meal_entry_id, position)` 唯一，克数 0–5000、热量与营养素非负。
 
 模板随账号存在，删除时阻止账号删除；餐食引用模板或训练场次，删除来源后 `template_id` / `workout_id` 置空；食材随模板或餐食级联删除。`(user_id, meal_date, eaten_at, id)` 服务当日读取，非空的外键列另有部分索引。`nutrition_operation` 与训练操作表同构，保存 64 位请求哈希用于幂等。油量三档、训练日加成、食材复用与 AI 识图边界见[饮食模块](nutrition.md)。
+
+## 体重记录（V39）
+
+V39 增加 `body_weight_entry`：每人每天一条体重，`(user_id, entry_date)` 具名唯一约束同时承担区间与最新记录查询索引，不再重复建索引。体重 `numeric(5,1)` 夹在 20–500 kg，日期不早于 2000-01-01（未来上限由应用按用户时区校验到明天），备注可空且非空时 1–200 字非空白，版本从 1 起。外键 `on delete restrict` 阻止账号删除，与饮食各表一致；沿用 5 秒锁等待、30 秒语句超时。
+
+体重写入在饮食模块的用户锁事务内完成，保存或删除最新日期时经 `identity::api` 同步 `user_profile.weight_kg` 并失效资料缓存；不新增 XML 或注解业务 SQL，窗口聚合复用 `meal_entry` 的固定参数化按日汇总。EMA 趋势、自适应 TDEE 门槛与接口规则见[饮食模块](nutrition.md#体重记录与自适应-tdeeem3)。

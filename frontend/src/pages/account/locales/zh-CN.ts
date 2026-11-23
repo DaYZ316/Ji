@@ -236,6 +236,8 @@ export default {
       bonus: '训练日加成',
       loading: '正在读取今日饮食',
       empty: '今天还没有饮食记录',
+      todayWeight: '今日体重 {{value}} kg',
+      trendWeight: '趋势体重 {{value}} kg',
     },
     plans: {
       title: '我的计划',
