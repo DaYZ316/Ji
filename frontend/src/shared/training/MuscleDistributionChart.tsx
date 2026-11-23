@@ -289,29 +289,29 @@ export function MuscleDistributionChart({
                   )}
                   <span className={styles.countUnit}>{unitLabel}</span>
                   <span className={styles.shareBadge}>{spotlightRow.sharePercent}%</span>
-                  <button
-                    type="button"
-                    className={styles.detailsToggle}
-                    aria-label={title}
-                    aria-expanded={detailsExpanded}
-                    aria-controls={listId}
-                    onClick={() => setDetailsExpanded((current) => !current)}
-                  >
-                    <svg
-                      className={styles.detailsChevron}
-                      data-expanded={detailsExpanded || undefined}
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m4 6 4 4 4-4" />
-                    </svg>
-                  </button>
                 </span>
+                <button
+                  type="button"
+                  className={styles.detailsToggle}
+                  aria-label={title}
+                  aria-expanded={detailsExpanded}
+                  aria-controls={listId}
+                  onClick={() => setDetailsExpanded((current) => !current)}
+                >
+                  <svg
+                    className={styles.detailsChevron}
+                    data-expanded={detailsExpanded || undefined}
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
               </div>
             )}
 

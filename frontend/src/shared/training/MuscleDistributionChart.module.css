@@ -273,33 +273,22 @@
 }
 
 .detailsToggle {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: none;
-  flex: none;
-  align-self: center;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  margin-inline-end: calc(-1 * var(--space-1));
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-circle);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.detailsToggle::before {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--space-2-5));
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .detailsToggle:hover {
-  background: var(--hover);
   color: var(--brand-ink);
 }
 
@@ -331,6 +320,7 @@
 }
 
 .focusReadout {
+  position: relative;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -583,8 +573,12 @@
 }
 
 @container (max-width: 499px) {
+  .focusMetrics {
+    margin-inline-end: var(--space-6);
+  }
+
   .detailsToggle {
-    display: grid;
+    display: flex;
   }
 
   .detailsCollapsible {
