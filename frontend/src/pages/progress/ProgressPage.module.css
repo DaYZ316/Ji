@@ -886,6 +886,7 @@
   gap: var(--space-3);
   align-content: start;
   min-width: 0;
+  overflow: hidden;
   padding: var(--space-4);
   border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
@@ -938,7 +939,7 @@
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-3) 0;
-  border-block: var(--stroke-width) solid var(--border);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .adaptiveBreakdown dt {
@@ -954,7 +955,11 @@
 
 .adaptiveTargets {
   display: grid;
-  margin-top: calc(-1 * var(--space-3));
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
+}
+
+.adaptiveTargets:last-child {
+  margin-bottom: calc(-1 * var(--space-4));
 }
 
 .adaptiveTargets > div {
@@ -966,6 +971,7 @@
 }
 
 .adaptiveTargets > div[data-highlight='true'] {
+  border-radius: 0;
   background: var(--brand-soft);
 }
 
