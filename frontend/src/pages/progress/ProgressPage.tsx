@@ -475,6 +475,7 @@ export function ProgressPage() {
   )
 
   const muscles = muscleResult?.data
+  const musclesInitialLoading = muscles === undefined && !error
   const musclesRefreshing = Boolean(muscleResult && muscleResult.days !== muscleDays && !error)
 
   const monthLoaded = monthResult !== undefined || Boolean(error)
@@ -574,8 +575,38 @@ export function ProgressPage() {
               aria-hidden="true"
               aria-label={t(($) => $.trend.loading)}
             >
-              <Skeleton />
-              <Skeleton />
+              <div className={styles.chartHeaderSkeleton}>
+                <span className={styles.skeletonChartTitle}>
+                  <Skeleton />
+                </span>
+                <div className={styles.skeletonStatGroup}>
+                  <span className={styles.skeletonStatPill}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.skeletonStatPill}>
+                    <Skeleton />
+                  </span>
+                </div>
+              </div>
+              <div className={styles.chartCanvasSkeleton}>
+                <Skeleton shape="rectangle" />
+              </div>
+              <dl className={styles.trendHighlights}>
+                {[0, 1, 2].map((slot) => (
+                  <div key={slot} className={styles.runwaySkeletonItem}>
+                    <dt>
+                      <span className={styles.skeletonRunwayLabel}>
+                        <Skeleton />
+                      </span>
+                    </dt>
+                    <dd>
+                      <span className={styles.skeletonRunwayFigure}>
+                        <Skeleton />
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ) : exercises && exercises.length === 0 ? (
             <div className={styles.trendEmpty}>
@@ -684,24 +715,64 @@ export function ProgressPage() {
               />
             </div>
           </div>
-          <MuscleDistributionChart
-            className={styles.embeddedChart}
-            items={(muscles?.muscles ?? []).map((entry) => ({
-              key: entry.muscle,
-              label: muscleName(entry.muscle),
-              primarySets: entry.primarySets,
-              secondarySets: entry.secondarySets,
-            }))}
-            title={t(($) => $.muscles.workouts, { count: muscles?.workoutCount ?? 0 })}
-            unitLabel={t(($) => $.muscles.setsUnit)}
-            emptyLabel={t(($) => $.muscles.empty)}
-            totalOverride={muscles?.totalEffectiveSets}
-            primaryLegendLabel={t(($) => $.muscles.primaryLegend)}
-            secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
-            frontLabel={t(($) => $.muscles.frontLabel)}
-            backLabel={t(($) => $.muscles.backLabel)}
-            loading={musclesRefreshing}
-          />
+          {musclesInitialLoading ? (
+            <div className={styles.chartSkeleton} aria-hidden="true">
+              <div className={styles.chartHeaderSkeleton}>
+                <span className={styles.skeletonChartTitle}>
+                  <Skeleton />
+                </span>
+                <div className={styles.skeletonStatGroup}>
+                  <span className={styles.skeletonStatPill}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.skeletonStatPill}>
+                    <Skeleton />
+                  </span>
+                </div>
+              </div>
+              <div className={styles.muscleSkeletonBody}>
+                <div className={styles.muscleBarsSkeleton}>
+                  {[0, 1, 2, 3, 4].map((slot) => (
+                    <div key={slot} className={styles.muscleBarRowSkeleton}>
+                      <div className={styles.muscleBarHeadSkeleton}>
+                        <span className={styles.skeletonRunwayLabel}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonStatPill}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                      <span className={styles.skeletonProgressTrack}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.muscleMapSkeleton}>
+                  <Skeleton shape="rectangle" />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <MuscleDistributionChart
+              className={styles.embeddedChart}
+              items={(muscles?.muscles ?? []).map((entry) => ({
+                key: entry.muscle,
+                label: muscleName(entry.muscle),
+                primarySets: entry.primarySets,
+                secondarySets: entry.secondarySets,
+              }))}
+              title={t(($) => $.muscles.workouts, { count: muscles?.workoutCount ?? 0 })}
+              unitLabel={t(($) => $.muscles.setsUnit)}
+              emptyLabel={t(($) => $.muscles.empty)}
+              totalOverride={muscles?.totalEffectiveSets}
+              primaryLegendLabel={t(($) => $.muscles.primaryLegend)}
+              secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
+              frontLabel={t(($) => $.muscles.frontLabel)}
+              backLabel={t(($) => $.muscles.backLabel)}
+              loading={musclesRefreshing}
+            />
+          )}
         </section>
       </div>
 
@@ -756,12 +827,42 @@ export function ProgressPage() {
           <div className={styles.weightChartColumn}>
             {weightInitialLoading ? (
               <div
-                className={styles.chartSkeleton}
+                className={styles.weightChartSkeleton}
                 aria-hidden="true"
                 aria-label={t(($) => $.weight.loading)}
               >
-                <Skeleton />
-                <Skeleton />
+                <dl className={styles.weightMetrics}>
+                  {[0, 1, 2, 3].map((slot) => (
+                    <div key={slot} className={styles.runwaySkeletonItem}>
+                      <dt>
+                        <span className={styles.skeletonRunwayLabel}>
+                          <Skeleton />
+                        </span>
+                      </dt>
+                      <dd>
+                        <span className={styles.skeletonRunwayFigure}>
+                          <Skeleton />
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className={styles.chartHeaderSkeleton}>
+                  <span className={styles.skeletonChartTitle}>
+                    <Skeleton />
+                  </span>
+                  <div className={styles.skeletonStatGroup}>
+                    <span className={styles.skeletonStatPill}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.skeletonStatPill}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                </div>
+                <div className={styles.chartCanvasSkeleton}>
+                  <Skeleton shape="rectangle" />
+                </div>
               </div>
             ) : (
               <>
@@ -843,9 +944,38 @@ export function ProgressPage() {
 
           <aside className={styles.adaptiveCard} aria-label={t(($) => $.weight.adaptive.title)}>
             {weightInitialLoading ? (
-              <div className={styles.chartSkeleton} aria-hidden="true">
-                <Skeleton />
-                <Skeleton />
+              <div className={styles.adaptiveSkeleton} aria-hidden="true">
+                <div className={styles.adaptiveHead}>
+                  <span className={styles.skeletonChartTitle}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.skeletonBadge}>
+                    <Skeleton />
+                  </span>
+                </div>
+                <span className={styles.skeletonAdaptiveNote}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonAdaptiveFigure}>
+                  <Skeleton />
+                </span>
+                <div className={styles.adaptiveBarsSkeleton}>
+                  {[0, 1, 2].map((slot) => (
+                    <div key={slot} className={styles.muscleBarRowSkeleton}>
+                      <div className={styles.muscleBarHeadSkeleton}>
+                        <span className={styles.skeletonRunwayLabel}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonStatPill}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                      <span className={styles.skeletonProgressTrack}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : adaptive?.status === 'READY' &&
               adaptive.estimatedTdeeKcal !== null &&

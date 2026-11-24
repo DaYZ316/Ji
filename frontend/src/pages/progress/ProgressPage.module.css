@@ -341,9 +341,185 @@
 
 .chartSkeleton {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding-top: var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
+}
+
+.weightChartSkeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.chartHeaderSkeleton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.skeletonChartTitle {
+  width: min(50%, 9rem);
+}
+
+.skeletonChartTitle > span {
+  width: 100%;
+  height: 1.05rem;
+}
+
+.skeletonStatGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.skeletonStatPill {
+  width: 3.5rem;
+}
+
+.skeletonStatPill > span {
+  width: 100%;
+  height: 0.9rem;
+  border-radius: var(--radius-label);
+}
+
+.chartCanvasSkeleton {
+  --skeleton-delay: 80ms;
+}
+
+.chartCanvasSkeleton > span {
+  width: 100%;
+  height: 210px;
+  border-radius: var(--radius-control);
+}
+
+.runwaySkeletonItem:nth-child(2) {
+  --skeleton-delay: 70ms;
+}
+
+.runwaySkeletonItem:nth-child(3) {
+  --skeleton-delay: 140ms;
+}
+
+.runwaySkeletonItem:nth-child(4) {
+  --skeleton-delay: 210ms;
+}
+
+.skeletonRunwayLabel {
+  display: block;
+  width: 4.5rem;
+}
+
+.skeletonRunwayLabel > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonRunwayFigure {
+  display: block;
+  width: 5.5rem;
+}
+
+.skeletonRunwayFigure > span {
+  width: 100%;
+  height: 1.65rem;
+}
+
+.muscleSkeletonBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.muscleBarsSkeleton,
+.adaptiveBarsSkeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.muscleBarRowSkeleton {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.muscleBarRowSkeleton:nth-child(2) {
+  --skeleton-delay: 70ms;
+}
+
+.muscleBarRowSkeleton:nth-child(3) {
+  --skeleton-delay: 140ms;
+}
+
+.muscleBarRowSkeleton:nth-child(4) {
+  --skeleton-delay: 210ms;
+}
+
+.muscleBarRowSkeleton:nth-child(5) {
+  --skeleton-delay: 280ms;
+}
+
+.muscleBarHeadSkeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.skeletonProgressTrack {
+  width: 100%;
+}
+
+.skeletonProgressTrack > span {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-label);
+}
+
+.muscleMapSkeleton {
+  --skeleton-delay: 120ms;
+}
+
+.muscleMapSkeleton > span {
+  width: 100%;
+  height: 210px;
+  border-radius: var(--radius-control);
+}
+
+.adaptiveSkeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeletonBadge {
+  width: 3.5rem;
+}
+
+.skeletonBadge > span {
+  width: 100%;
+  height: 1.25rem;
+  border-radius: var(--radius-label);
+}
+
+.skeletonAdaptiveNote {
+  width: min(100%, 14rem);
+}
+
+.skeletonAdaptiveNote > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonAdaptiveFigure {
+  --skeleton-delay: 80ms;
+
+  width: 8rem;
+}
+
+.skeletonAdaptiveFigure > span {
+  width: 100%;
+  height: 2.25rem;
 }
 
 .monthSkeletonWrap {
@@ -1138,6 +1314,10 @@
   .weightControls {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .muscleSkeletonBody {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
