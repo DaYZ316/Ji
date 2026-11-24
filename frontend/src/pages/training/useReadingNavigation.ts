@@ -1,43 +1,113 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Plan } from './api'
 
+export type ReadingMode = 'all' | 'focus'
 type ReadingJump = { id: string }
 
-export function useReadingNavigation(plan: Plan) {
-  const body = useRef<HTMLDivElement>(null)
-  const contents = useRef<HTMLElement>(null)
-  const track = useRef<HTMLDivElement>(null)
-  const rail = useRef<HTMLSpanElement>(null)
-  const [activeSection, setActiveSection] = useState('plan-reading-overview')
+function setRulerProgress(
+  desktopRef: RefObject<HTMLElement | null>,
+  mobileRef: RefObject<HTMLElement | null>,
+  ratio: number,
+) {
+  const clamped = String(Math.min(1, Math.max(0, ratio)))
+  desktopRef.current?.style.setProperty('--reading-progress', clamped)
+  mobileRef.current?.style.setProperty('--reading-progress', clamped)
+}
+
+function revealVertical(scroller: HTMLElement, item: HTMLElement) {
+  const bounds = scroller.getBoundingClientRect()
+  if (!bounds.height) return
+  const rect = item.getBoundingClientRect()
+  if (rect.top < bounds.top + 8) scroller.scrollTop += rect.top - bounds.top - 8
+  else if (rect.bottom > bounds.bottom - 8) scroller.scrollTop += rect.bottom - bounds.bottom + 8
+}
+
+function revealHorizontal(scroller: HTMLElement, item: HTMLElement, smooth: boolean) {
+  const bounds = scroller.getBoundingClientRect()
+  if (!bounds.width) return
+  const rect = item.getBoundingClientRect()
+  const margin = 12
+  if (rect.left >= bounds.left + margin && rect.right <= bounds.right - margin) return
+  const target = scroller.scrollLeft + rect.left - bounds.left - (bounds.width - rect.width) / 2
+  const maximum = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+  const clamped = Math.min(maximum, Math.max(0, target))
+  scroller.scrollTo({ left: clamped, behavior: smooth ? 'smooth' : 'instant' })
+}
+
+export function useReadingNavigation(plan: Plan, mode: ReadingMode, focusedSectionId?: string) {
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const contentsRef = useRef<HTMLElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const mobileRailRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
+  const mobileProgressRef = useRef<HTMLDivElement>(null)
+  const [scrollSection, setScrollSection] = useState('plan-reading-overview')
   const [jump, setJump] = useState<ReadingJump>()
-  const requested = useRef<ReadingJump | undefined>(undefined)
-  const thumb = useReadingThumb(track, activeSection, plan)
-  const selectSection = useCallback((id: string) => {
-    const section = document.getElementById(id)
-    if (!section || !body.current?.contains(section)) return
-    const next = { id }
-    requested.current = next
-    setActiveSection(id)
-    setJump(next)
-  }, [])
+  const requestedRef = useRef<ReadingJump | undefined>(undefined)
+  const initialHashAppliedRef = useRef(false)
+  const lastRevealedIdRef = useRef('')
+
+  const activeSection =
+    mode === 'focus' ? (focusedSectionId ?? 'plan-reading-overview') : scrollSection
+
+  const thumbRef = useReadingThumb(trackRef, activeSection, plan, mode)
+
+  const selectSection = useCallback(
+    (id: string) => {
+      if (mode !== 'all') return
+      const section = document.getElementById(id)
+      if (!section || !bodyRef.current?.contains(section)) return
+      const next = { id }
+      requestedRef.current = next
+      setScrollSection(id)
+      setJump(next)
+    },
+    [mode],
+  )
 
   useEffect(() => {
-    const root = body.current
-    const navigation = contents.current
-    const directory = track.current
+    initialHashAppliedRef.current = false
+  }, [plan.id])
+
+  useEffect(() => {
+    if (mode !== 'all') return
+    if (initialHashAppliedRef.current) return
+    initialHashAppliedRef.current = true
+    const rawHash = window.location.hash.slice(1)
+    if (!rawHash) return
+    const targetId = decodeURIComponent(rawHash)
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(targetId)
+      if (target && bodyRef.current?.contains(target)) {
+        selectSection(targetId)
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [mode, plan.id, selectSection])
+
+  useEffect(() => {
+    if (mode !== 'all') return
+    const root = bodyRef.current
+    const navigation = contentsRef.current
+    const directory = trackRef.current
     if (!root || !navigation || !directory) return
     const sections = [...root.querySelectorAll<HTMLElement>('[data-reading-section]')]
-    const links = [...navigation.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
-    const compact = rail.current
-    const nodes = [...(compact?.querySelectorAll<HTMLElement>('[data-reading-target]') ?? [])]
+    if (!sections.length) return
     let frame: number | undefined
     let activeId: string | undefined
 
     const update = () => {
       frame = undefined
-      // 以视口上方的阅读位置判定章节，长教程中途也保留当前动作。
-      const readingLine = Math.min(120, window.innerHeight * 0.2)
-      let current = sections.find((section) => section.id === requested.current?.id)
+      const firstMargin = Number.parseFloat(getComputedStyle(sections[0]).scrollMarginTop) || 0
+      const readingLine = Math.min(
+        window.innerHeight * 0.45,
+        Math.max(Math.min(140, window.innerHeight * 0.22), firstMargin + 28),
+      )
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      const ratio = maxScroll > 0 ? window.scrollY / maxScroll : 1
+      setRulerProgress(progressRef, mobileProgressRef, ratio)
+
+      let current = sections.find((section) => section.id === requestedRef.current?.id)
       if (!current) {
         current = sections[0]
         for (const section of sections) {
@@ -45,35 +115,23 @@ export function useReadingNavigation(plan: Plan) {
           current = section
         }
         const last = sections.at(-1)
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight
         if (
           last &&
           maxScroll > 0 &&
           window.scrollY >= maxScroll - 2 &&
           last.getBoundingClientRect().top < window.innerHeight
-        )
+        ) {
           current = last
+        }
       }
       if (!current) return
       const nextId = current.id
       if (nextId !== activeId) {
         activeId = nextId
-        setActiveSection(nextId)
+        setScrollSection(nextId)
       }
-
-      // 两种目录只调整内部位置，不能让跟随高亮带动正文或抢走焦点。
-      const reveal = (scroller: HTMLElement, item: HTMLElement) => {
-        const bounds = scroller.getBoundingClientRect()
-        const rect = item.getBoundingClientRect()
-        if (rect.top < bounds.top + 8) scroller.scrollTop += rect.top - bounds.top - 8
-        else if (rect.bottom > bounds.bottom - 8)
-          scroller.scrollTop += rect.bottom - bounds.bottom + 8
-      }
-      const link = links.find((item) => item.hash === '#' + nextId)
-      if (link) reveal(navigation, link)
-      const marker = nodes.find((item) => item.dataset.readingTarget === nextId)
-      if (compact && marker) reveal(compact, marker)
     }
+
     const schedule = () => {
       if (frame === undefined) frame = window.requestAnimationFrame(update)
     }
@@ -90,12 +148,45 @@ export function useReadingNavigation(plan: Plan) {
       window.removeEventListener('resize', schedule)
       window.removeEventListener('hashchange', schedule)
     }
-  }, [plan, jump])
+  }, [plan, mode, jump])
 
   useEffect(() => {
-    if (!jump) return
+    if (mode !== 'focus') return
+    const total = plan.exercises.length
+    if (!total || activeSection === 'plan-reading-overview') {
+      setRulerProgress(progressRef, mobileProgressRef, 0)
+      return
+    }
+    const index = plan.exercises.findIndex(
+      (exercise) => 'plan-reading-' + exercise.id === activeSection,
+    )
+    setRulerProgress(progressRef, mobileProgressRef, index >= 0 ? (index + 1) / total : 0)
+  }, [mode, plan.exercises, activeSection])
+
+  useEffect(() => {
+    const navigation = contentsRef.current
+    const mobileRail = mobileRailRef.current
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const changed = lastRevealedIdRef.current !== activeSection
+    lastRevealedIdRef.current = activeSection
+    if (navigation) {
+      const target = [...navigation.querySelectorAll<HTMLElement>('[data-reading-target]')].find(
+        (item) => item.dataset.readingTarget === activeSection,
+      )
+      if (target) revealVertical(navigation, target)
+    }
+    if (mobileRail && changed) {
+      const pill = [...mobileRail.querySelectorAll<HTMLElement>('[data-reading-target]')].find(
+        (item) => item.dataset.readingTarget === activeSection,
+      )
+      if (pill) revealHorizontal(mobileRail, pill, !reduced)
+    }
+  }, [activeSection, mode, plan])
+
+  useEffect(() => {
+    if (!jump || mode !== 'all') return
     const section = document.getElementById(jump.id)
-    if (!section || !body.current?.contains(section)) return
+    if (!section || !bodyRef.current?.contains(section)) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let completed = false
@@ -115,8 +206,8 @@ export function useReadingNavigation(plan: Plan) {
       completed = true
       window.cancelAnimationFrame(frame)
       if (interrupted && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
-      if (requested.current === jump) {
-        requested.current = undefined
+      if (requestedRef.current === jump) {
+        requestedRef.current = undefined
         setJump((current) => (current === jump ? undefined : current))
       }
     }
@@ -127,14 +218,12 @@ export function useReadingNavigation(plan: Plan) {
         return
       }
       if (!scrolling) {
-        // 点击后的首帧开始滚动，与滑块切换并行。
         scrolling = true
         startedAt = time
         goal = position()
         window.history.replaceState(window.history.state, '', '#' + jump.id)
         window.scrollTo({ top: goal, behavior: reduced.matches ? 'instant' : 'smooth' })
       } else {
-        // 懒加载图片改变章节位置时，重新对齐真实节点。
         const next = position()
         if (Math.abs(next - goal) > 2) {
           goal = next
@@ -155,7 +244,8 @@ export function useReadingNavigation(plan: Plan) {
         return
       if (
         event.target instanceof Node &&
-        contents.current?.contains(event.target) &&
+        (contentsRef.current?.contains(event.target) ||
+          mobileRailRef.current?.contains(event.target)) &&
         !(event instanceof KeyboardEvent && event.key === 'Escape')
       )
         return
@@ -179,36 +269,53 @@ export function useReadingNavigation(plan: Plan) {
       document.removeEventListener('keydown', interrupt, true)
       reduced.removeEventListener('change', reduceMotion)
       if (!completed && scrolling) window.scrollTo({ top: window.scrollY, behavior: 'instant' })
-      if (requested.current === jump) requested.current = undefined
+      if (requestedRef.current === jump) requestedRef.current = undefined
     }
-  }, [jump])
+  }, [jump, mode])
 
-  return { body, contents, track, thumb, rail, activeSection, selectSection }
+  return {
+    bodyRef,
+    contentsRef,
+    trackRef,
+    thumbRef,
+    mobileRailRef,
+    progressRef,
+    mobileProgressRef,
+    activeSection,
+    selectSection,
+  }
 }
 
 function useReadingThumb(
   trackRef: RefObject<HTMLDivElement | null>,
   activeSection: string,
   plan: Plan,
+  mode: ReadingMode,
 ) {
-  const thumb = useRef<HTMLSpanElement>(null)
-  const animation = useRef<Animation | null>(null)
-  const targetKey = useRef('')
+  const thumbRef = useRef<HTMLSpanElement>(null)
+  const animationRef = useRef<Animation | null>(null)
+  const targetKeyRef = useRef('')
 
   useLayoutEffect(() => {
     const node = trackRef.current
-    const indicator = thumb.current
-    const selected = node?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
+    const indicator = thumbRef.current
+    const selected = node?.querySelector<HTMLElement>('[aria-current="location"]')
     if (!node || !indicator || !selected) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const stop = () => {
-      animation.current?.cancel()
-      animation.current = null
+      animationRef.current?.cancel()
+      animationRef.current = null
       delete node.dataset.moving
     }
     const place = (animate: boolean) => {
       const bounds = node.getBoundingClientRect()
       const position = selected.getBoundingClientRect()
+      if (!bounds.width || !position.width) {
+        stop()
+        targetKeyRef.current = ''
+        delete indicator.dataset.ready
+        return
+      }
       const target = {
         x: position.left - bounds.left + node.scrollLeft,
         y: position.top - bounds.top + node.scrollTop,
@@ -216,9 +323,8 @@ function useReadingThumb(
         height: position.height,
       }
       const key = Object.values(target).join(',')
-      if (key === targetKey.current) return
+      if (key === targetKeyRef.current) return
       const ready = indicator.dataset.ready !== undefined
-      // 先读取正在播放的姿态，再取消旧动画，快速反向时从当前帧衔接。
       const current = indicator.getBoundingClientRect()
       const start = {
         x: current.left - bounds.left + node.scrollLeft,
@@ -236,7 +342,7 @@ function useReadingThumb(
       for (const [property, value] of Object.entries(target))
         indicator.style.setProperty('--reading-thumb-' + property, value + 'px')
       indicator.dataset.ready = ''
-      targetKey.current = key
+      targetKeyRef.current = key
       if (!animate || !ready || reduced.matches || typeof indicator.animate !== 'function') return
       const full = 'inset(0 round 999px)'
       const line = 'inset(0 calc(100% - 4px) 0 0 round 4px)'
@@ -262,33 +368,33 @@ function useReadingThumb(
           },
         )
       } catch {
-        // 动画不可用时，底层样式已经定位到正确的静态高亮。
         return
       }
-      animation.current = motion
+      animationRef.current = motion
       node.dataset.moving = ''
       motion.onfinish = () => {
-        if (animation.current === motion) stop()
+        if (animationRef.current === motion) stop()
       }
     }
     place(true)
     const observer = new ResizeObserver(() => place(false))
     observer.observe(node)
-    node.querySelectorAll('a').forEach((link) => observer.observe(link))
+    node.querySelectorAll('[data-reading-target]').forEach((item) => observer.observe(item))
     reduced.addEventListener('change', stop)
     return () => {
       observer.disconnect()
       reduced.removeEventListener('change', stop)
     }
-  }, [trackRef, activeSection, plan])
+  }, [trackRef, activeSection, plan, mode])
 
   useEffect(() => {
     const node = trackRef.current
     return () => {
-      animation.current?.cancel()
-      animation.current = null
+      animationRef.current?.cancel()
+      animationRef.current = null
       if (node) delete node.dataset.moving
     }
   }, [trackRef])
-  return thumb
+
+  return thumbRef
 }

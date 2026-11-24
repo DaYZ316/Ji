@@ -24,6 +24,11 @@ export type ExerciseChoice = {
 }
 export type ExerciseSnapshot = ExerciseChoice & {
   englishName?: string
+  primaryMuscles?: string[]
+  secondaryMuscles?: string[]
+  equipment?: string[]
+  category?: string
+  difficulty?: string | null
   translations?: Partial<Record<'zh-CN' | 'en', Partial<ExerciseTranslation>>>
   instructions?: string
   tips?: string
