@@ -1078,10 +1078,7 @@ export function ProgressPage() {
                   if (weightFormError) setWeightFormError(undefined)
                 }}
               />
-              <FloatingField
-                label={t(($) => $.weight.editor.notes)}
-                className={styles.weightNotes}
-              >
+              <FloatingField label={t(($) => $.weight.editor.notes)} className={styles.weightNotes}>
                 <input
                   type="text"
                   value={weightNotes}

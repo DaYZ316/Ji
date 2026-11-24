@@ -194,10 +194,7 @@ export function WeightTrendChart({
               data-inspecting={pinnedPoint ? true : undefined}
             >
               <span className={styles.inspectDot} aria-hidden="true" />
-              <span
-                className={styles.inspectState}
-                data-selected={pinnedPoint ? true : undefined}
-              >
+              <span className={styles.inspectState} data-selected={pinnedPoint ? true : undefined}>
                 {selectedLabel}
               </span>
               <span className={styles.inspectDivider} aria-hidden="true">
