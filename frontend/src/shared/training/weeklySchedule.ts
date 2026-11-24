@@ -229,9 +229,7 @@ export function swapScheduleDays(
   })
 }
 
-export function validateScheduleDraft(
-  draft: WeeklyScheduleDraft,
-):
+export function validateScheduleDraft(draft: WeeklyScheduleDraft):
   | { ok: true }
   | {
       ok: false

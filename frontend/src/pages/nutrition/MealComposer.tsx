@@ -261,12 +261,7 @@ export function MealComposer({
                 meal: t(($) => $.mealTypes[activeMealType]),
               })}
             </span>
-            <TextButton
-              size="sm"
-              tone="muted"
-              disabled={actionDisabled}
-              onClick={onOpenTemplates}
-            >
+            <TextButton size="sm" tone="muted" disabled={actionDisabled} onClick={onOpenTemplates}>
               {t(($) => $.composer.viewAllTemplates)}
             </TextButton>
           </div>

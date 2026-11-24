@@ -1,6 +1,6 @@
 .pageHeader {
   display: grid;
-  grid-template-columns: minmax(0, 17.5rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
   margin-bottom: var(--layout-gap);
@@ -15,6 +15,10 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.viewSwitch {
+  min-width: 0;
 }
 
 .viewSwitch > div {
