@@ -1046,6 +1046,10 @@
   line-height: var(--leading-body);
 }
 
+.photoTipsList li::marker {
+  color: var(--primary);
+}
+
 .photoReadyBody {
   display: grid;
   gap: var(--space-3);
