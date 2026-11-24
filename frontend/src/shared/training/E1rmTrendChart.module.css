@@ -45,12 +45,14 @@
   justify-content: space-between;
   gap: var(--space-3) var(--space-4);
   min-width: 0;
+  transition: none;
 }
 
 .titleBlock {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  transition: none;
 }
 
 .title {
@@ -107,6 +109,7 @@
   align-items: stretch;
   gap: var(--space-3) 0;
   margin: 0;
+  transition: none;
 }
 
 .stat {
@@ -115,6 +118,7 @@
   min-width: 0;
   padding-inline: var(--space-4);
   border-inline-start: 1px solid var(--border);
+  transition: none;
 }
 
 .stat:first-child {
@@ -133,6 +137,7 @@
   align-items: baseline;
   gap: var(--space-1);
   margin: 0;
+  transition: none;
 }
 
 .chart:not([data-revealed]) .statValue {
@@ -171,6 +176,7 @@
   letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
+  transition: none;
 }
 
 .stat[data-peak='true'] .figure {
@@ -195,6 +201,7 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: none;
 }
 
 .deltaPill[data-tone='up'] {
@@ -220,6 +227,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
+  transition: none;
 }
 
 .svg {
@@ -228,6 +236,7 @@
   height: auto;
   overflow: visible;
   touch-action: pan-y;
+  transition: none;
 }
 
 .gridLine {

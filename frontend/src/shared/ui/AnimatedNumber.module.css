@@ -1,0 +1,20 @@
+.number {
+  display: inline-grid;
+  align-items: baseline;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  transition: none;
+}
+
+.ghost,
+.live {
+  grid-area: 1 / 1;
+  transition: none;
+}
+
+.ghost {
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

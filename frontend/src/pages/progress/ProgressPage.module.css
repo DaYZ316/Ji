@@ -129,6 +129,9 @@
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .analyticsGrid > .panel {

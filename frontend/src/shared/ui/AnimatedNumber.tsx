@@ -1,3 +1,4 @@
+import styles from './AnimatedNumber.module.css'
 import { useAnimatedNumber } from './useAnimatedNumber'
 
 export type AnimatedNumberProps = {
@@ -10,7 +11,10 @@ export type AnimatedNumberProps = {
   format?: (value: number) => string
 }
 
-/** Renders a numeric value that counts smoothly on entrance and across updates. */
+/**
+ * Renders a numeric value that counts smoothly on entrance and across updates while reserving the
+ * final width so surrounding flex/grid layouts never reflow or jitter during the count-up.
+ */
 export function AnimatedNumber({
   value,
   duration = 560,
@@ -21,5 +25,16 @@ export function AnimatedNumber({
   format,
 }: AnimatedNumberProps) {
   const animated = useAnimatedNumber(value, duration, decimals, { active, delay, fromZero })
-  return <>{format ? format(animated) : animated}</>
+  const normalizedTarget = Number.isFinite(value) ? value : 0
+  const finalText = format ? format(normalizedTarget) : String(normalizedTarget)
+  const liveText = format ? format(animated) : String(animated)
+
+  return (
+    <span className={styles.number}>
+      <span className={styles.ghost} aria-hidden="true">
+        {finalText}
+      </span>
+      <span className={styles.live}>{liveText}</span>
+    </span>
+  )
 }
