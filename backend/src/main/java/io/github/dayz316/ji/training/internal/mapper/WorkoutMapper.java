@@ -53,15 +53,20 @@ public interface WorkoutMapper extends BaseMapper<Workout> {
     record SetCountRow(UUID workoutId, long completedSets, long totalSets) {
     }
 
-    // Fixed storage codes: workout COMPLETED=2, ENDED_EARLY=3; set COMPLETED=2; set_type WARMUP=1.
+    // Fixed storage codes: workout COMPLETED=2, ENDED_EARLY=3; record_type WEIGHT_REPS=0; set COMPLETED=2; set_type WARMUP=1.
     @Select("""
         select exercise_id, name, record_type, snapshot from (
             select distinct on (e.exercise_id) e.exercise_id, e.name, e.record_type, e.snapshot, w.started_at
             from workout_exercise e join workout w on w.id = e.workout_id
             where w.user_id = #{user} and w.status in (2, 3)
+                and e.record_type = 0
                 and exists (
                     select 1 from workout_set s
-                    where s.workout_exercise_id = e.id and s.status = 2 and s.set_type <> 1
+                    where s.workout_exercise_id = e.id
+                        and s.status = 2
+                        and s.set_type <> 1
+                        and s.weight > 0
+                        and s.reps >= 1
                 )
             order by e.exercise_id, w.started_at desc, e.position
         ) recent

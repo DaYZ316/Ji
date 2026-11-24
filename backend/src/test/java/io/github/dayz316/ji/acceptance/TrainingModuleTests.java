@@ -751,6 +751,48 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         }
     }
 
+    @Test
+    void recentExercisesExcludeExercisesWithoutE1rmTrend() throws Exception {
+        var a = new Browser();
+        a.register();
+        String weightedWithTrend = a.exercise("杠铃卧推", List.of("CHEST"), List.of("TRICEPS"));
+        var bodyweightBody = ExerciseLibraryTests.input("弹力带外旋");
+        bodyweightBody.put("recordType", "BODYWEIGHT_REPS");
+        String bodyweight = json(a.send("POST", "/exercises", bodyweightBody, true)).get("id").asString();
+        String warmupOnly = a.exercise("热身动作", List.of("SHOULDERS"), List.of());
+
+        var planBody = stamp(0, 0);
+        planBody.put("name", "趋势过滤测试");
+        planBody.put("notes", "");
+        planBody.put("exercises", List.of(
+            Map.of("exerciseId", weightedWithTrend, "recordType", "WEIGHT_REPS", "restSeconds", 60, "notes", "",
+                "sets", List.of(Map.of("values", Map.of("reps", 8, "weight", 60)))),
+            Map.of("exerciseId", bodyweight, "recordType", "BODYWEIGHT_REPS", "restSeconds", 60, "notes", "",
+                "sets", List.of(Map.of("values", Map.of("reps", 15)))),
+            Map.of("exerciseId", warmupOnly, "recordType", "WEIGHT_REPS", "restSeconds", 60, "notes", "",
+                "sets", List.of(Map.of("setType", "WARMUP", "values", Map.of("reps", 10, "weight", 20))))
+        ));
+        String planId = json(a.send("POST", "/training-plans", planBody, true)).get("id").asString();
+        var start = new HashMap<String, Object>(stamp(0, 1));
+        start.remove("version");
+        start.put("planId", planId);
+        start.put("planVersion", 0);
+        var state = json(a.send("POST", "/workouts", start, true));
+        String workoutId = state.get("id").asString();
+        long second = 2;
+        for (int i = 0; i < 3; i++) {
+            String setId = state.get("exercises").get(i).get("sets").get(0).get("id").asString();
+            state = a.command(workoutId, state.get("version").asLong(), second++, "START_SET", Map.of("setId", setId));
+            Map<String, Object> values = i == 1 ? Map.of("reps", 15) : Map.of("reps", i == 0 ? 8 : 10, "weight", i == 0 ? 60 : 20);
+            state = a.command(workoutId, state.get("version").asLong(), second++, "COMPLETE_SET", Map.of("setId", setId, "values", values));
+        }
+        a.command(workoutId, state.get("version").asLong(), second, "FINISH", Map.of());
+
+        var recent = json(a.send("GET", "/exercises/recent?limit=6", null, false));
+        assertEquals(1, recent.size());
+        assertEquals(weightedWithTrend, recent.get(0).get("id").asString());
+    }
+
     private UUID seedWorkout(UUID user, String at, int status) throws Exception {
         UUID id = UUID.randomUUID();
         var start = Instant.parse(at);
