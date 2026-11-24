@@ -578,13 +578,13 @@ export function MealComposer({
                 size="sm"
                 width="compact"
                 motion="rise"
-                className={styles.raisedAction}
+                className={`${styles.raisedAction} ${styles.textFallbackButton}`}
                 aria-expanded={textModeOpen}
                 disabled={actionDisabled}
                 onClick={toggleTextMode}
               >
                 <svg
-                  className={styles.photoIcon}
+                  className={`${styles.photoIcon} ${styles.textFallbackIcon}`}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -593,7 +593,10 @@ export function MealComposer({
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M4 7h16M4 12h12M4 17h8" />
+                  <path className={styles.textLineTop} d="M4 7h16" pathLength={100} />
+                  <path className={styles.textLineMid} d="M4 12h16" pathLength={100} />
+                  <path className={styles.textLineBottom} d="M4 17h16" pathLength={100} />
+                  <path className={styles.textCursor} d="M17.2 14.4v5.2" />
                 </svg>
                 <span>
                   {textModeOpen

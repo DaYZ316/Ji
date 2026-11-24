@@ -938,6 +938,112 @@
   transform: scale(0.88);
 }
 
+.textFallbackIcon {
+  overflow: visible;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.textLineTop,
+.textLineMid,
+.textLineBottom {
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.textLineTop {
+  stroke-dashoffset: 0;
+  transition-delay: 0ms;
+}
+
+.textLineMid {
+  stroke-dashoffset: 25;
+  transition-delay: 35ms;
+}
+
+.textLineBottom {
+  stroke-dashoffset: 50;
+  transition-delay: 70ms;
+}
+
+.textCursor {
+  transform-origin: 17.2px 17px;
+  transform: scaleY(0.35);
+  opacity: 0;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    opacity 200ms ease-out;
+}
+
+.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineTop {
+  stroke-dashoffset: 12;
+}
+
+.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineMid {
+  stroke-dashoffset: 8;
+}
+
+.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineBottom {
+  stroke-dashoffset: 30;
+}
+
+.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textCursor {
+  transform: scaleY(0.85);
+  opacity: 0.9;
+  transition-delay: 80ms;
+}
+
+.textFallbackButton[aria-expanded='true'] .textLineTop {
+  stroke-dashoffset: 8;
+}
+
+.textFallbackButton[aria-expanded='true'] .textLineMid {
+  stroke-dashoffset: 14;
+}
+
+.textFallbackButton[aria-expanded='true'] .textLineBottom {
+  stroke-dashoffset: 36;
+}
+
+.textFallbackButton[aria-expanded='true'] .textCursor {
+  transform: scaleY(1);
+  opacity: 1;
+  animation: textCursorBlink 1.4s ease-in-out 260ms infinite;
+}
+
+.textFallbackButton[aria-expanded='true']:not(:disabled):is(:hover, :focus-visible) .textLineTop {
+  stroke-dashoffset: 22;
+}
+
+.textFallbackButton[aria-expanded='true']:not(:disabled):is(:hover, :focus-visible) .textLineMid {
+  stroke-dashoffset: 38;
+}
+
+.textFallbackButton[aria-expanded='true']:not(:disabled):is(:hover, :focus-visible)
+  .textLineBottom {
+  stroke-dashoffset: 60;
+}
+
+.textFallbackButton[aria-expanded='true']:not(:disabled):is(:hover, :focus-visible) .textCursor {
+  transform: scaleY(0.35);
+  opacity: 0;
+  transition-delay: 0ms;
+  animation: none;
+}
+
+.textFallbackButton:not(:disabled):active .textFallbackIcon {
+  transform: scale(0.92);
+}
+
+@keyframes textCursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .photoStageCopy {
   display: grid;
   gap: var(--space-1);
@@ -2722,7 +2828,8 @@
   .parsingTrack,
   .mealList[data-dir='prev'],
   .mealList[data-dir='next'],
-  .cameraLens {
+  .cameraLens,
+  .textCursor {
     animation: none;
   }
 
@@ -2753,7 +2860,12 @@
   .cameraShutter,
   .cameraLensWrap,
   .cameraLens,
-  .cameraSpark {
+  .cameraSpark,
+  .textFallbackIcon,
+  .textLineTop,
+  .textLineMid,
+  .textLineBottom,
+  .textCursor {
     transition: none;
   }
 }
