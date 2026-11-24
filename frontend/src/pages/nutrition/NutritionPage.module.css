@@ -663,21 +663,59 @@
 .photoStage {
   position: relative;
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--raised);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-group);
+  background: var(--ground);
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.photoStage:hover,
+.photoStage[data-dragging='true'] {
+  border-color: var(--border-strong);
 }
 
 .photoStageEmpty {
   display: grid;
-  gap: var(--space-4);
 }
 
-.photoStageHeader {
-  display: flex;
-  align-items: flex-start;
+.viewfinderFrame {
+  position: relative;
+  display: grid;
+  justify-items: center;
   gap: var(--space-3);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  text-align: center;
+}
+
+.viewfinderFrame::before,
+.viewfinderFrame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--border-strong);
+  border-style: solid;
+  pointer-events: none;
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.viewfinderFrame::before {
+  top: var(--space-3);
+  inset-inline-start: var(--space-3);
+  border-width: 1.5px 0 0 1.5px;
+  border-start-start-radius: 4px;
+}
+
+.viewfinderFrame::after {
+  top: var(--space-3);
+  inset-inline-end: var(--space-3);
+  border-width: 1.5px 1.5px 0 0;
+  border-start-end-radius: 4px;
+}
+
+.photoStage:is(:hover, :focus-within, [data-dragging='true']) .viewfinderFrame::before,
+.photoStage:is(:hover, :focus-within, [data-dragging='true']) .viewfinderFrame::after {
+  border-color: var(--primary);
 }
 
 .photoStageBadgeIcon {
@@ -685,11 +723,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-control);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  color: var(--primary);
 }
 
 .photoStageBadgeIcon svg {
@@ -700,6 +738,7 @@
 .photoStageCopy {
   display: grid;
   gap: var(--space-1);
+  max-width: 28rem;
   min-width: 0;
 }
 
@@ -721,7 +760,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .touchOnlyAction {
@@ -742,25 +783,48 @@
   }
 }
 
-.photoTips {
+.photoTipsStrip {
   display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  padding: var(--space-2-5) var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.photoTipsHeader {
+.photoTipsBar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
-.photoTipsLabel {
-  color: var(--ink);
+.photoTipsBrief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.photoTipChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+}
+
+.photoTipChip + .photoTipChip::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-circle);
+  background: var(--border-strong);
+}
+
+.photoTipsDetail {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .photoPrivacyNote {
@@ -782,60 +846,76 @@
 .photoReadyBody {
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.photoPreviewFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 
 .photoPreviewTrigger {
-  flex: none;
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-tight);
   background: transparent;
   cursor: zoom-in;
 }
 
 .photoPreviewTrigger:focus-visible {
   outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .photoPreviewTrigger img {
   display: block;
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-tight);
+  width: 100%;
+  height: 176px;
   object-fit: cover;
 }
 
-.imagePreviewInfo {
+.photoFrameControls {
+  position: absolute;
+  top: var(--space-2-5);
+  inset-inline-end: var(--space-2-5);
   display: flex;
-  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.photoFrameControls .photoFramePill {
+  --button-background: color-mix(in srgb, var(--surface) 88%, transparent);
+  --motion-button-background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.photoReadyPrivacy {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.composerControlsBar {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.imagePreviewActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.composerModeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
+}
+
+.composerModeSwitch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
 }
 
 .composerModeCopy {
   display: grid;
-  gap: var(--space-0-5);
+  gap: 2px;
   min-width: 0;
 }
 
@@ -845,26 +925,20 @@
   font-weight: var(--weight-semibold);
 }
 
-.textFallbackWrap {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
-}
-
-.textFallbackBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+.composerModeHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1.4;
 }
 
 .textFallbackPanel {
   display: grid;
   gap: var(--space-3);
-  padding-top: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--ground);
 }
 
 .textFallbackFooter {
@@ -875,11 +949,22 @@
   gap: var(--space-3);
 }
 
-.freeComposerMain {
+.freeStage {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-group);
+  background: var(--ground);
+}
+
+.freeStageCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .memberBanner {
@@ -894,11 +979,55 @@
   background: var(--raised);
 }
 
+.memberBannerLead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.memberBannerIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.memberBannerIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.memberBannerCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.memberBannerTitle {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
 .memberBannerText {
   margin: 0;
   color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
+  font-size: var(--font-id);
+  line-height: 1.45;
+}
+
+.composerQuickZone {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .composerShortcut {
@@ -915,7 +1044,7 @@
   justify-content: center;
   padding: var(--space-4);
   border: 2px dashed var(--primary);
-  border-radius: var(--input-radius);
+  border-radius: var(--radius-group);
   background: color-mix(in srgb, var(--surface) 92%, var(--brand-soft));
   color: var(--brand-ink);
   font-size: var(--font-small);
@@ -927,7 +1056,6 @@
 .composerMealHintRow {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-3);
 }
 
 .composerHintLabel {
@@ -939,9 +1067,6 @@
 .composerQuickTemplates {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
 }
 
 .composerQuickHeader {
@@ -1084,19 +1209,6 @@
 .composerError {
   margin: var(--space-2) 0 0;
   color: var(--negative);
-  font-size: var(--font-small);
-}
-
-.imagePreview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.imageCaption {
-  flex: 1;
-  min-width: 10rem;
-  color: var(--ink);
   font-size: var(--font-small);
 }
 
@@ -2302,6 +2414,14 @@
 }
 
 @media (max-width: 639px) {
+  .viewfinderFrame {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+
+  .photoPreviewTrigger img {
+    height: 152px;
+  }
+
   .photoTipsList {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2416,7 +2536,10 @@
   .favoriteActions,
   .mealItemsDrawer,
   .weightCapsule,
-  .quickTemplateKcal {
+  .quickTemplateKcal,
+  .photoStage,
+  .viewfinderFrame::before,
+  .viewfinderFrame::after {
     transition: none;
   }
 }

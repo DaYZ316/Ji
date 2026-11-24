@@ -36,6 +36,24 @@ function isEditableTarget(target: EventTarget | null) {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
 }
 
+function CameraIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
+      <circle cx="12" cy="13" r="3.2" />
+    </svg>
+  )
+}
+
 export function MealComposer({
   aiEnabled,
   busy,
@@ -71,6 +89,7 @@ export function MealComposer({
   const [text, setText] = useState('')
   const [photoNote, setPhotoNote] = useState('')
   const [textModeOpen, setTextModeOpen] = useState(false)
+  const [tipsOpen, setTipsOpen] = useState(false)
   const [mealHint, setMealHint] = useState<MealType | undefined>()
   const [image, setImage] = useState<CompressedImage>()
   const [imageOpen, setImageOpen] = useState(false)
@@ -248,11 +267,11 @@ export function MealComposer({
   const textActionLabel = autoLog
     ? t(($) => $.composer.parseTextDirect)
     : t(($) => $.composer.parseTextReview)
-  const photoTips = [
-    t(($) => $.composer.tipLighting),
-    t(($) => $.composer.tipAngle),
-    t(($) => $.composer.tipScale),
-    t(($) => $.composer.tipScreenshot),
+  const photoTipItems = [
+    { short: t(($) => $.composer.tipLightingShort), full: t(($) => $.composer.tipLighting) },
+    { short: t(($) => $.composer.tipAngleShort), full: t(($) => $.composer.tipAngle) },
+    { short: t(($) => $.composer.tipScaleShort), full: t(($) => $.composer.tipScale) },
+    { short: t(($) => $.composer.tipScreenshotShort), full: t(($) => $.composer.tipScreenshot) },
   ]
 
   return (
@@ -270,9 +289,6 @@ export function MealComposer({
       <div className={styles.sectionHeading}>
         <div className={styles.headingWithAccent}>
           <h2 id="nutrition-composer-title">{t(($) => $.composer.title)}</h2>
-          <p className={styles.sectionNote}>
-            {aiEnabled ? t(($) => $.composer.hint) : t(($) => $.composer.freeHint)}
-          </p>
         </div>
         {aiEnabled && (
           <TextButton
@@ -288,22 +304,16 @@ export function MealComposer({
 
       {aiEnabled ? (
         <>
-          <div className={styles.photoStage} data-has-image={imageOpen || undefined}>
+          <div
+            className={styles.photoStage}
+            data-has-image={imageOpen || undefined}
+            data-dragging={dragging || undefined}
+          >
             {!image ? (
               <div className={styles.photoStageEmpty}>
-                <div className={styles.photoStageHeader}>
+                <div className={styles.viewfinderFrame}>
                   <span className={styles.photoStageBadgeIcon} aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
-                      <circle cx="12" cy="13" r="3.2" />
-                    </svg>
+                    <CameraIcon />
                   </span>
                   <div className={styles.photoStageCopy}>
                     <p className={styles.photoStageTitle}>{t(($) => $.composer.photoStageTitle)}</p>
@@ -311,56 +321,84 @@ export function MealComposer({
                       {t(($) => $.composer.photoStageSubtitle)}
                     </p>
                   </div>
-                </div>
 
-                <div className={styles.photoStageActions}>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    width="auto"
-                    className={styles.desktopOnlyAction}
-                    disabled={actionDisabled}
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    {t(($) => $.composer.photo)}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    width="auto"
-                    className={styles.touchOnlyAction}
-                    disabled={actionDisabled}
-                    onClick={() => captureInput.current?.click()}
-                  >
-                    {t(($) => $.composer.takePhoto)}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    width="compact"
-                    motion="rise"
-                    className={`${styles.raisedAction} ${styles.touchOnlyAction}`}
-                    disabled={actionDisabled}
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    {t(($) => $.composer.chooseFromAlbum)}
-                  </Button>
-                </div>
-
-                <div className={styles.photoTips}>
-                  <div className={styles.photoTipsHeader}>
-                    <span className={styles.photoTipsLabel}>
-                      {t(($) => $.composer.photoTipsTitle)}
-                    </span>
-                    <span className={styles.photoPrivacyNote}>
-                      {t(($) => $.composer.photoPrivacy)}
-                    </span>
+                  <div className={styles.photoStageActions}>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      width="auto"
+                      className={styles.desktopOnlyAction}
+                      disabled={actionDisabled}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <CameraIcon className={styles.photoIcon} />
+                      <span>{t(($) => $.composer.photo)}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      width="auto"
+                      className={styles.touchOnlyAction}
+                      disabled={actionDisabled}
+                      onClick={() => captureInput.current?.click()}
+                    >
+                      <CameraIcon className={styles.photoIcon} />
+                      <span>{t(($) => $.composer.takePhoto)}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      width="compact"
+                      motion="rise"
+                      className={`${styles.raisedAction} ${styles.touchOnlyAction}`}
+                      disabled={actionDisabled}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      {t(($) => $.composer.chooseFromAlbum)}
+                    </Button>
                   </div>
-                  <ul className={styles.photoTipsList}>
-                    {photoTips.map((tip) => (
-                      <li key={tip}>{tip}</li>
-                    ))}
-                  </ul>
+                </div>
+
+                <div className={styles.photoTipsStrip}>
+                  <div className={styles.photoTipsBar}>
+                    <div className={styles.photoTipsBrief}>
+                      {photoTipItems.map((item) => (
+                        <span key={item.short} className={styles.photoTipChip}>
+                          {item.short}
+                        </span>
+                      ))}
+                    </div>
+                    <TextButton
+                      size="sm"
+                      tone="muted"
+                      aria-expanded={tipsOpen}
+                      onClick={() => setTipsOpen((open) => !open)}
+                    >
+                      {tipsOpen
+                        ? t(($) => $.composer.photoTipsCollapse)
+                        : t(($) => $.composer.photoTipsExpand)}
+                    </TextButton>
+                  </div>
+
+                  <div
+                    className={styles.collapsibleSlot}
+                    data-open={tipsOpen ? 'true' : undefined}
+                    aria-hidden={!tipsOpen || undefined}
+                    inert={!tipsOpen || undefined}
+                  >
+                    <div className={styles.collapsibleInner}>
+                      <div className={styles.photoTipsDetail}>
+                        <ul className={styles.photoTipsList}>
+                          {photoTipItems.map((item) => (
+                            <li key={item.full}>{item.full}</li>
+                          ))}
+                        </ul>
+                        <span className={styles.photoPrivacyNote}>
+                          {t(($) => $.composer.photoPrivacy)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -372,7 +410,7 @@ export function MealComposer({
               >
                 <div className={styles.collapsibleInner}>
                   <div className={styles.photoReadyBody}>
-                    <div className={styles.imagePreview}>
+                    <div className={styles.photoPreviewFrame}>
                       <button
                         type="button"
                         className={styles.photoPreviewTrigger}
@@ -381,37 +419,35 @@ export function MealComposer({
                       >
                         <img src={image.dataUrl} alt={t(($) => $.composer.imageSelected)} />
                       </button>
-                      <div className={styles.imagePreviewInfo}>
-                        <span className={styles.imageCaption}>
-                          {t(($) => $.composer.imageSelected)}
-                        </span>
-                        <div className={styles.imagePreviewActions}>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            width="compact"
-                            motion="rise"
-                            className={styles.raisedAction}
-                            disabled={actionDisabled}
-                            onClick={() => fileInput.current?.click()}
-                          >
-                            {t(($) => $.composer.replacePhoto)}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            shape="circle"
-                            disabled={actionDisabled}
-                            aria-label={t(($) => $.composer.removeImage)}
-                            onClick={removeImage}
-                          >
-                            <CloseIcon />
-                          </Button>
-                        </div>
+                      <div className={styles.photoFrameControls}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          width="compact"
+                          motion="rise"
+                          className={styles.photoFramePill}
+                          disabled={actionDisabled}
+                          onClick={() => fileInput.current?.click()}
+                        >
+                          {t(($) => $.composer.replacePhoto)}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          shape="circle"
+                          className={styles.photoFramePill}
+                          disabled={actionDisabled}
+                          aria-label={t(($) => $.composer.removeImage)}
+                          onClick={removeImage}
+                        >
+                          <CloseIcon />
+                        </Button>
                       </div>
                     </div>
+
+                    <p className={styles.photoReadyPrivacy}>{t(($) => $.composer.imageSelected)}</p>
 
                     <FloatingField label={t(($) => $.composer.photoNoteLabel)}>
                       <input
@@ -485,113 +521,108 @@ export function MealComposer({
             )}
           </div>
 
-          <div className={styles.composerModeRow}>
-            <div className={styles.composerModeCopy}>
-              <label htmlFor={autoLogSwitchId}>{t(($) => $.composer.autoLogLabel)}</label>
-              <p id={autoLogDescId} className={styles.sectionNote}>
-                {autoLog
-                  ? date !== today
-                    ? t(($) => $.composer.autoLogOnDateHint, { date })
-                    : t(($) => $.composer.autoLogOnHint)
-                  : t(($) => $.composer.autoLogOffHint)}
-              </p>
+          <div className={styles.composerControlsBar}>
+            <div className={styles.composerModeSwitch}>
+              <Switch
+                id={autoLogSwitchId}
+                aria-describedby={autoLogDescId}
+                checked={autoLog}
+                disabled={actionDisabled}
+                onCheckedChange={onAutoLogChange}
+              />
+              <div className={styles.composerModeCopy}>
+                <label htmlFor={autoLogSwitchId}>{t(($) => $.composer.autoLogLabel)}</label>
+                <p id={autoLogDescId} className={styles.composerModeHint}>
+                  {autoLog
+                    ? date !== today
+                      ? t(($) => $.composer.autoLogOnDateHint, { date })
+                      : t(($) => $.composer.autoLogOnHint)
+                    : t(($) => $.composer.autoLogOffHint)}
+                </p>
+              </div>
             </div>
-            <Switch
-              id={autoLogSwitchId}
-              aria-describedby={autoLogDescId}
-              checked={autoLog}
-              disabled={actionDisabled}
-              onCheckedChange={onAutoLogChange}
-            />
+
+            {!image && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                width="compact"
+                motion="rise"
+                className={styles.raisedAction}
+                aria-expanded={textModeOpen}
+                disabled={actionDisabled}
+                onClick={toggleTextMode}
+              >
+                <svg
+                  className={styles.photoIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 7h16M4 12h12M4 17h8" />
+                </svg>
+                <span>
+                  {textModeOpen
+                    ? t(($) => $.composer.hideTextFallback)
+                    : t(($) => $.composer.useTextFallback)}
+                </span>
+              </Button>
+            )}
           </div>
 
           {!image && (
-            <div className={styles.textFallbackWrap}>
-              <div className={styles.textFallbackBar}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  width="compact"
-                  motion="rise"
-                  className={styles.raisedAction}
-                  aria-expanded={textModeOpen}
-                  disabled={actionDisabled}
-                  onClick={toggleTextMode}
-                >
-                  <svg
-                    className={styles.photoIcon}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 7h16M4 12h12M4 17h8" />
-                  </svg>
-                  <span>
-                    {textModeOpen
-                      ? t(($) => $.composer.hideTextFallback)
-                      : t(($) => $.composer.useTextFallback)}
-                  </span>
-                </Button>
-                <span className={styles.composerHintLabel}>
-                  {t(($) => $.composer.textFallbackNote)}
-                </span>
-              </div>
+            <div
+              className={styles.collapsibleSlot}
+              data-open={textModeOpen ? 'true' : undefined}
+              aria-hidden={!textModeOpen || undefined}
+              inert={!textModeOpen || undefined}
+            >
+              <div className={styles.collapsibleInner}>
+                <div className={styles.textFallbackPanel}>
+                  <FloatingField label={t(($) => $.composer.textLabel)}>
+                    <textarea
+                      ref={textAreaRef}
+                      value={text}
+                      maxLength={500}
+                      rows={3}
+                      placeholder={t(($) => $.composer.placeholder)}
+                      disabled={actionDisabled || !textModeOpen}
+                      aria-invalid={error ? true : undefined}
+                      onChange={(event) => {
+                        setText(event.target.value)
+                        if (error) setError(undefined)
+                      }}
+                      onKeyDown={handleTextKeyDown}
+                    />
+                  </FloatingField>
 
-              <div
-                className={styles.collapsibleSlot}
-                data-open={textModeOpen ? 'true' : undefined}
-                aria-hidden={!textModeOpen || undefined}
-                inert={!textModeOpen || undefined}
-              >
-                <div className={styles.collapsibleInner}>
-                  <div className={styles.textFallbackPanel}>
-                    <FloatingField label={t(($) => $.composer.textLabel)}>
-                      <textarea
-                        ref={textAreaRef}
-                        value={text}
-                        maxLength={500}
-                        rows={3}
-                        placeholder={t(($) => $.composer.placeholder)}
-                        disabled={actionDisabled || !textModeOpen}
-                        aria-invalid={error ? true : undefined}
-                        onChange={(event) => {
-                          setText(event.target.value)
-                          if (error) setError(undefined)
-                        }}
-                        onKeyDown={handleTextKeyDown}
-                      />
-                    </FloatingField>
+                  {text.length > 250 && (
+                    <p className={styles.charCounter}>
+                      {t(($) => $.composer.charCount, { count: text.length })}
+                    </p>
+                  )}
 
-                    {text.length > 250 && (
-                      <p className={styles.charCounter}>
-                        {t(($) => $.composer.charCount, { count: text.length })}
-                      </p>
-                    )}
-
-                    <div className={styles.textFallbackFooter}>
-                      <span className={styles.composerShortcut}>
-                        {t(($) => $.composer.shortcut)}
-                      </span>
-                      <LoadingButton
-                        type="button"
-                        width="auto"
-                        busy={busy}
-                        busyLabel={
-                          parseStage === 'saving'
-                            ? t(($) => $.composer.savingDirect)
-                            : t(($) => $.composer.parsing)
-                        }
-                        disabled={actionDisabled || !textModeOpen}
-                        onClick={parseText}
-                      >
-                        <ArrowButtonContent direction="right" label={textActionLabel} />
-                      </LoadingButton>
-                    </div>
+                  <div className={styles.textFallbackFooter}>
+                    <span className={styles.composerShortcut}>{t(($) => $.composer.shortcut)}</span>
+                    <LoadingButton
+                      type="button"
+                      width="auto"
+                      busy={busy}
+                      busyLabel={
+                        parseStage === 'saving'
+                          ? t(($) => $.composer.savingDirect)
+                          : t(($) => $.composer.parsing)
+                      }
+                      disabled={actionDisabled || !textModeOpen}
+                      onClick={parseText}
+                    >
+                      <ArrowButtonContent direction="right" label={textActionLabel} />
+                    </LoadingButton>
                   </div>
                 </div>
               </div>
@@ -630,7 +661,11 @@ export function MealComposer({
           )}
         </>
       ) : (
-        <div className={styles.freeComposerMain}>
+        <div className={styles.freeStage}>
+          <div className={styles.freeStageCopy}>
+            <p className={styles.photoStageTitle}>{t(($) => $.composer.freeStageTitle)}</p>
+            <p className={styles.photoStageSubtitle}>{t(($) => $.composer.freeManualHint)}</p>
+          </div>
           <Button
             type="button"
             variant="primary"
@@ -642,89 +677,103 @@ export function MealComposer({
             <AddIcon />
             {t(($) => $.composer.manual)}
           </Button>
-          <span className={styles.composerHintLabel}>{t(($) => $.composer.freeManualHint)}</span>
         </div>
       )}
 
-      <div className={styles.composerMealHintRow}>
-        <span className={styles.composerHintLabel}>{t(($) => $.composer.mealTypeOptional)}</span>
-        <div
-          className={styles.compactPillGroup}
-          role="group"
-          aria-label={t(($) => $.composer.mealTypeOptional)}
-        >
-          {MEAL_TYPES.map((type) => {
-            const active = mealHint === type
-            return (
-              <button
-                key={type}
-                type="button"
-                className={styles.compactPill}
-                aria-pressed={active}
-                disabled={actionDisabled}
-                onClick={() => setMealHint(active ? undefined : type)}
-              >
-                {t(($) => $.mealTypes[type])}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {templates.length > 0 && (
-        <div className={styles.composerQuickTemplates}>
-          <div className={styles.composerQuickHeader}>
-            <span className={styles.composerHintLabel}>
-              {t(($) => $.composer.quickTemplates, {
-                meal: t(($) => $.mealTypes[activeMealType]),
-              })}
-            </span>
-            <TextButton size="sm" tone="muted" disabled={actionDisabled} onClick={onOpenTemplates}>
-              {t(($) => $.composer.viewAllTemplates)}
-            </TextButton>
+      <div className={styles.composerQuickZone}>
+        <div className={styles.composerMealHintRow}>
+          <span className={styles.composerHintLabel}>{t(($) => $.composer.mealTypeOptional)}</span>
+          <div
+            className={styles.compactPillGroup}
+            role="group"
+            aria-label={t(($) => $.composer.mealTypeOptional)}
+          >
+            {MEAL_TYPES.map((type) => {
+              const active = mealHint === type
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  className={styles.compactPill}
+                  aria-pressed={active}
+                  disabled={actionDisabled}
+                  onClick={() => setMealHint(active ? undefined : type)}
+                >
+                  {t(($) => $.mealTypes[type])}
+                </button>
+              )
+            })}
           </div>
-          {matchedTemplates.length > 0 ? (
-            <div className={styles.composerQuickList}>
-              {matchedTemplates.map((template) => {
-                const isLogging = loggingTemplateId === template.id
-                return (
-                  <LoadingButton
-                    key={template.id}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    width="compact"
-                    motion="rise"
-                    className={styles.raisedAction}
-                    busy={isLogging}
-                    busyLabel={t(($) => $.templates.logging)}
-                    disabled={actionDisabled}
-                    onClick={() => onQuickLogTemplate(template, activeMealType)}
-                  >
-                    <AddIcon />
-                    <span className={styles.quickTemplateName}>{template.name}</span>
-                    <span className={styles.quickTemplateKcal}>
-                      {t(($) => $.composer.quickTemplateKcal, {
-                        calories: Math.round(template.totals.caloriesKcal),
-                      })}
-                    </span>
-                  </LoadingButton>
-                )
-              })}
-            </div>
-          ) : (
-            <p className={styles.composerQuickEmpty}>
-              {t(($) => $.composer.quickTemplatesEmpty, {
-                meal: t(($) => $.mealTypes[activeMealType]),
-              })}
-            </p>
-          )}
         </div>
-      )}
+
+        {templates.length > 0 && (
+          <div className={styles.composerQuickTemplates}>
+            <div className={styles.composerQuickHeader}>
+              <span className={styles.composerHintLabel}>
+                {t(($) => $.composer.quickTemplates, {
+                  meal: t(($) => $.mealTypes[activeMealType]),
+                })}
+              </span>
+              <TextButton
+                size="sm"
+                tone="muted"
+                disabled={actionDisabled}
+                onClick={onOpenTemplates}
+              >
+                {t(($) => $.composer.viewAllTemplates)}
+              </TextButton>
+            </div>
+            {matchedTemplates.length > 0 ? (
+              <div className={styles.composerQuickList}>
+                {matchedTemplates.map((template) => {
+                  const isLogging = loggingTemplateId === template.id
+                  return (
+                    <LoadingButton
+                      key={template.id}
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      width="compact"
+                      motion="rise"
+                      className={styles.raisedAction}
+                      busy={isLogging}
+                      busyLabel={t(($) => $.templates.logging)}
+                      disabled={actionDisabled}
+                      onClick={() => onQuickLogTemplate(template, activeMealType)}
+                    >
+                      <AddIcon />
+                      <span className={styles.quickTemplateName}>{template.name}</span>
+                      <span className={styles.quickTemplateKcal}>
+                        {t(($) => $.composer.quickTemplateKcal, {
+                          calories: Math.round(template.totals.caloriesKcal),
+                        })}
+                      </span>
+                    </LoadingButton>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className={styles.composerQuickEmpty}>
+                {t(($) => $.composer.quickTemplatesEmpty, {
+                  meal: t(($) => $.mealTypes[activeMealType]),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {!aiEnabled && (
         <div className={styles.memberBanner}>
-          <p className={styles.memberBannerText}>{t(($) => $.composer.aiUnavailable)}</p>
+          <div className={styles.memberBannerLead}>
+            <span className={styles.memberBannerIcon} aria-hidden="true">
+              <CameraIcon />
+            </span>
+            <div className={styles.memberBannerCopy}>
+              <span className={styles.memberBannerTitle}>{t(($) => $.composer.memberTitle)}</span>
+              <p className={styles.memberBannerText}>{t(($) => $.composer.aiUnavailable)}</p>
+            </div>
+          </div>
           <ButtonLink
             variant="secondary"
             size="sm"
