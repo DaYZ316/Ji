@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCircleHover } from '@/shared/layout/useCircleHover'
 import type { MealType, Template } from '@/shared/nutrition/api'
 import { compressImage, type CompressedImage } from '@/shared/nutrition/imageCompress'
 import { AddIcon } from '@/shared/ui/AddIcon'
@@ -39,17 +40,31 @@ function isEditableTarget(target: EventTarget | null) {
 function CameraIcon({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className={className ? `${styles.cameraIcon} ${className}` : styles.cameraIcon}
+      viewBox="0 0 32 32"
+      fill="currentColor"
       aria-hidden="true"
     >
-      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
-      <circle cx="12" cy="13" r="3.2" />
+      <g className={styles.cameraRig}>
+        <path
+          className={styles.cameraShutter}
+          d="M6.2 9.1c0-1.05.75-1.9 1.7-1.9s1.7.85 1.7 1.9v1.1H6.2V9.1Z"
+        />
+        <path
+          fillRule="evenodd"
+          d="M2.6 13.6C2.6 11.4 4.3 9.8 6.5 9.8H9.4C10.6 9.8 11.2 9.1 11.8 7.8C12.4 6.6 13.1 6.1 14.3 6C15.4 5.9 16.6 5.9 17.7 6C18.9 6.1 19.6 6.6 20.2 7.8C20.8 9.1 21.4 9.8 22.6 9.8H25.5C27.7 9.8 29.4 11.4 29.4 13.6V23C29.4 25.2 27.7 26.8 25.5 26.8H6.5C4.3 26.8 2.6 25.2 2.6 23ZM16 12.9a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 1 0 0-10.8Z"
+        />
+        <g className={styles.cameraLensWrap}>
+          <path
+            className={styles.cameraLens}
+            d="M19.1 18.3a3.1 3.1 0 1 1-6.2 0 3.1 3.1 0 0 1 6.2 0Z"
+          />
+        </g>
+      </g>
+      <path
+        className={styles.cameraSpark}
+        d="M26.2 1.3c.32 2.25 1.25 3.18 3.5 3.5-2.25.32-3.18 1.25-3.5 3.5-.32-2.25-1.25-3.18-3.5-3.5 2.25-.32 3.18-1.25 3.5-3.5Z"
+      />
     </svg>
   )
 }
@@ -95,6 +110,7 @@ export function MealComposer({
   const [imageOpen, setImageOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string>()
+  const cameraBadgeHover = useCircleHover(dragging)
   const composerRef = useRef<HTMLElement>(null)
   const captureInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -312,9 +328,22 @@ export function MealComposer({
             {!image ? (
               <div className={styles.photoStageEmpty}>
                 <div className={styles.viewfinderFrame}>
-                  <span className={styles.photoStageBadgeIcon} aria-hidden="true">
+                  <button
+                    {...cameraBadgeHover}
+                    type="button"
+                    className={styles.photoStageBadgeButton}
+                    disabled={actionDisabled}
+                    aria-label={t(($) => $.composer.photo)}
+                    onClick={() => {
+                      if (window.matchMedia('(pointer: coarse)').matches) {
+                        captureInput.current?.click()
+                      } else {
+                        fileInput.current?.click()
+                      }
+                    }}
+                  >
                     <CameraIcon />
-                  </span>
+                  </button>
                   <div className={styles.photoStageCopy}>
                     <p className={styles.photoStageTitle}>{t(($) => $.composer.photoStageTitle)}</p>
                     <p className={styles.photoStageSubtitle}>
@@ -327,7 +356,7 @@ export function MealComposer({
                       type="button"
                       variant="primary"
                       width="auto"
-                      className={styles.desktopOnlyAction}
+                      className={`${styles.desktopOnlyAction} ${styles.photoActionButton}`}
                       disabled={actionDisabled}
                       onClick={() => fileInput.current?.click()}
                     >
@@ -338,7 +367,7 @@ export function MealComposer({
                       type="button"
                       variant="primary"
                       width="auto"
-                      className={styles.touchOnlyAction}
+                      className={`${styles.touchOnlyAction} ${styles.photoActionButton}`}
                       disabled={actionDisabled}
                       onClick={() => captureInput.current?.click()}
                     >

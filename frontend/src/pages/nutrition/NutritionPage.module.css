@@ -718,21 +718,224 @@
   border-color: var(--primary);
 }
 
-.photoStageBadgeIcon {
+@property --ji-camera-lens-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --ji-camera-lens-activity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.viewfinderFrame .photoStageBadgeButton {
+  --circle-hover-ink: var(--header-hover-light-ink);
+  --circle-hover-accent: var(--on-primary);
+  --circle-ink: color-mix(
+    in srgb,
+    var(--ink) calc((1 - var(--circle-ratio, 0)) * 100%),
+    var(--circle-hover-ink)
+  );
+  --icon-accent: color-mix(
+    in srgb,
+    var(--primary) calc((1 - var(--circle-ratio, 0)) * 100%),
+    var(--circle-hover-accent)
+  );
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: var(--header-control-size);
+  min-width: var(--header-control-size);
+  height: var(--header-control-size);
+  min-height: var(--header-control-size);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-circle);
-  background: var(--surface);
-  color: var(--primary);
+  background: var(--raised);
+  color: var(--circle-ink);
+  cursor: pointer;
+  transition: none;
 }
 
-.photoStageBadgeIcon svg {
-  width: 24px;
-  height: 24px;
+:global(:root[data-theme='dark']) .viewfinderFrame .photoStageBadgeButton {
+  --circle-hover-ink: var(--on-primary);
+  --circle-hover-accent: var(--header-hover-light-ink);
+}
+
+.viewfinderFrame .photoStageBadgeButton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--primary);
+  transform: var(--circle-transform, translate(0, 75%) scale(0));
+}
+
+.viewfinderFrame .photoStageBadgeButton:is(:hover, :focus-visible, :active) {
+  border-color: transparent;
+  background: var(--raised);
+  color: var(--circle-ink);
+  transform: none;
+}
+
+.viewfinderFrame .photoStageBadgeButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.viewfinderFrame .photoStageBadgeButton:disabled {
+  border-color: transparent;
+  background: var(--raised);
+  color: var(--disabled-text);
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.viewfinderFrame .photoStageBadgeButton:disabled::before {
+  opacity: 0;
+}
+
+.viewfinderFrame .photoStageBadgeButton svg {
+  width: calc(var(--header-control-size) * 0.625);
+  height: calc(var(--header-control-size) * 0.625);
+  flex-shrink: 0;
+}
+
+.cameraIcon {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.cameraRig {
+  transform-origin: 16px 18.3px;
+  transform: translateY(0) rotate(0deg) scale(1);
+  transition: transform 380ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.cameraShutter {
+  transform: translateY(0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cameraLensWrap {
+  transform-origin: 16px 18.3px;
+  transform: scale(1);
+  transition: transform 380ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.cameraLens {
+  --ji-camera-lens-activity: 0;
+  fill: var(--icon-accent, var(--primary));
+  transform-origin: 16px 18.3px;
+  transform: scale(
+    calc(1 + (var(--ji-camera-lens-scale) - 1) * var(--ji-camera-lens-activity))
+  );
+  transition: --ji-camera-lens-activity 180ms ease-out;
+  animation-duration: 2.4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+  animation-name: cameraLensBreathe;
+}
+
+.cameraSpark {
+  fill: var(--icon-accent, var(--primary));
+  transform-origin: 26.2px 4.8px;
+  transform: scale(0.88) rotate(0deg);
+  opacity: 0.92;
+  transition:
+    transform 900ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    opacity 240ms ease-out;
+}
+
+.viewfinderFrame .photoStageBadgeButton[data-interacting]:not(:disabled) .cameraRig {
+  transform: translateY(-0.6px) rotate(-3.5deg) scale(1.04);
+}
+
+.viewfinderFrame .photoStageBadgeButton[data-interacting]:not(:disabled) .cameraShutter {
+  transform: translateY(1.1px);
+}
+
+.viewfinderFrame .photoStageBadgeButton[data-interacting]:not(:disabled) .cameraLensWrap {
+  transform: scale(1.12);
+}
+
+.viewfinderFrame .photoStageBadgeButton[data-rhythm]:not(:disabled) .cameraLens {
+  --ji-camera-lens-activity: 1;
+  animation-play-state: running;
+}
+
+.viewfinderFrame .photoStageBadgeButton[data-interacting]:not(:disabled) .cameraSpark {
+  transform: scale(1.14) rotate(180deg);
+  opacity: 1;
+}
+
+.viewfinderFrame .photoStageBadgeButton:active:not(:disabled) .cameraShutter {
+  transform: translateY(1.7px);
+}
+
+.viewfinderFrame .photoStageBadgeButton:active:not(:disabled) .cameraLensWrap {
+  transform: scale(0.86);
+}
+
+@keyframes cameraLensBreathe {
+  0%,
+  70%,
+  100% {
+    --ji-camera-lens-scale: 1;
+  }
+  35% {
+    --ji-camera-lens-scale: 0.88;
+  }
+}
+
+.photoActionButton {
+  --icon-accent: var(--primary);
+}
+
+.photoActionButton .cameraLens {
+  transition: fill var(--motion-feedback) var(--ease-out);
+}
+
+.photoActionButton .cameraSpark {
+  transition:
+    fill var(--motion-feedback) var(--ease-out),
+    transform 900ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    opacity 240ms ease-out;
+}
+
+.photoActionButton:not(:disabled):is(:hover, :focus-visible) {
+  --icon-accent: var(--on-primary);
+}
+
+.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraShutter {
+  transform: translateY(0.9px);
+}
+
+.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraLensWrap {
+  transform: scale(1.1);
+}
+
+.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraSpark {
+  transform: scale(1.12) rotate(180deg);
+  opacity: 1;
+}
+
+.photoActionButton:not(:disabled):active .cameraShutter {
+  transform: translateY(1.5px);
+}
+
+.photoActionButton:not(:disabled):active .cameraLensWrap {
+  transform: scale(0.88);
 }
 
 .photoStageCopy {
@@ -987,6 +1190,7 @@
 }
 
 .memberBannerIcon {
+  --icon-accent: var(--primary);
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -995,12 +1199,12 @@
   height: 36px;
   border-radius: var(--radius-circle);
   background: var(--surface);
-  color: var(--primary);
+  color: var(--ink);
 }
 
 .memberBannerIcon svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .memberBannerCopy {
@@ -2513,7 +2717,8 @@
   .todayJumpSlot[data-closing='true'],
   .parsingTrack,
   .mealList[data-dir='prev'],
-  .mealList[data-dir='next'] {
+  .mealList[data-dir='next'],
+  .cameraLens {
     animation: none;
   }
 
@@ -2539,7 +2744,12 @@
   .quickTemplateKcal,
   .photoStage,
   .viewfinderFrame::before,
-  .viewfinderFrame::after {
+  .viewfinderFrame::after,
+  .cameraRig,
+  .cameraShutter,
+  .cameraLensWrap,
+  .cameraLens,
+  .cameraSpark {
     transition: none;
   }
 }
