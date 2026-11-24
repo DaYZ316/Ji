@@ -148,6 +148,10 @@ export function NutritionPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [templateDelete, setTemplateDelete] = useState<Template>()
   const [templateDeleteOpen, setTemplateDeleteOpen] = useState(false)
+  const [quickTemplateConfirm, setQuickTemplateConfirm] = useState<{
+    template: Template
+    mealType: MealType
+  } | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileForm, setProfileForm] = useState<ProfileForm>()
   const [profileSaving, setProfileSaving] = useState(false)
@@ -1149,7 +1153,7 @@ export function NutritionPage() {
                   focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()))
                 }
                 onQuickLogTemplate={(template, mealType) =>
-                  void logFavorite(template, mealType)
+                  setQuickTemplateConfirm({ template, mealType })
                 }
                 onOpenTemplates={() => {
                   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1730,6 +1734,34 @@ export function NutritionPage() {
           </section>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={quickTemplateConfirm !== null}
+        title={t(($) => $.composer.quickLogConfirmTitle)}
+        description={
+          quickTemplateConfirm
+            ? t(($) => $.composer.quickLogConfirmDescription, {
+                name: quickTemplateConfirm.template.name,
+                meal: t(($) => $.mealTypes[quickTemplateConfirm.mealType]),
+                calories: Math.round(quickTemplateConfirm.template.totals.caloriesKcal),
+              })
+            : ''
+        }
+        confirmLabel={t(($) => $.composer.quickLogConfirmAction)}
+        cancelLabel={t(($) => $.confirm.cancel)}
+        busy={loggingTemplateId !== null}
+        onConfirm={() => {
+          if (!quickTemplateConfirm || loggingTemplateId) return
+          const target = quickTemplateConfirm
+          void logFavorite(target.template, target.mealType).then(() => {
+            setQuickTemplateConfirm(null)
+          })
+        }}
+        onCancel={() => {
+          if (loggingTemplateId) return
+          setQuickTemplateConfirm(null)
+        }}
+      />
 
       <ConfirmDialog
         open={deleteOpen}
