@@ -702,7 +702,7 @@ export function MealComposer({
                     onClick={() => onQuickLogTemplate(template, activeMealType)}
                   >
                     <AddIcon />
-                    <span>{template.name}</span>
+                    <span className={styles.quickTemplateName}>{template.name}</span>
                     <span className={styles.quickTemplateKcal}>
                       {t(($) => $.composer.quickTemplateKcal, {
                         calories: Math.round(template.totals.caloriesKcal),

@@ -958,10 +958,23 @@
   gap: var(--space-2);
 }
 
+.quickTemplateName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .quickTemplateKcal {
+  flex: none;
   color: var(--muted);
   font-size: var(--font-id);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.raisedAction:not(:disabled, [aria-busy='true']):is(:hover, :focus-visible) .quickTemplateKcal {
+  color: color-mix(in srgb, var(--button-hover-foreground) 88%, transparent);
 }
 
 .composerQuickEmpty {
@@ -2402,7 +2415,8 @@
   .favoriteKcal,
   .favoriteActions,
   .mealItemsDrawer,
-  .weightCapsule {
+  .weightCapsule,
+  .quickTemplateKcal {
     transition: none;
   }
 }

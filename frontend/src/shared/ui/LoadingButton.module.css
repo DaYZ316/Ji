@@ -2,6 +2,15 @@
   position: relative;
 }
 
+.content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+
 .button[aria-busy='true'] .content {
   opacity: 0;
 }
