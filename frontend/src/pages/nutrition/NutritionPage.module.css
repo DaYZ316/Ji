@@ -439,9 +439,203 @@
   text-transform: uppercase;
 }
 
-.summarySkeleton {
+.heroRingSkeleton {
+  display: grid;
+  grid-template-columns: minmax(176px, 212px) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: center;
+}
+
+.ringCircleSkeleton {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.ringCircleSkeleton > span {
+  width: 100%;
+  height: 100%;
+}
+
+.ringNutrientsSkeleton {
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.ringNutrientSkeleton {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ringNutrientSkeleton:nth-child(2) {
+  --skeleton-delay: 80ms;
+}
+
+.ringNutrientSkeleton:nth-child(3) {
+  --skeleton-delay: 160ms;
+}
+
+.ringNutrientHeaderSkeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.skeletonLabel {
+  width: 3.5rem;
+}
+
+.skeletonLabel > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonValue {
+  width: 4.5rem;
+}
+
+.skeletonValue > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonTrack {
+  width: 100%;
+}
+
+.skeletonTrack > span {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-label);
+}
+
+.ringSplitSkeleton {
+  --skeleton-delay: 240ms;
+
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.skeletonSplitHeader {
+  width: min(100%, 11rem);
+}
+
+.skeletonSplitHeader > span {
+  width: 100%;
+  height: 0.75rem;
+}
+
+.skeletonSplitBar {
+  width: 100%;
+}
+
+.skeletonSplitBar > span {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-label);
+}
+
+.runwaySkeletonItem:nth-child(2) {
+  --skeleton-delay: 80ms;
+}
+
+.runwaySkeletonItem:nth-child(3) {
+  --skeleton-delay: 160ms;
+}
+
+.skeletonRunwayLabel {
+  display: block;
+  width: 4.5rem;
+}
+
+.skeletonRunwayLabel > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonRunwayFigure {
+  display: block;
+  width: 6.5rem;
+}
+
+.skeletonRunwayFigure > span {
+  width: 100%;
+  height: 1.75rem;
+}
+
+.rowSkeleton:nth-child(2) {
+  --skeleton-delay: 90ms;
+}
+
+.rowSkeleton:nth-child(3) {
+  --skeleton-delay: 180ms;
+}
+
+.skeletonTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.skeletonRowTitle {
+  width: min(52%, 10rem);
+}
+
+.skeletonRowTitle > span {
+  width: 100%;
+  height: 1.05rem;
+}
+
+.skeletonRowPill {
+  width: 2.75rem;
+}
+
+.skeletonRowPill > span {
+  width: 100%;
+  height: 1.2rem;
+  border-radius: var(--radius-label);
+}
+
+.skeletonRowFacts {
+  width: min(82%, 16rem);
+}
+
+.skeletonRowFacts > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonRowStrip {
+  width: min(100%, 13rem);
+  margin-top: var(--space-1);
+}
+
+.skeletonRowStrip > span {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-label);
+}
+
+.skeletonRowKcal {
+  width: 4.5rem;
+}
+
+.skeletonRowKcal > span {
+  width: 100%;
+  height: 1.35rem;
+}
+
+.skeletonRowMeta {
+  width: 5.5rem;
+}
+
+.skeletonRowMeta > span {
+  width: 100%;
+  height: 0.75rem;
 }
 
 .onboardingFooter {
@@ -1731,6 +1925,22 @@
   .confirmTotals > div:nth-child(odd) {
     padding-inline-start: 0;
     border-inline-start: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .heroRingSkeleton {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .ringCircleSkeleton {
+    max-width: 204px;
+  }
+
+  .ringNutrientsSkeleton {
+    width: 100%;
   }
 }
 

@@ -128,7 +128,7 @@ export function NutritionPage() {
   const [dateDirection, setDateDirection] = useState<'prev' | 'next' | null>(null)
   const [daily, setDaily] = useState<Daily>()
   const [profile, setProfile] = useState<NutritionProfile>()
-  const [templates, setTemplates] = useState<Template[]>([])
+  const [templates, setTemplates] = useState<Template[]>()
   const [calendarDays, setCalendarDays] = useState<Record<string, MealCalendarDay>>({})
   const [revision, setRevision] = useState(0)
   const [dailyError, setDailyError] = useState<ErrorDescription>()
@@ -707,10 +707,11 @@ export function NutritionPage() {
   const activeGoalLabel =
     profile && profile.version > 0 ? t(($) => $.profile.goals[profile.goal]) : undefined
   const adaptiveProfile = profile?.adaptiveTdee?.status === 'READY' ? profile.adaptiveTdee : null
+  const templateList = templates ?? []
   const availableTemplateMealTypes = MEAL_TYPES.filter((mealType) =>
-    templates.some((template) => template.defaultMealType === mealType),
+    templateList.some((template) => template.defaultMealType === mealType),
   )
-  const showTemplateFilter = templates.length >= 4 && availableTemplateMealTypes.length >= 2
+  const showTemplateFilter = templateList.length >= 4 && availableTemplateMealTypes.length >= 2
   const activeTemplateFilter =
     showTemplateFilter &&
     templateMealFilter !== 'ALL' &&
@@ -719,8 +720,8 @@ export function NutritionPage() {
       : 'ALL'
   const visibleTemplates =
     activeTemplateFilter === 'ALL'
-      ? templates
-      : templates.filter((template) => template.defaultMealType === activeTemplateFilter)
+      ? templateList
+      : templateList.filter((template) => template.defaultMealType === activeTemplateFilter)
 
   const profileMacroCheck = profileForm
     ? macroShares(
@@ -1018,9 +1019,54 @@ export function NutritionPage() {
             </dl>
           </div>
         ) : dailyError ? null : (
-          <div className={styles.summarySkeleton} aria-hidden="true">
-            <Skeleton />
-            <Skeleton />
+          <div className={styles.heroGrid} aria-hidden="true">
+            <div className={styles.heroRingSkeleton}>
+              <div className={styles.ringCircleSkeleton}>
+                <Skeleton shape="circle" />
+              </div>
+              <div className={styles.ringNutrientsSkeleton}>
+                {[0, 1, 2].map((slot) => (
+                  <div key={slot} className={styles.ringNutrientSkeleton}>
+                    <div className={styles.ringNutrientHeaderSkeleton}>
+                      <span className={styles.skeletonLabel}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.skeletonValue}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                    <span className={styles.skeletonTrack}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                ))}
+                <div className={styles.ringSplitSkeleton}>
+                  <span className={styles.skeletonSplitHeader}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.skeletonSplitBar}>
+                    <Skeleton />
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <dl className={styles.heroRunway}>
+              {[0, 1, 2].map((slot) => (
+                <div key={slot} className={styles.runwaySkeletonItem}>
+                  <dt>
+                    <span className={styles.skeletonRunwayLabel}>
+                      <Skeleton />
+                    </span>
+                  </dt>
+                  <dd>
+                    <span className={styles.skeletonRunwayFigure}>
+                      <Skeleton />
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         )}
 
@@ -1095,7 +1141,7 @@ export function NutritionPage() {
               <MealComposer
                 aiEnabled={jio.aiEnabled}
                 busy={parsing}
-                hasTemplates={templates.length > 0}
+                hasTemplates={templateList.length > 0}
                 onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
                 onCancelParse={cancelParse}
                 onManual={(mealHint) =>
@@ -1118,14 +1164,15 @@ export function NutritionPage() {
             }}
             className={styles.favorites}
             aria-labelledby="nutrition-favorites-title"
+            aria-busy={templates === undefined && !templatesError}
           >
             <div className={styles.sectionHeading}>
               <div className={styles.headingWithAccent}>
                 <h2 id="nutrition-favorites-title">{t(($) => $.templates.title)}</h2>
               </div>
-              {templates.length > 0 && (
+              {templateList.length > 0 && (
                 <div className={styles.capacityReadout}>
-                  <span className={styles.capacityCurrent}>{templates.length}</span>
+                  <span className={styles.capacityCurrent}>{templateList.length}</span>
                   <span className={styles.templateCount}>
                     {t(($) => $.templates.capacityLimit)}
                   </span>
@@ -1159,7 +1206,40 @@ export function NutritionPage() {
                 ))}
               </div>
             )}
-            {templates.length === 0 ? (
+            {templates === undefined && !templatesError ? (
+              <ul className={styles.favoriteList} aria-hidden="true">
+                {[0, 1, 2].map((slot) => (
+                  <li key={slot} className={`${styles.favoriteRow} ${styles.rowSkeleton}`}>
+                    <div className={styles.favoriteHeader}>
+                      <div className={styles.favoriteMainStatic}>
+                        <div className={styles.skeletonTitleRow}>
+                          <span className={styles.skeletonRowTitle}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.skeletonRowPill}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                        <span className={styles.skeletonRowFacts}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowStrip}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                      <div className={styles.favoriteSide}>
+                        <span className={styles.skeletonRowKcal}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowMeta}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : templates === undefined ? null : templateList.length === 0 ? (
               <div className={styles.favoritesEmpty}>
                 <svg
                   className={styles.emptyPlateIcon}
@@ -1422,10 +1502,39 @@ export function NutritionPage() {
             </div>
 
             {daily === undefined && !dailyError ? (
-              <div className={styles.summarySkeleton} aria-hidden="true">
-                <Skeleton />
-                <Skeleton />
-              </div>
+              <ul className={styles.mealList} aria-hidden="true">
+                {[0, 1, 2].map((slot) => (
+                  <li key={slot} className={`${styles.mealRow} ${styles.rowSkeleton}`}>
+                    <span className={styles.timelineNode} aria-hidden="true" />
+                    <div className={styles.mealHeader}>
+                      <div className={styles.mealMainStatic}>
+                        <div className={styles.skeletonTitleRow}>
+                          <span className={styles.skeletonRowTitle}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.skeletonRowPill}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                        <span className={styles.skeletonRowFacts}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowStrip}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                      <div className={styles.mealSide}>
+                        <span className={styles.skeletonRowKcal}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowMeta}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : meals.length === 0 ? (
               <div className={styles.timelineEmpty}>
                 <svg
