@@ -174,6 +174,9 @@ export default {
     uses: '已用 {{count}} 次',
     previewToggle: '展开或收起常吃「{{name}}」食材明细',
     itemsCount: '{{count}} 项食材',
+    adjustAndLog: '调整后记录「{{name}}」',
+    filterLabel: '按默认餐次筛选常吃',
+    filterAll: '全部',
   },
   profile: {
     title: '营养目标',

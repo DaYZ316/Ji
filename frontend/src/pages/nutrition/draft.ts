@@ -7,6 +7,7 @@ import type {
   NutritionConfidence,
   OilLevel,
   ParsedMeal,
+  Template,
 } from '@/shared/nutrition/api'
 import { toMealItemInputs, withOilLevel } from '@/shared/nutrition/oilMath'
 
@@ -115,6 +116,40 @@ export function mealDraft(meal: Meal): MealDraft {
       baseCaloriesKcal: item.baseCaloriesKcal,
       baseFatG: item.baseFatG,
     })),
+    saveAsTemplate: false,
+    templateName: '',
+    aiNote: '',
+  }
+}
+
+export function templateDraft(template: Template, mealDate: string): MealDraft {
+  return {
+    version: 0,
+    mealDate,
+    mealType: template.defaultMealType,
+    title: template.name,
+    oilLevel: template.oilLevel,
+    source: 'TEMPLATE',
+    confidence: null,
+    rawInputSnapshot: null,
+    workoutId: null,
+    notes: '',
+    eatenAt: new Date().toISOString(),
+    items:
+      template.items.length > 0
+        ? template.items.map((item) => ({
+            clientKey: nextClientKey(),
+            name: item.name,
+            estimatedGrams: item.estimatedGrams,
+            portionLabel: item.portionLabel,
+            caloriesKcal: item.caloriesKcal,
+            proteinG: item.proteinG,
+            carbsG: item.carbsG,
+            fatG: item.fatG,
+            baseCaloriesKcal: item.baseCaloriesKcal,
+            baseFatG: item.baseFatG,
+          }))
+        : [newItem()],
     saveAsTemplate: false,
     templateName: '',
     aiNote: '',

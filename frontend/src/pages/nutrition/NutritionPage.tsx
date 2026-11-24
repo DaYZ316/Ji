@@ -62,7 +62,14 @@ import {
   inferDefaultMealType,
   monthsInDates,
 } from './dateStrip'
-import { emptyDraft, draftInput, mealDraft, parsedDraft, type MealDraft } from './draft'
+import {
+  emptyDraft,
+  draftInput,
+  mealDraft,
+  parsedDraft,
+  templateDraft,
+  type MealDraft,
+} from './draft'
 import { MealComposer } from './MealComposer'
 import { MealConfirmCard } from './MealConfirmCard'
 import styles from './NutritionPage.module.css'
@@ -78,6 +85,7 @@ type ProfileForm = {
 }
 
 const GOALS: NutritionProfile['goal'][] = ['CUT', 'MAINTAIN', 'BULK']
+const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
 
 function validDateParam(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
@@ -135,6 +143,7 @@ export function NutritionPage() {
   const [loggingTemplateId, setLoggingTemplateId] = useState<string | null>(null)
   const [expandedMealId, setExpandedMealId] = useState<string | null>(null)
   const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null)
+  const [templateMealFilter, setTemplateMealFilter] = useState<MealType | 'ALL'>('ALL')
   const [deleteTarget, setDeleteTarget] = useState<Meal>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [templateDelete, setTemplateDelete] = useState<Template>()
@@ -417,6 +426,7 @@ export function NutritionPage() {
   async function logFavorite(template: Template) {
     if (loggingTemplateId) return
     setLoggingTemplateId(template.id)
+    setHoveredTemplate(null)
     try {
       await logTemplate(template.id, {
         operationId: crypto.randomUUID(),
@@ -484,6 +494,8 @@ export function NutritionPage() {
       })
       setTemplateDeleteOpen(false)
       setTemplateDelete(undefined)
+      setExpandedTemplateId((current) => (current === templateDelete.id ? null : current))
+      setHoveredTemplate((current) => (current?.id === templateDelete.id ? null : current))
       refresh()
     } catch (error: unknown) {
       setActionError(describeError(error))
@@ -695,6 +707,20 @@ export function NutritionPage() {
   const activeGoalLabel =
     profile && profile.version > 0 ? t(($) => $.profile.goals[profile.goal]) : undefined
   const adaptiveProfile = profile?.adaptiveTdee?.status === 'READY' ? profile.adaptiveTdee : null
+  const availableTemplateMealTypes = MEAL_TYPES.filter((mealType) =>
+    templates.some((template) => template.defaultMealType === mealType),
+  )
+  const showTemplateFilter = templates.length >= 4 && availableTemplateMealTypes.length >= 2
+  const activeTemplateFilter =
+    showTemplateFilter &&
+    templateMealFilter !== 'ALL' &&
+    availableTemplateMealTypes.includes(templateMealFilter)
+      ? templateMealFilter
+      : 'ALL'
+  const visibleTemplates =
+    activeTemplateFilter === 'ALL'
+      ? templates
+      : templates.filter((template) => template.defaultMealType === activeTemplateFilter)
 
   const profileMacroCheck = profileForm
     ? macroShares(
@@ -1106,18 +1132,113 @@ export function NutritionPage() {
                 </div>
               )}
             </div>
+            {showTemplateFilter && (
+              <div
+                className={`${styles.compactPillGroup} ${styles.favoriteFilterBar}`}
+                role="group"
+                aria-label={t(($) => $.templates.filterLabel)}
+              >
+                <button
+                  type="button"
+                  className={styles.compactPill}
+                  aria-pressed={activeTemplateFilter === 'ALL'}
+                  onClick={() => setTemplateMealFilter('ALL')}
+                >
+                  {t(($) => $.templates.filterAll)}
+                </button>
+                {availableTemplateMealTypes.map((mealType) => (
+                  <button
+                    key={mealType}
+                    type="button"
+                    className={styles.compactPill}
+                    aria-pressed={activeTemplateFilter === mealType}
+                    onClick={() => setTemplateMealFilter(mealType)}
+                  >
+                    {t(($) => $.mealTypes[mealType])}
+                  </button>
+                ))}
+              </div>
+            )}
             {templates.length === 0 ? (
-              <p className={styles.emptyNote}>{t(($) => $.templates.empty)}</p>
+              <div className={styles.favoritesEmpty}>
+                <svg
+                  className={styles.emptyPlateIcon}
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="15"
+                    y="12"
+                    width="34"
+                    height="40"
+                    rx="7"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                  />
+                  <path
+                    d="M24 25h16M24 33h11"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    className={styles.emptyPlateAccent}
+                    d="M36 42l3 3 6-7"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <p className={styles.emptyNote}>{t(($) => $.templates.empty)}</p>
+              </div>
             ) : (
               <ul className={styles.favoriteList}>
-                {templates.map((template) => {
+                {visibleTemplates.map((template) => {
                   const expanded = expandedTemplateId === template.id
                   const canExpand = template.items.length > 0
+                  const isLogging = loggingTemplateId === template.id
+                  const shares = macroShares(
+                    template.totals.proteinG,
+                    template.totals.carbsG,
+                    template.totals.fatG,
+                  )
+                  const summaryBody = (
+                    <>
+                      <span className={styles.favoriteTitleLine}>
+                        <strong className={styles.favoriteTitle}>{template.name}</strong>
+                        <span className={styles.mealTypePill}>
+                          {t(($) => $.mealTypes[template.defaultMealType])}
+                        </span>
+                      </span>
+                      <span className={styles.mealFacts}>
+                        {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
+                        {t(($) => $.timeline.carbs, { value: template.totals.carbsG })} ·{' '}
+                        {t(($) => $.timeline.fat, { value: template.totals.fatG })} ·{' '}
+                        {t(($) => $.oils[template.oilLevel])}
+                      </span>
+                      {shares && (
+                        <MacroSplitBar
+                          className={styles.mealMacroStrip}
+                          proteinPct={shares.proteinPct}
+                          carbsPct={shares.carbsPct}
+                          fatPct={shares.fatPct}
+                        />
+                      )}
+                    </>
+                  )
                   return (
                     <li
                       key={template.id}
                       className={styles.favoriteRow}
                       data-expanded={expanded || undefined}
+                      data-expandable={canExpand || undefined}
+                      data-busy={isLogging || undefined}
+                      onClick={
+                        canExpand
+                          ? () => setExpandedTemplateId(expanded ? null : template.id)
+                          : undefined
+                      }
                       onMouseEnter={() => {
                         if (!draft) setHoveredTemplate(template)
                       }}
@@ -1137,7 +1258,7 @@ export function NutritionPage() {
                         }
                       }}
                     >
-                      <div className={styles.favoriteMain}>
+                      <div className={styles.favoriteHeader}>
                         {canExpand ? (
                           <button
                             type="button"
@@ -1146,66 +1267,91 @@ export function NutritionPage() {
                             aria-label={t(($) => $.templates.previewToggle, {
                               name: template.name,
                             })}
-                            onClick={() => setExpandedTemplateId(expanded ? null : template.id)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setExpandedTemplateId(expanded ? null : template.id)
+                            }}
                           >
-                            <span className={styles.favoriteTitleLine}>
-                              <strong>{template.name}</strong>
-                              <svg
-                                className={styles.chevron}
-                                data-expanded={expanded ? 'true' : undefined}
-                                viewBox="0 0 16 16"
-                                fill="none"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="m4 6 4 4 4-4"
-                                  stroke="currentColor"
-                                  strokeWidth="1.6"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </span>
-                            <span className={styles.mealFacts}>
-                              {Math.round(template.totals.caloriesKcal)} {t(($) => $.units.kcal)} ·{' '}
-                              {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
-                              {t(($) => $.templates.itemsCount, { count: template.items.length })} ·{' '}
-                              {t(($) => $.templates.uses, { count: template.useCount })}
-                            </span>
+                            {summaryBody}
                           </button>
                         ) : (
-                          <div className={styles.favoriteCopy}>
-                            <strong>{template.name}</strong>
-                            <span className={styles.mealFacts}>
-                              {Math.round(template.totals.caloriesKcal)} {t(($) => $.units.kcal)} ·{' '}
-                              {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
-                              {t(($) => $.templates.uses, { count: template.useCount })}
-                            </span>
-                          </div>
+                          <div className={styles.favoriteMainStatic}>{summaryBody}</div>
                         )}
-                        <div className={styles.mealActions}>
-                          <LoadingButton
-                            type="button"
-                            variant="secondary"
-                            width="compact"
-                            motion="drop"
-                            className={styles.raisedAction}
-                            busy={loggingTemplateId === template.id}
-                            busyLabel={t(($) => $.templates.logging)}
-                            disabled={loggingTemplateId !== null}
-                            onClick={() => void logFavorite(template)}
-                          >
-                            <AddIcon />
-                            {t(($) => $.templates.log)}
-                          </LoadingButton>
-                          <ServiceIconButton
-                            action="delete"
-                            aria-label={t(($) => $.templates.delete, { name: template.name })}
-                            onClick={() => {
-                              setTemplateDelete(template)
-                              setTemplateDeleteOpen(true)
-                            }}
-                          />
+                        <div className={styles.favoriteSide}>
+                          {canExpand && (
+                            <svg
+                              className={styles.chevron}
+                              data-expanded={expanded ? 'true' : undefined}
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="m4 6 4 4 4-4"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                          <div className={styles.favoriteEnergy}>
+                            <div className={styles.favoriteKcal}>
+                              <span className={styles.sportFigure}>
+                                {Math.round(template.totals.caloriesKcal)}
+                              </span>
+                              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                            </div>
+                            <div
+                              className={styles.favoriteActions}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <LoadingButton
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                width="compact"
+                                motion="drop"
+                                className={styles.raisedAction}
+                                busy={isLogging}
+                                busyLabel={t(($) => $.templates.logging)}
+                                disabled={loggingTemplateId !== null}
+                                onClick={() => void logFavorite(template)}
+                              >
+                                <AddIcon />
+                                {t(($) => $.templates.log)}
+                              </LoadingButton>
+                              <EditIconButton
+                                aria-label={t(($) => $.templates.adjustAndLog, {
+                                  name: template.name,
+                                })}
+                                disabled={loggingTemplateId !== null}
+                                onClick={() => focusCapture(templateDraft(template, date))}
+                              />
+                              <ServiceIconButton
+                                action="delete"
+                                aria-label={t(($) => $.templates.delete, { name: template.name })}
+                                disabled={loggingTemplateId !== null}
+                                onClick={() => {
+                                  setTemplateDelete(template)
+                                  setTemplateDeleteOpen(true)
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className={styles.favoriteMeta}>
+                            {canExpand && (
+                              <>
+                                <span>
+                                  {t(($) => $.templates.itemsCount, {
+                                    count: template.items.length,
+                                  })}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                              </>
+                            )}
+                            <span>{t(($) => $.templates.uses, { count: template.useCount })}</span>
+                          </span>
                         </div>
                       </div>
 
@@ -1215,6 +1361,7 @@ export function NutritionPage() {
                           data-open={expanded ? 'true' : undefined}
                           aria-hidden={!expanded || undefined}
                           inert={!expanded || undefined}
+                          onClick={(event) => event.stopPropagation()}
                         >
                           <div className={styles.mealItemsDrawerInner}>
                             <ul
@@ -1478,6 +1625,7 @@ export function NutritionPage() {
         confirmLabel={t(($) => $.timeline.deleteAction)}
         cancelLabel={t(($) => $.confirm.cancel)}
         intent="danger"
+        busy={deleting}
         onConfirm={() => void removeMeal()}
         onCancel={() => {
           if (deleting) return
@@ -1493,6 +1641,7 @@ export function NutritionPage() {
         confirmLabel={t(($) => $.timeline.deleteAction)}
         cancelLabel={t(($) => $.confirm.cancel)}
         intent="danger"
+        busy={deleting}
         onConfirm={() => void removeFavorite()}
         onCancel={() => {
           if (deleting) return

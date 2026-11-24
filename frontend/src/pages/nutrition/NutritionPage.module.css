@@ -967,12 +967,17 @@
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.timelineEmpty {
+.timelineEmpty,
+.favoritesEmpty {
   display: grid;
   justify-items: center;
   gap: var(--space-3);
   padding: var(--space-6) var(--space-4);
   text-align: center;
+}
+
+.favoriteFilterBar {
+  margin-bottom: var(--space-3);
 }
 
 .emptyPlateIcon {
@@ -1058,10 +1063,31 @@
 }
 
 .favoriteRow {
+  position: relative;
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0;
   border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.favoriteRow::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline-start: calc(-1 * var(--space-3));
+  width: 2px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.favoriteRow:is(:hover, :has(:focus-visible), [data-expanded='true'], [data-busy='true'])::before {
+  opacity: 1;
+  transform: scaleY(1);
 }
 
 .mealRow:last-child,
@@ -1070,30 +1096,32 @@
   border-bottom: 0;
 }
 
+.favoriteRow:last-child::before {
+  inset-block-end: 0;
+}
+
 .mealHeader,
-.favoriteMain {
+.favoriteHeader {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.mealHeader {
-  align-items: stretch;
-}
-
-.mealRow[data-expandable='true'] {
+.mealRow[data-expandable='true'],
+.favoriteRow[data-expandable='true'] {
   cursor: pointer;
 }
 
-.mealRow .mealToggle {
+.mealRow .mealToggle,
+.favoriteRow .favoriteToggle {
   justify-content: start;
 }
 
 .mealRow .mealToggle,
 .mealMainStatic,
-.favoriteToggle,
-.favoriteCopy {
+.favoriteRow .favoriteToggle,
+.favoriteMainStatic {
   display: grid;
   justify-items: start;
   gap: var(--space-1);
@@ -1117,28 +1145,19 @@
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
-.favoriteRow .favoriteToggle:is(:hover, :focus-visible) {
-  background: var(--hover);
-  color: var(--ink);
-}
-
 .mealRow .mealToggle:focus-visible,
 .favoriteRow .favoriteToggle:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 0;
 }
 
+.mealRow .mealToggle:active,
 .favoriteRow .favoriteToggle:active {
-  background: var(--hover);
-  color: var(--ink);
   transform: none;
 }
 
-.mealRow .mealToggle:active {
-  transform: none;
-}
-
-.mealMeta {
+.mealMeta,
+.favoriteMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1161,18 +1180,14 @@
 .mealTitleLine,
 .favoriteTitleLine {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   max-width: 100%;
 }
 
-.mealTitleLine {
-  gap: var(--space-2);
-}
-
 .mealTitle,
-.favoriteCopy strong,
-.favoriteToggle strong {
+.favoriteTitle {
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
@@ -1196,7 +1211,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mealSide {
+.mealSide,
+.favoriteSide {
   display: flex;
   flex-direction: column;
   flex: none;
@@ -1205,18 +1221,22 @@
   gap: var(--space-1);
 }
 
-.mealEnergy {
+.mealEnergy,
+.favoriteEnergy {
   display: grid;
   justify-items: end;
   align-items: center;
 }
 
 .mealKcal,
-.mealActions {
+.mealActions,
+.favoriteKcal,
+.favoriteActions {
   grid-area: 1 / 1;
 }
 
-.mealKcal {
+.mealKcal,
+.favoriteKcal {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
@@ -1224,7 +1244,8 @@
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
-.mealActions {
+.mealActions,
+.favoriteActions {
   display: flex;
   flex: none;
   align-items: center;
@@ -1234,11 +1255,13 @@
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
-.mealRow:is(:hover, :has(:focus-visible)) .mealKcal {
+.mealRow:is(:hover, :has(:focus-visible)) .mealKcal,
+.favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteKcal {
   opacity: 0;
 }
 
-.mealRow:is(:hover, :has(:focus-visible)) .mealActions {
+.mealRow:is(:hover, :has(:focus-visible)) .mealActions,
+.favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteActions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1259,10 +1282,13 @@
 
 .mealItemsDrawerInner {
   min-height: 0;
+  overflow: hidden;
+}
+
+.mealRow .mealItemsDrawerInner {
   width: calc(100% + var(--space-5));
   margin-inline-start: calc(-1 * var(--space-5));
   padding-inline-start: var(--space-5);
-  overflow: hidden;
 }
 
 .mealItems {
@@ -1271,6 +1297,11 @@
   margin: 0;
   padding: var(--space-1) var(--space-3);
   list-style: none;
+}
+
+.favoriteRow .mealItems {
+  padding: var(--space-1) 0 0;
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .mealItemRow {
@@ -1288,7 +1319,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mealItemRow::before {
+.favoriteRow .mealItemRow {
+  padding-inline-start: 0;
+}
+
+.mealRow .mealItemRow::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -1527,19 +1562,26 @@
 }
 
 @media (hover: none) {
-  .mealEnergy {
+  .mealEnergy,
+  .favoriteEnergy {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
 
   .mealRow .mealKcal,
-  .mealRow:is(:hover, :has(:focus-visible)) .mealKcal {
+  .mealRow:is(:hover, :has(:focus-visible)) .mealKcal,
+  .favoriteRow .favoriteKcal,
+  .favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteKcal {
     opacity: 1;
   }
 
   .mealRow .mealActions,
-  .mealRow:is(:hover, :has(:focus-visible)) .mealActions {
+  .mealRow:is(:hover, :has(:focus-visible)) .mealActions,
+  .favoriteRow .favoriteActions,
+  .favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteActions {
     opacity: 1;
     pointer-events: auto;
   }
@@ -1598,37 +1640,54 @@
   }
 
   .mealRow .mealKcal,
-  .mealRow:is(:hover, :has(:focus-visible)) .mealKcal {
+  .mealRow:is(:hover, :has(:focus-visible)) .mealKcal,
+  .favoriteRow .favoriteKcal,
+  .favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteKcal {
     opacity: 1;
   }
 
   .mealRow .mealActions,
-  .mealRow:is(:hover, :has(:focus-visible)) .mealActions {
+  .mealRow:is(:hover, :has(:focus-visible)) .mealActions,
+  .favoriteRow .favoriteActions,
+  .favoriteRow:is(:hover, :has(:focus-visible), [data-busy='true']) .favoriteActions {
     opacity: 1;
     pointer-events: auto;
   }
 
+  .mealEnergy,
+  .favoriteEnergy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .mealHeader,
-  .favoriteMain {
+  .favoriteHeader {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .mealRow .mealToggle {
+  .mealRow .mealToggle,
+  .favoriteRow .favoriteToggle {
     padding-inline-end: var(--space-5);
   }
 
-  .mealRow .chevron {
+  .mealRow .chevron,
+  .favoriteRow .chevron {
     position: absolute;
     top: var(--space-3);
     inset-inline-end: 0;
   }
 
-  .mealSide {
+  .mealSide,
+  .favoriteSide {
     flex-direction: row;
+    flex-wrap: wrap;
     width: 100%;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-2);
   }
 
   .dialogHeading,
@@ -1718,11 +1777,14 @@
   .collapsibleSlot,
   .itemSlot,
   .timelineNode,
-  .mealItemRow::before,
+  .favoriteRow::before,
+  .mealRow .mealItemRow::before,
   .mealRow .mealToggle,
   .favoriteRow .favoriteToggle,
   .mealKcal,
   .mealActions,
+  .favoriteKcal,
+  .favoriteActions,
   .mealItemsDrawer,
   .weightCapsule {
     transition: none;

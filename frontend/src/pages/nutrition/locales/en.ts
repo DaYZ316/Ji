@@ -176,6 +176,9 @@ export default {
     uses: 'Used {{count}} times',
     previewToggle: 'Toggle ingredients for favorite “{{name}}”',
     itemsCount: '{{count}} items',
+    adjustAndLog: 'Adjust and log “{{name}}”',
+    filterLabel: 'Filter favorites by default meal',
+    filterAll: 'All',
   },
   profile: {
     title: 'Nutrition targets',
