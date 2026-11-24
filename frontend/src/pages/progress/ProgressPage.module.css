@@ -293,6 +293,18 @@
   margin: var(--space-1) 0 0;
 }
 
+.panel[data-revealed] .trendHighlights > div:nth-child(1) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+.panel[data-revealed] .trendHighlights > div:nth-child(2) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+}
+
+.panel[data-revealed] .trendHighlights > div:nth-child(3) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 280ms backwards;
+}
+
 .highlightFigure {
   display: inline-block;
   color: var(--ink);
@@ -600,6 +612,30 @@
   margin: var(--space-1) 0 0;
 }
 
+.monthPanel:not([data-revealed='true']) .monthStats dd {
+  opacity: 0;
+}
+
+.monthPanel[data-revealed='true'] .monthStats > div:nth-child(1) dd:not(.statSubMeta) {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.monthPanel[data-revealed='true'] .monthStats > div:nth-child(2) dd:not(.statSubMeta) {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+}
+
+.monthPanel[data-revealed='true'] .monthStats > div:nth-child(3) dd:not(.statSubMeta) {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+.monthPanel[data-revealed='true'] .monthStats > div:nth-child(4) dd:not(.statSubMeta) {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+}
+
+.monthPanel[data-revealed='true'] .monthStats dd.statSubMeta {
+  animation: progressLineIn 500ms var(--ease-out) 140ms backwards;
+}
+
 .monthStats dd.statSubMeta {
   display: block;
   margin: var(--space-1) 0 0;
@@ -871,8 +907,16 @@
   fill: var(--raised);
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: cadenceRise 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--day-delay, 0ms) backwards;
   transition: fill var(--motion-feedback) var(--ease-out);
+}
+
+.monthPanel:not([data-revealed='true']) :is(.cadenceBarUp, .cadenceBarDown) {
+  transform: scaleY(0);
+  opacity: 0.2;
+}
+
+.monthPanel[data-revealed='true'] :is(.cadenceBarUp, .cadenceBarDown) {
+  animation: cadenceRise 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--day-delay, 0ms) backwards;
 }
 
 .cadenceBarUp[data-status='completed'] {
@@ -893,7 +937,6 @@
   fill: var(--raised);
   transform-box: fill-box;
   transform-origin: 50% 0;
-  animation: cadenceRise 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--day-delay, 0ms) backwards;
   transition: fill var(--motion-feedback) var(--ease-out);
 }
 
@@ -1001,6 +1044,22 @@
   align-items: baseline;
   gap: var(--space-1);
   margin: var(--space-1) 0 0;
+}
+
+.panel[data-revealed] .weightMetrics > div:nth-child(1) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.panel[data-revealed] .weightMetrics > div:nth-child(2) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+}
+
+.panel[data-revealed] .weightMetrics > div:nth-child(3) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+.panel[data-revealed] .weightMetrics > div:nth-child(4) dd {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
 }
 
 .weightDialog {
@@ -1227,7 +1286,65 @@
 
 .adaptiveProgressFill {
   fill: var(--primary);
+  transform-box: fill-box;
+  transform-origin: left center;
   transition: width var(--motion-move) var(--ease-out);
+}
+
+.panel[data-revealed] .adaptiveFigure {
+  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+.panel[data-revealed] .adaptiveBreakdown > div:nth-child(1) dd {
+  animation: progressScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+}
+
+.panel[data-revealed] .adaptiveBreakdown > div:nth-child(2) dd {
+  animation: progressScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) 280ms backwards;
+}
+
+.panel[data-revealed] .adaptiveBreakdown > div:nth-child(3) dd {
+  animation: progressScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) 350ms backwards;
+}
+
+.panel[data-revealed] .adaptiveBreakdown > div:nth-child(4) dd {
+  animation: progressScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) 420ms backwards;
+}
+
+.panel[data-revealed] .adaptiveProgress li:nth-child(1) .adaptiveProgressFill {
+  animation: progressMeterFill 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+}
+
+.panel[data-revealed] .adaptiveProgress li:nth-child(2) .adaptiveProgressFill {
+  animation: progressMeterFill 560ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+}
+
+.panel[data-revealed] .adaptiveProgress li:nth-child(3) .adaptiveProgressFill {
+  animation: progressMeterFill 560ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+}
+
+@keyframes progressScoreRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
+@keyframes progressLineIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
+@keyframes progressMeterFill {
+  from {
+    scale: 0 1;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -1320,8 +1437,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .monthPanel:not([data-revealed='true']) .monthStats dd,
+  .monthPanel:not([data-revealed='true']) :is(.cadenceBarUp, .cadenceBarDown) {
+    opacity: 1;
+    transform: none;
+  }
+
   .monthPanel,
   .monthPanel[data-refreshing='true']::before,
+  .monthPanel[data-revealed='true'] .monthStats dd,
+  .panel[data-revealed] .trendHighlights dd,
+  .panel[data-revealed] .weightMetrics dd,
+  .panel[data-revealed] .adaptiveFigure,
+  .panel[data-revealed] .adaptiveBreakdown dd,
+  .panel[data-revealed] .adaptiveProgressFill,
   .backCurrentSlot,
   .backCurrentSlot[data-closing='true'],
   .monthContent[data-dir='prev'],

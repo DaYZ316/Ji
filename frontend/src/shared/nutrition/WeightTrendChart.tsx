@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import {
   buildWeightTrendLayout,
@@ -67,6 +68,7 @@ export function WeightTrendChart({
   const headingId = `weight-heading-${baseId}`
   const svgTitleId = `weight-svg-title-${baseId}`
   const svgDescId = `weight-svg-desc-${baseId}`
+  const { ref: chartRef, revealed } = useRevealState<HTMLElement>()
   const svgRef = useRef<SVGSVGElement>(null)
   const crosshairRef = useRef<SVGGElement>(null)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
@@ -152,7 +154,13 @@ export function WeightTrendChart({
   }
 
   return (
-    <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
+    <section
+      ref={chartRef}
+      className={rootClass}
+      data-revealed={revealed || undefined}
+      data-loading={loading || undefined}
+      aria-labelledby={headingId}
+    >
       <header className={styles.header}>
         <h3 id={headingId} className={styles.title}>
           {title}

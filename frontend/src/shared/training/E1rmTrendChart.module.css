@@ -135,6 +135,33 @@
   margin: 0;
 }
 
+.chart:not([data-revealed]) .statValue {
+  opacity: 0;
+}
+
+.chart[data-revealed] .stat:nth-child(1) .statValue {
+  animation: e1rmScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.chart[data-revealed] .stat:nth-child(2) .statValue {
+  animation: e1rmScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+}
+
+.chart[data-revealed] .stat:nth-child(3) .statValue {
+  animation: e1rmScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+@keyframes e1rmScoreRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
 .figure {
   display: inline-block;
   color: var(--ink);
@@ -229,6 +256,18 @@
 
 .area {
   fill: color-mix(in srgb, var(--primary) 15%, transparent);
+}
+
+.chart:not([data-revealed]) .area,
+.chart:not([data-revealed]) .pointDot {
+  opacity: 0;
+}
+
+.chart:not([data-revealed]) .line {
+  stroke-dashoffset: 1;
+}
+
+.chart[data-revealed] .area {
   animation: areaFade var(--motion-move) var(--ease-out) 140ms backwards;
 }
 
@@ -240,7 +279,14 @@
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: lineDraw 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.chart[data-revealed] .line {
+  animation: lineDraw 640ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.chart[data-revealed] .pointDot {
+  animation: pointPop 420ms cubic-bezier(0.22, 1.2, 0.36, 1) 240ms backwards;
 }
 
 @keyframes lineDraw {
@@ -252,6 +298,13 @@
 @keyframes areaFade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes pointPop {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 
@@ -300,6 +353,8 @@
   fill: var(--surface);
   stroke: var(--primary);
   stroke-width: 2.25;
+  transform-box: fill-box;
+  transform-origin: center;
   transition:
     r var(--motion-press) var(--ease-out),
     fill var(--motion-feedback) var(--ease-out),
@@ -343,8 +398,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chart:not([data-revealed]) :is(.statValue, .area, .pointDot) {
+    opacity: 1;
+  }
+
+  .chart:not([data-revealed]) .line {
+    stroke-dashoffset: 0;
+  }
+
   .chart,
   .chart[data-loading='true']::before,
+  .statValue,
   .area,
   .line,
   .crosshair,

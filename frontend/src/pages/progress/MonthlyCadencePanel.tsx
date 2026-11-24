@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/Button'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TextButtonLink } from '@/shared/ui/TextButton'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
+import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { buildMonthlyCadence, formatMonthLabel, formatShortMonthDay, shiftMonth } from './cadence'
 import styles from './ProgressPage.module.css'
@@ -46,13 +47,39 @@ export function MonthlyCadencePanel({
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [pinnedDay, setPinnedDay] = useState<string | null>(null)
 
+  const { ref: panelRef, revealed } = useRevealState<HTMLElement>()
   const backCurrentPresence = usePresence(month !== currentMonth, 220)
   const cadence = buildMonthlyCadence(month, today, workoutCalendar, mealCalendar)
+  const statsActive = revealed && loaded
 
-  const animatedRecords = useAnimatedNumber(cadence.totalRecords)
-  const animatedSets = useAnimatedNumber(cadence.totalSets)
-  const animatedMeals = useAnimatedNumber(cadence.totalMeals)
-  const animatedCalories = useAnimatedNumber(Math.round(cadence.totalCalories))
+  const animatedRecords = useAnimatedNumber(cadence.totalRecords, 600, 0, {
+    active: statsActive,
+    delay: 0,
+  })
+  const animatedSets = useAnimatedNumber(cadence.totalSets, 600, 0, {
+    active: statsActive,
+    delay: 70,
+  })
+  const animatedMeals = useAnimatedNumber(cadence.totalMeals, 600, 0, {
+    active: statsActive,
+    delay: 140,
+  })
+  const animatedCalories = useAnimatedNumber(Math.round(cadence.totalCalories), 640, 0, {
+    active: statsActive,
+    delay: 210,
+  })
+  const animatedTrainingDays = useAnimatedNumber(cadence.trainingDays, 520, 0, {
+    active: statsActive,
+    delay: 70,
+  })
+  const animatedMealDays = useAnimatedNumber(cadence.mealDays, 520, 0, {
+    active: statsActive,
+    delay: 210,
+  })
+  const animatedAvgCalories = useAnimatedNumber(cadence.avgMealCalories, 580, 0, {
+    active: statsActive,
+    delay: 280,
+  })
 
   const activeDayDate = hoveredDay ?? pinnedDay
   const activeDay = activeDayDate
@@ -103,7 +130,9 @@ export function MonthlyCadencePanel({
 
   return (
     <section
+      ref={panelRef}
       className={styles.monthPanel}
+      data-revealed={statsActive ? 'true' : undefined}
       data-refreshing={refreshing || undefined}
       aria-labelledby={titleId}
       aria-busy={!loaded || refreshing}
@@ -185,7 +214,7 @@ export function MonthlyCadencePanel({
               </dd>
               {cadence.trainingDays > 0 && (
                 <dd className={styles.statSubMeta}>
-                  {t(($) => $.month.activeDays, { count: cadence.trainingDays })}
+                  {t(($) => $.month.activeDays, { count: animatedTrainingDays })}
                 </dd>
               )}
             </div>
@@ -204,7 +233,7 @@ export function MonthlyCadencePanel({
               </dd>
               {cadence.mealDays > 0 && (
                 <dd className={styles.statSubMeta}>
-                  {t(($) => $.month.activeDays, { count: cadence.mealDays })}
+                  {t(($) => $.month.activeDays, { count: animatedMealDays })}
                 </dd>
               )}
             </div>
@@ -216,7 +245,7 @@ export function MonthlyCadencePanel({
               </dd>
               {cadence.avgMealCalories > 0 && (
                 <dd className={styles.statSubMeta}>
-                  {t(($) => $.month.avgDaily, { value: cadence.avgMealCalories })}
+                  {t(($) => $.month.avgDaily, { value: animatedAvgCalories })}
                 </dd>
               )}
             </div>

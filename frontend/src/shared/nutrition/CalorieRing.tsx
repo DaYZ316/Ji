@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import type { Targets, TrainingBonus } from './api'
 import styles from './CalorieRing.module.css'
@@ -61,11 +63,15 @@ function NutrientTrack({
   consumed,
   target,
   previewDelta = 0,
+  revealed,
+  beat,
 }: {
   label: string
   consumed: number
   target: number
   previewDelta?: number
+  revealed: boolean
+  beat: 1 | 2 | 3
 }) {
   const fill = percent(consumed, target)
   const projected = Math.max(0, consumed + previewDelta)
@@ -76,6 +82,19 @@ function NutrientTrack({
   const ratioPercent = target > 0 ? Math.round((consumed / target) * 100) : 0
   const deltaText = hasPreview ? formatMacroDelta(previewDelta) : null
   const trackRef = useRef<HTMLDivElement>(null)
+  const delay = beat * 70
+  const animatedConsumed = useAnimatedNumber(Math.round(consumed), 560, 0, {
+    active: revealed,
+    delay,
+  })
+  const animatedTarget = useAnimatedNumber(Math.round(target), 560, 0, {
+    active: revealed,
+    delay,
+  })
+  const animatedPercent = useAnimatedNumber(ratioPercent, 560, 0, {
+    active: revealed,
+    delay,
+  })
 
   useLayoutEffect(() => {
     const node = trackRef.current
@@ -87,15 +106,15 @@ function NutrientTrack({
   }, [fill, projectedFill])
 
   return (
-    <div className={styles.nutrient}>
+    <div className={styles.nutrient} data-beat={beat}>
       <div className={styles.nutrientHeader}>
         <span className={styles.nutrientLabelGroup}>
           <span className={styles.nutrientLabel}>{label}</span>
-          {target > 0 && <span className={styles.nutrientPercent}>{ratioPercent}%</span>}
+          {target > 0 && <span className={styles.nutrientPercent}>{animatedPercent}%</span>}
         </span>
         <span className={styles.nutrientValue}>
           <strong className={styles.nutrientConsumed} data-over={over ? 'true' : undefined}>
-            {Math.round(consumed)}
+            {animatedConsumed}
           </strong>
           {deltaText && (
             <span
@@ -105,7 +124,7 @@ function NutrientTrack({
               {deltaText}
             </span>
           )}
-          <span className={styles.nutrientTarget}>/ {Math.round(target)}</span>
+          <span className={styles.nutrientTarget}>/ {animatedTarget}</span>
           <span className={styles.macroUnit}>g</span>
         </span>
       </div>
@@ -143,8 +162,10 @@ export function CalorieRing({
   previewLabel?: string
   macroSplitLabels?: CalorieRingMacroSplitLabels
 }) {
+  const { ref: ringRef, revealed } = useRevealState<HTMLElement>()
   const tipRef = useRef<SVGGElement>(null)
   const fill = percent(consumed.caloriesKcal, target.caloriesKcal)
+  const visibleFill = revealed ? fill : 0
   const previewKcal = preview ? preview.caloriesKcal : 0
   const hasPreview =
     preview !== null &&
@@ -161,8 +182,13 @@ export function CalorieRing({
   const displayDelta = Math.abs(Math.round(remaining))
   const deltaLabel = over ? labels.over : labels.remaining
 
-  const animatedConsumed = useAnimatedNumber(Math.round(consumed.caloriesKcal))
-  const animatedDelta = useAnimatedNumber(displayDelta)
+  const animatedConsumed = useAnimatedNumber(Math.round(consumed.caloriesKcal), 660, 0, {
+    active: revealed,
+  })
+  const animatedDelta = useAnimatedNumber(displayDelta, 620, 0, {
+    active: revealed,
+    delay: 70,
+  })
 
   const previewRoundedKcal = Math.round(previewKcal)
   const previewSpan = hasPreview ? Math.abs(projectedFill - fill) : 0
@@ -171,8 +197,8 @@ export function CalorieRing({
   useLayoutEffect(() => {
     const node = tipRef.current
     if (!node) return
-    node.style.setProperty('--tip-angle', `${(fill * 360).toFixed(2)}deg`)
-  }, [fill])
+    node.style.setProperty('--tip-angle', `${(visibleFill * 360).toFixed(2)}deg`)
+  }, [visibleFill])
 
   const proteinKcal = Math.max(0, consumed.proteinG) * 4
   const carbsKcal = Math.max(0, consumed.carbsG) * 4
@@ -188,7 +214,13 @@ export function CalorieRing({
   const summary = `${Math.round(consumed.caloriesKcal)} / ${Math.round(target.caloriesKcal)} ${labels.kcal}, ${deltaLabel} ${displayDelta}`
 
   return (
-    <section className={styles.ring} data-variant={variant} aria-label={summary}>
+    <section
+      ref={ringRef}
+      className={styles.ring}
+      data-variant={variant}
+      data-revealed={revealed || undefined}
+      aria-label={summary}
+    >
       <div className={styles.canvas}>
         <svg viewBox="0 0 200 200" role="img" aria-label={summary}>
           <g className={styles.dialTicks} aria-hidden="true">
@@ -222,12 +254,12 @@ export function CalorieRing({
             cx={CENTER}
             cy={CENTER}
             r={RADIUS}
-            strokeDasharray={`${fill * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+            strokeDasharray={`${visibleFill * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           />
           <g
             ref={tipRef}
             className={styles.tipGroup}
-            data-visible={fill > 0.015 ? 'true' : undefined}
+            data-visible={visibleFill > 0.015 ? 'true' : undefined}
             data-over={over ? 'true' : undefined}
             aria-hidden="true"
           >
@@ -260,18 +292,24 @@ export function CalorieRing({
           consumed={consumed.proteinG}
           target={target.proteinG}
           previewDelta={preview?.proteinG ?? 0}
+          revealed={revealed}
+          beat={1}
         />
         <NutrientTrack
           label={labels.carbs}
           consumed={consumed.carbsG}
           target={target.carbsG}
           previewDelta={preview?.carbsG ?? 0}
+          revealed={revealed}
+          beat={2}
         />
         <NutrientTrack
           label={labels.fat}
           consumed={consumed.fatG}
           target={target.fatG}
           previewDelta={preview?.fatG ?? 0}
+          revealed={revealed}
+          beat={3}
         />
 
         {variant === 'hero' && macroSplitLabels && totalMacroKcal > 0 && (
@@ -281,15 +319,19 @@ export function CalorieRing({
               <span className={styles.macroSplitLegend}>
                 <span className={styles.splitLegendItem}>
                   <span className={styles.splitDot} data-macro="protein" aria-hidden="true" />
-                  {macroSplitLabels.protein} {proteinPct}%
+                  {macroSplitLabels.protein}{' '}
+                  <AnimatedNumber value={proteinPct} active={revealed} delay={280} duration={500} />
+                  %
                 </span>
                 <span className={styles.splitLegendItem}>
                   <span className={styles.splitDot} data-macro="carbs" aria-hidden="true" />
-                  {macroSplitLabels.carbs} {carbsPct}%
+                  {macroSplitLabels.carbs}{' '}
+                  <AnimatedNumber value={carbsPct} active={revealed} delay={320} duration={500} />%
                 </span>
                 <span className={styles.splitLegendItem}>
                   <span className={styles.splitDot} data-macro="fat" aria-hidden="true" />
-                  {macroSplitLabels.fat} {fatPct}%
+                  {macroSplitLabels.fat}{' '}
+                  <AnimatedNumber value={fatPct} active={revealed} delay={360} duration={500} />%
                 </span>
               </span>
             </div>
@@ -317,7 +359,9 @@ export function CalorieRing({
               <path d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z" />
             </svg>
             <span>{labels.bonus}</span>
-            <span className={styles.bonusValue}>+{bonus.caloriesKcal}</span>
+            <span className={styles.bonusValue}>
+              +<AnimatedNumber value={bonus.caloriesKcal} active={revealed} delay={280} />
+            </span>
             <span className={styles.macroUnit}>{labels.kcal}</span>
             {variant === 'hero' && (bonus.proteinG > 0 || bonus.carbsG > 0) && (
               <span className={styles.bonusSplit}>

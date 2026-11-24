@@ -287,6 +287,71 @@
   margin: var(--space-1) 0 0;
 }
 
+.heroPanel[data-revealed] .heroRunway > div:nth-child(1) dd {
+  animation: nutritionScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+}
+
+.heroPanel[data-revealed] .heroRunway > div:nth-child(2) dd {
+  animation: nutritionScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+}
+
+.heroPanel[data-revealed] .heroRunway > div:nth-child(3) dd {
+  animation: nutritionScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 280ms backwards;
+}
+
+.favorites[data-revealed] .capacityCurrent,
+.timeline[data-revealed] .capacityCurrent {
+  animation: nutritionScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.timeline[data-revealed] .mealRow:not(.rowSkeleton),
+.favorites[data-revealed] .favoriteRow:not(.rowSkeleton) {
+  animation: nutritionLineIn 500ms var(--ease-out) var(--row-delay, 0ms) backwards;
+}
+
+.timeline[data-revealed] .mealRow:nth-child(2),
+.favorites[data-revealed] .favoriteRow:nth-child(2) {
+  --row-delay: 55ms;
+}
+
+.timeline[data-revealed] .mealRow:nth-child(3),
+.favorites[data-revealed] .favoriteRow:nth-child(3) {
+  --row-delay: 110ms;
+}
+
+.timeline[data-revealed] .mealRow:nth-child(4),
+.favorites[data-revealed] .favoriteRow:nth-child(4) {
+  --row-delay: 165ms;
+}
+
+.timeline[data-revealed] .mealRow:nth-child(5),
+.favorites[data-revealed] .favoriteRow:nth-child(5) {
+  --row-delay: 220ms;
+}
+
+.timeline[data-revealed] .mealRow:nth-child(n + 6),
+.favorites[data-revealed] .favoriteRow:nth-child(n + 6) {
+  --row-delay: 275ms;
+}
+
+@keyframes nutritionScoreRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
+@keyframes nutritionLineIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
 .heroStatFigure {
   display: inline-block;
   color: var(--ink);
@@ -2821,6 +2886,11 @@
   .timeline,
   .heroPanel[data-refreshing='true']::before,
   .timeline[data-refreshing='true']::before,
+  .heroPanel[data-revealed] .heroRunway dd,
+  .favorites[data-revealed] .capacityCurrent,
+  .timeline[data-revealed] .capacityCurrent,
+  .timeline[data-revealed] .mealRow:not(.rowSkeleton),
+  .favorites[data-revealed] .favoriteRow:not(.rowSkeleton),
   .composer,
   .confirm,
   .todayJumpSlot,

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import styles from './MacroSplitBar.module.css'
 
 export function MacroSplitBar({
@@ -13,6 +14,14 @@ export function MacroSplitBar({
   className?: string
 }) {
   const barRef = useRef<HTMLDivElement>(null)
+  const { ref: revealRef, revealed } = useRevealState<HTMLDivElement>()
+  const setRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      barRef.current = node
+      return revealRef(node)
+    },
+    [revealRef],
+  )
 
   useLayoutEffect(() => {
     const node = barRef.current
@@ -24,8 +33,9 @@ export function MacroSplitBar({
 
   return (
     <div
-      ref={barRef}
+      ref={setRef}
       className={className ? `${styles.bar} ${className}` : styles.bar}
+      data-revealed={revealed || undefined}
       aria-hidden="true"
     >
       {proteinPct > 0 && <div className={styles.protein} />}

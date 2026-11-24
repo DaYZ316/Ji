@@ -33,6 +33,7 @@ import {
   fetchRecentExercises,
   fetchWorkoutCalendar,
 } from '@/shared/training/progress'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -46,7 +47,7 @@ import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { currentMonthString } from './cadence'
 import { MonthlyCadencePanel } from './MonthlyCadencePanel'
 import styles from './ProgressPage.module.css'
@@ -168,10 +169,10 @@ export function ProgressPage() {
   const weightEditorTitleId = useId()
   const toast = useToast()
   const headingReveal = useReveal<HTMLElement>()
-  const trendReveal = useReveal<HTMLElement>()
+  const trendEntrance = useRevealState<HTMLElement>({ reveal: true })
   const muscleReveal = useReveal<HTMLElement>()
   const monthReveal = useReveal<HTMLDivElement>()
-  const weightReveal = useReveal<HTMLElement>()
+  const weightEntrance = useRevealState<HTMLElement>({ reveal: true })
 
   useErrorNotification('progress:data', error)
 
@@ -514,7 +515,7 @@ export function ProgressPage() {
 
       <div className={styles.analyticsGrid}>
         <section
-          ref={trendReveal}
+          ref={trendEntrance.ref}
           className={styles.panel}
           aria-labelledby="progress-trend-title"
           aria-busy={statsInitialLoading || statsRefreshing}
@@ -658,7 +659,18 @@ export function ProgressPage() {
                     <dt>{t(($) => $.trend.bestWeight)}</dt>
                     <dd>
                       <strong className={styles.highlightFigure}>
-                        {stats.bestWeight !== null ? formatMetricValue(stats.bestWeight) : '—'}
+                        {stats.bestWeight !== null ? (
+                          <AnimatedNumber
+                            value={stats.bestWeight}
+                            decimals={1}
+                            active={trendEntrance.revealed}
+                            delay={140}
+                            duration={580}
+                            format={formatMetricValue}
+                          />
+                        ) : (
+                          '—'
+                        )}
                       </strong>
                       {stats.bestWeight !== null && (
                         <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
@@ -669,9 +681,18 @@ export function ProgressPage() {
                     <dt>{t(($) => $.trend.bestVolume)}</dt>
                     <dd>
                       <strong className={styles.highlightFigure}>
-                        {stats.bestSetVolume !== null
-                          ? formatMetricValue(stats.bestSetVolume)
-                          : '—'}
+                        {stats.bestSetVolume !== null ? (
+                          <AnimatedNumber
+                            value={stats.bestSetVolume}
+                            decimals={1}
+                            active={trendEntrance.revealed}
+                            delay={210}
+                            duration={580}
+                            format={formatMetricValue}
+                          />
+                        ) : (
+                          '—'
+                        )}
                       </strong>
                       {stats.bestSetVolume !== null && (
                         <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
@@ -681,7 +702,14 @@ export function ProgressPage() {
                   <div>
                     <dt>{t(($) => $.trend.effectiveSets)}</dt>
                     <dd>
-                      <strong className={styles.highlightFigure}>{stats.totalEffectiveSets}</strong>
+                      <strong className={styles.highlightFigure}>
+                        <AnimatedNumber
+                          value={stats.totalEffectiveSets}
+                          active={trendEntrance.revealed}
+                          delay={280}
+                          duration={540}
+                        />
+                      </strong>
                       <span className={styles.unit}>{t(($) => $.trend.setsUnit)}</span>
                     </dd>
                   </div>
@@ -777,7 +805,7 @@ export function ProgressPage() {
       </div>
 
       <section
-        ref={weightReveal}
+        ref={weightEntrance.ref}
         className={styles.panel}
         aria-labelledby="progress-weight-title"
         aria-busy={weightInitialLoading || weightRefreshing}
@@ -875,9 +903,17 @@ export function ProgressPage() {
                       </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
-                          {weight.latestTrendWeightKg !== null
-                            ? formatMetricValue(weight.latestTrendWeightKg)
-                            : '—'}
+                          {weight.latestTrendWeightKg !== null ? (
+                            <AnimatedNumber
+                              value={weight.latestTrendWeightKg}
+                              decimals={1}
+                              active={weightEntrance.revealed}
+                              duration={600}
+                              format={formatMetricValue}
+                            />
+                          ) : (
+                            '—'
+                          )}
                         </strong>
                         <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
                       </dd>
@@ -889,7 +925,18 @@ export function ProgressPage() {
                       </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
-                          {weight.trendChangeKg !== null ? signedValue(weight.trendChangeKg) : '—'}
+                          {weight.trendChangeKg !== null ? (
+                            <AnimatedNumber
+                              value={weight.trendChangeKg}
+                              decimals={1}
+                              active={weightEntrance.revealed}
+                              delay={70}
+                              duration={580}
+                              format={signedValue}
+                            />
+                          ) : (
+                            '—'
+                          )}
                         </strong>
                         <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
                       </dd>
@@ -901,7 +948,18 @@ export function ProgressPage() {
                       </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
-                          {weight.weeklyRateKg !== null ? signedValue(weight.weeklyRateKg) : '—'}
+                          {weight.weeklyRateKg !== null ? (
+                            <AnimatedNumber
+                              value={weight.weeklyRateKg}
+                              decimals={1}
+                              active={weightEntrance.revealed}
+                              delay={140}
+                              duration={580}
+                              format={signedValue}
+                            />
+                          ) : (
+                            '—'
+                          )}
                         </strong>
                         <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
                       </dd>
@@ -913,9 +971,29 @@ export function ProgressPage() {
                       </dt>
                       <dd>
                         <strong className={styles.highlightFigure}>
-                          {weight.lowestWeightKg !== null && weight.highestWeightKg !== null
-                            ? `${formatMetricValue(weight.lowestWeightKg)}–${formatMetricValue(weight.highestWeightKg)}`
-                            : '—'}
+                          {weight.lowestWeightKg !== null && weight.highestWeightKg !== null ? (
+                            <>
+                              <AnimatedNumber
+                                value={weight.lowestWeightKg}
+                                decimals={1}
+                                active={weightEntrance.revealed}
+                                delay={210}
+                                duration={580}
+                                format={formatMetricValue}
+                              />
+                              –
+                              <AnimatedNumber
+                                value={weight.highestWeightKg}
+                                decimals={1}
+                                active={weightEntrance.revealed}
+                                delay={210}
+                                duration={580}
+                                format={formatMetricValue}
+                              />
+                            </>
+                          ) : (
+                            '—'
+                          )}
                         </strong>
                         <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
                       </dd>
@@ -991,35 +1069,78 @@ export function ProgressPage() {
                 </div>
                 <p className={styles.sectionNote}>{t(($) => $.weight.adaptive.readyNote)}</p>
                 <p className={styles.adaptiveFigure}>
-                  <strong className={styles.highlightFigure}>{adaptive.estimatedTdeeKcal}</strong>
+                  <strong className={styles.highlightFigure}>
+                    <AnimatedNumber
+                      value={adaptive.estimatedTdeeKcal}
+                      active={weightEntrance.revealed}
+                      delay={140}
+                      duration={640}
+                    />
+                  </strong>
                   <span className={styles.unit}>{t(($) => $.weight.adaptive.perDay)}</span>
                 </p>
                 <dl className={styles.adaptiveBreakdown}>
                   <div>
                     <dt>{t(($) => $.weight.adaptive.avgIntake)}</dt>
                     <dd>
-                      {adaptive.averageIntakeKcal ?? '—'}{' '}
+                      {adaptive.averageIntakeKcal !== null ? (
+                        <AnimatedNumber
+                          value={adaptive.averageIntakeKcal}
+                          active={weightEntrance.revealed}
+                          delay={210}
+                          duration={560}
+                        />
+                      ) : (
+                        '—'
+                      )}{' '}
                       <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
                     </dd>
                   </div>
                   <div>
                     <dt>{t(($) => $.weight.adaptive.trendDelta)}</dt>
                     <dd>
-                      {adaptive.trendChangeKg !== null ? signedValue(adaptive.trendChangeKg) : '—'}{' '}
+                      {adaptive.trendChangeKg !== null ? (
+                        <AnimatedNumber
+                          value={adaptive.trendChangeKg}
+                          decimals={1}
+                          active={weightEntrance.revealed}
+                          delay={280}
+                          duration={560}
+                          format={signedValue}
+                        />
+                      ) : (
+                        '—'
+                      )}{' '}
                       <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
                     </dd>
                   </div>
                   <div>
                     <dt>{t(($) => $.weight.weeklyRate)}</dt>
                     <dd>
-                      {adaptive.weeklyRateKg !== null ? signedValue(adaptive.weeklyRateKg) : '—'}{' '}
+                      {adaptive.weeklyRateKg !== null ? (
+                        <AnimatedNumber
+                          value={adaptive.weeklyRateKg}
+                          decimals={1}
+                          active={weightEntrance.revealed}
+                          delay={350}
+                          duration={560}
+                          format={signedValue}
+                        />
+                      ) : (
+                        '—'
+                      )}{' '}
                       <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
                     </dd>
                   </div>
                   <div>
                     <dt>{t(($) => $.weight.adaptive.formula)}</dt>
                     <dd>
-                      {adaptive.formulaTdeeKcal}{' '}
+                      <AnimatedNumber
+                        value={adaptive.formulaTdeeKcal}
+                        active={weightEntrance.revealed}
+                        delay={420}
+                        duration={560}
+                      />{' '}
                       <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
                     </dd>
                   </div>
@@ -1030,16 +1151,42 @@ export function ProgressPage() {
                       {t(($) => $.weight.adaptive.currentTarget)}
                     </span>
                     <strong>
-                      {adaptive.currentBaseTargets.caloriesKcal}{' '}
+                      <AnimatedNumber
+                        value={adaptive.currentBaseTargets.caloriesKcal}
+                        active={weightEntrance.revealed}
+                        delay={280}
+                        duration={560}
+                      />{' '}
                       <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
                     </strong>
                     <span className={styles.adaptiveMacros}>
                       {nutrition(($) => $.summary.protein)}{' '}
-                      {formatMetricValue(adaptive.currentBaseTargets.proteinG)}
+                      <AnimatedNumber
+                        value={adaptive.currentBaseTargets.proteinG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={320}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
-                      {formatMetricValue(adaptive.currentBaseTargets.carbsG)}
+                      <AnimatedNumber
+                        value={adaptive.currentBaseTargets.carbsG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={320}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
-                      {formatMetricValue(adaptive.currentBaseTargets.fatG)}
+                      <AnimatedNumber
+                        value={adaptive.currentBaseTargets.fatG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={320}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)}
                     </span>
                   </div>
@@ -1048,16 +1195,42 @@ export function ProgressPage() {
                       {t(($) => $.weight.adaptive.recommended)}
                     </span>
                     <strong>
-                      {adaptive.recommendedTargets.caloriesKcal}{' '}
+                      <AnimatedNumber
+                        value={adaptive.recommendedTargets.caloriesKcal}
+                        active={weightEntrance.revealed}
+                        delay={350}
+                        duration={560}
+                      />{' '}
                       <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
                     </strong>
                     <span className={styles.adaptiveMacros}>
                       {nutrition(($) => $.summary.protein)}{' '}
-                      {formatMetricValue(adaptive.recommendedTargets.proteinG)}
+                      <AnimatedNumber
+                        value={adaptive.recommendedTargets.proteinG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={390}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
-                      {formatMetricValue(adaptive.recommendedTargets.carbsG)}
+                      <AnimatedNumber
+                        value={adaptive.recommendedTargets.carbsG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={390}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
-                      {formatMetricValue(adaptive.recommendedTargets.fatG)}
+                      <AnimatedNumber
+                        value={adaptive.recommendedTargets.fatG}
+                        decimals={1}
+                        active={weightEntrance.revealed}
+                        delay={390}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                       {nutrition(($) => $.units.g)}
                     </span>
                   </div>
@@ -1109,7 +1282,7 @@ export function ProgressPage() {
                       required: adaptive.requiredSpanDays,
                       unit: t(($) => $.weight.adaptive.daysUnit),
                     },
-                  ].map((milestone) => {
+                  ].map((milestone, index) => {
                     const percent = Math.min(
                       100,
                       Math.round((milestone.current / milestone.required) * 100),
@@ -1119,7 +1292,13 @@ export function ProgressPage() {
                         <div className={styles.adaptiveProgressHead}>
                           <span>{milestone.label}</span>
                           <span className={styles.adaptiveProgressCount}>
-                            {milestone.current} / {milestone.required} {milestone.unit}
+                            <AnimatedNumber
+                              value={milestone.current}
+                              active={weightEntrance.revealed}
+                              delay={140 + index * 70}
+                              duration={520}
+                            />{' '}
+                            / {milestone.required} {milestone.unit}
                           </span>
                         </div>
                         <svg

@@ -13,9 +13,32 @@
   position: absolute;
   top: 0;
   height: 100%;
+  transform-origin: left center;
   transition:
     left var(--motion-move) var(--ease-out),
     width var(--motion-move) var(--ease-out);
+}
+
+.bar:not([data-revealed]) :is(.protein, .carbs, .fat) {
+  scale: 0 1;
+}
+
+.bar[data-revealed] .protein {
+  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.bar[data-revealed] .carbs {
+  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+}
+
+.bar[data-revealed] .fat {
+  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+}
+
+@keyframes splitFill {
+  from {
+    scale: 0 1;
+  }
 }
 
 .protein {
@@ -37,9 +60,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bar:not([data-revealed]) :is(.protein, .carbs, .fat) {
+    scale: 1 1;
+  }
+
   .protein,
   .carbs,
   .fat {
+    animation: none;
     transition: none;
   }
 }

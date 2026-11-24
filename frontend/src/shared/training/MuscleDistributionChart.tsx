@@ -13,7 +13,8 @@ import {
   type AnatomyView,
 } from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 
 export type MuscleDistributionChartProps = {
   items: readonly MuscleDistributionItem[]
@@ -109,6 +110,7 @@ export function MuscleDistributionChart({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [detailsExpanded, setDetailsExpanded] = useState(false)
+  const { ref: chartRef, revealed } = useRevealState<HTMLElement>()
   const chipReveal = useReveal<HTMLLIElement>(true)
 
   const rowByKey = new Map(layout.rows.map((row) => [row.key, row] as const))
@@ -138,7 +140,13 @@ export function MuscleDistributionChart({
   }
 
   return (
-    <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
+    <section
+      ref={chartRef}
+      className={rootClass}
+      data-revealed={revealed || undefined}
+      data-loading={loading || undefined}
+      aria-labelledby={headingId}
+    >
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h3 id={headingId} className={styles.title}>
@@ -165,7 +173,15 @@ export function MuscleDistributionChart({
         </div>
         {hasRows && (
           <div className={styles.total}>
-            <span className={styles.totalFigure}>{formatMetricValue(displayTotal)}</span>
+            <span className={styles.totalFigure}>
+              <AnimatedNumber
+                value={displayTotal}
+                decimals={1}
+                active={revealed}
+                duration={600}
+                format={formatMetricValue}
+              />
+            </span>
             <span className={styles.unit}>{unitLabel}</span>
           </div>
         )}
@@ -280,15 +296,38 @@ export function MuscleDistributionChart({
                 </span>
                 <span className={styles.focusMetrics}>
                   <strong className={styles.primaryCount}>
-                    {formatMetricValue(spotlightRow.primarySets)}
+                    <AnimatedNumber
+                      value={spotlightRow.primarySets}
+                      decimals={1}
+                      active={revealed}
+                      delay={70}
+                      duration={520}
+                      format={formatMetricValue}
+                    />
                   </strong>
                   {spotlightRow.secondarySets > 0 && (
                     <span className={styles.secondaryCount}>
-                      +{formatMetricValue(spotlightRow.secondarySets)}
+                      +
+                      <AnimatedNumber
+                        value={spotlightRow.secondarySets}
+                        decimals={1}
+                        active={revealed}
+                        delay={110}
+                        duration={520}
+                        format={formatMetricValue}
+                      />
                     </span>
                   )}
                   <span className={styles.countUnit}>{unitLabel}</span>
-                  <span className={styles.shareBadge}>{spotlightRow.sharePercent}%</span>
+                  <span className={styles.shareBadge}>
+                    <AnimatedNumber
+                      value={spotlightRow.sharePercent}
+                      active={revealed}
+                      delay={140}
+                      duration={520}
+                    />
+                    %
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -318,7 +357,7 @@ export function MuscleDistributionChart({
             <div className={styles.detailsCollapsible} data-expanded={detailsExpanded || undefined}>
               <div className={styles.detailsClip}>
                 <ul id={listId} className={styles.list} aria-label={ariaLabel ?? title}>
-                  {layout.rows.map((row) => {
+                  {layout.rows.map((row, index) => {
                     const level = getIntensityLevel(row, maxPrimarySets)
                     const isSelected = effectiveSelectedKey === row.key
                     const isActive = activeKey === row.key
@@ -359,11 +398,26 @@ export function MuscleDistributionChart({
                             </span>
                             <span className={styles.counts}>
                               <span className={styles.primaryCount}>
-                                {formatMetricValue(row.primarySets)}
+                                <AnimatedNumber
+                                  value={row.primarySets}
+                                  decimals={1}
+                                  active={revealed}
+                                  delay={Math.min(index, 6) * 55}
+                                  duration={520}
+                                  format={formatMetricValue}
+                                />
                               </span>
                               {row.secondarySets > 0 && (
                                 <span className={styles.secondaryCount}>
-                                  +{formatMetricValue(row.secondarySets)}
+                                  +
+                                  <AnimatedNumber
+                                    value={row.secondarySets}
+                                    decimals={1}
+                                    active={revealed}
+                                    delay={Math.min(index, 6) * 55 + 40}
+                                    duration={520}
+                                    format={formatMetricValue}
+                                  />
                                 </span>
                               )}
                               <span className={styles.countUnit}>{unitLabel}</span>

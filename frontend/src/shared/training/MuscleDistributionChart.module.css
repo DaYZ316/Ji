@@ -121,6 +121,18 @@
   gap: var(--space-1);
 }
 
+.chart:not([data-revealed]) :is(.total, .focusMetrics) {
+  opacity: 0;
+}
+
+.chart[data-revealed] .total {
+  animation: muscleScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.chart[data-revealed] .focusMetrics {
+  animation: muscleScoreRoll 560ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+}
+
 .totalFigure {
   display: inline-block;
   color: var(--ink);
@@ -144,7 +156,14 @@
   gap: var(--space-4);
   align-items: start;
   min-width: 0;
-  animation: anatomyReveal var(--motion-move) var(--ease-out) backwards;
+}
+
+.chart:not([data-revealed]) .content {
+  opacity: 0;
+}
+
+.chart[data-revealed] .content {
+  animation: anatomyReveal 520ms var(--ease-out) backwards;
 }
 
 .content[data-empty='true'] {
@@ -538,11 +557,11 @@
 
 .item[data-revealed] .chipBarPrimary,
 .item[data-revealed] .chipBarSecondary {
-  animation: chipBarEnter var(--motion-move) var(--ease-out) backwards;
+  animation: chipBarEnter 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .item[data-revealed] .chipBarSecondary {
-  animation-delay: var(--motion-move);
+  animation-delay: 140ms;
 }
 
 .chip[data-selected='true'] .chipBarTrack {
@@ -645,6 +664,17 @@
   }
 }
 
+@keyframes muscleScoreRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
 @keyframes anatomyReveal {
   from {
     opacity: 0;
@@ -669,8 +699,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chart:not([data-revealed]) :is(.total, .focusMetrics, .content) {
+    opacity: 1;
+  }
+
   .chart,
   .chart[data-loading='true']::before,
+  .total,
+  .focusMetrics,
   .content {
     animation: none;
   }

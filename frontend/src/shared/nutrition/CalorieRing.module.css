@@ -1,4 +1,8 @@
 .ring {
+  --beat-step: 70ms;
+  --ring-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --ring-sprint: cubic-bezier(0.16, 1, 0.3, 1);
+
   display: grid;
   grid-template-columns: minmax(148px, 176px) minmax(0, 1fr);
   gap: var(--space-6);
@@ -52,9 +56,8 @@
   stroke: var(--primary);
   stroke-width: 11;
   stroke-linecap: round;
-  animation: arcReveal 540ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition:
-    stroke-dasharray 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    stroke-dasharray 660ms var(--ring-sprint),
     stroke var(--motion-feedback) var(--ease-out);
 }
 
@@ -87,7 +90,7 @@
   transform-origin: 100px 100px;
   transform: rotate(var(--tip-angle, 0deg));
   transition:
-    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 660ms var(--ring-sprint),
     opacity var(--motion-feedback) var(--ease-out);
 }
 
@@ -106,9 +109,67 @@
   stroke: var(--negative);
 }
 
-@keyframes arcReveal {
+.ring:not([data-revealed]) :is(.value, .delta, .nutrientValue, .nutrientPercent, .bonus) {
+  opacity: 0;
+}
+
+.ring:not([data-revealed]) .nutrientFill {
+  scale: 0 1;
+}
+
+.ring[data-revealed] .value {
+  animation: ringScoreRoll 600ms var(--ring-spring) backwards;
+}
+
+.ring[data-revealed] .delta {
+  animation: ringLineIn 500ms var(--ease-out) var(--beat-step) backwards;
+}
+
+.ring[data-revealed] .nutrient[data-beat='1'] {
+  --beat: 1;
+}
+
+.ring[data-revealed] .nutrient[data-beat='2'] {
+  --beat: 2;
+}
+
+.ring[data-revealed] .nutrient[data-beat='3'] {
+  --beat: 3;
+}
+
+.ring[data-revealed] :is(.nutrientValue, .nutrientPercent) {
+  animation: ringScoreRoll 560ms var(--ring-spring) calc(var(--beat, 1) * var(--beat-step)) backwards;
+}
+
+.ring[data-revealed] .nutrientFill {
+  animation: ringMeterFill 560ms var(--ring-sprint) calc(var(--beat, 1) * var(--beat-step)) backwards;
+}
+
+.ring[data-revealed] .bonus {
+  animation: ringLineIn 500ms var(--ease-out) calc(4 * var(--beat-step)) backwards;
+}
+
+@keyframes ringScoreRoll {
   from {
-    stroke-dasharray: 0 465;
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
+@keyframes ringLineIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
+@keyframes ringMeterFill {
+  from {
+    scale: 0 1;
   }
 }
 
@@ -315,6 +376,7 @@
 .nutrientFill {
   width: var(--nutrient-fill, 0%);
   background: var(--primary);
+  transform-origin: left center;
   transition:
     width var(--motion-move) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
@@ -431,15 +493,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ring:not([data-revealed]) :is(.value, .delta, .nutrientValue, .nutrientPercent, .bonus) {
+    opacity: 1;
+  }
+
+  .ring:not([data-revealed]) .nutrientFill {
+    scale: 1 1;
+  }
+
   .progress,
   .previewArc,
   .tipGroup,
   .tipDot,
+  .value,
   .delta,
   .previewDelta,
+  .nutrientValue,
+  .nutrientPercent,
   .nutrientPreview,
   .nutrientReduce,
-  .nutrientFill {
+  .nutrientFill,
+  .bonus {
     animation: none;
     transition: none;
   }

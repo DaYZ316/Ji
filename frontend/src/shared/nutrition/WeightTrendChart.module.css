@@ -185,7 +185,6 @@
 
 .area {
   fill: color-mix(in srgb, var(--primary) 15%, transparent);
-  animation: weightAreaFade var(--motion-move) var(--ease-out) 140ms backwards;
 }
 
 .rawLine {
@@ -196,7 +195,6 @@
   stroke-linejoin: round;
   stroke-dasharray: 4 4;
   pointer-events: none;
-  animation: weightAreaFade var(--motion-move) var(--ease-out) 80ms backwards;
 }
 
 .rawDot {
@@ -204,6 +202,8 @@
   stroke: color-mix(in srgb, var(--muted) 70%, transparent);
   stroke-width: 1.5;
   pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
   transition:
     r var(--motion-press) var(--ease-out),
     stroke var(--motion-feedback) var(--ease-out);
@@ -221,7 +221,30 @@
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: weightLineDraw 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.chart:not([data-revealed]) :is(.area, .rawLine, .rawDot, .pointDot) {
+  opacity: 0;
+}
+
+.chart:not([data-revealed]) .trendLine {
+  stroke-dashoffset: 1;
+}
+
+.chart[data-revealed] .area {
+  animation: weightAreaFade var(--motion-move) var(--ease-out) 140ms backwards;
+}
+
+.chart[data-revealed] .rawLine {
+  animation: weightAreaFade var(--motion-move) var(--ease-out) 80ms backwards;
+}
+
+.chart[data-revealed] .trendLine {
+  animation: weightLineDraw 640ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.chart[data-revealed] :is(.pointDot, .rawDot) {
+  animation: weightPointPop 420ms cubic-bezier(0.22, 1.2, 0.36, 1) 240ms backwards;
 }
 
 @keyframes weightLineDraw {
@@ -233,6 +256,13 @@
 @keyframes weightAreaFade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes weightPointPop {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 
@@ -281,6 +311,8 @@
   fill: var(--surface);
   stroke: var(--primary);
   stroke-width: 2.25;
+  transform-box: fill-box;
+  transform-origin: center;
   transition:
     r var(--motion-press) var(--ease-out),
     fill var(--motion-feedback) var(--ease-out),
@@ -315,6 +347,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chart:not([data-revealed]) :is(.area, .rawLine, .rawDot, .pointDot) {
+    opacity: 1;
+  }
+
+  .chart:not([data-revealed]) .trendLine {
+    stroke-dashoffset: 0;
+  }
+
   .chart,
   .chart[data-loading='true']::before,
   .area,

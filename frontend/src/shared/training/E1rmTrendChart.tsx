@@ -6,6 +6,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import {
   buildE1rmTrendLayout,
   formatMetricValue,
@@ -56,6 +58,7 @@ export function E1rmTrendChart({
   const headingId = `e1rm-heading-${baseId}`
   const svgTitleId = `e1rm-svg-title-${baseId}`
   const svgDescId = `e1rm-svg-desc-${baseId}`
+  const { ref: chartRef, revealed } = useRevealState<HTMLElement>()
   const svgRef = useRef<SVGSVGElement>(null)
   const crosshairRef = useRef<SVGGElement>(null)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
@@ -138,7 +141,13 @@ export function E1rmTrendChart({
   }
 
   return (
-    <section className={rootClass} data-loading={loading || undefined} aria-labelledby={headingId}>
+    <section
+      ref={chartRef}
+      className={rootClass}
+      data-revealed={revealed || undefined}
+      data-loading={loading || undefined}
+      aria-labelledby={headingId}
+    >
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h3 id={headingId} className={styles.title}>
@@ -160,14 +169,31 @@ export function E1rmTrendChart({
             <div className={styles.stat}>
               <dt className={styles.statLabel}>{latestLabel}</dt>
               <dd className={styles.statValue}>
-                <span className={styles.figure}>{formatMetricValue(layout.latest.e1rm)}</span>
+                <span className={styles.figure}>
+                  <AnimatedNumber
+                    value={layout.latest.e1rm}
+                    decimals={1}
+                    active={revealed}
+                    duration={600}
+                    format={formatMetricValue}
+                  />
+                </span>
                 <span className={styles.unit}>{unitLabel}</span>
               </dd>
             </div>
             <div className={styles.stat} data-peak="true">
               <dt className={styles.statLabel}>{peakLabel}</dt>
               <dd className={styles.statValue}>
-                <span className={styles.figure}>{formatMetricValue(layout.peak.e1rm)}</span>
+                <span className={styles.figure}>
+                  <AnimatedNumber
+                    value={layout.peak.e1rm}
+                    decimals={1}
+                    active={revealed}
+                    delay={70}
+                    duration={600}
+                    format={formatMetricValue}
+                  />
+                </span>
                 <span className={styles.unit}>{unitLabel}</span>
               </dd>
             </div>
@@ -176,13 +202,31 @@ export function E1rmTrendChart({
                 <dt className={styles.statLabel}>{deltaLabel}</dt>
                 <dd className={styles.statValue}>
                   <span className={styles.deltaPill} data-tone={deltaTone}>
-                    {deltaValue > 0
-                      ? `+${formatMetricValue(deltaValue)}`
-                      : formatMetricValue(deltaValue)}{' '}
+                    <AnimatedNumber
+                      value={deltaValue}
+                      decimals={1}
+                      active={revealed}
+                      delay={140}
+                      duration={560}
+                      format={(value) =>
+                        value > 0 ? `+${formatMetricValue(value)}` : formatMetricValue(value)
+                      }
+                    />{' '}
                     {unitLabel}
-                    {deltaPercent !== null && deltaPercent !== 0
-                      ? ` (${deltaPercent > 0 ? '+' : ''}${deltaPercent}%)`
-                      : ''}
+                    {deltaPercent !== null && deltaPercent !== 0 && (
+                      <>
+                        {' ('}
+                        <AnimatedNumber
+                          value={deltaPercent}
+                          decimals={1}
+                          active={revealed}
+                          delay={140}
+                          duration={560}
+                          format={(value) => `${value > 0 ? '+' : ''}${formatMetricValue(value)}`}
+                        />
+                        {'%)'}
+                      </>
+                    )}
                   </span>
                 </dd>
               </div>

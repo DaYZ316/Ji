@@ -40,6 +40,7 @@ import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
 import { sumItems } from '@/shared/nutrition/oilMath'
 import { AddIcon } from '@/shared/ui/AddIcon'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button } from '@/shared/ui/Button'
@@ -54,7 +55,7 @@ import { ServiceIconButton } from '@/shared/ui/ServiceList'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Switch } from '@/shared/ui/Switch'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import {
@@ -206,10 +207,10 @@ export function NutritionPage() {
   const bonusDescId = useId()
   const headingReveal = useReveal<HTMLElement>()
   const stripReveal = useReveal<HTMLElement>()
-  const summaryReveal = useReveal<HTMLElement>()
+  const heroEntrance = useRevealState<HTMLElement>({ reveal: true })
   const confirmReveal = useReveal<HTMLDivElement>()
-  const timelineReveal = useReveal<HTMLElement>()
-  const favoritesReveal = useReveal<HTMLElement>()
+  const timelineEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const favoritesEntrance = useRevealState<HTMLElement>({ reveal: true })
 
   const weekDays = buildWeekStrip(date, today)
   const weekMonthsKey = monthsInDates(weekDays.map((day) => day.date)).join('|')
@@ -991,7 +992,7 @@ export function NutritionPage() {
       </nav>
 
       <section
-        ref={summaryReveal}
+        ref={heroEntrance.ref}
         className={styles.heroPanel}
         data-refreshing={isRefreshingDate || undefined}
         aria-labelledby="nutrition-summary-title"
@@ -1015,11 +1016,26 @@ export function NutritionPage() {
               >
                 {daily.weightEntry ? (
                   <>
-                    <strong>{daily.weightEntry.weightKg.toFixed(1)}</strong>
+                    <strong>
+                      <AnimatedNumber
+                        value={daily.weightEntry.weightKg}
+                        decimals={1}
+                        active={heroEntrance.revealed}
+                        delay={140}
+                        format={(value) => value.toFixed(1)}
+                      />
+                    </strong>
                     <span className={styles.weightCapsuleUnit}>{t(($) => $.weight.unit)}</span>
                     {daily.weightEntry.trendWeightKg !== null && (
                       <span className={styles.weightCapsuleTrend}>
-                        {t(($) => $.weight.trend)} {daily.weightEntry.trendWeightKg.toFixed(1)}
+                        {t(($) => $.weight.trend)}{' '}
+                        <AnimatedNumber
+                          value={daily.weightEntry.trendWeightKg}
+                          decimals={1}
+                          active={heroEntrance.revealed}
+                          delay={210}
+                          format={(value) => value.toFixed(1)}
+                        />
                       </span>
                     )}
                   </>
@@ -1143,7 +1159,12 @@ export function NutritionPage() {
                 <dt>{t(($) => $.summary.effectiveTarget)}</dt>
                 <dd>
                   <strong className={styles.heroStatFigure}>
-                    {Math.round(targets.caloriesKcal)}
+                    <AnimatedNumber
+                      value={Math.round(targets.caloriesKcal)}
+                      active={heroEntrance.revealed}
+                      delay={140}
+                      duration={600}
+                    />
                   </strong>
                   <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
                 </dd>
@@ -1152,18 +1173,38 @@ export function NutritionPage() {
                 <dt>{t(($) => $.summary.baseTarget)}</dt>
                 <dd>
                   <strong className={styles.sportFigure}>
-                    {Math.round(daily.baseTargets.caloriesKcal)}
+                    <AnimatedNumber
+                      value={Math.round(daily.baseTargets.caloriesKcal)}
+                      active={heroEntrance.revealed}
+                      delay={210}
+                      duration={600}
+                    />
                   </strong>
                   <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
                   {daily.bonus.level !== 'NONE' && daily.bonus.caloriesKcal > 0 && (
-                    <span className={styles.bonusInlineTag}>+{daily.bonus.caloriesKcal}</span>
+                    <span className={styles.bonusInlineTag}>
+                      +
+                      <AnimatedNumber
+                        value={daily.bonus.caloriesKcal}
+                        active={heroEntrance.revealed}
+                        delay={280}
+                        duration={500}
+                      />
+                    </span>
                   )}
                 </dd>
               </div>
               <div>
                 <dt>{t(($) => $.summary.mealsToday)}</dt>
                 <dd>
-                  <strong className={styles.sportFigure}>{meals.length}</strong>
+                  <strong className={styles.sportFigure}>
+                    <AnimatedNumber
+                      value={meals.length}
+                      active={heroEntrance.revealed}
+                      delay={280}
+                      duration={480}
+                    />
+                  </strong>
                   <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
                 </dd>
               </div>
@@ -1325,7 +1366,7 @@ export function NutritionPage() {
           <section
             ref={(node) => {
               templatesSection.current = node
-              return favoritesReveal(node)
+              return favoritesEntrance.ref(node)
             }}
             className={styles.favorites}
             aria-labelledby="nutrition-favorites-title"
@@ -1337,7 +1378,13 @@ export function NutritionPage() {
               </div>
               {templateList.length > 0 && (
                 <div className={styles.capacityReadout}>
-                  <span className={styles.capacityCurrent}>{templateList.length}</span>
+                  <span className={styles.capacityCurrent}>
+                    <AnimatedNumber
+                      value={templateList.length}
+                      active={favoritesEntrance.revealed}
+                      duration={480}
+                    />
+                  </span>
                   <span className={styles.templateCount}>
                     {t(($) => $.templates.capacityLimit)}
                   </span>
@@ -1439,7 +1486,7 @@ export function NutritionPage() {
               </div>
             ) : (
               <ul className={styles.favoriteList}>
-                {visibleTemplates.map((template) => {
+                {visibleTemplates.map((template, index) => {
                   const expanded = expandedTemplateId === template.id
                   const canExpand = template.items.length > 0
                   const isLogging = loggingTemplateId === template.id
@@ -1550,7 +1597,12 @@ export function NutritionPage() {
                           <div className={styles.favoriteEnergy}>
                             <div className={styles.favoriteKcal}>
                               <span className={styles.sportFigure}>
-                                {Math.round(template.totals.caloriesKcal)}
+                                <AnimatedNumber
+                                  value={Math.round(template.totals.caloriesKcal)}
+                                  active={favoritesEntrance.revealed}
+                                  delay={Math.min(index, 5) * 55}
+                                  duration={520}
+                                />
                               </span>
                               <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
                             </div>
@@ -1655,7 +1707,7 @@ export function NutritionPage() {
 
         <div className={styles.secondaryColumn}>
           <section
-            ref={timelineReveal}
+            ref={timelineEntrance.ref}
             className={styles.timeline}
             data-refreshing={isRefreshingDate || undefined}
             aria-labelledby="nutrition-timeline-title"
@@ -1667,7 +1719,13 @@ export function NutritionPage() {
               </div>
               {meals.length > 0 && (
                 <div className={styles.summaryTarget}>
-                  <span className={styles.capacityCurrent}>{meals.length}</span>
+                  <span className={styles.capacityCurrent}>
+                    <AnimatedNumber
+                      value={meals.length}
+                      active={timelineEntrance.revealed}
+                      duration={480}
+                    />
+                  </span>
                   <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
                 </div>
               )}
@@ -1742,7 +1800,7 @@ export function NutritionPage() {
                 className={styles.mealList}
                 data-dir={dateDirection ?? undefined}
               >
-                {meals.map((meal) => {
+                {meals.map((meal, index) => {
                   const expanded = expandedMealId === meal.id
                   const shares = macroShares(
                     meal.totals.proteinG,
@@ -1831,7 +1889,12 @@ export function NutritionPage() {
                           <div className={styles.mealEnergy}>
                             <div className={styles.mealKcal}>
                               <span className={styles.sportFigure}>
-                                {Math.round(meal.totals.caloriesKcal)}
+                                <AnimatedNumber
+                                  value={Math.round(meal.totals.caloriesKcal)}
+                                  active={timelineEntrance.revealed}
+                                  delay={Math.min(index, 5) * 55}
+                                  duration={520}
+                                />
                               </span>
                               <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
                             </div>
