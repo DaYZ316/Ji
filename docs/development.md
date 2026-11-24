@@ -492,6 +492,9 @@ docker compose -f infra/compose.yaml --env-file infra/.env stop
   `/src/app/mountApp.tsx` 转换结果中的 dep 地址按当前 `?v=` 请求为 200，且原实例 PID 与 `--mode` 不变。2026-11-16
   实例自 11-09 起未重启、`deps` 目录缺失，重载后恢复；残留的 `deps_temp_*` 空目录可自行忽略。此检查仅证明预构建模块传输恢复，不代表页面业务验收。
 - Redis 外部卷不存在：先运行 docker volume create docker_redisdata；不要删除已有卷来修复连接问题。
+- `git fetch` / `git push` 返回 `403`（响应体 `Repository not found.`）：2026-11-24 本机使用 osxkeychain 中的同一
+  token 连续遇到，`https://api.github.com/repos/DaYZ316/Ji` 与 `git credential fill` 均正常，数分钟后原命令重试即恢复。
+  先确认 token 仍能读写该仓库，再原样重试；不要立即清除凭据、改写远端 URL 或强推。瞬时回退的原因待确认。
 
 ## 管理员命令
 
