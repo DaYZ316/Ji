@@ -1,6 +1,8 @@
 import {
+  type FocusEvent,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -66,6 +68,19 @@ type StageDirection = 'forward' | 'backward' | 'none'
 
 function laneNumber(dayOfWeek: number) {
   return String(dayOfWeek).padStart(2, '0')
+}
+
+function setPillarHoverOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.style.setProperty('--pillar-hover-x', `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty('--pillar-hover-y', `${event.clientY - rect.top}px`)
+}
+
+function setPillarFocusOrigin(event: FocusEvent<HTMLButtonElement>) {
+  if (event.currentTarget.matches(':focus-visible')) {
+    event.currentTarget.style.setProperty('--pillar-hover-x', '50%')
+    event.currentTarget.style.setProperty('--pillar-hover-y', '50%')
+  }
 }
 
 function muscleDisplayName(muscle: Muscle, t: ReturnType<typeof useTranslation<'training'>>['t']) {
@@ -598,6 +613,8 @@ export function WeeklyScheduleSection({
                     data-kind={day.dayType}
                     data-today={isToday || undefined}
                     data-error={needsPlan || undefined}
+                    onPointerEnter={setPillarHoverOrigin}
+                    onFocus={setPillarFocusOrigin}
                     onClick={() => selectEditorDay(day.dayOfWeek)}
                     onKeyDown={(event) => handleEditorTabKeyDown(event, day.dayOfWeek)}
                   >
@@ -978,6 +995,8 @@ export function WeeklyScheduleSection({
                       data-missing={day.planMissing || undefined}
                       data-swap-source={isSwapSource || undefined}
                       data-just-swapped={isJustSwapped || undefined}
+                      onPointerEnter={setPillarHoverOrigin}
+                      onFocus={setPillarFocusOrigin}
                       onClick={() => handlePillarClick(day.dayOfWeek)}
                       onKeyDown={(event) => handlePillarKeyDown(event, day.dayOfWeek)}
                     >
