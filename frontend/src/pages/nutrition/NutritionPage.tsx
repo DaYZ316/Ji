@@ -166,8 +166,14 @@ export function NutritionPage() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [loggingTemplateId, setLoggingTemplateId] = useState<string | null>(null)
-  const [expandedMealId, setExpandedMealId] = useState<string | null>(null)
-  const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null)
+  const [mealExpandOverride, setMealExpandOverride] = useState<{
+    scope: string
+    id: string | null
+  } | null>(null)
+  const [templateExpandOverride, setTemplateExpandOverride] = useState<{
+    scope: string
+    id: string | null
+  } | null>(null)
   const [templateMealFilter, setTemplateMealFilter] = useState<MealType | 'ALL'>('ALL')
   const [deleteTarget, setDeleteTarget] = useState<Meal>()
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -616,7 +622,9 @@ export function NutritionPage() {
       })
       setTemplateDeleteOpen(false)
       setTemplateDelete(undefined)
-      setExpandedTemplateId((current) => (current === templateDelete.id ? null : current))
+      setTemplateExpandOverride((current) =>
+        current?.id === templateDelete.id ? null : current,
+      )
       setHoveredTemplate((current) => (current?.id === templateDelete.id ? null : current))
       refresh()
     } catch (error: unknown) {
@@ -844,6 +852,27 @@ export function NutritionPage() {
     activeTemplateFilter === 'ALL'
       ? templateList
       : templateList.filter((template) => template.defaultMealType === activeTemplateFilter)
+
+  const singleExpandableMeal = meals.length === 1 && meals[0].items.length > 0 ? meals[0] : null
+  const mealExpandScope = singleExpandableMeal
+    ? `single:${daily?.date ?? date}:${singleExpandableMeal.id}`
+    : `multi:${daily?.date ?? date}`
+  const expandedMealId =
+    mealExpandOverride?.scope === mealExpandScope
+      ? mealExpandOverride.id
+      : (singleExpandableMeal?.id ?? null)
+
+  const singleExpandableTemplate =
+    visibleTemplates.length === 1 && visibleTemplates[0].items.length > 0
+      ? visibleTemplates[0]
+      : null
+  const templateExpandScope = singleExpandableTemplate
+    ? `single:${activeTemplateFilter}:${singleExpandableTemplate.id}`
+    : `multi:${activeTemplateFilter}`
+  const expandedTemplateId =
+    templateExpandOverride?.scope === templateExpandScope
+      ? templateExpandOverride.id
+      : (singleExpandableTemplate?.id ?? null)
 
   const profileMacroCheck = profileForm
     ? macroShares(
@@ -1452,7 +1481,11 @@ export function NutritionPage() {
                       data-busy={isLogging || undefined}
                       onClick={
                         canExpand
-                          ? () => setExpandedTemplateId(expanded ? null : template.id)
+                          ? () =>
+                              setTemplateExpandOverride({
+                                scope: templateExpandScope,
+                                id: expanded ? null : template.id,
+                              })
                           : undefined
                       }
                       onMouseEnter={() => {
@@ -1485,7 +1518,10 @@ export function NutritionPage() {
                             })}
                             onClick={(event) => {
                               event.stopPropagation()
-                              setExpandedTemplateId(expanded ? null : template.id)
+                              setTemplateExpandOverride({
+                                scope: templateExpandScope,
+                                id: expanded ? null : template.id,
+                              })
                             }}
                           >
                             {summaryBody}
@@ -1745,7 +1781,11 @@ export function NutritionPage() {
                       data-expandable={meal.items.length > 0 || undefined}
                       onClick={
                         meal.items.length > 0
-                          ? () => setExpandedMealId(expanded ? null : meal.id)
+                          ? () =>
+                              setMealExpandOverride({
+                                scope: mealExpandScope,
+                                id: expanded ? null : meal.id,
+                              })
                           : undefined
                       }
                     >
@@ -1759,7 +1799,10 @@ export function NutritionPage() {
                             aria-label={t(($) => $.timeline.toggleItems, { name: meal.title })}
                             onClick={(event) => {
                               event.stopPropagation()
-                              setExpandedMealId(expanded ? null : meal.id)
+                              setMealExpandOverride({
+                                scope: mealExpandScope,
+                                id: expanded ? null : meal.id,
+                              })
                             }}
                           >
                             {summaryBody}
