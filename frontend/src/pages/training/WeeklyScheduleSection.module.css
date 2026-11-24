@@ -567,7 +567,7 @@
   overflow-wrap: anywhere;
 }
 
-.pillar[data-kind='REST']:not([data-selected='true']):not([data-swap-source='true']) .pillarTitle {
+.pillar[data-kind='REST']:not([data-selected='true'], [data-swap-source='true']) .pillarTitle {
   color: var(--muted);
 }
 
@@ -585,23 +585,79 @@
 }
 
 /* White foreground cascade whenever pillar brand fill is active */
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarNum,
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarTodayText,
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarDoneIcon,
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarTitle {
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarNum,
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarTodayText,
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarDoneIcon,
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarTitle {
   color: var(--button-hover-foreground);
 }
 
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarTodayDot,
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarMissingDot {
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarTodayDot,
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarMissingDot {
   background: var(--button-hover-foreground);
 }
 
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarFoot {
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarFoot {
   color: color-mix(in srgb, var(--button-hover-foreground) 84%, transparent);
 }
 
-.pillarsGrid .pillar:is([data-selected='true'], [data-swap-source='true'], :focus-visible, :active:not(:disabled)) .pillarSwapTag {
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
+  .pillarSwapTag {
   background: color-mix(in srgb, var(--button-hover-foreground) 20%, transparent);
   color: var(--button-hover-foreground);
 }

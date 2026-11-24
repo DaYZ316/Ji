@@ -508,8 +508,7 @@ export function WeeklyScheduleSection({
     return undefined
   }, [currentSchedule, selectedDay])
 
-  const activeEditorDay =
-    draft.days.find((day) => day.dayOfWeek === editingDow) ?? draft.days[0]
+  const activeEditorDay = draft.days.find((day) => day.dayOfWeek === editingDow) ?? draft.days[0]
 
   return (
     <>
@@ -699,19 +698,13 @@ export function WeeklyScheduleSection({
                           if (!targetDow) return
                           setDraft((prev) => ({
                             ...prev,
-                            days: swapScheduleDays(
-                              prev.days,
-                              activeEditorDay.dayOfWeek,
-                              targetDow,
-                            ),
+                            days: swapScheduleDays(prev.days, activeEditorDay.dayOfWeek, targetDow),
                           }))
                         }}
                       >
                         <option value="">{t(($) => $.weekly.swapPlaceholder)}</option>
                         {draft.days
-                          .filter(
-                            (candidate) => candidate.dayOfWeek !== activeEditorDay.dayOfWeek,
-                          )
+                          .filter((candidate) => candidate.dayOfWeek !== activeEditorDay.dayOfWeek)
                           .map((candidate) => (
                             <option key={candidate.dayOfWeek} value={candidate.dayOfWeek}>
                               {t(($) => $.weekly.days[dayOfWeekKey(candidate.dayOfWeek)])}
@@ -1208,7 +1201,10 @@ function DayCanvas({
               ) : (
                 <ul className={styles.muscleSummaryList} role="list">
                   {weeklyMuscleSummary.map(([muscle, count]) => {
-                    const ratio = Math.max(1, Math.min(10, Math.round((count / maxMuscleDays) * 10)))
+                    const ratio = Math.max(
+                      1,
+                      Math.min(10, Math.round((count / maxMuscleDays) * 10)),
+                    )
                     return (
                       <li key={muscle} className={styles.muscleSummaryRow}>
                         <div className={styles.muscleSummaryMeta}>
@@ -1339,13 +1335,7 @@ function DayCanvas({
           >
             <ArrowButtonContent direction="right" label={t(($) => $.start)} />
           </LoadingButton>
-          <Button
-            type="button"
-            variant="secondary"
-            width="auto"
-            motion="rise"
-            onClick={onEditDay}
-          >
+          <Button type="button" variant="secondary" width="auto" motion="rise" onClick={onEditDay}>
             {t(($) => $.weekly.editThisDay)}
           </Button>
         </div>

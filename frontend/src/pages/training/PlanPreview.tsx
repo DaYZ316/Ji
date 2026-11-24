@@ -66,9 +66,7 @@ export function PlanPreviewLineup({
     <LoadingRegion
       pending={!plan.loaded}
       label={t(($) => $.loadingPlan)}
-      fallback={
-        <PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} grid={grid} />
-      }
+      fallback={<PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} grid={grid} />}
     >
       {plan.data && <Lineup plan={plan.data} grid={grid} />}
     </LoadingRegion>
@@ -149,13 +147,7 @@ export function PreviewSkeleton() {
   )
 }
 
-function PreviewLineupSkeleton({
-  rowCount,
-  grid = false,
-}: {
-  rowCount: number
-  grid?: boolean
-}) {
+function PreviewLineupSkeleton({ rowCount, grid = false }: { rowCount: number; grid?: boolean }) {
   const reveal = useReveal<HTMLDivElement>()
   return (
     <div ref={reveal} aria-hidden="true">
