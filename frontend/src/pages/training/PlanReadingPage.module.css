@@ -616,7 +616,6 @@
   margin-top: var(--space-5);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
-  border-inline-start: 3px solid var(--primary);
   background: var(--raised);
 }
 
