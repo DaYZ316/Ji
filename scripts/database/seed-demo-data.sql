@@ -1,5 +1,5 @@
--- 「迹」V39 双案例仿真数据：demo_lin / demo_su，统一密码 Demo123456!
--- 执行：psql -v ON_ERROR_STOP=1 -f ji_demo_data_v39.sql，或整文件粘贴到 Supabase SQL Editor。
+-- 「迹」V40 双案例仿真数据：demo_lin / demo_su，统一密码 Demo123456!
+-- 执行：psql -v ON_ERROR_STOP=1 -f scripts/database/seed-demo-data.sql，或整文件粘贴到 Supabase SQL Editor。
 -- 默认本地 public；云端执行前仅将下一行 public 改为 ji。
 SET search_path TO public;
 
@@ -52,6 +52,10 @@ DELETE FROM workout_exercise e
 USING workout w, ji_old_users u
 WHERE e.workout_id = w.id AND w.user_id = u.id;
 DELETE FROM workout w USING ji_old_users u WHERE w.user_id = u.id;
+DELETE FROM training_weekly_schedule_day d
+USING training_weekly_schedule s, ji_old_users u
+WHERE d.schedule_id = s.id AND s.user_id = u.id;
+DELETE FROM training_weekly_schedule s USING ji_old_users u WHERE s.user_id = u.id;
 DELETE FROM training_plan_set s
 USING training_plan_exercise e, training_plan p, ji_old_users u
 WHERE s.plan_exercise_id = e.id AND e.plan_id = p.id AND p.user_id = u.id;
@@ -810,6 +814,76 @@ BEGIN
     PERFORM pg_temp.ji_favorite(v_su, pg_temp.ji_exercise_id('Single_Leg_Glute_Bridge', 1));
     PERFORM pg_temp.ji_favorite(v_su, pg_temp.ji_exercise_id('Elliptical_Trainer', 5));
     PERFORM pg_temp.ji_favorite(v_su, (SELECT id FROM ji_ctx WHERE key='su_goblet_squat'));
+END;
+$$;
+
+-- M4 周训练计划排期（V40）：每位演示用户 1 份激活周课表（周一至周日 7 天）。
+CREATE OR REPLACE FUNCTION pg_temp.ji_add_schedule_day(
+    p_schedule_id uuid,
+    p_dow integer,
+    p_day_type integer,
+    p_plan_key text,
+    p_label text,
+    p_notes text
+) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+    v_plan_id uuid := NULL;
+BEGIN
+    IF p_day_type = 0 AND p_plan_key IS NOT NULL THEN
+        SELECT id INTO v_plan_id FROM ji_ctx WHERE key = p_plan_key;
+        IF v_plan_id IS NULL THEN
+            RAISE EXCEPTION '缺少周课表关联计划 plan_key=%', p_plan_key;
+        END IF;
+    END IF;
+    INSERT INTO training_weekly_schedule_day (
+        id, schedule_id, day_of_week, day_type, plan_id, label, notes
+    ) VALUES (
+        gen_random_uuid(), p_schedule_id, p_dow::smallint, p_day_type::smallint,
+        v_plan_id, p_label, p_notes
+    );
+END;
+$$;
+
+DO $$
+DECLARE
+    v_today date := (now() AT TIME ZONE 'Asia/Shanghai')::date;
+    v_lin uuid := (SELECT id FROM ji_ctx WHERE key = 'lin_user');
+    v_su uuid := (SELECT id FROM ji_ctx WHERE key = 'su_user');
+    v_sched uuid;
+BEGIN
+    -- 林致远：增肌四分化周课表。
+    v_sched := gen_random_uuid();
+    INSERT INTO ji_ctx(key, id) VALUES ('lin_schedule', v_sched);
+    INSERT INTO training_weekly_schedule (id, user_id, name, notes, version, created_at, updated_at)
+    VALUES (
+        v_sched, v_lin, '增肌四分化周课表',
+        '推/拉/腿/上肢弱项四分化循环，穿插三个恢复日，兼顾工作节奏与左肩关节保护。',
+        2, pg_temp.ji_ts(v_today - 30, 21, 0), pg_temp.ji_ts(v_today - 3, 22, 10)
+    );
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 1, 0, 'lin_plan_0', '推日｜卧推力量', '左肩先做弹力带外旋热身，主项保留1至2次余力。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 2, 0, 'lin_plan_1', '拉日｜硬拉与背', '硬拉每组重新建立张力，减少下背代偿。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 3, 1, NULL, '主动恢复', '散步与肩髋灵活度拉伸，保证蛋白与碳水摄入。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 4, 0, 'lin_plan_2', '腿日｜深蹲后链', '深蹲以稳定深度为主，核心保持紧绷。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 5, 1, NULL, '休息日', '工作日晚间早点休息，为周末上肢弱项蓄力。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 6, 0, 'lin_plan_3', '上肢弱项与核心', '暂停卧推不冲极限，重点强化上背与核心稳定。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 7, 1, NULL, '整周恢复日', '回顾本周周均重与训练体感，准备下周推日。');
+
+    -- 苏晚晴：减脂塑形四练周课表。
+    v_sched := gen_random_uuid();
+    INSERT INTO ji_ctx(key, id) VALUES ('su_schedule', v_sched);
+    INSERT INTO training_weekly_schedule (id, user_id, name, notes, version, created_at, updated_at)
+    VALUES (
+        v_sched, v_su, '减脂塑形四练周课表',
+        '工作日隔天晚间力量与代谢循环，周日居家垫上核心与臀部激活，兼顾右膝舒适度与可持续性。',
+        2, pg_temp.ji_ts(v_today - 30, 21, 30), pg_temp.ji_ts(v_today - 2, 21, 0)
+    );
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 1, 0, 'su_plan_0', '臀腿主导', '晚间健身房训练，先做弹力带侧走激活，右膝保持舒适深度。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 2, 1, NULL, '恢复日', '日常步数达标即可，不做额外补偿性有氧。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 3, 0, 'su_plan_1', '上肢塑形', '晚间推拉平衡，动作流畅不追求力竭。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 4, 1, NULL, '恢复日', '保持正常三餐与饮水，关注睡眠恢复。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 5, 0, 'su_plan_2', '全身代谢与有氧', '中等强度循环，控制组间走动时间。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 6, 1, NULL, '周末放松', '如外出聚餐正常享用，不节食补偿。');
+    PERFORM pg_temp.ji_add_schedule_day(v_sched, 7, 0, 'su_plan_3', '居家核心与臀部', '早上或午后在家垫上完成，动作慢而稳定。');
 END;
 $$;
 
@@ -1749,9 +1823,11 @@ DECLARE
     v_lin_task_1 uuid;
     v_lin_task_2 uuid;
     v_lin_task_3 uuid;
+    v_lin_task_4 uuid;
     v_su_task_1 uuid;
     v_su_task_2 uuid;
     v_su_task_3 uuid;
+    v_su_task_4 uuid;
     v_created timestamptz;
     v_workout uuid;
 BEGIN
@@ -1792,6 +1868,14 @@ BEGIN
         '这次可以视为一次高质量突破：首组完成 **90kg×5**，RPE 9.5，随后以87.5kg完成后续工作组，说明并非只完成一次孤立的极限尝试。下一次先回到87.5kg稳定动作，不必立刻继续加重；左肩没有不适是好信号，但仍保留完整热身和肩胛稳定要求。',
         v_created, 1);
 
+    v_lin_task_4 := pg_temp.ji_create_ai_task(v_lin, '帮我把四分化计划排成一周课表', v_today - 3, 21,
+        NULL, (SELECT id FROM ji_ctx WHERE key = 'lin_plan_0'));
+    v_created := pg_temp.ji_ts(v_today - 3, 21, 50);
+    PERFORM pg_temp.ji_ai_pair(v_lin_task_4, v_lin,
+        '帮我把现有的推、拉、腿和上肢弱项四份计划排成周一到周日的循环周课表，周五晚上经常加班希望休息。',
+        '已为你保存 **增肌四分化周课表**：周一推日、周二拉日、周三主动恢复、周四腿日、周五休息日、周六上肢弱项与核心、周日整周恢复。这样推与上肢弱项之间间隔充分，左肩有足够恢复时间，也能避开周五晚间加班冲突。',
+        v_created, 1);
+
     v_su_task_1 := pg_temp.ji_create_ai_task(v_su, '右膝做高脚杯深蹲有点酸', v_today - 14, 21,
         NULL, (SELECT id FROM ji_ctx WHERE key = 'su_plan_0'));
     v_created := pg_temp.ji_ts(v_today - 14, 21, 10);
@@ -1817,6 +1901,14 @@ BEGIN
     PERFORM pg_temp.ji_ai_pair(v_su_task_3, v_su,
         '帮我总结一下最近臀推和罗马尼亚硬拉的进步，减脂期还能继续加重吗？',
         '你的臀推已从约50kg×12逐步接近67.5kg×10，罗马尼亚硬拉也从35kg×10接近47.5kg×10，说明减脂期仍保留了良好的力量进阶。只要动作稳定、右膝没有不适且每组保留约1次余力，可以继续小幅加重；若睡眠或恢复变差，先维持重量而不是硬追进度。',
+        v_created, 1);
+
+    v_su_task_4 := pg_temp.ji_create_ai_task(v_su, '按工作日晚上和周末居家排周课表', v_today - 2, 20,
+        NULL, (SELECT id FROM ji_ctx WHERE key = 'su_plan_0'));
+    v_created := pg_temp.ji_ts(v_today - 2, 20, 45);
+    PERFORM pg_temp.ji_ai_pair(v_su_task_4, v_su,
+        '工作日我想隔天晚上去健身房，周日在家做垫上核心和臀部激活，帮我排一份周课表。',
+        '已为你保存 **减脂塑形四练周课表**：周一臀腿主导、周三上肢塑形、周五全身代谢与有氧，周二、周四和周六安排恢复日，周日安排居家核心与臀部激活。这样每场力量之间至少隔一天恢复，右膝压力可控，也符合你的作息节奏。',
         v_created, 1);
 
     INSERT INTO ai_memory (
@@ -1874,6 +1966,17 @@ BEGIN
         '{"title":"小迹已完成操作","completed":["create_training_plan"],"remaining":[],"summary":"已为你保存训练计划，可前往训练页查看"}',
         NULL, least(t.updated_at + interval '2 minutes', now()), least(t.updated_at + interval '2 minutes', now())
     FROM ai_task t WHERE t.id IN (v_lin_task_3, v_su_task_3);
+
+    INSERT INTO ai_notification (
+        id, user_id, task_id, operation_id, outcome, content,
+        read_at, created_at, updated_at
+    )
+    SELECT gen_random_uuid(), t.user_id, t.id, gen_random_uuid(), 0,
+        '{"title":"小迹已完成周课表排期","completed":["weekly_plan_apply"],"remaining":[],"summary":"已为你保存本周训练课表，可前往训练页查看"}',
+        CASE WHEN t.id = v_lin_task_4 THEN least(t.updated_at + interval '15 minutes', now()) ELSE NULL END,
+        least(t.updated_at + interval '2 minutes', now()),
+        least(t.updated_at + interval '2 minutes', now())
+    FROM ai_task t WHERE t.id IN (v_lin_task_4, v_su_task_4);
 END;
 $$;
 
@@ -1883,6 +1986,9 @@ COMMIT;
 SELECT
     u.normalized_username AS username,
     (SELECT count(*) FROM training_plan p WHERE p.user_id = u.id) AS plans,
+    (SELECT count(*) FROM training_weekly_schedule s WHERE s.user_id = u.id) AS weekly_schedules,
+    (SELECT count(*) FROM training_weekly_schedule_day d JOIN training_weekly_schedule s ON s.id = d.schedule_id WHERE s.user_id = u.id AND d.day_type = 0) AS weekly_training_days,
+    (SELECT count(*) FROM training_weekly_schedule_day d JOIN training_weekly_schedule s ON s.id = d.schedule_id WHERE s.user_id = u.id AND d.day_type = 1) AS weekly_rest_days,
     (SELECT count(*) FROM workout w WHERE w.user_id = u.id) AS workouts,
     (SELECT count(*) FROM workout w WHERE w.user_id = u.id AND w.status = 2) AS completed,
     (SELECT count(*) FROM workout w WHERE w.user_id = u.id AND w.status = 3) AS ended_early,
@@ -1948,7 +2054,21 @@ JOIN workout_exercise e ON e.id = s.workout_exercise_id
 JOIN workout w ON w.id = e.workout_id
 JOIN app_user u ON u.id = w.user_id
 WHERE u.normalized_username IN ('demo_lin', 'demo_su')
-  AND s.set_type = 1 AND s.rpe IS NOT NULL;
+  AND s.set_type = 1 AND s.rpe IS NOT NULL
+UNION ALL
+SELECT 'weekly_schedule_invalid', count(*)
+FROM (
+    SELECT u.id
+    FROM app_user u
+    LEFT JOIN training_weekly_schedule s ON s.user_id = u.id
+    LEFT JOIN training_weekly_schedule_day d ON d.schedule_id = s.id
+    WHERE u.normalized_username IN ('demo_lin', 'demo_su')
+    GROUP BY u.id, s.id
+    HAVING s.id IS NULL
+        OR count(d.id) <> 7
+        OR count(*) FILTER (WHERE d.day_type = 0 AND d.plan_id IS NULL) > 0
+        OR count(*) FILTER (WHERE d.day_type = 1 AND d.plan_id IS NOT NULL) > 0
+) q;
 
 -- 3. 近28天自适应TDEE门槛：有效记餐、称重与首尾跨度。
 WITH daily_nutrition AS (
