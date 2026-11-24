@@ -4,33 +4,32 @@
   min-width: 0;
 }
 
-/* Top Cockpit Band: sits directly on page ground, separated by a 1px track hairline */
-.cockpit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: var(--space-5) var(--space-8);
-  padding-bottom: var(--space-6);
+/* Top compact control band sitting directly on page ground */
+.headerBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding-bottom: var(--space-5);
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
-.cockpitIdentity {
+.headerIdentity {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  flex: 1 1 18rem;
 }
 
-.cockpitMeta {
+.headerTitleRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
 }
 
-.cockpitIdentity h2 {
+.headerTitleRow h2 {
   margin: 0;
   font-size: var(--font-title);
   font-weight: var(--weight-semibold);
@@ -39,38 +38,46 @@
   overflow-wrap: anywhere;
 }
 
-.cockpitNotes {
-  max-width: 40rem;
-  margin: var(--space-1) 0 0;
+.weekRange {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.headerNotes {
+  max-width: 42rem;
+  margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-comfortable);
   overflow-wrap: anywhere;
 }
 
-.cockpitMetrics {
+.headerTools {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.headerMetric {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
   margin: 0;
+  padding-inline-end: var(--space-5);
+  border-inline-end: var(--stroke-width) solid var(--border);
 }
 
-.metricCell {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.metricCell + .metricCell {
-  padding-inline-start: var(--space-6);
-  border-inline-start: var(--stroke-width) solid var(--border);
-}
-
-.metricCell dt {
+.headerMetric dt {
   color: var(--muted);
   font-size: var(--font-id);
+  white-space: nowrap;
 }
 
-.metricCell dd {
+.headerMetric dd {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
@@ -78,28 +85,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.figureAccent,
-.figureNeutral {
+.figureAccent {
   display: inline-block;
-  font-size: 2rem;
+  color: var(--primary);
+  font-size: 1.75rem;
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
   transform: skewX(var(--figure-slant));
 }
 
-.figureAccent {
-  color: var(--primary);
-}
-
-.figureNeutral {
-  color: var(--ink);
-}
-
 .figureSlash,
 .figureTotal {
   color: var(--muted);
-  font-size: var(--font-heading-small);
+  font-size: var(--font-control);
   font-weight: var(--weight-semibold);
 }
 
@@ -109,12 +108,11 @@
   font-weight: var(--weight-semibold);
 }
 
-.cockpitActions {
+.headerActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 /* Paired expand/collapse swap guidance banner */
@@ -180,124 +178,250 @@
   }
 }
 
-/* 7-Lane Expandable Kinetic Track Board */
-.trackPanel {
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  overflow: hidden;
+/* Core Creative Section: Weekly Cadence Pillars + Runway Indicator */
+.cadenceStage {
+  --pillar-gap: var(--space-3);
+
+  display: grid;
+  gap: var(--space-2-5);
+  min-width: 0;
 }
 
-.trackBoard {
+.pillarsGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--pillar-gap);
+  padding-top: var(--space-3);
   min-width: 0;
-  transition: grid-template-columns var(--motion-resize) var(--ease-out);
 }
 
-.trackBoard[data-active-lane='1'] {
-  grid-template-columns: 2.15fr 1fr 1fr 1fr 1fr 1fr 1fr;
-}
-
-.trackBoard[data-active-lane='2'] {
-  grid-template-columns: 1fr 2.15fr 1fr 1fr 1fr 1fr 1fr;
-}
-
-.trackBoard[data-active-lane='3'] {
-  grid-template-columns: 1fr 1fr 2.15fr 1fr 1fr 1fr 1fr;
-}
-
-.trackBoard[data-active-lane='4'] {
-  grid-template-columns: 1fr 1fr 1fr 2.15fr 1fr 1fr 1fr;
-}
-
-.trackBoard[data-active-lane='5'] {
-  grid-template-columns: 1fr 1fr 1fr 1fr 2.15fr 1fr 1fr;
-}
-
-.trackBoard[data-active-lane='6'] {
-  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 2.15fr 1fr;
-}
-
-.trackBoard[data-active-lane='7'] {
-  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 2.15fr;
-}
-
-.lane {
+/* Compound selectors isolate pillars completely from global controls.css button styles */
+.pillarsGrid .pillar {
   position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  align-content: start;
-  gap: var(--space-3);
+  grid-template-rows: auto 1fr auto;
+  align-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
   min-width: 0;
-  min-height: 11.75rem;
-  padding: var(--space-5) var(--space-4);
-  border: 0;
-  background: transparent;
+  min-height: 11.25rem;
+  padding: var(--space-4) var(--space-3);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
+  background: var(--surface);
   color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
   text-align: start;
+  text-transform: none;
   cursor: pointer;
+  transform-origin: bottom center;
+  animation: pillarRise var(--motion-move) var(--ease-out) backwards;
   transition:
+    transform var(--motion-move) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.lane + .lane {
-  border-inline-start: var(--stroke-width) solid var(--border);
+.pillarsGrid .pillar[data-kind='TRAINING'] {
+  min-height: 11.25rem;
 }
 
-.lane:focus-visible {
+.pillarsGrid .pillar[data-kind='REST'] {
+  min-height: 6.75rem;
+  background: color-mix(in srgb, var(--surface) 58%, var(--ground));
+}
+
+.pillarsGrid .pillar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: transparent;
+  transform-origin: center;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    height var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.pillarsGrid .pillar[data-kind='TRAINING']::before {
+  background: color-mix(in srgb, var(--primary) 42%, transparent);
+  transform: scaleX(0.36);
+}
+
+.pillarsGrid .pillar[data-kind='REST']::before {
+  background: var(--border-strong);
+  transform: scaleX(0.24);
+}
+
+.pillarsGrid .pillar[data-completed='true']::before {
+  background: var(--positive);
+  transform: scaleX(0.48);
+}
+
+.pillarsGrid .pillar[data-missing='true']::before {
+  background: var(--warning);
+  transform: scaleX(0.48);
+}
+
+/* Explicitly override global button :hover / :focus-visible / :active / :disabled on all devices */
+.pillarsGrid .pillar:hover,
+.pillarsGrid .pillar:focus-visible {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.pillarsGrid .pillar[data-kind='REST']:hover,
+.pillarsGrid .pillar[data-kind='REST']:focus-visible {
+  background: color-mix(in srgb, var(--surface) 72%, var(--ground));
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.pillarsGrid .pillar:focus-visible {
   outline: var(--focus-width) solid var(--primary);
-  outline-offset: -3px;
-  z-index: 1;
+  outline-offset: 2px;
 }
 
-.lane:disabled {
-  cursor: progress;
+.pillarsGrid .pillar:active:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+  color: var(--ink);
+  transform: scale(var(--press-scale));
+}
+
+.pillarsGrid .pillar:disabled {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--muted);
   opacity: 0.72;
+  cursor: progress;
+  transform: none;
 }
 
 @media (hover: hover) {
-  .lane:hover:not([data-selected='true']):not(:disabled) {
-    background: var(--hover);
+  .pillarsGrid .pillar:not(:disabled, [data-selected='true'], [data-swap-source='true']):hover {
+    transform: translateY(-4px);
+  }
+
+  .pillarsGrid .pillar:not(:disabled, [data-selected='true'], [data-swap-source='true']):hover::before {
+    transform: scaleX(0.68);
   }
 }
 
-.lane[data-selected='true'] {
-  background: var(--ink);
-  color: var(--surface);
+.pillarsGrid .pillar[data-selected='true'],
+.pillarsGrid .pillar[data-selected='true']:hover,
+.pillarsGrid .pillar[data-selected='true']:focus-visible,
+.pillarsGrid .pillar[data-selected='true']:active:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  color: var(--ink);
+  transform: translateY(-8px);
 }
 
-.lane[data-swap-source='true'] {
+.pillarsGrid .pillar[data-selected='true']::before {
+  height: 4px;
   background: var(--primary);
-  color: var(--on-primary);
+  transform: scaleX(1);
 }
 
-.lane[data-just-swapped='true'] {
-  animation: laneSwapSettle 520ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+.pillarsGrid .pillar[data-swap-source='true'],
+.pillarsGrid .pillar[data-swap-source='true']:hover,
+.pillarsGrid .pillar[data-swap-source='true']:focus-visible,
+.pillarsGrid .pillar[data-swap-source='true']:active:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  border-color: var(--primary);
+  color: var(--ink);
+  transform: translateY(-8px);
 }
 
-@keyframes laneSwapSettle {
+.pillarsGrid .pillar[data-swap-source='true']::before {
+  height: 4px;
+  background: var(--primary);
+  transform: scaleX(1);
+}
+
+.pillarsGrid .pillar[data-just-swapped='true'] {
+  animation: pillarSwapSettle 520ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.pillarsGrid .pillar[data-stagger='0'] {
+  animation-delay: 0ms;
+}
+
+.pillarsGrid .pillar[data-stagger='1'] {
+  animation-delay: 40ms;
+}
+
+.pillarsGrid .pillar[data-stagger='2'] {
+  animation-delay: 80ms;
+}
+
+.pillarsGrid .pillar[data-stagger='3'] {
+  animation-delay: 120ms;
+}
+
+.pillarsGrid .pillar[data-stagger='4'] {
+  animation-delay: 160ms;
+}
+
+.pillarsGrid .pillar[data-stagger='5'] {
+  animation-delay: 200ms;
+}
+
+.pillarsGrid .pillar[data-stagger='6'] {
+  animation-delay: 240ms;
+}
+
+:global(:root[data-startup]) .pillarsGrid .pillar {
+  animation-play-state: paused;
+}
+
+@keyframes pillarRise {
+  from {
+    opacity: 0;
+    scale: 1 0.78;
+  }
+}
+
+@keyframes pillarSwapSettle {
   0% {
-    transform: scale(0.96);
+    scale: 0.95;
   }
 
   55% {
-    transform: scale(1.015);
+    scale: 1.02;
   }
 
   100% {
-    transform: scale(1);
+    scale: 1;
   }
 }
 
-.laneHead {
+.pillarHead {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
   min-width: 0;
 }
 
-.laneNum {
+.pillarDayMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.pillarNum {
   display: inline-block;
   color: var(--muted);
   font-size: var(--font-id);
@@ -308,179 +432,99 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.lane[data-kind='TRAINING'] .laneNum {
+.pillar[data-kind='TRAINING'] .pillarNum,
+.pillar[data-selected='true'] .pillarNum {
   color: var(--primary);
 }
 
-.lane[data-completed='true'] .laneNum {
+.pillar[data-completed='true'] .pillarNum {
   color: var(--positive);
 }
 
-.lane[data-missing='true'] .laneNum {
+.pillar[data-missing='true'] .pillarNum {
   color: var(--warning);
 }
 
-.lane[data-selected='true'] .laneNum {
-  color: var(--primary);
-}
-
-.lane[data-swap-source='true'] .laneNum {
-  color: var(--on-primary);
-}
-
-.laneDayFull {
-  font-size: var(--font-small);
+.pillarDayFull {
+  font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
-.laneDayShort {
+.pillarDayShort {
   display: none;
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.laneTodayDot {
+.pillarToday {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   flex: none;
+}
+
+.pillarTodayDot {
   width: 6px;
   height: 6px;
-  margin-inline-start: auto;
-  align-self: center;
   border-radius: var(--radius-circle);
   background: var(--primary);
 }
 
-.lane[data-swap-source='true'] .laneTodayDot {
-  background: var(--on-primary);
+.pillarTodayText {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
-.lanePulseTrack {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 4px;
+.pillarSwapTag {
+  flex: none;
+  padding: 1px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--border);
-  overflow: hidden;
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-
-.lane[data-selected='true'] .lanePulseTrack {
-  background: color-mix(in srgb, var(--surface) 22%, transparent);
-}
-
-.lane[data-swap-source='true'] .lanePulseTrack {
-  background: color-mix(in srgb, var(--on-primary) 24%, transparent);
-}
-
-.lanePulseFill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--border-strong);
-  transform-origin: left center;
-  transform: scaleX(0.32);
-  transition:
-    transform var(--motion-resize) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.lane[data-kind='TRAINING'] .lanePulseFill {
   background: var(--primary);
-  transform: scaleX(0.72);
+  color: var(--on-primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
-.lane[data-completed='true'] .lanePulseFill {
-  background: var(--positive);
-  transform: scaleX(1);
+.pillarDoneIcon {
+  flex: none;
+  display: inline-flex;
+  color: var(--positive);
 }
 
-.lane[data-missing='true'] .lanePulseFill {
+.pillarDoneIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pillarMissingDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-circle);
   background: var(--warning);
-  transform: scaleX(0.6);
 }
 
-.lane[data-selected='true'] .lanePulseFill {
-  transform: scaleX(1);
-}
-
-.lane[data-swap-source='true'] .lanePulseFill {
-  background: var(--on-primary);
-  transform: scaleX(1);
-}
-
-.laneBody {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.laneTitle {
+.pillarTitle {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: var(--font-control);
+  margin: 0;
+  font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
+  overflow-wrap: anywhere;
 }
 
-.lane[data-kind='REST']:not([data-selected='true']):not([data-swap-source='true']) .laneTitle {
+.pillar[data-kind='REST']:not([data-selected='true']):not([data-swap-source='true']) .pillarTitle {
   color: var(--muted);
 }
 
-.laneMuscles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.laneMuscleTag {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--font-id);
-  line-height: 1.3;
-  white-space: nowrap;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.lane[data-selected='true'] .laneMuscleTag {
-  background: color-mix(in srgb, var(--surface) 14%, transparent);
-  color: color-mix(in srgb, var(--surface) 84%, transparent);
-}
-
-.lane[data-swap-source='true'] .laneMuscleTag {
-  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
-  color: var(--on-primary);
-}
-
-.laneRestPattern {
-  display: block;
-  width: min(100%, 3rem);
-  margin-top: var(--space-1);
-  border-top: var(--stroke-width) dashed var(--border-strong);
-}
-
-.lane[data-selected='true'] .laneRestPattern {
-  border-top-color: color-mix(in srgb, var(--surface) 38%, transparent);
-}
-
-.laneFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.laneMeta {
+.pillarFoot {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--font-id);
@@ -488,49 +532,69 @@
   text-overflow: ellipsis;
 }
 
-.lane[data-completed='true']:not([data-selected='true']):not([data-swap-source='true']) .laneMeta {
+.pillar[data-completed='true'] .pillarFoot {
   color: var(--positive);
   font-weight: var(--weight-semibold);
 }
 
-.lane[data-selected='true'] .laneMeta {
-  color: color-mix(in srgb, var(--surface) 76%, transparent);
-}
-
-.lane[data-swap-source='true'] .laneMeta {
-  color: var(--on-primary);
-}
-
-.laneTodayPill {
-  flex: none;
-  padding: 1px var(--space-2);
+/* Runway horizon indicator directly under the 7 pillars */
+.runwayTrack {
+  position: relative;
+  height: 2px;
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  background: var(--border-strong);
 }
 
-.lane[data-selected='true'] .laneTodayPill {
+.runwayIndicator {
+  position: absolute;
+  inset-block-start: -0.5px;
+  inset-inline-start: 0;
+  width: calc((100% - var(--pillar-gap) * 6) / 7);
+  height: 3px;
+  border-radius: var(--radius-label);
   background: var(--primary);
-  color: var(--on-primary);
+  transform: translateX(calc(var(--indicator-index, 0) * (100% + var(--pillar-gap))));
+  transition: transform var(--motion-move) var(--ease-out);
 }
 
-.lane[data-swap-source='true'] .laneTodayPill {
-  background: color-mix(in srgb, var(--on-primary) 18%, transparent);
-  color: var(--on-primary);
+.runwayIndicator[data-index='0'] {
+  --indicator-index: 0;
 }
 
-/* Focused Day Stage (Directional paired entry) */
-.stage {
+.runwayIndicator[data-index='1'] {
+  --indicator-index: 1;
+}
+
+.runwayIndicator[data-index='2'] {
+  --indicator-index: 2;
+}
+
+.runwayIndicator[data-index='3'] {
+  --indicator-index: 3;
+}
+
+.runwayIndicator[data-index='4'] {
+  --indicator-index: 4;
+}
+
+.runwayIndicator[data-index='5'] {
+  --indicator-index: 5;
+}
+
+.runwayIndicator[data-index='6'] {
+  --indicator-index: 6;
+}
+
+/* Unified Day Focus Canvas */
+.canvasStage {
   min-width: 0;
 }
 
-.stage[data-direction='forward'] {
+.canvasStage[data-direction='forward'] {
   animation: stageEnterForward var(--motion-move) var(--ease-out) backwards;
 }
 
-.stage[data-direction='backward'] {
+.canvasStage[data-direction='backward'] {
   animation: stageEnterBackward var(--motion-move) var(--ease-out) backwards;
 }
 
@@ -548,36 +612,31 @@
   }
 }
 
-.stageGrid {
-  display: grid;
-  grid-template-columns: minmax(19rem, 0.92fr) minmax(0, 1.48fr);
-  align-items: start;
-  gap: var(--layout-gap);
-}
-
-.stageContext,
-.stagePreview,
-.missingStage {
+.dayCanvas {
   border-radius: var(--radius-panel);
   background: var(--surface);
   min-width: 0;
+  overflow: hidden;
 }
 
-.stageContext,
-.missingStage {
-  display: grid;
-  gap: var(--space-5);
+.canvasHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-6);
   padding: var(--panel-padding);
 }
 
-.stageContextHeader {
+.canvasIdentity {
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
+  flex: 1 1 24rem;
   min-width: 0;
 }
 
-.stageDayFigure {
+.canvasDayFigure {
   flex: none;
   display: inline-block;
   color: var(--primary);
@@ -589,25 +648,49 @@
   transform: skewX(var(--figure-slant));
 }
 
-.stageHeadingGroup {
+.canvasHeadingBlock {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
+  flex: 1;
 }
 
-.stageEyebrow {
+.canvasEyebrow {
   margin: 0;
   color: var(--brand-ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.stageHeadingGroup h3 {
+.canvasHeadingBlock h3 {
   margin: 0;
-  font-size: var(--font-lead);
+  font-size: var(--font-title);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+
+.canvasMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.canvasUpdated {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.canvasNote {
+  max-width: 48rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -615,6 +698,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .musclePill {
@@ -622,25 +706,18 @@
   border-radius: var(--radius-label);
   background: var(--raised);
   color: var(--ink);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
   font-weight: var(--weight-medium);
 }
 
-.stageDescription {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-body);
-  line-height: var(--leading-comfortable);
-  overflow-wrap: anywhere;
-}
-
 .completedBox {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  width: fit-content;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--positive-bg);
 }
@@ -666,19 +743,47 @@
   border-radius: var(--radius-control);
 }
 
-.stageActions {
+.canvasActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding-top: var(--space-2);
+  flex: none;
 }
 
-/* Rest Day Right Aside (Next Up + Weekly Muscle Overview) */
+.canvasBody {
+  padding: var(--space-6) var(--panel-padding) var(--panel-padding);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+/* Rest Day Split Inside Unified Surface Canvas */
+.restCanvasGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.restPrimary {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--panel-padding);
+  min-width: 0;
+}
+
+.restActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+
 .restAside {
   display: grid;
   gap: var(--space-6);
   padding: var(--panel-padding);
+  border-inline-start: var(--stroke-width) solid var(--border);
+  min-width: 0;
 }
 
 .asideEyebrow {
@@ -734,20 +839,23 @@
 
 .muscleSummaryList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: var(--space-2) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: var(--space-3) var(--space-6);
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
 .muscleSummaryRow {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.muscleSummaryMeta {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-block: var(--space-2-5);
-  border-bottom: var(--stroke-width) solid var(--border);
   font-size: var(--font-small);
 }
 
@@ -757,7 +865,73 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Master-Detail Focused Schedule Editor */
+.muscleBarTrack {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.muscleBarFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transform-origin: left center;
+  transform: scaleX(var(--bar-ratio, 0.2));
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+
+.muscleBarFill[data-ratio='1'] {
+  --bar-ratio: 0.1;
+}
+
+.muscleBarFill[data-ratio='2'] {
+  --bar-ratio: 0.2;
+}
+
+.muscleBarFill[data-ratio='3'] {
+  --bar-ratio: 0.3;
+}
+
+.muscleBarFill[data-ratio='4'] {
+  --bar-ratio: 0.4;
+}
+
+.muscleBarFill[data-ratio='5'] {
+  --bar-ratio: 0.5;
+}
+
+.muscleBarFill[data-ratio='6'] {
+  --bar-ratio: 0.6;
+}
+
+.muscleBarFill[data-ratio='7'] {
+  --bar-ratio: 0.7;
+}
+
+.muscleBarFill[data-ratio='8'] {
+  --bar-ratio: 0.8;
+}
+
+.muscleBarFill[data-ratio='9'] {
+  --bar-ratio: 0.9;
+}
+
+.muscleBarFill[data-ratio='10'] {
+  --bar-ratio: 1;
+}
+
+/* Missing Plan Canvas */
+.missingCanvas {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--panel-padding);
+}
+
+/* Master-Detail Editor with Mini Height-Contrasting Pillars */
 .editor {
   display: grid;
   gap: var(--space-6);
@@ -829,54 +1003,108 @@
 .editorRail {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
   gap: var(--space-2);
 }
 
-.editorRailCell {
+/* Compound selectors isolate editorPillar from global controls.css button styles */
+.editorRail .editorPillar {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  align-content: start;
-  gap: var(--space-1-5);
+  align-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
   min-width: 0;
-  min-height: 4.75rem;
+  min-height: 5.5rem;
   padding: var(--space-3);
   border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-control) var(--radius-control) 6px 6px;
   background: var(--ground);
   color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
   text-align: start;
+  text-transform: none;
   cursor: pointer;
   transition:
+    min-height var(--motion-resize) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out),
     border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
-.editorRailCell:focus-visible {
+.editorRail .editorPillar[data-kind='REST'] {
+  min-height: 3.75rem;
+}
+
+.editorRail .editorPillar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--border-strong);
+  transform: scaleX(0.35);
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.editorRail .editorPillar[data-kind='TRAINING']::before {
+  background: color-mix(in srgb, var(--primary) 50%, transparent);
+  transform: scaleX(0.5);
+}
+
+.editorRail .editorPillar:hover,
+.editorRail .editorPillar:focus-visible {
+  background: var(--raised);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.editorRail .editorPillar:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 2px;
 }
 
-@media (hover: hover) {
-  .editorRailCell:hover:not([aria-selected='true']) {
-    border-color: var(--border-strong);
-    background: var(--raised);
-  }
+.editorRail .editorPillar:active {
+  background: var(--raised);
+  color: var(--ink);
+  transform: scale(var(--press-scale));
 }
 
-.editorRailCell[aria-selected='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
+.editorRail .editorPillar[data-selected='true'],
+.editorRail .editorPillar[data-selected='true']:hover,
+.editorRail .editorPillar[data-selected='true']:focus-visible,
+.editorRail .editorPillar[data-selected='true']:active {
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 46%, var(--border));
+  color: var(--ink);
+  transform: none;
 }
 
-.editorRailCell[data-error='true'] {
+.editorRail .editorPillar[data-selected='true']::before {
+  background: var(--primary);
+  transform: scaleX(1);
+}
+
+.editorRail .editorPillar[data-error='true'],
+.editorRail .editorPillar[data-error='true']:hover,
+.editorRail .editorPillar[data-error='true']:focus-visible {
   border-color: var(--negative);
 }
 
-.editorRailTop {
+.editorRail .editorPillar[data-error='true']::before {
+  background: var(--negative);
+  transform: scaleX(1);
+}
+
+.editorPillarTop {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .railIndex {
@@ -887,42 +1115,45 @@
   transform: skewX(var(--figure-slant));
 }
 
-.editorRailCell[aria-selected='true'] .railIndex {
+.editorPillar[data-selected='true'] .railIndex {
   color: var(--primary);
 }
 
-.railDay {
+.railDayFull {
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.railDayShort {
+  display: none;
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
 .railDot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   margin-inline-start: auto;
   border-radius: var(--radius-circle);
   background: var(--border-strong);
 }
 
-.editorRailCell[data-kind='TRAINING'] .railDot {
+.editorPillar[data-kind='TRAINING'] .railDot {
   background: var(--primary);
 }
 
-.editorRailCell[data-error='true'] .railDot {
+.editorPillar[data-error='true'] .railDot {
   background: var(--negative);
 }
 
-.editorRailSummary {
+.editorPillarSummary {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--font-id);
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.editorRailCell[aria-selected='true'] .editorRailSummary {
-  color: color-mix(in srgb, var(--surface) 78%, transparent);
 }
 
 .editorFocusCard {
@@ -1135,14 +1366,14 @@
   margin-top: var(--space-8);
 }
 
-/* Skeletons matching the new layout */
-.cockpitSkeleton {
+/* Skeletons matching headerBand + 7 pillars + DayCanvas */
+.headerBandSkeleton {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
@@ -1152,23 +1383,29 @@
 }
 
 .skeletonMeta {
-  width: min(100%, 10rem);
-  height: 1.5rem;
+  width: min(100%, 12rem);
+  height: 1.75rem;
 }
 
-.trackSkeleton {
+.pillarsSkeletonGrid {
   display: grid;
-  grid-template-columns: 2fr repeat(6, minmax(0, 1fr));
-  gap: var(--space-2);
-  padding: var(--space-4);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--pillar-gap);
+  padding-top: var(--space-3);
 }
 
-.skeletonLane {
-  height: 9.5rem;
-  border-radius: var(--radius-control);
+.skeletonPillarTall {
+  height: 11.25rem;
+  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
 }
 
-.skeletonCard {
+.skeletonPillarRest {
+  height: 6.75rem;
+  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
+}
+
+.skeletonCanvas {
   display: grid;
   gap: var(--space-4);
   padding: var(--panel-padding);
@@ -1181,49 +1418,41 @@
   border-radius: var(--radius-control);
 }
 
+.skeletonTitle > span,
+.skeletonMeta > span,
+.skeletonPillarTall > span,
+.skeletonPillarRest > span,
+.skeletonRow > span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1120px) {
-  .cockpit {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .headerTools {
+    width: 100%;
+    justify-content: space-between;
   }
 
-  .cockpitActions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+  .headerMetric {
+    padding-inline-end: 0;
+    border-inline-end: 0;
   }
 }
 
 @media (max-width: 959px) {
-  .stageGrid {
+  .cadenceStage {
+    --pillar-gap: var(--space-2);
+  }
+
+  .restCanvasGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .trackBoard[data-active-lane='1'] {
-    grid-template-columns: 1.65fr 1fr 1fr 1fr 1fr 1fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='2'] {
-    grid-template-columns: 1fr 1.65fr 1fr 1fr 1fr 1fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='3'] {
-    grid-template-columns: 1fr 1fr 1.65fr 1fr 1fr 1fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='4'] {
-    grid-template-columns: 1fr 1fr 1fr 1.65fr 1fr 1fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='5'] {
-    grid-template-columns: 1fr 1fr 1fr 1fr 1.65fr 1fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='6'] {
-    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1.65fr 1fr;
-  }
-
-  .trackBoard[data-active-lane='7'] {
-    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1.65fr;
+  .restAside {
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
   }
 
   .editorBasics {
@@ -1231,23 +1460,31 @@
   }
 
   .editorRail {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: var(--space-1);
   }
 
-  .editorRailSummary {
-    display: none;
-  }
-
-  .editorRailCell {
-    min-height: 3.25rem;
+  .editorRail .editorPillar {
+    min-height: 3.75rem;
     padding: var(--space-2);
     justify-items: center;
   }
 
-  .editorRailTop {
+  .editorRail .editorPillar[data-kind='REST'] {
+    min-height: 2.75rem;
+  }
+
+  .railDayFull,
+  .editorPillarSummary {
+    display: none;
+  }
+
+  .railDayShort {
+    display: inline;
+  }
+
+  .editorPillarTop {
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
 
   .railDot {
@@ -1256,60 +1493,77 @@
 }
 
 @media (max-width: 767px) {
-  .cockpit {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    padding-bottom: var(--space-5);
+  .headerBand {
+    padding-bottom: var(--space-4);
   }
 
-  .cockpitMetrics {
-    width: 100%;
-    padding-top: var(--space-3);
-    border-top: var(--stroke-width) solid var(--border);
+  .headerTools {
+    justify-content: flex-start;
   }
 
-  /* Compact 7-slot kinetic strip on mobile — zero horizontal overflow */
-  .trackBoard,
-  .trackBoard[data-active-lane] {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+  .cadenceStage {
+    --pillar-gap: var(--space-1);
   }
 
-  .lane {
-    grid-template-rows: auto auto;
+  .pillarsGrid {
+    padding-top: var(--space-2);
+  }
+
+  /* Compact 7-pillar silhouette on mobile — clear train/rest height rhythm with zero overflow */
+  .pillarsGrid .pillar {
+    grid-template-rows: auto;
+    align-content: center;
     justify-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-height: 4.5rem;
-    padding: var(--space-3) var(--space-1);
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-control) var(--radius-control) 6px 6px;
     text-align: center;
   }
 
-  .laneHead {
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
+  .pillarsGrid .pillar[data-kind='TRAINING'] {
+    min-height: 4.5rem;
   }
 
-  .laneNum,
-  .laneDayFull,
-  .laneBody,
-  .laneFoot {
+  .pillarsGrid .pillar[data-kind='REST'] {
+    min-height: 3.125rem;
+  }
+
+  .pillarsGrid .pillar[data-selected='true'],
+  .pillarsGrid .pillar[data-selected='true']:hover,
+  .pillarsGrid .pillar[data-selected='true']:focus-visible,
+  .pillarsGrid .pillar[data-selected='true']:active:not(:disabled),
+  .pillarsGrid .pillar[data-swap-source='true'],
+  .pillarsGrid .pillar[data-swap-source='true']:hover,
+  .pillarsGrid .pillar[data-swap-source='true']:focus-visible,
+  .pillarsGrid .pillar[data-swap-source='true']:active:not(:disabled) {
+    transform: translateY(-4px);
+  }
+
+  .pillarHead {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .pillarNum,
+  .pillarDayFull,
+  .pillarTodayText,
+  .pillarSwapTag,
+  .pillarTitle,
+  .pillarFoot {
     display: none;
   }
 
-  .laneDayShort {
+  .pillarDayShort {
     display: inline;
   }
 
-  .laneTodayDot {
-    margin-inline-start: 0;
+  .canvasHeader {
+    gap: var(--space-4);
   }
 
-  .lanePulseTrack {
-    max-width: 1.75rem;
-  }
-
-  .editor {
-    padding: var(--panel-padding);
+  .canvasIdentity {
+    gap: var(--space-3);
   }
 
   .editorFocusCard {
@@ -1320,32 +1574,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .trackSkeleton {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--space-1);
+  .skeletonPillarTall {
+    height: 4.5rem;
   }
 
-  .skeletonLane {
-    height: 3.75rem;
+  .skeletonPillarRest {
+    height: 3.125rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .swapBannerWrap,
-  .trackBoard,
-  .lane,
-  .laneNum,
-  .lanePulseTrack,
-  .lanePulseFill,
-  .laneMuscleTag,
-  .editorRailCell {
+  .pillarsGrid .pillar,
+  .pillarsGrid .pillar::before,
+  .pillarNum,
+  .runwayIndicator,
+  .muscleBarFill,
+  .editorRail .editorPillar,
+  .editorRail .editorPillar::before {
     transition: none;
   }
 
   .swapPulseDot,
-  .lane[data-just-swapped='true'],
-  .stage[data-direction='forward'],
-  .stage[data-direction='backward'],
+  .pillarsGrid .pillar,
+  .pillarsGrid .pillar[data-just-swapped='true'],
+  .canvasStage[data-direction='forward'],
+  .canvasStage[data-direction='backward'],
   .editorFocusCard[data-direction='forward'],
   .editorFocusCard[data-direction='backward'],
   .emptyTrackLine,

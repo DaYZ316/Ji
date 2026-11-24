@@ -593,6 +593,8 @@ export default {
     quickSwapPickFirst: 'Pick a day, then pick another day to swap them',
     quickSwapPickSecond: '{{day}} selected — pick another day to swap (click again to deselect)',
     quickSwapDone: 'Swapped {{from}} and {{to}}',
+    swapSelected: 'Selected',
+    pillarRestMeta: 'Recovery',
     aiAdjust: 'Plan weekly with Jio',
     clearSchedule: 'Clear schedule',
     clearConfirmTitle: 'Clear weekly schedule?',

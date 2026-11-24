@@ -578,6 +578,8 @@ export default {
     quickSwapPickFirst: '点选要调换的第一天，再点另一天即可互换排期',
     quickSwapPickSecond: '已选{{day}}，再点另一天完成互换（再点{{day}}取消）',
     quickSwapDone: '已互换{{from}}与{{to}}的排期',
+    swapSelected: '待互换',
+    pillarRestMeta: '恢复',
     aiAdjust: '让小迹制定周计划',
     clearSchedule: '清空周计划',
     clearConfirmTitle: '清空本周排期？',

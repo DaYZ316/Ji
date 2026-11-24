@@ -53,21 +53,29 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
   )
 }
 
-function PlanPreviewLineup({ summary }: { summary: PlanSummary }) {
+export function PlanPreviewLineup({
+  summary,
+  grid = false,
+}: {
+  summary: PlanSummary
+  grid?: boolean
+}) {
   const { t } = useTranslation('training')
   const plan = useTrainingResource<Plan>(planPath(summary.id))
   return (
     <LoadingRegion
       pending={!plan.loaded}
       label={t(($) => $.loadingPlan)}
-      fallback={<PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} />}
+      fallback={
+        <PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} grid={grid} />
+      }
     >
-      {plan.data && <Lineup plan={plan.data} />}
+      {plan.data && <Lineup plan={plan.data} grid={grid} />}
     </LoadingRegion>
   )
 }
 
-function Lineup({ plan }: { plan: Plan }) {
+function Lineup({ plan, grid = false }: { plan: Plan; grid?: boolean }) {
   const { t } = useTranslation('training')
   const reveal = useReveal<HTMLDivElement>()
   const locale = getLocale()
@@ -87,7 +95,7 @@ function Lineup({ plan }: { plan: Plan }) {
   ] as const
   return (
     <div ref={reveal}>
-      <dl className={styles.readings}>
+      <dl className={grid ? `${styles.readings} ${styles.readingsEmbedded}` : styles.readings}>
         {readings.map(([label, value, unit]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -98,7 +106,7 @@ function Lineup({ plan }: { plan: Plan }) {
         ))}
       </dl>
       <h3 className={styles.lineupTitle}>{t(($) => $.previewExercises)}</h3>
-      <ol className={styles.lineup} role="list">
+      <ol className={grid ? `${styles.lineup} ${styles.lineupGrid}` : styles.lineup} role="list">
         {plan.exercises.map((item, index) => (
           <li key={item.id}>
             <span className={styles.index} aria-hidden="true">
@@ -141,11 +149,23 @@ export function PreviewSkeleton() {
   )
 }
 
-function PreviewLineupSkeleton({ rowCount }: { rowCount: number }) {
+function PreviewLineupSkeleton({
+  rowCount,
+  grid = false,
+}: {
+  rowCount: number
+  grid?: boolean
+}) {
   const reveal = useReveal<HTMLDivElement>()
   return (
     <div ref={reveal} aria-hidden="true">
-      <dl className={`${styles.readings} ${styles.readingsSkeleton}`}>
+      <dl
+        className={
+          grid
+            ? `${styles.readings} ${styles.readingsEmbedded} ${styles.readingsSkeleton}`
+            : `${styles.readings} ${styles.readingsSkeleton}`
+        }
+      >
         {[0, 1, 2].map((column) => (
           <div key={column}>
             <dt>
@@ -161,7 +181,13 @@ function PreviewLineupSkeleton({ rowCount }: { rowCount: number }) {
       <div className={styles.lineupTitle}>
         <Skeleton />
       </div>
-      <ol className={`${styles.lineup} ${styles.lineupSkeleton}`}>
+      <ol
+        className={
+          grid
+            ? `${styles.lineup} ${styles.lineupGrid} ${styles.lineupSkeleton}`
+            : `${styles.lineup} ${styles.lineupSkeleton}`
+        }
+      >
         {Array.from({ length: rowCount }, (_, row) => (
           <li key={row}>
             <span className={styles.index}>

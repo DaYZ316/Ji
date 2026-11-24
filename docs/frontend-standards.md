@@ -98,6 +98,7 @@ frontend/src/
 - 共享 `Button` 的 `.button[data-button-motion]` 用 `position: relative`
   建立填色动画容器；输入框内的显隐等按钮需要绝对定位时，由外层局部容器负责定位，保留按钮自身的相对定位。仅给按钮追加单一页面类的
   `position: absolute` 会被更高优先级的共享规则覆盖，导致按钮落入文档流（2026-11-12 密钥显隐按钮截图与源码定位）。
+- `styles/controls.css` 对裸 `button` 及 `button:hover` / `button:focus-visible` / `button:active` / `button:disabled` 设置了 `(0,1,1)` 优先级的胶囊圆角、尺寸与实底高亮规则。页面在自定义卡片、日历格或柱体等非胶囊控件中使用原生 `<button>` 时，须使用复合选择器（如 `.container .cardButton` 及显式全设备伪类覆盖）提高优先级并接管圆角、内边距与各交互态背景，避免在单一类名或仅 `@media (hover: hover)` 覆盖时被全局按钮样式污染（2026-11-24 周课表重构截图定位）。
 - 普通声明禁止 !important。controls 中减少动态偏好的既有覆盖是有说明且局部关闭规则的例外；其他新增豁免必须说明实际原因并保持最小范围。
 - 公共动画规则用 animation 简写、再由逐项规则覆盖 animation-delay 等长属性时，公共选择器列表用 `:where()` 而非 `:is()`。
   `:is()` 取列表中最高优先级，会让公共简写压过逐项长属性，使延迟归零（2026-11-04 头像菜单退出登录与身份行因此失去错拍入场）。

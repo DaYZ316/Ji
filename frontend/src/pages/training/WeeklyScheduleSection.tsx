@@ -11,6 +11,8 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { formatDate } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import {
@@ -28,6 +30,7 @@ import {
   type WeeklyScheduleView,
   weeklySchedulePath,
 } from '@/shared/training/weeklySchedule'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -38,14 +41,15 @@ import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { TextButton } from '@/shared/ui/TextButton'
+import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { type PlanSummary, type Stamp, stamp } from './api'
-import { PlanPreview } from './PlanPreview'
+import { PlanPreviewLineup } from './PlanPreview'
+import { planDetailRoute } from './planRoutes'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useTrainingResource } from './useTrainingResource'
 import styles from './WeeklyScheduleSection.module.css'
@@ -136,7 +140,7 @@ export function WeeklyScheduleSection({
   const writeAbort = useRef<AbortController | null>(null)
   const swapTimer = useRef<number | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const laneRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const pillarRefs = useRef<Array<HTMLButtonElement | null>>([])
   const editorTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const fieldErrors = useFieldErrors(['name', 'days'])
   useErrorNotification('training-schedule-save', saveError, 'save')
@@ -184,7 +188,6 @@ export function WeeklyScheduleSection({
 
   const animatedCompleted = useAnimatedNumber(currentSchedule?.completedTrainingDays ?? 0, 380)
   const plannedCount = currentSchedule?.plannedTrainingDays ?? 0
-  const restCount = currentSchedule?.exists ? Math.max(0, 7 - plannedCount) : 0
 
   const dirty = editing && JSON.stringify(draft) !== JSON.stringify(baseline)
   usePageExitWarning(
@@ -207,7 +210,7 @@ export function WeeklyScheduleSection({
     return [...counts.entries()].sort((a, b) => b[1] - a[1])
   }, [currentSchedule])
 
-  const selectLane = useCallback(
+  const selectPillar = useCallback(
     (nextDow: number) => {
       if (nextDow === activeDow) return
       setStageDirection(nextDow > activeDow ? 'forward' : 'backward')
@@ -284,7 +287,7 @@ export function WeeklyScheduleSection({
       )
       if (controller.signal.aborted) return
       setSwapSourceDow(undefined)
-      selectLane(toDow)
+      selectPillar(toDow)
       setSwappedPair([fromDow, toDow])
       if (swapTimer.current !== null) window.clearTimeout(swapTimer.current)
       swapTimer.current = window.setTimeout(() => setSwappedPair(null), 700)
@@ -315,15 +318,15 @@ export function WeeklyScheduleSection({
     }
   }
 
-  function handleLaneClick(dayOfWeek: number) {
+  function handlePillarClick(dayOfWeek: number) {
     if (swapping) return
     if (!swapMode) {
-      selectLane(dayOfWeek)
+      selectPillar(dayOfWeek)
       return
     }
     if (swapSourceDow == null) {
       setSwapSourceDow(dayOfWeek)
-      selectLane(dayOfWeek)
+      selectPillar(dayOfWeek)
       return
     }
     if (swapSourceDow === dayOfWeek) {
@@ -333,7 +336,7 @@ export function WeeklyScheduleSection({
     void handleQuickSwap(swapSourceDow, dayOfWeek)
   }
 
-  function handleLaneKeyDown(event: KeyboardEvent<HTMLButtonElement>, dayOfWeek: number) {
+  function handlePillarKeyDown(event: KeyboardEvent<HTMLButtonElement>, dayOfWeek: number) {
     let targetDow: number | null = null
     if (event.key === 'ArrowRight') targetDow = dayOfWeek === 7 ? 1 : dayOfWeek + 1
     else if (event.key === 'ArrowLeft') targetDow = dayOfWeek === 1 ? 7 : dayOfWeek - 1
@@ -342,9 +345,9 @@ export function WeeklyScheduleSection({
     if (targetDow === null) return
     event.preventDefault()
     if (!swapMode) {
-      selectLane(targetDow)
+      selectPillar(targetDow)
     }
-    laneRefs.current[targetDow - 1]?.focus()
+    pillarRefs.current[targetDow - 1]?.focus()
   }
 
   function handleEditorTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, dayOfWeek: number) {
@@ -522,7 +525,7 @@ export function WeeklyScheduleSection({
                   busyLabel={t(($) => $.weekly.saving)}
                   disabled={saving}
                 >
-                  {t(($) => $.weekly.save)}
+                  <ArrowButtonContent direction="right" label={t(($) => $.weekly.save)} />
                 </LoadingButton>
               </div>
             </header>
@@ -590,24 +593,26 @@ export function WeeklyScheduleSection({
                     role="tab"
                     tabIndex={isSelected ? 0 : -1}
                     aria-selected={isSelected}
-                    className={styles.editorRailCell}
+                    className={styles.editorPillar}
+                    data-selected={isSelected || undefined}
                     data-kind={day.dayType}
                     data-today={isToday || undefined}
                     data-error={needsPlan || undefined}
                     onClick={() => selectEditorDay(day.dayOfWeek)}
                     onKeyDown={(event) => handleEditorTabKeyDown(event, day.dayOfWeek)}
                   >
-                    <span className={styles.editorRailTop}>
+                    <span className={styles.editorPillarTop}>
                       <span className={styles.railIndex}>{laneNumber(day.dayOfWeek)}</span>
-                      <span className={styles.railDay}>
-                        {t(($) => $.weekly.days[key])}
+                      <span className={styles.railDayFull}>{t(($) => $.weekly.days[key])}</span>
+                      <span className={styles.railDayShort}>
+                        {t(($) => $.weekly.dayShort[key])}
                       </span>
                       <span className={styles.railDot} aria-hidden="true" />
                     </span>
-                    <span className={styles.editorRailSummary}>
+                    <span className={styles.editorPillarSummary}>
                       {day.dayType === 'REST'
                         ? day.label || t(($) => $.weekly.restShort)
-                        : linkedPlan?.name || t(($) => $.weekly.choosePlan)}
+                        : day.label || linkedPlan?.name || t(($) => $.weekly.choosePlan)}
                     </span>
                   </button>
                 )
@@ -628,16 +633,14 @@ export function WeeklyScheduleSection({
                     <span className={styles.editorDayFigure} aria-hidden="true">
                       {laneNumber(activeEditorDay.dayOfWeek)}
                     </span>
-                    <div>
-                      <h3 className={styles.editorDayTitle}>
-                        <span>
-                          {t(($) => $.weekly.days[dayOfWeekKey(activeEditorDay.dayOfWeek)])}
-                        </span>
-                        {currentSchedule?.todayDayOfWeek === activeEditorDay.dayOfWeek && (
-                          <span className={styles.todayMark}>{t(($) => $.weekly.today)}</span>
-                        )}
-                      </h3>
-                    </div>
+                    <h3 className={styles.editorDayTitle}>
+                      <span>
+                        {t(($) => $.weekly.days[dayOfWeekKey(activeEditorDay.dayOfWeek)])}
+                      </span>
+                      {currentSchedule?.todayDayOfWeek === activeEditorDay.dayOfWeek && (
+                        <span className={styles.todayMark}>{t(($) => $.weekly.today)}</span>
+                      )}
+                    </h3>
                   </div>
                   <div className={styles.editorDayControls}>
                     <SegmentedControl
@@ -795,8 +798,7 @@ export function WeeklyScheduleSection({
                       )
                     }
                   >
-                    <ArrowIcon direction="left" />
-                    {t(($) => $.weekly.prevDay)}
+                    <ArrowButtonContent direction="left" label={t(($) => $.weekly.prevDay)} />
                   </Button>
                   <span className={styles.editorPagerStep}>
                     <strong>{activeEditorDay.dayOfWeek}</strong> / 7
@@ -813,8 +815,7 @@ export function WeeklyScheduleSection({
                       )
                     }
                   >
-                    {t(($) => $.weekly.nextDay)}
-                    <ArrowIcon direction="right" />
+                    <ArrowButtonContent direction="right" label={t(($) => $.weekly.nextDay)} />
                   </Button>
                 </div>
               </section>
@@ -828,19 +829,21 @@ export function WeeklyScheduleSection({
           />
         ) : (
           <>
-            <section className={styles.cockpit} aria-labelledby="weekly-schedule-title">
-              <div className={styles.cockpitIdentity}>
-                <div className={styles.cockpitMeta}>
-                  <span>{t(($) => $.weekly.weekOf, { date: currentSchedule.weekStartDate })}</span>
+            <section className={styles.headerBand} aria-labelledby="weekly-schedule-title">
+              <div className={styles.headerIdentity}>
+                <div className={styles.headerTitleRow}>
+                  <h2 id="weekly-schedule-title">{currentSchedule.name}</h2>
+                  <span className={styles.weekRange}>
+                    {t(($) => $.weekly.weekOf, { date: currentSchedule.weekStartDate })}
+                  </span>
                 </div>
-                <h2 id="weekly-schedule-title">{currentSchedule.name}</h2>
                 {currentSchedule.notes && (
-                  <p className={styles.cockpitNotes}>{currentSchedule.notes}</p>
+                  <p className={styles.headerNotes}>{currentSchedule.notes}</p>
                 )}
               </div>
 
-              <dl className={styles.cockpitMetrics}>
-                <div className={styles.metricCell}>
+              <div className={styles.headerTools}>
+                <dl className={styles.headerMetric}>
                   <dt>{t(($) => $.weekly.weekProgress)}</dt>
                   <dd>
                     <strong className={styles.figureAccent}>{animatedCompleted}</strong>
@@ -848,65 +851,63 @@ export function WeeklyScheduleSection({
                     <span className={styles.figureTotal}>{plannedCount}</span>
                     <span className={styles.figureUnit}>{t(($) => $.weekly.sessionsUnit)}</span>
                   </dd>
-                </div>
-                <div className={styles.metricCell}>
-                  <dt>{t(($) => $.weekly.restDaysLabel)}</dt>
-                  <dd>
-                    <strong className={styles.figureNeutral}>{restCount}</strong>
-                    <span className={styles.figureUnit}>{t(($) => $.weekly.restDaysUnit)}</span>
-                  </dd>
-                </div>
-              </dl>
+                </dl>
 
-              <div className={styles.cockpitActions}>
-                <Button
-                  type="button"
-                  variant={swapMode ? 'accent' : 'secondary'}
-                  size="sm"
-                  width="auto"
-                  motion="rise"
-                  disabled={swapping}
-                  aria-pressed={swapMode}
-                  onClick={() => {
-                    setSwapMode((prev) => !prev)
-                    setSwapSourceDow(undefined)
-                  }}
-                >
-                  {swapMode ? t(($) => $.weekly.quickSwapExit) : t(($) => $.weekly.quickSwap)}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  width="auto"
-                  motion="rise"
-                  disabled={swapping}
-                  onClick={() => openEditor()}
-                >
-                  {t(($) => $.weekly.editSchedule)}
-                </Button>
-                {jio.aiEnabled && (
-                  <ButtonLink
-                    variant="brand-outline"
+                <div className={styles.headerActions}>
+                  <Button
+                    type="button"
+                    variant={swapMode ? 'accent' : 'secondary'}
                     size="sm"
                     width="auto"
-                    to="/training/plans/ai?mode=weekly"
+                    motion="rise"
+                    disabled={swapping}
+                    aria-pressed={swapMode}
+                    onClick={() => {
+                      setSwapMode((prev) => !prev)
+                      setSwapSourceDow(undefined)
+                    }}
                   >
-                    {t(($) => $.weekly.aiAdjust)}
-                    <ArrowIcon direction="up-right" />
-                  </ButtonLink>
-                )}
-                <TextButton
-                  type="button"
-                  disabled={clearing || swapping}
-                  onClick={() => setClearOpen(true)}
-                >
-                  {t(($) => $.weekly.clearSchedule)}
-                </TextButton>
+                    {swapMode ? t(($) => $.weekly.quickSwapExit) : t(($) => $.weekly.quickSwap)}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    width="auto"
+                    motion="rise"
+                    disabled={swapping}
+                    onClick={() => openEditor()}
+                  >
+                    {t(($) => $.weekly.editSchedule)}
+                  </Button>
+                  {jio.aiEnabled && (
+                    <ButtonLink
+                      variant="brand-outline"
+                      size="sm"
+                      width="auto"
+                      to="/training/plans/ai?mode=weekly"
+                    >
+                      {t(($) => $.weekly.aiAdjust)}
+                      <ArrowIcon direction="up-right" />
+                    </ButtonLink>
+                  )}
+                  <TextButton
+                    type="button"
+                    size="sm"
+                    disabled={clearing || swapping}
+                    onClick={() => setClearOpen(true)}
+                  >
+                    {t(($) => $.weekly.clearSchedule)}
+                  </TextButton>
+                </div>
               </div>
             </section>
 
-            <div className={styles.swapBannerWrap} data-open={swapMode || undefined} inert={!swapMode}>
+            <div
+              className={styles.swapBannerWrap}
+              data-open={swapMode || undefined}
+              inert={!swapMode}
+            >
               <div className={styles.swapBanner} role="status" aria-live="polite">
                 <span className={styles.swapPulseDot} aria-hidden="true" />
                 <p>
@@ -918,6 +919,7 @@ export function WeeklyScheduleSection({
                 </p>
                 <TextButton
                   type="button"
+                  size="sm"
                   disabled={swapping}
                   onClick={() => {
                     setSwapMode(false)
@@ -929,13 +931,9 @@ export function WeeklyScheduleSection({
               </div>
             </div>
 
-            <section
-              className={styles.trackPanel}
-              aria-label={t(($) => $.weekly.cadenceLabel)}
-            >
+            <section className={styles.cadenceStage} aria-label={t(($) => $.weekly.cadenceLabel)}>
               <div
-                className={styles.trackBoard}
-                data-active-lane={selectedDay?.dayOfWeek ?? 1}
+                className={styles.pillarsGrid}
                 data-swap-mode={swapMode || undefined}
                 role="tablist"
                 aria-label={t(($) => $.weekly.cadenceLabel)}
@@ -953,20 +951,26 @@ export function WeeklyScheduleSection({
                       ? day.label || t(($) => $.weekly.restDay)
                       : day.planMissing
                         ? t(($) => $.weekly.planMissingTitle)
-                        : day.planName || t(($) => $.weekly.trainingDay)
+                        : day.label || day.planName || t(($) => $.weekly.trainingDay)
+                  const footMeta = day.completedThisWeek
+                    ? t(($) => $.weekly.completedTag)
+                    : day.dayType === 'TRAINING' && day.planExerciseCount != null
+                      ? t(($) => $.planExerciseCount, { count: day.planExerciseCount })
+                      : t(($) => $.weekly.pillarRestMeta)
 
                   return (
                     <button
                       key={day.dayOfWeek}
                       ref={(node) => {
-                        laneRefs.current[day.dayOfWeek - 1] = node
+                        pillarRefs.current[day.dayOfWeek - 1] = node
                       }}
                       type="button"
                       role="tab"
                       tabIndex={isSelected ? 0 : -1}
                       aria-selected={isSelected}
                       disabled={swapping}
-                      className={styles.lane}
+                      className={styles.pillar}
+                      data-stagger={day.dayOfWeek - 1}
                       data-selected={isSelected || undefined}
                       data-kind={day.dayType}
                       data-today={day.isToday || undefined}
@@ -974,71 +978,75 @@ export function WeeklyScheduleSection({
                       data-missing={day.planMissing || undefined}
                       data-swap-source={isSwapSource || undefined}
                       data-just-swapped={isJustSwapped || undefined}
-                      onClick={() => handleLaneClick(day.dayOfWeek)}
-                      onKeyDown={(event) => handleLaneKeyDown(event, day.dayOfWeek)}
+                      onClick={() => handlePillarClick(day.dayOfWeek)}
+                      onKeyDown={(event) => handlePillarKeyDown(event, day.dayOfWeek)}
                     >
-                      <span className={styles.laneHead}>
-                        <span className={styles.laneNum}>{laneNumber(day.dayOfWeek)}</span>
-                        <span className={styles.laneDayFull}>{dayTitle}</span>
-                        <span className={styles.laneDayShort}>
-                          {t(($) => $.weekly.dayShort[key])}
-                        </span>
-                        {day.isToday && (
-                          <span className={styles.laneTodayDot} title={t(($) => $.weekly.today)} />
-                        )}
-                      </span>
-
-                      <span className={styles.lanePulseTrack} aria-hidden="true">
-                        <span className={styles.lanePulseFill} />
-                      </span>
-
-                      <span className={styles.laneBody}>
-                        <strong className={styles.laneTitle}>{mainLabel}</strong>
-                        {day.dayType === 'TRAINING' && day.targetMuscles.length > 0 ? (
-                          <span className={styles.laneMuscles}>
-                            {day.targetMuscles.slice(0, 2).map((muscle) => (
-                              <span key={muscle} className={styles.laneMuscleTag}>
-                                {muscleDisplayName(muscle, t)}
-                              </span>
-                            ))}
+                      <span className={styles.pillarHead}>
+                        <span className={styles.pillarDayMeta}>
+                          <span className={styles.pillarNum}>{laneNumber(day.dayOfWeek)}</span>
+                          <span className={styles.pillarDayFull}>{dayTitle}</span>
+                          <span className={styles.pillarDayShort}>
+                            {t(($) => $.weekly.dayShort[key])}
                           </span>
-                        ) : day.dayType === 'REST' ? (
-                          <span className={styles.laneRestPattern} aria-hidden="true" />
+                        </span>
+                        {isSwapSource ? (
+                          <span className={styles.pillarSwapTag}>
+                            {t(($) => $.weekly.swapSelected)}
+                          </span>
+                        ) : day.isToday ? (
+                          <span className={styles.pillarToday}>
+                            <span className={styles.pillarTodayDot} aria-hidden="true" />
+                            <span className={styles.pillarTodayText}>
+                              {t(($) => $.weekly.today)}
+                            </span>
+                          </span>
+                        ) : day.completedThisWeek ? (
+                          <span className={styles.pillarDoneIcon} aria-hidden="true">
+                            <svg viewBox="0 0 16 16" fill="none">
+                              <path
+                                d="M3.5 8.5L6.5 11.5L12.5 5"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                        ) : day.planMissing ? (
+                          <span className={styles.pillarMissingDot} aria-hidden="true" />
                         ) : null}
                       </span>
 
-                      <span className={styles.laneFoot}>
-                        <span className={styles.laneMeta}>
-                          {day.completedThisWeek
-                            ? t(($) => $.weekly.completedTag)
-                            : day.dayType === 'TRAINING' && day.planExerciseCount != null
-                              ? t(($) => $.planExerciseCount, { count: day.planExerciseCount })
-                              : t(($) => $.weekly.restShort)}
-                        </span>
-                        {day.isToday && (
-                          <span className={styles.laneTodayPill}>{t(($) => $.weekly.today)}</span>
-                        )}
-                      </span>
+                      <strong className={styles.pillarTitle}>{mainLabel}</strong>
+
+                      <span className={styles.pillarFoot}>{footMeta}</span>
                     </button>
                   )
                 })}
+              </div>
+
+              <div className={styles.runwayTrack} aria-hidden="true">
+                <span
+                  className={styles.runwayIndicator}
+                  data-index={Math.max(0, Math.min(6, (selectedDay?.dayOfWeek ?? 1) - 1))}
+                />
               </div>
             </section>
 
             {selectedDay && (
               <div
                 key={selectedDay.dayOfWeek}
-                className={styles.stage}
+                className={styles.canvasStage}
                 data-direction={stageDirection}
               >
-                <DayFocusStage
+                <DayCanvas
                   day={selectedDay}
                   linkedSummary={selectedDay.planId ? plansById.get(selectedDay.planId) : undefined}
                   nextTrainingDay={nextTrainingDay}
                   weeklyMuscleSummary={weeklyMuscleSummary}
                   workout={workout}
                   onEditDay={() => openEditor(selectedDay.dayOfWeek)}
-                  onSelectDay={(dow) => selectLane(dow)}
+                  onSelectDay={(dow) => selectPillar(dow)}
                 />
               </div>
             )}
@@ -1062,7 +1070,7 @@ export function WeeklyScheduleSection({
   )
 }
 
-function DayFocusStage({
+function DayCanvas({
   day,
   linkedSummary,
   nextTrainingDay,
@@ -1081,70 +1089,71 @@ function DayFocusStage({
 }) {
   const { t } = useTranslation('training')
   const dayTitle = t(($) => $.weekly.days[dayOfWeekKey(day.dayOfWeek)])
+  const maxMuscleDays = weeklyMuscleSummary[0]?.[1] ?? 1
 
   if (day.dayType === 'REST') {
     return (
-      <div className={styles.stageGrid}>
-        <section className={styles.stageContext} aria-label={dayTitle}>
-          <header className={styles.stageContextHeader}>
-            <span className={styles.stageDayFigure} aria-hidden="true">
-              {laneNumber(day.dayOfWeek)}
-            </span>
-            <div className={styles.stageHeadingGroup}>
-              <p className={styles.stageEyebrow}>
-                {dayTitle}
-                {day.isToday ? ` · ${t(($) => $.weekly.today)}` : ''}
-              </p>
-              <h3>{day.label || t(($) => $.weekly.restDayTitle)}</h3>
-            </div>
-          </header>
-
-          <p className={styles.stageDescription}>
-            {day.notes || t(($) => $.weekly.restDescription)}
-          </p>
-
-          {day.completedThisWeek && day.completedWorkoutId && (
-            <div className={styles.completedBox}>
-              <span className={styles.completedBadge}>
-                {t(($) => $.weekly.completedWorkoutNote, {
-                  name: day.completedWorkoutName ?? '',
-                })}
+      <section className={styles.dayCanvas} aria-label={dayTitle}>
+        <div className={styles.restCanvasGrid}>
+          <div className={styles.restPrimary}>
+            <div className={styles.canvasIdentity}>
+              <span className={styles.canvasDayFigure} aria-hidden="true">
+                {laneNumber(day.dayOfWeek)}
               </span>
-              <Link className={styles.completedLink} to={workoutRoute(day.completedWorkoutId)}>
-                {t(($) => $.weekly.viewWorkout)}
-                <ArrowIcon direction="up-right" />
-              </Link>
+              <div className={styles.canvasHeadingBlock}>
+                <p className={styles.canvasEyebrow}>
+                  {dayTitle}
+                  {day.isToday ? ` · ${t(($) => $.weekly.today)}` : ''}
+                </p>
+                <h3>{day.label || t(($) => $.weekly.restDayTitle)}</h3>
+              </div>
             </div>
-          )}
 
-          <div className={styles.stageActions}>
-            {nextTrainingDay && nextTrainingDay.planName && (
+            <p className={styles.canvasNote}>{day.notes || t(($) => $.weekly.restDescription)}</p>
+
+            {day.completedThisWeek && day.completedWorkoutId && (
+              <div className={styles.completedBox}>
+                <span className={styles.completedBadge}>
+                  {t(($) => $.weekly.completedWorkoutNote, {
+                    name: day.completedWorkoutName ?? '',
+                  })}
+                </span>
+                <Link className={styles.completedLink} to={workoutRoute(day.completedWorkoutId)}>
+                  {t(($) => $.weekly.viewWorkout)}
+                  <ArrowIcon direction="up-right" />
+                </Link>
+              </div>
+            )}
+
+            <div className={styles.restActions}>
+              {nextTrainingDay && nextTrainingDay.planName && (
+                <Button
+                  type="button"
+                  width="auto"
+                  onClick={() => onSelectDay(nextTrainingDay.dayOfWeek)}
+                >
+                  <ArrowButtonContent
+                    direction="right"
+                    label={t(($) => $.weekly.nextTrainingPreview, {
+                      day: t(($) => $.weekly.days[dayOfWeekKey(nextTrainingDay.dayOfWeek)]),
+                      name: nextTrainingDay.planName,
+                    })}
+                  />
+                </Button>
+              )}
               <Button
                 type="button"
+                variant="secondary"
                 width="auto"
-                onClick={() => onSelectDay(nextTrainingDay.dayOfWeek)}
+                motion="rise"
+                onClick={onEditDay}
               >
-                {t(($) => $.weekly.nextTrainingPreview, {
-                  day: t(($) => $.weekly.days[dayOfWeekKey(nextTrainingDay.dayOfWeek)]),
-                  name: nextTrainingDay.planName,
-                })}
-                <ArrowIcon direction="right" />
+                {t(($) => $.weekly.editThisDay)}
               </Button>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              width="auto"
-              motion="rise"
-              onClick={onEditDay}
-            >
-              {t(($) => $.weekly.editThisDay)}
-            </Button>
+            </div>
           </div>
-        </section>
 
-        <aside className={styles.stagePreview}>
-          <div className={styles.restAside}>
+          <aside className={styles.restAside}>
             {nextTrainingDay && nextTrainingDay.planName && (
               <div className={styles.nextUpBlock}>
                 <p className={styles.asideEyebrow}>{t(($) => $.weekly.nextUpEyebrow)}</p>
@@ -1179,90 +1188,128 @@ function DayFocusStage({
                 <p className={styles.mutedLine}>{t(($) => $.weekly.weeklyMusclesEmpty)}</p>
               ) : (
                 <ul className={styles.muscleSummaryList} role="list">
-                  {weeklyMuscleSummary.map(([muscle, count]) => (
-                    <li key={muscle} className={styles.muscleSummaryRow}>
-                      <span>{muscleDisplayName(muscle, t)}</span>
-                      <span className={styles.muscleSummaryCount}>
-                        {t(($) => $.weekly.muscleDaysCount, { count })}
-                      </span>
-                    </li>
-                  ))}
+                  {weeklyMuscleSummary.map(([muscle, count]) => {
+                    const ratio = Math.max(1, Math.min(10, Math.round((count / maxMuscleDays) * 10)))
+                    return (
+                      <li key={muscle} className={styles.muscleSummaryRow}>
+                        <div className={styles.muscleSummaryMeta}>
+                          <span>{muscleDisplayName(muscle, t)}</span>
+                          <span className={styles.muscleSummaryCount}>
+                            {t(($) => $.weekly.muscleDaysCount, { count })}
+                          </span>
+                        </div>
+                        <span className={styles.muscleBarTrack} aria-hidden="true">
+                          <span className={styles.muscleBarFill} data-ratio={ratio} />
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </div>
-          </div>
-        </aside>
-      </div>
+          </aside>
+        </div>
+      </section>
     )
   }
 
   if (day.planMissing || !linkedSummary) {
     return (
-      <section className={styles.missingStage} aria-label={dayTitle}>
-        <div className={styles.stageContextHeader}>
-          <span className={styles.stageDayFigure} aria-hidden="true">
-            {laneNumber(day.dayOfWeek)}
-          </span>
-          <div className={styles.stageHeadingGroup}>
-            <p className={styles.stageEyebrow}>
-              {dayTitle}
-              {day.isToday ? ` · ${t(($) => $.weekly.today)}` : ''}
-            </p>
-            <h3>{t(($) => $.weekly.planMissingTitle)}</h3>
+      <section className={styles.dayCanvas} aria-label={dayTitle}>
+        <div className={styles.missingCanvas}>
+          <div className={styles.canvasIdentity}>
+            <span className={styles.canvasDayFigure} aria-hidden="true">
+              {laneNumber(day.dayOfWeek)}
+            </span>
+            <div className={styles.canvasHeadingBlock}>
+              <p className={styles.canvasEyebrow}>
+                {dayTitle}
+                {day.isToday ? ` · ${t(($) => $.weekly.today)}` : ''}
+              </p>
+              <h3>{t(($) => $.weekly.planMissingTitle)}</h3>
+            </div>
           </div>
-        </div>
-        <p className={styles.stageDescription}>{t(($) => $.weekly.planMissingDescription)}</p>
-        <div className={styles.stageActions}>
-          <Button type="button" width="auto" onClick={onEditDay}>
-            {t(($) => $.weekly.reselectPlan)}
-            <ArrowIcon direction="right" />
-          </Button>
+          <p className={styles.canvasNote}>{t(($) => $.weekly.planMissingDescription)}</p>
+          <div className={styles.restActions}>
+            <Button type="button" width="auto" onClick={onEditDay}>
+              <ArrowButtonContent direction="right" label={t(($) => $.weekly.reselectPlan)} />
+            </Button>
+          </div>
         </div>
       </section>
     )
   }
 
   const noExercises = linkedSummary.exerciseCount === 0
+  const dayNote = day.notes.trim()
+  const planNote = linkedSummary.notes.trim()
+  const distinctPlanNote = planNote && planNote !== dayNote ? planNote : ''
+
   return (
-    <div className={styles.stageGrid}>
-      <section className={styles.stageContext} aria-label={dayTitle}>
-        <header className={styles.stageContextHeader}>
-          <span className={styles.stageDayFigure} aria-hidden="true">
+    <section className={styles.dayCanvas} aria-label={dayTitle}>
+      <header className={styles.canvasHeader}>
+        <div className={styles.canvasIdentity}>
+          <span className={styles.canvasDayFigure} aria-hidden="true">
             {laneNumber(day.dayOfWeek)}
           </span>
-          <div className={styles.stageHeadingGroup}>
-            <p className={styles.stageEyebrow}>
+          <div className={styles.canvasHeadingBlock}>
+            <p className={styles.canvasEyebrow}>
               {dayTitle}
               {day.isToday ? ` · ${t(($) => $.weekly.today)}` : ''}
               {day.label ? ` · ${day.label}` : ''}
             </p>
             <h3>{linkedSummary.name}</h3>
+            <div className={styles.canvasMetaRow}>
+              <p className={styles.canvasUpdated}>
+                {t(($) => $.planUpdated)}{' '}
+                <time dateTime={linkedSummary.updatedAt}>
+                  {formatDate(linkedSummary.updatedAt, getLocale(), {
+                    year: 'numeric',
+                    month: 'numeric',
+                    day: 'numeric',
+                  })}
+                </time>
+              </p>
+              <TextButtonLink
+                tone="ink"
+                size="sm"
+                to={planDetailRoute(linkedSummary.id)}
+                aria-disabled={workout.busy || undefined}
+                onClick={(event) => {
+                  if (workout.busy) event.preventDefault()
+                }}
+              >
+                {t(($) => $.previewDetail)}
+                <ArrowIcon direction="up-right" />
+              </TextButtonLink>
+            </div>
+
+            {dayNote && <p className={styles.canvasNote}>{dayNote}</p>}
+            {distinctPlanNote && <p className={styles.canvasNote}>{distinctPlanNote}</p>}
+
+            {day.targetMuscles.length > 0 && (
+              <div className={styles.musclePills}>
+                {day.targetMuscles.map((muscle) => (
+                  <span key={muscle} className={styles.musclePill}>
+                    {muscleDisplayName(muscle, t)}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {day.completedThisWeek && day.completedWorkoutId && (
+              <div className={styles.completedBox}>
+                <span className={styles.completedBadge}>{t(($) => $.weekly.completedTag)}</span>
+                <Link className={styles.completedLink} to={workoutRoute(day.completedWorkoutId)}>
+                  {t(($) => $.weekly.viewWorkout)}
+                  <ArrowIcon direction="up-right" />
+                </Link>
+              </div>
+            )}
           </div>
-        </header>
+        </div>
 
-        {day.targetMuscles.length > 0 && (
-          <div className={styles.musclePills}>
-            {day.targetMuscles.map((muscle) => (
-              <span key={muscle} className={styles.musclePill}>
-                {muscleDisplayName(muscle, t)}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {day.notes && <p className={styles.stageDescription}>{day.notes}</p>}
-
-        {day.completedThisWeek && day.completedWorkoutId && (
-          <div className={styles.completedBox}>
-            <span className={styles.completedBadge}>{t(($) => $.weekly.completedTag)}</span>
-            <Link className={styles.completedLink} to={workoutRoute(day.completedWorkoutId)}>
-              {t(($) => $.weekly.viewWorkout)}
-              <ArrowIcon direction="up-right" />
-            </Link>
-          </div>
-        )}
-
-        <div className={styles.stageActions}>
+        <div className={styles.canvasActions}>
           <LoadingButton
             type="button"
             width="auto"
@@ -1271,8 +1318,7 @@ function DayFocusStage({
             disabled={workout.busy || !!workout.reason || noExercises}
             onClick={() => workout.start(linkedSummary)}
           >
-            {t(($) => $.start)}
-            <ArrowIcon direction="right" />
+            <ArrowButtonContent direction="right" label={t(($) => $.start)} />
           </LoadingButton>
           <Button
             type="button"
@@ -1284,12 +1330,18 @@ function DayFocusStage({
             {t(($) => $.weekly.editThisDay)}
           </Button>
         </div>
-      </section>
+      </header>
 
-      <div className={styles.stagePreview}>
-        <PlanPreview summary={linkedSummary} busy={workout.busy} />
-      </div>
-    </div>
+      {linkedSummary.exerciseCount > 0 && (
+        <div className={styles.canvasBody}>
+          <PlanPreviewLineup
+            key={linkedSummary.id + ':' + linkedSummary.version}
+            summary={linkedSummary}
+            grid
+          />
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -1364,9 +1416,10 @@ function EmptyWeeklySchedule({
 
 function WeeklyScheduleSkeleton() {
   const reveal = useReveal<HTMLDivElement>()
+  const pillarHeights = [true, true, false, true, false, true, false]
   return (
     <div ref={reveal} className={styles.workspace} aria-hidden="true">
-      <div className={styles.cockpitSkeleton}>
+      <div className={styles.headerBandSkeleton}>
         <div className={styles.skeletonTitle}>
           <Skeleton />
         </div>
@@ -1374,37 +1427,30 @@ function WeeklyScheduleSkeleton() {
           <Skeleton />
         </div>
       </div>
-      <div className={styles.trackPanel}>
-        <div className={styles.trackSkeleton}>
-          {[0, 1, 2, 3, 4, 5, 6].map((slot) => (
-            <div key={slot} className={styles.skeletonLane}>
+      <div className={styles.cadenceStage}>
+        <div className={styles.pillarsSkeletonGrid}>
+          {pillarHeights.map((tall, slot) => (
+            <div
+              key={slot}
+              className={tall ? styles.skeletonPillarTall : styles.skeletonPillarRest}
+            >
               <Skeleton shape="rectangle" />
             </div>
           ))}
         </div>
-      </div>
-      <div className={styles.stageGrid}>
-        <div className={styles.skeletonCard}>
-          <div className={styles.skeletonTitle}>
-            <Skeleton />
-          </div>
-          <div className={styles.skeletonRow}>
-            <Skeleton shape="rectangle" />
-          </div>
-          <div className={styles.skeletonRow}>
-            <Skeleton shape="rectangle" />
-          </div>
+        <div className={styles.runwayTrack}>
+          <span className={styles.runwayIndicator} data-index={0} />
         </div>
-        <div className={styles.skeletonCard}>
-          <div className={styles.skeletonTitle}>
-            <Skeleton />
-          </div>
-          <div className={styles.skeletonRow}>
-            <Skeleton shape="rectangle" />
-          </div>
-          <div className={styles.skeletonRow}>
-            <Skeleton shape="rectangle" />
-          </div>
+      </div>
+      <div className={styles.skeletonCanvas}>
+        <div className={styles.skeletonTitle}>
+          <Skeleton />
+        </div>
+        <div className={styles.skeletonRow}>
+          <Skeleton shape="rectangle" />
+        </div>
+        <div className={styles.skeletonRow}>
+          <Skeleton shape="rectangle" />
         </div>
       </div>
     </div>
