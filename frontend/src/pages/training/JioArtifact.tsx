@@ -1,19 +1,30 @@
 import { useTranslation } from 'react-i18next'
 import type { Plan, Session } from './api'
 import { ValuesText } from './ValuesFields'
+import type { WeeklyPlanPreview } from '@/shared/training/weeklySchedule'
 import type { AdvisedPlan } from './jioApi'
 import { type AdjustmentPreview, isAdjustmentPreview, type LegacyPlan } from './jioApi'
-import { JioAdvice } from './JioAdvice'
+import { JioAdvice, type TrainingAdvice } from './JioAdvice'
+import { JioWeeklyPlanPreview } from './JioWeeklyPlanPreview'
 import styles from './Jio.module.css'
+
+type AdvisedWeeklyPlan = { weeklyPlan: WeeklyPlanPreview; advice?: TrainingAdvice }
 
 export function JioArtifact({
   value,
   compact = false,
 }: {
-  value: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan
+  value: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan | AdvisedWeeklyPlan
   compact?: boolean
 }) {
   const { t } = useTranslation('jio')
+  if ('weeklyPlan' in value)
+    return (
+      <section className={styles.artifact}>
+        <JioWeeklyPlanPreview value={value.weeklyPlan} compact={compact} />
+        <JioAdvice advice={value.advice} />
+      </section>
+    )
   if ('plan' in value)
     return (
       <section>

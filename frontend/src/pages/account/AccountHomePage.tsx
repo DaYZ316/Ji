@@ -110,6 +110,7 @@ export function AccountHomePage() {
     ? workout.data
     : (workout.data ?? brief.data?.activeWorkout ?? undefined)
   const briefData = brief.data
+  const todaySchedule = briefData?.todaySchedule ?? null
   const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
   const noPlans = plans.data?.length === 0
   const recoveryItems: MuscleRecovery[] =
@@ -226,11 +227,23 @@ export function AccountHomePage() {
                     {t(($) => $.home.brief.eyebrow)}
                   </p>
                   {daysLabel && <span className={styles.daysBadge}>{daysLabel}</span>}
+                  {todaySchedule && (
+                    <span className={styles.daysBadge}>
+                      {t(($) => $.home.brief.scheduleProgress, {
+                        completed: todaySchedule.completedTrainingDays,
+                        planned: todaySchedule.plannedTrainingDays,
+                      })}
+                    </span>
+                  )}
                 </div>
                 <h2 id="home-focus-title">
                   {recommended
                     ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
-                    : t(($) => $.home.ready.title)}
+                    : todaySchedule?.dayType === 'REST'
+                      ? t(($) => $.home.brief.restTitle)
+                      : todaySchedule?.completedToday
+                        ? t(($) => $.home.brief.scheduledDoneTitle)
+                        : t(($) => $.home.ready.title)}
                 </h2>
                 <p className={styles.focusNote} lang="zh-CN">
                   {briefData.briefText}
@@ -278,20 +291,32 @@ export function AccountHomePage() {
                 <ArrowButtonContent direction="right" label={t(($) => $.home.current.resume)} />
               </ButtonLink>
             ) : recommended ? (
-              <LoadingButton
-                type="button"
-                className={styles.focusButton}
-                width="auto"
-                busy={starting}
-                busyLabel={t(($) => $.home.brief.starting)}
-                disabled={starting}
-                onClick={() => void handleStartRecommended(recommended)}
-              >
-                <ArrowButtonContent
-                  direction="right"
-                  label={t(($) => $.home.brief.directStart, { name: recommended.name })}
-                />
-              </LoadingButton>
+              <div className={styles.focusActionsGroup}>
+                <LoadingButton
+                  type="button"
+                  className={styles.focusButton}
+                  width="auto"
+                  busy={starting}
+                  busyLabel={t(($) => $.home.brief.starting)}
+                  disabled={starting}
+                  onClick={() => void handleStartRecommended(recommended)}
+                >
+                  <ArrowButtonContent
+                    direction="right"
+                    label={t(($) => $.home.brief.directStart, { name: recommended.name })}
+                  />
+                </LoadingButton>
+                {todaySchedule && (
+                  <TextButtonLink to="/training#schedule">
+                    {t(($) => $.home.brief.viewSchedule)}
+                    <ArrowIcon direction="up-right" />
+                  </TextButtonLink>
+                )}
+              </div>
+            ) : todaySchedule ? (
+              <ButtonLink className={styles.focusButton} width="auto" to="/training#schedule">
+                <ArrowButtonContent direction="right" label={t(($) => $.home.brief.viewSchedule)} />
+              </ButtonLink>
             ) : noPlans ? (
               <div className={styles.focusActionsGroup}>
                 <ButtonLink className={styles.focusButton} width="auto" to="/training/plans/new">

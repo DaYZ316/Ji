@@ -130,6 +130,10 @@ export default {
       starting: 'Starting workout…',
       recoveryLabel: 'Muscle recovery',
       askJio: 'Ask Jio to plan',
+      scheduleProgress: '{{completed}} / {{planned}} this week',
+      restTitle: 'Scheduled rest day',
+      scheduledDoneTitle: 'Today’s scheduled workout is complete',
+      viewSchedule: 'View weekly schedule',
       statuses: {
         FRESH: 'Fresh',
         RECOVERING: 'Recovering',

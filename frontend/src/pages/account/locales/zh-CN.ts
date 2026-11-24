@@ -260,6 +260,10 @@ export default {
       starting: '正在开始训练',
       recoveryLabel: '肌群恢复',
       askJio: '让小迹制定',
+      scheduleProgress: '本周 {{completed}} / {{planned}} 练',
+      restTitle: '今日按周计划休息恢复',
+      scheduledDoneTitle: '今日周计划已完成',
+      viewSchedule: '查看周课表',
       statuses: {
         FRESH: '已恢复',
         RECOVERING: '恢复中',

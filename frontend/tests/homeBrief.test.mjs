@@ -423,4 +423,40 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(emptyPlansHtml, /href="\/training\/plans\/new"/)
   assert.match(emptyPlansHtml, /href="\/training\/plans\/ai"/)
   assert.match(emptyPlansHtml, /让小迹制定/)
+
+  currentPlansState = {
+    loaded: true,
+    data: [{ id: 'plan-push-1', name: '推力训练', exerciseCount: 5 }],
+  }
+  currentBriefState = {
+    loaded: true,
+    data: {
+      ...sampleBrief,
+      recommendedPlan: null,
+      briefText: '今天按周计划安排为休息日，让肌群充分恢复，下次训练为周三《推力训练》',
+      todaySchedule: {
+        scheduleName: '推拉腿周计划',
+        todayDayOfWeek: 2,
+        dayType: 'REST',
+        dayLabel: '主动恢复',
+        dayNotes: '',
+        completedToday: false,
+        planMissing: false,
+        plannedTrainingDays: 4,
+        completedTrainingDays: 1,
+        nextTrainingDayOfWeek: 3,
+        nextTrainingPlanName: '推力训练',
+      },
+    },
+  }
+  const restScheduleHtml = renderToStaticMarkup(
+    createElement(
+      reactRouter.MemoryRouter,
+      { initialEntries: ['/home'] },
+      createElement(AccountHomePage),
+    ),
+  )
+  assert.match(restScheduleHtml, /本周 1 \/ 4 练/)
+  assert.match(restScheduleHtml, /今日按周计划休息恢复/)
+  assert.match(restScheduleHtml, /href="\/training#schedule"/)
 })

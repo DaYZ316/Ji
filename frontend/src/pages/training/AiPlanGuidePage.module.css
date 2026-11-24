@@ -186,6 +186,10 @@
   text-wrap: pretty;
 }
 
+.modeSwitch > div {
+  margin-bottom: 0;
+}
+
 .desktopRunway {
   align-self: center;
   justify-self: center;

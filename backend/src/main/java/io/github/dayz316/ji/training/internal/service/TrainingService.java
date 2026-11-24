@@ -21,11 +21,14 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     private final TrainingPlanService planService;
     private final WorkoutService workoutService;
     private final TrainingHistoryQueries historyQueries;
+    private final TrainingWeeklyScheduleService scheduleService;
 
-    public TrainingService(TrainingPlanService planService, WorkoutService workoutService, TrainingHistoryQueries historyQueries) {
+    public TrainingService(TrainingPlanService planService, WorkoutService workoutService,
+                           TrainingHistoryQueries historyQueries, TrainingWeeklyScheduleService scheduleService) {
         this.planService = planService;
         this.workoutService = workoutService;
         this.historyQueries = historyQueries;
+        this.scheduleService = scheduleService;
     }
 
     static void validateValues(RecordType type, Values input) {
@@ -136,5 +139,25 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     @Override
     public Session applyAdjustment(UUID user, UUID workout, UUID operation, Instant at, Adjustment input) {
         return workoutService.applyAdjustment(user, workout, operation, at, input);
+    }
+
+    @Override
+    public WeeklyPlanPreview previewWeeklyPlan(UUID user, WeeklyPlanDraft draft) {
+        return scheduleService.previewWeeklyPlan(user, draft);
+    }
+
+    @Override
+    public WeeklyPlanApplyResult applyWeeklyPlan(UUID user, WeeklyPlanApplyInput input) {
+        return scheduleService.applyWeeklyPlan(user, input);
+    }
+
+    @Override
+    public WeeklyScheduleView weeklySchedule(UUID user, String timeZone) {
+        return scheduleService.get(user, timeZone);
+    }
+
+    @Override
+    public WeeklyScheduleView saveWeeklySchedule(UUID user, WeeklyScheduleInput input) {
+        return scheduleService.save(user, input);
     }
 }

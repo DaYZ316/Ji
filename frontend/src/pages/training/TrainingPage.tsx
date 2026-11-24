@@ -14,6 +14,13 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import {
+  buildPlanLinkedDaysMap,
+  currentScheduleTimeZone,
+  dayOfWeekKey,
+  type WeeklyScheduleView,
+  weeklySchedulePath,
+} from '@/shared/training/weeklySchedule'
 import { type Plan, type PlanSummary, type Stamp, planPath, stamp, write } from './api'
 import { showAiPlanEntry } from './aiPlanEntry'
 import { trainingHistoryAnchor } from './historyCalendar'
@@ -21,12 +28,14 @@ import { PlanActions } from './PlanActions'
 import { PlanPreview, PreviewSkeleton } from './PlanPreview'
 import { legacyPlanLocation, planDetailRoute, planPreviewLocation } from './planRoutes'
 import { TrainingHistory } from './TrainingHistory'
+import { WeeklyScheduleSection } from './WeeklyScheduleSection'
 import { usePlanWorkout } from './usePlanWorkout'
 import { useTrainingResource } from './useTrainingResource'
 import emptyStyles from './Training.module.css'
 import styles from './TrainingPage.module.css'
 
 const mobileTrainingQuery = '(max-width: 767px)'
+const scheduleHash = '#schedule'
 
 function trackPlanActions(actions: HTMLDivElement | null) {
   const row = actions?.parentElement
@@ -69,6 +78,9 @@ function TrainingWorkspace() {
   const toast = useToast()
   const jio = useJio()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
+  const schedule = useTrainingResource<WeeklyScheduleView>(
+    weeklySchedulePath(currentScheduleTimeZone()),
+  )
   const workout = usePlanWorkout(() => {
     toast.show({
       id: 'training-finish-current-first',
@@ -93,11 +105,14 @@ function TrainingWorkspace() {
   const attempts = useRef(new Map<string, Stamp>())
   const refocus = useRef<{ id?: string; previous: PlanSummary[] | undefined }>(null)
   const list = plans.data ?? []
+  const linkedDaysMap = buildPlanLinkedDaysMap(schedule.data)
   const hasNoPlans = plans.data?.length === 0
   const atCapacity = list.length >= 10
   const historyHash = '#' + trainingHistoryAnchor
   const historyVisible = hash === historyHash
-  const enteredOnHistory = useRef(historyVisible)
+  const scheduleVisible = hash === scheduleHash
+  const currentView = historyVisible ? 'history' : scheduleVisible ? 'schedule' : 'plans'
+  const enteredOnSubView = useRef(historyVisible || scheduleVisible)
   const previewId = new URLSearchParams(search).get('preview')
   const selected = list.find((plan) => plan.id === previewId) ?? list[0]
   const selectedId = selected?.id
@@ -110,19 +125,28 @@ function TrainingWorkspace() {
     return () => viewport.removeEventListener('change', change)
   }, [])
 
+  useEffect(() => {
+    const onSchedule = () => {
+      plans.refresh()
+      schedule.refresh()
+    }
+    window.addEventListener('ji:schedule-updated', onSchedule)
+    return () => window.removeEventListener('ji:schedule-updated', onSchedule)
+  }, [plans, schedule])
+
   useLayoutEffect(() => {
-    if (enteredOnHistory.current) window.scrollTo({ top: 0, behavior: 'instant' })
+    if (enteredOnSubView.current) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   useLayoutEffect(() => {
-    if (historyVisible || !selectedId) return
+    if (historyVisible || scheduleVisible || !selectedId) return
     const row = activePlanLink.current?.closest('li')
     const roster = row?.parentElement
     if (!row || !roster || roster.scrollWidth <= roster.clientWidth) return
     const { left, right } = row.getBoundingClientRect()
     const viewport = roster.getBoundingClientRect()
     if (left < viewport.left || right > viewport.right) roster.scrollLeft += left - viewport.left
-  }, [historyVisible, selectedId])
+  }, [historyVisible, scheduleVisible, selectedId])
 
   useEffect(() => {
     const dialog = deleteDialog.current
@@ -205,13 +229,14 @@ function TrainingWorkspace() {
             preventScrollReset: true,
           })
         plans.refresh()
+        schedule.refresh()
       },
     )
   }
 
   const activeWorkout = workout.activeWorkout
-  const showNewPlan = !historyVisible && list.length > 0
-  const plansPending = !historyVisible && !plans.loaded
+  const showNewPlan = currentView === 'plans' && list.length > 0
+  const plansPending = currentView === 'plans' && !plans.loaded
 
   return (
     <Shell wide>
@@ -220,17 +245,17 @@ function TrainingWorkspace() {
         <div className={styles.viewSwitch}>
           <SegmentedControl
             label={t(($) => $.title)}
-            value={historyVisible ? 'history' : 'plans'}
+            value={currentView}
             options={[
               { value: 'plans', label: t(($) => $.planView) },
+              { value: 'schedule', label: t(($) => $.scheduleView) },
               { value: 'history', label: t(($) => $.historyView) },
             ]}
             onChange={(view) => {
               if (workout.busy) return
-              void navigate(
-                { search, hash: view === 'history' ? historyHash : '' },
-                { preventScrollReset: true },
-              )
+              const nextHash =
+                view === 'history' ? historyHash : view === 'schedule' ? scheduleHash : ''
+              void navigate({ search, hash: nextHash }, { preventScrollReset: true })
             }}
           />
         </div>
@@ -301,6 +326,13 @@ function TrainingWorkspace() {
       </header>
       {historyVisible ? (
         <TrainingHistory />
+      ) : scheduleVisible ? (
+        <WeeklyScheduleSection
+          plans={list}
+          plansLoaded={!!plans.loaded}
+          workout={workout}
+          onPlansRefresh={plans.refresh}
+        />
       ) : (
         <div className={styles.workspace} data-preview={showPreview || undefined}>
           <section
@@ -365,7 +397,14 @@ function TrainingWorkspace() {
                         >
                           <strong>{plan.name}</strong>
                           <span className={styles.planCount}>
-                            {t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
+                            {linkedDaysMap.has(plan.id)
+                              ? linkedDaysMap
+                                  .get(plan.id)!
+                                  .map((dow) => t(($) => $.weekly.dayShort[dayOfWeekKey(dow)]))
+                                  .join('·') +
+                                ' · ' +
+                                t(($) => $.planExerciseCount, { count: plan.exerciseCount })
+                              : t(($) => $.planExerciseCount, { count: plan.exerciseCount })}
                           </span>
                         </Link>
                         <div ref={trackPlanActions} className={styles.planRowActions}>
@@ -451,7 +490,16 @@ function TrainingWorkspace() {
         <p id="plan-delete-name" className={styles.deletePlanName}>
           {deleteTarget?.name}
         </p>
-        <p id="plan-delete-description">{t(($) => $.deleteConfirm)}</p>
+        <p id="plan-delete-description">
+          {deleteTarget && linkedDaysMap.has(deleteTarget.id)
+            ? t(($) => $.weekly.deletePlanLinkedWarning, {
+                days: linkedDaysMap
+                  .get(deleteTarget.id)!
+                  .map((dow) => t(($) => $.weekly.days[dayOfWeekKey(dow)]))
+                  .join('、'),
+              })
+            : t(($) => $.deleteConfirm)}
+        </p>
         <div className={styles.deleteDialogActions}>
           <Button
             type="button"

@@ -149,7 +149,7 @@ class JioTaskTests extends InfrastructureTestSupport {
 
     private void respond(AiUpstream.AgentCompletion... replies) {
         var scripted = new ArrayList<AiUpstream.AgentCompletion>();
-        if (Arrays.stream(replies).flatMap(r -> r.toolCalls().stream()).anyMatch(c -> Set.of("plan_create", "plan_update", "workout_adjust").contains(c.function().name()))) {
+        if (Arrays.stream(replies).flatMap(r -> r.toolCalls().stream()).anyMatch(c -> Set.of("plan_create", "plan_update", "weekly_plan_apply", "workout_adjust").contains(c.function().name()))) {
             scripted.add(call("skill_read", Map.of("id", "plan-operations")));
             scripted.add(call("skill_read", Map.of("id", "training-prescription")));
         }
@@ -1579,5 +1579,146 @@ class JioTaskTests extends InfrastructureTestSupport {
                 sql.execute("drop schema " + schema + " cascade");
             }
         }
+    }
+
+    @Test
+    void weeklyPlanApplyRequiresSkillAndCreatesTemplatesAndScheduleAtomically() throws Exception {
+        UUID owner = user();
+        var ex = exercise(owner);
+        var weightedEx = exercises.save(owner, null, new Input("杠铃卧推", null, List.of(), List.of(Muscle.CHEST),
+            List.of(), List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS, "胸推教学", "", "", null));
+        var existingDraft = draft(ex.id(), 2);
+        var existingPlan = training.createPlan(owner, new PlanInput(UUID.randomUUID(), Instant.now(), 0,
+            "已有下肢", "", existingDraft.exercises()));
+
+        var newPlanItem = new PlanItemInput(weightedEx.id(), RecordType.WEIGHT_REPS, 90, "",
+            List.of(new Target(new Values(8, new java.math.BigDecimal("60"), null, null), null)));
+        var conditions = new Assessment(
+            Map.of("goal", new Fact("增肌", "每周4练增肌"), "limitations", new Fact("无", "没有限制"), "equipment", new Fact("健身房", "健身房训练")),
+            List.of(), List.of(Muscle.CHEST), List.of(Equipment.BARBELL), List.of());
+        var loadPolicies = List.of(Map.of("exerciseIndex", 0, "mode", "USER_PROVIDED", "evidence", "上肢推60kg"));
+        var newPlans = List.of(Map.of(
+            "key", "upper",
+            "draft", new TrainingPlanning.Draft("上肢推", "胸肩三头", List.of(newPlanItem)),
+            "loadPolicies", loadPolicies));
+        var days = List.of(
+            Map.of("dayOfWeek", 1, "dayType", "TRAINING", "planKey", "upper", "label", "推日"),
+            Map.of("dayOfWeek", 2, "dayType", "TRAINING", "existingPlanId", existingPlan.id(), "label", "腿日"),
+            Map.of("dayOfWeek", 3, "dayType", "REST", "label", "恢复"),
+            Map.of("dayOfWeek", 4, "dayType", "TRAINING", "planKey", "upper", "label", "推日2"),
+            Map.of("dayOfWeek", 5, "dayType", "TRAINING", "existingPlanId", existingPlan.id(), "label", "腿日2"),
+            Map.of("dayOfWeek", 6, "dayType", "REST", "label", "散步"),
+            Map.of("dayOfWeek", 7, "dayType", "REST", "label", "休息"));
+        var args = new LinkedHashMap<String, Object>();
+        args.put("scheduleVersion", 0);
+        args.put("name", "上下肢四练周计划");
+        args.put("notes", "练二休一");
+        args.put("newPlans", newPlans);
+        args.put("days", days);
+        args.put("conditions", conditions);
+
+        // Without loading skills first, weekly_plan_apply fails with AI_SKILL_REQUIRED.
+        doReturn(call("weekly_plan_apply", args), answer()).when(upstream)
+            .agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
+        var rejectedTask = turn(owner, create(owner), "每周4练增肌，上肢推60kg，健身房训练，没有限制");
+        assertTrue(storedResult(latest(owner, rejectedTask).id()).contains("AI_SKILL_REQUIRED"));
+
+        // With skills loaded, enters WAITING with structured WeeklyPlanPreview.
+        respond(call("weekly_plan_apply", args), answer());
+        var waiting = turn(owner, create(owner), "每周4练增肌，上肢推60kg，健身房训练，没有限制");
+        var tool = latest(owner, waiting);
+        assertEquals("WAITING", tool.state());
+        var preview = jsonMapper.valueToTree(tool.preview()).path("after");
+        assertEquals(4, preview.path("plannedTrainingDays").asInt());
+        assertEquals(1, preview.path("newPlanCount").asInt());
+        assertEquals(1, preview.path("reusedPlanCount").asInt());
+        assertTrue(preview.path("weeklyMuscleSets").size() > 0);
+        assertEquals(1, training.plans(owner).size());
+
+        // Approving executes atomically: creates 1 new plan and saves 7-day schedule.
+        var done = decide(owner, waiting, tool, true);
+        assertEquals("SUCCEEDED", latest(owner, done).state());
+        assertEquals(2, training.plans(owner).size());
+        var schedule = training.weeklySchedule(owner, "UTC");
+        assertTrue(schedule.exists());
+        assertEquals(1L, schedule.version());
+        assertEquals(4, schedule.plannedTrainingDays());
+        assertEquals(existingPlan.id(), schedule.days().get(1).planId());
+        assertEquals(schedule.days().get(0).planId(), schedule.days().get(3).planId());
+    }
+
+    @Test
+    void weeklyPlanApplyRespectsCapacityLimitAndScheduleGuardConflicts() throws Exception {
+        UUID owner = user();
+        var ex = exercise(owner);
+        var d = draft(ex.id(), 1);
+        List<Plan> seeded = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            seeded.add(training.createPlan(owner, new PlanInput(UUID.randomUUID(), Instant.now(), 0, "计划" + i, "", d.exercises())));
+        }
+        var conditions = new Assessment(
+            Map.of("goal", new Fact("增肌", "增肌"), "limitations", new Fact("无", "无")),
+            List.of(), List.of(), List.of(), List.of());
+        var newPlanItem = new PlanItemInput(ex.id(), RecordType.WEIGHT_REPS, 90, "",
+            List.of(new Target(new Values(8, null, null, null), null)));
+        var args = new LinkedHashMap<String, Object>();
+        args.put("scheduleVersion", 0);
+        args.put("name", "超限周计划");
+        args.put("notes", "");
+        args.put("newPlans", List.of(Map.of("key", "p1", "draft", new TrainingPlanning.Draft("第11份", "", List.of(newPlanItem)))));
+        args.put("days", List.of(
+            Map.of("dayOfWeek", 1, "dayType", "TRAINING", "planKey", "p1"),
+            Map.of("dayOfWeek", 2, "dayType", "REST"),
+            Map.of("dayOfWeek", 3, "dayType", "REST"),
+            Map.of("dayOfWeek", 4, "dayType", "REST"),
+            Map.of("dayOfWeek", 5, "dayType", "REST"),
+            Map.of("dayOfWeek", 6, "dayType", "REST"),
+            Map.of("dayOfWeek", 7, "dayType", "REST")));
+        args.put("conditions", conditions);
+
+        respond(call("weekly_plan_apply", args), answer());
+        var capTask = turn(owner, create(owner), "增肌，没有限制");
+        assertEquals("FAILED", latest(owner, capTask).state());
+        assertTrue(storedResult(latest(owner, capTask).id()).contains("AI_PLAN_LIMIT"));
+        assertEquals(10, training.plans(owner).size());
+
+        // Lightweight weekly_schedule_update & navigate(WEEKLY_SCHEDULE)
+        var scheduleDays = new ArrayList<Map<String, Object>>();
+        for (int dow = 1; dow <= 7; dow++) {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("dayOfWeek", dow);
+            if (dow == 1 || dow == 4) {
+                m.put("dayType", "TRAINING");
+                m.put("planId", seeded.getFirst().id());
+                m.put("label", "复用日");
+                m.put("notes", "");
+            } else {
+                m.put("dayType", "REST");
+                m.put("planId", null);
+                m.put("label", "");
+                m.put("notes", "");
+            }
+            scheduleDays.add(m);
+        }
+        respond(call("weekly_schedule_update", Map.of("version", 0, "name", "复用双练", "notes", "", "days", scheduleDays)), answer());
+        var waiting = turn(owner, create(owner), "把第一份计划排到周一和周四");
+        var pending = latest(owner, waiting);
+        assertEquals("WAITING", pending.state());
+
+        // External schedule write before user confirms triggers guard conflict without overwriting.
+        training.saveWeeklySchedule(owner, new WeeklyScheduleInput(UUID.randomUUID(), Instant.now(), 0, "手动抢先", "",
+            scheduleDays.stream().map(m -> new ScheduleDayInput((Integer) m.get("dayOfWeek"),
+                ScheduleDayType.valueOf((String) m.get("dayType")), (UUID) m.get("planId"), "", "")).toList()));
+        var conflicted = decide(owner, waiting, pending, true);
+        var failed = latest(owner, conflicted);
+        assertEquals("FAILED", failed.state());
+        assertTrue(storedResult(failed.id()).contains("AI_PLANNING_CONFLICT"));
+        assertEquals("手动抢先", training.weeklySchedule(owner, "UTC").name());
+
+        // Navigating to WEEKLY_SCHEDULE produces CLIENT destination /training#schedule.
+        respond(call("navigate", Map.of("page", "WEEKLY_SCHEDULE")));
+        var navTask = turn(owner, create(owner), "打开周课表");
+        assertEquals("CLIENT", latest(owner, navTask).state());
+        assertEquals("/training#schedule", jsonMapper.valueToTree(latest(owner, navTask).preview()).path("destination").asString());
     }
 }

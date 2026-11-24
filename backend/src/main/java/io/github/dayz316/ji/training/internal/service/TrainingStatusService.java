@@ -37,6 +37,7 @@ public class TrainingStatusService implements TrainingStatusQueries {
     private final WorkoutPauseMapper pauses;
     private final TrainingPlanMapper plans;
     private final TrainingPlanExerciseMapper planExercises;
+    private final TrainingWeeklyScheduleService scheduleService;
     private final TrainingExerciseSupport exercises;
     private final MessageSource messages;
     private final JsonMapper json;
@@ -45,6 +46,7 @@ public class TrainingStatusService implements TrainingStatusQueries {
     public TrainingStatusService(WorkoutMapper workouts, WorkoutExerciseMapper workoutExercises,
                                  WorkoutSetMapper workoutSets, WorkoutPauseMapper pauses,
                                  TrainingPlanMapper plans, TrainingPlanExerciseMapper planExercises,
+                                 TrainingWeeklyScheduleService scheduleService,
                                  TrainingExerciseSupport exercises, MessageSource messages,
                                  JsonMapper json, Clock clock) {
         this.workouts = workouts;
@@ -53,6 +55,7 @@ public class TrainingStatusService implements TrainingStatusQueries {
         this.pauses = pauses;
         this.plans = plans;
         this.planExercises = planExercises;
+        this.scheduleService = scheduleService;
         this.exercises = exercises;
         this.messages = messages;
         this.json = json;
@@ -302,12 +305,119 @@ public class TrainingStatusService implements TrainingStatusQueries {
         }
 
         List<MuscleRecovery> muscleRecovery = buildMuscleRecovery(user, now);
-        RecommendedPlan recommendedPlan = recommendPlan(user, lastWorkout, muscleRecovery);
-        String briefText = buildBriefText(activeWorkout, daysSinceLastWorkout, lastWorkoutName,
-            muscleRecovery, recommendedPlan);
+        WeeklyScheduleView schedule = scheduleService.get(user, zone.getId());
+        if (!schedule.exists()) {
+            RecommendedPlan recommendedPlan = recommendPlan(user, lastWorkout, muscleRecovery);
+            String briefText = buildBriefText(activeWorkout, daysSinceLastWorkout, lastWorkoutName,
+                muscleRecovery, recommendedPlan);
+            return new DailyBrief(activeWorkout, daysSinceLastWorkout, lastWorkoutAt, lastWorkoutName,
+                muscleRecovery, recommendedPlan, briefText, null);
+        }
+
+        WeeklyScheduleDayView todayDay = schedule.days().stream()
+            .filter(WeeklyScheduleDayView::isToday)
+            .findFirst()
+            .orElse(schedule.days().getFirst());
+        WeeklyScheduleDayView nextDay = findNextTrainingDay(schedule.days(), todayDay.dayOfWeek());
+        TodaySchedule todaySchedule = new TodaySchedule(
+            schedule.name(),
+            todayDay.dayOfWeek(),
+            todayDay.dayType(),
+            todayDay.label(),
+            todayDay.notes(),
+            todayDay.completedThisWeek(),
+            todayDay.planMissing(),
+            schedule.plannedTrainingDays(),
+            schedule.completedTrainingDays(),
+            nextDay == null ? null : nextDay.dayOfWeek(),
+            nextDay == null ? null : nextDay.planName());
+
+        RecommendedPlan recommendedPlan;
+        String briefText;
+        if (todayDay.dayType() == ScheduleDayType.REST) {
+            recommendedPlan = null;
+            briefText = buildScheduledRestBrief(activeWorkout, todaySchedule, nextDay);
+        } else if (todayDay.planMissing() || todayDay.planExerciseCount() == null || todayDay.planExerciseCount() <= 0) {
+            recommendedPlan = recommendPlan(user, lastWorkout, muscleRecovery);
+            briefText = activeWorkout != null
+                ? "当前有进行中的训练《" + activeWorkout.name() + "》，点击即可继续完成本场训练"
+                : "周计划今日原关联模板已失效，请前往周计划重选或编辑；" + buildBriefText(null, daysSinceLastWorkout, lastWorkoutName, muscleRecovery, recommendedPlan);
+        } else if (todayDay.completedThisWeek()) {
+            recommendedPlan = null;
+            briefText = buildScheduledCompletedBrief(activeWorkout, todayDay, nextDay);
+        } else {
+            recommendedPlan = new RecommendedPlan(
+                todayDay.planId(),
+                todayDay.planName(),
+                todayDay.planVersion(),
+                todayDay.planExerciseCount(),
+                todayDay.targetMuscles(),
+                "SCHEDULED_TODAY");
+            briefText = activeWorkout != null
+                ? "当前有进行中的训练《" + activeWorkout.name() + "》，点击即可继续完成本场训练"
+                : "周计划今日安排《" + todayDay.planName() + "》（本周第 "
+                    + (schedule.completedTrainingDays() + 1) + " / " + schedule.plannedTrainingDays() + " 练），准备好了就可以开始";
+        }
 
         return new DailyBrief(activeWorkout, daysSinceLastWorkout, lastWorkoutAt, lastWorkoutName,
-            muscleRecovery, recommendedPlan, briefText);
+            muscleRecovery, recommendedPlan, briefText, todaySchedule);
+    }
+
+    private WeeklyScheduleDayView findNextTrainingDay(List<WeeklyScheduleDayView> days, int todayDow) {
+        if (days.size() != 7) {
+            return null;
+        }
+        for (int offset = 1; offset <= 7; offset++) {
+            int dow = ((todayDow - 1 + offset) % 7) + 1;
+            var candidate = days.get(dow - 1);
+            if (candidate.dayType() == ScheduleDayType.TRAINING
+                && !candidate.planMissing()
+                && candidate.planId() != null
+                && candidate.planExerciseCount() != null
+                && candidate.planExerciseCount() > 0) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private String buildScheduledRestBrief(WorkoutSummary activeWorkout, TodaySchedule todaySchedule,
+                                           WeeklyScheduleDayView nextDay) {
+        if (activeWorkout != null) {
+            return "当前有进行中的训练《" + activeWorkout.name() + "》，点击即可继续完成本场训练";
+        }
+        String base = todaySchedule.dayLabel() != null && !todaySchedule.dayLabel().isBlank()
+            ? "今天按周计划安排为休息日（" + todaySchedule.dayLabel() + "），好好恢复"
+            : "今天按周计划安排为休息日，让肌群充分恢复";
+        if (nextDay != null) {
+            return base + "，下次训练为" + dayLabel(nextDay.dayOfWeek()) + "《" + nextDay.planName() + "》";
+        }
+        return base;
+    }
+
+    private String buildScheduledCompletedBrief(WorkoutSummary activeWorkout, WeeklyScheduleDayView todayDay,
+                                                WeeklyScheduleDayView nextDay) {
+        if (activeWorkout != null) {
+            return "当前有进行中的训练《" + activeWorkout.name() + "》，点击即可继续完成本场训练";
+        }
+        String base = "今天已完成周计划《" + todayDay.planName() + "》";
+        if (nextDay != null) {
+            return base + "，下次训练为" + dayLabel(nextDay.dayOfWeek()) + "《" + nextDay.planName() + "》";
+        }
+        return base + "，好好补充营养与休息";
+    }
+
+    private static String dayLabel(int dayOfWeek) {
+        return switch (dayOfWeek) {
+            case 1 -> "周一";
+            case 2 -> "周二";
+            case 3 -> "周三";
+            case 4 -> "周四";
+            case 5 -> "周五";
+            case 6 -> "周六";
+            case 7 -> "周日";
+            default -> "";
+        };
     }
 
     private WorkoutSummary loadActiveSummary(UUID user) {

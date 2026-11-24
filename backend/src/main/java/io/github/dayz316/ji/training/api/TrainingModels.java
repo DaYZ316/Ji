@@ -54,6 +54,17 @@ public final class TrainingModels {
         }
     }
 
+    public enum ScheduleDayType {
+        TRAINING(0), REST(1);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        ScheduleDayType(int code) {
+            this.code = code;
+        }
+    }
+
     public enum RecordKind {
         MAX_WEIGHT, MAX_E1RM, MAX_SET_VOLUME
     }
@@ -185,5 +196,132 @@ public final class TrainingModels {
     }
 
     public record MuscleDistribution(int days, int totalEffectiveSets, int workoutCount, List<MuscleSetCount> muscles) {
+    }
+
+    public record ScheduleDayInput(
+        @Min(1) @Max(7) int dayOfWeek,
+        @NotNull ScheduleDayType dayType,
+        UUID planId,
+        @Size(max = 60) String label,
+        @Size(max = 500) String notes) {
+    }
+
+    public record WeeklyScheduleInput(
+        @NotNull UUID operationId,
+        @NotNull Instant occurredAt,
+        @Min(0) long version,
+        @NotBlank @Size(max = 100) String name,
+        @Size(max = 2000) String notes,
+        @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid ScheduleDayInput> days) {
+    }
+
+    public record WeeklyScheduleDayView(
+        int dayOfWeek,
+        ScheduleDayType dayType,
+        UUID planId,
+        String planName,
+        Long planVersion,
+        Integer planExerciseCount,
+        List<Muscle> targetMuscles,
+        boolean planMissing,
+        String label,
+        String notes,
+        boolean isToday,
+        boolean completedThisWeek,
+        UUID completedWorkoutId,
+        String completedWorkoutName) {
+    }
+
+    public record WeeklyScheduleView(
+        boolean exists,
+        UUID id,
+        String name,
+        String notes,
+        long version,
+        Instant updatedAt,
+        String timeZone,
+        String weekStartDate,
+        int todayDayOfWeek,
+        int plannedTrainingDays,
+        int completedTrainingDays,
+        int totalWorkoutsThisWeek,
+        List<WeeklyScheduleDayView> days) {
+    }
+
+    public record WeeklyNewPlanDraft(
+        @NotBlank @Size(max = 40) String key,
+        @NotNull @Valid TrainingPlanning.Draft draft) {
+    }
+
+    public record WeeklyDayDraft(
+        @Min(1) @Max(7) int dayOfWeek,
+        @NotNull ScheduleDayType dayType,
+        @Size(max = 40) String planKey,
+        UUID existingPlanId,
+        @Size(max = 60) String label,
+        @Size(max = 500) String notes) {
+    }
+
+    public record WeeklyPlanDraft(
+        @Min(0) long scheduleVersion,
+        @NotBlank @Size(max = 100) String name,
+        @Size(max = 2000) String notes,
+        @NotNull @Size(max = 7) List<@NotNull @Valid WeeklyNewPlanDraft> newPlans,
+        @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid WeeklyDayDraft> days) {
+    }
+
+    public record WeeklyPlanApplyInput(
+        @NotNull UUID operationId,
+        @NotNull Instant occurredAt,
+        @NotNull @Valid WeeklyPlanDraft draft) {
+    }
+
+    public record WeeklyTemplateExercisePreview(
+        UUID exerciseId,
+        String name,
+        RecordType recordType,
+        int restSeconds,
+        String notes,
+        List<Muscle> primaryMuscles,
+        List<Target> sets) {
+    }
+
+    public record WeeklyTemplatePreview(
+        String key,
+        String name,
+        String notes,
+        List<WeeklyTemplateExercisePreview> exercises) {
+    }
+
+    public record WeeklyScheduleDayPreview(
+        int dayOfWeek,
+        ScheduleDayType dayType,
+        String source,
+        String planKey,
+        UUID existingPlanId,
+        String planName,
+        int exerciseCount,
+        int totalSets,
+        List<Muscle> targetMuscles,
+        String label,
+        String notes) {
+    }
+
+    public record WeeklyPlanPreview(
+        String name,
+        String notes,
+        int plannedTrainingDays,
+        int restDays,
+        int newPlanCount,
+        int reusedPlanCount,
+        List<WeeklyTemplatePreview> newPlans,
+        List<WeeklyScheduleDayPreview> days,
+        List<MuscleSetCount> weeklyMuscleSets) {
+    }
+
+    public record WeeklyPlanApplyResult(
+        UUID id,
+        WeeklyScheduleView schedule,
+        List<PlanSummary> createdPlans) {
     }
 }

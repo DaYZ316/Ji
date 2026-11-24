@@ -18,12 +18,15 @@ import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 final class ToolPresentation {
     private static final Set<String> CONFIRM_TOOLS = Set.of(
         "profile_update", "exercise_create", "exercise_update", "exercise_status", "exercise_favorite",
-        "plan_create", "plan_update", "plan_copy", "plan_delete", "workout_start", "workout_command",
+        "plan_create", "plan_update", "plan_copy", "plan_delete",
+        "weekly_plan_apply", "weekly_schedule_update",
+        "workout_start", "workout_command",
         "workout_adjust", "memory_create", "memory_update", "memory_delete");
     private static final Set<String> COPY_STYLE_TOOLS = Set.of("plan_copy", "workout_start");
     private static final Set<String> MEMORY_TOOLS = Set.of("memory_create", "memory_update", "memory_delete");
     private static final Set<String> RESOURCE_TOOLS = Set.of(
-        "plan_create", "plan_update", "plan_copy", "workout_start", "workout_command", "workout_adjust",
+        "plan_create", "plan_update", "plan_copy", "weekly_plan_apply", "weekly_schedule_update",
+        "workout_start", "workout_command", "workout_adjust",
         "exercise_create", "exercise_update");
     private static final List<String> COMMAND_FIELDS = List.of("values", "exercise", "target", "notes");
     private static final List<String> CLAIM_FIELDS = List.of("claim", "applicability", "limitations");

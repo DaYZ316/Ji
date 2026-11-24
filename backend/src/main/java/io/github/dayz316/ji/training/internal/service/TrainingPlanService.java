@@ -7,9 +7,13 @@ import io.github.dayz316.ji.training.api.TrainingPlanning.Draft;
 import io.github.dayz316.ji.training.internal.entity.TrainingPlan;
 import io.github.dayz316.ji.training.internal.entity.TrainingPlanExercise;
 import io.github.dayz316.ji.training.internal.entity.TrainingPlanSet;
+import io.github.dayz316.ji.training.internal.entity.TrainingWeeklySchedule;
+import io.github.dayz316.ji.training.internal.entity.TrainingWeeklyScheduleDay;
 import io.github.dayz316.ji.training.internal.mapper.TrainingPlanExerciseMapper;
 import io.github.dayz316.ji.training.internal.mapper.TrainingPlanMapper;
 import io.github.dayz316.ji.training.internal.mapper.TrainingPlanSetMapper;
+import io.github.dayz316.ji.training.internal.mapper.TrainingWeeklyScheduleDayMapper;
+import io.github.dayz316.ji.training.internal.mapper.TrainingWeeklyScheduleMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,15 +33,21 @@ public class TrainingPlanService {
     private final TrainingPlanMapper plans;
     private final TrainingPlanExerciseMapper planExercises;
     private final TrainingPlanSetMapper planSets;
+    private final TrainingWeeklyScheduleMapper schedules;
+    private final TrainingWeeklyScheduleDayMapper scheduleDays;
     private final TrainingOperations operations;
     private final TrainingExerciseSupport exercises;
     private final Clock clock;
 
     public TrainingPlanService(TrainingPlanMapper plans, TrainingPlanExerciseMapper planExercises,
-                               TrainingPlanSetMapper planSets, TrainingOperations operations, TrainingExerciseSupport exercises, Clock clock) {
+                               TrainingPlanSetMapper planSets, TrainingWeeklyScheduleMapper schedules,
+                               TrainingWeeklyScheduleDayMapper scheduleDays, TrainingOperations operations,
+                               TrainingExerciseSupport exercises, Clock clock) {
         this.plans = plans;
         this.planExercises = planExercises;
         this.planSets = planSets;
+        this.schedules = schedules;
+        this.scheduleDays = scheduleDays;
         this.operations = operations;
         this.exercises = exercises;
         this.clock = clock;
@@ -221,14 +231,51 @@ public class TrainingPlanService {
         operations.eventTime(input.occurredAt(), null);
         var p = ownedPlan(user, id);
         operations.version(p.version, input.version());
+        boolean linkedToSchedule = scheduleDays.selectCount(Wrappers.lambdaQuery(TrainingWeeklyScheduleDay.class)
+            .eq(TrainingWeeklyScheduleDay::getPlanId, id)) > 0;
         plans.deleteById(id);
+        if (linkedToSchedule) {
+            var schedule = schedules.selectOne(Wrappers.lambdaQuery(TrainingWeeklySchedule.class)
+                .eq(TrainingWeeklySchedule::getUserId, user));
+            if (schedule != null) {
+                schedules.update(Wrappers.lambdaUpdate(TrainingWeeklySchedule.class)
+                    .eq(TrainingWeeklySchedule::getId, schedule.id)
+                    .set(TrainingWeeklySchedule::getVersion, schedule.version + 1)
+                    .set(TrainingWeeklySchedule::getUpdatedAt, clock.instant()));
+            }
+        }
         operations.remember(user, input.operationId(), kind, input, id, input.occurredAt());
+    }
+
+    TrainingPlan insertPlanWithinTransaction(UUID user, String name, String notes,
+                                             List<PlanItemInput> itemInputs, List<Detail> resolved) {
+        String cleanName = name == null ? "" : name.strip();
+        if (cleanName.isEmpty() || cleanName.length() > 100 || itemInputs.size() > 50 || itemInputs.size() != resolved.size()) {
+            throw invalid();
+        }
+        var p = new TrainingPlan();
+        p.id = UUID.randomUUID();
+        p.userId = user;
+        p.name = cleanName;
+        p.notes = clean(notes);
+        p.version = 0L;
+        p.createdAt = clock.instant();
+        p.updatedAt = p.createdAt;
+        plans.insert(p);
+        for (int i = 0; i < itemInputs.size(); i++) {
+            addPlanExercise(p.id, i, itemInputs.get(i), resolved.get(i));
+        }
+        return p;
     }
 
     private void capacity(UUID user) {
         if (plans.selectCount(Wrappers.lambdaQuery(TrainingPlan.class).eq(TrainingPlan::getUserId, user)) >= 10) {
             throw conflict("TRAINING_PLAN_LIMIT", "problem.trainingPlanLimit");
         }
+    }
+
+    long planCount(UUID user) {
+        return plans.selectCount(Wrappers.lambdaQuery(TrainingPlan.class).eq(TrainingPlan::getUserId, user));
     }
 
     private TrainingPlan ownedPlan(UUID user, UUID id) {

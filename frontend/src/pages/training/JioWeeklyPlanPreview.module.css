@@ -1,0 +1,154 @@
+.preview {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.header {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.header h4 {
+  margin: 0;
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+}
+
+.notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.days {
+  display: grid;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dayRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  font-size: var(--font-small);
+}
+
+.dayName {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.dayInfo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dayInfo[data-rest='true'] {
+  color: var(--muted);
+}
+
+.dayMeta {
+  color: var(--muted);
+  font-size: var(--font-id);
+  white-space: nowrap;
+}
+
+.sourceTag {
+  margin-inline-start: var(--space-1-5);
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.details summary {
+  cursor: pointer;
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.templateList {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.templateCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+}
+
+.templateCard h5 {
+  margin: 0;
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.exerciseList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exerciseItem {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-id);
+}
+
+.exerciseName {
+  font-weight: var(--weight-semibold);
+}
+
+.setRow {
+  margin: 0;
+  color: var(--muted);
+}
+
+.muscleList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  margin-top: var(--space-2);
+}

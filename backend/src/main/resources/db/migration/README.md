@@ -227,3 +227,9 @@ V38 增加营养目标、常吃模板与明细、餐食与明细、饮食操作�
 V39 增加 `body_weight_entry` 一张表：每人每天一条体重，`(user_id, entry_date)` 具名唯一约束兼作查询索引；体重 20–500 kg（一位小数）、日期不早于 2000-01-01、备注可空且非空时 1–200 字、版本从 1 起，外键 `on delete restrict` 阻止账号删除。沿用 5 秒锁等待、30 秒语句超时，不修改既有饮食、训练或 AI 结构。
 
 迁移由后端启动时的 Flyway 应用；升级前备份目标 schema。EMA 趋势、自适应 TDEE 与资料体重同步规则见[饮食模块](../../../../../../docs/nutrition.md#体重记录与自适应-tdeeem3)，字段与约束见[数据库规范](../../../../../../docs/database-standards.md#体重记录v39)。隔离升级回归见 DatabaseIntegrityTests 的 V39 用例；本轮未连接实际业务库。
+
+## 周训练计划排期（V40）
+
+V40 增加 `training_weekly_schedule` 与 `training_weekly_schedule_day` 两张表：`training_weekly_schedule` 为每人至多一份周课表（`user_id` 唯一，外键 `on delete restrict`），`training_weekly_schedule_day` 存周一至周日（`day_of_week 1..7`）的 `day_type`（`TRAINING=0`、`REST=1`）与可空 `plan_id`（引用 `training_plan(id) on delete set null`）。`REST` 强制清空 `plan_id` 与 `label`，`TRAINING` 允许因模板删除置空后待指派；沿用 5 秒锁等待与 30 秒语句超时，不修改既有历史记录或计划结构。
+
+迁移由后端启动时 Flyway 执行，升级前备份目标 schema。隔离升级与约束回归见 `DatabaseIntegrityTests` 与 `EnumMigrationTests` 的 V40 用例，字段细节见[数据库规范](../../../../../../docs/database-standards.md#周训练计划排期v40)。

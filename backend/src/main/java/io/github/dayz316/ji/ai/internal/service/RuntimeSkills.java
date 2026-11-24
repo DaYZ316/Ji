@@ -10,11 +10,11 @@ import java.util.Set;
 
 @Component
 final class RuntimeSkills {
-    static final String VERSION = "2026-11-05.2";
-    static final Map<String, String> CATALOG = Map.of("plan-operations", "单次计划与当前训练的条件、工具调用、预览、保存和错误修复", "training-prescription", "组次、休息、强度、试重和证据边界");
+    static final String VERSION = "2026-11-24.1";
+    static final Map<String, String> CATALOG = Map.of("plan-operations", "训练计划（单次与周计划）的条件、工具调用、预览、保存和错误修复", "training-prescription", "组次、休息、强度、试重、周分化与证据边界");
 
     static void require(AgentModels.Context ctx, String tool) {
-        if (!Set.of("plan_create", "plan_update", "workout_adjust", "workout_command").contains(tool)) {
+        if (!Set.of("plan_create", "plan_update", "weekly_plan_apply", "workout_adjust", "workout_command").contains(tool)) {
             return;
         }
         var missing = CATALOG.keySet().stream().filter(id -> !VERSION.equals(ctx.loadedSkills().get(id))).sorted().toList();

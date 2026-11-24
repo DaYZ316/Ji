@@ -74,7 +74,13 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 - **课后战报与 PR 破纪录**：训练结束后且命令队列排空时，页面拉取 `GET /api/v1/workouts/{id}/summary`，展示有效正式组数、有效总容量（kg，仅 `WEIGHT_REPS` 非热身完成组）、有效用时、本场突破的 PR 清单（`MAX_WEIGHT` 最高重量、`MAX_E1RM` 最高估算 1RM、`MAX_SET_VOLUME` 单组最高容量，对比本人更早 `COMPLETED / ENDED_EARLY` 场次的有效组；`ABANDONED` 场次不计入 PR）及各肌群主 / 协同有效组数分布；当 `aiEnabled` 且非 `ABANDONED` 时额外获取 30 字内小迹课后复盘。
 - **力量进步与肌群分布图表**：`/exercises/:id` 非管理详情页通过 `GET /api/v1/exercises/{id}/stats?days=...`（后端支持 `7–365` 天，页面提供 `30 / 90 / 180 / 365` 天切换）展示历史最佳重量（排除 `ASSISTED_REPS`）、最高 Epley 估算 1RM（`e1RM = w × (1 + r / 30)`，保留 1 位小数）、单组最高容量、累计有效组数、按场次聚合的 e1RM 进步曲线与最近 20 条完成组记录；`/training` 历史区通过 `GET /api/v1/workouts/stats/muscles?days=7|30&timeZone=...` 展示近 7 / 30 天肌群有效组数分布。
 - **训练日负荷供饮食模块**：`training::api` 的 `dailyTrainingLoad(user, date, timeZone)` 按本地日聚合本人 `COMPLETED / ENDED_EARLY` 场次的有效组数、有效容量、扣除暂停后的有效时长与主肌群，并按 16 / 12 / 6 组、8000 kg 容量、30 分钟时长和 1 组门槛划分 `HIGH / MODERATE / LIGHT / NONE`。饮食模块据此叠加训练日营养加成，规则见[饮食模块](nutrition.md#目标与每日汇总)。
-- **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮（携带 `operationId` 与 `occurredAt`）。
+- **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则优先读取激活周课表在用户时区今日（`dayOfWeek 1..7`）的 `TodaySchedule`（今日为训练日且关联有效模板时优先推荐该模板，若引用模板已删显示待重新指派，今日为休息日时展示休息提示并仍支持临时开练），无周课表或未关联有效模板时回退结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮（携带 `operationId` 与 `occurredAt`）。
+
+## 周计划与周课表（M4）
+
+- **单周循环课表**：每人最多保存 1 份激活周课表（周一至周日共 7 天，每天为 `TRAINING` 训练日或 `REST` 休息日）；多个训练日可复用同一份单次计划模板（`training_plan`），整体仍受每人最多 10 份单次计划模板上限约束。
+- **训练页入口（`/training#schedule`）**：`/training` 顶部提供 `计划 | 周计划 | 历史` 三个分段，兼容 `#plans / #schedule / #history` 锚点。周课表视图展示本周 7 日节拍卡、今日高亮、手动编辑（切换训练日 / 休息日、关联或更改单次计划模板、填写标签与备注，支持清空或逐日调整）、直接从已绑定训练日模板发起训练，以及入口直达 `/training/plans/ai?mode=weekly` 让小迹生成整周方案。删除仍被周课表引用的计划模板时确认框提示对应星期绑定将被清空，并在保存后置空 `plan_id`、递增周课表版本号。
+- **并发与去重**：`PUT /api/v1/training-schedule` 与 `DELETE /api/v1/training-schedule` 携带 `operationId`、`occurredAt` 与（更新时）`expectedVersion`，复用 `training_operation` 同一用户锁事务与版本冲突校验（409）。
 
 ## 接口与一致性
 
@@ -83,6 +89,7 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 | GET /api/v1/training-plans、GET /api/v1/training-plans/{id} | 本人计划列表及详情 |
 | POST /api/v1/training-plans、PUT /api/v1/training-plans/{id} | 新建及整体保存计划 |
 | POST /api/v1/training-plans/{id}/copy、DELETE /api/v1/training-plans/{id} | 复制及删除 |
+| GET /api/v1/training-schedule、PUT /api/v1/training-schedule、DELETE /api/v1/training-schedule | 本人周课表读取（无课表返回 204）、整周保存及清空删除 |
 | POST /api/v1/workouts | 从 planId 与 planVersion 开始训练 |
 | GET /api/v1/workouts/current | 当前训练；没有时返回 204 |
 | GET /api/v1/workouts、GET /api/v1/workouts/{id} | 历史分页及本人训练详情 |
@@ -112,12 +119,12 @@ setId、训练动作项 exerciseId、values、exercise、target、notes、setTyp
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用
 numeric，数据库保留外键、位置唯一性、范围约束及单一活动训练 / 组间休息 / 暂停约束。
 
-页面使用 training 中文 namespace，其他语言回退中文，正文标记 zh-CN。历史月历仅回顾真实记录，不包含未来排期、多日方案、会员权益或离线同步。2026-11-04
-新增计划页加入 AI 单次规划，追问、数据范围与恢复规则统一见[AI 单次训练规划](ai.md#ai-单次训练规划2026-11-04)
-；确认保存后沿用本页的模板和执行流程，不改变历史训练。
+页面使用 training 中文 namespace，其他语言回退中文，正文标记 zh-CN。历史月历仅回顾真实记录，不包含跨周固定日期历、会员权益或通用离线同步。2026-11-04
+新增计划页加入 AI 单次规划，M4 新增周课表与整周多日规划，追问、数据范围与恢复规则统一见[AI 接入](ai.md#ai-单次训练规划2026-11-04)
+；确认保存后沿用本页的模板、周课表与执行流程，不改变历史训练。

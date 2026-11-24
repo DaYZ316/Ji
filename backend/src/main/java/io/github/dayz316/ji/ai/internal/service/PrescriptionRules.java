@@ -57,11 +57,18 @@ public final class PrescriptionRules {
 
     static List<LoadPolicy> loads(AgentModels.Context ctx, List<PlanItemInput> items, List<LoadPolicy> supplied,
                                   PlanningModels.Fact legacy, List<TrainingPlanning.HistoryEntry> history, List<Issue> issues) {
+        return loads(ctx, items, supplied, legacy, history, "", issues);
+    }
+
+    static List<LoadPolicy> loads(AgentModels.Context ctx, List<PlanItemInput> items, List<LoadPolicy> supplied,
+                                  PlanningModels.Fact legacy, List<TrainingPlanning.HistoryEntry> history,
+                                  String pathPrefix, List<Issue> issues) {
+        String prefix = pathPrefix == null ? "" : pathPrefix;
         var policies = new HashMap<Integer, LoadPolicy>();
         if (supplied != null) {
             for (var policy : supplied) {
                 if (policy.exerciseIndex() >= items.size() || policies.putIfAbsent(policy.exerciseIndex(), policy) != null) {
-                    issues.add(issue("loadPolicies", "EXERCISE_INDEX", "动作索引不存在或重复", "每个动作最多一个，从0开始", "按 draft.exercises 的顺序重建索引"));
+                    issues.add(issue(prefix + "loadPolicies", "EXERCISE_INDEX", "动作索引不存在或重复", "每个动作最多一个，从0开始", "按 draft.exercises 的顺序重建索引"));
                 }
             }
         }
@@ -72,7 +79,7 @@ public final class PrescriptionRules {
                 continue;
             }
             var policy = policies.get(i);
-            String path = "loadPolicies[" + i + "]";
+            String path = prefix + "loadPolicies[" + i + "]";
             var weights = item.sets().stream().map(s -> s.values() == null ? null : s.values().weight()).toList();
             if (policy == null) {
                 if (weights.stream().allMatch(Objects::isNull)) {
@@ -86,7 +93,7 @@ public final class PrescriptionRules {
             }
             if (policy.mode() == LoadMode.SELF_SELECT) {
                 if (weights.stream().anyMatch(Objects::nonNull)) {
-                    issues.add(issue("draft.exercises[" + i + "].sets", "SELF_SELECT_WEIGHT", "试重模式不能保存猜测公斤值", "所有 weight 为 null", "保留次数等目标，将重量设为 null"));
+                    issues.add(issue(prefix + "draft.exercises[" + i + "].sets", "SELF_SELECT_WEIGHT", "试重模式不能保存猜测公斤值", "所有 weight 为 null", "保留次数等目标，将重量设为 null"));
                 }
                 if (blank(policy.steps()) || blank(policy.intensity()) || blank(policy.adjustment())) {
                     issues.add(issue(path, "CALIBRATION_MISSING", "试重说明不完整", "steps、intensity、adjustment 均有内容", "提供热身试重步骤、强度目标和加减负荷方法"));

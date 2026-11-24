@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("39", rows.getString(1));
+                assertEquals("40", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -560,6 +560,72 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                 assertEquals("23001", restrict.getSQLState());
                 sql.executeUpdate("DELETE FROM body_weight_entry WHERE id='" + entry + "'");
                 try (var rows = sql.executeQuery("SELECT count(*) FROM body_weight_entry WHERE user_id='" + user + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v40AddsWeeklyScheduleTablesWithConstraintsAndCascadeBehavior() throws Exception {
+        String schema = "weekly_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "39").migrate();
+        UUID user = UUID.randomUUID();
+        UUID plan = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','weekly_upgrade','weekly_upgrade','test-only',now())");
+                sql.executeUpdate("INSERT INTO training_plan(id,user_id,name,created_at,updated_at) VALUES ('" + plan + "','" + user + "','推力模板',now(),now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            UUID schedule = UUID.randomUUID();
+            UUID day = UUID.randomUUID();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO training_weekly_schedule(id,user_id,name,notes,created_at,updated_at) VALUES ('" + schedule + "','" + user + "','推拉腿周课表','',now(),now())");
+                sql.executeUpdate("INSERT INTO training_weekly_schedule_day(id,schedule_id,day_of_week,day_type,plan_id,label,notes) VALUES ('" + day + "','" + schedule + "',1,0,'" + plan + "','推日','')");
+                var dupUser = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO training_weekly_schedule(id,user_id,name,notes,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','第二份','',now(),now())"));
+                assertEquals("23505", dupUser.getSQLState());
+                var dupDow = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO training_weekly_schedule_day(id,schedule_id,day_of_week,day_type,plan_id) VALUES ('"
+                        + UUID.randomUUID() + "','" + schedule + "',1,1,NULL)"));
+                assertEquals("23505", dupDow.getSQLState());
+                for (String invalid : new String[]{
+                    "UPDATE training_weekly_schedule SET name='   ' WHERE id='" + schedule + "'",
+                    "UPDATE training_weekly_schedule SET version=0 WHERE id='" + schedule + "'",
+                    "UPDATE training_weekly_schedule_day SET day_of_week=8 WHERE id='" + day + "'",
+                    "UPDATE training_weekly_schedule_day SET day_type=2 WHERE id='" + day + "'",
+                    "UPDATE training_weekly_schedule_day SET day_type=1 WHERE id='" + day + "'"
+                }) {
+                    var error = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", error.getSQLState(), invalid);
+                }
+                // Deleting referenced plan must set plan_id=NULL without violating day_type check constraint.
+                sql.executeUpdate("DELETE FROM training_plan WHERE id='" + plan + "'");
+                try (var rows = sql.executeQuery("SELECT plan_id,day_type FROM training_weekly_schedule_day WHERE id='" + day + "'")) {
+                    assertTrue(rows.next());
+                    assertNull(rows.getObject(1));
+                    assertEquals(0, rows.getInt(2));
+                }
+                var restrictUser = assertThrows(SQLException.class,
+                    () -> sql.executeUpdate("DELETE FROM app_user WHERE id='" + user + "'"));
+                assertEquals("23001", restrictUser.getSQLState());
+                sql.executeUpdate("DELETE FROM training_weekly_schedule WHERE id='" + schedule + "'");
+                try (var rows = sql.executeQuery("SELECT count(*) FROM training_weekly_schedule_day WHERE schedule_id='" + schedule + "'")) {
                     assertTrue(rows.next());
                     assertEquals(0, rows.getInt(1));
                 }

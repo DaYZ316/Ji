@@ -42,8 +42,28 @@ public interface TrainingStatusQueries {
                            List<Muscle> targetMuscles, String reasonCode) {
     }
 
+    record TodaySchedule(
+        String scheduleName,
+        int todayDayOfWeek,
+        TrainingModels.ScheduleDayType dayType,
+        String dayLabel,
+        String dayNotes,
+        boolean completedToday,
+        boolean planMissing,
+        int plannedTrainingDays,
+        int completedTrainingDays,
+        Integer nextTrainingDayOfWeek,
+        String nextTrainingPlanName) {
+    }
+
     record DailyBrief(WorkoutSummary activeWorkout, Integer daysSinceLastWorkout, Instant lastWorkoutAt,
                       String lastWorkoutName, List<MuscleRecovery> muscleRecovery,
-                      RecommendedPlan recommendedPlan, String briefText) {
+                      RecommendedPlan recommendedPlan, String briefText, TodaySchedule todaySchedule) {
+        public DailyBrief(WorkoutSummary activeWorkout, Integer daysSinceLastWorkout, Instant lastWorkoutAt,
+                          String lastWorkoutName, List<MuscleRecovery> muscleRecovery,
+                          RecommendedPlan recommendedPlan, String briefText) {
+            this(activeWorkout, daysSinceLastWorkout, lastWorkoutAt, lastWorkoutName, muscleRecovery,
+                recommendedPlan, briefText, null);
+        }
     }
 }

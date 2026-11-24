@@ -3,6 +3,7 @@ import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import type { Daily } from '@/shared/nutrition/api'
 import type { WorkoutSummary } from '@/shared/training/currentWorkout'
+import { SCHEDULE_UPDATED_EVENT, type TodaySchedule } from '@/shared/training/weeklySchedule'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
@@ -39,6 +40,7 @@ export type DailyBrief = {
   muscleRecovery: MuscleRecovery[]
   recommendedPlan: RecommendedPlan | null
   briefText: string
+  todaySchedule?: TodaySchedule | null
 }
 
 type Resource<T> = {
@@ -160,11 +162,13 @@ function useHomeResource<T>(key: string, path: string) {
     window.addEventListener('ji:workout-updated', refresh)
     window.addEventListener('ji:nutrition-updated', refresh)
     window.addEventListener('ji:weight-updated', refresh)
+    window.addEventListener(SCHEDULE_UPDATED_EVENT, refresh)
     return () => {
       window.removeEventListener('ji:agent-data-updated', refresh)
       window.removeEventListener('ji:workout-updated', refresh)
       window.removeEventListener('ji:nutrition-updated', refresh)
       window.removeEventListener('ji:weight-updated', refresh)
+      window.removeEventListener(SCHEDULE_UPDATED_EVENT, refresh)
     }
   }, [])
 

@@ -42,6 +42,7 @@ ordinal，已分配的编码不可修改或复用。
 | AI 连接协议（V29）  | CHAT_COMPLETIONS、RESPONSES、ANTHROPIC_MESSAGES                                                                                                                                                                                                                |
 | 训练场次状态（V21） | IN_PROGRESS、PAUSED、COMPLETED、ENDED_EARLY、ABANDONED                                                                                                                                                                                                         |
 | 训练组状态（V21）   | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED                                                                                                                                                                                                               |
+| 周课表日类型（V40） | TRAINING、REST |
 | 营养目标（V38）     | CUT、MAINTAIN、BULK                                                                                                                                                                                                                                             |
 | 餐次（V38）         | BREAKFAST、LUNCH、DINNER、SNACK、POST_WORKOUT                                                                                                                                                                                                                    |
 | 油量口径（V38）     | LIGHT、NORMAL、HEAVY                                                                                                                                                                                                                                            |
@@ -252,3 +253,12 @@ V38 增加 `nutrition_profile`、`personal_meal_template`、`personal_meal_templ
 V39 增加 `body_weight_entry`：每人每天一条体重，`(user_id, entry_date)` 具名唯一约束同时承担区间与最新记录查询索引，不再重复建索引。体重 `numeric(5,1)` 夹在 20–500 kg，日期不早于 2000-01-01（未来上限由应用按用户时区校验到明天），备注可空且非空时 1–200 字非空白，版本从 1 起。外键 `on delete restrict` 阻止账号删除，与饮食各表一致；沿用 5 秒锁等待、30 秒语句超时。
 
 体重写入在饮食模块的用户锁事务内完成，保存或删除最新日期时经 `identity::api` 同步 `user_profile.weight_kg` 并失效资料缓存；不新增 XML 或注解业务 SQL，窗口聚合复用 `meal_entry` 的固定参数化按日汇总。EMA 趋势、自适应 TDEE 门槛与接口规则见[饮食模块](nutrition.md#体重记录与自适应-tdeem3)。
+
+## 周训练计划排期（V40）
+
+V40 增加 `training_weekly_schedule` 与 `training_weekly_schedule_day` 两张表，支持「周一～周日」7 天循环周课表与单日模板复用：
+
+- `training_weekly_schedule`：每人至多一份激活周课表（`training_weekly_schedule_user_uidx` 唯一约束），含 `title`（1–60 字非空白）、可空 `notes`（≤ 500 字）、从 1 起的 `version` 及 `user_id` 外键（`on delete restrict`，阻止误删账号）。
+- `training_weekly_schedule_day`：固定为 `day_of_week` `1..7`（周一至周日），同一周课表下 `(schedule_id, day_of_week)` 唯一；`day_type` 为固定编码 `smallint`（`TRAINING=0`、`REST=1`）；`plan_id` 引用 `training_plan(id) on delete set null`，数据库约束 `REST` 时 `plan_id` 与 `label` 必须为空，而允许 `TRAINING` 在所引用单次模板被删除后回落为 `plan_id IS NULL`（待重新指派，不触发外键冲突），可选 `label`（1–40 字非空白）与 `notes`（≤ 200 字）。
+
+周课表读写沿用训练模块既有用户锁事务与 Pure MyBatis-Plus，不新增 XML 或注解 SQL；删除仍被周课表引用的 `training_plan` 时，在同一事务内递增周课表 `version`，通知前端与 `/home` 今日简报刷新。业务交互、AI 多日协同与容量边界见[训练模块](training.md)与[AI 接入](ai.md)。

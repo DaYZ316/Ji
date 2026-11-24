@@ -111,7 +111,9 @@ class PrescriptionRulesTests {
         var skills = new RuntimeSkills();
         assertTrue(skills.read("plan-operations").content().contains("50kg"));
         assertThrows(ToolFeedback.class, () -> RuntimeSkills.require(ctx, "plan_create"));
+        assertThrows(ToolFeedback.class, () -> RuntimeSkills.require(ctx, "weekly_plan_apply"));
         RuntimeSkills.require(new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(), ctx.userMessages(), Map.of("plan-operations", RuntimeSkills.VERSION, "training-prescription", RuntimeSkills.VERSION)), "plan_create");
+        RuntimeSkills.require(new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(), ctx.userMessages(), Map.of("plan-operations", RuntimeSkills.VERSION, "training-prescription", RuntimeSkills.VERSION)), "weekly_plan_apply");
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var tools = new AgentTools(null, null, null, null, null, null, null, factory.getValidator(), JsonMapper.builder().build());
             var content = skills.read("plan-operations").content();

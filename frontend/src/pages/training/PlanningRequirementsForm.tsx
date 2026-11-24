@@ -9,9 +9,10 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { describeError } from '@/shared/api/client'
+import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
+import { DAY_OF_WEEK_KEYS } from '@/shared/training/weeklySchedule'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -22,6 +23,7 @@ import { NumberField } from '@/shared/ui/NumberField'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { type PlanSummary, planPath } from './api'
 import { getTrainingProfile, type TrainingProfile, type TrainingProfileUpdate } from './planningApi'
 import styles from './PlanningRequirementsForm.module.css'
 
@@ -52,6 +54,7 @@ export type PlanningPreview = {
 }
 
 type Props = {
+  mode?: 'single' | 'weekly'
   step: number
   busy: boolean
   disabled: boolean
@@ -65,6 +68,7 @@ type Props = {
 
 const stepIds = ['body', 'training', 'session'] as const
 const durationPresets = [20, 30, 45, 60, 90] as const
+const weeklyFrequencies = ['2', '3', '4', '5', '6'] as const
 
 const blank = {
   height: '',
@@ -82,6 +86,10 @@ const blank = {
   load: 'empty',
   knownWeights: '',
   notes: '',
+  weeklyFrequency: '',
+  preferredDays: '',
+  weeklySplit: '',
+  reuseStrategy: 'auto',
 }
 type Values = typeof blank
 
@@ -197,6 +205,7 @@ function ConditionalReveal({
 }
 
 export function PlanningRequirementsForm({
+  mode = 'single',
   step,
   busy,
   disabled,
@@ -211,12 +220,14 @@ export function PlanningRequirementsForm({
   const [values, setValues] = useState(blank)
   const [initial, setInitial] = useState(blank)
   const [profile, setProfile] = useState<TrainingProfile>()
+  const [planCount, setPlanCount] = useState<number>()
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [profileError, setProfileError] = useState<ErrorDescription>()
   const [trackedStep, setTrackedStep] = useState(step)
   const customGoalRef = useRef<HTMLDivElement>(null)
   const customLocationRef = useRef<HTMLDivElement>(null)
   const limitationDetailsRef = useRef<HTMLDivElement>(null)
+  const weeklyFrequencyGroupRef = useRef<HTMLDivElement>(null)
   const durationGroupRef = useRef<HTMLDivElement>(null)
   const customDurationRef = useRef<HTMLDivElement>(null)
   const knownWeightsRef = useRef<HTMLDivElement>(null)
@@ -229,6 +240,7 @@ export function PlanningRequirementsForm({
     'goal',
     'customGoal',
     'experience',
+    'weeklyFrequency',
     'duration',
     'minutes',
     'bodyPart',
@@ -294,13 +306,31 @@ export function PlanningRequirementsForm({
   const stepTitles = [
     t(($) => $.ai.guide.steps.body),
     t(($) => $.ai.guide.steps.training),
-    t(($) => $.ai.guide.steps.session),
+    mode === 'weekly' ? t(($) => $.ai.guide.steps.weekly) : t(($) => $.ai.guide.steps.session),
   ]
   const stepHints = [
     t(($) => $.ai.guide.bodyHint),
     t(($) => $.ai.guide.trainingHint),
-    t(($) => $.ai.guide.sessionHint),
+    mode === 'weekly' ? t(($) => $.ai.guide.weeklyHint) : t(($) => $.ai.guide.sessionHint),
   ]
+  const splitOptions = useMemo(
+    () => [
+      { value: 'auto', label: t(($) => $.ai.guide.weekly.splits.auto) },
+      { value: 'full_body', label: t(($) => $.ai.guide.weekly.splits.fullBody) },
+      { value: 'upper_lower', label: t(($) => $.ai.guide.weekly.splits.upperLower) },
+      { value: 'ppl', label: t(($) => $.ai.guide.weekly.splits.ppl) },
+      { value: 'bro', label: t(($) => $.ai.guide.weekly.splits.bro) },
+    ],
+    [t],
+  )
+  const reuseOptions = useMemo(
+    () => [
+      { value: 'auto', label: t(($) => $.ai.guide.weekly.reuseOptions.auto) },
+      { value: 'reuse', label: t(($) => $.ai.guide.weekly.reuseOptions.reuse) },
+      { value: 'new', label: t(($) => $.ai.guide.weekly.reuseOptions.new) },
+    ],
+    [t],
+  )
   const dirty = (Object.keys(blank) as (keyof Values)[]).some((key) => values[key] !== initial[key])
 
   useEffect(() => {
@@ -349,6 +379,11 @@ export function PlanningRequirementsForm({
         setLoadingProfile(false)
         setProfileError(describeError(error))
       })
+    requestJson<PlanSummary[]>(planPath(), { signal: controller.signal })
+      .then((list) => {
+        if (!controller.signal.aborted) setPlanCount(list.length)
+      })
+      .catch(() => {})
     return () => controller.abort()
   }, [goals, locations])
 
@@ -387,6 +422,18 @@ export function PlanningRequirementsForm({
           : t(($) => $.ai.requirements.emptyLoad)
     const showLoad = step === 2 || values.load !== 'empty'
     const notesBrief = values.notes.trim()
+    const weeklyFreqBrief = values.weeklyFrequency
+      ? t(($) => $.ai.guide.weekly.frequencyValue, { count: Number(values.weeklyFrequency) })
+      : ''
+    const preferredDayNumbers = values.preferredDays
+      .split(',')
+      .map(Number)
+      .filter((n) => n >= 1 && n <= 7)
+    const preferredDaysBrief = preferredDayNumbers
+      .map((dow) => t(($) => $.weekly.dayShort[DAY_OF_WEEK_KEYS[dow - 1]]))
+      .join('·')
+    const splitBrief =
+      splitOptions.find((option) => option.value === values.weeklySplit)?.label ?? ''
     return {
       loading: loadingProfile,
       facts: [
@@ -396,8 +443,17 @@ export function PlanningRequirementsForm({
         { label: t(($) => $.ai.requirements.experience), value: experienceBrief },
         { label: t(($) => $.ai.requirements.location), value: locationBrief },
         { label: t(($) => $.ai.requirements.limitations), value: limitationsBrief },
+        ...(mode === 'weekly'
+          ? [
+              { label: t(($) => $.ai.guide.weekly.frequency), value: weeklyFreqBrief },
+              { label: t(($) => $.ai.guide.weekly.preferredDays), value: preferredDaysBrief },
+              { label: t(($) => $.ai.guide.weekly.split), value: splitBrief },
+            ]
+          : []),
         { label: t(($) => $.ai.requirements.duration), value: durationBrief },
-        { label: t(($) => $.ai.requirements.bodyPart), value: bodyPartBrief },
+        ...(mode === 'single'
+          ? [{ label: t(($) => $.ai.requirements.bodyPart), value: bodyPartBrief }]
+          : []),
         { label: t(($) => $.ai.requirements.load), value: showLoad ? loadBrief : '' },
         { label: t(($) => $.ai.requirements.notes), value: notesBrief },
       ],
@@ -407,12 +463,13 @@ export function PlanningRequirementsForm({
         habits: [goalBrief, experienceBrief, locationBrief, limitationsBrief]
           .filter(Boolean)
           .join(' · '),
-        session: [durationBrief, bodyPartBrief, showLoad ? loadBrief : '']
-          .filter(Boolean)
-          .join(' · '),
+        session:
+          mode === 'weekly'
+            ? [weeklyFreqBrief, preferredDaysBrief, durationBrief].filter(Boolean).join(' · ')
+            : [durationBrief, bodyPartBrief, showLoad ? loadBrief : ''].filter(Boolean).join(' · '),
       },
     }
-  }, [experiences, loadingProfile, locations, step, t, values])
+  }, [experiences, loadingProfile, locations, mode, splitOptions, step, t, values])
 
   useEffect(() => {
     onPreviewChange(preview)
@@ -422,6 +479,12 @@ export function PlanningRequirementsForm({
     event.preventDefault()
     if (disabled || loadingProfile) return
     fieldErrors.clear()
+    if (step === last && mode === 'weekly' && !values.weeklyFrequency) {
+      fieldErrors.set('weeklyFrequency', { kind: 'local', key: 'required' })
+      if (weeklyFrequencyGroupRef.current) signalFieldError(weeklyFrequencyGroupRef.current)
+      weeklyFrequencyGroupRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+      return
+    }
     if (step === last && !values.duration) {
       fieldErrors.set('duration', { kind: 'local', key: 'required' })
       if (durationGroupRef.current) signalFieldError(durationGroupRef.current)
@@ -450,7 +513,9 @@ export function PlanningRequirementsForm({
     const pending: string[] = []
     const english = getLocale() !== 'zh-CN'
     const separator = english ? ', ' : '、'
-    const lines: string[] = [t(($) => $.ai.agentStart)]
+    const lines: string[] = [
+      mode === 'weekly' ? t(($) => $.ai.agentWeeklyStart) : t(($) => $.ai.agentStart),
+    ]
     const section = (title: string, items: string[]) => {
       if (!items.length) return
       lines.push('', title, ...items)
@@ -512,6 +577,36 @@ export function PlanningRequirementsForm({
     )
 
     const session: string[] = []
+    if (mode === 'weekly') {
+      session.push(
+        item(
+          t(($) => $.ai.guide.weekly.frequency),
+          t(($) => $.ai.guide.weekly.frequencyValue, { count: Number(v.weeklyFrequency) }),
+        ),
+      )
+      const preferredDayNumbers = v.preferredDays
+        .split(',')
+        .map(Number)
+        .filter((n) => n >= 1 && n <= 7)
+      if (preferredDayNumbers.length > 0) {
+        session.push(
+          item(
+            t(($) => $.ai.guide.weekly.preferredDays),
+            preferredDayNumbers
+              .map((dow) => t(($) => $.weekly.days[DAY_OF_WEEK_KEYS[dow - 1]]))
+              .join(separator),
+          ),
+        )
+      }
+      if (v.weeklySplit) {
+        session.push(
+          item(
+            t(($) => $.ai.guide.weekly.split),
+            optionLabel(splitOptions, v.weeklySplit),
+          ),
+        )
+      }
+    }
     if (v.duration === 'unknown') pending.push(t(($) => $.ai.requirements.duration))
     else
       session.push(
@@ -522,13 +617,29 @@ export function PlanningRequirementsForm({
           }),
         ),
       )
-    if (v.bodyPart.trim())
+    if (mode === 'single' && v.bodyPart.trim())
       session.push(
         item(
           t(($) => $.ai.requirements.bodyPart),
           v.bodyPart.trim(),
         ),
       )
+    if (mode === 'weekly') {
+      session.push(
+        item(
+          t(($) => $.ai.guide.weekly.reuseLabel),
+          optionLabel(reuseOptions, v.reuseStrategy),
+        ),
+      )
+      if (planCount != null) {
+        session.push(
+          item(
+            t(($) => $.ai.guide.weekly.capacityLabel),
+            t(($) => $.ai.guide.weekly.capacityValue, { used: planCount }),
+          ),
+        )
+      }
+    }
     if (v.load === 'unknown') pending.push(t(($) => $.ai.requirements.load))
     else if (v.load === 'known') {
       session.push(
@@ -559,7 +670,7 @@ export function PlanningRequirementsForm({
         ),
       )
     section(
-      t(($) => $.ai.guide.steps.session),
+      mode === 'weekly' ? t(($) => $.ai.guide.steps.weekly) : t(($) => $.ai.guide.steps.session),
       session,
     )
 
@@ -919,6 +1030,98 @@ export function PlanningRequirementsForm({
 
           {step === 2 && (
             <>
+              {mode === 'weekly' && (
+                <>
+                  <div className={styles.field}>
+                    <OptionGroup
+                      label={t(($) => $.ai.guide.weekly.frequency)}
+                      options={weeklyFrequencies.map((count) => ({
+                        value: count,
+                        label: (
+                          <span className={styles.durationValue}>
+                            <span className={styles.durationNumber}>{count}</span>
+                            <span className={styles.durationUnit}>
+                              {t(($) => $.ai.guide.weekly.daysUnit)}
+                            </span>
+                          </span>
+                        ),
+                      }))}
+                      value={values.weeklyFrequency}
+                      groupRef={weeklyFrequencyGroupRef}
+                      invalid={!!fieldErrors.fields.weeklyFrequency}
+                      describedBy={
+                        fieldErrors.fields.weeklyFrequency
+                          ? 'field-error-weeklyFrequency'
+                          : undefined
+                      }
+                      onSelect={(next) => {
+                        onUserEdit()
+                        set('weeklyFrequency')(next)
+                        fieldErrors.clear('weeklyFrequency')
+                      }}
+                    />
+                    <FieldFeedback
+                      name="weeklyFrequency"
+                      error={fieldErrors.fields.weeklyFrequency}
+                    />
+                  </div>
+
+                  <div className={styles.optionGroup}>
+                    <div className={styles.groupHeader}>
+                      <span className={styles.groupLabel}>
+                        {t(($) => $.ai.guide.weekly.preferredDays)}
+                      </span>
+                      <span className={styles.optionalTag}>{t(($) => $.ai.guide.optional)}</span>
+                    </div>
+                    <div
+                      className={styles.pillGroup}
+                      role="group"
+                      aria-label={t(($) => $.ai.guide.weekly.preferredDays)}
+                    >
+                      {DAY_OF_WEEK_KEYS.map((key, index) => {
+                        const dow = String(index + 1)
+                        const chosen = values.preferredDays.split(',').filter(Boolean)
+                        const selected = chosen.includes(dow)
+                        return (
+                          <Button
+                            key={key}
+                            type="button"
+                            width="compact"
+                            motion="expand"
+                            className={styles.optionPill}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              onUserEdit()
+                              const next = selected
+                                ? chosen.filter((item) => item !== dow)
+                                : [...chosen, dow].sort((a, b) => Number(a) - Number(b))
+                              set('preferredDays')(next.join(','))
+                            }}
+                          >
+                            <span className={styles.pillDot} aria-hidden="true" />
+                            <span className={styles.pillLabel}>
+                              {t(($) => $.weekly.dayShort[key])}
+                            </span>
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <OptionGroup
+                    label={t(($) => $.ai.guide.weekly.split)}
+                    optionalLabel={t(($) => $.ai.guide.optional)}
+                    options={splitOptions}
+                    value={values.weeklySplit}
+                    allowDeselect
+                    onSelect={(next) => {
+                      onUserEdit()
+                      set('weeklySplit')(next)
+                    }}
+                  />
+                </>
+              )}
+
               <div className={styles.field}>
                 <OptionGroup
                   label={t(($) => $.ai.requirements.duration)}
@@ -963,44 +1166,63 @@ export function PlanningRequirementsForm({
                 </ConditionalReveal>
               </div>
 
-              <div className={styles.field}>
-                <FloatingField label={t(($) => $.ai.requirements.bodyPart)}>
-                  <input
-                    maxLength={200}
-                    value={values.bodyPart}
-                    placeholder={t(($) => $.ai.requirements.bodyPartHint)}
-                    onChange={(event) => set('bodyPart')(event.target.value)}
-                    {...fieldErrors.props('bodyPart')}
-                  />
-                </FloatingField>
-                <FieldFeedback name="bodyPart" error={fieldErrors.fields.bodyPart} />
-                <div
-                  className={styles.pillGroup}
-                  role="group"
-                  aria-label={t(($) => $.ai.requirements.bodyPart)}
-                >
-                  {bodyPartOptions.map((part) => {
-                    const selected = activeBodyParts.has(part)
-                    return (
-                      <Button
-                        key={part}
-                        type="button"
-                        width="compact"
-                        motion="expand"
-                        className={styles.optionPill}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          onUserEdit()
-                          set('bodyPart')(toggleBodyPart(values.bodyPart, part, english))
-                        }}
-                      >
-                        <span className={styles.pillDot} aria-hidden="true" />
-                        <span className={styles.pillLabel}>{part}</span>
-                      </Button>
-                    )
-                  })}
+              {mode === 'single' && (
+                <div className={styles.field}>
+                  <FloatingField label={t(($) => $.ai.requirements.bodyPart)}>
+                    <input
+                      maxLength={200}
+                      value={values.bodyPart}
+                      placeholder={t(($) => $.ai.requirements.bodyPartHint)}
+                      onChange={(event) => set('bodyPart')(event.target.value)}
+                      {...fieldErrors.props('bodyPart')}
+                    />
+                  </FloatingField>
+                  <FieldFeedback name="bodyPart" error={fieldErrors.fields.bodyPart} />
+                  <div
+                    className={styles.pillGroup}
+                    role="group"
+                    aria-label={t(($) => $.ai.requirements.bodyPart)}
+                  >
+                    {bodyPartOptions.map((part) => {
+                      const selected = activeBodyParts.has(part)
+                      return (
+                        <Button
+                          key={part}
+                          type="button"
+                          width="compact"
+                          motion="expand"
+                          className={styles.optionPill}
+                          aria-pressed={selected}
+                          onClick={() => {
+                            onUserEdit()
+                            set('bodyPart')(toggleBodyPart(values.bodyPart, part, english))
+                          }}
+                        >
+                          <span className={styles.pillDot} aria-hidden="true" />
+                          <span className={styles.pillLabel}>{part}</span>
+                        </Button>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {mode === 'weekly' && (
+                <OptionGroup
+                  label={t(($) => $.ai.guide.weekly.reuseLabel)}
+                  optionalLabel={
+                    planCount != null
+                      ? t(($) => $.ai.guide.weekly.capacityValue, { used: planCount })
+                      : undefined
+                  }
+                  options={reuseOptions}
+                  value={values.reuseStrategy}
+                  onSelect={(next) => {
+                    onUserEdit()
+                    set('reuseStrategy')(next)
+                  }}
+                />
+              )}
 
               <div className={styles.optionGroup}>
                 <div className={styles.groupHeader}>

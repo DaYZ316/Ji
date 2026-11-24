@@ -47,6 +47,7 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.WorkoutStatus.class, "IN_PROGRESS PAUSED COMPLETED ENDED_EARLY ABANDONED");
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetStatus.class, "PENDING RUNNING COMPLETED SKIPPED UNFINISHED");
         assertCodes(io.github.dayz316.ji.training.api.TrainingModels.SetType.class, "NORMAL WARMUP DROP FAILURE");
+        assertCodes(io.github.dayz316.ji.training.api.TrainingModels.ScheduleDayType.class, "TRAINING REST");
         assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionGoal.class, "CUT MAINTAIN BULK");
         assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.MealType.class, "BREAKFAST LUNCH DINNER SNACK POST_WORKOUT");
         assertCodes(io.github.dayz316.ji.nutrition.api.NutritionModels.OilLevel.class, "LIGHT NORMAL HEAVY");

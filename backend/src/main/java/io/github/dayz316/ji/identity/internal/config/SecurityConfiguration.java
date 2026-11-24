@@ -92,10 +92,10 @@ public class SecurityConfiguration {
                     "/api/v1/nutrition/templates/{id}", "/api/v1/nutrition/weights/{date}").authenticated();
                 a.requestMatchers(HttpMethod.DELETE, "/api/v1/nutrition/meals/{id}",
                     "/api/v1/nutrition/templates/{id}", "/api/v1/nutrition/weights/{date}").authenticated();
-                a.requestMatchers(HttpMethod.GET, "/api/v1/training-plans", "/api/v1/training-plans/{id}", "/api/v1/workouts", "/api/v1/workouts/calendar", "/api/v1/workouts/current", "/api/v1/workouts/stats/muscles", "/api/v1/workouts/daily-brief", "/api/v1/workouts/{id}", "/api/v1/workouts/{id}/summary").authenticated();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/training-plans", "/api/v1/training-plans/{id}", "/api/v1/training-schedule", "/api/v1/workouts", "/api/v1/workouts/calendar", "/api/v1/workouts/current", "/api/v1/workouts/stats/muscles", "/api/v1/workouts/daily-brief", "/api/v1/workouts/{id}", "/api/v1/workouts/{id}/summary").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/training-plans", "/api/v1/training-plans/{id}/copy", "/api/v1/workouts", "/api/v1/workouts/{id}/commands").authenticated();
-                a.requestMatchers(HttpMethod.PUT, "/api/v1/training-plans/{id}").authenticated();
-                a.requestMatchers(HttpMethod.DELETE, "/api/v1/training-plans/{id}", "/api/v1/workouts/{id}").authenticated();
+                a.requestMatchers(HttpMethod.PUT, "/api/v1/training-plans/{id}", "/api/v1/training-schedule").authenticated();
+                a.requestMatchers(HttpMethod.DELETE, "/api/v1/training-plans/{id}", "/api/v1/training-schedule", "/api/v1/workouts/{id}").authenticated();
                 a.anyRequest().denyAll();
             }).exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> problems.write(req, res, 401, "UNAUTHENTICATED", "problem.loginRequired"))

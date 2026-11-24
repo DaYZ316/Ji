@@ -23,6 +23,10 @@ public interface TrainingPlanning {
 
     Plan createPlan(UUID user, PlanInput input);
 
+    WeeklyPlanPreview previewWeeklyPlan(UUID user, WeeklyPlanDraft draft);
+
+    WeeklyPlanApplyResult applyWeeklyPlan(UUID user, WeeklyPlanApplyInput input);
+
     record Draft(@NotBlank @Size(max = 100) String name, @Size(max = 2000) String notes,
                  @NotEmpty @Size(max = 50) List<@NotNull @Valid PlanItemInput> exercises) {
     }

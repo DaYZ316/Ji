@@ -30,4 +30,8 @@ public interface TrainingAgentAccess {
     Session command(UUID user, UUID id, Command input);
 
     Object previewCommand(UUID user, UUID id, Command input);
+
+    WeeklyScheduleView weeklySchedule(UUID user, String timeZone);
+
+    WeeklyScheduleView saveWeeklySchedule(UUID user, WeeklyScheduleInput input);
 }

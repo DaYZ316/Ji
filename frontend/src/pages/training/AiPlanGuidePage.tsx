@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
@@ -17,6 +17,7 @@ import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -42,6 +43,8 @@ export function AiPlanGuidePage() {
   const { t: common } = useTranslation('common')
   const jio = useJio()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const mode: 'single' | 'weekly' = searchParams.get('mode') === 'weekly' ? 'weekly' : 'single'
   const toast = useToast()
   const { user } = useCurrentUser()
   const topbarReveal = useReveal<HTMLElement>()
@@ -115,7 +118,7 @@ export function AiPlanGuidePage() {
 
   function send(message: string) {
     jio.startTask(message, {})
-    void navigate('/training', { replace: true })
+    void navigate(mode === 'weekly' ? '/training#schedule' : '/training', { replace: true })
   }
 
   function submit(submission: PlanningSubmission) {
@@ -174,7 +177,11 @@ export function AiPlanGuidePage() {
     <Shell fullWidth footer={false} hideHeader hideMobileNavigation contentLang={getLocale()}>
       <section ref={pageRef} className={styles.page} aria-labelledby="ai-plan-guide-title">
         <header ref={topbarReveal} className={styles.topbar}>
-          <BackLink className={styles.topbarBack} to="/training" label={t(($) => $.back)} />
+          <BackLink
+            className={styles.topbarBack}
+            to={mode === 'weekly' ? '/training#schedule' : '/training'}
+            label={t(($) => $.back)}
+          />
           <div
             ref={previewRef}
             className={styles.briefCard}
@@ -208,11 +215,30 @@ export function AiPlanGuidePage() {
               components={{ jio: <span className={styles.jioAccent} /> }}
             />
           </h1>
-          <p>{t(($) => $.ai.guide.description)}</p>
+          <p>
+            {mode === 'weekly'
+              ? t(($) => $.ai.guide.weeklyDescription)
+              : t(($) => $.ai.guide.description)}
+          </p>
+          <div className={styles.modeSwitch}>
+            <SegmentedControl
+              label={t(($) => $.ai.guide.modeLabel)}
+              value={mode}
+              options={[
+                { value: 'single', label: t(($) => $.ai.guide.modes.single) },
+                { value: 'weekly', label: t(($) => $.ai.guide.modes.weekly) },
+              ]}
+              onChange={(nextMode) => {
+                if (syncing) return
+                setSearchParams(nextMode === 'weekly' ? { mode: 'weekly' } : {}, { replace: true })
+              }}
+            />
+          </div>
         </div>
 
         <aside ref={desktopRunwayReveal} className={styles.desktopRunway}>
           <PlanRunway
+            mode={mode}
             step={step}
             preview={preview}
             disabled={syncing}
@@ -222,6 +248,7 @@ export function AiPlanGuidePage() {
 
         <div ref={panelRef} className={styles.panel}>
           <PlanningRequirementsForm
+            mode={mode}
             step={step}
             busy={syncing}
             disabled={syncing}
@@ -240,6 +267,7 @@ export function AiPlanGuidePage() {
           </summary>
           <div className={styles.mobileRunwayBody}>
             <PlanRunway
+              mode={mode}
               step={step}
               preview={preview}
               disabled={syncing}
@@ -310,11 +338,13 @@ export function AiPlanGuidePage() {
 }
 
 function PlanRunway({
+  mode,
   step,
   preview,
   disabled,
   onSelectStep,
 }: {
+  mode: 'single' | 'weekly'
   step: number
   preview: PlanningPreview
   disabled: boolean
@@ -340,15 +370,22 @@ function PlanRunway({
       id: 'session' as const,
       code: '03',
       stepIndex: 2,
-      title: t(($) => $.ai.guide.steps.session),
-      note: t(($) => $.ai.guide.stepNotes.session),
+      title:
+        mode === 'weekly' ? t(($) => $.ai.guide.steps.weekly) : t(($) => $.ai.guide.steps.session),
+      note:
+        mode === 'weekly'
+          ? t(($) => $.ai.guide.stepNotes.weekly)
+          : t(($) => $.ai.guide.stepNotes.session),
     },
     {
       id: 'send' as const,
       code: '04',
       stepIndex: 3,
       title: t(($) => $.ai.guide.steps.send),
-      note: t(($) => $.ai.guide.stepNotes.send),
+      note:
+        mode === 'weekly'
+          ? t(($) => $.ai.guide.stepNotes.sendWeekly)
+          : t(($) => $.ai.guide.stepNotes.send),
     },
   ]
 

@@ -9,6 +9,12 @@ import { Button } from '@/shared/ui/Button'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins'
 import {
+  dispatchWeeklyScheduleUpdated,
+  isWeeklyPlanPreview,
+  type WeeklyScheduleView,
+} from '@/shared/training/weeklySchedule'
+import { JioWeeklyPlanPreview, JioWeeklyScheduleSnapshot } from './JioWeeklyPlanPreview'
+import {
   type AgentTool,
   type JioTask,
   agentToolFailureOutcome,
@@ -108,6 +114,7 @@ export function AgentToolPanel({
     window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
     if (writes.some((tool) => tool.name.startsWith('workout_')))
       window.dispatchEvent(new CustomEvent('ji:workout-updated'))
+    if (writes.some((tool) => tool.name.startsWith('weekly_'))) dispatchWeeklyScheduleUpdated()
   }, [tools, task.lastTurnOperationId])
   useEffect(() => {
     if (
@@ -426,6 +433,8 @@ function toolResource(tool: AgentTool): string | undefined {
   if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string') return
   if (['plan_create', 'plan_update', 'plan_copy'].includes(tool.name))
     return '/training/plans/' + encodeURIComponent(data.id)
+  if (['weekly_plan_apply', 'weekly_schedule_update'].includes(tool.name))
+    return '/training#schedule'
   if (tool.name.startsWith('workout_')) return '/training/workouts/' + encodeURIComponent(data.id)
   if (['exercise_create', 'exercise_update'].includes(tool.name))
     return '/exercises/' + encodeURIComponent(data.id)
@@ -478,6 +487,8 @@ function AgentValue({ value, plain = false }: { value: unknown; plain?: boolean 
   const fields = t(($) => $.valueFields, { returnObjects: true }) as Record<string, string>
   if (value == null || (plain && Array.isArray(value) && !value.length))
     return <p>{t(($) => (plain ? $.toolNoContent : $.toolEmpty))}</p>
+  if (isWeeklyPlanPreview(value)) return <JioWeeklyPlanPreview value={value} compact={plain} />
+  if (isWeeklyScheduleSnapshot(value)) return <JioWeeklyScheduleSnapshot value={value} />
   if (!plain && isPlan(value)) return <JioArtifact value={value} />
   if (Array.isArray(value))
     return (
@@ -551,5 +562,16 @@ function isPlan(value: unknown): value is Plan {
     'name' in value &&
     'version' in value &&
     !('status' in value)
+  )
+}
+
+function isWeeklyScheduleSnapshot(value: unknown): value is WeeklyScheduleView {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'exists' in value &&
+    'days' in value &&
+    Array.isArray((value as { days?: unknown }).days) &&
+    'todayDayOfWeek' in value
   )
 }

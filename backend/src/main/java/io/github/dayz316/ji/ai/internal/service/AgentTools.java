@@ -80,6 +80,9 @@ public class AgentTools {
         add("plan_update", "修改本人计划；先读取版本；保留未要求修改的部分；conditions 与重量授权必须有原文依据", true, PlanWrite.class);
         add("plan_copy", "按指定版本复制本人计划", true, VersionedId.class);
         add("plan_delete", "按指定版本删除本人计划，既有训练记录保留", true, VersionedId.class);
+        add("weekly_schedule_get", "查询本人当前周一至周日周课表、关联计划版本与本周完成进度；未配置时 exists=false、version=0", false, TimeZoneArg.class);
+        add("weekly_plan_apply", "生成或更新一周训练计划并排入周一至周日周课表；先读两个 Skill 与 plan_list / weekly_schedule_get；多天同内容在 newPlans 中共用 planKey 以节省 10 份计划上限，也可复用 existingPlanId", true, WeeklyPlanWrite.class);
+        add("weekly_schedule_update", "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划；先读取 weekly_schedule_get 获取最新 version", true, WeeklyScheduleWrite.class);
         add("workout_current", "读取本人当前训练摘要和 ID；没有时返回空；逐组详情使用 workout_get", false, Empty.class);
         add("workout_history", "分页查询本人训练历史摘要，需要具体组记录时再取详情", false, Page.class);
         add("workout_reference", "读取本人近90天最多10次已完成训练的动作、记录类型和最后实际值，仅作目标参考", false, Empty.class);
@@ -180,6 +183,10 @@ public class AgentTools {
                 var page = detailPage(p);
                 yield Map.of("plan", new Plan(plan.id(), plan.name(), plan.notes(), plan.version(), plan.updatedAt(), part(plan.exercises(), page)), "pagination", pagination(plan.exercises().size(), page));
             }
+            case "weekly_schedule_get" -> {
+                var tz = ((TimeZoneArg) a).timeZone();
+                yield training.weeklySchedule(ctx.user(), tz == null || tz.isBlank() ? "UTC" : tz);
+            }
             case "workout_current" -> {
                 var w = training.current(ctx.user());
                 yield w == null ? null : Map.of("id", w.id(), "name", w.name(), "status", w.status(), "version", w.version(), "exerciseCount", w.exercises().size());
@@ -232,6 +239,7 @@ public class AgentTools {
             case AI_SETTINGS -> "/account#ai";
             case EXERCISES -> "/exercises";
             case PLANS, TRAINING -> "/training";
+            case WEEKLY_SCHEDULE -> "/training#schedule";
             case HISTORY -> "/training/history";
             case MEMORIES -> "/ai/memories";
             case EXERCISE -> {
@@ -310,6 +318,8 @@ public class AgentTools {
                 var draft = PrescriptionRules.annotate(p.draft(), policies);
                 yield new Preview(before, planning.previewPlan(ctx.user(), draft), before == null ? null : before.version(), new PrescriptionRules.Advice(conditions, policies, RuntimeSkills.VERSION, claims(ctx, p.recommendations())));
             }
+            case "weekly_plan_apply" -> previewWeeklyPlan(ctx, (WeeklyPlanWrite) a);
+            case "weekly_schedule_update" -> previewWeeklyScheduleUpdate(ctx, (WeeklyScheduleWrite) a);
             case "plan_copy", "plan_delete", "workout_start" -> {
                 var p = (VersionedId) a;
                 var before = training.plan(ctx.user(), p.id());
@@ -409,6 +419,14 @@ public class AgentTools {
                 d = PrescriptionRules.annotate(d, policies);
                 var input = new PlanInput(operation, at, p.version(), d.name(), d.notes(), d.exercises());
                 yield p.id() == null ? planning.createPlan(ctx.user(), input) : training.savePlan(ctx.user(), p.id(), input);
+            }
+            case "weekly_plan_apply" -> {
+                var prepared = prepareWeeklyPlan(ctx, (WeeklyPlanWrite) a, new ArrayList<>());
+                yield planning.applyWeeklyPlan(ctx.user(), new WeeklyPlanApplyInput(operation, at, prepared.draft()));
+            }
+            case "weekly_schedule_update" -> {
+                var p = (WeeklyScheduleWrite) a;
+                yield training.saveWeeklySchedule(ctx.user(), new WeeklyScheduleInput(operation, at, p.version(), p.name(), p.notes(), p.days()));
             }
             case "plan_copy" -> {
                 var p = (VersionedId) a;
@@ -538,9 +556,13 @@ public class AgentTools {
     }
 
     private void exerciseIssues(Context ctx, List<PlanItemInput> items, List<ToolFeedback.Issue> issues) {
+        exerciseIssues(ctx, items, "draft.exercises[", issues);
+    }
+
+    private void exerciseIssues(Context ctx, List<PlanItemInput> items, String pathPrefix, List<ToolFeedback.Issue> issues) {
         for (int i = 0; i < items.size(); i++) {
             var item = items.get(i);
-            String path = "draft.exercises[" + i + "]";
+            String path = pathPrefix + i + "]";
             try {
                 var exercise = exercises.detail(ctx.user(), item.exerciseId());
                 if (exercise.status() != Status.ACTIVE) {
@@ -553,6 +575,187 @@ public class AgentTools {
                 issues.add(ToolFeedback.issue(path + ".exerciseId", "EXERCISE_UNAVAILABLE", "动作不可用", "可访问的有效动作ID", "重新查询本人可见动作；不要猜测ID"));
             }
         }
+    }
+
+    private Preview previewWeeklyPlan(Context ctx, WeeklyPlanWrite p) {
+        var currentSchedule = training.weeklySchedule(ctx.user(), "UTC");
+        if (currentSchedule.version() != p.scheduleVersion()) {
+            throw problem(409, "AI_PLANNING_CONFLICT");
+        }
+        int existingCount = training.plans(ctx.user()).size();
+        if (existingCount + p.newPlans().size() > 10) {
+            throw new ToolFeedback("AI_PLAN_LIMIT", List.of(ToolFeedback.issue("newPlans", "CAPACITY",
+                "已有 " + existingCount + " 份计划，新建 " + p.newPlans().size() + " 份将超过 10 份上限",
+                "最多保存 10 份计划", "多天同内容请共用 planKey 或复用 existingPlanId；仅用户明确要求时删除旧计划")), ToolFeedback.NextAction.STOP);
+        }
+        var issues = new ArrayList<ToolFeedback.Issue>();
+        var conditions = PrescriptionRules.conditions(p.conditions(), ctx, PlanningRules.profileFacts(profiles.trainingProfile(ctx.user())), issues);
+        var prepared = prepareWeeklyPlan(ctx, p, issues);
+        ToolFeedback.check(issues);
+        var preview = planning.previewWeeklyPlan(ctx.user(), prepared.draft());
+        var guard = new LinkedHashMap<String, Object>();
+        guard.put("scheduleVersion", currentSchedule.version());
+        guard.put("planCount", existingCount);
+        guard.put("existingPlanVersions", prepared.existingPlanVersions());
+        Object before = currentSchedule.exists() ? currentSchedule : null;
+        return new Preview(before, preview, guard,
+            new PrescriptionRules.Advice(conditions, List.of(), RuntimeSkills.VERSION, claims(ctx, p.recommendations())));
+    }
+
+    private PreparedWeeklyPlan prepareWeeklyPlan(Context ctx, WeeklyPlanWrite p, List<ToolFeedback.Issue> issues) {
+        var definedKeys = new HashSet<String>();
+        for (int i = 0; i < p.newPlans().size(); i++) {
+            String key = p.newPlans().get(i).key().strip();
+            if (!definedKeys.add(key)) {
+                issues.add(ToolFeedback.issue("newPlans[" + i + "].key", "DUPLICATE_PLAN_KEY", "新建模板标识重复", "每个模板 key 唯一", "合并重复模板或改用不同 key"));
+            }
+        }
+
+        var seenDow = new boolean[8];
+        var usedKeys = new HashSet<String>();
+        var existingPlanIds = new LinkedHashSet<UUID>();
+        int trainingDays = 0;
+        for (int i = 0; i < p.days().size(); i++) {
+            var day = p.days().get(i);
+            String dayPath = "days[" + i + "]";
+            if (seenDow[day.dayOfWeek()]) {
+                issues.add(ToolFeedback.issue(dayPath + ".dayOfWeek", "DUPLICATE_DAY", "星期序号重复", "1 至 7 各出现一次", "补齐周一至周日 7 天各一条"));
+            } else {
+                seenDow[day.dayOfWeek()] = true;
+            }
+            boolean hasKey = day.planKey() != null && !day.planKey().isBlank();
+            boolean hasExisting = day.existingPlanId() != null;
+            if (day.dayType() == ScheduleDayType.REST) {
+                if (hasKey || hasExisting) {
+                    issues.add(ToolFeedback.issue(dayPath, "REST_WITH_PLAN", "休息日不能关联训练计划", "planKey 与 existingPlanId 均为空", "将休息日的模板字段置空或改为 TRAINING"));
+                }
+                continue;
+            }
+            trainingDays++;
+            if (hasKey == hasExisting) {
+                issues.add(ToolFeedback.issue(dayPath, "PLAN_REFERENCE_REQUIRED", "训练日须二选一指定 planKey 或 existingPlanId", "仅指定一项", "引用 newPlans 中的 planKey 或本人已有计划 existingPlanId"));
+                continue;
+            }
+            if (hasKey) {
+                String key = day.planKey().strip();
+                if (!definedKeys.contains(key)) {
+                    issues.add(ToolFeedback.issue(dayPath + ".planKey", "UNKNOWN_PLAN_KEY", "引用的新建模板标识不存在", "在 newPlans 中定义对应 key", "补全 newPlans 或修正 planKey"));
+                } else {
+                    usedKeys.add(key);
+                }
+            } else {
+                existingPlanIds.add(day.existingPlanId());
+            }
+        }
+        if (trainingDays == 0) {
+            issues.add(ToolFeedback.issue("days", "NO_TRAINING_DAY", "周计划至少需要安排 1 个训练日", "至少 1 天 dayType=TRAINING", "安排至少一个训练日"));
+        }
+        for (int i = 0; i < p.newPlans().size(); i++) {
+            String key = p.newPlans().get(i).key().strip();
+            if (!usedKeys.contains(key)) {
+                issues.add(ToolFeedback.issue("newPlans[" + i + "].key", "UNUSED_NEW_PLAN", "存在未排入周课表的新建模板", "每个新建模板至少排入一天", "将该模板排入某天或从 newPlans 移除以节省名额"));
+            }
+        }
+
+        var existingVersions = new LinkedHashMap<String, Long>();
+        for (var id : existingPlanIds) {
+            var plan = training.plan(ctx.user(), id);
+            if (plan.exercises().isEmpty()) {
+                issues.add(ToolFeedback.issue("days", "EMPTY_PLAN", "引用的既有计划没有动作", "包含至少 1 个动作的计划", "改用非空已有计划或通过 newPlans 新建"));
+            }
+            existingVersions.put(id.toString(), plan.version());
+        }
+
+        var annotatedPlans = new ArrayList<WeeklyNewPlanDraft>(p.newPlans().size());
+        var needHistory = p.newPlans().stream().anyMatch(np ->
+            np.loadPolicies() != null && np.loadPolicies().stream().anyMatch(lp -> lp.mode() == PrescriptionRules.LoadMode.HISTORY_REFERENCE));
+        var history = needHistory ? planning.planningHistory(ctx.user()) : List.<TrainingPlanning.HistoryEntry>of();
+        for (int i = 0; i < p.newPlans().size(); i++) {
+            var np = p.newPlans().get(i);
+            String prefix = "newPlans[" + i + "].";
+            var policies = PrescriptionRules.loads(ctx, np.draft().exercises(), np.loadPolicies(),
+                p.conditions().facts().get("load"), history, prefix, issues);
+            exerciseIssues(ctx, np.draft().exercises(), prefix + "draft.exercises[", issues);
+            var annotated = PrescriptionRules.annotate(np.draft(), policies);
+            annotatedPlans.add(new WeeklyNewPlanDraft(np.key().strip(), annotated));
+        }
+
+        var sortedDays = new ArrayList<>(p.days());
+        sortedDays.sort(Comparator.comparingInt(WeeklyDayDraft::dayOfWeek));
+        var weeklyDraft = new WeeklyPlanDraft(p.scheduleVersion(), p.name(), p.notes(), annotatedPlans, sortedDays);
+        return new PreparedWeeklyPlan(weeklyDraft, existingVersions);
+    }
+
+    private Preview previewWeeklyScheduleUpdate(Context ctx, WeeklyScheduleWrite p) {
+        var currentSchedule = training.weeklySchedule(ctx.user(), "UTC");
+        if (currentSchedule.version() != p.version()) {
+            throw problem(409, "AI_PLANNING_CONFLICT");
+        }
+        var issues = new ArrayList<ToolFeedback.Issue>();
+        var seenDow = new boolean[8];
+        int trainingDays = 0;
+        var existingPlanIds = new LinkedHashSet<UUID>();
+        for (int i = 0; i < p.days().size(); i++) {
+            var day = p.days().get(i);
+            String dayPath = "days[" + i + "]";
+            if (seenDow[day.dayOfWeek()]) {
+                issues.add(ToolFeedback.issue(dayPath + ".dayOfWeek", "DUPLICATE_DAY", "星期序号重复", "1 至 7 各出现一次", "补齐周一至周日 7 天各一条"));
+            } else {
+                seenDow[day.dayOfWeek()] = true;
+            }
+            if (day.dayType() == ScheduleDayType.REST) {
+                if (day.planId() != null) {
+                    issues.add(ToolFeedback.issue(dayPath + ".planId", "REST_WITH_PLAN", "休息日不能关联训练计划", "planId 为空", "将休息日的 planId 设为 null"));
+                }
+            } else {
+                trainingDays++;
+                if (day.planId() == null) {
+                    issues.add(ToolFeedback.issue(dayPath + ".planId", "PLAN_REQUIRED", "训练日必须关联一个已有计划", "有效的 planId", "选择本人已有计划，或改用 weekly_plan_apply 创建新计划"));
+                } else {
+                    existingPlanIds.add(day.planId());
+                }
+            }
+        }
+        if (trainingDays == 0) {
+            issues.add(ToolFeedback.issue("days", "NO_TRAINING_DAY", "周课表至少需要安排 1 个训练日", "至少 1 天 dayType=TRAINING", "安排至少一个训练日"));
+        }
+        ToolFeedback.check(issues);
+
+        var existingVersions = new LinkedHashMap<String, Long>();
+        var planNames = new LinkedHashMap<UUID, String>();
+        var planDetails = new LinkedHashMap<UUID, Plan>();
+        for (var id : existingPlanIds) {
+            var plan = training.plan(ctx.user(), id);
+            existingVersions.put(id.toString(), plan.version());
+            planNames.put(id, plan.name());
+            planDetails.put(id, plan);
+        }
+
+        var dayPreviews = new ArrayList<WeeklyScheduleDayPreview>(7);
+        var sorted = new ArrayList<>(p.days());
+        sorted.sort(Comparator.comparingInt(ScheduleDayInput::dayOfWeek));
+        int restDays = 0;
+        for (var day : sorted) {
+            if (day.dayType() == ScheduleDayType.REST) {
+                restDays++;
+                dayPreviews.add(new WeeklyScheduleDayPreview(day.dayOfWeek(), ScheduleDayType.REST, "REST",
+                    null, null, null, 0, 0, List.of(), day.label() == null ? "" : day.label().strip(), day.notes() == null ? "" : day.notes().strip()));
+            } else {
+                var plan = planDetails.get(day.planId());
+                int totalSets = plan.exercises().stream().mapToInt(e -> e.sets().size()).sum();
+                var muscles = plan.exercises().stream()
+                    .flatMap(e -> e.snapshot() == null ? java.util.stream.Stream.<Muscle>empty() : e.snapshot().primaryMuscles().stream())
+                    .distinct().toList();
+                dayPreviews.add(new WeeklyScheduleDayPreview(day.dayOfWeek(), ScheduleDayType.TRAINING, "EXISTING",
+                    null, plan.id(), planNames.get(plan.id()), plan.exercises().size(), totalSets, muscles,
+                    day.label() == null ? "" : day.label().strip(), day.notes() == null ? "" : day.notes().strip()));
+            }
+        }
+        var preview = new WeeklyPlanPreview(p.name().strip(), p.notes() == null ? "" : p.notes().strip(),
+            trainingDays, restDays, 0, existingPlanIds.size(), List.of(), dayPreviews, List.of());
+        var guard = Map.of("scheduleVersion", currentSchedule.version(), "existingPlanVersions", existingVersions);
+        Object before = currentSchedule.exists() ? currentSchedule : null;
+        return new Preview(before, preview, guard);
     }
 
     private List<PrescriptionRules.LoadPolicy> adjustPolicies(Adjust p, Session before) {
@@ -689,7 +892,7 @@ public class AgentTools {
 
     public enum ProfileField {gender, heightCm, weightKg, trainingGoal, trainingExperience, trainingLocation, trainingLimitations}
 
-    public enum Destination {HOME, PROFILE, ACCOUNT, AI_SETTINGS, EXERCISES, EXERCISE, PLANS, PLAN, TRAINING, HISTORY, WORKOUT, MEMORIES}
+    public enum Destination {HOME, PROFILE, ACCOUNT, AI_SETTINGS, EXERCISES, EXERCISE, PLANS, PLAN, TRAINING, WEEKLY_SCHEDULE, HISTORY, WORKOUT, MEMORIES}
 
     public static final class InvalidArguments extends ApiProblem {
         public final List<String> errors;
@@ -788,9 +991,38 @@ public class AgentTools {
     public record Navigation(@NotNull Destination page, UUID id) {
     }
 
+    public record TimeZoneArg(@Size(max = 64) String timeZone) {
+    }
+
+    public record WeeklyNewPlanInput(
+        @NotBlank @Size(max = 40) String key,
+        @NotNull @Valid TrainingPlanning.Draft draft,
+        @Size(max = 50) List<@NotNull @Valid LoadPolicy> loadPolicies) {
+    }
+
+    public record WeeklyPlanWrite(
+        @Min(0) long scheduleVersion,
+        @NotBlank @Size(max = 100) String name,
+        @Size(max = 2000) String notes,
+        @NotNull @Size(max = 7) List<@NotNull @Valid WeeklyNewPlanInput> newPlans,
+        @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid WeeklyDayDraft> days,
+        @NotNull @Valid PlanningModels.Assessment conditions,
+        @Size(max = 8) List<@NotNull @Valid ClaimInput> recommendations) {
+    }
+
+    public record WeeklyScheduleWrite(
+        @Min(0) long version,
+        @NotBlank @Size(max = 100) String name,
+        @Size(max = 2000) String notes,
+        @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid ScheduleDayInput> days) {
+    }
+
     private record Definition(String name, String description, boolean write, Class<?> input) {
     }
 
     private record PreparedAdjustment(TrainingAdjustments.Adjustment adjustment, PrescriptionRules.Advice advice) {
+    }
+
+    private record PreparedWeeklyPlan(WeeklyPlanDraft draft, Map<String, Long> existingPlanVersions) {
     }
 }

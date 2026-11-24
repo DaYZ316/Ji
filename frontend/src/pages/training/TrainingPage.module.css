@@ -587,7 +587,8 @@
   }
 
   .viewSwitch {
-    width: min(100%, 17.5rem);
+    width: fit-content;
+    max-width: 100%;
   }
 
   .headerActions {

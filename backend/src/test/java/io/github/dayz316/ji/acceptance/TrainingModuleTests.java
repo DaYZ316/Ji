@@ -793,6 +793,138 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(weightedWithTrend, recent.get(0).get("id").asString());
     }
 
+    @Test
+    void weeklyScheduleLifecyclePermissionsAndDailyBriefIntegration() throws Exception {
+        var anon = new Browser();
+        assertEquals(401, anon.send("GET", "/training-schedule?timeZone=UTC", null, false).statusCode());
+
+        var a = new Browser();
+        a.register();
+        var b = new Browser();
+        b.register();
+
+        String aEx = a.exercise("深蹲", List.of("QUADRICEPS"), List.of("GLUTES"));
+        String bEx = b.exercise("卧推", List.of("CHEST"), List.of());
+        String aPlan = json(a.send("POST", "/training-plans", planInput(aEx, 2), true)).get("id").asString();
+        String bPlan = json(b.send("POST", "/training-plans", planInput(bEx, 2), true)).get("id").asString();
+
+        var initial = json(a.send("GET", "/training-schedule?timeZone=UTC", null, false));
+        assertFalse(initial.get("exists").asBoolean());
+        assertEquals(0L, initial.get("version").asLong());
+        assertEquals(7, initial.get("days").size());
+        int todayDow = initial.get("todayDayOfWeek").asInt();
+        int restDow = (todayDow % 7) + 1;
+
+        var days = new ArrayList<Map<String, Object>>();
+        for (int dow = 1; dow <= 7; dow++) {
+            if (dow == todayDow || dow == ((todayDow + 1) % 7) + 1) {
+                var dayMap = new HashMap<String, Object>();
+                dayMap.put("dayOfWeek", dow);
+                dayMap.put("dayType", "TRAINING");
+                dayMap.put("planId", aPlan);
+                dayMap.put("label", "下肢日");
+                dayMap.put("notes", "");
+                days.add(dayMap);
+            } else {
+                var dayMap = new HashMap<String, Object>();
+                dayMap.put("dayOfWeek", dow);
+                dayMap.put("dayType", "REST");
+                dayMap.put("planId", null);
+                dayMap.put("label", "");
+                dayMap.put("notes", "");
+                days.add(dayMap);
+            }
+        }
+
+        // Cross-user plan binding is rejected.
+        var foreignBody = stamp(0, 1);
+        foreignBody.put("name", "非法引用");
+        foreignBody.put("notes", "");
+        foreignBody.put("days", days.stream().map(d -> "TRAINING".equals(d.get("dayType")) ? Map.of("dayOfWeek", d.get("dayOfWeek"), "dayType", "TRAINING", "planId", bPlan, "label", "", "notes", "") : d).toList());
+        assertEquals(404, a.send("PUT", "/training-schedule", foreignBody, true).statusCode());
+
+        // Missing CSRF token is rejected.
+        var saveBody = stamp(0, 2);
+        saveBody.put("name", "本周双练");
+        saveBody.put("notes", "腿部优先");
+        saveBody.put("days", days);
+        assertEquals(403, a.send("PUT", "/training-schedule", saveBody, false).statusCode());
+
+        var saved = json(a.send("PUT", "/training-schedule", saveBody, true));
+        assertTrue(saved.get("exists").asBoolean());
+        assertEquals(1L, saved.get("version").asLong());
+        assertEquals(2, saved.get("plannedTrainingDays").asInt());
+        assertEquals(0, saved.get("completedTrainingDays").asInt());
+
+        // Same operationId replays idempotently; stale version conflicts.
+        assertEquals(1L, json(a.send("PUT", "/training-schedule", saveBody, true)).get("version").asLong());
+        var conflictBody = stamp(0, 3);
+        conflictBody.put("name", "旧版本");
+        conflictBody.put("notes", "");
+        conflictBody.put("days", days);
+        assertEquals(409, a.send("PUT", "/training-schedule", conflictBody, true).statusCode());
+
+        // Daily brief prioritizes today's scheduled plan.
+        var briefToday = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        assertEquals(aPlan, briefToday.get("recommendedPlan").get("id").asString());
+        assertEquals("SCHEDULED_TODAY", briefToday.get("recommendedPlan").get("reasonCode").asString());
+        assertEquals("TRAINING", briefToday.get("todaySchedule").get("dayType").asString());
+
+        // Complete a workout today -> completedTrainingDays updates and brief stops pushing today's plan.
+        var startBody = new HashMap<String, Object>(stamp(0, 4));
+        startBody.remove("version");
+        startBody.put("planId", aPlan);
+        startBody.put("planVersion", 0);
+        var workout = json(a.send("POST", "/workouts", startBody, true));
+        String wid = workout.get("id").asString();
+        String s0 = workout.get("exercises").get(0).get("sets").get(0).get("id").asString();
+        workout = a.command(wid, workout.get("version").asLong(), 5, "START_SET", Map.of("setId", s0));
+        workout = a.command(wid, workout.get("version").asLong(), 6, "COMPLETE_SET", Map.of("setId", s0, "values", Map.of("reps", 8, "weight", 60)));
+        a.command(wid, workout.get("version").asLong(), 7, "END_EARLY", Map.of());
+
+        var afterWorkout = json(a.send("GET", "/training-schedule?timeZone=UTC", null, false));
+        assertEquals(1, afterWorkout.get("completedTrainingDays").asInt());
+        assertTrue(afterWorkout.get("days").get(todayDow - 1).get("completedThisWeek").asBoolean());
+
+        // Switch today to REST day -> daily-brief recommends no workout on rest day.
+        var restDays = new ArrayList<Map<String, Object>>();
+        for (int dow = 1; dow <= 7; dow++) {
+            var dayMap = new HashMap<String, Object>();
+            dayMap.put("dayOfWeek", dow);
+            if (dow == restDow) {
+                dayMap.put("dayType", "TRAINING");
+                dayMap.put("planId", aPlan);
+                dayMap.put("label", "次日");
+                dayMap.put("notes", "");
+            } else {
+                dayMap.put("dayType", "REST");
+                dayMap.put("planId", null);
+                dayMap.put("label", "休息");
+                dayMap.put("notes", "");
+            }
+            restDays.add(dayMap);
+        }
+        var updateBody = stamp(1, 8);
+        updateBody.put("name", "休息日切换");
+        updateBody.put("notes", "");
+        updateBody.put("days", restDays);
+        var updated = json(a.send("PUT", "/training-schedule", updateBody, true));
+        assertEquals(2L, updated.get("version").asLong());
+        var briefRest = json(a.send("GET", "/workouts/daily-brief?timeZone=UTC", null, false));
+        assertTrue(briefRest.get("recommendedPlan").isNull());
+        assertEquals("REST", briefRest.get("todaySchedule").get("dayType").asString());
+
+        // Deleting linked plan marks schedule day planMissing=true and bumps schedule version.
+        assertEquals(204, a.send("DELETE", "/training-plans/" + aPlan, stamp(0, 9), true).statusCode());
+        var afterDeletePlan = json(a.send("GET", "/training-schedule?timeZone=UTC", null, false));
+        assertEquals(3L, afterDeletePlan.get("version").asLong());
+        assertTrue(afterDeletePlan.get("days").get(restDow - 1).get("planMissing").asBoolean());
+
+        // Deleting weekly schedule removes schedule cleanly.
+        assertEquals(204, a.send("DELETE", "/training-schedule", stamp(3, 10), true).statusCode());
+        assertFalse(json(a.send("GET", "/training-schedule?timeZone=UTC", null, false)).get("exists").asBoolean());
+    }
+
     private UUID seedWorkout(UUID user, String at, int status) throws Exception {
         UUID id = UUID.randomUUID();
         var start = Instant.parse(at);
