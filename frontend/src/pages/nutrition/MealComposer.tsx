@@ -574,7 +574,7 @@ export function MealComposer({
             {!image && (
               <Button
                 type="button"
-                variant="secondary"
+                variant={textModeOpen ? 'accent' : 'secondary'}
                 size="sm"
                 width="compact"
                 motion="rise"
