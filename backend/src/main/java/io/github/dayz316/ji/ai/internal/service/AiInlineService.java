@@ -1,8 +1,12 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseAiItem;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseAiOutput;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseResponse;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineAiOutput;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineRequest;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ParsedMealItem;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentAiOutput;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequest;
@@ -237,13 +241,51 @@ public class AiInlineService {
         return ai.generate(user, target, messages, deadline, this::decodeMealParse);
     }
 
+    public MealRefineResponse mealRefine(UUID user, MealRefineRequest request) {
+        var target = ai.selectedTarget(user);
+        ZoneId zone = timeZone(request.timeZone());
+        var context = nutrition.dailyContext(user, request.date(), zone.getId());
+        var input = new LinkedHashMap<String, Object>();
+        input.put("date", request.date());
+        input.put("timeZone", zone.getId());
+        input.put("currentTitle", request.currentTitle().strip());
+        input.put("currentDescription", request.currentDescription().strip());
+        input.put("currentMealType", request.currentMealType());
+        input.put("currentOilLevel", request.currentOilLevel());
+        input.put("currentItems", request.currentItems() == null ? List.of() : request.currentItems());
+        input.put("history", request.history() == null ? List.of() : request.history());
+        input.put("instruction", request.instruction() == null ? "" : request.instruction().strip());
+        input.put("today", context);
+        long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
+        return ai.generate(user, target, prompt(AiInlinePrompts.MEAL_REFINE, input), deadline, this::decodeMealRefine);
+    }
+
     private MealParseResponse decodeMealParse(String content) {
         var output = strictDecode(content, MealParseAiOutput.class);
+        var items = validateMealTotalsAndMapItems(output.items());
+        String title = output.title().strip();
+        String description = output.description() == null || output.description().isBlank()
+            ? fallbackDescription(title, items)
+            : output.description().strip();
+        return new MealParseResponse(title, description, output.mealType(), output.oilLevel(),
+            output.confidence(), items, output.note() == null ? "" : output.note().strip());
+    }
+
+    private MealRefineResponse decodeMealRefine(String content) {
+        var output = strictDecode(content, MealRefineAiOutput.class);
+        var items = validateMealTotalsAndMapItems(output.items());
+        return new MealRefineResponse(output.title().strip(), output.description().strip(),
+            output.mealType(), output.oilLevel(), output.confidence(), items,
+            output.note() == null ? "" : output.note().strip(),
+            output.changeSummary() == null ? "" : output.changeSummary().strip());
+    }
+
+    private List<ParsedMealItem> validateMealTotalsAndMapItems(List<MealParseAiItem> rawItems) {
         BigDecimal totalCalories = BigDecimal.ZERO;
         BigDecimal totalProtein = BigDecimal.ZERO;
         BigDecimal totalCarbs = BigDecimal.ZERO;
         BigDecimal totalFat = BigDecimal.ZERO;
-        for (var item : output.items()) {
+        for (var item : rawItems) {
             totalCalories = totalCalories.add(item.calories());
             totalProtein = totalProtein.add(item.protein());
             totalCarbs = totalCarbs.add(item.carbs());
@@ -257,13 +299,27 @@ public class AiInlineService {
             || totalFat.compareTo(maxMacro) > 0) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
-        var items = output.items().stream()
+        return rawItems.stream()
             .map(item -> new ParsedMealItem(item.name().strip(), item.grams() == null ? BigDecimal.ZERO : item.grams(),
                 item.portion() == null ? null : item.portion().strip(), item.calories(), item.protein(),
                 item.carbs(), item.fat()))
             .toList();
-        return new MealParseResponse(output.title().strip(), output.mealType(), output.oilLevel(),
-            output.confidence(), items, output.note() == null ? "" : output.note().strip());
+    }
+
+    private static String fallbackDescription(String title, List<ParsedMealItem> items) {
+        String joined = items.stream()
+            .map(item -> {
+                if (item.portionLabel() != null && !item.portionLabel().isBlank()) {
+                    return item.name() + "（" + item.portionLabel() + "）";
+                }
+                if (item.estimatedGrams().signum() > 0) {
+                    return item.name() + "（约 " + item.estimatedGrams().stripTrailingZeros().toPlainString() + "g）";
+                }
+                return item.name();
+            })
+            .collect(Collectors.joining("、"));
+        String text = joined.isEmpty() ? title : title + "，包含 " + joined;
+        return text.length() <= 500 ? text : text.substring(0, 500);
     }
 
     private static ZoneId timeZone(String value) {

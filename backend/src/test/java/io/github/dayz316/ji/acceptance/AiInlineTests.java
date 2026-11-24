@@ -624,15 +624,16 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals("AI_IMAGE_INVALID", json(badMagicResp).get("code").asString());
         verifyNoInteractions(upstream);
 
-        // Text-only meal parse -> 200 with daily context and zero ai_task rows
+        // Text-only meal parse -> 200 with daily context, description and zero ai_task rows
         when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
             .thenReturn(new AiUpstream.Completion("""
-                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"轻食鸡胸肉沙拉","items":[{"name":"鸡胸肉沙拉","grams":260,"portion":"1 份","calories":320,"protein":34,"carbs":14,"fat":12}],"note":"酱汁按少油估算"}
+                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"轻食鸡胸肉沙拉","description":"一份鸡胸肉蔬菜沙拉约 260g，搭配少量油醋汁","items":[{"name":"鸡胸肉沙拉","grams":260,"portion":"1 份","calories":320,"protein":34,"carbs":14,"fat":12}],"note":"酱汁按少油估算"}
                 """, 40L, 28L));
         var textResp = post(goUser, "/ai/inline/meal-parse", validText);
         assertEquals(200, textResp.statusCode(), textResp.body());
         var parsed = json(textResp);
         assertEquals("轻食鸡胸肉沙拉", parsed.get("title").asString());
+        assertEquals("一份鸡胸肉蔬菜沙拉约 260g，搭配少量油醋汁", parsed.get("description").asString());
         assertEquals("LUNCH", parsed.get("mealType").asString());
         assertEquals("LIGHT", parsed.get("oilLevel").asString());
         assertEquals(1, parsed.get("items").size());
@@ -649,7 +650,7 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertTrue(sentUserContent.contains("\"today\""));
         assertTrue(sentUserContent.contains("鸡胸肉沙拉配油醋汁"));
 
-        // Valid PNG image + text -> 200 and user message carries image payload
+        // Valid PNG image + text without explicit description -> fallback description is synthesized
         reset(upstream);
         when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
             .thenReturn(new AiUpstream.Completion("""
@@ -664,7 +665,9 @@ class AiInlineTests extends InfrastructureTestSupport {
             "timeZone", "UTC"
         ));
         assertEquals(200, imageResp.statusCode(), imageResp.body());
-        assertEquals("牛肉面", json(imageResp).get("title").asString());
+        var imageJson = json(imageResp);
+        assertEquals("牛肉面", imageJson.get("title").asString());
+        assertTrue(imageJson.get("description").asString().contains("红烧牛肉面"));
 
         var imageCaptor = ArgumentCaptor.forClass(List.class);
         verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), imageCaptor.capture(), anyLong());
@@ -679,6 +682,81 @@ class AiInlineTests extends InfrastructureTestSupport {
         var hugeResp = post(goUser, "/ai/inline/meal-parse", validText);
         assertEquals(502, hugeResp.statusCode());
         assertEquals("AI_RESPONSE_INVALID", json(hugeResp).get("code").asString());
+        assertEquals(0L, aiTaskCountForUser(goUser));
+    }
+
+    @Test
+    void mealRefineRequiresMembershipAndStaysStateless() throws Exception {
+        String date = LocalDate.now().toString();
+        var refineReq = new HashMap<String, Object>();
+        refineReq.put("currentTitle", "番茄炒蛋盖饭");
+        refineReq.put("currentDescription", "一碗白米饭约 200g，配番茄炒蛋一份");
+        refineReq.put("currentMealType", "LUNCH");
+        refineReq.put("currentOilLevel", "NORMAL");
+        refineReq.put("currentItems", List.of(Map.of(
+            "name", "米饭",
+            "estimatedGrams", 200,
+            "portionLabel", "1 碗",
+            "caloriesKcal", 232,
+            "proteinG", 5.2,
+            "carbsG", 51.6,
+            "fatG", 0.6
+        )));
+        refineReq.put("instruction", "米饭只吃了一半，炒蛋是少油的");
+        refineReq.put("history", List.of(Map.of(
+            "instruction", "把番茄炒蛋算成正常份量",
+            "summary", "保留正常份量估算"
+        )));
+        refineReq.put("date", date);
+        refineReq.put("timeZone", "UTC");
+
+        // Unauthenticated -> 401
+        assertEquals(401, post(null, "/ai/inline/meal-refine", refineReq).statusCode());
+
+        // Free user -> 403 AI_PLAN_REQUIRED without upstream invocation
+        UUID free = createUser(MembershipTier.FREE);
+        var freeResp = post(free, "/ai/inline/meal-refine", refineReq);
+        assertEquals(403, freeResp.statusCode());
+        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
+        verifyNoInteractions(upstream);
+
+        // Instruction-guided refinement -> 200 with zero ai_task rows
+        UUID goUser = createUser(MembershipTier.MEMBER);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"番茄炒蛋盖饭","description":"半碗白米饭约 100g，配清淡少油番茄炒蛋一份","items":[{"name":"米饭","grams":100,"portion":"半碗","calories":116,"protein":2.6,"carbs":25.8,"fat":0.3}],"note":"已按半碗米饭与少油口径重算","changeSummary":"米饭减半并改按少油估算"}
+                """, 45L, 30L));
+        var refineResp = post(goUser, "/ai/inline/meal-refine", refineReq);
+        assertEquals(200, refineResp.statusCode(), refineResp.body());
+        var refined = json(refineResp);
+        assertEquals("LIGHT", refined.get("oilLevel").asString());
+        assertEquals("半碗白米饭约 100g，配清淡少油番茄炒蛋一份", refined.get("description").asString());
+        assertEquals("米饭减半并改按少油估算", refined.get("changeSummary").asString());
+        assertEquals(116, refined.get("items").get(0).get("caloriesKcal").asInt());
+        assertEquals(0L, aiTaskCountForUser(goUser));
+
+        // Direct description edit (no instruction) -> 200
+        reset(upstream);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"NORMAL","confidence":"MEDIUM","title":"牛肉盖饭","description":"一碗白米饭约 200g，配酱牛肉 120g","items":[{"name":"白米饭","grams":200,"portion":"1 碗","calories":232,"protein":5,"carbs":51,"fat":0.6},{"name":"酱牛肉","grams":120,"portion":"1 份","calories":260,"protein":31,"carbs":4,"fat":13}],"note":"","changeSummary":"按更新后的描述改为牛肉盖饭"}
+                """, 40L, 28L));
+        var manualDescReq = new HashMap<>(refineReq);
+        manualDescReq.put("currentDescription", "一碗白米饭约 200g，配酱牛肉 120g");
+        manualDescReq.remove("instruction");
+        var manualDescResp = post(goUser, "/ai/inline/meal-refine", manualDescReq);
+        assertEquals(200, manualDescResp.statusCode(), manualDescResp.body());
+        assertEquals("牛肉盖饭", json(manualDescResp).get("title").asString());
+        assertEquals(2, json(manualDescResp).get("items").size());
+
+        // Over-limit calories from upstream -> 502 AI_RESPONSE_INVALID
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"NORMAL","confidence":"LOW","title":"超标","description":"超标餐食","items":[{"name":"A","grams":500,"portion":"1 份","calories":21000,"protein":100,"carbs":200,"fat":100}],"note":""}
+                """, 20L, 20L));
+        var overResp = post(goUser, "/ai/inline/meal-refine", manualDescReq);
+        assertEquals(502, overResp.statusCode());
+        assertEquals("AI_RESPONSE_INVALID", json(overResp).get("code").asString());
         assertEquals(0L, aiTaskCountForUser(goUser));
     }
 }

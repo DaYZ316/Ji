@@ -30,6 +30,7 @@ import {
   localDateString,
   logTemplate,
   parseMeal,
+  refineMeal,
   saveProfile,
   saveWeightEntry,
   shiftDate,
@@ -63,11 +64,13 @@ import {
   monthsInDates,
 } from './dateStrip'
 import {
+  applyRefinedMeal,
   emptyDraft,
   draftInput,
   mealDraft,
   parsedDraft,
   templateDraft,
+  toRefineInput,
   type MealDraft,
 } from './draft'
 import { MealComposer } from './MealComposer'
@@ -86,6 +89,25 @@ type ProfileForm = {
 
 const GOALS: NutritionProfile['goal'][] = ['CUT', 'MAINTAIN', 'BULK']
 const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
+const AUTO_LOG_STORAGE_KEY = 'ji.nutrition.autoLog'
+
+function readAutoLogPreference() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(AUTO_LOG_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeAutoLogPreference(next: boolean) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(AUTO_LOG_STORAGE_KEY, next ? '1' : '0')
+    }
+  } catch {
+    // Ignore storage errors in restricted browsing contexts.
+  }
+}
 
 function validDateParam(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
@@ -137,7 +159,10 @@ export function NutritionPage() {
   const [actionError, setActionError] = useState<ErrorDescription>()
   const [draft, setDraft] = useState<MealDraft>()
   const [hoveredTemplate, setHoveredTemplate] = useState<Template | null>(null)
-  const [parsing, setParsing] = useState(false)
+  const [autoLog, setAutoLog] = useState(readAutoLogPreference)
+  const [composerKey, setComposerKey] = useState(0)
+  const [parseStage, setParseStage] = useState<'idle' | 'parsing' | 'saving'>('idle')
+  const [refining, setRefining] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [loggingTemplateId, setLoggingTemplateId] = useState<string | null>(null)
@@ -166,6 +191,7 @@ export function NutritionPage() {
   const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
   const parseController = useRef<AbortController | null>(null)
+  const refineController = useRef<AbortController | null>(null)
   const captureSection = useRef<HTMLDivElement>(null)
   const templatesSection = useRef<HTMLElement>(null)
   const profileTitleId = useId()
@@ -291,7 +317,13 @@ export function NutritionPage() {
     }
   }, [])
 
-  useEffect(() => () => parseController.current?.abort(), [])
+  useEffect(
+    () => () => {
+      parseController.current?.abort()
+      refineController.current?.abort()
+    },
+    [],
+  )
 
   useEffect(() => {
     const dialog = profileDialog.current
@@ -327,10 +359,26 @@ export function NutritionPage() {
     setDraft({ ...next, operationId: undefined, occurredAt: undefined })
   }
 
+  function handleAutoLogChange(next: boolean) {
+    setAutoLog(next)
+    writeAutoLogPreference(next)
+  }
+
   function cancelParse() {
     parseController.current?.abort()
     parseController.current = null
-    setParsing(false)
+    setParseStage('idle')
+  }
+
+  function cancelRefine() {
+    refineController.current?.abort()
+    refineController.current = null
+    setRefining(false)
+  }
+
+  function closeDraft() {
+    cancelRefine()
+    setDraft(undefined)
   }
 
   async function parse(text: string, imageDataUrl?: string, mealTypeHint?: MealType) {
@@ -345,26 +393,96 @@ export function NutritionPage() {
     parseController.current?.abort()
     const controller = new AbortController()
     parseController.current = controller
-    setParsing(true)
+    setParseStage('parsing')
     try {
       const parsed = await parseMeal(
         { text, imageDataUrl, mealTypeHint, date, timeZone },
         controller.signal,
       )
       if (controller.signal.aborted) return
-      focusCapture({
-        ...parsedDraft(parsed, date),
-        mealType: mealTypeHint ?? parsed.mealType,
+      const nextDraft = parsedDraft(parsed, date, {
         source: imageDataUrl ? 'AI_IMAGE' : 'AI_TEXT',
+        previewImageDataUrl: imageDataUrl,
         rawInputSnapshot: text.slice(0, 2000) || null,
+        mealType: mealTypeHint ?? parsed.mealType,
       })
-      setActionError(undefined)
+      if (!autoLog) {
+        focusCapture(nextDraft)
+        setActionError(undefined)
+        return
+      }
+      setParseStage('saving')
+      const attempt = {
+        ...nextDraft,
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+      }
+      try {
+        await createMeal({ ...draftInput(attempt), version: 0 })
+        const estimatedCalories = Math.round(sumItems(nextDraft.items).caloriesKcal)
+        setComposerKey((value) => value + 1)
+        setActionError(undefined)
+        toast.show({
+          id: 'nutrition-saved',
+          tone: 'success',
+          title: t(($) => $.composer.directSaved, {
+            title: nextDraft.title,
+            calories: estimatedCalories,
+          }),
+        })
+        refresh()
+      } catch (saveError: unknown) {
+        // Keep the parsed result in the review card so points and recognition work are never lost.
+        focusCapture(
+          saveError instanceof ApiError &&
+            !saveError.outcomeUnknown &&
+            saveError.status >= 400 &&
+            saveError.status < 500
+            ? nextDraft
+            : attempt,
+        )
+        setActionError(describeError(saveError))
+      }
     } catch (error: unknown) {
       if (!controller.signal.aborted) setActionError(describeError(error))
     } finally {
       if (parseController.current === controller) {
         parseController.current = null
-        setParsing(false)
+        setParseStage('idle')
+      }
+    }
+  }
+
+  async function refineDraft(instruction?: string): Promise<boolean> {
+    if (!draft || saving) return false
+    if (!jio.aiEnabled) {
+      toast.show({
+        id: 'nutrition-ai-unavailable',
+        tone: 'warning',
+        title: t(($) => $.composer.aiUnavailable),
+      })
+      return false
+    }
+    refineController.current?.abort()
+    const controller = new AbortController()
+    refineController.current = controller
+    setRefining(true)
+    try {
+      const refined = await refineMeal(
+        toRefineInput(draft, instruction, timeZone),
+        controller.signal,
+      )
+      if (controller.signal.aborted) return false
+      setDraft((current) => (current ? applyRefinedMeal(current, refined, instruction) : current))
+      setActionError(undefined)
+      return true
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) setActionError(describeError(error))
+      return false
+    } finally {
+      if (refineController.current === controller) {
+        refineController.current = null
+        setRefining(false)
       }
     }
   }
@@ -1136,15 +1254,25 @@ export function NutritionPage() {
               <MealConfirmCard
                 key={draft.id ?? `draft-${draft.source}`}
                 draft={draft}
+                aiEnabled={jio.aiEnabled}
                 saving={saving}
+                refining={refining}
                 onChange={updateDraft}
+                onRefine={refineDraft}
+                onCancelRefine={cancelRefine}
                 onSave={() => void commitDraft()}
-                onCancel={() => setDraft(undefined)}
+                onCancel={closeDraft}
               />
             ) : (
               <MealComposer
+                key={composerKey}
                 aiEnabled={jio.aiEnabled}
-                busy={parsing}
+                busy={parseStage !== 'idle'}
+                parseStage={parseStage}
+                autoLog={autoLog}
+                onAutoLogChange={handleAutoLogChange}
+                date={date}
+                today={today}
                 templates={templateList}
                 loggingTemplateId={loggingTemplateId}
                 onParse={(text, image, mealHint) => void parse(text, image, mealHint)}

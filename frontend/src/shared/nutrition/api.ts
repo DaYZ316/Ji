@@ -140,6 +140,7 @@ export type ParsedMealItem = {
 
 export type ParsedMeal = {
   title: string
+  description?: string
   mealType: MealType
   oilLevel: OilLevel
   confidence: NutritionConfidence
@@ -153,6 +154,44 @@ export type MealParseInput = {
   mealTypeHint?: MealType
   date: string
   timeZone: string
+}
+
+export type MealRefineTurn = {
+  instruction: string
+  summary: string
+}
+
+export type MealRefineItemInput = {
+  name: string
+  estimatedGrams: number
+  portionLabel: string | null
+  caloriesKcal: number
+  proteinG: number
+  carbsG: number
+  fatG: number
+}
+
+export type MealRefineInput = {
+  currentTitle: string
+  currentDescription: string
+  currentMealType: MealType
+  currentOilLevel: OilLevel
+  currentItems: MealRefineItemInput[]
+  instruction?: string
+  history?: MealRefineTurn[]
+  date: string
+  timeZone: string
+}
+
+export type RefinedMeal = {
+  title: string
+  description: string
+  mealType: MealType
+  oilLevel: OilLevel
+  confidence: NutritionConfidence
+  items: ParsedMealItem[]
+  note: string
+  changeSummary: string
 }
 
 export type MealInput = {
@@ -358,6 +397,15 @@ export function logTemplate(
 
 export function parseMeal(input: MealParseInput, signal?: AbortSignal) {
   return requestJson<ParsedMeal>('/api/v1/ai/inline/meal-parse', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+    timeoutMs: 28000,
+  })
+}
+
+export function refineMeal(input: MealRefineInput, signal?: AbortSignal) {
+  return requestJson<RefinedMeal>('/api/v1/ai/inline/meal-refine', {
     method: 'POST',
     body: JSON.stringify(input),
     signal,

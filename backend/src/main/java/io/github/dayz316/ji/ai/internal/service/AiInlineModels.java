@@ -116,11 +116,54 @@ public final class AiInlineModels {
 
     public record MealParseResponse(
         String title,
+        String description,
         MealType mealType,
         OilLevel oilLevel,
         NutritionConfidence confidence,
         List<ParsedMealItem> items,
         String note
+    ) {
+    }
+
+    public record MealRefineTurn(
+        @NotBlank @Size(max = 300) String instruction,
+        @Size(max = 200) String summary
+    ) {
+    }
+
+    public record MealRefineItemInput(
+        @NotBlank @Size(max = 100) String name,
+        @DecimalMin("0") @DecimalMax("5000") BigDecimal estimatedGrams,
+        @Size(max = 40) String portionLabel,
+        @NotNull @DecimalMin("0") @DecimalMax("20000") BigDecimal caloriesKcal,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal proteinG,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal carbsG,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal fatG
+    ) {
+    }
+
+    public record MealRefineRequest(
+        @NotBlank @Size(max = 100) String currentTitle,
+        @NotBlank @Size(max = 800) String currentDescription,
+        @NotNull MealType currentMealType,
+        @NotNull OilLevel currentOilLevel,
+        @Size(max = 30) List<@NotNull @Valid MealRefineItemInput> currentItems,
+        @Size(max = 300) String instruction,
+        @Size(max = 6) List<@NotNull @Valid MealRefineTurn> history,
+        @NotNull LocalDate date,
+        @NotNull @Size(max = 64) String timeZone
+    ) {
+    }
+
+    public record MealRefineResponse(
+        String title,
+        String description,
+        MealType mealType,
+        OilLevel oilLevel,
+        NutritionConfidence confidence,
+        List<ParsedMealItem> items,
+        String note,
+        String changeSummary
     ) {
     }
 
@@ -140,8 +183,21 @@ public final class AiInlineModels {
         @NotNull OilLevel oilLevel,
         @NotNull NutritionConfidence confidence,
         @NotBlank @Size(max = 100) String title,
+        @Size(max = 500) String description,
         @NotEmpty @Size(max = 30) List<@NotNull @Valid MealParseAiItem> items,
         @Size(max = 200) String note
+    ) {
+    }
+
+    record MealRefineAiOutput(
+        @NotNull MealType mealType,
+        @NotNull OilLevel oilLevel,
+        @NotNull NutritionConfidence confidence,
+        @NotBlank @Size(max = 100) String title,
+        @NotBlank @Size(max = 500) String description,
+        @NotEmpty @Size(max = 30) List<@NotNull @Valid MealParseAiItem> items,
+        @Size(max = 200) String note,
+        @Size(max = 120) String changeSummary
     ) {
     }
 }

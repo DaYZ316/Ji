@@ -7,7 +7,13 @@ import {
   sumItems,
   withOilLevel,
 } from '../src/shared/nutrition/oilMath.ts'
-import { emptyDraft, parsedDraft } from '../src/pages/nutrition/draft.ts'
+import {
+  applyRefinedMeal,
+  draftInput,
+  emptyDraft,
+  parsedDraft,
+  toRefineInput,
+} from '../src/pages/nutrition/draft.ts'
 import { buildWeightTrendLayout, weightDeltaText } from '../src/shared/nutrition/weightTrend.ts'
 
 test('oil levels recalculate fat and calories without drift when switching back', () => {
@@ -173,6 +179,105 @@ test('emptyDraft starts with one editable item holding a unique clientKey', () =
   assert.ok(first.items[0].clientKey)
   assert.ok(second.items[0].clientKey)
   assert.notEqual(first.items[0].clientKey, second.items[0].clientKey)
+})
+
+test('parsedDraft builds fallback description and preserves preview image without persisting it', () => {
+  const draft = parsedDraft(
+    {
+      title: '牛肉饭',
+      mealType: 'DINNER',
+      oilLevel: 'NORMAL',
+      confidence: 'HIGH',
+      items: [
+        {
+          name: '白米饭',
+          estimatedGrams: 200,
+          portionLabel: '1 碗',
+          caloriesKcal: 232,
+          proteinG: 5,
+          carbsG: 51,
+          fatG: 0.6,
+        },
+      ],
+      note: '',
+    },
+    '2026-11-24',
+    {
+      source: 'AI_IMAGE',
+      previewImageDataUrl: 'data:image/jpeg;base64,AAAA',
+    },
+  )
+  assert.equal(draft.aiDescription, '牛肉饭，包含 白米饭（1 碗）')
+  assert.equal(draft.syncedDescription, draft.aiDescription)
+  assert.equal(draft.previewImageDataUrl, 'data:image/jpeg;base64,AAAA')
+
+  const edited = { ...draft, aiDescription: '半碗白米饭配牛肉' }
+  const payload = draftInput(edited)
+  assert.equal(payload.rawInputSnapshot, '半碗白米饭配牛肉')
+  assert.equal(JSON.stringify(payload).includes('data:image/'), false)
+})
+
+test('toRefineInput sends restaurant baseline and applyRefinedMeal caps memory-only history at 6 turns', () => {
+  let draft = parsedDraft(
+    {
+      title: '番茄炒蛋盖饭',
+      description: '一碗米饭配番茄炒蛋',
+      mealType: 'LUNCH',
+      oilLevel: 'LIGHT',
+      confidence: 'MEDIUM',
+      items: [
+        {
+          name: '番茄炒蛋',
+          estimatedGrams: 250,
+          portionLabel: '1 份',
+          caloriesKcal: 520,
+          proteinG: 20,
+          carbsG: 16,
+          fatG: 20,
+        },
+      ],
+      note: '',
+    },
+    '2026-11-24',
+    { source: 'AI_IMAGE', previewImageDataUrl: 'data:image/jpeg;base64,BBBB' },
+  )
+  assert.equal(draft.items[0].fatG, 17)
+  const refineReq = toRefineInput(draft, '米饭少一点', 'Asia/Shanghai')
+  // Baseline values (520 kcal / 20g fat) must be sent instead of LIGHT-adjusted (493 kcal / 17g fat).
+  assert.equal(refineReq.currentItems[0].caloriesKcal, 520)
+  assert.equal(refineReq.currentItems[0].fatG, 20)
+
+  for (let i = 1; i <= 7; i++) {
+    draft = applyRefinedMeal(
+      draft,
+      {
+        title: `番茄炒蛋盖饭 v${i}`,
+        description: `更新描述 ${i}`,
+        mealType: 'LUNCH',
+        oilLevel: 'LIGHT',
+        confidence: 'HIGH',
+        items: [
+          {
+            name: '番茄炒蛋',
+            estimatedGrams: 200,
+            portionLabel: '1 份',
+            caloriesKcal: 400,
+            proteinG: 18,
+            carbsG: 12,
+            fatG: 16,
+          },
+        ],
+        note: '已更新',
+        changeSummary: `第 ${i} 次调整`,
+      },
+      `指令 ${i}`,
+    )
+  }
+  assert.equal(draft.refineHistory.length, 6)
+  assert.equal(draft.refineHistory[0].instruction, '指令 2')
+  assert.equal(draft.refineHistory[5].instruction, '指令 7')
+  assert.equal(draft.previewImageDataUrl, 'data:image/jpeg;base64,BBBB')
+  assert.equal(draft.items[0].fatG, 13.6)
 })
 
 test('weight trend layout handles an empty series without collapsing', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MealType, OilLevel } from '@/shared/nutrition/api'
 import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
@@ -9,9 +9,11 @@ import { Button } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { TextButton } from '@/shared/ui/TextButton'
 import { oilCalorieDelta } from './dateStrip'
 import type { MealDraft } from './draft'
 import { newItem } from './draft'
@@ -33,23 +35,36 @@ function reducedMotion() {
 
 export function MealConfirmCard({
   draft,
+  aiEnabled,
   saving,
+  refining,
   onChange,
+  onRefine,
+  onCancelRefine,
   onSave,
   onCancel,
 }: {
   draft: MealDraft
+  aiEnabled: boolean
   saving: boolean
+  refining: boolean
   onChange: (draft: MealDraft) => void
+  onRefine: (instruction?: string) => Promise<boolean>
+  onCancelRefine: () => void
   onSave: () => void
   onCancel: () => void
 }) {
   const { t } = useTranslation('nutrition')
+  const isAiDraft =
+    !draft.id && aiEnabled && (draft.source === 'AI_IMAGE' || draft.source === 'AI_TEXT')
   const [error, setError] = useState<string>()
+  const [refineInstruction, setRefineInstruction] = useState('')
+  const [itemsExpanded, setItemsExpanded] = useState(() => !isAiDraft)
   const [removingKeys, setRemovingKeys] = useState<string[]>([])
   const [oilFlash, setOilFlash] = useState(false)
   const draftRef = useRef(draft)
   const templateInputRef = useRef<HTMLInputElement>(null)
+  const photoViewerRef = useRef<HTMLDialogElement>(null)
   const removeTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const oilFlashTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -68,10 +83,15 @@ export function MealConfirmCard({
     }
   }, [])
 
+  const locked = saving || refining
   const activeItems = draft.items.filter((item) => !removingKeys.includes(item.clientKey))
   const totals = sumItems(activeItems)
   const oilDelta = oilCalorieDelta(activeItems, draft.oilLevel)
   const confidence = draft.confidence
+  const descriptionDirty =
+    isAiDraft &&
+    draft.aiDescription.trim().length > 0 &&
+    draft.aiDescription.trim() !== draft.syncedDescription.trim()
 
   const proteinKcal = Math.max(0, totals.proteinG) * 4
   const carbsKcal = Math.max(0, totals.carbsG) * 4
@@ -145,7 +165,7 @@ export function MealConfirmCard({
   }
 
   function changeOil(level: OilLevel) {
-    if (saving || level === draft.oilLevel) return
+    if (locked || level === draft.oilLevel) return
     onChange({ ...draft, oilLevel: level, items: withOilLevel(draft.items, level) })
     if (!reducedMotion()) {
       setOilFlash(true)
@@ -157,12 +177,32 @@ export function MealConfirmCard({
     }
   }
 
+  async function submitRefine(instruction?: string) {
+    if (locked) return
+    const trimmed = instruction?.trim()
+    if (instruction !== undefined && !trimmed) return
+    setError(undefined)
+    const ok = await onRefine(trimmed)
+    if (ok && trimmed) {
+      setRefineInstruction('')
+    }
+  }
+
+  function handleRefineKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      void submitRefine(refineInstruction)
+    }
+  }
+
   function save() {
+    if (locked) return
     if (activeItems.length === 0) {
       setError(t(($) => $.confirm.emptyItems))
       return
     }
     if (activeItems.some((item) => !item.name.trim())) {
+      setItemsExpanded(true)
       setError(t(($) => $.confirm.itemRequired))
       return
     }
@@ -173,6 +213,85 @@ export function MealConfirmCard({
     setError(undefined)
     onSave()
   }
+
+  const oilAndTotalsSection = (
+    <>
+      <div className={styles.fieldGroup}>
+        <div className={styles.oilHeader}>
+          <span className={styles.groupLabel}>{t(($) => $.confirm.oil)}</span>
+          <span
+            className={styles.oilDeltaBadge}
+            data-tone={oilDelta < 0 ? 'light' : oilDelta > 0 ? 'heavy' : 'normal'}
+          >
+            {draft.oilLevel === 'NORMAL'
+              ? t(($) => $.confirm.oilNormalHint)
+              : t(($) => $.confirm.oilDelta, {
+                  delta: oilDelta > 0 ? `+${oilDelta}` : String(oilDelta),
+                })}
+          </span>
+        </div>
+        <fieldset className={styles.segmentFieldset} disabled={locked}>
+          <div className={styles.segmentWrap}>
+            <SegmentedControl
+              label={t(($) => $.confirm.oil)}
+              value={draft.oilLevel}
+              options={OIL_LEVELS.map((level) => ({
+                value: level,
+                label: t(($) => $.oils[level]),
+              }))}
+              onChange={(value) => changeOil(value as OilLevel)}
+              variant="option"
+            />
+          </div>
+        </fieldset>
+      </div>
+
+      <div className={styles.confirmTotalsBlock}>
+        <dl className={styles.confirmTotals} data-oil-flash={oilFlash || undefined}>
+          <div className={styles.oilAffected}>
+            <dt>{t(($) => $.confirm.calories)}</dt>
+            <dd>
+              <span className={styles.sportFigure}>{Math.round(totals.caloriesKcal)}</span>
+              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t(($) => $.confirm.protein)}</dt>
+            <dd>
+              <span className={styles.sportFigure}>{totals.proteinG}</span>
+              <span className={styles.unit}>{t(($) => $.units.g)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t(($) => $.confirm.carbs)}</dt>
+            <dd>
+              <span className={styles.sportFigure}>{totals.carbsG}</span>
+              <span className={styles.unit}>{t(($) => $.units.g)}</span>
+            </dd>
+          </div>
+          <div className={styles.oilAffected}>
+            <dt>{t(($) => $.confirm.fat)}</dt>
+            <dd>
+              <span className={styles.sportFigure}>{totals.fatG}</span>
+              <span className={styles.unit}>{t(($) => $.units.g)}</span>
+            </dd>
+          </div>
+        </dl>
+        {totalMacroKcal > 0 && (
+          <div className={styles.confirmMacroSplit}>
+            <div className={styles.confirmMacroSplitText}>
+              <span>{t(($) => $.confirm.macroSplitTitle)}</span>
+              <span>
+                {t(($) => $.confirm.protein)} {proteinPct}% · {t(($) => $.confirm.carbs)} {carbsPct}
+                % · {t(($) => $.confirm.fat)} {fatPct}%
+              </span>
+            </div>
+            <MacroSplitBar proteinPct={proteinPct} carbsPct={carbsPct} fatPct={fatPct} />
+          </div>
+        )}
+      </div>
+    </>
+  )
 
   return (
     <section className={styles.confirm} aria-labelledby="nutrition-confirm-title">
@@ -205,12 +324,154 @@ export function MealConfirmCard({
       </header>
 
       <div className={styles.confirmBody}>
+        {isAiDraft && (
+          <div className={styles.aiReviewPanel}>
+            {draft.previewImageDataUrl && (
+              <div className={styles.confirmPhotoRow}>
+                <button
+                  type="button"
+                  className={styles.confirmPhotoThumb}
+                  aria-label={t(($) => $.composer.zoomImage)}
+                  onClick={() => photoViewerRef.current?.showModal()}
+                >
+                  <img src={draft.previewImageDataUrl} alt={t(($) => $.confirm.photoPreviewAlt)} />
+                </button>
+                <div className={styles.confirmPhotoCopy}>
+                  <span>{t(($) => $.confirm.photoReferenceHint)}</span>
+                  <TextButton
+                    size="sm"
+                    tone="muted"
+                    onClick={() => photoViewerRef.current?.showModal()}
+                  >
+                    {t(($) => $.confirm.viewPhoto)}
+                  </TextButton>
+                </div>
+                <ImageViewer
+                  ref={photoViewerRef}
+                  src={draft.previewImageDataUrl}
+                  alt={t(($) => $.confirm.photoPreviewAlt)}
+                  closeLabel={t(($) => $.composer.closeZoom)}
+                  contained
+                />
+              </div>
+            )}
+
+            <FloatingField label={t(($) => $.confirm.descriptionLabel)}>
+              <textarea
+                value={draft.aiDescription}
+                rows={3}
+                maxLength={800}
+                disabled={locked}
+                placeholder={t(($) => $.confirm.descriptionPlaceholder)}
+                onChange={(event) => {
+                  onChange({ ...draft, aiDescription: event.target.value })
+                  if (error) setError(undefined)
+                }}
+              />
+            </FloatingField>
+
+            <div
+              className={styles.collapsibleSlot}
+              data-open={descriptionDirty ? 'true' : undefined}
+              aria-hidden={!descriptionDirty || undefined}
+              inert={!descriptionDirty || undefined}
+            >
+              <div className={styles.collapsibleInner}>
+                <div className={styles.recalcBanner}>
+                  <span className={styles.recalcHint}>{t(($) => $.confirm.descriptionDirty)}</span>
+                  <LoadingButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    width="compact"
+                    motion="rise"
+                    className={styles.raisedAction}
+                    busy={refining}
+                    busyLabel={t(($) => $.confirm.refining)}
+                    disabled={locked || !descriptionDirty}
+                    onClick={() => void submitRefine()}
+                  >
+                    {t(($) => $.confirm.recalculateFromDescription)}
+                  </LoadingButton>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.refineBox}>
+              <div className={styles.refineHeader}>
+                <span className={styles.groupLabel}>{t(($) => $.confirm.refineLabel)}</span>
+                <span className={styles.refineScopeBadge}>
+                  {t(($) => $.confirm.refineScopeHint)}
+                </span>
+              </div>
+
+              {draft.refineHistory.length > 0 && (
+                <ul className={styles.refineHistory}>
+                  {draft.refineHistory.map((turn, index) => (
+                    <li key={`${turn.instruction}-${index}`} className={styles.refineTurn}>
+                      <span className={styles.refineTurnUser}>{turn.instruction}</span>
+                      {turn.summary && <span className={styles.refineTurnAi}>{turn.summary}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className={styles.refineInputRow}>
+                <FloatingField label={t(($) => $.confirm.refineInputLabel)}>
+                  <input
+                    value={refineInstruction}
+                    maxLength={300}
+                    disabled={locked}
+                    placeholder={t(($) => $.confirm.refinePlaceholder)}
+                    onChange={(event) => setRefineInstruction(event.target.value)}
+                    onKeyDown={handleRefineKeyDown}
+                  />
+                </FloatingField>
+                <LoadingButton
+                  type="button"
+                  variant="secondary"
+                  width="compact"
+                  motion="rise"
+                  className={styles.raisedAction}
+                  busy={refining}
+                  busyLabel={t(($) => $.confirm.refining)}
+                  disabled={locked || !refineInstruction.trim()}
+                  onClick={() => void submitRefine(refineInstruction)}
+                >
+                  {t(($) => $.confirm.refineSubmit)}
+                </LoadingButton>
+              </div>
+
+              <div
+                className={styles.collapsibleSlot}
+                data-open={refining ? 'true' : undefined}
+                aria-hidden={!refining || undefined}
+                inert={!refining || undefined}
+              >
+                <div className={styles.collapsibleInner}>
+                  <div className={styles.parsingStatus}>
+                    <span className={styles.parsingTrack} aria-hidden="true" />
+                    <div className={styles.parsingBar}>
+                      <span className={styles.parsingCopy}>{t(($) => $.confirm.refining)}</span>
+                      <TextButton onClick={onCancelRefine}>
+                        {t(($) => $.confirm.cancelRefine)}
+                      </TextButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isAiDraft && oilAndTotalsSection}
+
         <FloatingField label={t(($) => $.confirm.titleLabel)}>
           <input
-            autoFocus
+            autoFocus={!isAiDraft}
             value={draft.title}
             maxLength={100}
-            disabled={saving}
+            disabled={locked}
             placeholder={t(($) => $.confirm.titlePlaceholder)}
             onChange={(event) => {
               onChange({ ...draft, title: event.target.value })
@@ -228,7 +489,7 @@ export function MealConfirmCard({
                 type="button"
                 className={styles.pillOption}
                 aria-pressed={draft.mealType === type}
-                disabled={saving}
+                disabled={locked}
                 onClick={() => onChange({ ...draft, mealType: type })}
               >
                 {t(($) => $.mealTypes[type])}
@@ -244,21 +505,69 @@ export function MealConfirmCard({
         )}
 
         <div className={styles.itemHeading}>
-          <h3>{t(($) => $.confirm.items)}</h3>
-          <Button
-            type="button"
-            variant="secondary"
-            motion="drop"
-            className={styles.raisedAction}
-            disabled={saving}
-            onClick={() => onChange({ ...draft, items: [...draft.items, newItem()] })}
-          >
-            <AddIcon />
-            {t(($) => $.confirm.addItem)}
-          </Button>
+          <div className={styles.itemHeadingTitle}>
+            <h3>{t(($) => $.confirm.items)}</h3>
+            <span className={styles.templateCount}>
+              {t(($) => $.templates.itemsCount, { count: activeItems.length })}
+            </span>
+          </div>
+          <div className={styles.itemHeadingActions}>
+            {isAiDraft && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                width="compact"
+                motion="rise"
+                className={styles.raisedAction}
+                disabled={locked}
+                aria-expanded={itemsExpanded}
+                onClick={() => setItemsExpanded((open) => !open)}
+              >
+                {itemsExpanded ? t(($) => $.confirm.collapseItems) : t(($) => $.confirm.editItems)}
+              </Button>
+            )}
+            {itemsExpanded && (
+              <Button
+                type="button"
+                variant="secondary"
+                size={isAiDraft ? 'sm' : 'md'}
+                width={isAiDraft ? 'compact' : 'default'}
+                motion="drop"
+                className={styles.raisedAction}
+                disabled={locked}
+                onClick={() => onChange({ ...draft, items: [...draft.items, newItem()] })}
+              >
+                <AddIcon />
+                {t(($) => $.confirm.addItem)}
+              </Button>
+            )}
+          </div>
         </div>
 
-        {activeItems.length === 0 && draft.items.length === 0 ? (
+        {!itemsExpanded && activeItems.length > 0 ? (
+          <ul className={styles.compactItemList}>
+            {activeItems.map((item) => (
+              <li key={item.clientKey} className={styles.compactItemRow}>
+                <span className={styles.mealItemName}>
+                  <strong>{item.name}</strong>
+                  {item.portionLabel
+                    ? ` · ${item.portionLabel}`
+                    : item.estimatedGrams > 0
+                      ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
+                      : ''}
+                </span>
+                <span className={styles.mealItemNumbers}>
+                  <span className={styles.mealItemKcal}>
+                    {Math.round(item.caloriesKcal)}{' '}
+                    <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                  </span>
+                  <span>{t(($) => $.timeline.protein, { value: item.proteinG })}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : activeItems.length === 0 && draft.items.length === 0 ? (
           <p className={styles.emptyNote}>{t(($) => $.confirm.emptyItems)}</p>
         ) : (
           <ul className={styles.itemList}>
@@ -283,7 +592,7 @@ export function MealConfirmCard({
                           <input
                             value={item.name}
                             maxLength={100}
-                            disabled={saving || isRemoving}
+                            disabled={locked || isRemoving}
                             onChange={(event) => {
                               updateItem(index, { name: event.target.value })
                               if (error) setError(undefined)
@@ -297,7 +606,7 @@ export function MealConfirmCard({
                           min={0}
                           max={5000}
                           step={1}
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           value={item.estimatedGrams}
                           onValueChange={(value) => updateGrams(index, numeric(value))}
                         />
@@ -305,7 +614,7 @@ export function MealConfirmCard({
                           type="button"
                           variant="danger-soft"
                           shape="circle"
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           aria-label={t(($) => $.confirm.removeItem, { name: item.name || '—' })}
                           onClick={() => removeItem(item.clientKey)}
                         >
@@ -320,7 +629,7 @@ export function MealConfirmCard({
                           min={0}
                           max={20000}
                           step={1}
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           value={item.caloriesKcal}
                           onValueChange={(value) =>
                             updateItem(index, { caloriesKcal: numeric(value) })
@@ -333,7 +642,7 @@ export function MealConfirmCard({
                           min={0}
                           max={2000}
                           step={0.1}
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           value={item.proteinG}
                           onValueChange={(value) => updateItem(index, { proteinG: numeric(value) })}
                         />
@@ -344,7 +653,7 @@ export function MealConfirmCard({
                           min={0}
                           max={2000}
                           step={0.1}
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           value={item.carbsG}
                           onValueChange={(value) => updateItem(index, { carbsG: numeric(value) })}
                         />
@@ -355,7 +664,7 @@ export function MealConfirmCard({
                           min={0}
                           max={2000}
                           step={0.1}
-                          disabled={saving || isRemoving}
+                          disabled={locked || isRemoving}
                           value={item.fatG}
                           onValueChange={(value) => updateItem(index, { fatG: numeric(value) })}
                         />
@@ -368,86 +677,13 @@ export function MealConfirmCard({
           </ul>
         )}
 
-        <div className={styles.fieldGroup}>
-          <div className={styles.oilHeader}>
-            <span className={styles.groupLabel}>{t(($) => $.confirm.oil)}</span>
-            <span
-              className={styles.oilDeltaBadge}
-              data-tone={oilDelta < 0 ? 'light' : oilDelta > 0 ? 'heavy' : 'normal'}
-            >
-              {draft.oilLevel === 'NORMAL'
-                ? t(($) => $.confirm.oilNormalHint)
-                : t(($) => $.confirm.oilDelta, {
-                    delta: oilDelta > 0 ? `+${oilDelta}` : String(oilDelta),
-                  })}
-            </span>
-          </div>
-          <fieldset className={styles.segmentFieldset} disabled={saving}>
-            <div className={styles.segmentWrap}>
-              <SegmentedControl
-                label={t(($) => $.confirm.oil)}
-                value={draft.oilLevel}
-                options={OIL_LEVELS.map((level) => ({
-                  value: level,
-                  label: t(($) => $.oils[level]),
-                }))}
-                onChange={(value) => changeOil(value as OilLevel)}
-                variant="option"
-              />
-            </div>
-          </fieldset>
-        </div>
-
-        <div className={styles.confirmTotalsBlock}>
-          <dl className={styles.confirmTotals} data-oil-flash={oilFlash || undefined}>
-            <div className={styles.oilAffected}>
-              <dt>{t(($) => $.confirm.calories)}</dt>
-              <dd>
-                <span className={styles.sportFigure}>{Math.round(totals.caloriesKcal)}</span>
-                <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.confirm.protein)}</dt>
-              <dd>
-                <span className={styles.sportFigure}>{totals.proteinG}</span>
-                <span className={styles.unit}>{t(($) => $.units.g)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.confirm.carbs)}</dt>
-              <dd>
-                <span className={styles.sportFigure}>{totals.carbsG}</span>
-                <span className={styles.unit}>{t(($) => $.units.g)}</span>
-              </dd>
-            </div>
-            <div className={styles.oilAffected}>
-              <dt>{t(($) => $.confirm.fat)}</dt>
-              <dd>
-                <span className={styles.sportFigure}>{totals.fatG}</span>
-                <span className={styles.unit}>{t(($) => $.units.g)}</span>
-              </dd>
-            </div>
-          </dl>
-          {totalMacroKcal > 0 && (
-            <div className={styles.confirmMacroSplit}>
-              <div className={styles.confirmMacroSplitText}>
-                <span>{t(($) => $.confirm.macroSplitTitle)}</span>
-                <span>
-                  {t(($) => $.confirm.protein)} {proteinPct}% · {t(($) => $.confirm.carbs)}{' '}
-                  {carbsPct}% · {t(($) => $.confirm.fat)} {fatPct}%
-                </span>
-              </div>
-              <MacroSplitBar proteinPct={proteinPct} carbsPct={carbsPct} fatPct={fatPct} />
-            </div>
-          )}
-        </div>
+        {!isAiDraft && oilAndTotalsSection}
 
         <FloatingField label={t(($) => $.confirm.notes)}>
           <input
             value={draft.notes}
             maxLength={500}
-            disabled={saving}
+            disabled={locked}
             placeholder={t(($) => $.confirm.notesPlaceholder)}
             onChange={(event) => onChange({ ...draft, notes: event.target.value })}
           />
@@ -456,7 +692,7 @@ export function MealConfirmCard({
         <Checkbox
           className={styles.favoriteCheck}
           checked={draft.saveAsTemplate}
-          disabled={saving}
+          disabled={locked}
           onChange={(event) => {
             const checked = event.currentTarget.checked
             onChange({ ...draft, saveAsTemplate: checked })
@@ -481,7 +717,7 @@ export function MealConfirmCard({
                   ref={templateInputRef}
                   value={draft.templateName}
                   maxLength={100}
-                  disabled={saving || !draft.saveAsTemplate}
+                  disabled={locked || !draft.saveAsTemplate}
                   placeholder={t(($) => $.confirm.templateNamePlaceholder)}
                   onChange={(event) => onChange({ ...draft, templateName: event.target.value })}
                 />
@@ -513,7 +749,7 @@ export function MealConfirmCard({
             width="auto"
             busy={saving}
             busyLabel={t(($) => $.confirm.saving)}
-            disabled={saving}
+            disabled={locked}
             onClick={save}
           >
             <ArrowButtonContent direction="right" label={t(($) => $.confirm.save)} />
