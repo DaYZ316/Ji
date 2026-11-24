@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { MealType } from '@/shared/nutrition/api'
+import type { MealType, Template } from '@/shared/nutrition/api'
 import { compressImage, type CompressedImage } from '@/shared/nutrition/imageCompress'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
@@ -17,6 +17,7 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
+import { inferDefaultMealType } from './dateStrip'
 import styles from './NutritionPage.module.css'
 
 const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
@@ -30,18 +31,22 @@ function reducedMotion() {
 export function MealComposer({
   aiEnabled,
   busy,
-  hasTemplates,
+  templates,
+  loggingTemplateId,
   onParse,
   onCancelParse,
   onManual,
+  onQuickLogTemplate,
   onOpenTemplates,
 }: {
   aiEnabled: boolean
   busy: boolean
-  hasTemplates: boolean
+  templates: readonly Template[]
+  loggingTemplateId: string | null
   onParse: (text: string, imageDataUrl?: string, mealTypeHint?: MealType) => void
   onCancelParse: () => void
   onManual: (mealTypeHint?: MealType) => void
+  onQuickLogTemplate: (template: Template, mealType: MealType) => void
   onOpenTemplates: () => void
 }) {
   const { t } = useTranslation('nutrition')
@@ -162,6 +167,13 @@ export function MealComposer({
     }
   }
 
+  const activeMealType = mealHint ?? inferDefaultMealType()
+  const matchedTemplates = templates
+    .filter((item) => item.defaultMealType === activeMealType)
+    .sort((a, b) => b.useCount - a.useCount)
+    .slice(0, 4)
+  const actionDisabled = busy || loggingTemplateId !== null
+
   return (
     <section
       className={styles.composer}
@@ -178,7 +190,17 @@ export function MealComposer({
           <p className={styles.sectionNote}>{t(($) => $.composer.hint)}</p>
         </div>
         {aiEnabled && (
-          <span className={styles.composerShortcut}>{t(($) => $.composer.shortcut)}</span>
+          <div className={styles.composerHeaderMeta}>
+            <span className={styles.composerShortcut}>{t(($) => $.composer.shortcut)}</span>
+            <TextButton
+              size="sm"
+              tone="muted"
+              disabled={actionDisabled}
+              onClick={() => onManual(mealHint)}
+            >
+              {t(($) => $.composer.manual)}
+            </TextButton>
+          </div>
         )}
       </div>
 
@@ -189,7 +211,7 @@ export function MealComposer({
             maxLength={500}
             rows={3}
             placeholder={t(($) => $.composer.placeholder)}
-            disabled={busy}
+            disabled={actionDisabled}
             aria-invalid={error ? true : undefined}
             onChange={(event) => {
               setText(event.target.value)
@@ -221,7 +243,7 @@ export function MealComposer({
                 type="button"
                 className={styles.compactPill}
                 aria-pressed={active}
-                disabled={busy}
+                disabled={actionDisabled}
                 onClick={() => setMealHint(active ? undefined : type)}
               >
                 {t(($) => $.mealTypes[type])}
@@ -230,6 +252,62 @@ export function MealComposer({
           })}
         </div>
       </div>
+
+      {templates.length > 0 && (
+        <div className={styles.composerQuickTemplates}>
+          <div className={styles.composerQuickHeader}>
+            <span className={styles.composerHintLabel}>
+              {t(($) => $.composer.quickTemplates, {
+                meal: t(($) => $.mealTypes[activeMealType]),
+              })}
+            </span>
+            <TextButton
+              size="sm"
+              tone="muted"
+              disabled={actionDisabled}
+              onClick={onOpenTemplates}
+            >
+              {t(($) => $.composer.viewAllTemplates)}
+            </TextButton>
+          </div>
+          {matchedTemplates.length > 0 ? (
+            <div className={styles.composerQuickList}>
+              {matchedTemplates.map((template) => {
+                const isLogging = loggingTemplateId === template.id
+                return (
+                  <LoadingButton
+                    key={template.id}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    width="compact"
+                    motion="rise"
+                    className={styles.raisedAction}
+                    busy={isLogging}
+                    busyLabel={t(($) => $.templates.logging)}
+                    disabled={actionDisabled}
+                    onClick={() => onQuickLogTemplate(template, activeMealType)}
+                  >
+                    <AddIcon />
+                    <span>{template.name}</span>
+                    <span className={styles.quickTemplateKcal}>
+                      {t(($) => $.composer.quickTemplateKcal, {
+                        calories: Math.round(template.totals.caloriesKcal),
+                      })}
+                    </span>
+                  </LoadingButton>
+                )
+              })}
+            </div>
+          ) : (
+            <p className={styles.composerQuickEmpty}>
+              {t(($) => $.composer.quickTemplatesEmpty, {
+                meal: t(($) => $.mealTypes[activeMealType]),
+              })}
+            </p>
+          )}
+        </div>
+      )}
 
       {image && (
         <div
@@ -292,8 +370,10 @@ export function MealComposer({
             <Button
               type="button"
               variant="secondary"
-              shape="circle"
-              disabled={busy}
+              width="compact"
+              motion="rise"
+              className={styles.raisedAction}
+              disabled={actionDisabled}
               aria-label={t(($) => $.composer.photo)}
               onClick={() => fileInput.current?.click()}
             >
@@ -310,21 +390,10 @@ export function MealComposer({
                 <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
                 <circle cx="12" cy="13" r="3.2" />
               </svg>
+              <span>{t(($) => $.composer.photoShort)}</span>
             </Button>
           </Tooltip>
-          {aiEnabled ? (
-            <Button
-              type="button"
-              variant="secondary"
-              motion="drop"
-              className={styles.raisedAction}
-              disabled={busy}
-              onClick={() => onManual(mealHint)}
-            >
-              <AddIcon />
-              {t(($) => $.composer.manual)}
-            </Button>
-          ) : (
+          {!aiEnabled && (
             <LoadingButton
               type="button"
               variant="secondary"
@@ -332,24 +401,11 @@ export function MealComposer({
               className={styles.raisedAction}
               busy={busy}
               busyLabel={t(($) => $.composer.parsing)}
-              disabled={busy}
+              disabled={actionDisabled}
               onClick={parse}
             >
               {t(($) => $.composer.parse)}
             </LoadingButton>
-          )}
-          {hasTemplates && (
-            <Button
-              type="button"
-              variant="secondary"
-              width="compact"
-              motion="rise"
-              className={styles.raisedAction}
-              disabled={busy}
-              onClick={onOpenTemplates}
-            >
-              {t(($) => $.composer.templates)}
-            </Button>
           )}
           <input
             ref={fileInput}
@@ -369,13 +425,18 @@ export function MealComposer({
             type="button"
             busy={busy}
             busyLabel={t(($) => $.composer.parsing)}
-            disabled={busy}
+            disabled={actionDisabled}
             onClick={parse}
           >
             <ArrowButtonContent direction="right" label={t(($) => $.composer.parse)} />
           </LoadingButton>
         ) : (
-          <Button type="button" motion="drop" disabled={busy} onClick={() => onManual(mealHint)}>
+          <Button
+            type="button"
+            motion="drop"
+            disabled={actionDisabled}
+            onClick={() => onManual(mealHint)}
+          >
             <AddIcon />
             {t(($) => $.composer.manual)}
           </Button>

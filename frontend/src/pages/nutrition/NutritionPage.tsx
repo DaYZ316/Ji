@@ -423,7 +423,7 @@ export function NutritionPage() {
     }
   }
 
-  async function logFavorite(template: Template) {
+  async function logFavorite(template: Template, mealTypeOverride?: MealType) {
     if (loggingTemplateId) return
     setLoggingTemplateId(template.id)
     setHoveredTemplate(null)
@@ -432,7 +432,7 @@ export function NutritionPage() {
         operationId: crypto.randomUUID(),
         occurredAt: new Date().toISOString(),
         mealDate: date,
-        mealType: template.defaultMealType,
+        mealType: mealTypeOverride ?? template.defaultMealType,
         eatenAt: new Date().toISOString(),
         saveAsTemplate: false,
       })
@@ -1141,11 +1141,15 @@ export function NutritionPage() {
               <MealComposer
                 aiEnabled={jio.aiEnabled}
                 busy={parsing}
-                hasTemplates={templateList.length > 0}
+                templates={templateList}
+                loggingTemplateId={loggingTemplateId}
                 onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
                 onCancelParse={cancelParse}
                 onManual={(mealHint) =>
                   focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()))
+                }
+                onQuickLogTemplate={(template, mealType) =>
+                  void logFavorite(template, mealType)
                 }
                 onOpenTemplates={() => {
                   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
