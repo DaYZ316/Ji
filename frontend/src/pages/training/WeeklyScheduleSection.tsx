@@ -512,7 +512,7 @@ export function WeeklyScheduleSection({
     draft.days.find((day) => day.dayOfWeek === editingDow) ?? draft.days[0]
 
   return (
-    <div className={styles.workspace}>
+    <>
       <LoadingRegion
         pending={!schedule.loaded || !plansLoaded}
         label={t(($) => $.weekly.loading)}
@@ -845,7 +845,7 @@ export function WeeklyScheduleSection({
             onStartManual={() => openEditor()}
           />
         ) : (
-          <>
+          <div className={styles.workspace}>
             <section className={styles.headerBand} aria-labelledby="weekly-schedule-title">
               <div className={styles.headerIdentity}>
                 <div className={styles.headerTitleRow}>
@@ -1069,7 +1069,7 @@ export function WeeklyScheduleSection({
                 />
               </div>
             )}
-          </>
+          </div>
         )}
       </LoadingRegion>
 
@@ -1085,7 +1085,7 @@ export function WeeklyScheduleSection({
         }}
         onConfirm={() => void handleClear()}
       />
-    </div>
+    </>
   )
 }
 
