@@ -310,9 +310,11 @@ raised 胶囊轨、primary 橙色滑块与白色选中文字。导航切换用�
   通知，页面请求由所属调用方处理，请求内核不统一弹窗。UiProvider 与模态协调仍是后续草案。
 - 以 WCAG 2.2 AA 为设计目标；基础库能力、Node 受控测试不等于完整无障碍认证或实际浏览器验收。
 
-## 开关（2026-11-17）
+## 开关（2026-11-17，2026-11-24 样式与动效优化）
 
-`@/shared/ui/Switch` 基于 [Radix UI Switch](https://www.radix-ui.com/primitives/docs/components/switch)，用于立即生效的布尔设置。通过 `checked` / `onCheckedChange` 受控使用，标签用 `htmlFor` 关联，说明用 `aria-describedby` 关联。轨道为 44×24px，点击区域为 44×44px；使用双主题语义变量，支持键盘焦点、开关双向过渡及减少动态。禁用、保存中的 `aria-busy` 和失败恢复由调用方按真实状态传入。
+`@/shared/ui/Switch` 基于 [Radix UI Switch](https://www.radix-ui.com/primitives/docs/components/switch)，用于立即生效的布尔设置。通过 `checked` / `onCheckedChange` 受控使用，标签用 `htmlFor` 关联，说明用 `aria-describedby` 关联。可见轨道为 48×26px 胶囊，点击区域为 48×44px，完全采用双主题语义变量；禁用、保存中的 `aria-busy` 和失败恢复由调用方按真实状态传入。
+
+关闭态采用 `raised` 赛道底、`border-strong` 细描边、`ink` 实心滑块（中心嵌 `surface` 锚点）及右侧 `control` 空心圆刻痕；开启态由品牌橙实底（`primary`）随滑块推进铺满轨道，左侧露出沿 `--figure-slant` 倾斜的白色竖线刻痕，滑块转为纯白并点亮橙色核心锚点。状态切换由单个 CSS 注册进度变量 `--switch-progress` 连续驱动：轨道橙底扫过、刻痕显隐、滑块位移与中段冲刺拉伸（`sin` 体积守恒形变）同步联动，按压时沿目标方向预先拉长蓄力；快速反向从当前帧接续，初始状态不重播。键盘焦点绘制在轨道外缘，减少动态时直接切换终态，高对比度模式回退系统语义色。
 
 ## 何时使用
 

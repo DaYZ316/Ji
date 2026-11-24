@@ -1,80 +1,266 @@
+@property --switch-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --switch-press {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .root {
+  --switch-progress: 0;
+  --switch-press: 0;
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  justify-content: flex-start;
-  width: 44px;
+  justify-content: center;
+  width: 48px;
   height: 44px;
   min-height: 44px;
   margin: 0;
-  padding: 12px 2px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-button);
   background: transparent;
   cursor: pointer;
+  transition:
+    --switch-progress var(--motion-move) var(--ease-out),
+    --switch-press var(--motion-press) var(--ease-out);
+}
+
+.root[data-state='checked'] {
+  --switch-progress: 1;
 }
 
 .root:is(:hover, :focus-visible, :active) {
+  border-color: transparent;
   background: transparent;
   transform: none;
 }
 
-.root::before {
-  position: absolute;
-  inset: 10px 0;
-  border-radius: inherit;
-  background: var(--control);
-  content: '';
-  transition: background-color var(--motion-feedback) var(--ease-out);
+.root:enabled:active {
+  --switch-press: 1;
 }
 
-.root[data-state='checked']::before {
-  background: var(--button-background);
-}
-
-.thumb {
+.track {
   position: relative;
   display: block;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-circle);
-  background: var(--surface);
+  width: 48px;
+  height: 26px;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  overflow: hidden;
   pointer-events: none;
   transition:
-    transform var(--motion-move) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
 
+.root[data-state='checked'] .track {
+  border-color: var(--primary);
+}
+
+.trackFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  clip-path: inset(0 calc((1 - var(--switch-progress)) * 100%) 0 0 round var(--radius-button));
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.markOn {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 2.5px;
+  height: 9px;
+  border-radius: var(--radius-label);
+  background: var(--button-hover-foreground);
+  opacity: clamp(0, calc(var(--switch-progress) * 2.2 - 1.1), 1);
+  transform: translateY(-50%) skewX(var(--figure-slant))
+    scaleY(clamp(0, calc(var(--switch-progress) * 2 - 1), 1));
+}
+
+.markOff {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--control);
+  border-radius: var(--radius-circle);
+  opacity: clamp(0, calc(0.75 - var(--switch-progress) * 1.6), 0.75);
+  transform: translateY(-50%) scale(clamp(0, calc(1 - var(--switch-progress) * 2), 1));
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.thumb {
+  --switch-arc: sin(calc(var(--switch-progress) * 180deg));
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: calc(18px + var(--switch-arc) * 8px + var(--switch-press) * 4px);
+  height: 18px;
+  border-radius: var(--radius-label);
+  background: var(--ink);
+  pointer-events: none;
+  transform: translateX(
+      calc(
+        var(--switch-progress) * 22px - var(--switch-arc) * 4px - var(--switch-progress) *
+          var(--switch-press) * 4px
+      )
+    )
+    scaleY(calc(1 - var(--switch-arc) * 0.12));
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
 .thumb[data-state='checked'] {
-  background: var(--button-foreground);
-  transform: translateX(20px);
+  background: var(--button-hover-foreground);
+}
+
+.thumbCore {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  transform: scale(calc(0.65 + var(--switch-progress) * 0.35 - var(--switch-arc) * 0.2));
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.thumb[data-state='checked'] .thumbCore {
+  background: var(--primary);
 }
 
 .root:focus-visible {
+  outline: 1px solid transparent;
+}
+
+.root:focus-visible .track {
   outline: var(--focus-width) solid var(--primary);
-  outline-offset: calc(-1 * var(--space-1));
+  outline-offset: var(--focus-offset);
 }
 
 .root:disabled {
+  border-color: transparent;
   background: transparent;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.root:disabled[aria-busy='true'] {
   cursor: wait;
-  opacity: 0.6;
+}
+
+.root:disabled .track {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  opacity: 0.65;
+}
+
+.root:disabled .trackFill {
+  background: var(--disabled-text);
+}
+
+.root:disabled .markOff {
+  border-color: var(--disabled-text);
+}
+
+.root:disabled .thumb {
+  background: var(--disabled-text);
+}
+
+.root:disabled[data-state='checked'] .thumb {
+  background: var(--surface);
+}
+
+.root:disabled .thumbCore {
+  background: var(--disabled-bg);
+}
+
+.root:disabled[data-state='checked'] .thumbCore {
+  background: var(--disabled-text);
 }
 
 @media (hover: hover) {
-  .root:enabled:hover::before {
-    background: var(--primary);
+  .root:enabled:not([data-state='checked']):hover .track {
+    border-color: var(--primary);
+    background: var(--hover);
   }
 
-  .root:enabled:hover .thumb {
-    background: var(--on-primary);
+  .root:enabled:not([data-state='checked']):hover .markOff {
+    border-color: var(--primary);
+  }
+
+  .root:enabled[data-state='checked']:hover .track {
+    border-color: var(--primary-pressed);
+  }
+
+  .root:enabled[data-state='checked']:hover .trackFill {
+    background: var(--primary-pressed);
+  }
+
+  .root:enabled[data-state='checked']:hover .thumbCore {
+    background: var(--primary-pressed);
+    transform: scale(1.18);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root::before,
-  .thumb {
+  .root,
+  .track,
+  .trackFill,
+  .markOff,
+  .thumb,
+  .thumbCore {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .track {
+    border-color: canvastext;
+    background: canvas;
+  }
+
+  .root[data-state='checked'] .track {
+    border-color: highlight;
+  }
+
+  .trackFill {
+    background: highlight;
+  }
+
+  .markOn {
+    background: highlighttext;
+  }
+
+  .markOff {
+    border-color: canvastext;
+  }
+
+  .thumb {
+    background: canvastext;
+  }
+
+  .thumb[data-state='checked'] {
+    background: highlighttext;
+  }
+
+  .thumbCore {
+    background: canvas;
+  }
+
+  .thumb[data-state='checked'] .thumbCore {
+    background: highlight;
   }
 }
