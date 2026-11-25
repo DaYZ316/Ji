@@ -6,6 +6,9 @@ export type CadenceWorkoutStatus = 'none' | 'completed' | 'partial' | 'abandoned
 export type CadenceDay = {
   date: string
   dayNum: number
+  dayOfWeek: number
+  isMonday: boolean
+  isWeekend: boolean
   isToday: boolean
   isFuture: boolean
   workoutRecords: number
@@ -28,7 +31,11 @@ export type MonthlyCadenceSummary = {
   trainingDays: number
   mealDays: number
   dualDays: number
+  avgSetsPerWorkout: number
+  avgTrainingSetsPerDay: number
   avgMealCalories: number
+  avgTrainingRatio: number
+  avgNutritionRatio: number
   latestActiveDate: string | null
 }
 
@@ -117,6 +124,7 @@ export function buildMonthlyCadence(
   const days: CadenceDay[] = Array.from({ length: daysInMonth }, (_, index) => {
     const dayNum = index + 1
     const date = `${month}-${String(dayNum).padStart(2, '0')}`
+    const dayOfWeek = new Date(year, monthNum - 1, dayNum, 12).getDay()
     const workout = workoutByDate.get(date)
     const meal = mealByDate.get(date)
     const workoutRecords = workout?.recordCount ?? 0
@@ -142,6 +150,9 @@ export function buildMonthlyCadence(
     return {
       date,
       dayNum,
+      dayOfWeek,
+      isMonday: dayOfWeek === 1,
+      isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
       isToday: date === today,
       isFuture: date > today,
       workoutRecords,
@@ -155,6 +166,18 @@ export function buildMonthlyCadence(
     }
   })
 
+  const avgSetsPerWorkout = totalRecords > 0 ? Math.round(totalSets / totalRecords) : 0
+  const avgTrainingSetsPerDay = trainingDays > 0 ? Math.round(totalSets / trainingDays) : 0
+  const avgMealCalories = mealDays > 0 ? Math.round(totalCalories / mealDays) : 0
+  const avgTrainingRatio =
+    trainingDays > 0 && maxSets > 0 && avgTrainingSetsPerDay > 0
+      ? Math.max(0.18, Math.min(1, avgTrainingSetsPerDay / maxSets))
+      : 0
+  const avgNutritionRatio =
+    mealDays > 0 && maxCalories > 0 && avgMealCalories > 0
+      ? Math.max(0.18, Math.min(1, avgMealCalories / maxCalories))
+      : 0
+
   return {
     month,
     days,
@@ -165,7 +188,11 @@ export function buildMonthlyCadence(
     trainingDays,
     mealDays,
     dualDays,
-    avgMealCalories: mealDays > 0 ? Math.round(totalCalories / mealDays) : 0,
+    avgSetsPerWorkout,
+    avgTrainingSetsPerDay,
+    avgMealCalories,
+    avgTrainingRatio,
+    avgNutritionRatio,
     latestActiveDate,
   }
 }

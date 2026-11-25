@@ -693,7 +693,7 @@
 }
 
 .legendDot[data-track='nutrition'] {
-  background: color-mix(in srgb, var(--ink) 78%, var(--muted));
+  background: color-mix(in srgb, var(--ink) 44%, var(--surface));
 }
 
 .legendDot[data-track='dual'] {
@@ -748,9 +748,47 @@
   stroke-width: 1;
 }
 
+.cadenceWeekDivider {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.cadenceRefLine {
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.cadenceRefLineUp {
+  stroke: color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.cadenceRefLineDown {
+  stroke: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+.cadenceRefLabel {
+  fill: var(--muted);
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cadenceRefLabelUp {
+  fill: color-mix(in srgb, var(--primary) 82%, var(--muted));
+}
+
 .cadenceDay {
   cursor: pointer;
   outline: none;
+  transition: opacity var(--motion-press) var(--ease-out);
+}
+
+.cadenceSvg[data-has-active='true'] .cadenceDay:not([data-active='true']) {
+  opacity: 0.36;
 }
 
 .cadenceDay:nth-child(2) {
@@ -927,7 +965,23 @@
 }
 
 .cadenceBarDown[data-active-bar='true'] {
-  fill: color-mix(in srgb, var(--ink) 78%, var(--muted));
+  fill: color-mix(in srgb, var(--ink) 40%, var(--surface));
+}
+
+.cadenceDay[data-active='true'] .cadenceBarDown[data-active-bar='true'] {
+  fill: color-mix(in srgb, var(--ink) 88%, var(--muted));
+}
+
+.cadenceInlineValue {
+  fill: var(--ink);
+  font-size: 8.5px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cadenceInlineValueUp {
+  fill: var(--primary);
 }
 
 .cadenceDay[data-future='true'] .cadenceBarUp,
@@ -1291,6 +1345,7 @@
 
   .monthPanel,
   .exercisePill,
+  .cadenceDay,
   .cadenceHighlight,
   .cadenceBarUp,
   .cadenceBarDown {

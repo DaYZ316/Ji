@@ -12,11 +12,12 @@ import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { buildMonthlyCadence, formatMonthLabel, formatShortMonthDay, shiftMonth } from './cadence'
 import styles from './ProgressPage.module.css'
 
-const SVG_WIDTH = 620
-const SVG_HEIGHT = 124
-const PAD_X = 14
-const AXIS_Y = 62
-const MAX_BAR = 40
+const SVG_WIDTH = 640
+const SVG_HEIGHT = 142
+const PAD_LEFT = 12
+const PAD_RIGHT = 48
+const AXIS_Y = 70
+const MAX_BAR = 38
 
 export function MonthlyCadencePanel({
   month,
@@ -72,6 +73,10 @@ export function MonthlyCadencePanel({
     active: statsActive,
     delay: 70,
   })
+  const animatedAvgSets = useAnimatedNumber(cadence.avgSetsPerWorkout, 520, 0, {
+    active: statsActive,
+    delay: 140,
+  })
   const animatedMealDays = useAnimatedNumber(cadence.mealDays, 520, 0, {
     active: statsActive,
     delay: 210,
@@ -81,14 +86,58 @@ export function MonthlyCadencePanel({
     delay: 280,
   })
 
+  const numberFormatter = new Intl.NumberFormat(locale)
+  const formatCount = (value: number) => numberFormatter.format(value)
+
   const activeDayDate = hoveredDay ?? pinnedDay
   const activeDay = activeDayDate
     ? (cadence.days.find((day) => day.date === activeDayDate) ?? null)
     : null
 
-  const step = (SVG_WIDTH - PAD_X * 2) / Math.max(1, cadence.days.length)
+  const plotWidth = SVG_WIDTH - PAD_LEFT - PAD_RIGHT
+  const step = plotWidth / Math.max(1, cadence.days.length)
   const barWidth = Math.min(10, Math.max(4, Math.round(step * 0.52 * 10) / 10))
   const barRadius = Math.min(4, barWidth / 2)
+
+  const labeledIndices = new Set<number>()
+  for (let i = 0; i < cadence.days.length; i++) {
+    if (cadence.days[i].isToday || cadence.days[i].isMonday) {
+      labeledIndices.add(i)
+    }
+  }
+  if (cadence.days.length > 0 && !labeledIndices.has(0) && !labeledIndices.has(1)) {
+    labeledIndices.add(0)
+  }
+  const lastIndex = cadence.days.length - 1
+  if (lastIndex > 1 && !labeledIndices.has(lastIndex) && !labeledIndices.has(lastIndex - 1)) {
+    labeledIndices.add(lastIndex)
+  }
+
+  const refUpY =
+    cadence.avgTrainingRatio > 0 && cadence.trainingDays >= 2
+      ? Math.round((AXIS_Y - 4 - cadence.avgTrainingRatio * MAX_BAR) * 10) / 10
+      : null
+  const refDownY =
+    cadence.avgNutritionRatio > 0 && cadence.mealDays >= 2
+      ? Math.round((AXIS_Y + 4 + cadence.avgNutritionRatio * MAX_BAR) * 10) / 10
+      : null
+
+  function formatDaySummary(day: (typeof cadence.days)[number]) {
+    const base = t(($) => $.month.daySummary, {
+      date: formatShortMonthDay(day.date),
+      workouts: day.workoutRecords,
+      sets: day.completedSets,
+      meals: day.mealCount,
+      calories: formatCount(Math.round(day.caloriesKcal)),
+    })
+    if (day.workoutStatus === 'partial') {
+      return `${base} · ${t(($) => $.month.statusPartial)}`
+    }
+    if (day.workoutStatus === 'abandoned') {
+      return `${base} · ${t(($) => $.month.statusAbandoned)}`
+    }
+    return base
+  }
 
   function scrubPointer(event: PointerEvent<SVGSVGElement>) {
     const svg = svgRef.current
@@ -96,7 +145,7 @@ export function MonthlyCadencePanel({
     const rect = svg.getBoundingClientRect()
     if (rect.width <= 0) return
     const svgX = ((event.clientX - rect.left) / rect.width) * SVG_WIDTH
-    const rawIndex = Math.floor((svgX - PAD_X) / step)
+    const rawIndex = Math.floor((svgX - PAD_LEFT) / step)
     if (rawIndex < 0 || rawIndex >= cadence.days.length) {
       setHoveredDay(null)
       return
@@ -221,14 +270,19 @@ export function MonthlyCadencePanel({
             <div>
               <dt>{t(($) => $.month.completedSets)}</dt>
               <dd>
-                <strong className={styles.sportFigure}>{animatedSets}</strong>
+                <strong className={styles.sportFigure}>{formatCount(animatedSets)}</strong>
                 <span className={styles.unit}>{t(($) => $.month.units.sets)}</span>
               </dd>
+              {cadence.avgSetsPerWorkout > 0 && (
+                <dd className={styles.statSubMeta}>
+                  {t(($) => $.month.avgSetsPerWorkout, { value: animatedAvgSets })}
+                </dd>
+              )}
             </div>
             <div>
               <dt>{t(($) => $.month.meals)}</dt>
               <dd>
-                <strong className={styles.sportFigure}>{animatedMeals}</strong>
+                <strong className={styles.sportFigure}>{formatCount(animatedMeals)}</strong>
                 <span className={styles.unit}>{t(($) => $.month.units.meals)}</span>
               </dd>
               {cadence.mealDays > 0 && (
@@ -240,12 +294,12 @@ export function MonthlyCadencePanel({
             <div>
               <dt>{t(($) => $.month.calories)}</dt>
               <dd>
-                <strong className={styles.sportFigure}>{animatedCalories}</strong>
+                <strong className={styles.sportFigure}>{formatCount(animatedCalories)}</strong>
                 <span className={styles.unit}>{t(($) => $.month.units.calories)}</span>
               </dd>
               {cadence.avgMealCalories > 0 && (
                 <dd className={styles.statSubMeta}>
-                  {t(($) => $.month.avgDaily, { value: animatedAvgCalories })}
+                  {t(($) => $.month.avgDaily, { value: formatCount(animatedAvgCalories) })}
                 </dd>
               )}
             </div>
@@ -275,15 +329,7 @@ export function MonthlyCadencePanel({
               >
                 {activeDay ? (
                   <>
-                    <span className={styles.cadenceReadout}>
-                      {t(($) => $.month.daySummary, {
-                        date: formatShortMonthDay(activeDay.date),
-                        workouts: activeDay.workoutRecords,
-                        sets: activeDay.completedSets,
-                        meals: activeDay.mealCount,
-                        calories: Math.round(activeDay.caloriesKcal),
-                      })}
-                    </span>
+                    <span className={styles.cadenceReadout}>{formatDaySummary(activeDay)}</span>
                     {!activeDay.isFuture && (
                       <TextButtonLink
                         size="sm"
@@ -313,6 +359,7 @@ export function MonthlyCadencePanel({
                 ref={svgRef}
                 key={cadence.month}
                 className={styles.cadenceSvg}
+                data-has-active={activeDay !== null || undefined}
                 viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
                 role="group"
                 aria-label={t(($) => $.month.cadenceLabel)}
@@ -320,17 +367,76 @@ export function MonthlyCadencePanel({
                 onPointerDown={scrubPointer}
                 onPointerLeave={() => setHoveredDay(null)}
               >
+                <g aria-hidden="true">
+                  {cadence.days.map((day, index) => {
+                    if (!day.isMonday || index === 0) return null
+                    const dividerX = Math.round((PAD_LEFT + index * step) * 100) / 100
+                    return (
+                      <line
+                        key={`wk-${day.date}`}
+                        className={styles.cadenceWeekDivider}
+                        x1={dividerX}
+                        y1={16}
+                        x2={dividerX}
+                        y2={122}
+                      />
+                    )
+                  })}
+
+                  {refUpY !== null && (
+                    <>
+                      <line
+                        className={`${styles.cadenceRefLine} ${styles.cadenceRefLineUp}`}
+                        x1={PAD_LEFT}
+                        y1={refUpY}
+                        x2={SVG_WIDTH - PAD_RIGHT + 4}
+                        y2={refUpY}
+                      />
+                      <text
+                        className={`${styles.cadenceRefLabel} ${styles.cadenceRefLabelUp}`}
+                        x={SVG_WIDTH - PAD_RIGHT + 8}
+                        y={refUpY + 3}
+                        textAnchor="start"
+                      >
+                        {t(($) => $.month.avgShort, { value: cadence.avgTrainingSetsPerDay })}
+                      </text>
+                    </>
+                  )}
+
+                  {refDownY !== null && (
+                    <>
+                      <line
+                        className={`${styles.cadenceRefLine} ${styles.cadenceRefLineDown}`}
+                        x1={PAD_LEFT}
+                        y1={refDownY}
+                        x2={SVG_WIDTH - PAD_RIGHT + 4}
+                        y2={refDownY}
+                      />
+                      <text
+                        className={styles.cadenceRefLabel}
+                        x={SVG_WIDTH - PAD_RIGHT + 8}
+                        y={refDownY + 3}
+                        textAnchor="start"
+                      >
+                        {t(($) => $.month.avgShort, {
+                          value: formatCount(cadence.avgMealCalories),
+                        })}
+                      </text>
+                    </>
+                  )}
+                </g>
+
                 <line
                   className={styles.cadenceAxis}
-                  x1={PAD_X}
+                  x1={PAD_LEFT}
                   y1={AXIS_Y}
-                  x2={SVG_WIDTH - PAD_X}
+                  x2={SVG_WIDTH - PAD_RIGHT + 4}
                   y2={AXIS_Y}
                 />
 
                 <g>
                   {cadence.days.map((day, index) => {
-                    const cx = Math.round((PAD_X + (index + 0.5) * step) * 100) / 100
+                    const cx = Math.round((PAD_LEFT + (index + 0.5) * step) * 100) / 100
                     const barX = Math.round((cx - barWidth / 2) * 100) / 100
                     const isActive = activeDay?.date === day.date
                     const isPinned = pinnedDay === day.date
@@ -340,15 +446,8 @@ export function MonthlyCadencePanel({
                       day.nutritionRatio > 0
                         ? Math.round(day.nutritionRatio * MAX_BAR * 10) / 10
                         : 3
-                    const showLabel =
-                      day.dayNum === 1 || day.dayNum % 5 === 0 || day.dayNum === cadence.days.length
-                    const daySummary = t(($) => $.month.daySummary, {
-                      date: formatShortMonthDay(day.date),
-                      workouts: day.workoutRecords,
-                      sets: day.completedSets,
-                      meals: day.mealCount,
-                      calories: Math.round(day.caloriesKcal),
-                    })
+                    const showLabel = labeledIndices.has(index)
+                    const daySummary = formatDaySummary(day)
 
                     return (
                       <g
@@ -374,9 +473,9 @@ export function MonthlyCadencePanel({
                         <rect
                           className={styles.cadenceHighlight}
                           x={cx - step / 2 + 1}
-                          y={8}
+                          y={14}
                           width={Math.max(4, step - 2)}
-                          height={96}
+                          height={110}
                           rx={4}
                         />
                         <rect
@@ -407,6 +506,28 @@ export function MonthlyCadencePanel({
                             r={day.isToday ? 2.8 : 2.1}
                           />
                         )}
+                        {isActive && day.workoutRecords > 0 && (
+                          <text
+                            className={`${styles.cadenceInlineValue} ${styles.cadenceInlineValueUp}`}
+                            x={cx}
+                            y={AXIS_Y - 4 - upHeight - 5}
+                            textAnchor="middle"
+                            aria-hidden="true"
+                          >
+                            {t(($) => $.month.inlineSets, { count: day.completedSets })}
+                          </text>
+                        )}
+                        {isActive && day.mealCount > 0 && (
+                          <text
+                            className={styles.cadenceInlineValue}
+                            x={cx}
+                            y={AXIS_Y + 4 + downHeight + 10}
+                            textAnchor="middle"
+                            aria-hidden="true"
+                          >
+                            {formatCount(Math.round(day.caloriesKcal))}
+                          </text>
+                        )}
                         {showLabel && (
                           <text
                             className={styles.cadenceAxisLabel}
@@ -421,9 +542,9 @@ export function MonthlyCadencePanel({
                         <rect
                           className={styles.cadenceHit}
                           x={cx - step / 2}
-                          y={6}
+                          y={8}
                           width={step}
-                          height={112}
+                          height={128}
                         />
                       </g>
                     )

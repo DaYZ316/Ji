@@ -186,7 +186,12 @@ export default {
     meals: 'Meals',
     calories: 'Calories logged',
     activeDays: '{{count}} active days',
+    avgSetsPerWorkout: 'Avg {{value}} / workout',
     avgDaily: '{{value}} kcal / day',
+    avgShort: 'Avg {{value}}',
+    inlineSets: '{{count}}s',
+    statusPartial: 'ended early',
+    statusAbandoned: 'abandoned',
     inspectHint: '{{count}} dual days · hover or select a day to inspect',
     daySummary:
       '{{date}} · {{workouts}} workouts ({{sets}} sets) · {{meals}} meals ({{calories}} kcal)',

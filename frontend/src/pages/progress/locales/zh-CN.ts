@@ -176,7 +176,12 @@ export default {
     meals: '饮食记录',
     calories: '记录热量',
     activeDays: '活跃 {{count}} 天',
+    avgSetsPerWorkout: '场均 {{value}} 组',
     avgDaily: '日均 {{value}} kcal',
+    avgShort: '均 {{value}}',
+    inlineSets: '{{count}}组',
+    statusPartial: '提前结束',
+    statusAbandoned: '已放弃',
     inspectHint: '双记录 {{count}} 天 · 悬停或点选日期查看明细',
     daySummary:
       '{{date}} · 训练 {{workouts}} 次（{{sets}} 组）· 饮食 {{meals}} 餐（{{calories}} kcal）',
