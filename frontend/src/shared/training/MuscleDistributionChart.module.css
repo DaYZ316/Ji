@@ -594,6 +594,10 @@
     margin-inline-end: var(--space-6);
   }
 
+  .details {
+    gap: 0;
+  }
+
   .detailsToggle {
     display: flex;
   }
@@ -616,6 +620,18 @@
 
   .detailsClip {
     overflow: hidden;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    transition:
+      margin-top var(--motion-resize) var(--ease-out),
+      padding-top var(--motion-resize) var(--ease-out);
+  }
+
+  .detailsCollapsible[data-expanded='true'] .detailsClip {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: var(--stroke-width) solid var(--border);
   }
 
   .list {
@@ -719,6 +735,7 @@
   .detailsToggle,
   .detailsChevron,
   .detailsCollapsible,
+  .detailsClip,
   .muscleGroup,
   .chip,
   .label,
