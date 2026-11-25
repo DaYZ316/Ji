@@ -48,6 +48,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
+import { AdaptiveTdeePanel } from './AdaptiveTdeePanel'
 import { currentMonthString } from './cadence'
 import { MonthlyCadencePanel } from './MonthlyCadencePanel'
 import styles from './ProgressPage.module.css'
@@ -124,7 +125,6 @@ function MetricHint({ content }: { content: string }) {
 export function ProgressPage() {
   const { t } = useTranslation('progress')
   const { t: training } = useTranslation('training')
-  const { t: nutrition } = useTranslation('nutrition')
   const locale = getLocale()
   const timeZone = currentTimeZone()
   const today = localDateString()
@@ -300,7 +300,6 @@ export function ProgressPage() {
 
   const weight = weightResult?.data
   const adaptive = weight?.adaptiveTdee
-  const adaptiveConfidence = adaptive?.confidence ?? null
   const weightEntryForDate =
     weight?.points.find((point) => point.date === weightDate) ??
     (weightOutsideEntry?.date === weightDate ? (weightOutsideEntry.entry ?? undefined) : undefined)
@@ -1020,320 +1019,13 @@ export function ProgressPage() {
             )}
           </div>
 
-          <aside className={styles.adaptivePanel} aria-label={t(($) => $.weight.adaptive.title)}>
-            {weightInitialLoading ? (
-              <div className={styles.adaptiveSkeleton} aria-hidden="true">
-                <div className={styles.adaptiveHead}>
-                  <span className={styles.skeletonChartTitle}>
-                    <Skeleton />
-                  </span>
-                  <span className={styles.skeletonBadge}>
-                    <Skeleton />
-                  </span>
-                </div>
-                <span className={styles.skeletonAdaptiveNote}>
-                  <Skeleton />
-                </span>
-                <span className={styles.skeletonAdaptiveFigure}>
-                  <Skeleton />
-                </span>
-                <div className={styles.adaptiveBarsSkeleton}>
-                  {[0, 1, 2].map((slot) => (
-                    <div key={slot} className={styles.muscleBarRowSkeleton}>
-                      <div className={styles.muscleBarHeadSkeleton}>
-                        <span className={styles.skeletonRunwayLabel}>
-                          <Skeleton />
-                        </span>
-                        <span className={styles.skeletonStatPill}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                      <span className={styles.skeletonProgressTrack}>
-                        <Skeleton />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : adaptive?.status === 'READY' &&
-              adaptive.estimatedTdeeKcal !== null &&
-              adaptive.recommendedTargets ? (
-              <>
-                <div className={styles.adaptiveHead}>
-                  <h3>{t(($) => $.weight.adaptive.title)}</h3>
-                  {adaptiveConfidence && (
-                    <span className={styles.confidenceBadge} data-level={adaptiveConfidence}>
-                      {t(($) => $.weight.adaptive.confidence[adaptiveConfidence])}
-                    </span>
-                  )}
-                </div>
-                <p className={styles.sectionNote}>{t(($) => $.weight.adaptive.readyNote)}</p>
-                <p className={styles.adaptiveFigure}>
-                  <strong className={styles.highlightFigure}>
-                    <AnimatedNumber
-                      value={adaptive.estimatedTdeeKcal}
-                      active={weightEntrance.revealed}
-                      delay={140}
-                      duration={640}
-                    />
-                  </strong>
-                  <span className={styles.unit}>{t(($) => $.weight.adaptive.perDay)}</span>
-                </p>
-                <dl className={styles.adaptiveBreakdown}>
-                  <div>
-                    <dt>{t(($) => $.weight.adaptive.avgIntake)}</dt>
-                    <dd>
-                      {adaptive.averageIntakeKcal !== null ? (
-                        <AnimatedNumber
-                          value={adaptive.averageIntakeKcal}
-                          active={weightEntrance.revealed}
-                          delay={210}
-                          duration={560}
-                        />
-                      ) : (
-                        '—'
-                      )}{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.weight.adaptive.trendDelta)}</dt>
-                    <dd>
-                      {adaptive.trendChangeKg !== null ? (
-                        <AnimatedNumber
-                          value={adaptive.trendChangeKg}
-                          decimals={1}
-                          active={weightEntrance.revealed}
-                          delay={280}
-                          duration={560}
-                          format={signedValue}
-                        />
-                      ) : (
-                        '—'
-                      )}{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.weight.weeklyRate)}</dt>
-                    <dd>
-                      {adaptive.weeklyRateKg !== null ? (
-                        <AnimatedNumber
-                          value={adaptive.weeklyRateKg}
-                          decimals={1}
-                          active={weightEntrance.revealed}
-                          delay={350}
-                          duration={560}
-                          format={signedValue}
-                        />
-                      ) : (
-                        '—'
-                      )}{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.weight.adaptive.formula)}</dt>
-                    <dd>
-                      <AnimatedNumber
-                        value={adaptive.formulaTdeeKcal}
-                        active={weightEntrance.revealed}
-                        delay={420}
-                        duration={560}
-                      />{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
-                    </dd>
-                  </div>
-                </dl>
-                <div className={styles.adaptiveTargets}>
-                  <div>
-                    <span className={styles.adaptiveTargetLabel}>
-                      {t(($) => $.weight.adaptive.currentTarget)}
-                    </span>
-                    <strong>
-                      <AnimatedNumber
-                        value={adaptive.currentBaseTargets.caloriesKcal}
-                        active={weightEntrance.revealed}
-                        delay={280}
-                        duration={560}
-                      />{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
-                    </strong>
-                    <span className={styles.adaptiveMacros}>
-                      {nutrition(($) => $.summary.protein)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.currentBaseTargets.proteinG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={320}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.currentBaseTargets.carbsG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={320}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.currentBaseTargets.fatG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={320}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)}
-                    </span>
-                  </div>
-                  <div data-highlight="true">
-                    <span className={styles.adaptiveTargetLabel}>
-                      {t(($) => $.weight.adaptive.recommended)}
-                    </span>
-                    <strong>
-                      <AnimatedNumber
-                        value={adaptive.recommendedTargets.caloriesKcal}
-                        active={weightEntrance.revealed}
-                        delay={350}
-                        duration={560}
-                      />{' '}
-                      <span className={styles.unit}>{t(($) => $.weight.kcalUnit)}</span>
-                    </strong>
-                    <span className={styles.adaptiveMacros}>
-                      {nutrition(($) => $.summary.protein)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.recommendedTargets.proteinG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={390}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.carbs)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.recommendedTargets.carbsG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={390}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)} · {nutrition(($) => $.summary.fat)}{' '}
-                      <AnimatedNumber
-                        value={adaptive.recommendedTargets.fatG}
-                        decimals={1}
-                        active={weightEntrance.revealed}
-                        delay={390}
-                        duration={520}
-                        format={formatMetricValue}
-                      />
-                      {nutrition(($) => $.units.g)}
-                    </span>
-                  </div>
-                </div>
-                {adaptive.calibrationSuggested && adaptive.targetDeltaKcal !== null && (
-                  <div className={styles.adaptiveCalibration}>
-                    <p className={styles.sectionNote}>
-                      {t(($) => $.weight.adaptive.targetDelta, {
-                        delta: signedValue(adaptive.targetDeltaKcal),
-                      })}
-                    </p>
-                    <LoadingButton
-                      type="button"
-                      width="full"
-                      busy={calibrating}
-                      busyLabel={t(($) => $.weight.adaptive.calibrating)}
-                      disabled={calibrating}
-                      onClick={() => void calibrateTarget()}
-                    >
-                      {t(($) => $.weight.adaptive.calibrate)}
-                    </LoadingButton>
-                  </div>
-                )}
-              </>
-            ) : adaptive ? (
-              <>
-                <h3>{t(($) => $.weight.adaptive.insufficientTitle)}</h3>
-                <p className={styles.sectionNote}>{t(($) => $.weight.adaptive.insufficientNote)}</p>
-                <ul className={styles.adaptiveProgress}>
-                  {[
-                    {
-                      key: 'mealDays',
-                      label: t(($) => $.weight.adaptive.mealDays),
-                      current: adaptive.loggedMealDays,
-                      required: adaptive.requiredMealDays,
-                      unit: t(($) => $.weight.adaptive.daysUnit),
-                    },
-                    {
-                      key: 'weightEntries',
-                      label: t(($) => $.weight.adaptive.weightEntries),
-                      current: adaptive.weightEntries,
-                      required: adaptive.requiredWeightEntries,
-                      unit: t(($) => $.weight.adaptive.timesUnit),
-                    },
-                    {
-                      key: 'spanDays',
-                      label: t(($) => $.weight.adaptive.spanDays),
-                      current: adaptive.spanDays,
-                      required: adaptive.requiredSpanDays,
-                      unit: t(($) => $.weight.adaptive.daysUnit),
-                    },
-                  ].map((milestone, index) => {
-                    const percent = Math.min(
-                      100,
-                      Math.round((milestone.current / milestone.required) * 100),
-                    )
-                    return (
-                      <li key={milestone.key}>
-                        <div className={styles.adaptiveProgressHead}>
-                          <span>{milestone.label}</span>
-                          <span className={styles.adaptiveProgressCount}>
-                            <AnimatedNumber
-                              value={milestone.current}
-                              active={weightEntrance.revealed}
-                              delay={140 + index * 70}
-                              duration={520}
-                            />{' '}
-                            / {milestone.required} {milestone.unit}
-                          </span>
-                        </div>
-                        <svg
-                          className={styles.adaptiveProgressBar}
-                          viewBox="0 0 100 4"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <rect
-                            className={styles.adaptiveProgressTrack}
-                            x={0}
-                            y={0}
-                            width={100}
-                            height={4}
-                          />
-                          <rect
-                            className={styles.adaptiveProgressFill}
-                            x={0}
-                            y={0}
-                            width={percent}
-                            height={4}
-                          />
-                        </svg>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p className={styles.sectionNote}>
-                  {t(($) => $.weight.adaptive.formulaReference, {
-                    value: adaptive.formulaTdeeKcal,
-                  })}
-                </p>
-              </>
-            ) : null}
-          </aside>
+          <AdaptiveTdeePanel
+            adaptive={adaptive}
+            loading={weightInitialLoading}
+            revealed={weightEntrance.revealed}
+            calibrating={calibrating}
+            onCalibrate={() => void calibrateTarget()}
+          />
         </div>
       </section>
 

@@ -1,0 +1,748 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  overflow: hidden;
+  padding: clamp(var(--space-5), 2.2vw, var(--space-7));
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.titleGroup {
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+
+.confidenceSignal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.signalBars {
+  display: block;
+  width: 15px;
+  height: 14px;
+  flex: none;
+}
+
+.signalBarActive {
+  fill: var(--primary);
+}
+
+.signalBarIdle {
+  fill: var(--border-strong);
+}
+
+.confidenceText {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.confidenceSignal[data-level='HIGH'] .confidenceText {
+  color: var(--ink);
+}
+
+.note {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.heroBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.heroFigure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.sportDisplay {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-display);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.unit {
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.unitSmall {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.unitMuted {
+  margin-inline-start: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+}
+
+/* Precision Metabolic Caliper Scale */
+.scaleBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.scaleSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.scaleAxis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.scaleTickMajor {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.scaleTickMinor {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.scaleCalibrationSpan {
+  fill: var(--primary);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.scaleBalanceSpan {
+  stroke: color-mix(in srgb, var(--ink) 52%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.scaleDropLine {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.scaleFormulaMarker {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1.75;
+}
+
+.scaleIntakeMarker {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.scaleTdeeNeedle {
+  fill: var(--primary);
+}
+
+.scaleSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleInsight {
+  color: var(--brand-ink);
+  font-weight: var(--weight-medium);
+}
+
+.scaleBalanceText {
+  color: var(--muted);
+}
+
+/* Precision Hairline Ledger (2x2 spec sheet) */
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.ledgerCell {
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+
+.ledgerCell:nth-child(2n) {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.ledgerCell:nth-child(2n + 1) {
+  padding-inline-end: var(--space-3);
+}
+
+.ledgerCell:nth-child(n + 3) {
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.ledgerCell dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.ledgerCell dd {
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.markerDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-circle);
+}
+
+.markerDot[data-kind='formula'] {
+  background: var(--surface);
+  border: 1.5px solid var(--muted);
+}
+
+.markerDot[data-kind='intake'] {
+  background: var(--ink);
+}
+
+/* Unified Target Calibration Diff (no nested boxes) */
+.targetSection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.targetCompare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.targetCol,
+.targetColRecommended {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.targetColRecommended {
+  justify-items: end;
+  text-align: end;
+}
+
+.targetLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.targetLabelAccent {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.targetBaselineValue,
+.targetRecommendedValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.targetBaselineValue {
+  color: var(--muted);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+}
+
+.targetSportFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-heading);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.targetArrowCol {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-0-5);
+  padding-bottom: var(--space-0-5);
+}
+
+.targetArrowSvg {
+  display: block;
+  width: 28px;
+  height: 12px;
+  fill: none;
+  stroke: var(--control);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.targetDeltaPill {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.targetDeltaPill[data-changed='true'] {
+  color: var(--brand-ink);
+}
+
+/* Segmented Macro Proportion Bar */
+.macroBar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+}
+
+.macroSegmentProtein {
+  fill: var(--primary);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.macroSegmentCarbs {
+  fill: var(--ink);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.macroSegmentFat {
+  fill: var(--control);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.macroStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.macroItem {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.macroItem:nth-child(n + 2) {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.macroItem dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.macroDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+}
+
+.macroDot[data-macro='protein'] {
+  background: var(--primary);
+}
+
+.macroDot[data-macro='carbs'] {
+  background: var(--ink);
+}
+
+.macroDot[data-macro='fat'] {
+  background: var(--control);
+}
+
+.macroValue {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.macroDeltaChanged,
+.macroDeltaSame {
+  margin: 0;
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.macroDeltaChanged {
+  color: var(--brand-ink);
+  font-weight: var(--weight-medium);
+}
+
+.macroDeltaSame {
+  color: var(--tertiary);
+}
+
+.calibration {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.calibration .note {
+  margin: 0;
+}
+
+/* Insufficient Data State */
+.stepCounter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.stepPip {
+  width: 8px;
+  height: 3px;
+  border-radius: var(--radius-label);
+  background: var(--border-strong);
+}
+
+.stepPip[data-done='true'] {
+  background: var(--primary);
+}
+
+.stepCountText {
+  margin-inline-start: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
+  list-style: none;
+}
+
+.progressItem {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.progressHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-small);
+}
+
+.progressLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+
+.progressDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--border-strong);
+}
+
+.progressDot[data-done='true'] {
+  background: var(--primary);
+}
+
+.progressCount {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressBar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+}
+
+.progressTrack {
+  fill: var(--border);
+}
+
+.progressFill {
+  fill: var(--primary);
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: width var(--motion-move) var(--ease-out);
+}
+
+.formulaFooter {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Loading Skeleton */
+.skeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.skeletonTitle {
+  width: min(50%, 8rem);
+}
+
+.skeletonTitle > span {
+  width: 100%;
+  height: 1.05rem;
+}
+
+.skeletonSignal {
+  width: 4.5rem;
+}
+
+.skeletonSignal > span {
+  width: 100%;
+  height: 0.9rem;
+}
+
+.skeletonNote {
+  width: min(100%, 15rem);
+}
+
+.skeletonNote > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.skeletonFigure {
+  --skeleton-delay: 80ms;
+
+  width: 8.5rem;
+}
+
+.skeletonFigure > span {
+  width: 100%;
+  height: 2.5rem;
+}
+
+.skeletonScale {
+  --skeleton-delay: 140ms;
+
+  width: 100%;
+}
+
+.skeletonScale > span {
+  width: 100%;
+  height: 2.25rem;
+  border-radius: var(--radius-control);
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.skeletonCell {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.skeletonLabel {
+  width: 4.5rem;
+}
+
+.skeletonLabel > span {
+  width: 100%;
+  height: 0.75rem;
+}
+
+.skeletonValue {
+  width: 5.5rem;
+}
+
+.skeletonValue > span {
+  width: 100%;
+  height: 1.25rem;
+}
+
+/* Entrance Motion */
+.panel[data-revealed='true'] .heroFigure {
+  animation: adaptiveRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 120ms backwards;
+}
+
+.panel[data-revealed='true'] .scaleCalibrationSpan {
+  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
+}
+
+.panel[data-revealed='true'] .macroSegmentProtein {
+  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+}
+
+.panel[data-revealed='true'] .macroSegmentCarbs {
+  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 310ms backwards;
+}
+
+.panel[data-revealed='true'] .macroSegmentFat {
+  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 360ms backwards;
+}
+
+.panel[data-revealed='true'] .ledgerCell:nth-child(1) dd {
+  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 190ms backwards;
+}
+
+.panel[data-revealed='true'] .ledgerCell:nth-child(2) dd {
+  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 240ms backwards;
+}
+
+.panel[data-revealed='true'] .ledgerCell:nth-child(3) dd {
+  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 290ms backwards;
+}
+
+.panel[data-revealed='true'] .ledgerCell:nth-child(4) dd {
+  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 340ms backwards;
+}
+
+.panel[data-revealed='true'] .progressItem:nth-child(1) .progressFill {
+  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+}
+
+.panel[data-revealed='true'] .progressItem:nth-child(2) .progressFill {
+  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+}
+
+.panel[data-revealed='true'] .progressItem:nth-child(3) .progressFill {
+  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+}
+
+@keyframes adaptiveRoll {
+  from {
+    clip-path: inset(0 -0.25em 100% -0.25em);
+    translate: 0 100%;
+  }
+
+  to {
+    clip-path: inset(0 -0.25em 0 -0.25em);
+    translate: 0 0;
+  }
+}
+
+@keyframes adaptiveGrowX {
+  from {
+    scale: 0 1;
+  }
+}
+
+@media (max-width: 399px) {
+  .macroStrip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .macroItem {
+    grid-template-columns: 1fr auto auto;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .macroItem:nth-child(n + 2) {
+    padding-inline-start: 0;
+    padding-top: var(--space-2);
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-revealed='true'] .heroFigure,
+  .panel[data-revealed='true'] .scaleCalibrationSpan,
+  .panel[data-revealed='true'] .macroSegmentProtein,
+  .panel[data-revealed='true'] .macroSegmentCarbs,
+  .panel[data-revealed='true'] .macroSegmentFat,
+  .panel[data-revealed='true'] .ledgerCell dd,
+  .panel[data-revealed='true'] .progressFill {
+    animation: none;
+  }
+
+  .progressFill {
+    transition: none;
+  }
+}
