@@ -2,8 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { TextButton } from '@/shared/ui/TextButton'
+import { JioIcon } from './JioIcon'
 import type { AiUpgradeReason } from './context'
 import styles from './AiUpgradeDialog.module.css'
 
@@ -30,7 +33,9 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
   const beginClose = useCallback(() => {
     if (closing) return
     const reduced =
-      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
       finishClose()
       return
@@ -76,8 +81,22 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
         beginClose()
       }}
     >
-      <span className={styles.badge}>Go / Plus</span>
-      <h2 id={titleId}>
+      <div className={styles.topBar}>
+        <div className={styles.identity}>
+          <JioIcon state="idle" className={styles.mark} />
+          <span className={styles.tierBadge}>Go / Plus</span>
+        </div>
+        <button
+          type="button"
+          className={styles.closeButton}
+          aria-label={t(($) => $.aiUpgrade.dismiss)}
+          onClick={beginClose}
+        >
+          <CloseIcon />
+        </button>
+      </div>
+
+      <h2 id={titleId} className={styles.title}>
         {isTrial ? t(($) => $.aiUpgrade.trialTitle) : t(($) => $.aiUpgrade.deepTitle)}
       </h2>
       <p id={descriptionId} className={styles.description}>
@@ -85,10 +104,22 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
           ? t(($) => $.aiUpgrade.trialDescription, { limit: Math.max(1, freeLimit) })
           : t(($) => $.aiUpgrade.deepDescription)}
       </p>
-      <ul className={styles.benefits}>
-        <li>{t(($) => $.aiUpgrade.benefitsGo)}</li>
-        <li>{t(($) => $.aiUpgrade.benefitsPlus)}</li>
-      </ul>
+
+      <ol className={styles.specList}>
+        <li className={styles.specRow}>
+          <span className={styles.specIndex} aria-hidden="true">
+            01
+          </span>
+          <span className={styles.specText}>{t(($) => $.aiUpgrade.benefitsGo)}</span>
+        </li>
+        <li className={styles.specRow}>
+          <span className={styles.specIndex} aria-hidden="true">
+            02
+          </span>
+          <span className={styles.specText}>{t(($) => $.aiUpgrade.benefitsPlus)}</span>
+        </li>
+      </ol>
+
       <div className={styles.actions}>
         <TextButton autoFocus onClick={beginClose}>
           {t(($) => $.aiUpgrade.dismiss)}
@@ -102,7 +133,7 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
             void navigate('/membership')
           }}
         >
-          {t(($) => $.aiUpgrade.upgrade)}
+          <ArrowButtonContent direction="right" label={t(($) => $.aiUpgrade.upgrade)} />
         </Button>
       </div>
     </dialog>,

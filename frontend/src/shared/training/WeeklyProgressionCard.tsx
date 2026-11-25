@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { ProgressionItem, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import styles from './WeeklyProgressionCard.module.css'
@@ -13,18 +15,22 @@ type WeeklyProgressionCardProps = {
   compact?: boolean
 }
 
-function targetChangeLabel(item: ProgressionItem, kgUnit: string, repsUnit: string): string {
+function targetChangeParts(item: ProgressionItem, kgUnit: string, repsUnit: string) {
   if (
     item.action === 'INCREASE_WEIGHT' ||
     (item.action === 'DELOAD' && item.suggestedWeight != null)
   ) {
-    const from = item.currentWeight != null ? `${item.currentWeight}` : '—'
-    const to = item.suggestedWeight != null ? `${item.suggestedWeight}` : '—'
-    return `${from} → ${to} ${kgUnit}`
+    return {
+      from: item.currentWeight != null ? `${item.currentWeight}` : '—',
+      to: item.suggestedWeight != null ? `${item.suggestedWeight}` : '—',
+      unit: kgUnit,
+    }
   }
-  const from = item.currentReps != null ? `${item.currentReps}` : '—'
-  const to = item.suggestedReps != null ? `${item.suggestedReps}` : '—'
-  return `${from} → ${to} ${repsUnit}`
+  return {
+    from: item.currentReps != null ? `${item.currentReps}` : '—',
+    to: item.suggestedReps != null ? `${item.suggestedReps}` : '—',
+    unit: repsUnit,
+  }
 }
 
 export function WeeklyProgressionCard({
@@ -49,11 +55,16 @@ export function WeeklyProgressionCard({
       data-compact={compact ? 'true' : undefined}
       aria-label={t(($) => $.weekly.progression.title)}
     >
+      <span className={styles.accentRail} aria-hidden="true" />
+
       <div className={styles.head}>
         <div className={styles.titleGroup}>
           <div className={styles.badgeRow}>
             <span className={styles.badge}>{t(($) => $.weekly.progression.badge)}</span>
-            <span className={styles.weekText}>{progression.weekStartDate}</span>
+            <time className={styles.weekText} dateTime={progression.weekStartDate}>
+              {progression.weekStartDate}
+            </time>
+            <span className={styles.countFigure}>{progression.items.length}</span>
           </div>
           <h3>{t(($) => $.weekly.progression.title)}</h3>
         </div>
@@ -67,7 +78,7 @@ export function WeeklyProgressionCard({
             disabled={applying || dismissing}
             onClick={() => onApply(progression)}
           >
-            {t(($) => $.weekly.progression.apply)}
+            <ArrowButtonContent direction="right" label={t(($) => $.weekly.progression.apply)} />
           </LoadingButton>
           <TextButton
             type="button"
@@ -84,27 +95,39 @@ export function WeeklyProgressionCard({
       </div>
 
       <ul className={styles.list}>
-        {visibleItems.map((item) => (
-          <li key={`${item.planId}:${item.exerciseId}`} className={styles.item}>
-            <div className={styles.itemMain}>
-              <strong className={styles.itemName}>{item.exerciseName}</strong>
-              <span className={styles.itemPlan}>{item.planName}</span>
-            </div>
-            <div className={styles.itemMeta}>
-              <span className={styles.diffBadge} data-action={item.action}>
-                {targetChangeLabel(
-                  item,
-                  t(($) => $.kg),
-                  t(($) => $.times),
+        {visibleItems.map((item) => {
+          const delta = targetChangeParts(
+            item,
+            t(($) => $.kg),
+            t(($) => $.times),
+          )
+          return (
+            <li
+              key={`${item.planId}:${item.exerciseId}`}
+              className={styles.item}
+              data-action={item.action}
+            >
+              <div className={styles.itemMain}>
+                <strong className={styles.itemName}>{item.exerciseName}</strong>
+                <span className={styles.itemPlan}>{item.planName}</span>
+              </div>
+
+              <div className={styles.itemDelta}>
+                <span className={styles.deltaFrom}>{delta.from}</span>
+                <ArrowIcon direction="right" className={styles.deltaArrow} />
+                <strong className={styles.deltaTo}>{delta.to}</strong>
+                <span className={styles.deltaUnit}>{delta.unit}</span>
+              </div>
+
+              <div className={styles.itemMeta}>
+                {item.averageRpe != null && (
+                  <span className={styles.rpeBadge}>RPE {item.averageRpe.toFixed(1)}</span>
                 )}
-              </span>
-              {item.averageRpe != null && (
-                <span className={styles.rpeBadge}>RPE {item.averageRpe.toFixed(1)}</span>
-              )}
-              {!compact && <span className={styles.reason}>{item.reason}</span>}
-            </div>
-          </li>
-        ))}
+                {!compact && <span className={styles.reason}>{item.reason}</span>}
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </aside>
   )

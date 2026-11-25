@@ -1,9 +1,9 @@
 .panel {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   align-content: start;
   min-width: 0;
-  padding: clamp(var(--space-5), 2.2vw, var(--space-6));
+  padding: clamp(var(--space-5), 2.2vw, var(--space-7));
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -37,19 +37,59 @@
   line-height: var(--leading-body);
 }
 
-.grid {
+.body,
+.skeletonWrap {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 0;
+  border-top: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
 }
 
-.cell {
+/* Primary 2-column Bento Hero Track: Body Fat & Waist */
+.heroTrack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.heroCell,
+.skeletonHero {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-4) 0;
+}
+
+.heroCell:nth-child(2),
+.skeletonHero:nth-child(2) {
+  padding-inline-start: var(--space-5);
+  padding-inline-end: 0;
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+/* Secondary 4-column Precision Hairline Ledger: Chest, Hip, Arm, Thigh */
+.ledgerTrack {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.ledgerCell,
+.skeletonCell {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--paper);
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+}
+
+.ledgerCell + .ledgerCell,
+.skeletonCell + .skeletonCell {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.ledgerCell:last-child,
+.skeletonCell:last-child {
+  padding-inline-end: 0;
 }
 
 .cellTop {
@@ -57,7 +97,27 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.cellLabelGroup {
+  display: inline-flex;
+  align-items: baseline;
   gap: var(--space-2);
+}
+
+.cellCode {
+  display: inline-block;
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  transform: skewX(var(--figure-slant));
+}
+
+.heroCell[data-empty='true'] .cellCode,
+.ledgerCell[data-empty='true'] .cellCode {
+  color: var(--tertiary);
 }
 
 .cellLabel {
@@ -67,61 +127,137 @@
 }
 
 .deltaBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
 }
 
 .deltaBadge[data-direction='down'] {
-  color: var(--primary);
+  color: var(--brand-ink);
+}
+
+.deltaBadge[data-direction='up'] {
+  color: var(--ink);
 }
 
 .cellValueRow {
   display: flex;
   align-items: baseline;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
-.cellValue {
+.heroValue {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-statement);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.ledgerValue {
+  display: inline-block;
   color: var(--ink);
   font-size: var(--font-lead);
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: 1.08;
+  letter-spacing: var(--tracking-heading);
   font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
 }
 
-.cellUnit {
-  color: var(--muted);
+.heroCell[data-empty='true'] .heroValue,
+.ledgerCell[data-empty='true'] .ledgerValue {
+  color: var(--tertiary);
+}
+
+.heroUnit {
+  color: var(--primary);
   font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+}
+
+.ledgerUnit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
 }
 
 .cellDate {
-  color: var(--muted);
+  color: var(--tertiary);
   font-size: var(--font-id);
-}
-
-.skeletonCell {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--paper);
+  font-variant-numeric: tabular-nums;
 }
 
 .skeletonLabel {
-  width: 48%;
+  width: 44%;
   height: 0.85rem;
+}
+
+.skeletonHeroValue {
+  width: 62%;
+  height: 2rem;
 }
 
 .skeletonValue {
   width: 68%;
-  height: 1.4rem;
+  height: 1.45rem;
 }
 
-@media (max-width: 720px) {
-  .grid {
+@media (max-width: 767px) {
+  .ledgerTrack {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ledgerCell,
+  .skeletonCell {
+    padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  }
+
+  .ledgerCell:nth-child(2n),
+  .skeletonCell:nth-child(2n) {
+    padding-inline-start: var(--space-3);
+    padding-inline-end: 0;
+    border-inline-start: var(--stroke-width) solid var(--border);
+  }
+
+  .ledgerCell:nth-child(2n + 1),
+  .skeletonCell:nth-child(2n + 1) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .ledgerCell:nth-child(n + 3),
+  .skeletonCell:nth-child(n + 3) {
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}
+
+@media (max-width: 479px) {
+  .heroTrack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroCell,
+  .skeletonHero {
+    padding: var(--space-3) 0;
+  }
+
+  .heroCell:nth-child(2),
+  .skeletonHero:nth-child(2) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
   }
 }

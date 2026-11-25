@@ -18,7 +18,9 @@ import {
   type ProgramDraftResponse,
   requestAiProgramDraft,
 } from '@/shared/training/weeklySchedule'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
+import { Checkbox } from '@/shared/ui/Checkbox'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -31,6 +33,25 @@ import styles from './CycleWorkbench.module.css'
 const GOALS = ['HYPERTROPHY', 'STRENGTH', 'FAT_LOSS', 'GENERAL'] as const
 const DURATIONS = ['4', '5', '6', '7', '8'] as const
 const FREQUENCIES = ['2', '3', '4', '5', '6'] as const
+
+function laneNumber(index: number) {
+  return String(index).padStart(2, '0')
+}
+
+function goalLabel(goal: string, t: ReturnType<typeof useTranslation<'training'>>['t']): string {
+  switch (goal) {
+    case 'HYPERTROPHY':
+      return t(($) => $.weekly.cycleWorkbench.goals.HYPERTROPHY)
+    case 'STRENGTH':
+      return t(($) => $.weekly.cycleWorkbench.goals.STRENGTH)
+    case 'FAT_LOSS':
+      return t(($) => $.weekly.cycleWorkbench.goals.FAT_LOSS)
+    case 'GENERAL':
+      return t(($) => $.weekly.cycleWorkbench.goals.GENERAL)
+    default:
+      return goal
+  }
+}
 
 function muscleLabel(
   muscle: Muscle,
@@ -98,6 +119,11 @@ export function CycleWorkbench() {
     if (!draft) return new Map<string, ProgramDraftPlan>()
     return new Map(draft.plans.map((p) => [p.key, p]))
   }, [draft])
+
+  const totalWeeklySets = useMemo(
+    () => muscleVolumes.reduce((sum, item) => sum + item.effectiveSets, 0),
+    [muscleVolumes],
+  )
 
   async function handleGenerate() {
     if (generating || activating) return
@@ -282,12 +308,16 @@ export function CycleWorkbench() {
 
   return (
     <section className={styles.workbench} aria-labelledby="cycle-workbench-title">
-      <div className={styles.configPanel}>
-        <div className={styles.configHead}>
-          <div>
-            <h2 id="cycle-workbench-title">{t(($) => $.weekly.cycleWorkbench.title)}</h2>
+      <div className={styles.controlDeck}>
+        <header className={styles.deckHead}>
+          <div className={styles.deckTitleGroup}>
+            <div className={styles.deckEyebrowRow}>
+              <span className={styles.deckAccentBar} aria-hidden="true" />
+              <h2 id="cycle-workbench-title">{t(($) => $.weekly.cycleWorkbench.title)}</h2>
+            </div>
             <p className={styles.subtitle}>{t(($) => $.weekly.cycleWorkbench.subtitle)}</p>
           </div>
+
           <LoadingButton
             type="button"
             size="md"
@@ -297,12 +327,15 @@ export function CycleWorkbench() {
             disabled={generating || activating}
             onClick={() => void handleGenerate()}
           >
-            {t(($) => $.weekly.cycleWorkbench.generateAi)}
+            <ArrowButtonContent
+              direction="right"
+              label={t(($) => $.weekly.cycleWorkbench.generateAi)}
+            />
           </LoadingButton>
-        </div>
+        </header>
 
-        <div className={styles.controlsGrid}>
-          <div className={styles.controlItem}>
+        <div className={styles.controlsTrack}>
+          <div className={styles.controlCell}>
             <span className={styles.controlLabel}>
               {t(($) => $.weekly.cycleWorkbench.goalLabel)}
             </span>
@@ -318,7 +351,7 @@ export function CycleWorkbench() {
             />
           </div>
 
-          <div className={styles.controlItem}>
+          <div className={styles.controlCell}>
             <span className={styles.controlLabel}>
               {t(($) => $.weekly.cycleWorkbench.weeksLabel)}
             </span>
@@ -334,7 +367,7 @@ export function CycleWorkbench() {
             />
           </div>
 
-          <div className={styles.controlItem}>
+          <div className={styles.controlCell}>
             <span className={styles.controlLabel}>
               {t(($) => $.weekly.cycleWorkbench.daysPerWeekLabel)}
             </span>
@@ -352,14 +385,13 @@ export function CycleWorkbench() {
         </div>
 
         <div className={styles.bottomControls}>
-          <label className={styles.checkboxRow}>
-            <input
-              type="checkbox"
-              checked={deloadFinalWeek}
-              onChange={(event) => setDeloadFinalWeek(event.target.checked)}
-            />
-            <span>{t(($) => $.weekly.cycleWorkbench.deloadLabel)}</span>
-          </label>
+          <Checkbox
+            checked={deloadFinalWeek}
+            onChange={(event) => setDeloadFinalWeek(event.target.checked)}
+          >
+            {t(($) => $.weekly.cycleWorkbench.deloadLabel)}
+          </Checkbox>
+
           <FloatingField
             label={t(($) => $.weekly.cycleWorkbench.instructionLabel)}
             className={styles.instructionField}
@@ -380,175 +412,258 @@ export function CycleWorkbench() {
       </div>
 
       {!draft ? (
-        <div className={styles.emptyCard}>
-          <p>{t(($) => $.weekly.cycleWorkbench.emptyDraft)}</p>
+        <div className={styles.emptyStage}>
+          <svg className={styles.emptyWaveSvg} viewBox="0 0 280 56" fill="none" aria-hidden="true">
+            <line className={styles.emptyBaseline} x1="16" y1="48" x2="264" y2="48" />
+            <rect className={styles.emptyBar} x="24" y="28" width="24" height="16" rx="4" />
+            <rect className={styles.emptyBar} x="64" y="22" width="24" height="22" rx="4" />
+            <rect className={styles.emptyBar} x="104" y="16" width="24" height="28" rx="4" />
+            <rect className={styles.emptyBar} x="144" y="10" width="24" height="34" rx="4" />
+            <rect className={styles.emptyBarPeak} x="184" y="6" width="24" height="38" rx="4" />
+            <rect className={styles.emptyBarDeload} x="224" y="30" width="24" height="14" rx="4" />
+          </svg>
+          <p className={styles.emptyText}>{t(($) => $.weekly.cycleWorkbench.emptyDraft)}</p>
         </div>
       ) : (
-        <div className={styles.draftArea}>
-          <div className={styles.rationaleBar}>
-            <div>
-              <h3>{draft.scheduleName}</h3>
-              <p>{draft.rationale}</p>
-            </div>
-            <LoadingButton
-              type="button"
-              size="md"
-              width="auto"
-              busy={activating}
-              busyLabel={t(($) => $.weekly.cycleWorkbench.activating)}
-              disabled={activating || generating}
-              onClick={() => void handleActivate()}
-            >
-              {t(($) => $.weekly.cycleWorkbench.activate)}
-            </LoadingButton>
-          </div>
-
-          <section className={styles.sectionBlock}>
-            <h4>{t(($) => $.weekly.cycleWorkbench.timelineTitle)}</h4>
-            <div className={styles.timelineGrid}>
-              {draft.weeks.map((week) => (
-                <div key={week.weekNumber} className={styles.weekCard} data-phase={week.phase}>
-                  <div className={styles.weekTop}>
-                    <strong>
-                      {t(($) => $.weekly.mesocycle.weekProgress, {
-                        current: week.weekNumber,
-                        total: draft.durationWeeks,
-                      })}
-                    </strong>
-                    <span className={styles.phaseTag}>
-                      {t(($) => $.weekly.mesocycle.phases[week.phase])}
-                    </span>
-                  </div>
-                  <div className={styles.weekStats}>
-                    <span>
-                      {t(($) => $.weekly.mesocycle.rirTarget, { rir: week.targetRir.toFixed(1) })}
-                    </span>
-                    <span>
-                      {Math.round(week.volumeMultiplier * 100)}% /{' '}
-                      {Math.round(week.intensityMultiplier * 100)}%
-                    </span>
-                  </div>
+        <div className={styles.draftWorkspace}>
+          <section className={styles.summaryPanel}>
+            <div className={styles.summaryHead}>
+              <div className={styles.summaryCopy}>
+                <div className={styles.summaryEyebrow}>
+                  <span className={styles.goalPill}>{goalLabel(draft.goal, t)}</span>
+                  <span className={styles.summarySpec}>
+                    {t(($) => $.weekly.cycleWorkbench.weeksOption, { count: draft.durationWeeks })}
+                  </span>
                 </div>
-              ))}
+                <h3>{draft.scheduleName}</h3>
+                <p>{draft.rationale}</p>
+              </div>
+              <LoadingButton
+                type="button"
+                size="md"
+                width="auto"
+                busy={activating}
+                busyLabel={t(($) => $.weekly.cycleWorkbench.activating)}
+                disabled={activating || generating}
+                onClick={() => void handleActivate()}
+              >
+                <ArrowButtonContent
+                  direction="right"
+                  label={t(($) => $.weekly.cycleWorkbench.activate)}
+                />
+              </LoadingButton>
             </div>
-          </section>
 
-          {muscleVolumes.length > 0 && (
-            <section className={styles.sectionBlock}>
-              <h4>{t(($) => $.weekly.cycleWorkbench.volumeTitle)}</h4>
-              <div className={styles.volumeGrid}>
-                {muscleVolumes.map((item) => {
-                  const barWidth = Math.min(120, Math.max(4, item.effectiveSets * 5))
+            <div className={styles.waveSection}>
+              <div className={styles.sectionHeaderRow}>
+                <h4>{t(($) => $.weekly.cycleWorkbench.timelineTitle)}</h4>
+              </div>
+              <div className={styles.waveGrid}>
+                {draft.weeks.map((week) => {
+                  const volHeight = Math.round(
+                    Math.min(44, Math.max(10, week.volumeMultiplier * 36)),
+                  )
+                  const intHeight = Math.round(
+                    Math.min(44, Math.max(10, week.intensityMultiplier * 36)),
+                  )
                   return (
-                    <div key={item.muscle} className={styles.volumeRow} data-zone={item.zone}>
-                      <div className={styles.volumeHead}>
-                        <span className={styles.volumeMuscle}>{muscleLabel(item.muscle, t)}</span>
-                        <span className={styles.volumeMeta}>
-                          <strong>
-                            {t(($) => $.weekly.volumeZone.setsCount, { count: item.effectiveSets })}
-                          </strong>
-                          <span className={styles.zoneTag}>
-                            {t(($) => $.weekly.volumeZone[item.zone])}
-                          </span>
+                    <div key={week.weekNumber} className={styles.weekNode} data-phase={week.phase}>
+                      <div className={styles.weekHead}>
+                        <span className={styles.weekIndex}>W{laneNumber(week.weekNumber)}</span>
+                        <span className={styles.phaseTag}>
+                          {t(($) => $.weekly.mesocycle.phases[week.phase])}
                         </span>
                       </div>
+
                       <svg
-                        className={styles.volumeSvg}
-                        viewBox="0 0 120 6"
+                        className={styles.waveMeter}
+                        viewBox="0 0 64 48"
                         preserveAspectRatio="none"
                         aria-hidden="true"
                       >
+                        <line className={styles.waveAxis} x1="0" y1="47" x2="64" y2="47" />
                         <rect
-                          className={styles.volumeOptimalSvg}
-                          x="50"
-                          y="0"
-                          width="50"
-                          height="6"
-                          rx="3"
+                          className={styles.waveVolBar}
+                          x="8"
+                          y={46 - volHeight}
+                          width="20"
+                          height={volHeight}
+                          rx="4"
                         />
                         <rect
-                          className={styles.volumeFillSvg}
-                          x="0"
-                          y="0"
-                          width={barWidth}
-                          height="6"
-                          rx="3"
+                          className={styles.waveIntBar}
+                          x="36"
+                          y={46 - intHeight}
+                          width="20"
+                          height={intHeight}
+                          rx="4"
                         />
                       </svg>
+
+                      <div className={styles.weekMetrics}>
+                        <span className={styles.weekRir}>
+                          {t(($) => $.weekly.mesocycle.rirTarget, {
+                            rir: week.targetRir.toFixed(1),
+                          })}
+                        </span>
+                        <span className={styles.weekRatio}>
+                          {Math.round(week.volumeMultiplier * 100)}% /{' '}
+                          {Math.round(week.intensityMultiplier * 100)}%
+                        </span>
+                      </div>
                     </div>
                   )
                 })}
               </div>
-            </section>
-          )}
-
-          <section className={styles.sectionBlock}>
-            <h4>{t(($) => $.weekly.cycleWorkbench.boardTitle)}</h4>
-            <div className={styles.daysGrid}>
-              {draft.days.map((day) => {
-                const plan = day.planKey ? planByKey.get(day.planKey) : undefined
-                return (
-                  <article key={day.dayOfWeek} className={styles.dayCard} data-type={day.dayType}>
-                    <header className={styles.dayHead}>
-                      <div>
-                        <span className={styles.dayName}>
-                          {t(($) => $.weekly.days[dayOfWeekKey(day.dayOfWeek)])}
-                        </span>
-                        <strong className={styles.dayTitle}>
-                          {day.dayType === 'TRAINING'
-                            ? (plan?.name ?? day.label)
-                            : t(($) => $.weekly.restShort)}
-                        </strong>
-                      </div>
-                      <TextButton
-                        type="button"
-                        size="sm"
-                        tone="muted"
-                        onClick={() => toggleDayType(day)}
-                      >
-                        {day.dayType === 'TRAINING'
-                          ? t(($) => $.weekly.cycleWorkbench.toggleRest)
-                          : t(($) => $.weekly.cycleWorkbench.toggleTrain)}
-                      </TextButton>
-                    </header>
-
-                    {day.dayType === 'TRAINING' && plan && (
-                      <ul className={styles.exerciseList}>
-                        {plan.exercises.map((ex) => (
-                          <li key={ex.exerciseId} className={styles.exerciseRow}>
-                            <span className={styles.exerciseName}>{ex.name}</span>
-                            <div className={styles.setsStepper}>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                shape="circle"
-                                onClick={() => updateExerciseSets(plan.key, ex.exerciseId, -1)}
-                              >
-                                −
-                              </Button>
-                              <span>
-                                {ex.sets} {t(($) => $.weekly.cycleWorkbench.setsUnit)}
-                              </span>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                shape="circle"
-                                onClick={() => updateExerciseSets(plan.key, ex.exerciseId, 1)}
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
-                )
-              })}
             </div>
           </section>
+
+          <div className={styles.splitLayout}>
+            <section className={styles.boardColumn} aria-labelledby="cycle-board-title">
+              <div className={styles.sectionHeaderRow}>
+                <h4 id="cycle-board-title">{t(($) => $.weekly.cycleWorkbench.boardTitle)}</h4>
+              </div>
+              <div className={styles.daysGrid}>
+                {draft.days.map((day) => {
+                  const plan = day.planKey ? planByKey.get(day.planKey) : undefined
+                  return (
+                    <article key={day.dayOfWeek} className={styles.dayCard} data-type={day.dayType}>
+                      <header className={styles.dayHead}>
+                        <div className={styles.dayIdentity}>
+                          <span className={styles.dayLane} aria-hidden="true">
+                            {laneNumber(day.dayOfWeek)}
+                          </span>
+                          <div className={styles.dayTextGroup}>
+                            <span className={styles.dayName}>
+                              {t(($) => $.weekly.days[dayOfWeekKey(day.dayOfWeek)])}
+                            </span>
+                            <strong className={styles.dayTitle}>
+                              {day.dayType === 'TRAINING'
+                                ? (plan?.name ?? day.label)
+                                : t(($) => $.weekly.restShort)}
+                            </strong>
+                          </div>
+                        </div>
+                        <TextButton
+                          type="button"
+                          size="sm"
+                          tone="muted"
+                          onClick={() => toggleDayType(day)}
+                        >
+                          {day.dayType === 'TRAINING'
+                            ? t(($) => $.weekly.cycleWorkbench.toggleRest)
+                            : t(($) => $.weekly.cycleWorkbench.toggleTrain)}
+                        </TextButton>
+                      </header>
+
+                      {day.dayType === 'TRAINING' && plan && (
+                        <ul className={styles.exerciseList}>
+                          {plan.exercises.map((ex) => (
+                            <li key={ex.exerciseId} className={styles.exerciseRow}>
+                              <span className={styles.exerciseName}>{ex.name}</span>
+                              <div className={styles.setsStepper}>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  shape="circle"
+                                  onClick={() => updateExerciseSets(plan.key, ex.exerciseId, -1)}
+                                >
+                                  −
+                                </Button>
+                                <span className={styles.setsCount}>
+                                  <strong>{ex.sets}</strong>
+                                  <span>{t(($) => $.weekly.cycleWorkbench.setsUnit)}</span>
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  shape="circle"
+                                  onClick={() => updateExerciseSets(plan.key, ex.exerciseId, 1)}
+                                >
+                                  +
+                                </Button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+
+            {muscleVolumes.length > 0 && (
+              <aside className={styles.telemetryColumn} aria-labelledby="cycle-volume-title">
+                <div className={styles.telemetryPanel}>
+                  <header className={styles.telemetryHead}>
+                    <h4 id="cycle-volume-title">{t(($) => $.weekly.cycleWorkbench.volumeTitle)}</h4>
+                    <span className={styles.telemetryTotal}>
+                      <strong>{totalWeeklySets}</strong>
+                      <span>{t(($) => $.weekly.cycleWorkbench.setsUnit)}</span>
+                    </span>
+                  </header>
+
+                  <div className={styles.volumeLedger}>
+                    {muscleVolumes.map((item) => {
+                      const fillWidth = Math.min(120, Math.max(4, (item.effectiveSets / 24) * 120))
+                      return (
+                        <div key={item.muscle} className={styles.volumeRow} data-zone={item.zone}>
+                          <div className={styles.volumeHead}>
+                            <span className={styles.volumeMuscle}>
+                              {muscleLabel(item.muscle, t)}
+                            </span>
+                            <span className={styles.volumeMeta}>
+                              <strong className={styles.volumeFigure}>{item.effectiveSets}</strong>
+                              <span className={styles.volumeUnit}>
+                                {t(($) => $.weekly.cycleWorkbench.setsUnit)}
+                              </span>
+                              <span className={styles.zoneTag}>
+                                {t(($) => $.weekly.volumeZone[item.zone])}
+                              </span>
+                            </span>
+                          </div>
+                          <svg
+                            className={styles.volumeSvg}
+                            viewBox="0 0 120 8"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              className={styles.volumeTrackSvg}
+                              x="0"
+                              y="1"
+                              width="120"
+                              height="6"
+                              rx="3"
+                            />
+                            <rect
+                              className={styles.volumeOptimalSvg}
+                              x="50"
+                              y="0"
+                              width="50"
+                              height="8"
+                              rx="2"
+                            />
+                            <rect
+                              className={styles.volumeFillSvg}
+                              x="0"
+                              y="1"
+                              width={fillWidth}
+                              height="6"
+                              rx="3"
+                            />
+                          </svg>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </aside>
+            )}
+          </div>
         </div>
       )}
     </section>

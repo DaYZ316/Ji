@@ -11,15 +11,19 @@ type MeasurementKey = keyof BodyMeasurementsSummary
 type MetricDescriptor = {
   key: MeasurementKey
   unitKey: 'pctUnit' | 'cmUnit'
+  code: string
 }
 
-const METRICS: readonly MetricDescriptor[] = [
-  { key: 'bodyFatPct', unitKey: 'pctUnit' },
-  { key: 'waistCm', unitKey: 'cmUnit' },
-  { key: 'chestCm', unitKey: 'cmUnit' },
-  { key: 'hipCm', unitKey: 'cmUnit' },
-  { key: 'armCm', unitKey: 'cmUnit' },
-  { key: 'thighCm', unitKey: 'cmUnit' },
+const PRIMARY_METRICS: readonly MetricDescriptor[] = [
+  { key: 'bodyFatPct', unitKey: 'pctUnit', code: 'BF' },
+  { key: 'waistCm', unitKey: 'cmUnit', code: 'WA' },
+]
+
+const SECONDARY_METRICS: readonly MetricDescriptor[] = [
+  { key: 'chestCm', unitKey: 'cmUnit', code: 'CH' },
+  { key: 'hipCm', unitKey: 'cmUnit', code: 'HP' },
+  { key: 'armCm', unitKey: 'cmUnit', code: 'AR' },
+  { key: 'thighCm', unitKey: 'cmUnit', code: 'TH' },
 ]
 
 type BodyMeasurementsPanelProps = {
@@ -34,27 +38,46 @@ function signedDelta(value: number): string {
   return value > 0 ? `+${formatted}` : formatted
 }
 
-function renderCell(
-  descriptor: MetricDescriptor,
-  metric: MeasurementMetricSummary | null | undefined,
-  unitLabel: string,
-  label: string,
-  revealed: boolean,
-  delay: number,
-  noRecordLabel: string,
-) {
+function MetricCell({
+  descriptor,
+  metric,
+  unitLabel,
+  label,
+  revealed,
+  delay,
+  noRecordLabel,
+  featured,
+}: {
+  descriptor: MetricDescriptor
+  metric: MeasurementMetricSummary | null | undefined
+  unitLabel: string
+  label: string
+  revealed: boolean
+  delay: number
+  noRecordLabel: string
+  featured?: boolean
+}) {
   return (
-    <div key={descriptor.key} className={styles.cell}>
+    <div
+      className={featured ? styles.heroCell : styles.ledgerCell}
+      data-empty={!metric ? 'true' : undefined}
+    >
       <div className={styles.cellTop}>
-        <span className={styles.cellLabel}>{label}</span>
+        <span className={styles.cellLabelGroup}>
+          <span className={styles.cellCode} aria-hidden="true">
+            {descriptor.code}
+          </span>
+          <span className={styles.cellLabel}>{label}</span>
+        </span>
         {metric && metric.change !== null && metric.change !== 0 && (
           <span className={styles.deltaBadge} data-direction={metric.change > 0 ? 'up' : 'down'}>
             {signedDelta(metric.change)} {unitLabel}
           </span>
         )}
       </div>
+
       <div className={styles.cellValueRow}>
-        <strong className={styles.cellValue}>
+        <strong className={featured ? styles.heroValue : styles.ledgerValue}>
           {metric ? (
             <AnimatedNumber
               value={metric.latest}
@@ -68,8 +91,11 @@ function renderCell(
             '—'
           )}
         </strong>
-        {metric && <span className={styles.cellUnit}>{unitLabel}</span>}
+        {metric && (
+          <span className={featured ? styles.heroUnit : styles.ledgerUnit}>{unitLabel}</span>
+        )}
       </div>
+
       <span className={styles.cellDate}>
         {metric ? formatShortDate(metric.latestDate) : noRecordLabel}
       </span>
@@ -84,7 +110,8 @@ export function BodyMeasurementsPanel({
   onRecord,
 }: BodyMeasurementsPanelProps) {
   const { t } = useTranslation('progress')
-  const hasAny = METRICS.some((item) => Boolean(summary?.[item.key]))
+  const allMetrics = [...PRIMARY_METRICS, ...SECONDARY_METRICS]
+  const hasAny = allMetrics.some((item) => Boolean(summary?.[item.key]))
 
   return (
     <section
@@ -92,7 +119,7 @@ export function BodyMeasurementsPanel({
       data-revealed={revealed ? 'true' : undefined}
       aria-labelledby="progress-measurements-title"
     >
-      <div className={styles.head}>
+      <header className={styles.head}>
         <div className={styles.titleGroup}>
           <h3 id="progress-measurements-title">{t(($) => $.weight.measurements.title)}</h3>
           <p className={styles.note}>{t(($) => $.weight.measurements.subtitle)}</p>
@@ -100,34 +127,67 @@ export function BodyMeasurementsPanel({
         <Button type="button" variant="secondary" size="sm" motion="rise" onClick={onRecord}>
           {t(($) => $.weight.measurements.record)}
         </Button>
-      </div>
+      </header>
 
       {loading ? (
-        <div className={styles.grid} aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((slot) => (
-            <div key={slot} className={styles.skeletonCell}>
-              <span className={styles.skeletonLabel}>
-                <Skeleton />
-              </span>
-              <span className={styles.skeletonValue}>
-                <Skeleton />
-              </span>
-            </div>
-          ))}
+        <div className={styles.skeletonWrap} aria-hidden="true">
+          <div className={styles.heroTrack}>
+            {[0, 1].map((slot) => (
+              <div key={slot} className={styles.skeletonHero}>
+                <span className={styles.skeletonLabel}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonHeroValue}>
+                  <Skeleton />
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className={styles.ledgerTrack}>
+            {[0, 1, 2, 3].map((slot) => (
+              <div key={slot} className={styles.skeletonCell}>
+                <span className={styles.skeletonLabel}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonValue}>
+                  <Skeleton />
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
-        <div className={styles.grid} data-empty={!hasAny ? 'true' : undefined}>
-          {METRICS.map((descriptor, index) =>
-            renderCell(
-              descriptor,
-              summary?.[descriptor.key],
-              t(($) => $.weight.measurements[descriptor.unitKey]),
-              t(($) => $.weight.measurements[descriptor.key]),
-              revealed,
-              index * 45,
-              t(($) => $.weight.measurements.unrecorded),
-            ),
-          )}
+        <div className={styles.body} data-empty={!hasAny ? 'true' : undefined}>
+          <div className={styles.heroTrack}>
+            {PRIMARY_METRICS.map((descriptor, index) => (
+              <MetricCell
+                key={descriptor.key}
+                descriptor={descriptor}
+                metric={summary?.[descriptor.key]}
+                unitLabel={t(($) => $.weight.measurements[descriptor.unitKey])}
+                label={t(($) => $.weight.measurements[descriptor.key])}
+                revealed={revealed}
+                delay={index * 60}
+                noRecordLabel={t(($) => $.weight.measurements.unrecorded)}
+                featured
+              />
+            ))}
+          </div>
+
+          <div className={styles.ledgerTrack}>
+            {SECONDARY_METRICS.map((descriptor, index) => (
+              <MetricCell
+                key={descriptor.key}
+                descriptor={descriptor}
+                metric={summary?.[descriptor.key]}
+                unitLabel={t(($) => $.weight.measurements[descriptor.unitKey])}
+                label={t(($) => $.weight.measurements[descriptor.key])}
+                revealed={revealed}
+                delay={(index + 2) * 55}
+                noRecordLabel={t(($) => $.weight.measurements.unrecorded)}
+              />
+            ))}
+          </div>
         </div>
       )}
     </section>

@@ -212,7 +212,9 @@ export function NutritionPage() {
   const { ref: timelineRef, revealed: timelineRevealed } = useRevealState<HTMLElement>({
     reveal: true,
   })
-  const favoritesEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const { ref: favoritesRef, revealed: favoritesRevealed } = useRevealState<HTMLElement>({
+    reveal: true,
+  })
   const layoutMotionRef = useLayoutMotion<HTMLDivElement>()
 
   const weekDays = buildWeekStrip(date, today)
@@ -1667,7 +1669,7 @@ export function NutritionPage() {
             </section>
 
             <section
-              ref={favoritesEntrance.ref}
+              ref={favoritesRef}
               className={styles.favorites}
               data-layout-item=""
               aria-labelledby="nutrition-favorites-title"
@@ -1682,7 +1684,7 @@ export function NutritionPage() {
                     <span className={styles.capacityCurrent}>
                       <AnimatedNumber
                         value={templateList.length}
-                        active={favoritesEntrance.revealed}
+                        active={favoritesRevealed}
                         duration={480}
                       />
                     </span>
@@ -1900,7 +1902,7 @@ export function NutritionPage() {
                                 <span className={styles.sportFigure}>
                                   <AnimatedNumber
                                     value={Math.round(template.totals.caloriesKcal)}
-                                    active={favoritesEntrance.revealed}
+                                    active={favoritesRevealed}
                                     delay={Math.min(index, 5) * 55}
                                     duration={520}
                                   />

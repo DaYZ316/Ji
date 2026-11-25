@@ -1805,15 +1805,19 @@
 }
 
 .mesocycleStrip {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.mesocycleHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
 }
 
 .mesocycleMeta {
@@ -1824,93 +1828,187 @@
 }
 
 .mesocycleBadge {
-  padding: 0.15rem var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
 
 .mesocycleTitle {
   color: var(--ink);
-  font-size: var(--font-small);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
 }
 
-.mesocycleDetail {
+.mesocyclePhase {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--stroke-width) solid var(--border-strong);
   color: var(--muted);
   font-size: var(--font-id);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
 }
 
 .mesocycleDeload {
-  padding: 0.15rem var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--primary);
+  background: var(--ink);
+  color: var(--surface);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+}
+
+.mesocycleFigures {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mesocycleWeekFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  transform: skewX(var(--figure-slant));
+}
+
+.mesocycleWeekTotal {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.mesocycleRir {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.mesocycleTrack {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.mesocycleSegment {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: var(--radius-label);
+  background: var(--raised);
+}
+
+.mesocycleSegment[data-state='passed'] {
+  background: var(--ink);
+}
+
+.mesocycleSegment[data-state='current'] {
+  background: var(--primary);
 }
 
 .volumeSummaryStrip {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: var(--stroke-width) solid var(--border);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-panel);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .volumeSummaryTitle {
   margin: 0;
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
-.volumeChipsGrid {
+.volumeLedgerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.volumeCell {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.volumeCellTop {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.volumeChip {
-  display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  padding: 0.25rem var(--space-3);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-label);
-  background: var(--surface);
   font-size: var(--font-id);
-  font-variant-numeric: tabular-nums;
-}
-
-.volumeChip[data-zone='OPTIMAL'] {
-  border-color: var(--primary);
 }
 
 .volumeChipName {
   color: var(--ink);
-  font-weight: var(--weight-medium);
-}
-
-.volumeChipSets {
-  color: var(--muted);
-}
-
-.volumeZoneTag {
-  color: var(--primary);
   font-weight: var(--weight-semibold);
 }
 
-.volumeChip[data-zone='UNDER'] .volumeZoneTag {
+.volumeZoneTag {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.volumeCell[data-zone='UNDER'] .volumeZoneTag {
   color: var(--muted);
 }
 
-.volumeChip[data-zone='HIGH'] .volumeZoneTag {
+.volumeCell[data-zone='HIGH'] .volumeZoneTag {
   color: var(--negative);
+}
+
+.volumeCellBottom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.volumeCellFigure {
+  display: inline-block;
+  min-width: 1.4rem;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.volumeMiniBar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: visible;
+}
+
+.volumeMiniTrack {
+  fill: var(--raised);
+}
+
+.volumeMiniZone {
+  fill: var(--border-strong);
+  opacity: 0.45;
+}
+
+.volumeMiniFill {
+  fill: var(--muted);
+}
+
+.volumeCell[data-zone='OPTIMAL'] .volumeMiniFill {
+  fill: var(--primary);
+}
+
+.volumeCell[data-zone='HIGH'] .volumeMiniFill {
+  fill: var(--negative);
 }
 
 @media (prefers-reduced-motion: reduce) {

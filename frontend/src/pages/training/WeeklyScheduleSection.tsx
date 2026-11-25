@@ -1004,64 +1004,137 @@ export function WeeklyScheduleSection({
             />
 
             {currentSchedule.activeMesocycle && (
-              <div className={styles.mesocycleStrip}>
-                <div className={styles.mesocycleMeta}>
-                  <span className={styles.mesocycleBadge}>
-                    {t(($) => $.weekly.mesocycle.badge)}
-                  </span>
-                  <strong className={styles.mesocycleTitle}>
-                    {currentSchedule.activeMesocycle.name}
-                  </strong>
-                  <span className={styles.mesocycleDetail}>
-                    {t(($) => $.weekly.mesocycle.weekProgress, {
-                      current: currentSchedule.activeMesocycle.currentWeekNumber,
-                      total: currentSchedule.activeMesocycle.durationWeeks,
-                    })}
+              <section
+                className={styles.mesocycleStrip}
+                aria-label={t(($) => $.weekly.mesocycle.badge)}
+              >
+                <div className={styles.mesocycleHeader}>
+                  <div className={styles.mesocycleMeta}>
+                    <span className={styles.mesocycleBadge}>
+                      {t(($) => $.weekly.mesocycle.badge)}
+                    </span>
+                    <strong className={styles.mesocycleTitle}>
+                      {currentSchedule.activeMesocycle.name}
+                    </strong>
                     {currentSchedule.activeMesocycle.currentWeek && (
-                      <>
-                        {' · '}
+                      <span className={styles.mesocyclePhase}>
                         {t(
                           ($) =>
                             $.weekly.mesocycle.phases[
                               currentSchedule.activeMesocycle!.currentWeek!.phase
                             ],
                         )}
-                        {' · '}
+                      </span>
+                    )}
+                    {currentSchedule.activeMesocycle.currentWeek?.phase === 'DELOAD' && (
+                      <span className={styles.mesocycleDeload}>
+                        {t(($) => $.weekly.mesocycle.deloadTag)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className={styles.mesocycleFigures}>
+                    <span className={styles.mesocycleWeekFigure}>
+                      W{String(currentSchedule.activeMesocycle.currentWeekNumber).padStart(2, '0')}
+                      <span className={styles.mesocycleWeekTotal}>
+                        /{String(currentSchedule.activeMesocycle.durationWeeks).padStart(2, '0')}
+                      </span>
+                    </span>
+                    {currentSchedule.activeMesocycle.currentWeek && (
+                      <span className={styles.mesocycleRir}>
                         {t(($) => $.weekly.mesocycle.rirTarget, {
                           rir: currentSchedule.activeMesocycle.currentWeek.targetRir.toFixed(1),
                         })}
-                      </>
+                      </span>
                     )}
-                  </span>
+                  </div>
                 </div>
-                {currentSchedule.activeMesocycle.currentWeek?.phase === 'DELOAD' && (
-                  <span className={styles.mesocycleDeload}>
-                    {t(($) => $.weekly.mesocycle.deloadTag)}
-                  </span>
-                )}
-              </div>
+
+                <div className={styles.mesocycleTrack} aria-hidden="true">
+                  {Array.from(
+                    { length: currentSchedule.activeMesocycle.durationWeeks },
+                    (_, index) => {
+                      const weekNum = index + 1
+                      const state =
+                        weekNum < currentSchedule.activeMesocycle!.currentWeekNumber
+                          ? 'passed'
+                          : weekNum === currentSchedule.activeMesocycle!.currentWeekNumber
+                            ? 'current'
+                            : 'upcoming'
+                      return (
+                        <span
+                          key={weekNum}
+                          className={styles.mesocycleSegment}
+                          data-state={state}
+                        />
+                      )
+                    },
+                  )}
+                </div>
+              </section>
             )}
 
             {currentSchedule.plannedMuscleVolumes &&
               currentSchedule.plannedMuscleVolumes.length > 0 && (
-                <div className={styles.volumeSummaryStrip}>
+                <section
+                  className={styles.volumeSummaryStrip}
+                  aria-label={t(($) => $.weekly.volumeZone.title)}
+                >
                   <p className={styles.volumeSummaryTitle}>{t(($) => $.weekly.volumeZone.title)}</p>
-                  <div className={styles.volumeChipsGrid}>
-                    {currentSchedule.plannedMuscleVolumes.map((item) => (
-                      <span key={item.muscle} className={styles.volumeChip} data-zone={item.zone}>
-                        <span className={styles.volumeChipName}>
-                          {muscleDisplayName(item.muscle, t)}
-                        </span>
-                        <span className={styles.volumeChipSets}>
-                          {t(($) => $.weekly.volumeZone.setsCount, { count: item.effectiveSets })}
-                        </span>
-                        <span className={styles.volumeZoneTag}>
-                          {t(($) => $.weekly.volumeZone[item.zone])}
-                        </span>
-                      </span>
-                    ))}
+                  <div className={styles.volumeLedgerGrid}>
+                    {currentSchedule.plannedMuscleVolumes.map((item) => {
+                      const fillWidth = Math.min(100, Math.max(6, (item.effectiveSets / 24) * 100))
+                      return (
+                        <div key={item.muscle} className={styles.volumeCell} data-zone={item.zone}>
+                          <div className={styles.volumeCellTop}>
+                            <span className={styles.volumeChipName}>
+                              {muscleDisplayName(item.muscle, t)}
+                            </span>
+                            <span className={styles.volumeZoneTag}>
+                              {t(($) => $.weekly.volumeZone[item.zone])}
+                            </span>
+                          </div>
+                          <div className={styles.volumeCellBottom}>
+                            <strong className={styles.volumeCellFigure}>
+                              {item.effectiveSets}
+                            </strong>
+                            <svg
+                              className={styles.volumeMiniBar}
+                              viewBox="0 0 100 6"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                            >
+                              <rect
+                                className={styles.volumeMiniTrack}
+                                x="0"
+                                y="1"
+                                width="100"
+                                height="4"
+                                rx="2"
+                              />
+                              <rect
+                                className={styles.volumeMiniZone}
+                                x="41.6"
+                                y="0"
+                                width="41.6"
+                                height="6"
+                                rx="1.5"
+                              />
+                              <rect
+                                className={styles.volumeMiniFill}
+                                x="0"
+                                y="1"
+                                width={fillWidth}
+                                height="4"
+                                rx="2"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
-                </div>
+                </section>
               )}
 
             <div
