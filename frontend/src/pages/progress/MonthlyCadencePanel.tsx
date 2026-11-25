@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MealCalendar } from '@/shared/nutrition/api'
 import type { WorkoutCalendar } from '@/shared/training/progress'
@@ -45,9 +45,34 @@ export function MonthlyCadencePanel({
   const { t } = useTranslation('progress')
   const titleId = useId()
   const svgRef = useRef<SVGSVGElement>(null)
+  const spotlightRef = useRef<HTMLDivElement>(null)
   const suppressedHoverDayRef = useRef<string | null>(null)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [pinnedDay, setPinnedDay] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (pinnedDay === null) return
+
+    function handleDocumentPointerDown(event: globalThis.PointerEvent) {
+      const target = event.target
+      if (target instanceof Element) {
+        if (svgRef.current?.contains(target) && target.closest('[data-day-index]')) {
+          return
+        }
+        if (spotlightRef.current?.contains(target)) {
+          return
+        }
+      }
+      suppressedHoverDayRef.current = null
+      setPinnedDay(null)
+      setHoveredDay(null)
+    }
+
+    document.addEventListener('pointerdown', handleDocumentPointerDown)
+    return () => {
+      document.removeEventListener('pointerdown', handleDocumentPointerDown)
+    }
+  }, [pinnedDay])
 
   const { ref: panelRef, revealed } = useRevealState<HTMLElement>()
   const backCurrentPresence = usePresence(month !== currentMonth, 220)
@@ -351,6 +376,7 @@ export function MonthlyCadencePanel({
               </ul>
 
               <div
+                ref={spotlightRef}
                 className={styles.cadenceSpotlight}
                 data-active={activeDay !== null || undefined}
                 aria-live="polite"
