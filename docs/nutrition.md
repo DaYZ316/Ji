@@ -40,17 +40,18 @@ factor = LIGHT 0.85 / NORMAL 1.0 / HEAVY 1.20
 - 一键复刻按当前记录日期生成一餐，来源为 `TEMPLATE`，同时累加使用次数与最近使用时间。
 - 常吃删除后保留已有餐食记录，只把餐食的 `template_id` 置空。
 
-## 体重记录与自适应 TDEE（M3）
+## 体重、体脂围度与自适应 TDEE（M3）
 
-- 每人每天最多一条体重记录，`PUT /api/v1/nutrition/weights/{date}?timeZone=IANA` 按日期 upsert，体重 20.0–500.0 kg（一位小数），备注不超过 200 字；日期不早于 2000-01-01、不晚于用户时区的明天。版本与操作幂等沿用饮食模块口径：先锁用户，重复 `operationId` 同载荷重放返回当前记录，篡改载荷或过期版本返回 409。
-- 保存或删除最新日期的记录时，在同一事务内把 `user_profile.weight_kg` 同步为剩余最新一条体重；删除非最新日期不影响资料体重，全部删空时保留原值不清空。资料缓存随提交失效，Mifflin-St Jeor 推荐值与 AI 身体资料随之更新。
-- 趋势体重使用 EMA 平滑（α = 0.20）：首条记录直接作为趋势起点，之后每个称重日按 `T = 0.2 × W + 0.8 × 上一趋势` 递推，未称重日保持上一趋势值。递推状态保留 6 位小数，仅输出点四舍五入到 0.1 kg，避免 ≤0.2 kg 的小幅变化被逐步舍入抹平、趋势永不收敛。趋势从用户全部历史顺序计算，窗口切片不改变数值。
-- `GET /api/v1/nutrition/weights?days=7..365&timeZone=IANA`（默认 90 天）返回窗口内实测与趋势双序列、区间趋势变化、周变化率（跨度 ≥ 7 天）、实测最低 / 最高、今日与最新记录，以及自适应 TDEE 视图；尚无记录时 `profileWeightKg` 回显资料体重供引导预填。
-- 自适应 TDEE 固定回看 28 个自然日：有效记餐日（当日总热量 ≥ 800 kcal）≥ 14 天、窗口内称重 ≥ 4 次且首尾跨度 ≥ 10 天才进入 `READY`，否则返回 `INSUFFICIENT_DATA` 与三项进度，不输出失真数值。
+- 每人每天最多一条身体指标记录，`PUT /api/v1/nutrition/weights/{date}?timeZone=IANA` 按日期 upsert：`weight_kg`（20.0–500.0 kg，可空）与体脂率 `bodyFatPct`（3.0–70.0%）、5 项围度（`chestCm` 40–200、`waistCm` 35–200、`hipCm` 45–200、`armCm` 12–80、`thighCm` 25–120 cm）至少填写一项，备注不超过 200 字；日期不早于 2000-01-01、不晚于用户时区的明天。版本与操作幂等沿用饮食模块口径：先锁用户，重复 `operationId` 同载荷重放返回当前记录，篡改载荷或过期版本返回 409。饮食页快速体重保存会透传已有体脂与围度，不覆盖既有测量。
+- 保存或删除最新含体重日期的记录时，在同一事务内把 `user_profile.weight_kg` 同步为剩余最新一条体重；删除非最新日期或仅保存围度不影响资料体重，全部删空时保留原值不清空。资料缓存随提交失效，Mifflin-St Jeor 推荐值与 AI 身体资料随之更新。
+- 趋势体重使用 EMA 平滑（α = 0.20）：首条有效体重记录直接作为趋势起点，仅量围度而 `weight_kg` 为空的记录自动跳过不中断或歪斜趋势；每个称重日按 `T = 0.2 × W + 0.8 × 上一趋势` 递推，未称重日保持上一趋势值。递推状态保留 6 位小数，仅输出点四舍五入到 0.1 kg。趋势从用户全部历史顺序计算，窗口切片不改变数值。
+- `GET /api/v1/nutrition/weights?days=7..365&timeZone=IANA`（默认 90 天）返回窗口内实测与趋势双序列、`latestMeasurements`（体脂率与 5 项围度最新值、日期及相对前次变化）、区间趋势变化、周变化率（跨度 ≥ 7 天）、实测最低 / 最高、今日与最新记录，以及自适应 TDEE 视图；尚无记录时 `profileWeightKg` 回显资料体重供引导预填。
+- 自适应 TDEE 固定回看 28 个自然日：有效记餐日（当日总热量 ≥ 800 kcal）**≥ 10 天**、窗口内称重 ≥ 4 次且首尾跨度 ≥ 10 天才进入 `READY`，否则返回 `INSUFFICIENT_DATA` 与三项进度，不输出失真数值。
   - `E_obs = 有效日平均摄入 − (趋势体重变化 / 跨度天数) × 7700`；`w = min(1, 有效记餐天数 / 21)`；`E_adaptive = clamp(round0(w × E_obs + (1 − w) × 公式先验), 1000, 6500)`。公式先验为 Mifflin-St Jeor 维持热量，缺失身体资料时回退 2000 kcal。
   - 置信度：有效记餐 ≥ 21 天、称重 ≥ 10 次、跨度 ≥ 18 天为 `HIGH`，其余 `READY` 为 `MEDIUM`。
   - 推荐目标按当前方向折算（`CUT ×0.85 / MAINTAIN ×1.0 / BULK ×1.10`，热量夹在 1200–6000），宏量营养素按最新趋势体重与推荐值同口径计算；`recommendedByGoal` 同时返回三个方向的推荐值，目标弹窗按表单当前选中方向填入且不改动方向选择。与当前基础目标相差 ≥ 100 kcal 时提示一键校准。校准写入营养目标走既有 `PUT /profile` 版本校验，不自动覆盖用户手动目标。
-- `GET /daily` 追加所选日期的 `weightEntry`（含趋势体重）、截至该日的 `latestTrendWeightKg` 与资料体重 `profileWeightKg`（无体重记录时供胶囊预填）；`GET /profile` 追加 `adaptiveTdee` 视图，两者均接受可选 `timeZone`（默认 UTC）。AI 识餐的当日上下文只读取目标、摄入与餐食摘要，不查询体重历史。
+- **每周代谢校准报告（V42）**：每周一通过 `GET /api/v1/nutrition/weekly-reports/latest?timeZone=...` 按需懒物化本周的 `nutrition_weekly_report`（唯一键 `(user_id, week_start_date)`），对比上一基准 TDEE 与当前估算消耗并给出推荐日摄入与三大营养素；`/progress` 与 `/home` 顶部展示可操作校准卡，支持 `POST /weekly-reports/{id}/apply` 一键写回营养目标（含版本校验）与 `dismiss` 忽略；`GET /weekly-reports` 返回最近周报历史。
+- `GET /daily` 追加所选日期的 `weightEntry`（含趋势体重、体脂与围度）、截至该日的 `latestTrendWeightKg` 与资料体重 `profileWeightKg`；`GET /profile` 追加 `adaptiveTdee` 视图，两者均接受可选 `timeZone`（默认 UTC）。AI 识餐的当日上下文只读取目标、摄入与餐食摘要，不查询体重历史。
 
 ## AI 一句话 / 识图记餐
 
@@ -81,11 +82,15 @@ factor = LIGHT 0.85 / NORMAL 1.0 / HEAVY 1.20
 | PUT / DELETE | `/api/v1/nutrition/templates/{id}` | 版本校验更新或删除 |
 | POST | `/api/v1/nutrition/templates/{id}/log` | 一键复刻为当日餐食 |
 | GET | `/api/v1/nutrition/workouts/{workoutId}/post-workout-suggestion` | 练后补给建议与已记录状态 |
-| GET | `/api/v1/nutrition/weights` | 体重趋势窗口（`days` 7–365，默认 90）与自适应 TDEE |
-| PUT / DELETE | `/api/v1/nutrition/weights/{date}` | 按日期版本校验保存或删除体重，同步资料体重 |
-| POST | `/api/v1/ai/inline/meal-parse` | 文字 / 图片结构化识餐（含自然语言描述） |
-| POST | `/api/v1/ai/inline/meal-refine` | 无状态微调文字描述与营养预估（零会话存储） |
+| `GET /api/v1/nutrition/weights` | 体重与围度趋势窗口（`days` 7–365，默认 90）、`latestMeasurements` 与自适应 TDEE |
+| `PUT / DELETE` | `/api/v1/nutrition/weights/{date}` | 按日期版本校验保存或删除身体指标，同步资料体重（支持仅存围度） |
+| `GET` | `/api/v1/nutrition/weekly-reports/latest` | 按周一时区懒物化并返回本周代谢校准报告 |
+| `GET` | `/api/v1/nutrition/weekly-reports` | 最近每周代谢校准报告列表（`limit` 1–24） |
+| `POST` | `/api/v1/nutrition/weekly-reports/{id}/apply` | 一键应用本周代谢校准推荐目标并递增版本 |
+| `POST` | `/api/v1/nutrition/weekly-reports/{id}/dismiss` | 忽略本周代谢校准报告 |
+| `POST` | `/api/v1/ai/inline/meal-parse` | 文字 / 图片结构化识餐（含自然语言描述，走 `FAST_STRUCTURED` 路由） |
+| `POST` | `/api/v1/ai/inline/meal-refine` | 无状态微调文字描述与营养预估（零会话存储，走 `FAST_STRUCTURED` 路由） |
 
 ## 验证边界
 
-迁移 `V38`、`V39`、后端编译、前端类型检查、ESLint、Stylelint、i18n、规范测试、饮食纯函数与四栏导航测试已在 M2 轮执行；M3 轮执行 `NutritionRulesTests`（EMA 与自适应 TDEE）、`DatabaseIntegrityTests`（V39 约束与升级）、`NutritionModuleTests`（体重端到端、幂等、资料同步与回退）、模块边界测试、前端 `test:nutrition`（体重图表布局）、`test:i18n`、`test:standards`、lint 与生产构建。M3 验收修复轮新增 EMA 小幅变化收敛（`NutritionRulesTests`）与图表 X 轴时间比例（`test:nutrition`）回归，修正窗口外日期编辑、胶囊状态同步与删除确认，并复跑上述全部检查。真实数据库迁移、真实模型识图质量、训练日加成联动与页面体验仍需本地或真机验收。
+迁移 `V38`、`V39`、`V42`、后端编译、前端类型检查、ESLint、Stylelint、i18n、规范测试、饮食纯函数与四栏导航测试已在 M2 / M3 轮执行；本轮新增执行 `NutritionRulesTests`（10 天记餐门槛与 EMA）、`DatabaseIntegrityTests`（V42 可空体重与每周报告表约束）与 `NutritionModuleTests`（围度保存、跳过无体重行 EMA 与周一报告应用）。真实数据库迁移、真实模型识图质量与页面体验仍需本地或真机验收。

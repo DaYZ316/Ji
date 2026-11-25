@@ -75,11 +75,14 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 - **训练日负荷供饮食模块**：`training::api` 的 `dailyTrainingLoad(user, date, timeZone)` 按本地日聚合本人 `COMPLETED / ENDED_EARLY` 场次的有效组数、有效容量、扣除暂停后的有效时长与主肌群，并按 16 / 12 / 6 组、8000 kg 容量、30 分钟时长和 1 组门槛划分 `HIGH / MODERATE / LIGHT / NONE`。饮食模块据此叠加训练日营养加成，规则见[饮食模块](nutrition.md#目标与每日汇总)。
 - **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则优先读取激活周课表在用户时区今日（`dayOfWeek 1..7`）的 `TodaySchedule`（今日为训练日且关联有效模板时优先推荐该模板，若引用模板已删显示待重新指派，今日为休息日时展示休息提示并仍支持临时开练），无周课表或未关联有效模板时回退结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮（携带 `operationId` 与 `occurredAt`）。
 
-## 周计划与周课表（M4）
+## 周计划、训练小周期与周度负荷建议（M4 / M4.1）
 
-- **单周循环课表**：每人最多保存 1 份激活周课表（周一至周日共 7 天，每天为 `TRAINING` 训练日或 `REST` 休息日）；多个训练日可复用同一份单次计划模板（`training_plan`），整体仍受每人最多 10 份单次计划模板上限约束。
-- **训练页入口（`/training#schedule`）**：`/training` 顶部提供 `计划 | 周计划 | 历史` 三个分段，兼容 `#plans / #schedule / #history` 锚点。周课表视图展示本周 7 日节拍卡、今日高亮、手动编辑（切换训练日 / 休息日、关联或更改单次计划模板、填写标签与备注，支持清空或逐日调整）、直接从已绑定训练日模板发起训练，以及入口直达 `/training/plans/ai?mode=weekly` 让小迹生成整周方案。删除仍被周课表引用的计划模板时确认框提示对应星期绑定将被清空，并在保存后置空 `plan_id`、递增周课表版本号。
-- **并发与去重**：`PUT /api/v1/training-schedule` 与 `DELETE /api/v1/training-schedule` 携带 `operationId`、`occurredAt` 与（更新时）`expectedVersion`，复用 `training_operation` 同一用户锁事务与版本冲突校验（409）。
+- **单周循环课表与 10–20 组肌群容量区**：每人最多保存 1 份激活周课表（周一至周日共 7 天，每天为 `TRAINING` 训练日或 `REST` 休息日）；多个训练日可复用同一份单次计划模板（`training_plan`），整体仍受每人最多 10 份单次计划模板上限约束。`GET /api/v1/training-schedule` 汇总周内各训练日非热身工作组数，输出 `plannedMuscleVolumes` 并按 `<10 UNDER`、`10..20 OPTIMAL`、`>20 HIGH` 标注周容量区间。
+- **训练小周期（V43）与自动减载执行**：通过 `POST /api/v1/training-mesocycles` 创建 **4–8 周** 训练小周期（每人同时至多 1 个 `ACTIVE` 周期），自动规划 `ACCUMULATION → INTENSIFICATION → DELOAD` 周序列与递减 RIR 曲线（末周 `DELOAD` 默认容量倍率 `0.60`、强度倍率 `0.80`、目标 RIR `3.5`）。当用户处于活动小周期内的减载周通过 `POST /api/v1/workouts` 开练时，后端在生成本场 `workout_set` 目标时按倍率自动缩减正式组数与负重（保留热身组），**绝不修改底层 `training_plan_set` 模板**。
+- **周日 / 周度渐进超负荷建议**：`GET /api/v1/training-progressions/latest?timeZone=...` 在周日（评估本周）或次周一至周六（评估上周）按需懒物化已完成场次的负荷建议，结合目标次数达成与平均 RPE 给出 `INCREASE_WEIGHT`、`INCREASE_REPS` 或 `DELOAD`；前端周课表与 `/home` 展示 `WeeklyProgressionCard`，点击「一键更新计划」经 `POST /api/v1/training-progressions/{id}/apply` 原地写回对应 `training_plan` 目标并递增模板版本。
+- **可视化周期编排工作台（`/training/plans/ai?mode=cycle`）**：支持配置目标、4–8 周长度、周频与末周减载开关，调用 `POST /api/v1/ai/inline/program-draft`（`DEEP_AGENT`）一键生成整周动作草稿与 RIR 阶段曲线；可在 7 日画板上增减组数、切换休训日并实时校验 10–20 组/周肌群容量区，完成后调用 `POST /api/v1/training-schedule/apply-weekly-plan` 与 `POST /api/v1/training-mesocycles` 一键落库激活。
+- **训练页入口（`/training#schedule`）**：`/training` 顶部提供 `计划 | 周计划 | 历史` 三个分段，兼容 `#plans / #schedule / #history` 锚点。周课表视图展示本周 7 日节拍卡、当前小周期阶段与 RIR 徽章、计划周容量摘要、周度负荷建议卡、今日高亮、手动编辑（切换训练日 / 休息日、关联或更改单次计划模板、填写标签与备注，支持清空或逐日调整）、直接从已绑定训练日模板发起训练，以及入口直达 `/training/plans/ai?mode=cycle` 与 `?mode=weekly`。删除仍被周课表引用的计划模板时确认框提示对应星期绑定将被清空，并在保存后置空 `plan_id`、递增周课表版本号。
+- **并发与去重**：`PUT /api/v1/training-schedule`、`POST /api/v1/training-schedule/apply-weekly-plan`、`DELETE /api/v1/training-schedule`、小周期与周度建议写入均携带 `operationId`、`occurredAt` 与（更新时）`version`，复用 `training_operation` 同一用户锁事务与版本冲突校验（409）。
 
 ## 接口与一致性
 
@@ -88,8 +91,10 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 | GET /api/v1/training-plans、GET /api/v1/training-plans/{id} | 本人计划列表及详情 |
 | POST /api/v1/training-plans、PUT /api/v1/training-plans/{id} | 新建及整体保存计划 |
 | POST /api/v1/training-plans/{id}/copy、DELETE /api/v1/training-plans/{id} | 复制及删除 |
-| GET /api/v1/training-schedule、PUT /api/v1/training-schedule、DELETE /api/v1/training-schedule | 本人周课表读取（无课表返回 204）、整周保存及清空删除 |
-| POST /api/v1/workouts | 从 planId 与 planVersion 开始训练 |
+| GET /api/v1/training-schedule、PUT /api/v1/training-schedule、POST /apply-weekly-plan、DELETE /api/v1/training-schedule | 本人周课表读取（含周容量与小周期）、整周保存、整周草稿落库与清空 |
+| GET /api/v1/training-mesocycles/active、POST /api/v1/training-mesocycles、POST /api/v1/training-mesocycles/{id}/archive | 读取活动小周期、创建 4–8 周小周期与归档 |
+| GET /api/v1/training-progressions/latest、POST /api/v1/training-progressions/{id}/apply、POST /api/v1/training-progressions/{id}/dismiss | 懒物化周度负荷建议、一键应用到训练计划及忽略 |
+| POST /api/v1/workouts | 从 planId 与 planVersion 开始训练（减载周自动折算组数与负荷，不改模板） |
 | GET /api/v1/workouts/current | 当前训练；没有时返回 204 |
 | GET /api/v1/workouts、GET /api/v1/workouts/{id} | 历史分页及本人训练详情 |
 | GET /api/v1/workouts/calendar | month=YYYY-MM、timeZone=IANA 时区；返回 month、timeZone、days，每天包含 date、recordCount、completed、endedEarly、abandoned、completedSets，仅列有记录日期 |
@@ -118,7 +123,7 @@ setId、训练动作项 exerciseId、values、exercise、target、notes、setTyp
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用

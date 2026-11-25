@@ -233,3 +233,15 @@ V39 增加 `body_weight_entry` 一张表：每人每天一条体重，`(user_id,
 V40 增加 `training_weekly_schedule` 与 `training_weekly_schedule_day` 两张表：`training_weekly_schedule` 为每人至多一份周课表（`user_id` 唯一，外键 `on delete restrict`），`training_weekly_schedule_day` 存周一至周日（`day_of_week 1..7`）的 `day_type`（`TRAINING=0`、`REST=1`）与可空 `plan_id`（引用 `training_plan(id) on delete set null`）。`REST` 强制清空 `plan_id` 与 `label`，`TRAINING` 允许因模板删除置空后待指派；沿用 5 秒锁等待与 30 秒语句超时，不修改既有历史记录或计划结构。
 
 迁移由后端启动时 Flyway 执行，升级前备份目标 schema。隔离升级与约束回归见 `DatabaseIntegrityTests` 与 `EnumMigrationTests` 的 V40 用例，字段细节见[数据库规范](../../../../../../docs/database-standards.md#周训练计划排期v40)。
+
+## 双层 AI 路由与轻量体验计数（V41）
+
+V41 在 `ai_official_channel`、`ai_official_selection`、`ai_connection`、`ai_selection` 增量增加双层模型/渠道字段（`role` / `fast_model` / `fast_channel_id`），并在 `ai_daily_usage` 增加 `fast_calls`（`>= 0`）统计 Free 用户每日 `FAST_STRUCTURED` 免费体验次数（默认 3 次/日）。沿用 5 秒锁等待、30 秒语句超时，不修改历史用量或积分流水；业务规则见[AI 接入](../../../../../../docs/ai.md)。
+
+## 身体指标扩展与每周代谢校准报告（V42）
+
+V42 将 `body_weight_entry.weight_kg` 调整为可空，并增量增加 `body_fat_pct` 及 5 项围度字段（`chest_cm`、`waist_cm`、`hip_cm`、`arm_cm`、`thigh_cm`）与至少一项非空约束；新增 `nutrition_weekly_report` 表（按 `(user_id, week_start_date)` 唯一，状态 `READY=0 / INSUFFICIENT_DATA=1`），在每周一按需懒生成本周真实消耗与推荐目标。沿用 5 秒锁等待、30 秒语句超时；业务规则见[饮食模块](../../../../../../docs/nutrition.md)。
+
+## 训练小周期与周度负荷建议（V43）
+
+V43 新增 `training_mesocycle`（4–8 周、`ACTIVE=0 / COMPLETED=1 / ARCHIVED=2`，每人至多一个活动周期的部分唯一索引）、`training_mesocycle_week`（`ACCUMULATION=0 / INTENSIFICATION=1 / DELOAD=2`、目标 RIR、容量与强度倍率）及 `training_weekly_progression`（`PENDING=0 / APPLIED=1 / DISMISSED=2`，`suggestions_json` 校验为 JSON 数组），均设 5 秒锁等待与 30 秒语句超时；业务规则见[训练模块](../../../../../../docs/training.md)。

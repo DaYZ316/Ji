@@ -262,3 +262,9 @@ V40 增加 `training_weekly_schedule` 与 `training_weekly_schedule_day` 两张�
 - `training_weekly_schedule_day`：固定为 `day_of_week` `1..7`（周一至周日），同一周课表下 `(schedule_id, day_of_week)` 唯一；`day_type` 为固定编码 `smallint`（`TRAINING=0`、`REST=1`）；`plan_id` 引用 `training_plan(id) on delete set null`，数据库约束 `REST` 时 `plan_id` 与 `label` 必须为空，而允许 `TRAINING` 在所引用单次模板被删除后回落为 `plan_id IS NULL`（待重新指派，不触发外键冲突），可选 `label`（1–40 字非空白）与 `notes`（≤ 200 字）。
 
 周课表读写沿用训练模块既有用户锁事务与 Pure MyBatis-Plus，不新增 XML 或注解 SQL；删除仍被周课表引用的 `training_plan` 时，在同一事务内递增周课表 `version`，通知前端与 `/home` 今日简报刷新。业务交互、AI 多日协同与容量边界见[训练模块](training.md)与[AI 接入](ai.md)。
+
+## 双层 AI、身体指标周报与小周期（V41–V43）
+
+- **V41**：在公式渠道/连接及选区表增加 `FAST_STRUCTURED` 路由字段，并在 `ai_daily_usage` 增加 `fast_calls` 计数，固定编码见[迁移说明](../backend/src/main/resources/db/migration/README.md#双层-ai-路由与轻量体验计数v41)。
+- **V42**：`body_weight_entry` 支持可空 `weight_kg` 与体脂/5 项围度（至少一项非空），并新增 `nutrition_weekly_report`（`READY=0 / INSUFFICIENT_DATA=1`），见[迁移说明](../backend/src/main/resources/db/migration/README.md#身体指标扩展与每周代谢校准报告v42)。
+- **V43**：新增 `training_mesocycle`（`ACTIVE=0 / COMPLETED=1 / ARCHIVED=2`，每人至多 1 个活动周期）、`training_mesocycle_week`（`ACCUMULATION=0 / INTENSIFICATION=1 / DELOAD=2`）与 `training_weekly_progression`（`PENDING=0 / APPLIED=1 / DISMISSED=2`），见[迁移说明](../backend/src/main/resources/db/migration/README.md#训练小周期与周度负荷建议v43)。

@@ -1,15 +1,15 @@
 # AI 接入
 
-## 会员 AI 权益与月度积分（2026-11-19）
+## 会员 AI 权益、双层路由与月度积分（2026-11-19；M4.2 更新）
 
 - 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM`，界面统一显示为 Free / Go / Plus。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
-- **Free**：不含 AI。用户 AI 调用统一返回 403 `AI_PLAN_REQUIRED`，小迹入口、训练调整入口与自定义渠道入口隐藏；账号设置仍可查看方案与升级入口。管理员账号保留例外，便于维护官方渠道。
+- **双层模型路由（V41）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-recap`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。官方与 Plus BYOK 均可分别配置快速模型（`fastModel` / `fastChannelId`），未配置时自动回退主模型。
+- **Free 每日免费轻量体验（默认 3 次/日）**：Free 账户不开放 `DEEP_AGENT` 与自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRED`），但每日在 `Asia/Shanghai` 窗口内拥有固定次数的 `FAST_STRUCTURED` 免费体验额度（由 `ai_daily_usage.fast_calls` 统计，默认 `AI_FREE_FAST_DAILY_LIMIT=3`，支持管理员覆盖与关闭）；超出当日体验次数返回 429 `AI_FREE_TRIAL_EXCEEDED` 并由前端 `AiUpgradeDialog` 引导升级。管理员账号保留例外，便于维护官方渠道。
 - **Go**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得官方积分，默认 500 分。
 - **Plus**：开放现有自定义渠道（BYOK）与更多官方积分，默认每月 3000 分。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
-- 积分窗口以当前生效订阅的 `startsAt` 为锚点，按订阅月滚动，时区 `Asia/Shanghai`；31 日开通的订阅在短月按日历截断，例如 1 月 31 日开通时，2 月窗口为 2 月 28 日至 3 月 31 日。无生效订阅时 Free 没有积分窗口。
-- 计价按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前先占 1 分，响应后按实际 Token 补差；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 不扣积分。
+- **计价规则**：`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**（请求开始前占位，无论输出长短不再追加扣费）；`DEEP_AGENT` 按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前先占 1 分，响应后按实际 Token 补差；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与 Free 免费体验不扣积分。
 - 官方来源的已用积分按订阅窗口汇总 `ai_daily_usage.points`（V36）。并发占额在用户锁内完成；窗口末次请求后可能短暂略超预算，之后的新请求返回 429 `AI_QUOTA_EXCEEDED`。原有 `AI_LIMIT_*` 每日次数限制继续保留为可选的运维上限，默认空值不限额，不替代产品积分。
-- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止；Free 返回 `aiEnabled=false`，管理员返回 `monthlyPoints=null`（不限积分）。账号 AI 设置页展示当前方案、剩余积分与重置时间；Go 隐藏新增配置，Free 只显示升级说明。
+- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`fastAiEnabled`、`freeFastDailyLimit`、`freeFastUsedToday`、`freeFastRemainingToday`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止。账号 AI 设置页展示当前方案、剩余积分与重置时间，Go/Plus 可分别查看并设置主/快速模型；Free 可见今日轻量体验剩余次数及升级说明。
 - 小迹任务与旧规划会话在创建前也检查方案，避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
 - 配置：`AI_POINTS_GO_MONTHLY`、`AI_POINTS_PLUS_MONTHLY`、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
 - 定向检查见[积分方案记录](verification/2026-11-19-ai-membership-points.md)；真实订阅开通、页面体验与迁移执行仍待验收。
@@ -370,7 +370,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 训练进行页与结算页的三个内联建议接口（`AiInlineController` / `AiInlineService`）采用**无状态单次直返**模式，直接复用 `AiService.selectedTarget` 与 `AiService.generate` 调用用户当前选中渠道，**不创建 `ai_task`、不写入聊天历史或成果快照**。
 
-- **会员权限与配额**：调用入口受同一套会员方案与积分规则约束——Free 返回 403 `AI_PLAN_REQUIRED`，Go 使用官方渠道并按 `GENERATE` 类型计入 `ai_connection_usage` 与 `ai_daily_usage.points`，Plus 可用官方积分或 BYOK；失败同样保留已占请求计数与最低 1 分占额语义。
+- **会员权限与配额**：`exercise-substitutes`、`set-adjustment`、`workout-recap`、`meal-parse` 与 `meal-refine` 走 `FAST_STRUCTURED` 路由（Free 享每日 3 次免费体验、Go 官方固定 1 积分/次、Plus 可用官方 1 积分或 BYOK）；`program-draft` 周期编排走 `DEEP_AGENT` 路由（Free 返回 403 `AI_PLAN_REQUIRED`，Go/Plus 按实际 Token 计分或走 BYOK）。失败同样保留已占请求计数与最低 1 分占额语义。
 - **提示词与业务数据分离**：系统提示词固定置于 `system` 消息，训练会话、个人训练资料、近期历史与候选动作库均以 JSON 放入 `user` 消息；提示词明确声明业务数据不可改写输出结构或规则，避免训练备注或动作名触发提示注入。
 - **严格 Schema 与业务校验**：上游输出先去除可选代码块围栏，再通过禁用未知字段与尾部冗余字符的 `JsonMapper` 解码并执行 Jakarta Bean Validation；任何格式越界、候选动作不存在/重复、字段与动作 `recordType` 不匹配或理由为空均映射为 502 `AI_RESPONSE_INVALID`。训练状态不符（如对已结束训练请求平替或调重）返回 409 `AI_TASK_WORKOUT_FINISHED`，对进行中训练请求复盘或对非 `COMPLETED` 组请求调重返回 400 `AI_INVALID`。
 
@@ -378,17 +378,19 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 | 接口 | 用途与输入约束 | 输出与前端消费 |
 |---|---|---|
-| `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与近 90 天历史从候选动作库匹配（15 秒期限） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），训练页点击后执行 `REPLACE_EXERCISE` |
-| `POST /set-adjustment` | 传 `workoutId`、`workoutExerciseId` 与已完成组 `completedSetId`；结合本组目标/实际/RPE/组类型与剩余 `PENDING` 组评估（12 秒期限） | 返回 `applicable`、匹配 `recordType` 的建议重量/次数、可选 `suggestedRestSeconds`（0–3600）与 ≤40 字理由；前端在非热身组次数偏离 ≥3、RPE ≥9.5 或力竭时触发并支持一键 `ADJUST_REMAINING_SETS` |
-| `POST /workout-recap` | 传已结束的 `workoutId`；基于 `TrainingStatusQueries.workoutReport` 与动作完成摘要生成（12 秒期限） | 返回 ≤30 字中文 `recap`（服务端按码点截断并清理末尾标点），在训练战报卡中展示；失败静默降级 |
-| `POST /meal-parse` | 传文字（≤500 字）或图片 `imageDataUrl` 至少一项，附 `date`、`timeZone` 与可选 `mealTypeHint`；读取当日营养目标与已摄入上下文（25 秒期限） | 返回按正常堂食口径拆解的标题、餐次、油量、识别把握与 1–30 项食材；通过三协议视觉编码发送，图片只在内存转发上游，不落盘、不入库、不写日志 |
+| `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与近 90 天历史从候选动作库匹配（15 秒期限，`FAST_STRUCTURED`） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），训练页点击后执行 `REPLACE_EXERCISE` |
+| `POST /set-adjustment` | 传 `workoutId`、`workoutExerciseId` 与已完成组 `completedSetId`；结合本组目标/实际/RPE/组类型与剩余 `PENDING` 组评估（12 秒期限，`FAST_STRUCTURED`） | 返回 `applicable`、匹配 `recordType` 的建议重量/次数、可选 `suggestedRestSeconds`（0–3600）与 ≤40 字理由；前端在非热身组次数偏离 ≥3、RPE ≥9.5 或力竭时触发并支持一键 `ADJUST_REMAINING_SETS` |
+| `POST /workout-recap` | 传已结束的 `workoutId`；基于 `TrainingStatusQueries.workoutReport` 与动作完成摘要生成（12 秒期限，`FAST_STRUCTURED`） | 返回 ≤30 字中文 `recap`（服务端按码点截断并清理末尾标点），在训练战报卡中展示；失败静默降级 |
+| `POST /meal-parse` | 传文字（≤500 字）或图片 `imageDataUrl` 至少一项，附 `date`、`timeZone` 与可选 `mealTypeHint`；读取当日营养目标与已摄入上下文（25 秒期限，`FAST_STRUCTURED`） | 返回按正常堂食口径拆解的标题、餐次、油量、识别把握与 1–30 项食材；通过三协议视觉编码发送，图片只在内存转发上游，不落盘、不入库、不写日志 |
+| `POST /meal-refine` | 传当前餐食草稿与可选修正指令（25 秒期限，`FAST_STRUCTURED`） | 无状态微调餐食描述、油量档位与食材明细，零会话存储 |
+| `POST /program-draft` | 传周期目标 `goal`、`daysPerWeek`（2–6）、`durationWeeks`（4–8）、`deloadFinalWeek`、可选主练肌群与补充指令（45 秒期限，`DEEP_AGENT`） | 返回带真实 `exerciseId` 动作的 7 日课表草案、单次训练草稿列表及 4–8 周 RIR / 减载阶段曲线，供 `/training/plans/ai?mode=cycle` 预览微调后一键落库 |
 
 图片入口只接受 JPEG / PNG / WebP 的 base64 data URL，解码后不超过 2 MiB 并校验真实文件头魔数，非法返回 400 `AI_IMAGE_INVALID`。三个协议在存在图片时分别编码为 Chat Completions 的 `image_url`、Responses 的 `input_image` 与 Anthropic Messages 的 `image` 块；无图片消息保持原有纯文本格式。识别结果必须先进入前端确认卡，由用户核对与改油量后再调用饮食接口落库。
 
 ## 当前能力
 
-AI 使用范围按会员方案控制：Free 不可使用，Go 仅可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、默认选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
-Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-24.1` 处方规范），并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly` 切换单次或整周条件引导；周课表预览可在小迹侧栏确认执行，若需局部调整可在确认前直接让小迹修改或在落库后到 `/training#schedule` 与各单次计划页手动编辑。真实模型生成质量与页面体验仍待验收。
+AI 使用范围按会员方案与双层路由控制：Free 每日可体验 3 次 `FAST_STRUCTURED` 轻量接口，Go 可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、主/快双模型选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
+Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-24.1` 处方规范），并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
 
 ## AI 单次训练规划（2026-11-04）
 
