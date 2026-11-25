@@ -1105,6 +1105,48 @@
   min-width: 0;
 }
 
+.metricsSection {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.metricsToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.metricsToggle:hover {
+  color: var(--primary);
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.measurementsSlot {
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 720px) {
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .weightFormError {
   margin: 0;
   color: var(--negative);

@@ -1,0 +1,127 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  padding: clamp(var(--space-5), 2.2vw, var(--space-6));
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titleGroup {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.cell {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.cellTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cellLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.deltaBadge {
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.deltaBadge[data-direction='down'] {
+  color: var(--primary);
+}
+
+.cellValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.cellValue {
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellUnit {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.cellDate {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.skeletonCell {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.skeletonLabel {
+  width: 48%;
+  height: 0.85rem;
+}
+
+.skeletonValue {
+  width: 68%;
+  height: 1.4rem;
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

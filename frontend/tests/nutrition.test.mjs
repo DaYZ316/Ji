@@ -354,6 +354,19 @@ test('weight trend layout spaces points by real calendar days, not by index', ()
   assert.ok(third.x - second.x < second.x - first.x)
 })
 
+test('weight trend layout skips weightless measurement-only entries without collapsing', () => {
+  const layout = buildWeightTrendLayout([
+    { date: '2026-11-18', weightKg: 70.0, trendWeightKg: 70.0 },
+    { date: '2026-11-19', weightKg: null, trendWeightKg: null, notes: '仅量围度' },
+    { date: '2026-11-20', weightKg: 69.5, trendWeightKg: 69.9 },
+  ])
+  assert.deepEqual(
+    layout.points.map((point) => point.date),
+    ['2026-11-18', '2026-11-20'],
+  )
+  assert.equal(layout.latest?.date, '2026-11-20')
+})
+
 test('weight delta text keeps an explicit sign against the trend', () => {
   assert.equal(weightDeltaText(69.2, 68.7), '+0.5')
   assert.equal(weightDeltaText(68.2, 68.7), '-0.5')

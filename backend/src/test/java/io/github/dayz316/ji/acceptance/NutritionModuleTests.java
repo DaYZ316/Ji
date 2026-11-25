@@ -357,6 +357,45 @@ class NutritionModuleTests extends InfrastructureTestSupport {
             ready.get("recommendedByGoal").get(ready.get("goal").asString()).get("caloriesKcal").asInt());
         var profileAdaptive = json(owner.send("GET", "/nutrition/profile?timeZone=UTC", null, false)).get("adaptiveTdee");
         assertEquals("READY", profileAdaptive.get("status").asString());
+
+        // Body fat & circumferences can be logged even without weight, and EMA skips weightless rows.
+        LocalDate measureOnlyDay = today.minusDays(2);
+        var measureOnlyBody = new HashMap<String, Object>();
+        measureOnlyBody.put("operationId", UUID.randomUUID().toString());
+        measureOnlyBody.put("occurredAt", Instant.now().toString());
+        measureOnlyBody.put("bodyFatPct", 16.5);
+        measureOnlyBody.put("waistCm", 79.5);
+        measureOnlyBody.put("chestCm", 98.0);
+        measureOnlyBody.put("version", 0);
+        assertStatus(200, owner.send("PUT", "/nutrition/weights/" + measureOnlyDay + "?timeZone=UTC", measureOnlyBody, true));
+
+        var emptyMetrics = new HashMap<String, Object>();
+        emptyMetrics.put("operationId", UUID.randomUUID().toString());
+        emptyMetrics.put("occurredAt", Instant.now().toString());
+        emptyMetrics.put("version", 0);
+        assertEquals(400, owner.send("PUT", "/nutrition/weights/" + today.minusDays(3) + "?timeZone=UTC", emptyMetrics, true).statusCode());
+
+        var withMeasurements = json(owner.send("GET", "/nutrition/weights?days=90&timeZone=UTC", null, false));
+        assertEquals(16.5, withMeasurements.get("latestMeasurements").get("bodyFatPct").get("latest").asDouble(), 0.001);
+        assertEquals(79.5, withMeasurements.get("latestMeasurements").get("waistCm").get("latest").asDouble(), 0.001);
+        assertEquals(4, withMeasurements.get("adaptiveTdee").get("weightEntries").asInt());
+
+        // Weekly metabolism report lazy materialization, idempotency, owner isolation & apply.
+        assertEquals(401, get("/api/v1/nutrition/weekly-reports/latest").statusCode());
+        var latestReport = json(assertStatus(200, owner.send("GET", "/nutrition/weekly-reports/latest?timeZone=UTC", null, false)));
+        String reportId = latestReport.get("id").asString();
+        assertEquals(reportId, json(assertStatus(200, owner.send("GET", "/nutrition/weekly-reports/latest?timeZone=UTC", null, false))).get("id").asString());
+        assertEquals(1, json(assertStatus(200, owner.send("GET", "/nutrition/weekly-reports?limit=8", null, false))).size());
+        assertEquals(404, other.send("POST", "/nutrition/weekly-reports/" + reportId + "/apply", mutation(1), true).statusCode());
+        if ("READY".equals(latestReport.get("status").asString())) {
+            var applied = json(assertStatus(200, owner.send("POST", "/nutrition/weekly-reports/" + reportId + "/apply", mutation(1), true)));
+            assertFalse(applied.get("appliedAt").isNull());
+            assertEquals(applied.get("recommendedTargets").get("caloriesKcal").asInt(),
+                json(owner.send("GET", "/nutrition/profile?timeZone=UTC", null, false)).get("targetCaloriesKcal").asInt());
+        } else {
+            var dismissed = json(assertStatus(200, owner.send("POST", "/nutrition/weekly-reports/" + reportId + "/dismiss", mutation(1), true)));
+            assertFalse(dismissed.get("dismissedAt").isNull());
+        }
     }
 
     private static Map<String, Object> weightInput(double weightKg, long version, String notes) {

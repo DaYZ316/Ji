@@ -16,6 +16,12 @@ public class BodyWeightEntry {
     public UUID userId;
     public LocalDate entryDate;
     public BigDecimal weightKg;
+    public BigDecimal bodyFatPct;
+    public BigDecimal chestCm;
+    public BigDecimal waistCm;
+    public BigDecimal hipCm;
+    public BigDecimal armCm;
+    public BigDecimal thighCm;
     public String notes;
     public Long version;
     public Instant createdAt;
@@ -35,6 +41,30 @@ public class BodyWeightEntry {
 
     public BigDecimal getWeightKg() {
         return weightKg;
+    }
+
+    public BigDecimal getBodyFatPct() {
+        return bodyFatPct;
+    }
+
+    public BigDecimal getChestCm() {
+        return chestCm;
+    }
+
+    public BigDecimal getWaistCm() {
+        return waistCm;
+    }
+
+    public BigDecimal getHipCm() {
+        return hipCm;
+    }
+
+    public BigDecimal getArmCm() {
+        return armCm;
+    }
+
+    public BigDecimal getThighCm() {
+        return thighCm;
     }
 
     public String getNotes() {

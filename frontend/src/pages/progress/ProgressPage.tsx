@@ -5,13 +5,21 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import type { ExerciseStats } from '@/shared/exercises/api'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
-import type { MealCalendar, WeightEntry, WeightTrend } from '@/shared/nutrition/api'
+import type {
+  MealCalendar,
+  WeeklyMetabolismReport,
+  WeightEntry,
+  WeightTrend,
+} from '@/shared/nutrition/api'
 import {
   announceNutritionUpdated,
   announceWeightUpdated,
+  applyWeeklyReport,
   deleteWeightEntry,
+  dismissWeeklyReport,
   fetchCalendar as fetchMealCalendar,
   fetchDaily,
+  fetchLatestWeeklyReport,
   fetchProfile,
   fetchWeightTrend,
   localDateString,
@@ -50,8 +58,10 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useLayoutMotion } from '@/shared/ui/useLayoutMotion'
 import { AdaptiveTdeePanel } from './AdaptiveTdeePanel'
+import { BodyMeasurementsPanel } from './BodyMeasurementsPanel'
 import { currentMonthString } from './cadence'
 import { MonthlyCadencePanel } from './MonthlyCadencePanel'
+import { WeeklyMetabolismReportBanner } from '@/shared/nutrition/WeeklyMetabolismReportBanner'
 import styles from './ProgressPage.module.css'
 
 const MUSCLES = [
@@ -154,6 +164,13 @@ export function ProgressPage() {
   const [weightEditorOpen, setWeightEditorOpen] = useState(false)
   const [weightDate, setWeightDate] = useState(today)
   const [weightValue, setWeightValue] = useState('')
+  const [bodyFatPctValue, setBodyFatPctValue] = useState('')
+  const [chestCmValue, setChestCmValue] = useState('')
+  const [waistCmValue, setWaistCmValue] = useState('')
+  const [hipCmValue, setHipCmValue] = useState('')
+  const [armCmValue, setArmCmValue] = useState('')
+  const [thighCmValue, setThighCmValue] = useState('')
+  const [metricsExpanded, setMetricsExpanded] = useState(false)
   const [weightNotes, setWeightNotes] = useState('')
   const [weightSaving, setWeightSaving] = useState(false)
   const [weightDeleting, setWeightDeleting] = useState(false)
@@ -163,6 +180,9 @@ export function ProgressPage() {
     date: string
     entry: WeightEntry | null
   }>()
+  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
+  const [reportApplying, setReportApplying] = useState(false)
+  const [reportDismissing, setReportDismissing] = useState(false)
   const [calibrating, setCalibrating] = useState(false)
   const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
   const weightDateRequest = useRef('')
@@ -276,10 +296,14 @@ export function ProgressPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchWeightTrend(Number(weightDays), timeZone, controller.signal)
-      .then((value) => {
+    Promise.all([
+      fetchWeightTrend(Number(weightDays), timeZone, controller.signal),
+      fetchLatestWeeklyReport(timeZone, controller.signal).catch(() => null),
+    ])
+      .then(([value, report]) => {
         if (controller.signal.aborted) return
         setWeightResult({ days: weightDays, data: value })
+        if (report !== undefined) setWeeklyReport(report)
         setError(undefined)
       })
       .catch((reason: unknown) => {
@@ -306,13 +330,49 @@ export function ProgressPage() {
     weight?.points.find((point) => point.date === weightDate) ??
     (weightOutsideEntry?.date === weightDate ? (weightOutsideEntry.entry ?? undefined) : undefined)
 
-  function openWeightEditor(date = today) {
+  function applyMeasurementInputs(
+    entry?: {
+      bodyFatPct?: number | null
+      chestCm?: number | null
+      waistCm?: number | null
+      hipCm?: number | null
+      armCm?: number | null
+      thighCm?: number | null
+    } | null,
+    expandMeasurements = false,
+  ) {
+    setBodyFatPctValue(entry?.bodyFatPct != null ? String(entry.bodyFatPct) : '')
+    setChestCmValue(entry?.chestCm != null ? String(entry.chestCm) : '')
+    setWaistCmValue(entry?.waistCm != null ? String(entry.waistCm) : '')
+    setHipCmValue(entry?.hipCm != null ? String(entry.hipCm) : '')
+    setArmCmValue(entry?.armCm != null ? String(entry.armCm) : '')
+    setThighCmValue(entry?.thighCm != null ? String(entry.thighCm) : '')
+    const hasAnyMetric =
+      entry?.bodyFatPct != null ||
+      entry?.chestCm != null ||
+      entry?.waistCm != null ||
+      entry?.hipCm != null ||
+      entry?.armCm != null ||
+      entry?.thighCm != null
+    setMetricsExpanded(expandMeasurements || hasAnyMetric)
+  }
+
+  function openWeightEditor(date = today, expandMeasurements = false) {
     const point = weight?.points.find((item) => item.date === date)
     const fallback = weight?.latestEntry?.weightKg ?? weight?.profileWeightKg
     weightDateRequest.current = date
     setWeightOutsideEntry(undefined)
     setWeightDate(date)
-    setWeightValue(point ? String(point.weightKg) : fallback != null ? String(fallback) : '')
+    setWeightValue(
+      point
+        ? point.weightKg != null
+          ? String(point.weightKg)
+          : ''
+        : !expandMeasurements && fallback != null
+          ? String(fallback)
+          : '',
+    )
+    applyMeasurementInputs(point, expandMeasurements)
     setWeightNotes(point?.notes ?? '')
     setWeightFormError(undefined)
     weightAttempt.current = null
@@ -327,7 +387,8 @@ export function ProgressPage() {
     const point = weight?.points.find((item) => item.date === next)
     if (point) {
       setWeightOutsideEntry(undefined)
-      setWeightValue(String(point.weightKg))
+      setWeightValue(point.weightKg != null ? String(point.weightKg) : '')
+      applyMeasurementInputs(point)
       setWeightNotes(point.notes ?? '')
       return
     }
@@ -335,6 +396,7 @@ export function ProgressPage() {
     setWeightOutsideEntry(undefined)
     const fallback = weight?.latestEntry?.weightKg ?? weight?.profileWeightKg
     setWeightValue(fallback != null ? String(fallback) : '')
+    applyMeasurementInputs(null)
     setWeightNotes('')
     // Dates before the loaded window are absent from points; fetch that day so saving keeps
     // the stored version (instead of a 409 conflict) and deletion stays available.
@@ -344,7 +406,10 @@ export function ProgressPage() {
           if (weightDateRequest.current !== next) return
           setWeightOutsideEntry({ date: next, entry: daily.weightEntry })
           if (daily.weightEntry) {
-            setWeightValue(String(daily.weightEntry.weightKg))
+            setWeightValue(
+              daily.weightEntry.weightKg != null ? String(daily.weightEntry.weightKg) : '',
+            )
+            applyMeasurementInputs(daily.weightEntry)
             setWeightNotes(daily.weightEntry.notes ?? '')
           }
         })
@@ -354,12 +419,109 @@ export function ProgressPage() {
     }
   }
 
+  function parseOptionalMetric(
+    raw: string,
+    min: number,
+    max: number,
+    label: string,
+  ): { ok: true; value: number | null } | { ok: false; message: string } {
+    const trimmed = raw.trim()
+    if (!trimmed) return { ok: true, value: null }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+      return {
+        ok: false,
+        message: t(($) => $.weight.editor.invalidMetric, { label, min, max }),
+      }
+    }
+    return { ok: true, value: Math.round(parsed * 10) / 10 }
+  }
+
   async function commitWeight() {
-    const value = Number(weightValue)
-    if (!Number.isFinite(value) || value < 20 || value > 500) {
+    let weightKg: number | null = null
+    if (weightValue.trim()) {
+      const value = Number(weightValue)
+      if (!Number.isFinite(value) || value < 20 || value > 500) {
+        setWeightFormError(t(($) => $.weight.editor.invalid))
+        return
+      }
+      weightKg = Math.round(value * 10) / 10
+    }
+
+    const bodyFat = parseOptionalMetric(
+      bodyFatPctValue,
+      3,
+      70,
+      t(($) => $.weight.editor.bodyFatPct),
+    )
+    if (!bodyFat.ok) {
+      setWeightFormError(bodyFat.message)
+      return
+    }
+    const chest = parseOptionalMetric(
+      chestCmValue,
+      40,
+      200,
+      t(($) => $.weight.editor.chestCm),
+    )
+    if (!chest.ok) {
+      setWeightFormError(chest.message)
+      return
+    }
+    const waist = parseOptionalMetric(
+      waistCmValue,
+      35,
+      200,
+      t(($) => $.weight.editor.waistCm),
+    )
+    if (!waist.ok) {
+      setWeightFormError(waist.message)
+      return
+    }
+    const hip = parseOptionalMetric(
+      hipCmValue,
+      45,
+      200,
+      t(($) => $.weight.editor.hipCm),
+    )
+    if (!hip.ok) {
+      setWeightFormError(hip.message)
+      return
+    }
+    const arm = parseOptionalMetric(
+      armCmValue,
+      12,
+      80,
+      t(($) => $.weight.editor.armCm),
+    )
+    if (!arm.ok) {
+      setWeightFormError(arm.message)
+      return
+    }
+    const thigh = parseOptionalMetric(
+      thighCmValue,
+      25,
+      120,
+      t(($) => $.weight.editor.thighCm),
+    )
+    if (!thigh.ok) {
+      setWeightFormError(thigh.message)
+      return
+    }
+
+    if (
+      weightKg === null &&
+      bodyFat.value === null &&
+      chest.value === null &&
+      waist.value === null &&
+      hip.value === null &&
+      arm.value === null &&
+      thigh.value === null
+    ) {
       setWeightFormError(t(($) => $.weight.editor.invalid))
       return
     }
+
     setWeightSaving(true)
     const attempt = weightAttempt.current ?? {
       operationId: crypto.randomUUID(),
@@ -372,7 +534,13 @@ export function ProgressPage() {
         weightDate,
         {
           ...attempt,
-          weightKg: Math.round(value * 10) / 10,
+          weightKg,
+          bodyFatPct: bodyFat.value,
+          chestCm: chest.value,
+          waistCm: waist.value,
+          hipCm: hip.value,
+          armCm: arm.value,
+          thighCm: thigh.value,
           notes: notes ? notes.slice(0, 200) : null,
           version: weightEntryForDate?.version ?? 0,
         },
@@ -425,12 +593,53 @@ export function ProgressPage() {
         setWeightOutsideEntry({ date: weightDate, entry: null })
       }
       setWeightValue('')
+      applyMeasurementInputs(null)
       setWeightNotes('')
       announceWeightUpdated()
     } catch (reason: unknown) {
       setError(describeError(reason))
     } finally {
       setWeightDeleting(false)
+    }
+  }
+
+  async function applyWeeklyCalibration(report: WeeklyMetabolismReport) {
+    if (reportApplying || reportDismissing) return
+    setReportApplying(true)
+    try {
+      const updated = await applyWeeklyReport(report.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: report.version,
+      })
+      setWeeklyReport(updated)
+      toast.show({
+        id: 'progress-weekly-report-applied',
+        tone: 'success',
+        title: t(($) => $.weight.weeklyReport.applied),
+      })
+      announceNutritionUpdated()
+    } catch (reason: unknown) {
+      setError(describeError(reason))
+    } finally {
+      setReportApplying(false)
+    }
+  }
+
+  async function dismissWeeklyCalibration(report: WeeklyMetabolismReport) {
+    if (reportApplying || reportDismissing) return
+    setReportDismissing(true)
+    try {
+      const updated = await dismissWeeklyReport(report.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: report.version,
+      })
+      setWeeklyReport(updated)
+    } catch (reason: unknown) {
+      setError(describeError(reason))
+    } finally {
+      setReportDismissing(false)
     }
   }
 
@@ -856,6 +1065,14 @@ export function ProgressPage() {
             </div>
           </div>
 
+          <WeeklyMetabolismReportBanner
+            report={weeklyReport}
+            applying={reportApplying}
+            dismissing={reportDismissing}
+            onApply={(report) => void applyWeeklyCalibration(report)}
+            onDismiss={(report) => void dismissWeeklyCalibration(report)}
+          />
+
           <div className={styles.weightGrid}>
             <div className={styles.weightChartColumn} data-layout-item="">
               {weightInitialLoading ? (
@@ -1035,6 +1252,15 @@ export function ProgressPage() {
               />
             </div>
           </div>
+
+          <div className={styles.measurementsSlot} data-layout-item="">
+            <BodyMeasurementsPanel
+              summary={weight?.latestMeasurements}
+              loading={weightInitialLoading}
+              revealed={weightEntrance.revealed}
+              onRecord={() => openWeightEditor(today, true)}
+            />
+          </div>
         </section>
       </div>
 
@@ -1098,6 +1324,99 @@ export function ProgressPage() {
                   onChange={(event) => setWeightNotes(event.target.value)}
                 />
               </FloatingField>
+            </div>
+            <div className={styles.metricsSection}>
+              <button
+                type="button"
+                className={styles.metricsToggle}
+                aria-expanded={metricsExpanded}
+                onClick={() => setMetricsExpanded((value) => !value)}
+              >
+                <span>{t(($) => $.weight.editor.metricsToggle)}</span>
+                <ArrowIcon direction={metricsExpanded ? 'up' : 'down'} />
+              </button>
+              {metricsExpanded && (
+                <div className={styles.metricsGrid}>
+                  <NumberField
+                    label={t(($) => $.weight.editor.bodyFatPct)}
+                    unit={t(($) => $.weight.editor.pctUnit)}
+                    min={3}
+                    max={70}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={bodyFatPctValue}
+                    onValueChange={(value) => {
+                      setBodyFatPctValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                  <NumberField
+                    label={t(($) => $.weight.editor.waistCm)}
+                    unit={t(($) => $.weight.editor.cmUnit)}
+                    min={35}
+                    max={200}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={waistCmValue}
+                    onValueChange={(value) => {
+                      setWaistCmValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                  <NumberField
+                    label={t(($) => $.weight.editor.chestCm)}
+                    unit={t(($) => $.weight.editor.cmUnit)}
+                    min={40}
+                    max={200}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={chestCmValue}
+                    onValueChange={(value) => {
+                      setChestCmValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                  <NumberField
+                    label={t(($) => $.weight.editor.hipCm)}
+                    unit={t(($) => $.weight.editor.cmUnit)}
+                    min={45}
+                    max={200}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={hipCmValue}
+                    onValueChange={(value) => {
+                      setHipCmValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                  <NumberField
+                    label={t(($) => $.weight.editor.armCm)}
+                    unit={t(($) => $.weight.editor.cmUnit)}
+                    min={12}
+                    max={80}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={armCmValue}
+                    onValueChange={(value) => {
+                      setArmCmValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                  <NumberField
+                    label={t(($) => $.weight.editor.thighCm)}
+                    unit={t(($) => $.weight.editor.cmUnit)}
+                    min={25}
+                    max={120}
+                    step={0.1}
+                    disabled={weightSaving || weightDeleting}
+                    value={thighCmValue}
+                    onValueChange={(value) => {
+                      setThighCmValue(value)
+                      if (weightFormError) setWeightFormError(undefined)
+                    }}
+                  />
+                </div>
+              )}
             </div>
             {weightFormError && (
               <p className={styles.weightFormError} role="alert">

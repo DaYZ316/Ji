@@ -234,8 +234,14 @@ export type AdaptiveTdeeStatus = 'INSUFFICIENT_DATA' | 'READY'
 export type WeightEntry = {
   id: string
   date: string
-  weightKg: number
+  weightKg: number | null
   trendWeightKg: number | null
+  bodyFatPct: number | null
+  chestCm: number | null
+  waistCm: number | null
+  hipCm: number | null
+  armCm: number | null
+  thighCm: number | null
   notes: string | null
   version: number
   updatedAt: string
@@ -243,8 +249,14 @@ export type WeightEntry = {
 
 export type WeightPoint = {
   date: string
-  weightKg: number
+  weightKg: number | null
   trendWeightKg: number | null
+  bodyFatPct: number | null
+  chestCm: number | null
+  waistCm: number | null
+  hipCm: number | null
+  armCm: number | null
+  thighCm: number | null
   notes: string | null
   version: number
 }
@@ -252,9 +264,54 @@ export type WeightPoint = {
 export type WeightInput = {
   operationId: string
   occurredAt: string
-  weightKg: number
+  weightKg: number | null
+  bodyFatPct?: number | null
+  chestCm?: number | null
+  waistCm?: number | null
+  hipCm?: number | null
+  armCm?: number | null
+  thighCm?: number | null
   notes?: string | null
   version: number
+}
+
+export type MeasurementMetricSummary = {
+  latest: number
+  latestDate: string
+  change: number | null
+}
+
+export type BodyMeasurementsSummary = {
+  bodyFatPct: MeasurementMetricSummary | null
+  chestCm: MeasurementMetricSummary | null
+  waistCm: MeasurementMetricSummary | null
+  hipCm: MeasurementMetricSummary | null
+  armCm: MeasurementMetricSummary | null
+  thighCm: MeasurementMetricSummary | null
+}
+
+export type WeeklyReportStatus = 'READY' | 'INSUFFICIENT_DATA'
+
+export type WeeklyMetabolismReport = {
+  id: string
+  weekStartDate: string
+  timeZone: string
+  status: WeeklyReportStatus
+  previousTdeeKcal: number | null
+  currentTdeeKcal: number | null
+  formulaTdeeKcal: number
+  averageIntakeKcal: number | null
+  trendWeightStartKg: number | null
+  trendWeightEndKg: number | null
+  weeklyRateKg: number | null
+  goal: NutritionGoal
+  recommendedTargets: Targets | null
+  targetDeltaKcal: number | null
+  summaryText: string
+  appliedAt: string | null
+  dismissedAt: string | null
+  version: number
+  createdAt: string
 }
 
 export type AdaptiveTdee = {
@@ -296,6 +353,7 @@ export type WeightTrend = {
   highestWeightKg: number | null
   points: WeightPoint[]
   adaptiveTdee: AdaptiveTdee
+  latestMeasurements?: BodyMeasurementsSummary | null
 }
 
 const base = '/api/v1/nutrition'
@@ -455,4 +513,32 @@ export function deleteWeightEntry(date: string, input: Mutation) {
     method: 'DELETE',
     body: JSON.stringify(input),
   })
+}
+
+export function fetchLatestWeeklyReport(timeZone = currentTimeZone(), signal?: AbortSignal) {
+  const params = new URLSearchParams({ timeZone })
+  return requestJson<WeeklyMetabolismReport>(base + '/weekly-reports/latest?' + params.toString(), {
+    signal,
+  })
+}
+
+export function fetchWeeklyReports(limit = 8, signal?: AbortSignal) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  return requestJson<WeeklyMetabolismReport[]>(base + '/weekly-reports?' + params.toString(), {
+    signal,
+  })
+}
+
+export function applyWeeklyReport(id: string, input: Mutation) {
+  return requestJson<WeeklyMetabolismReport>(
+    base + '/weekly-reports/' + encodeURIComponent(id) + '/apply',
+    { method: 'POST', body: JSON.stringify(input) },
+  )
+}
+
+export function dismissWeeklyReport(id: string, input: Mutation) {
+  return requestJson<WeeklyMetabolismReport>(
+    base + '/weekly-reports/' + encodeURIComponent(id) + '/dismiss',
+    { method: 'POST', body: JSON.stringify(input) },
+  )
 }

@@ -83,6 +83,17 @@ public final class NutritionModels {
         INSUFFICIENT_DATA, READY
     }
 
+    public enum WeeklyReportStatus {
+        READY(0), INSUFFICIENT_DATA(1);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        WeeklyReportStatus(int code) {
+            this.code = code;
+        }
+    }
+
     public record Targets(
         @Min(0) @Max(20000) int caloriesKcal,
         @DecimalMin("0") @DecimalMax("2000") BigDecimal proteinG,
@@ -210,17 +221,72 @@ public final class NutritionModels {
     public record WeightInput(
         @NotNull UUID operationId,
         @NotNull Instant occurredAt,
-        @NotNull @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal weightKg,
+        @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal weightKg,
+        @DecimalMin("3.0") @DecimalMax("70.0") BigDecimal bodyFatPct,
+        @DecimalMin("40.0") @DecimalMax("200.0") BigDecimal chestCm,
+        @DecimalMin("35.0") @DecimalMax("200.0") BigDecimal waistCm,
+        @DecimalMin("45.0") @DecimalMax("200.0") BigDecimal hipCm,
+        @DecimalMin("12.0") @DecimalMax("80.0") BigDecimal armCm,
+        @DecimalMin("25.0") @DecimalMax("120.0") BigDecimal thighCm,
         @Size(max = 200) String notes,
         @Min(0) long version) {
+        public WeightInput(UUID operationId, Instant occurredAt, BigDecimal weightKg, String notes, long version) {
+            this(operationId, occurredAt, weightKg, null, null, null, null, null, null, notes, version);
+        }
     }
 
     public record WeightEntryView(UUID id, LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                                  BigDecimal bodyFatPct, BigDecimal chestCm, BigDecimal waistCm,
+                                  BigDecimal hipCm, BigDecimal armCm, BigDecimal thighCm,
                                   String notes, long version, Instant updatedAt) {
+        public WeightEntryView(UUID id, LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                               String notes, long version, Instant updatedAt) {
+            this(id, date, weightKg, trendWeightKg, null, null, null, null, null, null, notes, version, updatedAt);
+        }
     }
 
     public record WeightPointView(LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                                  BigDecimal bodyFatPct, BigDecimal chestCm, BigDecimal waistCm,
+                                  BigDecimal hipCm, BigDecimal armCm, BigDecimal thighCm,
                                   String notes, long version) {
+        public WeightPointView(LocalDate date, BigDecimal weightKg, BigDecimal trendWeightKg,
+                               String notes, long version) {
+            this(date, weightKg, trendWeightKg, null, null, null, null, null, null, notes, version);
+        }
+    }
+
+    public record MeasurementMetricSummary(BigDecimal latest, LocalDate latestDate, BigDecimal change) {
+    }
+
+    public record BodyMeasurementsSummary(
+        MeasurementMetricSummary bodyFatPct,
+        MeasurementMetricSummary chestCm,
+        MeasurementMetricSummary waistCm,
+        MeasurementMetricSummary hipCm,
+        MeasurementMetricSummary armCm,
+        MeasurementMetricSummary thighCm) {
+    }
+
+    public record WeeklyMetabolismReportView(
+        UUID id,
+        LocalDate weekStartDate,
+        String timeZone,
+        WeeklyReportStatus status,
+        Integer previousTdeeKcal,
+        Integer currentTdeeKcal,
+        int formulaTdeeKcal,
+        Integer averageIntakeKcal,
+        BigDecimal trendWeightStartKg,
+        BigDecimal trendWeightEndKg,
+        BigDecimal weeklyRateKg,
+        NutritionGoal goal,
+        Targets recommendedTargets,
+        Integer targetDeltaKcal,
+        String summaryText,
+        Instant appliedAt,
+        Instant dismissedAt,
+        long version,
+        Instant createdAt) {
     }
 
     public record AdaptiveTdeeView(
@@ -261,6 +327,27 @@ public final class NutritionModels {
         BigDecimal lowestWeightKg,
         BigDecimal highestWeightKg,
         List<WeightPointView> points,
-        AdaptiveTdeeView adaptiveTdee) {
+        AdaptiveTdeeView adaptiveTdee,
+        BodyMeasurementsSummary latestMeasurements) {
+        public WeightTrendView(
+            int days,
+            LocalDate startDate,
+            LocalDate endDate,
+            BigDecimal profileWeightKg,
+            WeightEntryView todayEntry,
+            WeightEntryView latestEntry,
+            BigDecimal startTrendWeightKg,
+            BigDecimal latestTrendWeightKg,
+            BigDecimal changeKg,
+            BigDecimal trendChangeKg,
+            BigDecimal weeklyRateKg,
+            BigDecimal lowestWeightKg,
+            BigDecimal highestWeightKg,
+            List<WeightPointView> points,
+            AdaptiveTdeeView adaptiveTdee) {
+            this(days, startDate, endDate, profileWeightKg, todayEntry, latestEntry, startTrendWeightKg,
+                latestTrendWeightKg, changeKg, trendChangeKg, weeklyRateKg, lowestWeightKg, highestWeightKg,
+                points, adaptiveTdee, null);
+        }
     }
 }

@@ -138,12 +138,12 @@ public class NutritionService implements NutritionQueries {
         BigDecimal profileWeightKg = null;
         if (includeWeight) {
             List<BodyWeightEntry> history = weightHistory(user, date);
-            List<BigDecimal> series = computeEmaSeries(null, samples(history));
+            List<BodyWeightEntry> weighed = weighedOnly(history);
+            List<BigDecimal> series = computeEmaSeries(null, samples(weighed));
             latestTrend = series.isEmpty() ? null : series.getLast();
             if (!history.isEmpty() && history.getLast().entryDate.equals(date)) {
                 var row = history.getLast();
-                weightEntry = new WeightEntryView(row.id, row.entryDate, row.weightKg, latestTrend,
-                    row.notes, row.version, row.updatedAt);
+                weightEntry = entryView(row, row.weightKg == null ? null : latestTrend);
             }
             profileWeightKg = body == null ? null : body.weightKg();
         }
@@ -420,17 +420,25 @@ public class NutritionService implements NutritionQueries {
         LocalDate start = today.minusDays(days - 1L);
         var body = trainingProfiles.trainingProfile(user);
         List<BodyWeightEntry> history = weightHistory(user, today);
-        List<BigDecimal> series = computeEmaSeries(null, samples(history));
+        List<BodyWeightEntry> weighed = weighedOnly(history);
+        List<BigDecimal> series = computeEmaSeries(null, samples(weighed));
+        Map<LocalDate, BigDecimal> trendByDate = new HashMap<>();
+        for (int i = 0; i < weighed.size(); i++) {
+            trendByDate.put(weighed.get(i).entryDate, series.get(i));
+        }
         List<WeightPointView> points = new ArrayList<>();
-        for (int i = 0; i < history.size(); i++) {
-            var row = history.get(i);
+        for (var row : history) {
             if (!row.entryDate.isBefore(start)) {
-                points.add(new WeightPointView(row.entryDate, row.weightKg, series.get(i), row.notes, row.version));
+                points.add(new WeightPointView(row.entryDate, row.weightKg,
+                    row.weightKg == null ? null : trendByDate.get(row.entryDate),
+                    row.bodyFatPct, row.chestCm, row.waistCm, row.hipCm, row.armCm, row.thighCm,
+                    row.notes, row.version));
             }
         }
         WeightEntryView todayEntry = null;
         if (!history.isEmpty() && history.getLast().entryDate.equals(today)) {
-            todayEntry = entryView(history.getLast(), series.getLast());
+            var row = history.getLast();
+            todayEntry = entryView(row, row.weightKg == null ? null : trendByDate.get(today));
         }
         var latest = latestWeight(user);
         WeightEntryView latestEntry = null;
@@ -439,16 +447,19 @@ public class NutritionService implements NutritionQueries {
                 ? series.getLast() : null;
             latestEntry = entryView(latest, latestEntryTrend);
         }
-        BigDecimal startTrend = points.isEmpty() ? null : points.getFirst().trendWeightKg();
-        BigDecimal latestTrend = points.isEmpty() ? null : points.getLast().trendWeightKg();
+        List<WeightPointView> weighedPoints = points.stream()
+            .filter(p -> p.weightKg() != null && p.trendWeightKg() != null)
+            .toList();
+        BigDecimal startTrend = weighedPoints.isEmpty() ? null : weighedPoints.getFirst().trendWeightKg();
+        BigDecimal latestTrend = weighedPoints.isEmpty() ? null : weighedPoints.getLast().trendWeightKg();
         BigDecimal changeKg = null;
         BigDecimal trendChangeKg = null;
         BigDecimal weeklyRateKg = null;
         BigDecimal lowest = null;
         BigDecimal highest = null;
-        if (!points.isEmpty()) {
-            var first = points.getFirst();
-            var last = points.getLast();
+        if (!weighedPoints.isEmpty()) {
+            var first = weighedPoints.getFirst();
+            var last = weighedPoints.getLast();
             changeKg = round1(last.weightKg().subtract(first.weightKg()));
             trendChangeKg = round1(last.trendWeightKg().subtract(first.trendWeightKg()));
             long span = ChronoUnit.DAYS.between(first.date(), last.date());
@@ -456,7 +467,7 @@ public class NutritionService implements NutritionQueries {
                 weeklyRateKg = round2(trendChangeKg.multiply(BigDecimal.valueOf(7))
                     .divide(BigDecimal.valueOf(span), 6, RoundingMode.HALF_UP));
             }
-            for (var point : points) {
+            for (var point : weighedPoints) {
                 if (lowest == null || point.weightKg().compareTo(lowest) < 0) {
                     lowest = point.weightKg();
                 }
@@ -465,10 +476,11 @@ public class NutritionService implements NutritionQueries {
                 }
             }
         }
-        AdaptiveTdeeView adaptive = adaptiveTdee(user, today, body, profiles.selectById(user), history, series);
+        AdaptiveTdeeView adaptive = adaptiveTdee(user, today, body, profiles.selectById(user), weighed, series);
+        BodyMeasurementsSummary measurements = summarizeMeasurements(history, start);
         return new WeightTrendView(days, start, today, body == null ? null : body.weightKg(),
             todayEntry, latestEntry, startTrend, latestTrend, changeKg, trendChangeKg, weeklyRateKg,
-            lowest, highest, points, adaptive);
+            lowest, highest, points, adaptive, measurements);
     }
 
     @Transactional
@@ -480,29 +492,59 @@ public class NutritionService implements NutritionQueries {
             return weightEntryView(user, ownedWeight(user, date));
         }
         requireWeightDate(date, zone);
+        if (input.weightKg() == null && input.bodyFatPct() == null && input.chestCm() == null
+            && input.waistCm() == null && input.hipCm() == null && input.armCm() == null
+            && input.thighCm() == null) {
+            throw invalid();
+        }
         operations.eventTime(input.occurredAt(), null);
         var existing = weights.selectOne(Wrappers.lambdaQuery(BodyWeightEntry.class)
             .eq(BodyWeightEntry::getUserId, user).eq(BodyWeightEntry::getEntryDate, date));
         operations.version(existing == null ? 0 : existing.version, input.version());
         Instant now = clock.instant();
+        BigDecimal weightKg = roundOptional(input.weightKg());
+        BigDecimal bodyFatPct = roundOptional(input.bodyFatPct());
+        BigDecimal chestCm = roundOptional(input.chestCm());
+        BigDecimal waistCm = roundOptional(input.waistCm());
+        BigDecimal hipCm = roundOptional(input.hipCm());
+        BigDecimal armCm = roundOptional(input.armCm());
+        BigDecimal thighCm = roundOptional(input.thighCm());
+        String notes = blankToNull(input.notes());
         var row = existing == null ? new BodyWeightEntry() : existing;
+        row.weightKg = weightKg;
+        row.bodyFatPct = bodyFatPct;
+        row.chestCm = chestCm;
+        row.waistCm = waistCm;
+        row.hipCm = hipCm;
+        row.armCm = armCm;
+        row.thighCm = thighCm;
+        row.notes = notes;
+        row.version = existing == null ? 1L : existing.version + 1;
+        row.updatedAt = now;
         if (existing == null) {
             row.id = UUID.randomUUID();
             row.userId = user;
             row.entryDate = date;
             row.createdAt = now;
-        }
-        row.weightKg = round1(input.weightKg());
-        row.notes = blankToNull(input.notes());
-        row.version = existing == null ? 1L : existing.version + 1;
-        row.updatedAt = now;
-        if (existing == null) {
             weights.insert(row);
         } else {
-            weights.updateById(row);
+            weights.update(null, Wrappers.lambdaUpdate(BodyWeightEntry.class)
+                .eq(BodyWeightEntry::getId, existing.id)
+                .set(BodyWeightEntry::getWeightKg, weightKg)
+                .set(BodyWeightEntry::getBodyFatPct, bodyFatPct)
+                .set(BodyWeightEntry::getChestCm, chestCm)
+                .set(BodyWeightEntry::getWaistCm, waistCm)
+                .set(BodyWeightEntry::getHipCm, hipCm)
+                .set(BodyWeightEntry::getArmCm, armCm)
+                .set(BodyWeightEntry::getThighCm, thighCm)
+                .set(BodyWeightEntry::getNotes, notes)
+                .set(BodyWeightEntry::getVersion, row.version)
+                .set(BodyWeightEntry::getUpdatedAt, now));
         }
         var latest = latestWeight(user);
         if (latest != null && !date.isBefore(latest.entryDate)) {
+            trainingProfileUpdates.syncLatestWeightKg(user, latest.weightKg);
+        } else if (latest != null && existing != null && existing.weightKg != null && weightKg == null) {
             trainingProfileUpdates.syncLatestWeightKg(user, latest.weightKg);
         }
         operations.remember(user, input.operationId(), kind, input, row.id, input.occurredAt());
@@ -553,13 +595,21 @@ public class NutritionService implements NutritionQueries {
             .orderByAsc(BodyWeightEntry::getEntryDate));
     }
 
+    private static List<BodyWeightEntry> weighedOnly(List<BodyWeightEntry> rows) {
+        return rows.stream().filter(row -> row.weightKg != null).toList();
+    }
+
     private static List<RawWeight> samples(List<BodyWeightEntry> rows) {
-        return rows.stream().map(row -> new RawWeight(row.entryDate, row.weightKg)).toList();
+        return rows.stream()
+            .filter(row -> row.weightKg != null)
+            .map(row -> new RawWeight(row.entryDate, row.weightKg))
+            .toList();
     }
 
     private BodyWeightEntry latestWeight(UUID user) {
         return weights.selectOne(Wrappers.lambdaQuery(BodyWeightEntry.class)
             .eq(BodyWeightEntry::getUserId, user)
+            .isNotNull(BodyWeightEntry::getWeightKg)
             .orderByDesc(BodyWeightEntry::getEntryDate)
             .last("LIMIT 1"));
     }
@@ -580,30 +630,95 @@ public class NutritionService implements NutritionQueries {
         }
     }
 
+    private static BigDecimal roundOptional(BigDecimal value) {
+        return value == null ? null : round1(value);
+    }
+
     private static WeightEntryView entryView(BodyWeightEntry row, BigDecimal trendWeightKg) {
         return new WeightEntryView(row.id, row.entryDate, row.weightKg, trendWeightKg,
+            row.bodyFatPct, row.chestCm, row.waistCm, row.hipCm, row.armCm, row.thighCm,
             row.notes, row.version, row.updatedAt);
     }
 
     private WeightEntryView weightEntryView(UUID user, BodyWeightEntry row) {
+        if (row.weightKg == null) {
+            return entryView(row, null);
+        }
         List<BigDecimal> series = computeEmaSeries(null, samples(weightHistory(user, row.entryDate)));
         return entryView(row, series.isEmpty() ? null : series.getLast());
     }
 
-    private AdaptiveTdeeView adaptiveTdee(UUID user, LocalDate today, TrainingProfileQueries.Body body,
-                                          NutritionProfile row) {
-        List<BodyWeightEntry> history = weightHistory(user, today);
-        return adaptiveTdee(user, today, body, row, history, computeEmaSeries(null, samples(history)));
+    private static BodyMeasurementsSummary summarizeMeasurements(List<BodyWeightEntry> history, LocalDate start) {
+        return new BodyMeasurementsSummary(
+            summarizeMetric(history, start, BodyWeightEntry::getBodyFatPct),
+            summarizeMetric(history, start, BodyWeightEntry::getChestCm),
+            summarizeMetric(history, start, BodyWeightEntry::getWaistCm),
+            summarizeMetric(history, start, BodyWeightEntry::getHipCm),
+            summarizeMetric(history, start, BodyWeightEntry::getArmCm),
+            summarizeMetric(history, start, BodyWeightEntry::getThighCm));
+    }
+
+    private static MeasurementMetricSummary summarizeMetric(List<BodyWeightEntry> history, LocalDate start,
+                                                          java.util.function.Function<BodyWeightEntry, BigDecimal> getter) {
+        BodyWeightEntry firstInWindow = null;
+        BodyWeightEntry latest = null;
+        for (var row : history) {
+            BigDecimal value = getter.apply(row);
+            if (value == null) {
+                continue;
+            }
+            latest = row;
+            if (!row.entryDate.isBefore(start) && firstInWindow == null) {
+                firstInWindow = row;
+            }
+        }
+        if (latest == null) {
+            return null;
+        }
+        BigDecimal latestValue = getter.apply(latest);
+        BigDecimal change = firstInWindow != null && !firstInWindow.entryDate.equals(latest.entryDate)
+            ? round1(latestValue.subtract(getter.apply(firstInWindow)))
+            : null;
+        return new MeasurementMetricSummary(latestValue, latest.entryDate, change);
+    }
+
+    AdaptiveTdeeSnapshot adaptiveTdeeSnapshot(UUID user, LocalDate asOfDate) {
+        var body = trainingProfiles.trainingProfile(user);
+        var row = profiles.selectById(user);
+        List<BodyWeightEntry> weighed = weighedOnly(weightHistory(user, asOfDate));
+        List<BigDecimal> series = computeEmaSeries(null, samples(weighed));
+        var view = adaptiveTdee(user, asOfDate, body, row, weighed, series);
+        LocalDate start = asOfDate.minusDays(ADAPTIVE_WINDOW_DAYS - 1L);
+        BigDecimal trendStart = null;
+        BigDecimal trendEnd = null;
+        for (int i = 0; i < weighed.size(); i++) {
+            if (!weighed.get(i).entryDate.isBefore(start)) {
+                if (trendStart == null) {
+                    trendStart = series.get(i);
+                }
+                trendEnd = series.get(i);
+            }
+        }
+        return new AdaptiveTdeeSnapshot(view, trendStart, trendEnd);
+    }
+
+    record AdaptiveTdeeSnapshot(AdaptiveTdeeView view, BigDecimal trendWeightStartKg, BigDecimal trendWeightEndKg) {
     }
 
     private AdaptiveTdeeView adaptiveTdee(UUID user, LocalDate today, TrainingProfileQueries.Body body,
-                                          NutritionProfile row, List<BodyWeightEntry> history,
+                                          NutritionProfile row) {
+        List<BodyWeightEntry> weighed = weighedOnly(weightHistory(user, today));
+        return adaptiveTdee(user, today, body, row, weighed, computeEmaSeries(null, samples(weighed)));
+    }
+
+    private AdaptiveTdeeView adaptiveTdee(UUID user, LocalDate today, TrainingProfileQueries.Body body,
+                                          NutritionProfile row, List<BodyWeightEntry> weighedHistory,
                                           List<BigDecimal> series) {
         LocalDate start = today.minusDays(ADAPTIVE_WINDOW_DAYS - 1L);
         List<RawWeight> trendPoints = new ArrayList<>();
-        for (int i = 0; i < history.size(); i++) {
-            if (!history.get(i).entryDate.isBefore(start)) {
-                trendPoints.add(new RawWeight(history.get(i).entryDate, series.get(i)));
+        for (int i = 0; i < weighedHistory.size(); i++) {
+            if (!weighedHistory.get(i).entryDate.isBefore(start)) {
+                trendPoints.add(new RawWeight(weighedHistory.get(i).entryDate, series.get(i)));
             }
         }
         List<DailyIntake> intake = meals.calendar(user, start, today.plusDays(1)).stream()

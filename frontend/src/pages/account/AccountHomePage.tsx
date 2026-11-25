@@ -9,7 +9,17 @@ import type { Locale } from '@/shared/i18n/locale'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
-import type { Daily } from '@/shared/nutrition/api'
+import {
+  applyWeeklyReport,
+  currentTimeZone,
+  dismissWeeklyReport,
+  fetchLatestWeeklyReport,
+  type Daily,
+  type WeeklyMetabolismReport,
+} from '@/shared/nutrition/api'
+import { announceNutritionUpdated } from '@/shared/nutrition/api'
+import { WeeklyMetabolismReportBanner } from '@/shared/nutrition/WeeklyMetabolismReportBanner'
+import { useToast } from '@/shared/ui/toast/toastContext'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -97,13 +107,67 @@ export function AccountHomePage() {
   const dashboardReveal = useReveal<HTMLDivElement>()
   const plansReveal = useReveal<HTMLElement>()
   const nutritionReveal = useReveal<HTMLElement>()
+  const toast = useToast()
+  const { t: progressT } = useTranslation('progress')
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
+  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
+  const [reportApplying, setReportApplying] = useState(false)
+  const [reportDismissing, setReportDismissing] = useState(false)
   const startController = useRef<AbortController | null>(null)
   const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
   useErrorNotification('home:current-workout', workout.error)
   useErrorNotification('home:start-workout', startError, 'save')
   useEffect(() => () => startController.current?.abort(), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchLatestWeeklyReport(currentTimeZone(), controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setWeeklyReport(value)
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+
+  async function handleApplyWeeklyReport(report: WeeklyMetabolismReport) {
+    if (reportApplying || reportDismissing) return
+    setReportApplying(true)
+    try {
+      const updated = await applyWeeklyReport(report.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: report.version,
+      })
+      setWeeklyReport(updated)
+      announceNutritionUpdated()
+      toast.show({
+        id: 'home-weekly-report-applied',
+        tone: 'success',
+        title: progressT(($) => $.weight.weeklyReport.applied),
+      })
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setReportApplying(false)
+    }
+  }
+
+  async function handleDismissWeeklyReport(report: WeeklyMetabolismReport) {
+    if (reportApplying || reportDismissing) return
+    setReportDismissing(true)
+    try {
+      const updated = await dismissWeeklyReport(report.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: report.version,
+      })
+      setWeeklyReport(updated)
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setReportDismissing(false)
+    }
+  }
 
   const displayName = user?.nickname || user?.username
   const current = workout.loaded
@@ -198,6 +262,14 @@ export function AccountHomePage() {
           </Link>
         )}
       </header>
+      <WeeklyMetabolismReportBanner
+        compact
+        report={weeklyReport}
+        applying={reportApplying}
+        dismissing={reportDismissing}
+        onApply={(report) => void handleApplyWeeklyReport(report)}
+        onDismiss={(report) => void handleDismissWeeklyReport(report)}
+      />
       <div ref={dashboardReveal} className={styles.dashboard}>
         <section
           className={styles.focus}
@@ -422,9 +494,10 @@ export function AccountHomePage() {
                 bonus: t(($) => $.home.nutrition.bonus),
               }}
             />
-            {(nutrition.data.weightEntry || nutrition.data.latestTrendWeightKg !== null) && (
+            {(nutrition.data.weightEntry?.weightKg != null ||
+              nutrition.data.latestTrendWeightKg !== null) && (
               <p className={styles.nutritionWeight}>
-                {nutrition.data.weightEntry
+                {nutrition.data.weightEntry?.weightKg != null
                   ? t(($) => $.home.nutrition.todayWeight, {
                       value: nutrition.data.weightEntry.weightKg.toFixed(1),
                     })

@@ -8,7 +8,7 @@ import {
 
 export type WeightTrendInputPoint = {
   date: string
-  weightKg: number
+  weightKg: number | null
   trendWeightKg?: number | null
   notes?: string | null
 }
@@ -79,7 +79,10 @@ export function buildWeightTrendLayout(
 ): WeightTrendLayout {
   const padding = { ...DEFAULT_PADDING }
   const validPoints = inputPoints
-    .filter((point) => Number.isFinite(point.weightKg) && point.weightKg > 0)
+    .filter(
+      (point): point is WeightTrendInputPoint & { weightKg: number } =>
+        point.weightKg != null && Number.isFinite(point.weightKg) && point.weightKg > 0,
+    )
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((point) => ({
       date: point.date,

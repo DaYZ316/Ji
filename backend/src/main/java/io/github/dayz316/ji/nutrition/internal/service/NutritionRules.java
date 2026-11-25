@@ -29,7 +29,7 @@ final class NutritionRules {
     private static final BigDecimal EMA_ALPHA = new BigDecimal("0.20");
     private static final BigDecimal KCAL_PER_KG = new BigDecimal("7700");
     private static final int MIN_VALID_MEAL_KCAL = 800;
-    private static final int REQUIRED_MEAL_DAYS = 14;
+    private static final int REQUIRED_MEAL_DAYS = 10;
     private static final int REQUIRED_WEIGHT_ENTRIES = 4;
     private static final int REQUIRED_SPAN_DAYS = 10;
     private static final int HIGH_MEAL_DAYS = 21;

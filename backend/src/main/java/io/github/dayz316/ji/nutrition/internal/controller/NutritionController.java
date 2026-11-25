@@ -2,6 +2,7 @@ package io.github.dayz316.ji.nutrition.internal.controller;
 
 import io.github.dayz316.ji.nutrition.api.NutritionModels.*;
 import io.github.dayz316.ji.nutrition.internal.service.NutritionService;
+import io.github.dayz316.ji.nutrition.internal.service.NutritionWeeklyReportService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,9 +16,11 @@ import java.util.UUID;
 @RequestMapping("/api/v1/nutrition")
 public class NutritionController {
     private final NutritionService nutrition;
+    private final NutritionWeeklyReportService weeklyReports;
 
-    public NutritionController(NutritionService nutrition) {
+    public NutritionController(NutritionService nutrition, NutritionWeeklyReportService weeklyReports) {
         this.nutrition = nutrition;
+        this.weeklyReports = weeklyReports;
     }
 
     @GetMapping("/profile")
@@ -120,5 +123,29 @@ public class NutritionController {
     public void deleteWeight(@AuthenticationPrincipal UUID user, @PathVariable LocalDate date,
                              @Valid @RequestBody Mutation input) {
         nutrition.deleteWeight(user, date, input);
+    }
+
+    @GetMapping("/weekly-reports/latest")
+    public WeeklyMetabolismReportView latestWeeklyReport(@AuthenticationPrincipal UUID user,
+                                                         @RequestParam(required = false) String timeZone) {
+        return weeklyReports.latest(user, timeZone == null ? "UTC" : timeZone);
+    }
+
+    @GetMapping("/weekly-reports")
+    public List<WeeklyMetabolismReportView> weeklyReports(@AuthenticationPrincipal UUID user,
+                                                          @RequestParam(defaultValue = "8") int limit) {
+        return weeklyReports.history(user, limit);
+    }
+
+    @PostMapping("/weekly-reports/{id}/apply")
+    public WeeklyMetabolismReportView applyWeeklyReport(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                                        @Valid @RequestBody Mutation input) {
+        return weeklyReports.apply(user, id, input);
+    }
+
+    @PostMapping("/weekly-reports/{id}/dismiss")
+    public WeeklyMetabolismReportView dismissWeeklyReport(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                                          @Valid @RequestBody Mutation input) {
+        return weeklyReports.dismiss(user, id, input);
     }
 }

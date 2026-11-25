@@ -85,9 +85,13 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.GET, "/api/v1/nutrition/profile", "/api/v1/nutrition/daily",
                     "/api/v1/nutrition/calendar", "/api/v1/nutrition/templates",
                     "/api/v1/nutrition/workouts/{workoutId}/post-workout-suggestion",
-                    "/api/v1/nutrition/weights").authenticated();
+                    "/api/v1/nutrition/weights",
+                    "/api/v1/nutrition/weekly-reports/latest",
+                    "/api/v1/nutrition/weekly-reports").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/nutrition/meals", "/api/v1/nutrition/templates",
-                    "/api/v1/nutrition/templates/{id}/log").authenticated();
+                    "/api/v1/nutrition/templates/{id}/log",
+                    "/api/v1/nutrition/weekly-reports/{id}/apply",
+                    "/api/v1/nutrition/weekly-reports/{id}/dismiss").authenticated();
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/nutrition/profile", "/api/v1/nutrition/meals/{id}",
                     "/api/v1/nutrition/templates/{id}", "/api/v1/nutrition/weights/{date}").authenticated();
                 a.requestMatchers(HttpMethod.DELETE, "/api/v1/nutrition/meals/{id}",

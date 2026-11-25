@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("41", rows.getString(1));
+                assertEquals("42", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -688,6 +688,54 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
 
                 sql.executeUpdate("INSERT INTO ai_connection_usage(user_id,usage_date,source,connection_key,model,request_kind,attempts) VALUES ('"
                     + user + "',current_date,0,'builtin','fast-m',4,1)");
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v42ExtendsBodyMetricsAndAddsWeeklyMetabolismReport() throws Exception {
+        String schema = "body_metrics_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "41").migrate();
+        UUID user = UUID.randomUUID();
+        UUID existingWeight = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','metrics_user','metrics_user','test-only',now())");
+                sql.executeUpdate("INSERT INTO body_weight_entry(id,user_id,entry_date,weight_kg,created_at,updated_at) VALUES ('" + existingWeight + "','" + user + "','2026-11-10',72.5,now(),now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                // Measure-only entry without weight_kg is allowed
+                UUID waistOnly = UUID.randomUUID();
+                sql.executeUpdate("INSERT INTO body_weight_entry(id,user_id,entry_date,waist_cm,created_at,updated_at) VALUES ('" + waistOnly + "','" + user + "','2026-11-11',78.5,now(),now())");
+                // All-null metrics must be rejected
+                var allNull = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO body_weight_entry(id,user_id,entry_date,created_at,updated_at) VALUES ('" + UUID.randomUUID() + "','" + user + "','2026-11-12',now(),now())"));
+                assertEquals("23514", allNull.getSQLState());
+                // Out-of-range body fat must be rejected
+                var badFat = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "UPDATE body_weight_entry SET body_fat_pct=85.0 WHERE id='" + existingWeight + "'"));
+                assertEquals("23514", badFat.getSQLState());
+
+                UUID report = UUID.randomUUID();
+                sql.executeUpdate("INSERT INTO nutrition_weekly_report(id,user_id,week_start_date,time_zone,status,formula_tdee_kcal,goal,summary_text,created_at,updated_at) VALUES ('"
+                    + report + "','" + user + "','2026-11-16','Asia/Shanghai',0,2200,0,'本周代谢校准',now(),now())");
+                var dupWeek = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO nutrition_weekly_report(id,user_id,week_start_date,time_zone,status,formula_tdee_kcal,goal,summary_text,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','2026-11-16','Asia/Shanghai',0,2200,0,'重复',now(),now())"));
+                assertEquals("23505", dupWeek.getSQLState());
             } finally {
                 connection.setSchema(original);
             }

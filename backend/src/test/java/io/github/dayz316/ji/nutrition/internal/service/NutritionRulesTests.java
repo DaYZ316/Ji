@@ -171,7 +171,7 @@ class NutritionRulesTests {
         var base = new Targets(2000, new BigDecimal("120"), new BigDecimal("220"), new BigDecimal("65"));
         var weights = trendPoints(4, 12, "70.0", "69.6");
 
-        var tooFewMeals = NutritionRules.computeAdaptiveTdee(mealDays(13, 2000), weights, 2400,
+        var tooFewMeals = NutritionRules.computeAdaptiveTdee(mealDays(9, 2000), weights, 2400,
             NutritionGoal.MAINTAIN, base);
         assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooFewMeals.status());
         assertNull(tooFewMeals.estimatedTdeeKcal());
@@ -179,11 +179,11 @@ class NutritionRulesTests {
         assertFalse(tooFewMeals.calibrationSuggested());
         assertEquals(2400, tooFewMeals.formulaTdeeKcal());
 
-        var tooFewWeights = NutritionRules.computeAdaptiveTdee(mealDays(14, 2000),
+        var tooFewWeights = NutritionRules.computeAdaptiveTdee(mealDays(10, 2000),
             trendPoints(3, 12, "70.0", "69.7"), 2400, NutritionGoal.MAINTAIN, base);
         assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooFewWeights.status());
 
-        var tooShortSpan = NutritionRules.computeAdaptiveTdee(mealDays(14, 2000),
+        var tooShortSpan = NutritionRules.computeAdaptiveTdee(mealDays(10, 2000),
             trendPoints(4, 9, "70.0", "69.7"), 2400, NutritionGoal.MAINTAIN, base);
         assertEquals(AdaptiveTdeeStatus.INSUFFICIENT_DATA, tooShortSpan.status());
 

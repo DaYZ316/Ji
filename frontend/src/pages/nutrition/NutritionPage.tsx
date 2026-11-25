@@ -725,6 +725,12 @@ export function NutritionPage() {
         {
           ...attempt,
           weightKg: Math.round(value * 10) / 10,
+          bodyFatPct: daily?.weightEntry?.bodyFatPct ?? null,
+          chestCm: daily?.weightEntry?.chestCm ?? null,
+          waistCm: daily?.weightEntry?.waistCm ?? null,
+          hipCm: daily?.weightEntry?.hipCm ?? null,
+          armCm: daily?.weightEntry?.armCm ?? null,
+          thighCm: daily?.weightEntry?.thighCm ?? null,
           notes: daily?.weightEntry?.notes ?? null,
           version: daily?.weightEntry?.version ?? 0,
         },
@@ -1037,10 +1043,10 @@ export function NutritionPage() {
                   motion="rise"
                   className={styles.weightCapsule}
                   aria-expanded={weightEditorPresence.mounted && !weightEditorPresence.closing}
-                  data-recorded={daily.weightEntry ? 'true' : undefined}
+                  data-recorded={daily.weightEntry?.weightKg != null ? 'true' : undefined}
                   onClick={toggleWeightCapsule}
                 >
-                  {daily.weightEntry ? (
+                  {daily.weightEntry?.weightKg != null ? (
                     <>
                       <strong>
                         <AnimatedNumber
