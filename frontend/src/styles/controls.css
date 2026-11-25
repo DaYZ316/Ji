@@ -163,6 +163,7 @@ textarea {
   border-radius: var(--input-radius);
   color: var(--ink);
   background: var(--input-background);
+  font-weight: var(--weight-bold);
   transition:
     var(--transition-shape),
     border-color var(--motion-feedback) var(--ease-out),

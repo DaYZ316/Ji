@@ -27,7 +27,7 @@
   background: var(--input-background);
   color: var(--ink);
   font: inherit;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   line-height: normal;
   text-align: start;
   text-transform: none;
