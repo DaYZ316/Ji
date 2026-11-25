@@ -56,6 +56,25 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+/**
+ * Light binomial smoothing for plotted trend coordinates when many points are present.
+ * Backend EMA values are quantized to 0.1 kg, which causes visible stair-steps in dense charts;
+ * iterative [0.25, 0.5, 0.25] passes remove quantization plateaus while preserving endpoints and monotonicity.
+ */
+function smoothPlottedTrend(values: readonly number[]): number[] {
+  if (values.length < 4) return [...values]
+  const passes = values.length >= 16 ? 4 : values.length >= 8 ? 2 : 1
+  let current = [...values]
+  for (let pass = 0; pass < passes; pass++) {
+    const next = [...current]
+    for (let i = 1; i < current.length - 1; i++) {
+      next[i] = 0.25 * current[i - 1] + 0.5 * current[i] + 0.25 * current[i + 1]
+    }
+    current = next
+  }
+  return current
+}
+
 function selectAxisIndices(count: number, maxLabels = 5): number[] {
   if (count <= 0) return []
   if (count === 1) return [0]
@@ -127,6 +146,8 @@ export function buildWeightTrendLayout(
   const spanDays = lastDay - firstDay
   const timeProportional = validPoints.length > 1 && Number.isFinite(spanDays) && spanDays > 0
 
+  const plottedTrends = smoothPlottedTrend(validPoints.map((point) => point.trendWeightKg))
+
   const points: WeightChartPoint[] = validPoints.map((point, index) => {
     const x = !timeProportional
       ? validPoints.length === 1
@@ -142,7 +163,7 @@ export function buildWeightTrendLayout(
       notes: point.notes,
       x,
       rawY: toY(point.weightKg),
-      trendY: toY(point.trendWeightKg),
+      trendY: toY(plottedTrends[index]),
     }
   })
 

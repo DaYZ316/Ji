@@ -68,6 +68,7 @@ export function WeightTrendChart({
   const headingId = `weight-heading-${baseId}`
   const svgTitleId = `weight-svg-title-${baseId}`
   const svgDescId = `weight-svg-desc-${baseId}`
+  const areaGradientId = `weight-area-grad-${baseId}`
   const { ref: chartRef, revealed } = useRevealState<HTMLElement>()
   const svgRef = useRef<SVGSVGElement>(null)
   const crosshairRef = useRef<SVGGElement>(null)
@@ -75,6 +76,7 @@ export function WeightTrendChart({
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
 
   const layout = buildWeightTrendLayout(points)
+  const isDense = layout.points.length > 14
   const validIndex = (value: number | null) =>
     value !== null && value >= 0 && value < layout.points.length ? value : null
 
@@ -240,6 +242,14 @@ export function WeightTrendChart({
                 : title}
             </desc>
 
+            <defs>
+              <linearGradient id={areaGradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" className={styles.areaStopTop} />
+                <stop offset="70%" className={styles.areaStopMid} />
+                <stop offset="100%" className={styles.areaStopBottom} />
+              </linearGradient>
+            </defs>
+
             {layout.yTicks.map((tick, index) => (
               <g key={tick.value}>
                 <line
@@ -279,16 +289,40 @@ export function WeightTrendChart({
             ))}
 
             {layout.areaPath && (
-              <path key={`area-${seriesKey}`} className={styles.area} d={layout.areaPath} />
-            )}
-            {layout.points.length > 1 && (
               <path
-                key={`raw-${seriesKey}`}
-                className={styles.rawLine}
-                d={layout.rawPath}
+                key={`area-${seriesKey}`}
+                className={styles.area}
+                fill={`url(#${areaGradientId})`}
+                d={layout.areaPath}
+              />
+            )}
+
+            {layout.latest && layout.points.length > 1 && (
+              <line
+                className={styles.latestRefLine}
+                x1={layout.padding.left}
+                y1={layout.latest.trendY}
+                x2={layout.width - layout.padding.right}
+                y2={layout.latest.trendY}
                 aria-hidden="true"
               />
             )}
+
+            {layout.points.map((point) => {
+              const isActive = point.index === hoveredIndexValid || point.index === pinnedIndexValid
+              return (
+                <circle
+                  key={`raw-${point.date}-${point.index}`}
+                  className={styles.rawDot}
+                  data-active={isActive || undefined}
+                  cx={point.x}
+                  cy={point.rawY}
+                  r={isActive ? 3.2 : isDense ? 1.5 : 2.25}
+                  aria-hidden="true"
+                />
+              )
+            })}
+
             {layout.points.length > 1 && (
               <path
                 key={`trend-${seriesKey}`}
@@ -315,44 +349,38 @@ export function WeightTrendChart({
             {layout.points.map((point) => {
               const isActive = point.index === hoveredIndexValid || point.index === pinnedIndexValid
               const isPinned = point.index === pinnedIndexValid
+              const isLatest = point.index === layout.points.length - 1
+              const showNode = isActive || (!isInspecting && isLatest) || layout.points.length === 1
               return (
-                <g key={`${point.date}-${point.index}`}>
+                <g
+                  key={`pt-${point.date}-${point.index}`}
+                  className={styles.pointGroup}
+                  data-point-index={point.index}
+                  data-visible={showNode || undefined}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={pointDetailText(point, unitLabel, trendLabel, rawLabel, deltaLabel)}
+                  aria-pressed={isPinned}
+                  data-active={isActive || undefined}
+                  data-pinned={isPinned || undefined}
+                  onMouseEnter={() => setHoveredIndex(point.index)}
+                  onFocus={() => setHoveredIndex(point.index)}
+                  onBlur={() =>
+                    setHoveredIndex((current) => (current === point.index ? null : current))
+                  }
+                  onClick={() =>
+                    setPinnedIndex((current) => (current === point.index ? null : point.index))
+                  }
+                  onKeyDown={(event) => handlePointKeyDown(event, point.index)}
+                >
+                  <circle className={styles.pointHit} cx={point.x} cy={point.trendY} r={14} />
+                  <circle className={styles.pointHalo} cx={point.x} cy={point.trendY} r={8.5} />
                   <circle
-                    className={styles.rawDot}
-                    data-active={isActive || undefined}
+                    className={styles.pointDot}
                     cx={point.x}
-                    cy={point.rawY}
-                    r={isActive ? 4 : 2.75}
-                    aria-hidden="true"
+                    cy={point.trendY}
+                    r={isActive ? 4.25 : 3.75}
                   />
-                  <g
-                    className={styles.pointGroup}
-                    data-point-index={point.index}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={pointDetailText(point, unitLabel, trendLabel, rawLabel, deltaLabel)}
-                    aria-pressed={isPinned}
-                    data-active={isActive || undefined}
-                    data-pinned={isPinned || undefined}
-                    onMouseEnter={() => setHoveredIndex(point.index)}
-                    onFocus={() => setHoveredIndex(point.index)}
-                    onBlur={() =>
-                      setHoveredIndex((current) => (current === point.index ? null : current))
-                    }
-                    onClick={() =>
-                      setPinnedIndex((current) => (current === point.index ? null : point.index))
-                    }
-                    onKeyDown={(event) => handlePointKeyDown(event, point.index)}
-                  >
-                    <circle className={styles.pointHit} cx={point.x} cy={point.trendY} r={14} />
-                    <circle className={styles.pointRing} cx={point.x} cy={point.trendY} r={8.5} />
-                    <circle
-                      className={styles.pointDot}
-                      cx={point.x}
-                      cy={point.trendY}
-                      r={isActive ? 5.5 : 3.75}
-                    />
-                  </g>
                 </g>
               )
             })}
