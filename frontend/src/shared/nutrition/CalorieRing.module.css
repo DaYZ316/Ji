@@ -99,7 +99,7 @@
 }
 
 .tipDot {
-  fill: var(--surface);
+  fill: var(--ring-dot-surface, var(--surface));
   stroke: var(--primary);
   stroke-width: 2.25;
   transition: stroke var(--motion-feedback) var(--ease-out);
@@ -138,11 +138,13 @@
 }
 
 .ring[data-revealed] :is(.nutrientValue, .nutrientPercent) {
-  animation: ringScoreRoll 560ms var(--ring-spring) calc(var(--beat, 1) * var(--beat-step)) backwards;
+  animation: ringScoreRoll 560ms var(--ring-spring) calc(var(--beat, 1) * var(--beat-step))
+    backwards;
 }
 
 .ring[data-revealed] .nutrientFill {
-  animation: ringMeterFill 560ms var(--ring-sprint) calc(var(--beat, 1) * var(--beat-step)) backwards;
+  animation: ringMeterFill 560ms var(--ring-sprint) calc(var(--beat, 1) * var(--beat-step))
+    backwards;
 }
 
 .ring[data-revealed] .bonus {

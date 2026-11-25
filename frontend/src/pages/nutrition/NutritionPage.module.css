@@ -73,10 +73,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--layout-gap);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  margin-bottom: var(--space-5);
+  padding: 0 0 var(--space-4);
+  border-bottom: var(--stroke-width) solid var(--border);
+  background: transparent;
 }
 
 .weekDays {
@@ -97,7 +97,7 @@
   padding: var(--space-1) var(--space-2);
   border: var(--stroke-width) solid transparent;
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: transparent;
   color: var(--ink);
   text-transform: none;
   transition:
@@ -214,10 +214,10 @@
 
 .heroPanel {
   position: relative;
-  margin-bottom: var(--layout-gap);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  margin-bottom: var(--space-7);
+  padding: var(--space-2) 0 var(--space-7);
+  border-bottom: var(--stroke-width) solid var(--border-strong);
+  background: transparent;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
@@ -259,6 +259,8 @@
 }
 
 .heroRing {
+  --ring-dot-surface: var(--ground);
+
   min-width: 0;
 }
 
@@ -355,7 +357,7 @@
 .heroStatFigure {
   display: inline-block;
   color: var(--ink);
-  font-size: var(--font-statement);
+  font-size: clamp(28px, 2.8vw, 38px);
   font-weight: var(--weight-bold);
   line-height: 1.05;
   letter-spacing: var(--tracking-display);
@@ -376,16 +378,23 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
-  gap: var(--layout-gap);
+  grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+  gap: clamp(var(--space-6), 3.2vw, var(--space-12));
   align-items: start;
 }
 
 .primaryColumn,
 .secondaryColumn {
   display: grid;
-  gap: var(--layout-gap);
+  gap: var(--space-7);
   min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .primaryColumn {
+    position: sticky;
+    top: var(--space-6);
+  }
 }
 
 .captureSlot {
@@ -393,19 +402,28 @@
 }
 
 .composer,
-.confirm,
-.timeline,
-.favorites {
+.confirm {
   position: relative;
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
   transition: opacity var(--motion-feedback) var(--ease-out);
+  animation: slotEnter var(--motion-move) var(--ease-out) backwards;
 }
 
-.composer,
-.confirm {
-  animation: slotEnter var(--motion-move) var(--ease-out) backwards;
+.timeline {
+  position: relative;
+  padding: var(--space-2) 0 0;
+  background: transparent;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.favorites {
+  position: relative;
+  padding: var(--space-7) 0 0;
+  border-top: var(--stroke-width) solid var(--border);
+  background: transparent;
+  transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
 @keyframes slotEnter {
@@ -707,8 +725,9 @@
   display: grid;
   gap: var(--space-4);
   margin-top: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: var(--stroke-width) solid var(--border);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .onboardingCopy h3 {
@@ -901,9 +920,7 @@
   --ji-camera-lens-activity: 0;
   fill: var(--icon-accent, var(--primary));
   transform-origin: 16px 18.3px;
-  transform: scale(
-    calc(1 + (var(--ji-camera-lens-scale) - 1) * var(--ji-camera-lens-activity))
-  );
+  transform: scale(calc(1 + (var(--ji-camera-lens-scale) - 1) * var(--ji-camera-lens-activity)));
   transition: --ji-camera-lens-activity 180ms ease-out;
   animation-duration: 2.4s;
   animation-timing-function: ease-in-out;
@@ -2136,7 +2153,7 @@
   position: relative;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
@@ -2148,7 +2165,7 @@
   height: 12px;
   border: 2px solid var(--border-strong);
   border-radius: var(--radius-circle);
-  background: var(--surface);
+  background: var(--ground);
   transition:
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out),
@@ -2165,14 +2182,14 @@
   position: relative;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
 .favoriteRow::before {
   content: '';
   position: absolute;
-  inset-block: var(--space-3);
+  inset-block: var(--space-4);
   inset-inline-start: calc(-1 * var(--space-3));
   width: 2px;
   border-radius: var(--radius-label);
@@ -2266,10 +2283,17 @@
   flex: none;
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.mealRow:is(:hover, :has(:focus-visible), [data-expanded='true']) .mealTypePill,
+.favoriteRow:is(:hover, :has(:focus-visible), [data-expanded='true'], [data-busy='true'])
+  .mealTypePill {
+  color: var(--ink);
 }
 
 .mealTitleLine,
@@ -2428,7 +2452,7 @@
   height: 7px;
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-circle);
-  background: var(--surface);
+  background: var(--ground);
   transform: translateY(-50%);
   transition:
     border-color var(--motion-feedback) var(--ease-out),
@@ -2716,7 +2740,7 @@
 
   .weekStrip {
     flex-wrap: wrap;
-    padding: var(--space-3);
+    padding: 0 0 var(--space-3);
   }
 
   .weekDays {
@@ -2921,6 +2945,7 @@
   .favoriteKcal,
   .favoriteActions,
   .mealItemsDrawer,
+  .mealTypePill,
   .weightCapsule,
   .quickTemplateKcal,
   .photoStage,

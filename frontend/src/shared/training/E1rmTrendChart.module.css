@@ -365,7 +365,7 @@
 }
 
 .pointDot {
-  fill: var(--surface);
+  fill: var(--chart-dot-surface, var(--surface));
   stroke: var(--primary);
   stroke-width: 2.25;
   transform-box: fill-box;

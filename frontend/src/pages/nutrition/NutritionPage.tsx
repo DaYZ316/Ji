@@ -623,9 +623,7 @@ export function NutritionPage() {
       })
       setTemplateDeleteOpen(false)
       setTemplateDelete(undefined)
-      setTemplateExpandOverride((current) =>
-        current?.id === templateDelete.id ? null : current,
-      )
+      setTemplateExpandOverride((current) => (current?.id === templateDelete.id ? null : current))
       setHoveredTemplate((current) => (current?.id === templateDelete.id ? null : current))
       refresh()
     } catch (error: unknown) {
@@ -1362,6 +1360,269 @@ export function NutritionPage() {
               />
             )}
           </div>
+        </div>
+
+        <div className={styles.secondaryColumn}>
+          <section
+            ref={timelineEntrance.ref}
+            className={styles.timeline}
+            data-refreshing={isRefreshingDate || undefined}
+            aria-labelledby="nutrition-timeline-title"
+            aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
+          >
+            <div className={styles.sectionHeading}>
+              <div className={styles.headingWithAccent}>
+                <h2 id="nutrition-timeline-title">{t(($) => $.timeline.title)}</h2>
+              </div>
+              {meals.length > 0 && (
+                <div className={styles.summaryTarget}>
+                  <span className={styles.capacityCurrent}>
+                    <AnimatedNumber
+                      value={meals.length}
+                      active={timelineEntrance.revealed}
+                      duration={480}
+                    />
+                  </span>
+                  <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
+                </div>
+              )}
+            </div>
+
+            {daily === undefined && !dailyError ? (
+              <ul className={styles.mealList} aria-hidden="true">
+                {[0, 1, 2].map((slot) => (
+                  <li key={slot} className={`${styles.mealRow} ${styles.rowSkeleton}`}>
+                    <span className={styles.timelineNode} aria-hidden="true" />
+                    <div className={styles.mealHeader}>
+                      <div className={styles.mealMainStatic}>
+                        <div className={styles.skeletonTitleRow}>
+                          <span className={styles.skeletonRowTitle}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.skeletonRowPill}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                        <span className={styles.skeletonRowFacts}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowStrip}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                      <div className={styles.mealSide}>
+                        <span className={styles.skeletonRowKcal}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonRowMeta}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : meals.length === 0 ? (
+              <div className={styles.timelineEmpty}>
+                <svg
+                  className={styles.emptyPlateIcon}
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="2.2" />
+                  <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="1.4" />
+                  <path
+                    className={styles.emptyPlateAccent}
+                    d="M32 23v18M23 32h18"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <p className={styles.emptyNote}>{t(($) => $.timeline.empty)}</p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  motion="drop"
+                  className={styles.raisedAction}
+                  onClick={() => focusCapture(emptyDraft(date, inferDefaultMealType()))}
+                >
+                  <AddIcon />
+                  {t(($) => $.composer.manual)}
+                </Button>
+              </div>
+            ) : (
+              <ul
+                key={daily?.date ?? date}
+                className={styles.mealList}
+                data-dir={dateDirection ?? undefined}
+              >
+                {meals.map((meal, index) => {
+                  const expanded = expandedMealId === meal.id
+                  const shares = macroShares(
+                    meal.totals.proteinG,
+                    meal.totals.carbsG,
+                    meal.totals.fatG,
+                  )
+                  const summaryBody = (
+                    <>
+                      <span className={styles.mealTitleLine}>
+                        <strong className={styles.mealTitle}>{meal.title}</strong>
+                        <span className={styles.mealTypePill}>
+                          {t(($) => $.mealTypes[meal.mealType])}
+                        </span>
+                      </span>
+                      <span className={styles.mealFacts}>
+                        {t(($) => $.timeline.protein, { value: meal.totals.proteinG })} ·{' '}
+                        {t(($) => $.timeline.carbs, { value: meal.totals.carbsG })} ·{' '}
+                        {t(($) => $.timeline.fat, { value: meal.totals.fatG })} ·{' '}
+                        {t(($) => $.oils[meal.oilLevel])}
+                      </span>
+                      {shares && (
+                        <MacroSplitBar
+                          className={styles.mealMacroStrip}
+                          proteinPct={shares.proteinPct}
+                          carbsPct={shares.carbsPct}
+                          fatPct={shares.fatPct}
+                        />
+                      )}
+                    </>
+                  )
+                  return (
+                    <li
+                      key={meal.id}
+                      className={styles.mealRow}
+                      data-expanded={expanded || undefined}
+                      data-expandable={meal.items.length > 0 || undefined}
+                      onClick={
+                        meal.items.length > 0
+                          ? () =>
+                              setMealExpandOverride({
+                                scope: mealExpandScope,
+                                id: expanded ? null : meal.id,
+                              })
+                          : undefined
+                      }
+                    >
+                      <span className={styles.timelineNode} aria-hidden="true" />
+                      <div className={styles.mealHeader}>
+                        {meal.items.length > 0 ? (
+                          <button
+                            type="button"
+                            className={styles.mealToggle}
+                            aria-expanded={expanded}
+                            aria-label={t(($) => $.timeline.toggleItems, { name: meal.title })}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setMealExpandOverride({
+                                scope: mealExpandScope,
+                                id: expanded ? null : meal.id,
+                              })
+                            }}
+                          >
+                            {summaryBody}
+                          </button>
+                        ) : (
+                          <div className={styles.mealMainStatic}>{summaryBody}</div>
+                        )}
+                        <div className={styles.mealSide}>
+                          {meal.items.length > 0 && (
+                            <svg
+                              className={styles.chevron}
+                              data-expanded={expanded ? 'true' : undefined}
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="m4 6 4 4 4-4"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                          <div className={styles.mealEnergy}>
+                            <div className={styles.mealKcal}>
+                              <span className={styles.sportFigure}>
+                                <AnimatedNumber
+                                  value={Math.round(meal.totals.caloriesKcal)}
+                                  active={timelineEntrance.revealed}
+                                  delay={Math.min(index, 5) * 55}
+                                  duration={520}
+                                />
+                              </span>
+                              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                            </div>
+                            <div
+                              className={styles.mealActions}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <EditIconButton
+                                aria-label={t(($) => $.timeline.edit, { name: meal.title })}
+                                onClick={() => focusCapture(mealDraft(meal))}
+                              />
+                              <ServiceIconButton
+                                action="delete"
+                                aria-label={t(($) => $.timeline.delete, { name: meal.title })}
+                                onClick={() => {
+                                  setDeleteTarget(meal)
+                                  setDeleteOpen(true)
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className={styles.mealMeta}>
+                            <span>{timeLabel(meal.eatenAt)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{t(($) => $.sources[meal.source])}</span>
+                          </span>
+                        </div>
+                      </div>
+                      {meal.items.length > 0 && (
+                        <div
+                          className={styles.mealItemsDrawer}
+                          data-open={expanded ? 'true' : undefined}
+                          aria-hidden={!expanded || undefined}
+                          inert={!expanded || undefined}
+                        >
+                          <div className={styles.mealItemsDrawerInner}>
+                            <ul
+                              className={styles.mealItems}
+                              aria-label={t(($) => $.timeline.itemsLabel, { name: meal.title })}
+                            >
+                              {meal.items.map((item, index) => (
+                                <li key={item.id ?? index} className={styles.mealItemRow}>
+                                  <span className={styles.mealItemName}>
+                                    <strong>{item.name}</strong>
+                                    {item.portionLabel
+                                      ? ` · ${item.portionLabel}`
+                                      : item.estimatedGrams > 0
+                                        ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
+                                        : ''}
+                                  </span>
+                                  <span className={styles.mealItemNumbers}>
+                                    <span className={styles.mealItemKcal}>
+                                      {Math.round(item.caloriesKcal)}{' '}
+                                      <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                                    </span>
+                                    <span>
+                                      {t(($) => $.timeline.protein, { value: item.proteinG })}
+                                    </span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
 
           <section
             ref={(node) => {
@@ -1673,269 +1934,6 @@ export function NutritionPage() {
                               aria-label={t(($) => $.timeline.itemsLabel, { name: template.name })}
                             >
                               {template.items.map((item, index) => (
-                                <li key={item.id ?? index} className={styles.mealItemRow}>
-                                  <span className={styles.mealItemName}>
-                                    <strong>{item.name}</strong>
-                                    {item.portionLabel
-                                      ? ` · ${item.portionLabel}`
-                                      : item.estimatedGrams > 0
-                                        ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
-                                        : ''}
-                                  </span>
-                                  <span className={styles.mealItemNumbers}>
-                                    <span className={styles.mealItemKcal}>
-                                      {Math.round(item.caloriesKcal)}{' '}
-                                      <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                                    </span>
-                                    <span>
-                                      {t(($) => $.timeline.protein, { value: item.proteinG })}
-                                    </span>
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className={styles.secondaryColumn}>
-          <section
-            ref={timelineEntrance.ref}
-            className={styles.timeline}
-            data-refreshing={isRefreshingDate || undefined}
-            aria-labelledby="nutrition-timeline-title"
-            aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
-          >
-            <div className={styles.sectionHeading}>
-              <div className={styles.headingWithAccent}>
-                <h2 id="nutrition-timeline-title">{t(($) => $.timeline.title)}</h2>
-              </div>
-              {meals.length > 0 && (
-                <div className={styles.summaryTarget}>
-                  <span className={styles.capacityCurrent}>
-                    <AnimatedNumber
-                      value={meals.length}
-                      active={timelineEntrance.revealed}
-                      duration={480}
-                    />
-                  </span>
-                  <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
-                </div>
-              )}
-            </div>
-
-            {daily === undefined && !dailyError ? (
-              <ul className={styles.mealList} aria-hidden="true">
-                {[0, 1, 2].map((slot) => (
-                  <li key={slot} className={`${styles.mealRow} ${styles.rowSkeleton}`}>
-                    <span className={styles.timelineNode} aria-hidden="true" />
-                    <div className={styles.mealHeader}>
-                      <div className={styles.mealMainStatic}>
-                        <div className={styles.skeletonTitleRow}>
-                          <span className={styles.skeletonRowTitle}>
-                            <Skeleton />
-                          </span>
-                          <span className={styles.skeletonRowPill}>
-                            <Skeleton />
-                          </span>
-                        </div>
-                        <span className={styles.skeletonRowFacts}>
-                          <Skeleton />
-                        </span>
-                        <span className={styles.skeletonRowStrip}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                      <div className={styles.mealSide}>
-                        <span className={styles.skeletonRowKcal}>
-                          <Skeleton />
-                        </span>
-                        <span className={styles.skeletonRowMeta}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : meals.length === 0 ? (
-              <div className={styles.timelineEmpty}>
-                <svg
-                  className={styles.emptyPlateIcon}
-                  viewBox="0 0 64 64"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="2.2" />
-                  <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="1.4" />
-                  <path
-                    className={styles.emptyPlateAccent}
-                    d="M32 23v18M23 32h18"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <p className={styles.emptyNote}>{t(($) => $.timeline.empty)}</p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  motion="drop"
-                  className={styles.raisedAction}
-                  onClick={() => focusCapture(emptyDraft(date, inferDefaultMealType()))}
-                >
-                  <AddIcon />
-                  {t(($) => $.composer.manual)}
-                </Button>
-              </div>
-            ) : (
-              <ul
-                key={daily?.date ?? date}
-                className={styles.mealList}
-                data-dir={dateDirection ?? undefined}
-              >
-                {meals.map((meal, index) => {
-                  const expanded = expandedMealId === meal.id
-                  const shares = macroShares(
-                    meal.totals.proteinG,
-                    meal.totals.carbsG,
-                    meal.totals.fatG,
-                  )
-                  const summaryBody = (
-                    <>
-                      <span className={styles.mealTitleLine}>
-                        <strong className={styles.mealTitle}>{meal.title}</strong>
-                        <span className={styles.mealTypePill}>
-                          {t(($) => $.mealTypes[meal.mealType])}
-                        </span>
-                      </span>
-                      <span className={styles.mealFacts}>
-                        {t(($) => $.timeline.protein, { value: meal.totals.proteinG })} ·{' '}
-                        {t(($) => $.timeline.carbs, { value: meal.totals.carbsG })} ·{' '}
-                        {t(($) => $.timeline.fat, { value: meal.totals.fatG })} ·{' '}
-                        {t(($) => $.oils[meal.oilLevel])}
-                      </span>
-                      {shares && (
-                        <MacroSplitBar
-                          className={styles.mealMacroStrip}
-                          proteinPct={shares.proteinPct}
-                          carbsPct={shares.carbsPct}
-                          fatPct={shares.fatPct}
-                        />
-                      )}
-                    </>
-                  )
-                  return (
-                    <li
-                      key={meal.id}
-                      className={styles.mealRow}
-                      data-expanded={expanded || undefined}
-                      data-expandable={meal.items.length > 0 || undefined}
-                      onClick={
-                        meal.items.length > 0
-                          ? () =>
-                              setMealExpandOverride({
-                                scope: mealExpandScope,
-                                id: expanded ? null : meal.id,
-                              })
-                          : undefined
-                      }
-                    >
-                      <span className={styles.timelineNode} aria-hidden="true" />
-                      <div className={styles.mealHeader}>
-                        {meal.items.length > 0 ? (
-                          <button
-                            type="button"
-                            className={styles.mealToggle}
-                            aria-expanded={expanded}
-                            aria-label={t(($) => $.timeline.toggleItems, { name: meal.title })}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              setMealExpandOverride({
-                                scope: mealExpandScope,
-                                id: expanded ? null : meal.id,
-                              })
-                            }}
-                          >
-                            {summaryBody}
-                          </button>
-                        ) : (
-                          <div className={styles.mealMainStatic}>{summaryBody}</div>
-                        )}
-                        <div className={styles.mealSide}>
-                          {meal.items.length > 0 && (
-                            <svg
-                              className={styles.chevron}
-                              data-expanded={expanded ? 'true' : undefined}
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="m4 6 4 4 4-4"
-                                stroke="currentColor"
-                                strokeWidth="1.6"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                          <div className={styles.mealEnergy}>
-                            <div className={styles.mealKcal}>
-                              <span className={styles.sportFigure}>
-                                <AnimatedNumber
-                                  value={Math.round(meal.totals.caloriesKcal)}
-                                  active={timelineEntrance.revealed}
-                                  delay={Math.min(index, 5) * 55}
-                                  duration={520}
-                                />
-                              </span>
-                              <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                            </div>
-                            <div
-                              className={styles.mealActions}
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <EditIconButton
-                                aria-label={t(($) => $.timeline.edit, { name: meal.title })}
-                                onClick={() => focusCapture(mealDraft(meal))}
-                              />
-                              <ServiceIconButton
-                                action="delete"
-                                aria-label={t(($) => $.timeline.delete, { name: meal.title })}
-                                onClick={() => {
-                                  setDeleteTarget(meal)
-                                  setDeleteOpen(true)
-                                }}
-                              />
-                            </div>
-                          </div>
-                          <span className={styles.mealMeta}>
-                            <span>{timeLabel(meal.eatenAt)}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{t(($) => $.sources[meal.source])}</span>
-                          </span>
-                        </div>
-                      </div>
-                      {meal.items.length > 0 && (
-                        <div
-                          className={styles.mealItemsDrawer}
-                          data-open={expanded ? 'true' : undefined}
-                          aria-hidden={!expanded || undefined}
-                          inert={!expanded || undefined}
-                        >
-                          <div className={styles.mealItemsDrawerInner}>
-                            <ul
-                              className={styles.mealItems}
-                              aria-label={t(($) => $.timeline.itemsLabel, { name: meal.title })}
-                            >
-                              {meal.items.map((item, index) => (
                                 <li key={item.id ?? index} className={styles.mealItemRow}>
                                   <span className={styles.mealItemName}>
                                     <strong>{item.name}</strong>

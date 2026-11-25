@@ -516,7 +516,7 @@ export function ProgressPage() {
       <div className={styles.analyticsGrid}>
         <section
           ref={trendEntrance.ref}
-          className={styles.panel}
+          className={styles.openSection}
           aria-labelledby="progress-trend-title"
           aria-busy={statsInitialLoading || statsRefreshing}
         >
@@ -721,7 +721,7 @@ export function ProgressPage() {
 
         <section
           ref={muscleReveal}
-          className={styles.panel}
+          className={styles.focusPanel}
           aria-labelledby="progress-muscle-title"
           aria-busy={(muscles === undefined && !error) || musclesRefreshing}
         >
@@ -806,7 +806,7 @@ export function ProgressPage() {
 
       <section
         ref={weightEntrance.ref}
-        className={styles.panel}
+        className={styles.weightSection}
         aria-labelledby="progress-weight-title"
         aria-busy={weightInitialLoading || weightRefreshing}
       >
@@ -1020,7 +1020,7 @@ export function ProgressPage() {
             )}
           </div>
 
-          <aside className={styles.adaptiveCard} aria-label={t(($) => $.weight.adaptive.title)}>
+          <aside className={styles.adaptivePanel} aria-label={t(($) => $.weight.adaptive.title)}>
             {weightInitialLoading ? (
               <div className={styles.adaptiveSkeleton} aria-hidden="true">
                 <div className={styles.adaptiveHead}>
