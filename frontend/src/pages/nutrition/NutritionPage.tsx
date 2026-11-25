@@ -208,9 +208,11 @@ export function NutritionPage() {
   const bonusDescId = useId()
   const headingReveal = useReveal<HTMLElement>()
   const stripReveal = useReveal<HTMLElement>()
-  const heroEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const { ref: heroRef, revealed: heroRevealed } = useRevealState<HTMLElement>({ reveal: true })
   const confirmReveal = useReveal<HTMLDivElement>()
-  const timelineEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const { ref: timelineRef, revealed: timelineRevealed } = useRevealState<HTMLElement>({
+    reveal: true,
+  })
   const favoritesEntrance = useRevealState<HTMLElement>({ reveal: true })
   const layoutMotionRef = useLayoutMotion<HTMLDivElement>()
 
@@ -1023,7 +1025,7 @@ export function NutritionPage() {
         </nav>
 
         <section
-          ref={heroEntrance.ref}
+          ref={heroRef}
           className={styles.heroPanel}
           data-layout-item=""
           data-refreshing={isRefreshingDate || undefined}
@@ -1052,7 +1054,7 @@ export function NutritionPage() {
                         <AnimatedNumber
                           value={daily.weightEntry.weightKg}
                           decimals={1}
-                          active={heroEntrance.revealed}
+                          active={heroRevealed}
                           delay={140}
                           format={(value) => value.toFixed(1)}
                         />
@@ -1064,7 +1066,7 @@ export function NutritionPage() {
                           <AnimatedNumber
                             value={daily.weightEntry.trendWeightKg}
                             decimals={1}
-                            active={heroEntrance.revealed}
+                            active={heroRevealed}
                             delay={210}
                             format={(value) => value.toFixed(1)}
                           />
@@ -1193,7 +1195,7 @@ export function NutritionPage() {
                     <strong className={styles.heroStatFigure}>
                       <AnimatedNumber
                         value={Math.round(targets.caloriesKcal)}
-                        active={heroEntrance.revealed}
+                        active={heroRevealed}
                         delay={140}
                         duration={600}
                       />
@@ -1207,7 +1209,7 @@ export function NutritionPage() {
                     <strong className={styles.sportFigure}>
                       <AnimatedNumber
                         value={Math.round(daily.baseTargets.caloriesKcal)}
-                        active={heroEntrance.revealed}
+                        active={heroRevealed}
                         delay={210}
                         duration={600}
                       />
@@ -1218,7 +1220,7 @@ export function NutritionPage() {
                         +
                         <AnimatedNumber
                           value={daily.bonus.caloriesKcal}
-                          active={heroEntrance.revealed}
+                          active={heroRevealed}
                           delay={280}
                           duration={500}
                         />
@@ -1232,7 +1234,7 @@ export function NutritionPage() {
                     <strong className={styles.sportFigure}>
                       <AnimatedNumber
                         value={meals.length}
-                        active={heroEntrance.revealed}
+                        active={heroRevealed}
                         delay={280}
                         duration={480}
                       />
@@ -1408,7 +1410,7 @@ export function NutritionPage() {
 
           <div className={styles.secondaryColumn}>
             <section
-              ref={timelineEntrance.ref}
+              ref={timelineRef}
               className={styles.timeline}
               data-layout-item=""
               data-refreshing={isRefreshingDate || undefined}
@@ -1424,7 +1426,7 @@ export function NutritionPage() {
                     <span className={styles.capacityCurrent}>
                       <AnimatedNumber
                         value={meals.length}
-                        active={timelineEntrance.revealed}
+                        active={timelineRevealed}
                         duration={480}
                       />
                     </span>
@@ -1593,7 +1595,7 @@ export function NutritionPage() {
                                 <span className={styles.sportFigure}>
                                   <AnimatedNumber
                                     value={Math.round(meal.totals.caloriesKcal)}
-                                    active={timelineEntrance.revealed}
+                                    active={timelineRevealed}
                                     delay={Math.min(index, 5) * 55}
                                     duration={520}
                                   />

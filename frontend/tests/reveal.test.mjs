@@ -18,7 +18,12 @@ registerHooks({
     return nextLoad(url, context)
   },
 })
-mock.module('react', { namedExports: { useCallback: (callback) => callback } })
+mock.module('react', {
+  namedExports: {
+    useCallback: (callback) => callback,
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+  },
+})
 const { useReveal } = await import('../src/shared/ui/reveal/useReveal.ts')
 
 let intersection

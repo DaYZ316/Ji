@@ -172,7 +172,8 @@ function ReadyAdaptiveContent({
       tone: 'protein' as const,
       label: nutrition(($) => $.summary.protein),
       recommended: recommendedTargets.proteinG,
-      delta: Math.round((recommendedTargets.proteinG - adaptive.currentBaseTargets.proteinG) * 10) / 10,
+      delta:
+        Math.round((recommendedTargets.proteinG - adaptive.currentBaseTargets.proteinG) * 10) / 10,
     },
     {
       key: 'carbs',
@@ -426,7 +427,10 @@ function ReadyAdaptiveContent({
               <line x1={0} y1={6} x2={24} y2={6} />
               <polyline points="19,2 25,6 19,10" />
             </svg>
-            <span className={styles.targetDeltaPill} data-changed={targetDelta !== 0 ? 'true' : undefined}>
+            <span
+              className={styles.targetDeltaPill}
+              data-changed={targetDelta !== 0 ? 'true' : undefined}
+            >
               {signedInteger(targetDelta)}
             </span>
           </div>
@@ -456,7 +460,14 @@ function ReadyAdaptiveContent({
           role="img"
           aria-label={t(($) => $.weight.adaptive.macroBarLabel)}
         >
-          <rect className={styles.macroSegmentProtein} x={0} y={0} width={proteinW} height={4} rx={2} />
+          <rect
+            className={styles.macroSegmentProtein}
+            x={0}
+            y={0}
+            width={proteinW}
+            height={4}
+            rx={2}
+          />
           <rect
             className={styles.macroSegmentCarbs}
             x={proteinW + gap}
@@ -617,7 +628,14 @@ function InsufficientAdaptiveContent({
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                <rect className={styles.progressTrack} x={0} y={0} width={100} height={3} rx={1.5} />
+                <rect
+                  className={styles.progressTrack}
+                  x={0}
+                  y={0}
+                  width={100}
+                  height={3}
+                  rx={1.5}
+                />
                 <rect
                   className={styles.progressFill}
                   x={0}

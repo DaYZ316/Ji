@@ -190,10 +190,12 @@ export function ProgressPage() {
   const weightEditorTitleId = useId()
   const toast = useToast()
   const headingReveal = useReveal<HTMLElement>()
-  const trendEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const { ref: trendRef, revealed: trendRevealed } = useRevealState<HTMLElement>({ reveal: true })
   const muscleReveal = useReveal<HTMLElement>()
   const monthReveal = useReveal<HTMLDivElement>()
-  const weightEntrance = useRevealState<HTMLElement>({ reveal: true })
+  const { ref: weightRef, revealed: weightRevealed } = useRevealState<HTMLElement>({
+    reveal: true,
+  })
   const layoutMotionRef = useLayoutMotion<HTMLDivElement>()
 
   useErrorNotification('progress:data', error)
@@ -726,7 +728,7 @@ export function ProgressPage() {
 
         <div className={styles.analyticsGrid}>
           <section
-            ref={trendEntrance.ref}
+            ref={trendRef}
             className={styles.openSection}
             data-layout-item=""
             aria-labelledby="progress-trend-title"
@@ -875,7 +877,7 @@ export function ProgressPage() {
                             <AnimatedNumber
                               value={stats.bestWeight}
                               decimals={1}
-                              active={trendEntrance.revealed}
+                              active={trendRevealed}
                               delay={140}
                               duration={580}
                               format={formatMetricValue}
@@ -897,7 +899,7 @@ export function ProgressPage() {
                             <AnimatedNumber
                               value={stats.bestSetVolume}
                               decimals={1}
-                              active={trendEntrance.revealed}
+                              active={trendRevealed}
                               delay={210}
                               duration={580}
                               format={formatMetricValue}
@@ -917,7 +919,7 @@ export function ProgressPage() {
                         <strong className={styles.highlightFigure}>
                           <AnimatedNumber
                             value={stats.totalEffectiveSets}
-                            active={trendEntrance.revealed}
+                            active={trendRevealed}
                             delay={280}
                             duration={540}
                           />
@@ -1018,7 +1020,7 @@ export function ProgressPage() {
         </div>
 
         <section
-          ref={weightEntrance.ref}
+          ref={weightRef}
           className={styles.weightSection}
           data-layout-item=""
           aria-labelledby="progress-weight-title"
@@ -1129,7 +1131,7 @@ export function ProgressPage() {
                               <AnimatedNumber
                                 value={weight.latestTrendWeightKg}
                                 decimals={1}
-                                active={weightEntrance.revealed}
+                                active={weightRevealed}
                                 duration={600}
                                 format={formatMetricValue}
                               />
@@ -1151,7 +1153,7 @@ export function ProgressPage() {
                               <AnimatedNumber
                                 value={weight.trendChangeKg}
                                 decimals={1}
-                                active={weightEntrance.revealed}
+                                active={weightRevealed}
                                 delay={70}
                                 duration={580}
                                 format={signedValue}
@@ -1174,7 +1176,7 @@ export function ProgressPage() {
                               <AnimatedNumber
                                 value={weight.weeklyRateKg}
                                 decimals={1}
-                                active={weightEntrance.revealed}
+                                active={weightRevealed}
                                 delay={140}
                                 duration={580}
                                 format={signedValue}
@@ -1198,7 +1200,7 @@ export function ProgressPage() {
                                 <AnimatedNumber
                                   value={weight.lowestWeightKg}
                                   decimals={1}
-                                  active={weightEntrance.revealed}
+                                  active={weightRevealed}
                                   delay={210}
                                   duration={580}
                                   format={formatMetricValue}
@@ -1207,7 +1209,7 @@ export function ProgressPage() {
                                 <AnimatedNumber
                                   value={weight.highestWeightKg}
                                   decimals={1}
-                                  active={weightEntrance.revealed}
+                                  active={weightRevealed}
                                   delay={210}
                                   duration={580}
                                   format={formatMetricValue}
@@ -1246,7 +1248,7 @@ export function ProgressPage() {
               <AdaptiveTdeePanel
                 adaptive={adaptive}
                 loading={weightInitialLoading}
-                revealed={weightEntrance.revealed}
+                revealed={weightRevealed}
                 calibrating={calibrating}
                 onCalibrate={() => void calibrateTarget()}
               />
@@ -1257,7 +1259,7 @@ export function ProgressPage() {
             <BodyMeasurementsPanel
               summary={weight?.latestMeasurements}
               loading={weightInitialLoading}
-              revealed={weightEntrance.revealed}
+              revealed={weightRevealed}
               onRecord={() => openWeightEditor(today, true)}
             />
           </div>
