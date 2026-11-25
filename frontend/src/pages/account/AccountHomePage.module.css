@@ -96,11 +96,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-7);
+  gap: var(--space-6);
   min-width: 0;
   padding: var(--panel-padding);
-  padding-top: calc(var(--panel-padding) + var(--space-1));
-  overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -109,55 +107,41 @@
   background: var(--brand-soft);
 }
 
-/* Signature Motion 1: Starting Gate Bar */
-.gateTrack {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--border);
-}
-
-.gateFill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--primary);
-  transform-origin: left center;
-  scale: 0 1;
-  transition: scale var(--motion-resize) var(--home-sprint);
-}
-
-.startingBlock[data-revealed='true'] .gateFill {
-  scale: var(--gate-base, 0.28) 1;
-}
-
-.startingBlock[data-revealed='true'][data-armed='true'] .gateFill {
-  scale: 1 1;
-}
-
 .focusCopy {
+  display: grid;
   min-width: 0;
 }
 
+/* Editorial dispatch masthead */
 .stageMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2) var(--space-4);
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--muted);
+  color: var(--ink);
   font-size: var(--font-small);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
 }
 
-.eyebrow::before {
-  content: '';
+.eyebrowJio {
+  --jio-icon-size: 20px;
+}
+
+.startingBlock[data-armed='true'] .eyebrowJio {
+  --jio-icon-lift: -3px;
+  --jio-icon-turn: 6deg;
+}
+
+.eyebrowBeacon {
+  flex: none;
   width: var(--status-size);
   height: var(--status-size);
   border-radius: var(--radius-circle);
@@ -168,112 +152,350 @@
   color: var(--brand-ink);
 }
 
-.startingBlock[data-state='active'] .eyebrow::before {
+.startingBlock[data-state='active'] .eyebrowBeacon {
   background: var(--primary);
 }
 
-.eyebrow[data-brief='true'] {
-  color: var(--ai);
-}
-
-.eyebrow[data-brief='true']::before {
-  background: var(--ai);
-}
-
-.briefMeta {
-  display: flex;
+.mastheadTags {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.daysBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-0-5) var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-control);
   font-variant-numeric: tabular-nums;
 }
 
-.startingBlock h2 {
+.mastheadContext {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.mastheadDivider {
+  width: 1px;
+  height: 0.8em;
+  background: var(--border-strong);
+}
+
+.mastheadMode {
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+}
+
+/* Signature Motion 1: Calibrated Inset Starting Gate Rail */
+.gateTrack {
+  position: relative;
+  width: 100%;
+  height: 2px;
   margin-top: var(--space-4);
-  font-size: var(--font-statement);
-  line-height: var(--leading-lead);
-  letter-spacing: var(--tracking-statement);
+  background: var(--border);
+}
+
+.gateFill {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--motion-resize) var(--home-sprint);
+}
+
+.gateNotches {
+  position: absolute;
+  inset: -2px 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.gateNotch {
+  width: 1px;
+  height: 6px;
+  background: var(--border-strong);
+  opacity: 0.75;
+}
+
+.startingBlock[data-revealed='true'] .gateFill {
+  scale: var(--gate-base, 0.28) 1;
+}
+
+.startingBlock[data-revealed='true'][data-armed='true'] .gateFill {
+  scale: 1 1;
+}
+
+/* Asymmetric Hero Band: Editorial Statement + Athletic Telemetry Plaque */
+.heroBand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
+}
+
+.heroBand[data-split='true'] {
+  grid-template-columns: minmax(0, 1fr) minmax(10.5rem, auto);
+}
+
+.heroStatement {
+  min-width: 0;
+}
+
+.startingBlock h2 {
+  font-size: clamp(26px, 2.35vw, 34px);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
   overflow-wrap: anywhere;
 }
 
 .focusNote {
   max-width: 34rem;
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
+  padding-inline-start: var(--space-3);
+  border-left: 2px solid var(--border-strong);
   color: var(--muted);
-  line-height: var(--leading-comfortable);
+  font-size: var(--font-control);
+  line-height: 1.65;
+  transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
-/* Active workout live set progress */
-.activeProgress {
+.startingBlock[data-intent='action'] .focusNote,
+.startingBlock[data-armed='true'] .focusNote {
+  border-left-color: var(--primary);
+}
+
+/* Right Athletic Scoreboard Plaque */
+.telemetryPlaque {
   display: grid;
+  gap: var(--space-4);
+  min-width: 10.5rem;
+  padding-inline-start: var(--space-6);
+  border-left: var(--stroke-width) solid var(--border);
+}
+
+.plaqueBlock {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.plaqueBlock + .plaqueBlock {
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.plaqueLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+}
+
+.plaqueValueRow,
+.plaqueCompactRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.plaqueFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: clamp(30px, 2.8vw, 38px);
+  font-weight: var(--weight-bold);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueFigure[data-active='true'] {
+  color: var(--primary);
+}
+
+.plaqueSlash {
+  color: var(--border-strong);
+  font-size: var(--font-section);
+  font-weight: var(--weight-medium);
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueDenom {
+  display: inline-block;
+  color: var(--muted);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: 1.05;
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueCompactFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: clamp(22px, 2vw, 26px);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueCompactSlash {
+  color: var(--border-strong);
+  font-size: var(--font-body);
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueCompactDenom {
+  display: inline-block;
+  color: var(--muted);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  transform: skewX(var(--figure-slant));
+}
+
+.plaqueUnit {
+  margin-inline-start: var(--space-0-5);
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cadenceTicks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.cadenceTick {
+  display: block;
+  height: 5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--border-strong) 65%, transparent);
+}
+
+.cadenceTick[data-done='true'] {
+  background: var(--primary);
+}
+
+.activeSegments {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: var(--space-1);
+}
+
+.activeTick {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.activeTick[data-lit='true'] {
+  background: var(--primary);
+}
+
+.plaqueStatusBadge {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.plaqueStatusBlade {
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+
+.plaqueStatusBadge[data-tone='positive'] .plaqueStatusBlade {
+  background: var(--positive);
+}
+
+/* Signature Motion 2: Swiss Ruled Muscle Recovery Telemetry Matrix */
+.recoverySection {
+  display: grid;
+  gap: var(--space-3);
   margin-top: var(--space-6);
   padding-top: var(--space-5);
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.activeProgressHead {
+.recoveryHeader {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--brand-ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
+  gap: var(--space-2) var(--space-4);
 }
 
-.activeRatio {
+.recoveryHeading {
   color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recoverySummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
 }
 
-.activeFigure {
-  display: inline-block;
-  color: var(--ink);
-  font-size: var(--font-heading-small);
-  font-weight: var(--weight-bold);
-  transform: skewX(var(--figure-slant));
+.summaryPill {
+  --summary-color: var(--muted);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-weight: var(--weight-medium);
 }
 
-.activeTrack {
-  position: relative;
-  width: 100%;
-  height: 6px;
-  overflow: hidden;
+.summaryPill[data-status='FATIGUED'] {
+  --summary-color: var(--negative);
+}
+
+.summaryPill[data-status='RECOVERING'] {
+  --summary-color: var(--warning);
+}
+
+.summaryPill[data-status='FRESH'] {
+  --summary-color: var(--positive);
+}
+
+.summaryBlade {
+  flex: none;
+  width: 3px;
+  height: 10px;
   border-radius: var(--radius-label);
-  background: var(--surface);
+  background: var(--summary-color);
 }
 
-.activeFill {
-  display: block;
-  width: var(--active-progress, 0%);
-  height: 100%;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transform-origin: left center;
-  transition: width var(--motion-resize) var(--home-sprint);
-}
-
-/* Signature Motion 2: Muscle Recovery Telemetry Rails */
 .recoveryList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-6);
-  margin: var(--space-6) 0 0;
-  padding: var(--space-5) 0 0;
+  margin: 0;
+  padding: 0;
   border-top: var(--stroke-width) solid var(--border);
   list-style: none;
 }
@@ -282,9 +504,23 @@
   --rail-color: var(--muted);
 
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-3) 0;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.recoveryRail:nth-child(odd) {
+  padding-inline-end: var(--space-5);
+}
+
+.recoveryRail:nth-child(even) {
+  padding-inline-start: var(--space-5);
+  border-left: var(--stroke-width) solid var(--border);
+}
+
+.recoveryRail:nth-child(n + 3) {
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .recoveryRail[data-status='FRESH'] {
@@ -301,7 +537,7 @@
 
 .railHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
@@ -314,11 +550,11 @@
   min-width: 0;
 }
 
-.recoveryDot {
+.recoveryBlade {
   flex: none;
-  width: var(--status-size);
-  height: var(--status-size);
-  border-radius: var(--radius-circle);
+  width: 3px;
+  height: 14px;
+  border-radius: var(--radius-label);
   background: var(--rail-color);
 }
 
@@ -326,7 +562,7 @@
   overflow: hidden;
   color: var(--ink);
   font-size: var(--font-small);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -347,10 +583,58 @@
 
 .railHours {
   color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.railGaugeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.recoverySegments {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+.recoveryTick {
+  display: block;
+  height: 5px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  transform-origin: center bottom;
+  transition: scale var(--motion-move) var(--ease-out);
+}
+
+.recoveryTick[data-lit='true'] {
+  background: var(--rail-color);
+}
+
+.startingBlock[data-revealed='true'] .recoveryTick[data-lit='true'] {
+  animation: tickLock 420ms var(--home-spring) var(--rail-delay, 0ms) backwards;
+}
+
+@keyframes tickLock {
+  from {
+    opacity: 0.2;
+    scale: 1 0.25;
+  }
+}
+
+.recoveryRail:hover .recoveryTick[data-lit='true'] {
+  scale: 1 1.35;
 }
 
 .railSets {
+  flex: none;
   color: var(--tertiary);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
@@ -358,36 +642,7 @@
   color: var(--ink);
 }
 
-.recoveryTrack {
-  position: relative;
-  width: 100%;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-label);
-  background: var(--raised);
-}
-
-.recoveryFill {
-  display: block;
-  width: var(--rail-fill, 0%);
-  height: 100%;
-  border-radius: var(--radius-label);
-  background: var(--rail-color);
-  transform-origin: left center;
-  scale: 0 1;
-}
-
-.startingBlock[data-revealed='true'] .recoveryFill {
-  scale: 1 1;
-  animation: railLock 580ms var(--home-spring) var(--rail-delay, 0ms) backwards;
-}
-
-@keyframes railLock {
-  from {
-    scale: 0 1;
-  }
-}
-
+/* Launchpad Footer */
 .focusFooter {
   display: flex;
   flex-wrap: wrap;
@@ -399,10 +654,33 @@
 }
 
 .focusContext {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.contextBlade {
+  flex: none;
+  width: 2px;
+  height: 14px;
+  border-radius: var(--radius-label);
+  background: var(--border-strong);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.startingBlock[data-intent='action'] .contextBlade,
+.startingBlock[data-armed='true'] .contextBlade {
+  background: var(--primary);
+}
+
+.startingBlock[data-armed='true'] .focusContext {
+  color: var(--ink);
 }
 
 .focusAction {
@@ -895,6 +1173,10 @@
     color: var(--tertiary);
   }
 
+  .recoveryRail:hover .recoveryTick[data-lit='true'] {
+    scale: 1 1;
+  }
+
   .planLink:hover::after {
     scale: 0 1;
   }
@@ -908,7 +1190,12 @@
 
 @media (max-width: 1023px) {
   .startingBlock h2 {
-    font-size: var(--font-lead);
+    font-size: clamp(22px, 3vw, 28px);
+  }
+
+  .telemetryPlaque {
+    min-width: 9.5rem;
+    padding-inline-start: var(--space-5);
   }
 }
 
@@ -934,7 +1221,7 @@
   }
 
   .startingBlock {
-    gap: var(--space-6);
+    gap: var(--space-5);
   }
 
   .focusFooter {
@@ -992,12 +1279,46 @@
   }
 }
 
-@media (max-width: 479px) {
-  .recoveryList {
+@media (max-width: 639px) {
+  .heroBand[data-split='true'] {
     grid-template-columns: 1fr;
-    gap: var(--space-3);
+    gap: var(--space-5);
   }
 
+  .telemetryPlaque {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    min-width: 0;
+    padding-inline-start: 0;
+    padding-top: var(--space-4);
+    border-top: var(--stroke-width) solid var(--border);
+    border-left: 0;
+  }
+
+  .plaqueBlock + .plaqueBlock {
+    padding-top: 0;
+    padding-inline-start: var(--space-4);
+    border-top: 0;
+    border-left: var(--stroke-width) solid var(--border);
+  }
+
+  .recoveryList {
+    grid-template-columns: 1fr;
+  }
+
+  .recoveryRail:nth-child(odd),
+  .recoveryRail:nth-child(even) {
+    padding-inline: 0;
+    border-left: 0;
+  }
+
+  .recoveryRail:nth-child(n + 2) {
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}
+
+@media (max-width: 479px) {
   .trail {
     gap: 2px;
   }
@@ -1005,8 +1326,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gateFill,
-  .activeFill,
-  .recoveryFill,
+  .recoveryTick,
+  .focusNote,
+  .focusContext,
+  .contextBlade,
   .vernierPointer,
   .trailBarVisual,
   .planLink::after,
@@ -1017,9 +1340,5 @@
 
   .startingBlock .gateFill {
     scale: var(--gate-base, 0.28) 1;
-  }
-
-  .startingBlock .recoveryFill {
-    scale: 1 1;
   }
 }

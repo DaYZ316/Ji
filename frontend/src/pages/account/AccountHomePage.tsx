@@ -16,6 +16,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useJio } from '@/shared/jio/context'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { Shell } from '@/shared/layout/Shell'
 import {
   announceNutritionUpdated,
@@ -181,7 +182,6 @@ export function AccountHomePage() {
   )
 
   const recoveryListRef = useRef<HTMLUListElement>(null)
-  const activeTrackRef = useRef<HTMLDivElement>(null)
   const horizonStageRef = useRef<HTMLDivElement>(null)
   const trailRef = useRef<HTMLDivElement>(null)
 
@@ -334,6 +334,23 @@ export function AccountHomePage() {
   const activeSetRatio =
     activeTotalSets > 0 ? Math.min(1, Math.max(0, activeCompletedSets / activeTotalSets)) : 0
 
+  const activeLitTicks =
+    activeTotalSets > 0
+      ? Math.min(10, Math.max(activeCompletedSets > 0 ? 1 : 0, Math.round(activeSetRatio * 10)))
+      : 0
+
+  const recoveryCounts = useMemo(() => {
+    let fatigued = 0
+    let recovering = 0
+    let fresh = 0
+    for (const item of recoveryItems) {
+      if (item.status === 'FATIGUED') fatigued += 1
+      else if (item.status === 'RECOVERING') recovering += 1
+      else fresh += 1
+    }
+    return { fatigued, recovering, fresh }
+  }, [recoveryItems])
+
   const gateBasePercent = useMemo(() => {
     if (current) {
       return activeTotalSets > 0 ? Math.max(12, Math.round(activeSetRatio * 100)) : 45
@@ -351,20 +368,13 @@ export function AccountHomePage() {
   }, [gateBasePercent])
 
   useLayoutEffect(() => {
-    const node = activeTrackRef.current
-    if (!node) return
-    node.style.setProperty('--active-progress', `${Math.round(activeSetRatio * 100)}%`)
-  }, [activeSetRatio])
-
-  useLayoutEffect(() => {
     const list = recoveryListRef.current
     if (!list) return
     const items = Array.from(list.children)
     items.forEach((child, index) => {
       const data = recoveryItems[index]
       if (!data || !(child instanceof HTMLElement)) return
-      child.style.setProperty('--rail-fill', `${computeRecoveryPercent(data)}%`)
-      child.style.setProperty('--rail-delay', `${index * 55}ms`)
+      child.style.setProperty('--rail-delay', `${index * 45}ms`)
     })
   }, [recoveryItems])
 
@@ -576,124 +586,355 @@ export function AccountHomePage() {
           ref={setStageRef}
           className={styles.startingBlock}
           data-state={current ? 'active' : briefData ? 'brief' : 'ready'}
+          data-intent={recommended || current ? 'action' : 'rest'}
           data-revealed={stageRevealed ? 'true' : undefined}
           data-armed={ctaArmed ? 'true' : undefined}
           aria-labelledby="home-focus-title"
           aria-busy={pendingFocus}
         >
-          <div className={styles.gateTrack} aria-hidden="true">
-            <span className={styles.gateFill} />
-          </div>
-
           <div className={styles.focusCopy}>
             {pendingFocus ? (
-              <h2 id="home-focus-title">{t(($) => $.home.current.checking)}</h2>
+              <>
+                <div className={styles.stageMeta}>
+                  <p className={styles.eyebrow}>{t(($) => $.home.brief.eyebrow)}</p>
+                </div>
+                <div className={styles.gateTrack} aria-hidden="true">
+                  <span className={styles.gateFill} />
+                  <span className={styles.gateNotches}>
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                  </span>
+                </div>
+                <div className={styles.heroBand}>
+                  <div className={styles.heroStatement}>
+                    <h2 id="home-focus-title">{t(($) => $.home.current.checking)}</h2>
+                  </div>
+                </div>
+              </>
             ) : current ? (
               <>
                 <div className={styles.stageMeta}>
                   <p className={styles.eyebrow}>
-                    {current.status === 'PAUSED'
-                      ? t(($) => $.home.current.paused)
-                      : t(($) => $.home.current.inProgress)}
-                  </p>
-                  {todaySchedule && (
-                    <span className={styles.daysBadge}>
-                      {t(($) => $.home.brief.scheduleProgress, {
-                        completed: todaySchedule.completedTrainingDays,
-                        planned: todaySchedule.plannedTrainingDays,
-                      })}
+                    <span className={styles.eyebrowBeacon} aria-hidden="true" />
+                    <span>
+                      {current.status === 'PAUSED'
+                        ? t(($) => $.home.current.paused)
+                        : t(($) => $.home.current.inProgress)}
                     </span>
+                  </p>
+                  {todaySchedule?.scheduleName && (
+                    <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
                   )}
                 </div>
-                <h2 id="home-focus-title">{current.name}</h2>
-                <p className={styles.focusNote} lang={briefData?.briefText ? 'zh-CN' : undefined}>
-                  {briefData?.briefText || t(($) => $.home.current.resumeNote)}
-                </p>
-                {activeTotalSets > 0 && (
-                  <div className={styles.activeProgress}>
-                    <div className={styles.activeProgressHead}>
-                      <span>
-                        {t(($) => $.home.brief.activeSetsProgress, {
-                          completed: activeCompletedSets,
-                          total: activeTotalSets,
-                        })}
-                      </span>
-                      <span className={styles.activeRatio}>
-                        <span className={styles.activeFigure}>{activeCompletedSets}</span> /{' '}
-                        {activeTotalSets}
-                      </span>
-                    </div>
-                    <div ref={activeTrackRef} className={styles.activeTrack} aria-hidden="true">
-                      <span className={styles.activeFill} />
-                    </div>
+                <div className={styles.gateTrack} aria-hidden="true">
+                  <span className={styles.gateFill} />
+                  <span className={styles.gateNotches}>
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                  </span>
+                </div>
+                <div
+                  className={styles.heroBand}
+                  data-split={activeTotalSets > 0 || todaySchedule ? 'true' : undefined}
+                >
+                  <div className={styles.heroStatement}>
+                    <h2 id="home-focus-title">{current.name}</h2>
+                    <p
+                      className={styles.focusNote}
+                      lang={briefData?.briefText ? 'zh-CN' : undefined}
+                    >
+                      {briefData?.briefText || t(($) => $.home.current.resumeNote)}
+                    </p>
                   </div>
-                )}
+                  {(activeTotalSets > 0 || todaySchedule) && (
+                    <div className={styles.telemetryPlaque}>
+                      {activeTotalSets > 0 && (
+                        <div
+                          className={styles.plaqueBlock}
+                          aria-label={t(($) => $.home.brief.activeSetsProgress, {
+                            completed: activeCompletedSets,
+                            total: activeTotalSets,
+                          })}
+                        >
+                          <span className={styles.plaqueLabel}>
+                            {t(($) => $.home.brief.activeSetsLabel)}
+                          </span>
+                          <div className={styles.plaqueValueRow}>
+                            <span className={styles.plaqueFigure}>{activeCompletedSets}</span>
+                            <span className={styles.plaqueSlash} aria-hidden="true">
+                              /
+                            </span>
+                            <span className={styles.plaqueDenom}>{activeTotalSets}</span>
+                            <span className={styles.plaqueUnit}>
+                              {t(($) => $.home.brief.setsUnit)}
+                            </span>
+                          </div>
+                          <div className={styles.activeSegments} aria-hidden="true">
+                            {Array.from({ length: 10 }, (_, tick) => (
+                              <span
+                                key={tick}
+                                className={styles.activeTick}
+                                data-lit={tick < activeLitTicks ? 'true' : undefined}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {todaySchedule && (
+                        <div
+                          className={styles.plaqueBlock}
+                          aria-label={t(($) => $.home.brief.scheduleProgress, {
+                            completed: todaySchedule.completedTrainingDays,
+                            planned: todaySchedule.plannedTrainingDays,
+                          })}
+                        >
+                          <span className={styles.plaqueLabel}>
+                            {t(($) => $.home.brief.weekCadence)}
+                          </span>
+                          <div className={styles.plaqueCompactRow}>
+                            <span className={styles.plaqueCompactFigure}>
+                              {todaySchedule.completedTrainingDays}
+                            </span>
+                            <span className={styles.plaqueCompactSlash} aria-hidden="true">
+                              /
+                            </span>
+                            <span className={styles.plaqueCompactDenom}>
+                              {todaySchedule.plannedTrainingDays}
+                            </span>
+                            <span className={styles.plaqueUnit}>
+                              {t(($) => $.home.brief.sessionsUnit)}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </>
             ) : briefData ? (
               <>
                 <div className={styles.stageMeta}>
                   <p className={styles.eyebrow} data-brief="true">
-                    {t(($) => $.home.brief.eyebrow)}
+                    <JioIcon active={false} className={styles.eyebrowJio} />
+                    <span>{t(($) => $.home.brief.eyebrow)}</span>
                   </p>
-                  <div className={styles.briefMeta}>
-                    {daysLabel && <span className={styles.daysBadge}>{daysLabel}</span>}
-                    {todaySchedule && (
-                      <span className={styles.daysBadge}>
-                        {t(($) => $.home.brief.scheduleProgress, {
-                          completed: todaySchedule.completedTrainingDays,
-                          planned: todaySchedule.plannedTrainingDays,
-                        })}
-                      </span>
-                    )}
-                  </div>
+                  {todaySchedule && (todaySchedule.scheduleName || todaySchedule.dayLabel) && (
+                    <div className={styles.mastheadTags}>
+                      {todaySchedule.scheduleName && (
+                        <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
+                      )}
+                      {todaySchedule.scheduleName && todaySchedule.dayLabel && (
+                        <span className={styles.mastheadDivider} aria-hidden="true" />
+                      )}
+                      {todaySchedule.dayLabel && (
+                        <span className={styles.mastheadMode}>{todaySchedule.dayLabel}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <h2 id="home-focus-title">
-                  {recommended
-                    ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
-                    : todaySchedule?.dayType === 'REST'
-                      ? t(($) => $.home.brief.restTitle)
-                      : todaySchedule?.completedToday
-                        ? t(($) => $.home.brief.scheduledDoneTitle)
-                        : t(($) => $.home.ready.title)}
-                </h2>
-                <p className={styles.focusNote} lang="zh-CN">
-                  {briefData.briefText}
-                </p>
-                {recoveryItems.length > 0 && (
-                  <ul
-                    ref={recoveryListRef}
-                    className={styles.recoveryList}
-                    aria-label={t(($) => $.home.brief.recoveryLabel)}
-                  >
-                    {recoveryItems.map((item) => {
-                      const hoursText =
-                        item.hoursSinceLastTrained == null
-                          ? null
-                          : item.hoursSinceLastTrained < 1
-                            ? t(($) => $.home.brief.lessThanHour)
-                            : t(($) => $.home.brief.hoursAgo, {
-                                hours: Math.round(item.hoursSinceLastTrained),
-                              })
-                      return (
-                        <li
-                          key={item.muscle}
-                          className={styles.recoveryRail}
-                          data-status={item.status}
+                <div className={styles.gateTrack} aria-hidden="true">
+                  <span className={styles.gateFill} />
+                  <span className={styles.gateNotches}>
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                  </span>
+                </div>
+                <div
+                  className={styles.heroBand}
+                  data-split={todaySchedule || daysLabel ? 'true' : undefined}
+                >
+                  <div className={styles.heroStatement}>
+                    <h2 id="home-focus-title">
+                      {recommended
+                        ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
+                        : todaySchedule?.dayType === 'REST'
+                          ? t(($) => $.home.brief.restTitle)
+                          : todaySchedule?.completedToday
+                            ? t(($) => $.home.brief.scheduledDoneTitle)
+                            : t(($) => $.home.ready.title)}
+                    </h2>
+                    <p className={styles.focusNote} lang="zh-CN">
+                      {briefData.briefText}
+                    </p>
+                  </div>
+                  {(todaySchedule || daysLabel) && (
+                    <div className={styles.telemetryPlaque}>
+                      {todaySchedule && (
+                        <div
+                          className={styles.plaqueBlock}
+                          aria-label={t(($) => $.home.brief.scheduleProgress, {
+                            completed: todaySchedule.completedTrainingDays,
+                            planned: todaySchedule.plannedTrainingDays,
+                          })}
                         >
-                          <div className={styles.railHead}>
-                            <span className={styles.railTitle}>
-                              <span className={styles.recoveryDot} aria-hidden="true" />
-                              <span className={styles.railMuscle}>
-                                {isKnownMuscle(item.muscle)
-                                  ? t(($) => $.home.brief.muscles[item.muscle as MuscleCode])
-                                  : item.muscle}
-                              </span>
+                          <span className={styles.plaqueLabel}>
+                            {t(($) => $.home.brief.weekCadence)}
+                          </span>
+                          <div className={styles.plaqueValueRow}>
+                            <span
+                              className={styles.plaqueFigure}
+                              data-active={
+                                todaySchedule.completedTrainingDays > 0 ? 'true' : undefined
+                              }
+                            >
+                              {todaySchedule.completedTrainingDays}
                             </span>
-                            <span className={styles.railMeta}>
-                              <span className={styles.recoveryStatus}>
-                                {t(($) => $.home.brief.statuses[item.status])}
+                            <span className={styles.plaqueSlash} aria-hidden="true">
+                              /
+                            </span>
+                            <span className={styles.plaqueDenom}>
+                              {todaySchedule.plannedTrainingDays}
+                            </span>
+                            <span className={styles.plaqueUnit}>
+                              {t(($) => $.home.brief.sessionsUnit)}
+                            </span>
+                          </div>
+                          {todaySchedule.plannedTrainingDays > 0 && (
+                            <div className={styles.cadenceTicks} aria-hidden="true">
+                              {Array.from(
+                                {
+                                  length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
+                                },
+                                (_, idx) => (
+                                  <span
+                                    key={idx}
+                                    className={styles.cadenceTick}
+                                    data-done={
+                                      idx < todaySchedule.completedTrainingDays ? 'true' : undefined
+                                    }
+                                  />
+                                ),
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {daysLabel && (
+                        <div className={styles.plaqueBlock} aria-label={daysLabel}>
+                          {briefData.daysSinceLastWorkout !== null &&
+                          briefData.daysSinceLastWorkout > 0 ? (
+                            <>
+                              <span className={styles.plaqueLabel}>
+                                {t(($) => $.home.brief.daysSinceLabel)}
                               </span>
-                              {hoursText && <span className={styles.railHours}>{hoursText}</span>}
+                              <div className={styles.plaqueCompactRow}>
+                                <span className={styles.plaqueCompactFigure}>
+                                  {briefData.daysSinceLastWorkout}
+                                </span>
+                                <span className={styles.plaqueUnit}>
+                                  {t(($) => $.home.brief.daysUnit)}
+                                </span>
+                              </div>
+                            </>
+                          ) : (
+                            <span
+                              className={styles.plaqueStatusBadge}
+                              data-tone={
+                                briefData.daysSinceLastWorkout === 0 ? 'positive' : 'primary'
+                              }
+                            >
+                              <span className={styles.plaqueStatusBlade} aria-hidden="true" />
+                              <span>{daysLabel}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {recoveryItems.length > 0 && (
+                  <div className={styles.recoverySection}>
+                    <div className={styles.recoveryHeader}>
+                      <span className={styles.recoveryHeading}>
+                        {t(($) => $.home.brief.recoveryLabel)}
+                      </span>
+                      <div className={styles.recoverySummary}>
+                        {recoveryCounts.fatigued > 0 && (
+                          <span className={styles.summaryPill} data-status="FATIGUED">
+                            <span className={styles.summaryBlade} aria-hidden="true" />
+                            <span>
+                              {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
+                            </span>
+                          </span>
+                        )}
+                        {recoveryCounts.recovering > 0 && (
+                          <span className={styles.summaryPill} data-status="RECOVERING">
+                            <span className={styles.summaryBlade} aria-hidden="true" />
+                            <span>
+                              {recoveryCounts.recovering}{' '}
+                              {t(($) => $.home.brief.statuses.RECOVERING)}
+                            </span>
+                          </span>
+                        )}
+                        {recoveryCounts.fresh > 0 && (
+                          <span className={styles.summaryPill} data-status="FRESH">
+                            <span className={styles.summaryBlade} aria-hidden="true" />
+                            <span>
+                              {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ul
+                      ref={recoveryListRef}
+                      className={styles.recoveryList}
+                      aria-label={t(($) => $.home.brief.recoveryLabel)}
+                    >
+                      {recoveryItems.map((item) => {
+                        const litTicks = Math.max(
+                          1,
+                          Math.min(10, Math.round(computeRecoveryPercent(item) / 10)),
+                        )
+                        const hoursText =
+                          item.hoursSinceLastTrained == null
+                            ? null
+                            : item.hoursSinceLastTrained < 1
+                              ? t(($) => $.home.brief.lessThanHour)
+                              : t(($) => $.home.brief.hoursAgo, {
+                                  hours: Math.round(item.hoursSinceLastTrained),
+                                })
+                        return (
+                          <li
+                            key={item.muscle}
+                            className={styles.recoveryRail}
+                            data-status={item.status}
+                          >
+                            <div className={styles.railHead}>
+                              <span className={styles.railTitle}>
+                                <span className={styles.recoveryBlade} aria-hidden="true" />
+                                <span className={styles.railMuscle}>
+                                  {isKnownMuscle(item.muscle)
+                                    ? t(($) => $.home.brief.muscles[item.muscle as MuscleCode])
+                                    : item.muscle}
+                                </span>
+                              </span>
+                              <span className={styles.railMeta}>
+                                <span className={styles.recoveryStatus}>
+                                  {t(($) => $.home.brief.statuses[item.status])}
+                                </span>
+                                {hoursText && <span className={styles.railHours}>{hoursText}</span>}
+                              </span>
+                            </div>
+                            <div className={styles.railGaugeRow}>
+                              <div className={styles.recoverySegments} aria-hidden="true">
+                                {Array.from({ length: 10 }, (_, tick) => (
+                                  <span
+                                    key={tick}
+                                    className={styles.recoveryTick}
+                                    data-lit={tick < litTicks ? 'true' : undefined}
+                                  />
+                                ))}
+                              </div>
                               {item.setsLast7Days > 0 && (
                                 <span className={styles.railSets}>
                                   {t(($) => $.home.brief.setsLast7Days, {
@@ -701,24 +942,38 @@ export function AccountHomePage() {
                                   })}
                                 </span>
                               )}
-                            </span>
-                          </div>
-                          <div className={styles.recoveryTrack} aria-hidden="true">
-                            <span className={styles.recoveryFill} />
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
                 )}
               </>
             ) : (
               <>
                 <div className={styles.stageMeta}>
-                  <p className={styles.eyebrow}>{t(($) => $.home.ready.eyebrow)}</p>
+                  <p className={styles.eyebrow}>
+                    <span className={styles.eyebrowBeacon} aria-hidden="true" />
+                    <span>{t(($) => $.home.ready.eyebrow)}</span>
+                  </p>
                 </div>
-                <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
-                <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
+                <div className={styles.gateTrack} aria-hidden="true">
+                  <span className={styles.gateFill} />
+                  <span className={styles.gateNotches}>
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                    <span className={styles.gateNotch} />
+                  </span>
+                </div>
+                <div className={styles.heroBand}>
+                  <div className={styles.heroStatement}>
+                    <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
+                    <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
+                  </div>
+                </div>
               </>
             )}
           </div>
@@ -726,14 +981,17 @@ export function AccountHomePage() {
           <div className={styles.focusFooter}>
             {!current && (recommended || (todaySchedule && todaySchedule.nextTrainingPlanName)) && (
               <p className={styles.focusContext}>
-                {recommended
-                  ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
-                  : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
-                    ? t(($) => $.home.brief.nextSchedule, {
-                        day: nextScheduleDayLabel,
-                        name: todaySchedule.nextTrainingPlanName,
-                      })
-                    : null}
+                <span className={styles.contextBlade} aria-hidden="true" />
+                <span>
+                  {recommended
+                    ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
+                    : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
+                      ? t(($) => $.home.brief.nextSchedule, {
+                          day: nextScheduleDayLabel,
+                          name: todaySchedule.nextTrainingPlanName,
+                        })
+                      : null}
+                </span>
               </p>
             )}
             <div
