@@ -19,4 +19,5 @@ public class AiDailyUsage {
     public Long inputTokens;
     public Long outputTokens;
     public Long points;
+    public Long fastAttempts;
 }

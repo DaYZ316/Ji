@@ -12,4 +12,6 @@ public class AiSelection {
     public UUID userId;
     public Integer source;
     public UUID connectionId;
+    public Integer fastSource;
+    public UUID fastConnectionId;
 }

@@ -6,6 +6,12 @@ export default {
   editorIntro: '官方渠道由管理员共同维护，密钥加密保存，仅用于服务端请求',
   saveNote: '保存后回到渠道列表，点击「设为官方」才会启用此渠道',
   current: '当前服务',
+  deepRole: '深度推理通道（Deep）',
+  fastRole: '高频轻量通道（Fast）',
+  fastFollowDeep: '未单独指定 · 自动跟随深度通道',
+  setFast: '设为轻量',
+  clearFast: '轻量使用中（点击恢复跟随）',
+  fastActive: '轻量默认',
   channels: '官方渠道',
   quota: {
     title: '渠道额度',

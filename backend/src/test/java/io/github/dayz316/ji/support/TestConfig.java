@@ -47,6 +47,6 @@ public final class TestConfig {
     }
 
     public static AiProperties.Builtin builtin(boolean enabled, String baseUrl, String key, String model) {
-        return new AiProperties.Builtin(enabled, "迹内置 AI", baseUrl, key, model, Protocol.CHAT_COMPLETIONS, "");
+        return new AiProperties.Builtin(enabled, "迹内置 AI", baseUrl, key, model, Protocol.CHAT_COMPLETIONS, "", "");
     }
 }

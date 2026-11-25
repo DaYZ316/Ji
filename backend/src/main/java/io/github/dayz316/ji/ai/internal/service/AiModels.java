@@ -26,11 +26,15 @@ public final class AiModels {
         }
     }
 
+    public enum Workload {
+        FAST_STRUCTURED, DEEP_AGENT
+    }
+
     /**
      * The kind of outbound request recorded in the connection-level daily aggregate.
      */
     public enum RequestKind {
-        MODELS, CHECK, GENERATE, AGENT;
+        MODELS, CHECK, GENERATE, AGENT, FAST_INLINE;
 
         public int code() {
             return switch (this) {
@@ -38,6 +42,7 @@ public final class AiModels {
                 case CHECK -> 1;
                 case GENERATE -> 2;
                 case AGENT -> 3;
+                case FAST_INLINE -> 4;
             };
         }
     }
@@ -156,6 +161,9 @@ public final class AiModels {
     public record Selection(@NotNull Source source, UUID connectionId) {
     }
 
+    public record FastSelection(Source source, UUID connectionId) {
+    }
+
     public record Target(@NotNull Source source, UUID connectionId) {
     }
 
@@ -168,7 +176,12 @@ public final class AiModels {
     }
 
     public record OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
-                                    List<Connection> connections, List<Preset> presets) {
+                                    List<Connection> connections, List<Preset> presets,
+                                    UUID fastChannelId, Builtin fastBuiltin) {
+        public OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
+                                List<Connection> connections, List<Preset> presets) {
+            this(configured, activeChannelId, builtin, connections, presets, null, builtin);
+        }
     }
 
     public record OfficialSelection(UUID channelId) {
@@ -181,16 +194,28 @@ public final class AiModels {
     /**
      * The current plan and its official-channel credit window. Points are monthly and anchored to
      * the active subscription; {@code monthlyPoints} is null for administrators who are not
-     * budget-limited, and Free accounts always report {@code aiEnabled=false}.
+     * budget-limited, and Free accounts keep {@code aiEnabled=false} while receiving daily fast trials.
      */
     public record Plan(MembershipTier tier, boolean aiEnabled, boolean byokEnabled, boolean admin,
-                       Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd) {
+                       Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd,
+                       boolean fastAiEnabled, int freeDailyFastLimit, int freeDailyFastUsed,
+                       Instant freeDailyResetsAt, long fastFixedPoints) {
+        public Plan(MembershipTier tier, boolean aiEnabled, boolean byokEnabled, boolean admin,
+                    Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd) {
+            this(tier, aiEnabled, byokEnabled, admin, monthlyPoints, usedPoints, periodStart, periodEnd,
+                aiEnabled, 0, 0, null, 1L);
+        }
     }
 
     public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,
-                           Plan plan) {
+                           Plan plan, Selection fastSelection, Builtin fastBuiltin) {
         public Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets) {
-            this(selection, builtin, connections, presets, null);
+            this(selection, builtin, connections, presets, null, null, builtin);
+        }
+
+        public Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,
+                        Plan plan) {
+            this(selection, builtin, connections, presets, plan, null, builtin);
         }
     }
 

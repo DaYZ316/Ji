@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class AiPointsTests {
-    private static final AiProperties.Points POINTS = new AiProperties.Points(500, 3000, 1, 2, 1);
+    private static final AiProperties.Points POINTS = new AiProperties.Points(500, 3000, 1, 2, 1, 1, 3);
 
     private static MembershipView active(Instant startsAt) {
         return new MembershipView(MembershipTier.MEMBER, MembershipStatus.ACTIVE, MembershipTier.MEMBER, startsAt, null);

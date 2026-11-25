@@ -328,3 +328,47 @@
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
 }
+
+.planFreeSide {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-3);
+}
+
+.fastRouteBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.fastRouteCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.fastRouteCopy strong {
+  font-size: var(--font-small);
+}
+
+.fastRouteCopy p {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  line-height: var(--leading-body);
+}
+
+.fastRouteStatus {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+}
+
+@media (max-width: 767px) {
+  .planFreeSide {
+    justify-items: start;
+  }
+}

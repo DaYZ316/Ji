@@ -65,6 +65,12 @@ public class AiController {
         ai.select(user, input);
     }
 
+    @PutMapping("/fast-selection")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void selectFast(@AuthenticationPrincipal UUID user, @RequestBody(required = false) FastSelection input) {
+        ai.selectFast(user, input);
+    }
+
     @PostMapping("/models")
     public List<String> models(@AuthenticationPrincipal UUID user, @Valid @RequestBody Target target) {
         return ai.models(user, target);

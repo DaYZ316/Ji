@@ -93,7 +93,7 @@ public class AiInlineService {
     }
 
     public SubstituteResponse exerciseSubstitutes(UUID user, SubstituteRequest request) {
-        var target = ai.selectedTarget(user);
+        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         var session = training.session(user, request.workoutId());
         if (!session.status().open()) {
             throw problem(409, "AI_TASK_WORKOUT_FINISHED");
@@ -138,7 +138,7 @@ public class AiInlineService {
         context.put("candidates", candidates);
 
         long deadline = System.nanoTime() + SUBSTITUTES_DEADLINE_NANOS;
-        var decoded = ai.generate(user, target, prompt(AiInlinePrompts.SUBSTITUTES, context), deadline,
+        var decoded = ai.generateFast(user, target, prompt(AiInlinePrompts.SUBSTITUTES, context), deadline,
             content -> decodeSubstitutes(content, candidateMap));
 
         var options = new ArrayList<SubstituteOption>(decoded.options().size());
@@ -151,7 +151,7 @@ public class AiInlineService {
     }
 
     public SetAdjustmentResponse setAdjustment(UUID user, SetAdjustmentRequest request) {
-        var target = ai.selectedTarget(user);
+        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         var session = training.session(user, request.workoutId());
         if (!session.status().open()) {
             throw problem(409, "AI_TASK_WORKOUT_FINISHED");
@@ -190,12 +190,12 @@ public class AiInlineService {
         context.put("recentHistory", history.stream().limit(10).toList());
 
         long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
-        return ai.generate(user, target, prompt(AiInlinePrompts.SET_ADJUSTMENT, context), deadline,
+        return ai.generateFast(user, target, prompt(AiInlinePrompts.SET_ADJUSTMENT, context), deadline,
             content -> decodeSetAdjustment(content, item.recordType()));
     }
 
     public WorkoutRecapResponse workoutRecap(UUID user, WorkoutRecapRequest request) {
-        var target = ai.selectedTarget(user);
+        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         var session = training.session(user, request.workoutId());
         if (session.status().open()) {
             throw problem(400, "AI_INVALID");
@@ -215,11 +215,11 @@ public class AiInlineService {
         context.put("exercises", exerciseSummaries);
 
         long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
-        return ai.generate(user, target, prompt(AiInlinePrompts.WORKOUT_RECAP, context), deadline, this::decodeRecap);
+        return ai.generateFast(user, target, prompt(AiInlinePrompts.WORKOUT_RECAP, context), deadline, this::decodeRecap);
     }
 
     public MealParseResponse mealParse(UUID user, MealParseRequest request) {
-        var target = ai.selectedTarget(user);
+        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         String text = request.text() == null ? "" : request.text().strip();
         var image = decodeImage(request.imageDataUrl());
         if (text.isBlank() && image == null) {
@@ -238,11 +238,11 @@ public class AiInlineService {
             new AiUpstream.Message("user", json.writeValueAsString(input),
                 image == null ? List.of() : List.of(image)));
         long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
-        return ai.generate(user, target, messages, deadline, this::decodeMealParse);
+        return ai.generateFast(user, target, messages, deadline, this::decodeMealParse);
     }
 
     public MealRefineResponse mealRefine(UUID user, MealRefineRequest request) {
-        var target = ai.selectedTarget(user);
+        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         ZoneId zone = timeZone(request.timeZone());
         var context = nutrition.dailyContext(user, request.date(), zone.getId());
         var input = new LinkedHashMap<String, Object>();
@@ -257,7 +257,7 @@ public class AiInlineService {
         input.put("instruction", request.instruction() == null ? "" : request.instruction().strip());
         input.put("today", context);
         long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
-        return ai.generate(user, target, prompt(AiInlinePrompts.MEAL_REFINE, input), deadline, this::decodeMealRefine);
+        return ai.generateFast(user, target, prompt(AiInlinePrompts.MEAL_REFINE, input), deadline, this::decodeMealRefine);
     }
 
     private MealParseResponse decodeMealParse(String content) {

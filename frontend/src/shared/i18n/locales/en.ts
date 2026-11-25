@@ -133,4 +133,16 @@ export default {
     maximum: 'Use a value of {{max}} or less',
     step: 'Use increments of {{step}}',
   },
+  aiUpgrade: {
+    trialTitle: 'Today’s free light Jio trials are used up',
+    trialDescription:
+      'Free accounts get {{limit}} light Jio calls per day (meal scanning, exercise substitutes, set adjustments, and workout recaps). Trials reset at midnight, or upgrade for full access.',
+    deepTitle: 'Unlock Jio deep coaching & cycle planning',
+    deepDescription:
+      'Multi-turn coaching, periodized program building, and custom model connections require Go or Plus. Free accounts can still try light Jio 3 times a day in nutrition and live workouts.',
+    benefitsGo: 'Go: 500 credits/mo · 1 credit per light call · Jio chat & cycle planning',
+    benefitsPlus: 'Plus: 3,000 credits/mo · Dual fast/deep BYOK model routing',
+    dismiss: 'Maybe later',
+    upgrade: 'View plans',
+  },
 } as const

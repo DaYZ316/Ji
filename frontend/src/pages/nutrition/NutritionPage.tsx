@@ -391,7 +391,8 @@ export function NutritionPage() {
   }
 
   async function parse(text: string, imageDataUrl?: string, mealTypeHint?: MealType) {
-    if (!jio.aiEnabled) {
+    const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
+    if (!fastAiEnabled) {
       toast.show({
         id: 'nutrition-ai-unavailable',
         tone: 'warning',
@@ -409,6 +410,7 @@ export function NutritionPage() {
         controller.signal,
       )
       if (controller.signal.aborted) return
+      jio.refreshPlan?.()
       const nextDraft = parsedDraft(parsed, date, {
         source: imageDataUrl ? 'AI_IMAGE' : 'AI_TEXT',
         previewImageDataUrl: imageDataUrl,
@@ -453,7 +455,13 @@ export function NutritionPage() {
         setActionError(describeError(saveError))
       }
     } catch (error: unknown) {
-      if (!controller.signal.aborted) setActionError(describeError(error))
+      if (controller.signal.aborted) return
+      if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+        jio.refreshPlan?.()
+        jio.openUpgradeDialog?.('free_trial_exceeded')
+        return
+      }
+      setActionError(describeError(error))
     } finally {
       if (parseController.current === controller) {
         parseController.current = null
@@ -464,7 +472,8 @@ export function NutritionPage() {
 
   async function refineDraft(instruction?: string): Promise<boolean> {
     if (!draft || saving) return false
-    if (!jio.aiEnabled) {
+    const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
+    if (!fastAiEnabled) {
       toast.show({
         id: 'nutrition-ai-unavailable',
         tone: 'warning',
@@ -482,11 +491,18 @@ export function NutritionPage() {
         controller.signal,
       )
       if (controller.signal.aborted) return false
+      jio.refreshPlan?.()
       setDraft((current) => (current ? applyRefinedMeal(current, refined, instruction) : current))
       setActionError(undefined)
       return true
     } catch (error: unknown) {
-      if (!controller.signal.aborted) setActionError(describeError(error))
+      if (controller.signal.aborted) return false
+      if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+        jio.refreshPlan?.()
+        jio.openUpgradeDialog?.('free_trial_exceeded')
+        return false
+      }
+      setActionError(describeError(error))
       return false
     } finally {
       if (refineController.current === controller) {
@@ -1334,7 +1350,7 @@ export function NutritionPage() {
                 <MealConfirmCard
                   key={draft.id ?? `draft-${draft.source}`}
                   draft={draft}
-                  aiEnabled={jio.aiEnabled}
+                  aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
                   saving={saving}
                   refining={refining}
                   onChange={updateDraft}
@@ -1346,7 +1362,17 @@ export function NutritionPage() {
               ) : (
                 <MealComposer
                   key={composerKey}
-                  aiEnabled={jio.aiEnabled}
+                  aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
+                  freeTrialLimit={
+                    jio.plan && jio.plan.tier === 'FREE' && !jio.plan.admin
+                      ? jio.plan.freeDailyFastLimit
+                      : undefined
+                  }
+                  freeTrialRemaining={
+                    jio.plan && jio.plan.tier === 'FREE' && !jio.plan.admin
+                      ? Math.max(0, jio.plan.freeDailyFastLimit - jio.plan.freeDailyFastUsed)
+                      : undefined
+                  }
                   busy={parseStage !== 'idle'}
                   parseStage={parseStage}
                   autoLog={autoLog}

@@ -1,8 +1,10 @@
-import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { useAiPlan } from '@/shared/account/aiPlan'
+import { announceAiPlanRefresh, useAiPlan } from '@/shared/account/aiPlan'
+import { AiUpgradeDialog } from '@/shared/jio/AiUpgradeDialog'
 import {
+  type AiUpgradeReason,
   JioContext,
   type JioActivity,
   type JioContextRef,
@@ -22,7 +24,16 @@ const JioPanel = lazy(() =>
 function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
   useJioEvents(userId)
   useAgentPreferencesSession(userId)
-  const aiEnabled = useAiPlan(userId)?.aiEnabled === true
+  const plan = useAiPlan(userId)
+  const aiEnabled = plan?.aiEnabled === true
+  const fastAiEnabled = plan?.fastAiEnabled === true
+  const [upgradeReason, setUpgradeReason] = useState<AiUpgradeReason | null>(null)
+  const refreshPlan = useCallback(() => {
+    announceAiPlanRefresh()
+  }, [])
+  const openUpgradeDialog = useCallback((reason: AiUpgradeReason) => {
+    setUpgradeReason(reason)
+  }, [])
   const drafts = useRef(new Map<string, string>())
   const location = useLocation()
   const [open, setOpen] = useState(false)
@@ -51,6 +62,10 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
     () => ({
       open,
       aiEnabled,
+      fastAiEnabled,
+      plan,
+      refreshPlan,
+      openUpgradeDialog,
       activity,
       setActivity,
       toolbarHost,
@@ -127,6 +142,10 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
     [
       open,
       aiEnabled,
+      fastAiEnabled,
+      plan,
+      refreshPlan,
+      openUpgradeDialog,
       activity,
       taskId,
       context,
@@ -152,6 +171,14 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
         <Suspense fallback={null}>
           <JioPanel />
         </Suspense>
+      )}
+      {userId && upgradeReason && (
+        <AiUpgradeDialog
+          open
+          reason={upgradeReason}
+          freeLimit={plan?.freeDailyFastLimit ?? 3}
+          onClose={() => setUpgradeReason(null)}
+        />
       )}
     </JioContext.Provider>
   )

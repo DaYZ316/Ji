@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
-import { describeError, requestJson } from '@/shared/api/client'
+import { describeError, requestJson, ApiError } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -845,8 +845,10 @@ function Workout({ initial }: { initial: Session }) {
   }, [rest, restExpired, paused, open, sound, t, toast])
 
   // 确认完成组后监听 serverSession，当组已在服务端落库且满足条件时触发小迹动态组间负荷调整建议
+  const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
+  const refreshAiPlan = jio.refreshPlan
   useEffect(() => {
-    if (!open || paused || !jio.aiEnabled) return
+    if (!open || paused || !fastAiEnabled) return
     const server = snapshot.serverSession
     let candidate: {
       exercise: WorkoutItem
@@ -893,7 +895,9 @@ function Workout({ initial }: { initial: Session }) {
       controller.signal,
     )
       .then((suggestion) => {
-        if (controller.signal.aborted || !suggestion.applicable) return
+        if (controller.signal.aborted) return
+        refreshAiPlan?.()
+        if (!suggestion.applicable) return
         const firstPending = targetCandidate.exercise.sets.find((s) => s.status === 'PENDING')
         setAdjustmentChip({
           workoutExerciseId: targetCandidate.exercise.id,
@@ -907,14 +911,14 @@ function Workout({ initial }: { initial: Session }) {
         // 动态调节属于增强建议，失败或额度不足时静默降级不打断训练
       })
     return () => controller.abort()
-  }, [snapshot.serverSession, session.exercises, open, paused, jio.aiEnabled])
+  }, [snapshot.serverSession, session.exercises, open, paused, fastAiEnabled, refreshAiPlan])
 
   const reportKey =
     !open && snapshot.queue.length === 0
       ? `${snapshot.serverSession.id}:${snapshot.serverSession.version}`
       : ''
   const reportLoading = !!reportKey && reportState.key !== reportKey
-  const recapEnabled = !!reportKey && jio.aiEnabled && snapshot.serverSession.status !== 'ABANDONED'
+  const recapEnabled = !!reportKey && fastAiEnabled && snapshot.serverSession.status !== 'ABANDONED'
   const recapLoading = recapEnabled && recapState.key !== reportKey
 
   // 训练结束后拉取战报与小迹 30 字课后复盘
@@ -941,6 +945,7 @@ function Workout({ initial }: { initial: Session }) {
       void fetchWorkoutRecap(snapshot.serverSession.id, controller.signal)
         .then((res) => {
           if (!controller.signal.aborted) {
+            refreshAiPlan?.()
             setRecapState({ key: reportKey, recap: res.recap })
           }
         })
@@ -951,7 +956,7 @@ function Workout({ initial }: { initial: Session }) {
         })
     }
     return () => controller.abort()
-  }, [reportKey, recapEnabled, snapshot.serverSession.id])
+  }, [reportKey, recapEnabled, snapshot.serverSession.id, refreshAiPlan])
 
   useEffect(() => {
     const node = finishDialog.current
@@ -1147,6 +1152,7 @@ function Workout({ initial }: { initial: Session }) {
     )
       .then((res) => {
         if (controller.signal.aborted) return
+        jio.refreshPlan?.()
         setSubstituteState({
           workoutExerciseId: exercise.id,
           loading: false,
@@ -1155,6 +1161,12 @@ function Workout({ initial }: { initial: Session }) {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
+        if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+          setSubstituteTargetId(null)
+          jio.refreshPlan?.()
+          jio.openUpgradeDialog?.('free_trial_exceeded')
+          return
+        }
         const desc = describeError(error)
         const errorText =
           desc.kind === 'server' ? desc.message : t(($) => $.inlineAi.substituteEmpty)
@@ -1437,7 +1449,7 @@ function Workout({ initial }: { initial: Session }) {
                     : t(($) => $.allSetsHandledHint)}
         </p>
 
-        {open && !paused && jio.aiEnabled && adjustmentChip && (
+        {open && !paused && fastAiEnabled && adjustmentChip && (
           <div className={styles.aiAdjustmentChip} role="status">
             <span className={styles.aiAdjustmentText}>
               {t(($) => $.inlineAi.adjustmentChip, {
@@ -1532,7 +1544,7 @@ function Workout({ initial }: { initial: Session }) {
             const hasRemainingSets = exercise.sets.some(
               (set) => set.status === 'PENDING' || set.status === 'RUNNING',
             )
-            const showSubstitute = open && !paused && jio.aiEnabled && hasRemainingSets
+            const showSubstitute = open && !paused && fastAiEnabled && hasRemainingSets
             const substituteOpen = substituteTargetId === exercise.id
             const valueLabels = {
               reps: t(($) => $.reps),

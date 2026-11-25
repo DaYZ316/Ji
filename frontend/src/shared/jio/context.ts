@@ -1,13 +1,20 @@
 import { createContext, useContext } from 'react'
+import type { AiPlan } from '@/shared/account/aiPlan'
 
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioActivity = 'idle' | 'thinking' | 'streaming'
+export type AiUpgradeReason = 'free_trial_exceeded' | 'deep_required'
 /** A message prepared outside the panel; request keeps repeated starts from reusing old text. */
 export type JioPrompt = { message: string; request: number }
 export type JioState = {
   open: boolean
-  /** False for accounts whose plan does not include AI; entry controls hide rather than fail. */
+  /** False for accounts whose plan does not include full/deep AI; entry controls hide or guide upgrade. */
   aiEnabled: boolean
+  /** True when lightweight structured inline AI (meal parse, substitutes, adjustment, recap) is available. */
+  fastAiEnabled?: boolean
+  plan?: AiPlan
+  refreshPlan?: () => void
+  openUpgradeDialog?: (reason: AiUpgradeReason) => void
   activity: JioActivity
   setActivity: (activity: JioActivity) => void
   toolbarHost: HTMLDivElement | null

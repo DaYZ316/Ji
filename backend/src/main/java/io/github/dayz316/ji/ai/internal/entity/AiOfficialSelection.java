@@ -12,4 +12,5 @@ public class AiOfficialSelection {
     public Integer id;
     public Boolean configured;
     public UUID channelId;
+    public UUID fastChannelId;
 }

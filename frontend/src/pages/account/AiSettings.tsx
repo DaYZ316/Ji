@@ -64,6 +64,11 @@ export type Plan = {
   usedPoints: number
   periodStart: string | null
   periodEnd: string | null
+  fastAiEnabled: boolean
+  freeDailyFastLimit: number
+  freeDailyFastUsed: number
+  freeDailyResetsAt: string | null
+  fastFixedPoints: number
 }
 export type Settings = {
   selection: Selection
@@ -71,8 +76,10 @@ export type Settings = {
   connections: Connection[]
   presets: Preset[]
   plan: Plan
+  fastSelection: Selection | null
+  fastBuiltin: { enabled: boolean; name: string; model: string }
 }
-type Action = 'select' | 'delete' | 'trust'
+type Action = 'select' | 'selectFast' | 'delete' | 'trust'
 
 export function SubmitContent({ label }: { label: string }) {
   return (
@@ -88,6 +95,7 @@ export function SubmitContent({ label }: { label: string }) {
 
 function AiPlanCard({ plan }: { plan: Plan }) {
   const { t } = useTranslation('ai')
+  const freeRemaining = Math.max(0, plan.freeDailyFastLimit - plan.freeDailyFastUsed)
   return (
     <section className={styles.plan} aria-labelledby="ai-plan-title">
       <div className={styles.planCopy}>
@@ -98,10 +106,10 @@ function AiPlanCard({ plan }: { plan: Plan }) {
             ? t(($) => $.plan.adminNote)
             : plan.aiEnabled
               ? t(($) => $.plan.aiNote)
-              : t(($) => $.plan.freeNote)}
+              : t(($) => $.plan.freeNote, { limit: plan.freeDailyFastLimit })}
         </p>
       </div>
-      {plan.aiEnabled && (
+      {plan.aiEnabled ? (
         <dl className={styles.planFacts}>
           <div>
             <dt>{t(($) => $.plan.points)}</dt>
@@ -114,6 +122,12 @@ function AiPlanCard({ plan }: { plan: Plan }) {
                   })}
             </dd>
           </div>
+          {!plan.admin && (
+            <div>
+              <dt>{t(($) => $.plan.fastBilling)}</dt>
+              <dd>{t(($) => $.plan.fastBillingValue, { points: plan.fastFixedPoints })}</dd>
+            </div>
+          )}
           {plan.periodEnd && (
             <div>
               <dt>{t(($) => $.plan.resets)}</dt>
@@ -125,11 +139,31 @@ function AiPlanCard({ plan }: { plan: Plan }) {
             <dd>{plan.byokEnabled ? t(($) => $.plan.available) : t(($) => $.plan.plusOnly)}</dd>
           </div>
         </dl>
-      )}
-      {!plan.aiEnabled && (
-        <ButtonLink variant="secondary" width="auto" to="/membership">
-          {t(($) => $.plan.upgrade)}
-        </ButtonLink>
+      ) : (
+        <div className={styles.planFreeSide}>
+          {plan.fastAiEnabled && plan.freeDailyFastLimit > 0 && (
+            <dl className={styles.planFacts}>
+              <div>
+                <dt>{t(($) => $.plan.freeTrial)}</dt>
+                <dd>
+                  {t(($) => $.plan.freeTrialValue, {
+                    remaining: freeRemaining,
+                    total: plan.freeDailyFastLimit,
+                  })}
+                </dd>
+              </div>
+              {plan.freeDailyResetsAt && (
+                <div>
+                  <dt>{t(($) => $.plan.resets)}</dt>
+                  <dd>{date(plan.freeDailyResetsAt)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          <ButtonLink variant="secondary" width="auto" to="/membership">
+            {t(($) => $.plan.upgrade)}
+          </ButtonLink>
+        </div>
       )}
     </section>
   )
@@ -263,6 +297,19 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     })
   }
 
+  function chooseFast(fastSelection: Selection | null) {
+    void run('selectFast', async (signal) => {
+      await requestJson('/api/v1/ai/fast-selection', {
+        method: 'PUT',
+        body: JSON.stringify(fastSelection ?? { source: null, connectionId: null }),
+        signal,
+      })
+      if (!signal.aborted) {
+        setSettings((current) => (current ? { ...current, fastSelection } : current))
+      }
+    })
+  }
+
   function remove(id: string) {
     void run('delete', async (signal) => {
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
@@ -328,6 +375,9 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
 
   const builtinName = settings.builtin.name || t(($) => $.builtin)
   const builtinActive = active?.source === 'BUILTIN'
+  const fastActive = settings.fastSelection
+  const fastIsBuiltin = fastActive?.source === 'BUILTIN'
+  const showFastRoutes = settings.plan.byokEnabled && settings.connections.length > 0
 
   return (
     <section className={styles.section} aria-labelledby="ai-title">
@@ -380,8 +430,25 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               modelWarning={!settings.builtin.enabled}
               active={builtinActive}
               activeLabel={t(($) => $.selected)}
-              inline
-              actions={null}
+              inline={!showFastRoutes}
+              actions={
+                showFastRoutes ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={fastIsBuiltin ? 'brand-soft' : 'secondary'}
+                    motion="rise"
+                    disabled={busy || !settings.builtin.enabled}
+                    onClick={() =>
+                      chooseFast(fastIsBuiltin ? null : { source: 'BUILTIN', connectionId: null })
+                    }
+                  >
+                    {fastIsBuiltin
+                      ? t(($) => $.fastRoute.activeFast)
+                      : t(($) => $.fastRoute.setFast)}
+                  </Button>
+                ) : null
+              }
               selectionAction={
                 <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
                   <ServiceIconButton
@@ -396,6 +463,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             />
             {settings.connections.map((item) => {
               const selected = active?.source === 'BYOK' && active.connectionId === item.id
+              const fastSelected =
+                fastActive?.source === 'BYOK' && fastActive.connectionId === item.id
               const confirmingDelete = deleting === item.id
               const displayName = connectionName(item, settings.presets, t)
               return (
@@ -405,7 +474,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
                   }
                   name={displayName}
-                  model={item.model}
+                  model={
+                    fastSelected
+                      ? `${item.model} · ${t(($) => $.fastRoute.activeFast)}`
+                      : item.model
+                  }
                   address={item.baseUrl}
                   active={selected}
                   activeLabel={t(($) => $.selected)}
@@ -422,6 +495,24 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                   }
                   actions={
                     <>
+                      {showFastRoutes && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={fastSelected ? 'brand-soft' : 'secondary'}
+                          motion="rise"
+                          disabled={busy}
+                          onClick={() =>
+                            chooseFast(
+                              fastSelected ? null : { source: 'BYOK', connectionId: item.id },
+                            )
+                          }
+                        >
+                          {fastSelected
+                            ? t(($) => $.fastRoute.activeFast)
+                            : t(($) => $.fastRoute.setFast)}
+                        </Button>
+                      )}
                       <Tooltip content={t(($) => $.editSource, { name: displayName })}>
                         <EditIconButton
                           aria-label={t(($) => $.editSource, { name: displayName })}
@@ -474,6 +565,28 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             <p className={styles.empty}>
               {settings.plan.byokEnabled ? t(($) => $.empty) : t(($) => $.plan.plusOnly)}
             </p>
+          )}
+          {showFastRoutes && (
+            <div className={styles.fastRouteBar}>
+              <div className={styles.fastRouteCopy}>
+                <strong>{t(($) => $.fastRoute.title)}</strong>
+                <p>{t(($) => $.fastRoute.hint)}</p>
+              </div>
+              {fastActive ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  motion="rise"
+                  disabled={busy}
+                  onClick={() => chooseFast(null)}
+                >
+                  {t(($) => $.fastRoute.followMain)}
+                </Button>
+              ) : (
+                <span className={styles.fastRouteStatus}>{t(($) => $.fastRoute.following)}</span>
+              )}
+            </div>
           )}
         </fieldset>
       </section>

@@ -131,7 +131,7 @@ public record AiProperties(
     }
 
     public record Builtin(boolean enabled, String name, String baseUrl, String apiKey, String model,
-                          Protocol protocol, String modelCatalogUrl) {
+                          Protocol protocol, String modelCatalogUrl, String fastModel) {
         public Builtin {
             name = name == null || name.isBlank() ? "迹内置 AI" : name.strip();
             baseUrl = baseUrl == null ? "" : baseUrl.strip();
@@ -139,10 +139,15 @@ public record AiProperties(
             model = model == null ? "" : model.strip();
             protocol = protocol == null ? Protocol.CHAT_COMPLETIONS : protocol;
             modelCatalogUrl = modelCatalogUrl == null ? "" : modelCatalogUrl.strip();
+            fastModel = fastModel == null ? "" : fastModel.strip();
         }
 
         static Builtin defaults() {
-            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "");
+            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "", "");
+        }
+
+        public String effectiveFastModel() {
+            return fastModel.isEmpty() ? model : fastModel;
         }
 
         void validate(boolean allowLocal) {
@@ -181,8 +186,8 @@ public record AiProperties(
         @Override
         public String toString() {
             return "Builtin[enabled=" + enabled + ", name=" + name + ", baseUrl=" + baseUrl
-                + ", apiKey=<redacted>, model=" + model + ", protocol=" + protocol
-                + ", modelCatalogUrl=" + modelCatalogUrl + "]";
+                + ", apiKey=<redacted>, model=" + model + ", fastModel=" + fastModel
+                + ", protocol=" + protocol + ", modelCatalogUrl=" + modelCatalogUrl + "]";
         }
     }
 
@@ -311,9 +316,10 @@ public record AiProperties(
      * Product AI credits. Only the official channel consumes points; custom channels keep using
      * the user's own provider billing. Amounts are monthly and reset on the subscription month.
      */
-    public record Points(long goMonthly, long plusMonthly, long inputPer1k, long outputPer1k, long minPerRequest) {
+    public record Points(long goMonthly, long plusMonthly, long inputPer1k, long outputPer1k, long minPerRequest,
+                         long fastFixedPoints, int freeDailyFastLimit) {
         static Points defaults() {
-            return new Points(500, 3000, 1, 2, 1);
+            return new Points(500, 3000, 1, 2, 1, 1, 3);
         }
 
         void validate() {
@@ -325,6 +331,12 @@ public record AiProperties(
             }
             if (minPerRequest < 1) {
                 throw new IllegalStateException("AI_POINTS_MIN_REQUEST must be at least 1");
+            }
+            if (fastFixedPoints < 1) {
+                throw new IllegalStateException("AI_POINTS_FAST_FIXED must be at least 1");
+            }
+            if (freeDailyFastLimit < 0) {
+                throw new IllegalStateException("AI_FREE_DAILY_FAST_LIMIT must be zero or positive");
             }
         }
     }

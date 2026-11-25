@@ -68,7 +68,12 @@ public class AiQuotaLedger {
     }
 
     public LocalDate reserve(UUID user, Source source, UsageTarget target) {
+        return reserve(user, source, target, AiModels.Workload.DEEP_AGENT);
+    }
+
+    public LocalDate reserve(UUID user, Source source, UsageTarget target, AiModels.Workload workload) {
         LocalDate date = today();
+        boolean fast = workload == AiModels.Workload.FAST_STRUCTURED;
         Long globalLimit = source == Source.BUILTIN ? limits.builtinGlobal() : null;
         if (source == Source.BUILTIN) {
             try {
@@ -95,14 +100,26 @@ public class AiQuotaLedger {
             users.lockExisting(user);
             var view = access.current(user);
             boolean admin = access.admin(user);
-            requirePlan(view, source, admin);
-            long charge = source == Source.BUILTIN ? properties.points().minPerRequest() : 0L;
-            requirePoints(user, view, admin, source, charge, date);
+            requirePlan(view, source, admin, fast);
             Long userLimit = limits.limit(user, view.tier(), source);
             var row = usage.selectOne(usageQuery(user, source, date));
             long attempts = row == null ? 0 : row.attempts;
+            long fastAttempts = row == null || row.fastAttempts == null ? 0 : row.fastAttempts;
             if (userLimit != null && attempts >= userLimit) {
                 throw problem(429, "AI_QUOTA_EXCEEDED");
+            }
+            long charge;
+            if (!admin && view.tier() == MembershipTier.FREE) {
+                int freeLimit = properties.points().freeDailyFastLimit();
+                if (fastAttempts >= freeLimit) {
+                    throw problem(429, "AI_FREE_TRIAL_EXCEEDED");
+                }
+                charge = 0L;
+            } else {
+                charge = source == Source.BUILTIN
+                    ? (fast ? properties.points().fastFixedPoints() : properties.points().minPerRequest())
+                    : 0L;
+                requirePoints(user, view, admin, source, charge, date);
             }
             if (row == null) {
                 row = new AiDailyUsage();
@@ -113,10 +130,12 @@ public class AiQuotaLedger {
                 row.successes = 0L;
                 row.failures = 0L;
                 row.points = charge;
+                row.fastAttempts = fast ? 1L : 0L;
                 usage.insert(row);
             } else {
                 usage.update(null, new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code())
                     .eq("usage_date", date).set("attempts", attempts + 1)
+                    .set("fast_attempts", fastAttempts + (fast ? 1L : 0L))
                     .set("points", (row.points == null ? 0 : row.points) + charge));
             }
             if (b != null) {
@@ -127,12 +146,21 @@ public class AiQuotaLedger {
         return date;
     }
 
-    private void requirePlan(MembershipView view, Source source, boolean admin) {
+    private void requirePlan(MembershipView view, Source source, boolean admin, boolean fast) {
         if (admin) {
             return;
         }
         if (view.tier() == MembershipTier.FREE) {
-            throw problem(403, "AI_PLAN_REQUIRED");
+            if (!fast) {
+                throw problem(403, "AI_PLAN_REQUIRED");
+            }
+            if (source == Source.BYOK) {
+                throw problem(403, "AI_PLAN_REQUIRES_PLUS");
+            }
+            if (properties.points().freeDailyFastLimit() <= 0) {
+                throw problem(403, "AI_PLAN_REQUIRED");
+            }
+            return;
         }
         if (source == Source.BYOK && view.tier() != MembershipTier.PREMIUM) {
             throw problem(403, "AI_PLAN_REQUIRES_PLUS");
@@ -207,14 +235,27 @@ public class AiQuotaLedger {
         boolean aiEnabled = admin || view.tier() != MembershipTier.FREE;
         boolean byokEnabled = admin || view.tier() == MembershipTier.PREMIUM;
         Long monthlyPoints = aiEnabled && !admin ? monthlyPoints(view.tier()) : null;
-        var window = aiEnabled ? pointsWindow(view, today()) : null;
+        LocalDate date = today();
+        var window = aiEnabled ? pointsWindow(view, date) : null;
         long used = window == null ? 0 : usedPoints(user, window);
+        int freeLimit = properties.points().freeDailyFastLimit();
+        var todayBuiltin = usage.selectOne(usageQuery(user, Source.BUILTIN, date));
+        int freeUsed = todayBuiltin == null || todayBuiltin.fastAttempts == null
+            ? 0
+            : (int) Math.min(Integer.MAX_VALUE, todayBuiltin.fastAttempts);
+        boolean fastAiEnabled = aiEnabled || freeLimit > 0;
         return new Plan(view.tier(), aiEnabled, byokEnabled, admin, monthlyPoints, used,
             window == null ? null : window.start().atStartOfDay(ZONE).toInstant(),
-            window == null ? null : window.end().atStartOfDay(ZONE).toInstant());
+            window == null ? null : window.end().atStartOfDay(ZONE).toInstant(),
+            fastAiEnabled, freeLimit, freeUsed, resetAt(date), properties.points().fastFixedPoints());
     }
 
     public void finish(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output, UsageTarget target) {
+        finish(user, source, date, ok, input, output, target, AiModels.Workload.DEEP_AGENT);
+    }
+
+    public void finish(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output,
+                       UsageTarget target, AiModels.Workload workload) {
         tx.executeWithoutResult(s -> {
             users.lockExisting(user);
             var row = usage.selectOne(usageQuery(user, source, date));
@@ -227,7 +268,7 @@ public class AiQuotaLedger {
                 if (output != null) {
                     update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
                 }
-                if (source == Source.BUILTIN) {
+                if (source == Source.BUILTIN && workload == AiModels.Workload.DEEP_AGENT) {
                     long extra = pointsCost(input, output, properties.points()) - properties.points().minPerRequest();
                     if (extra > 0) {
                         update.set("points", (row.points == null ? 0 : row.points) + extra);
@@ -332,6 +373,10 @@ public class AiQuotaLedger {
                 budgets.delete(new QueryWrapper<AiDailyBudget>().eq("usage_date", row.usageDate));
             }
         });
+    }
+
+    public int freeDailyFastLimit() {
+        return properties.points().freeDailyFastLimit();
     }
 
     public LocalDate today() {

@@ -71,6 +71,8 @@ function CameraIcon({ className }: { className?: string }) {
 
 export function MealComposer({
   aiEnabled,
+  freeTrialRemaining,
+  freeTrialLimit,
   busy,
   parseStage,
   autoLog,
@@ -86,6 +88,8 @@ export function MealComposer({
   onOpenTemplates,
 }: {
   aiEnabled: boolean
+  freeTrialRemaining?: number
+  freeTrialLimit?: number
   busy: boolean
   parseStage: 'idle' | 'parsing' | 'saving'
   autoLog: boolean
@@ -305,6 +309,17 @@ export function MealComposer({
       <div className={styles.sectionHeading}>
         <div className={styles.headingWithAccent}>
           <h2 id="nutrition-composer-title">{t(($) => $.composer.title)}</h2>
+          {aiEnabled &&
+            freeTrialLimit !== undefined &&
+            freeTrialLimit > 0 &&
+            freeTrialRemaining !== undefined && (
+              <span className={styles.freeTrialBadge}>
+                {t(($) => $.composer.freeTrialBadge, {
+                  remaining: freeTrialRemaining,
+                  limit: freeTrialLimit,
+                })}
+              </span>
+            )}
         </div>
         {aiEnabled && (
           <TextButton

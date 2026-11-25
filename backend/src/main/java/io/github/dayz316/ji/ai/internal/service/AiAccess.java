@@ -42,12 +42,22 @@ public class AiAccess {
         return admin(user) || tier(user) != MembershipTier.FREE;
     }
 
+    public boolean canUseFast(UUID user, int freeDailyFastLimit) {
+        return canUse(user) || freeDailyFastLimit > 0;
+    }
+
     public boolean canByok(UUID user) {
         return admin(user) || tier(user) == MembershipTier.PREMIUM;
     }
 
     public void requireUse(UUID user) {
         if (!canUse(user)) {
+            throw problem(403, "AI_PLAN_REQUIRED");
+        }
+    }
+
+    public void requireFast(UUID user, int freeDailyFastLimit) {
+        if (!canUseFast(user, freeDailyFastLimit)) {
             throw problem(403, "AI_PLAN_REQUIRED");
         }
     }

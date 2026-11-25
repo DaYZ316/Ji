@@ -68,6 +68,12 @@ public class AiOfficialController {
         channels.select(input.channelId());
     }
 
+    @PutMapping("/fast-selection")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void selectFast(@RequestBody OfficialSelection input) {
+        channels.selectFast(input.channelId());
+    }
+
     @PostMapping("/models/preview")
     public ModelPreview preview(@AuthenticationPrincipal UUID user, @Valid @RequestBody PreviewInput input) {
         return ai.preview(user, input, true);

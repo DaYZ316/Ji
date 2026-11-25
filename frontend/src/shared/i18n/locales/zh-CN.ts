@@ -133,4 +133,16 @@ export default {
     maximum: '请输入不大于 {{max}} 的数值',
     step: '请按 {{step}} 的间隔填写',
   },
+  aiUpgrade: {
+    trialTitle: '今日免费轻量小迹体验已用完',
+    trialDescription:
+      'Free 账号每日可免费体验 {{limit}} 次轻量小迹（含一句话/拍照记餐、动作平替、组间调重与课后复盘）。明天零点将自动重置，或升级会员立即解锁完整额度。',
+    deepTitle: '解锁小迹深度顾问与周期规划',
+    deepDescription:
+      '多轮深度对话、周期训练编排与自定义模型连接属于 Go / Plus 会员权益。Free 账号仍可每日免费体验 3 次饮食与训练现场的轻量小迹。',
+    benefitsGo: 'Go：每月 500 积分 · 轻量小迹每次仅扣 1 积分 · 开放小迹侧栏对话与周期排课',
+    benefitsPlus: 'Plus：每月 3000 积分 · 独享 BYOK 自定义双模型路由',
+    dismiss: '稍后再说',
+    upgrade: '查看会员方案',
+  },
 } as const

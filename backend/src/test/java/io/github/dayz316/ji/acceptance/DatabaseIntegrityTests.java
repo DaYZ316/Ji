@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("40", rows.getString(1));
+                assertEquals("41", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -629,6 +629,65 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                     assertTrue(rows.next());
                     assertEquals(0, rows.getInt(1));
                 }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v41AddsDualRoutingAndFastAttemptsConstraints() throws Exception {
+        String schema = "dual_ai_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "40").migrate();
+        UUID user = UUID.randomUUID();
+        UUID deepChannel = UUID.randomUUID();
+        UUID fastChannel = UUID.randomUUID();
+        UUID byokConn = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','dual_ai_user','dual_ai_user','test-only',now())");
+                sql.executeUpdate("INSERT INTO ai_official_channel(id,name,base_url,model,provider,protocol,key_version,key_nonce,key_ciphertext,created_at,updated_at) VALUES ('"
+                    + deepChannel + "','Deep','https://example.com/v1','deep-m','openai',0,1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
+                sql.executeUpdate("INSERT INTO ai_official_channel(id,name,base_url,model,provider,protocol,key_version,key_nonce,key_ciphertext,created_at,updated_at) VALUES ('"
+                    + fastChannel + "','Fast','https://example.com/v1','fast-m','openai',0,1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
+                sql.executeUpdate("INSERT INTO ai_connection(id,user_id,name,base_url,model,key_version,key_nonce,key_ciphertext,created_at,updated_at) VALUES ('"
+                    + byokConn + "','" + user + "','MyFast','https://example.com/v1','fast-m',1,decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex'),now(),now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                // fast_channel_id requires configured=true
+                var unconfiguredFast = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "UPDATE ai_official_selection SET fast_channel_id='" + fastChannel + "' WHERE id=1"));
+                assertEquals("23514", unconfiguredFast.getSQLState());
+                sql.executeUpdate("UPDATE ai_official_selection SET configured=true, channel_id='" + deepChannel + "', fast_channel_id='" + fastChannel + "' WHERE id=1");
+                var restrictFast = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "DELETE FROM ai_official_channel WHERE id='" + fastChannel + "'"));
+                assertEquals("23001", restrictFast.getSQLState());
+
+                sql.executeUpdate("INSERT INTO ai_selection(user_id,source,connection_id,fast_source,fast_connection_id) VALUES ('"
+                    + user + "',0,NULL,1,'" + byokConn + "')");
+                var badFast = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "UPDATE ai_selection SET fast_source=0 WHERE user_id='" + user + "'"));
+                assertEquals("23514", badFast.getSQLState());
+
+                sql.executeUpdate("INSERT INTO ai_daily_usage(user_id,usage_date,source,attempts,fast_attempts) VALUES ('"
+                    + user + "',current_date,0,2,2)");
+                var badFastAttempts = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "UPDATE ai_daily_usage SET fast_attempts=3 WHERE user_id='" + user + "' AND usage_date=current_date AND source=0"));
+                assertEquals("23514", badFastAttempts.getSQLState());
+
+                sql.executeUpdate("INSERT INTO ai_connection_usage(user_id,usage_date,source,connection_key,model,request_kind,attempts) VALUES ('"
+                    + user + "',current_date,0,'builtin','fast-m',4,1)");
             } finally {
                 connection.setSchema(original);
             }

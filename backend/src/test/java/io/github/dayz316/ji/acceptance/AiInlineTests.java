@@ -145,7 +145,7 @@ class AiInlineTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void unauthenticatedAndFreeUsersAreRejectedWithoutCreatingTasks() throws Exception {
+    void unauthenticatedRequestsAreRejectedAndFreeUsersGetDailyFastTrials() throws Exception {
         UUID free = createUser(MembershipTier.FREE);
         UUID workoutId = UUID.randomUUID();
         UUID exerciseId = UUID.randomUUID();
@@ -159,20 +159,31 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals(401, post(null, "/ai/inline/set-adjustment", adjBody).statusCode());
         assertEquals(401, post(null, "/ai/inline/workout-recap", recapBody).statusCode());
 
-        var freeSub = post(free, "/ai/inline/exercise-substitutes", subBody);
-        assertEquals(403, freeSub.statusCode());
-        assertEquals("AI_PLAN_REQUIRED", json(freeSub).get("code").asString());
-
-        var freeAdj = post(free, "/ai/inline/set-adjustment", adjBody);
-        assertEquals(403, freeAdj.statusCode());
-        assertEquals("AI_PLAN_REQUIRED", json(freeAdj).get("code").asString());
-
-        var freeRecap = post(free, "/ai/inline/workout-recap", recapBody);
-        assertEquals(403, freeRecap.statusCode());
-        assertEquals("AI_PLAN_REQUIRED", json(freeRecap).get("code").asString());
+        // Free user is no longer blocked at plan-gate on inline fast endpoints; missing workout returns 404.
+        assertEquals(404, post(free, "/ai/inline/exercise-substitutes", subBody).statusCode());
+        assertEquals(404, post(free, "/ai/inline/set-adjustment", adjBody).statusCode());
+        assertEquals(404, post(free, "/ai/inline/workout-recap", recapBody).statusCode());
 
         verifyNoInteractions(upstream);
         assertEquals(0L, aiTaskCountForUser(free));
+
+        // Real workout allows 3 fast inline calls per day for Free and returns 429 on the 4th.
+        var chest = createExercise(free, "Free卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        var alt = createExercise(free, "Free哑铃卧推", Muscle.CHEST, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
+        var session = startWorkout(free, chest, new Values(8, new BigDecimal("60"), null, null), 2,
+            Instant.now().minusSeconds(120));
+        UUID weId = session.exercises().getFirst().id();
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"options":[{"exerciseId":"%s","suggestedWeight":20,"suggestedReps":10,"reason":"同肌群平替"}]}
+                """.formatted(alt.id()), 10L, 10L));
+        var req = Map.of("workoutId", session.id(), "workoutExerciseId", weId);
+        for (int i = 0; i < 3; i++) {
+            assertEquals(200, post(free, "/ai/inline/exercise-substitutes", req).statusCode());
+        }
+        var limited = post(free, "/ai/inline/exercise-substitutes", req);
+        assertEquals(429, limited.statusCode());
+        assertEquals("AI_FREE_TRIAL_EXCEEDED", json(limited).get("code").asString());
     }
 
     @Test
@@ -589,12 +600,15 @@ class AiInlineTests extends InfrastructureTestSupport {
         // Unauthenticated -> 401
         assertEquals(401, post(null, "/ai/inline/meal-parse", validText).statusCode());
 
-        // Free user -> 403 AI_PLAN_REQUIRED without upstream invocation
+        // Free user can invoke meal-parse within daily free trials
         UUID free = createUser(MembershipTier.FREE);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"轻食鸡胸肉沙拉","description":"一份鸡胸肉蔬菜沙拉约 260g","items":[{"name":"鸡胸肉沙拉","grams":260,"portion":"1 份","calories":320,"protein":34,"carbs":14,"fat":12}],"note":""}
+                """, 30L, 20L));
         var freeResp = post(free, "/ai/inline/meal-parse", validText);
-        assertEquals(403, freeResp.statusCode());
-        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
-        verifyNoInteractions(upstream);
+        assertEquals(200, freeResp.statusCode(), freeResp.body());
+        reset(upstream);
 
         // Go (MEMBER) input validation before upstream
         UUID goUser = createUser(MembershipTier.MEMBER);
@@ -713,12 +727,15 @@ class AiInlineTests extends InfrastructureTestSupport {
         // Unauthenticated -> 401
         assertEquals(401, post(null, "/ai/inline/meal-refine", refineReq).statusCode());
 
-        // Free user -> 403 AI_PLAN_REQUIRED without upstream invocation
+        // Free user can invoke meal-refine within daily free trials
         UUID free = createUser(MembershipTier.FREE);
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"LIGHT","confidence":"HIGH","title":"番茄炒蛋盖饭","description":"半碗白米饭约 100g","items":[{"name":"米饭","grams":100,"portion":"半碗","calories":116,"protein":2.6,"carbs":25.8,"fat":0.3}],"note":"","changeSummary":"米饭减半"}
+                """, 30L, 20L));
         var freeResp = post(free, "/ai/inline/meal-refine", refineReq);
-        assertEquals(403, freeResp.statusCode());
-        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
-        verifyNoInteractions(upstream);
+        assertEquals(200, freeResp.statusCode(), freeResp.body());
+        reset(upstream);
 
         // Instruction-guided refinement -> 200 with zero ai_task rows
         UUID goUser = createUser(MembershipTier.MEMBER);
