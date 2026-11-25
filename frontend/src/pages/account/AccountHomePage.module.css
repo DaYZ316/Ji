@@ -3,7 +3,13 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-6);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
+}
+
+.headingText {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .heading h1 {
@@ -11,15 +17,27 @@
   letter-spacing: var(--tracking-heading);
 }
 
-.description {
-  margin-top: var(--space-3);
+.headingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 0.85em;
+  background: var(--border-strong);
 }
 
 .identity {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  flex: none;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
   border-radius: var(--radius-button);
@@ -53,29 +71,80 @@
   white-space: nowrap;
 }
 
-.dashboard {
+.alerts {
+  margin-bottom: var(--space-4);
+}
+
+.alerts:empty {
+  display: none;
+}
+
+/* Asymmetric cockpit: left solid surface starting block, right ground-level telemetry */
+.cockpit {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
   gap: var(--layout-gap);
   margin-bottom: var(--section-gap);
 }
 
-.focus {
+.startingBlock {
+  --home-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --home-sprint: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: var(--space-7);
+  min-width: 0;
   padding: var(--panel-padding);
+  padding-top: calc(var(--panel-padding) + var(--space-1));
+  overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
-.focus[data-state='active'] {
+.startingBlock[data-state='active'] {
   background: var(--brand-soft);
+}
+
+/* Signature Motion 1: Starting Gate Bar */
+.gateTrack {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--border);
+}
+
+.gateFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--motion-resize) var(--home-sprint);
+}
+
+.startingBlock[data-revealed='true'] .gateFill {
+  scale: var(--gate-base, 0.28) 1;
+}
+
+.startingBlock[data-revealed='true'][data-armed='true'] .gateFill {
+  scale: 1 1;
 }
 
 .focusCopy {
   min-width: 0;
+}
+
+.stageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
 }
 
 .eyebrow {
@@ -95,11 +164,11 @@
   background: var(--border-strong);
 }
 
-.focus[data-state='active'] .eyebrow {
+.startingBlock[data-state='active'] .eyebrow {
   color: var(--brand-ink);
 }
 
-.focus[data-state='active'] .eyebrow::before {
+.startingBlock[data-state='active'] .eyebrow::before {
   background: var(--primary);
 }
 
@@ -115,7 +184,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2);
 }
 
 .daysBadge {
@@ -128,29 +197,121 @@
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
   line-height: var(--leading-control);
+  font-variant-numeric: tabular-nums;
 }
 
-.recoveryList {
-  display: flex;
-  flex-wrap: wrap;
+.startingBlock h2 {
+  margin-top: var(--space-4);
+  font-size: var(--font-statement);
+  line-height: var(--leading-lead);
+  letter-spacing: var(--tracking-statement);
+  overflow-wrap: anywhere;
+}
+
+.focusNote {
+  max-width: 34rem;
+  margin-top: var(--space-3);
+  color: var(--muted);
+  line-height: var(--leading-comfortable);
+}
+
+/* Active workout live set progress */
+.activeProgress {
+  display: grid;
   gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.activeProgressHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.activeRatio {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.activeFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  transform: skewX(var(--figure-slant));
+}
+
+.activeTrack {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  background: var(--surface);
+}
+
+.activeFill {
+  display: block;
+  width: var(--active-progress, 0%);
+  height: 100%;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  transform-origin: left center;
+  transition: width var(--motion-resize) var(--home-sprint);
+}
+
+/* Signature Motion 2: Muscle Recovery Telemetry Rails */
+.recoveryList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-5) 0 0;
+  border-top: var(--stroke-width) solid var(--border);
   list-style: none;
 }
 
-.recoveryBadge {
+.recoveryRail {
+  --rail-color: var(--muted);
+
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+
+.recoveryRail[data-status='FRESH'] {
+  --rail-color: var(--positive);
+}
+
+.recoveryRail[data-status='RECOVERING'] {
+  --rail-color: var(--warning);
+}
+
+.recoveryRail[data-status='FATIGUED'] {
+  --rail-color: var(--negative);
+}
+
+.railHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.railTitle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-control);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .recoveryDot {
@@ -158,38 +319,94 @@
   width: var(--status-size);
   height: var(--status-size);
   border-radius: var(--radius-circle);
-  background: var(--muted);
+  background: var(--rail-color);
+}
+
+.railMuscle {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: none;
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .recoveryStatus {
+  color: var(--rail-color);
   font-weight: var(--weight-semibold);
 }
 
-.recoveryBadge[data-status='FRESH'] {
-  background: var(--positive-bg);
-  color: var(--positive);
+.railHours {
+  color: var(--muted);
 }
 
-.recoveryBadge[data-status='FRESH'] .recoveryDot {
-  background: var(--positive);
+.railSets {
+  color: var(--tertiary);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.recoveryBadge[data-status='RECOVERING'] {
-  background: var(--warning-bg);
-  color: var(--warning);
+.recoveryRail:hover .railSets {
+  color: var(--ink);
 }
 
-.recoveryBadge[data-status='RECOVERING'] .recoveryDot {
-  background: var(--warning);
+.recoveryTrack {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-label);
+  background: var(--raised);
 }
 
-.recoveryBadge[data-status='FATIGUED'] {
-  background: var(--negative-bg);
-  color: var(--negative);
+.recoveryFill {
+  display: block;
+  width: var(--rail-fill, 0%);
+  height: 100%;
+  border-radius: var(--radius-label);
+  background: var(--rail-color);
+  transform-origin: left center;
+  scale: 0 1;
 }
 
-.recoveryBadge[data-status='FATIGUED'] .recoveryDot {
-  background: var(--negative);
+.startingBlock[data-revealed='true'] .recoveryFill {
+  scale: 1 1;
+  animation: railLock 580ms var(--home-spring) var(--rail-delay, 0ms) backwards;
+}
+
+@keyframes railLock {
+  from {
+    scale: 0 1;
+  }
+}
+
+.focusFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+  padding-top: var(--space-5);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.focusContext {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.focusAction {
+  margin-inline-start: auto;
 }
 
 .focusActionsGroup {
@@ -198,25 +415,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3) var(--space-4);
-}
-
-.focus h2 {
-  margin-top: var(--space-3);
-  font-size: var(--font-statement);
-  line-height: var(--leading-lead);
-  letter-spacing: var(--tracking-statement);
-  overflow-wrap: anywhere;
-}
-
-.focusNote {
-  max-width: 32rem;
-  margin-top: var(--space-3);
-  color: var(--muted);
-  line-height: var(--leading-comfortable);
-}
-
-.focusAction {
-  align-self: flex-end;
 }
 
 .focusButton {
@@ -235,31 +433,38 @@
   border-radius: var(--radius-button);
 }
 
-.month {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+/* Right telemetry stack directly on ground canvas */
+.sideTelemetry {
+  display: grid;
   gap: var(--space-6);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  min-width: 0;
 }
 
 .nutrition {
+  --ring-dot-surface: var(--ground);
+
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sectionHeading {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin-bottom: var(--section-gap);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sectionHeading h2 {
+  font-size: var(--font-section);
+  letter-spacing: var(--tracking-heading);
 }
 
 .nutritionSkeleton {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .nutritionSkeleton > :first-child {
@@ -268,7 +473,7 @@
 }
 
 .nutritionSkeleton > :last-child {
-  height: 88px;
+  height: 82px;
 }
 
 .nutritionEmpty {
@@ -288,49 +493,158 @@
   line-height: var(--leading-body);
 }
 
-.sectionHeading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+/* Signature Motion 3: Monthly Volume Horizon + Vernier Pointer */
+.month {
+  display: grid;
   gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-6);
+  border-top: var(--stroke-width) solid var(--border-strong);
 }
 
-.sectionHeading h2 {
-  font-size: var(--font-section);
+.horizonReadout {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.horizonReadout[data-recorded='true'] {
+  color: var(--brand-ink);
+  font-weight: var(--weight-medium);
+}
+
+.horizonReadout > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.horizonStage {
+  --vernier-x: 50%;
+
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.vernierTrack {
+  position: relative;
+  height: 10px;
+  pointer-events: none;
+}
+
+.vernierPointer {
+  position: absolute;
+  top: 0;
+  left: var(--vernier-x);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+  opacity: 0;
+  translate: -50% 2px;
+  scale: 0.6;
+  transition:
+    left var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-feedback) var(--ease-out),
+    scale var(--motion-feedback) var(--ease-out);
+}
+
+.horizonStage[data-active='true'] .vernierPointer {
+  opacity: 1;
+  translate: -50% 0;
+  scale: 1;
 }
 
 .trail {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-  height: var(--space-5);
+  align-items: end;
+  gap: 3px;
+  height: 52px;
 }
 
-.trail > span {
+.trailBar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.trailBarVisual {
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: var(--radius-label);
-  background: var(--raised);
+  background: var(--border-strong);
+  transform-origin: bottom center;
+  scale: 1 var(--bar-ratio, 0.16);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    scale var(--motion-move) var(--ease-out);
 }
 
-.trail > span[data-recorded] {
+.month[data-revealed='true'] .trailBarVisual {
+  animation: barRise 460ms var(--ease-out) var(--bar-delay, 0ms) backwards;
+}
+
+@keyframes barRise {
+  from {
+    scale: 1 0.06;
+    opacity: 0.35;
+  }
+}
+
+.trailBar[data-recorded] .trailBarVisual {
   background: var(--primary);
+}
+
+.trailBar[data-today='true']:not([data-recorded]) .trailBarVisual {
+  background: var(--ink);
+}
+
+.trailBar[data-active='true'] .trailBarVisual {
+  background: var(--ink);
+}
+
+.trailBar[data-recorded][data-active='true'] .trailBarVisual {
+  background: var(--primary-pressed);
+}
+
+.trailBar:focus-visible {
+  border-radius: var(--radius-label);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
 }
 
 .trailLoading {
   display: block;
-  height: var(--space-5);
+  height: 62px;
 }
 
 .trailLoading > span {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-label);
+  border-radius: var(--radius-control);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
+  margin: var(--space-1) 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .stats > div {
@@ -353,12 +667,12 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
 }
 
 .figure {
   display: inline-block;
-  font-size: clamp(24px, 2.4vw, 32px);
+  font-size: clamp(22px, 2.2vw, 30px);
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-display);
@@ -389,41 +703,97 @@
   height: 100%;
 }
 
-.monthEmpty {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
+/* Bottom plans runway grid on ground canvas */
 .plans {
+  display: grid;
+  gap: var(--space-5);
   padding-top: var(--space-6);
-  border-top: var(--stroke-width) solid var(--border);
+  border-top: var(--stroke-width) solid var(--border-strong);
 }
 
-.planList {
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.planList > li + li {
-  border-top: var(--stroke-width) solid var(--border);
+.planCell {
+  min-width: 0;
+  border-left: var(--stroke-width) solid var(--border);
 }
 
-.planRow {
+.planCell:first-child {
+  border-left: 0;
+}
+
+.planLink {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4) var(--space-5);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.planCell:first-child .planLink {
+  padding-inline-start: 0;
+}
+
+.planLink::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--space-5) 0 var(--space-5);
+  height: 2px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--motion-move) var(--ease-out);
+}
+
+.planCell:first-child .planLink::after {
+  left: 0;
+}
+
+.planLink:is(:hover, :focus-visible)::after {
+  scale: 1 1;
+}
+
+.planLink:focus-visible {
+  border-radius: var(--radius-control);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.planCellHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--control-height);
-  padding-block: var(--space-3);
-  color: var(--ink);
-  text-decoration: none;
+  gap: var(--space-2);
 }
 
-.planMain {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
+.planIndex {
+  display: inline-block;
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.planArrow {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+  font-size: var(--font-heading-small);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out);
 }
 
 .planName {
@@ -440,23 +810,25 @@
   font-size: var(--font-small);
 }
 
-.planArrow {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted);
-  font-size: var(--font-heading-small);
-  transition: color var(--motion-feedback) var(--ease-out);
+.planLink:is(:hover, :focus-visible) .planName,
+.planLink:is(:hover, :focus-visible) .planArrow {
+  color: var(--brand-ink);
 }
 
-.planRow:is(:hover, :focus-visible) .planName,
-.planRow:is(:hover, :focus-visible) .planArrow {
-  color: var(--brand-ink);
+.planLink:is(:hover, :focus-visible) .planArrow {
+  translate: 2px -2px;
+}
+
+.planSkeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
 }
 
 .planSkeleton {
   display: grid;
   gap: var(--space-2);
-  padding-block: var(--space-4);
+  padding-block: var(--space-3);
 }
 
 .planSkeleton > span {
@@ -502,32 +874,60 @@
   white-space: nowrap;
 }
 
+@media (hover: none) {
+  .recoveryRail:hover .railSets {
+    color: var(--tertiary);
+  }
+
+  .planLink:hover::after {
+    scale: 0 1;
+  }
+
+  .planLink:hover .planName,
+  .planLink:hover .planArrow {
+    color: inherit;
+    translate: none;
+  }
+}
+
 @media (max-width: 1023px) {
-  .focus h2 {
+  .startingBlock h2 {
     font-size: var(--font-lead);
+  }
+}
+
+@media (max-width: 959px) {
+  .cockpit {
+    grid-template-columns: 1fr;
+  }
+
+  .sideTelemetry {
+    padding-top: var(--space-6);
+    border-top: var(--stroke-width) solid var(--border-strong);
   }
 }
 
 @media (max-width: 767px) {
   .heading {
     align-items: flex-start;
-    margin-bottom: var(--space-6);
+    margin-bottom: var(--space-5);
   }
 
   .identity {
     display: none;
   }
 
-  .dashboard {
-    grid-template-columns: 1fr;
-  }
-
-  .focus {
+  .startingBlock {
     gap: var(--space-6);
   }
 
+  .focusFooter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .focusAction {
-    align-self: stretch;
+    margin-inline-start: 0;
   }
 
   .focusActionsGroup {
@@ -543,11 +943,67 @@
     padding-inline-start: var(--space-3);
   }
 
+  .planGrid,
+  .planSkeletonGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .planCell {
+    border-top: var(--stroke-width) solid var(--border);
+    border-left: 0;
+  }
+
+  .planCell:first-child {
+    border-top: 0;
+  }
+
+  .planLink,
+  .planCell:first-child .planLink {
+    padding: var(--space-4) 0;
+  }
+
+  .planLink::after,
+  .planCell:first-child .planLink::after {
+    inset: auto 0 0;
+  }
+
   .empty {
     align-items: stretch;
   }
 
   .emptyAction {
     width: 100%;
+  }
+}
+
+@media (max-width: 479px) {
+  .recoveryList {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .trail {
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gateFill,
+  .activeFill,
+  .recoveryFill,
+  .vernierPointer,
+  .trailBarVisual,
+  .planLink::after,
+  .planArrow {
+    animation: none;
+    transition: none;
+  }
+
+  .startingBlock .gateFill {
+    scale: var(--gate-base, 0.28) 1;
+  }
+
+  .startingBlock .recoveryFill {
+    scale: 1 1;
   }
 }

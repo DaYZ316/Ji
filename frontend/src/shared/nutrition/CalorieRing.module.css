@@ -14,6 +14,11 @@
   gap: var(--space-7);
 }
 
+.ring[data-variant='compact'] {
+  grid-template-columns: minmax(124px, 144px) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
 .canvas {
   position: relative;
   aspect-ratio: 1;
@@ -187,6 +192,10 @@
   text-align: center;
 }
 
+.ring[data-variant='compact'] .center {
+  padding: var(--space-4);
+}
+
 .goalTag {
   padding: 1px var(--space-2);
   border-radius: var(--radius-label);
@@ -209,6 +218,10 @@
 
 .ring[data-variant='hero'] .value {
   font-size: clamp(2.1rem, 4.4vw, 2.7rem);
+}
+
+.ring[data-variant='compact'] .value {
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
 }
 
 .unit {
@@ -259,6 +272,10 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
+}
+
+.ring[data-variant='compact'] .nutrients {
+  gap: var(--space-2-5);
 }
 
 .nutrient {
@@ -342,6 +359,10 @@
   overflow: hidden;
   border-radius: var(--radius-label);
   background: var(--raised);
+}
+
+.ring[data-variant='compact'] .nutrientTrack {
+  height: 6px;
 }
 
 .nutrientPreview,
@@ -478,19 +499,31 @@
 }
 
 @media (max-width: 560px) {
-  .ring,
+  .ring:not([data-variant='compact']),
   .ring[data-variant='hero'] {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-4);
   }
 
-  .canvas {
+  .ring:not([data-variant='compact']) .canvas {
     max-width: 204px;
   }
 
   .nutrients {
     width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .ring[data-variant='compact'] {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .ring[data-variant='compact'] .canvas {
+    max-width: 168px;
   }
 }
 

@@ -156,7 +156,7 @@ export function CalorieRing({
   target: Targets
   bonus: TrainingBonus
   labels: CalorieRingLabels
-  variant?: 'default' | 'hero'
+  variant?: 'default' | 'hero' | 'compact'
   preview?: Targets | null
   goalLabel?: string
   previewLabel?: string
