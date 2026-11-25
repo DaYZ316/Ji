@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import {
   buildE1rmTrendLayout,
@@ -63,6 +64,19 @@ export function E1rmTrendChart({
   const crosshairRef = useRef<SVGGElement>(null)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
+  const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null)
+  const [titleTruncated, setTitleTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!titleEl) return
+    const checkTruncation = () => {
+      setTitleTruncated(titleEl.scrollWidth > titleEl.clientWidth + 1)
+    }
+    checkTruncation()
+    const observer = new ResizeObserver(checkTruncation)
+    observer.observe(titleEl)
+    return () => observer.disconnect()
+  }, [titleEl, title])
 
   const layout = buildE1rmTrendLayout(points)
   const validIndex = (value: number | null) =>
@@ -150,9 +164,16 @@ export function E1rmTrendChart({
     >
       <header className={styles.header}>
         <div className={styles.titleBlock}>
-          <h3 id={headingId} className={styles.title}>
-            {title}
-          </h3>
+          <Tooltip content={titleTruncated ? title : ''}>
+            <h3
+              ref={setTitleEl}
+              id={headingId}
+              className={styles.title}
+              tabIndex={titleTruncated ? 0 : undefined}
+            >
+              {title}
+            </h3>
+          </Tooltip>
           {activePoint && (
             <p
               className={styles.inspectLine}
