@@ -218,7 +218,9 @@
   padding: var(--space-2) 0 var(--space-7);
   border-bottom: var(--stroke-width) solid var(--border-strong);
   background: transparent;
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .heroPanel[data-refreshing='true'],
@@ -407,7 +409,9 @@
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
   animation: slotEnter var(--motion-move) var(--ease-out) backwards;
 }
 
@@ -415,7 +419,9 @@
   position: relative;
   padding: var(--space-2) 0 0;
   background: transparent;
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .favorites {
@@ -423,7 +429,9 @@
   padding: var(--space-7) 0 0;
   border-top: var(--stroke-width) solid var(--border);
   background: transparent;
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 @keyframes slotEnter {

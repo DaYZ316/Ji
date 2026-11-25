@@ -31,7 +31,9 @@
   padding: var(--space-2) 0 var(--space-7);
   border-bottom: var(--stroke-width) solid var(--border-strong);
   background: transparent;
-  transition: opacity var(--motion-feedback) var(--ease-out);
+  transition:
+    var(--transition-shape),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .monthPanel[data-refreshing='true'] {
@@ -134,8 +136,8 @@
   padding: 0;
   background: transparent;
   transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+    var(--transition-shape),
+    opacity var(--motion-move) var(--ease-out);
 }
 
 .focusPanel {
@@ -144,8 +146,8 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
   transition:
-    opacity var(--motion-move) var(--ease-out),
-    transform var(--motion-move) var(--ease-out);
+    var(--transition-shape),
+    opacity var(--motion-move) var(--ease-out);
 }
 
 .sectionHeading {
