@@ -85,7 +85,6 @@ export function MealComposer({
   onCancelParse,
   onManual,
   onQuickLogTemplate,
-  onOpenTemplates,
 }: {
   aiEnabled: boolean
   freeTrialRemaining?: number
@@ -102,7 +101,6 @@ export function MealComposer({
   onCancelParse: () => void
   onManual: (mealTypeHint?: MealType) => void
   onQuickLogTemplate: (template: Template, mealType: MealType) => void
-  onOpenTemplates: () => void
 }) {
   const { t } = useTranslation('nutrition')
   const [text, setText] = useState('')
@@ -755,21 +753,11 @@ export function MealComposer({
 
         {templates.length > 0 && (
           <div className={styles.composerQuickTemplates}>
-            <div className={styles.composerQuickHeader}>
-              <span className={styles.composerHintLabel}>
-                {t(($) => $.composer.quickTemplates, {
-                  meal: t(($) => $.mealTypes[activeMealType]),
-                })}
-              </span>
-              <TextButton
-                size="sm"
-                tone="muted"
-                disabled={actionDisabled}
-                onClick={onOpenTemplates}
-              >
-                {t(($) => $.composer.viewAllTemplates)}
-              </TextButton>
-            </div>
+            <span className={styles.composerHintLabel}>
+              {t(($) => $.composer.quickTemplates, {
+                meal: t(($) => $.mealTypes[activeMealType]),
+              })}
+            </span>
             {matchedTemplates.length > 0 ? (
               <div className={styles.composerQuickList}>
                 {matchedTemplates.map((template) => {

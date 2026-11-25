@@ -72,7 +72,6 @@ export default {
     templates: '从常吃复刻',
     quickTemplates: '常吃复刻 · {{meal}}',
     quickTemplatesEmpty: '暂无{{meal}}常吃',
-    viewAllTemplates: '全部常吃',
     quickTemplateKcal: '{{calories}} kcal',
     quickLogConfirmTitle: '确认记入这餐？',
     quickLogConfirmDescription: '将「{{name}}」（{{calories}} kcal）记入{{meal}}',

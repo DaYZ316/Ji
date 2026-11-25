@@ -201,7 +201,6 @@ export function NutritionPage() {
   const parseController = useRef<AbortController | null>(null)
   const refineController = useRef<AbortController | null>(null)
   const captureSection = useRef<HTMLDivElement>(null)
-  const templatesSection = useRef<HTMLElement>(null)
   const profileTitleId = useId()
   const profileDescId = useId()
   const bonusSwitchId = useId()
@@ -1397,12 +1396,6 @@ export function NutritionPage() {
                   onQuickLogTemplate={(template, mealType) =>
                     setQuickTemplateConfirm({ template, mealType })
                   }
-                  onOpenTemplates={() => {
-                    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                    templatesSection.current?.scrollIntoView({
-                      behavior: reduced ? 'instant' : 'smooth',
-                    })
-                  }}
                 />
               )}
             </div>
@@ -1674,10 +1667,7 @@ export function NutritionPage() {
             </section>
 
             <section
-              ref={(node) => {
-                templatesSection.current = node
-                return favoritesEntrance.ref(node)
-              }}
+              ref={favoritesEntrance.ref}
               className={styles.favorites}
               data-layout-item=""
               aria-labelledby="nutrition-favorites-title"

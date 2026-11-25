@@ -73,7 +73,6 @@ export default {
     templates: 'Use a favorite',
     quickTemplates: 'Favorites · {{meal}}',
     quickTemplatesEmpty: 'No {{meal}} favorites yet',
-    viewAllTemplates: 'All favorites',
     quickTemplateKcal: '{{calories}} kcal',
     quickLogConfirmTitle: 'Log this favorite?',
     quickLogConfirmDescription: 'Log “{{name}}” ({{calories}} kcal) as {{meal}}',
