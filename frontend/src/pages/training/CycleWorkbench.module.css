@@ -1,0 +1,333 @@
+.workbench {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+}
+
+.configPanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-5), 2.4vw, var(--space-6));
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.configHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.configHead h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-semibold);
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.controlsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-4);
+}
+
+.controlItem {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.controlLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.bottomControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.checkboxRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--font-small);
+  cursor: pointer;
+}
+
+.instructionField {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.upgradeHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.emptyCard {
+  padding: var(--space-6);
+  border: var(--stroke-width) dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+  color: var(--muted);
+  text-align: center;
+  font-size: var(--font-small);
+}
+
+.draftArea {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.rationaleBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.rationaleBar h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.rationaleBar p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.sectionBlock {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sectionBlock h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.timelineGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+
+.weekCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.weekCard[data-phase='DELOAD'] {
+  border-color: var(--primary);
+  background: var(--paper);
+}
+
+.weekTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-id);
+}
+
+.phaseTag {
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+}
+
+.weekCard[data-phase='DELOAD'] .phaseTag {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.weekStats {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.volumeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.volumeRow {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.volumeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.volumeMuscle {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.volumeMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.zoneTag {
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+}
+
+.volumeRow[data-zone='OPTIMAL'] .zoneTag {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.volumeRow[data-zone='HIGH'] .zoneTag {
+  color: var(--negative);
+}
+
+.volumeSvg {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.volumeOptimalSvg {
+  fill: var(--border-strong);
+  opacity: 0.45;
+}
+
+.volumeFillSvg {
+  fill: var(--muted);
+}
+
+.volumeRow[data-zone='OPTIMAL'] .volumeFillSvg {
+  fill: var(--primary);
+}
+
+.volumeRow[data-zone='HIGH'] .volumeFillSvg {
+  fill: var(--negative);
+}
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.dayCard {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.dayCard[data-type='REST'] {
+  background: var(--paper);
+}
+
+.dayHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dayName {
+  display: block;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.dayTitle {
+  display: block;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.exerciseList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exerciseRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.exerciseName {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--font-id);
+}
+
+.setsStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}

@@ -776,4 +776,46 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals("AI_RESPONSE_INVALID", json(overResp).get("code").asString());
         assertEquals(0L, aiTaskCountForUser(goUser));
     }
+
+    @Test
+    void programDraftRoutesThroughDeepAgentAndBlocksFreeTier() throws Exception {
+        UUID free = createUser(MembershipTier.FREE);
+        UUID plus = createUser(MembershipTier.PREMIUM);
+        Detail bench = exercises.save(plus, null, new Input(
+            "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
+            List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
+            "控制下放", null, null, null));
+
+        var req = Map.of(
+            "goal", "HYPERTROPHY",
+            "daysPerWeek", 2,
+            "durationWeeks", 4,
+            "deloadFinalWeek", true,
+            "focusMuscles", List.of("CHEST"),
+            "instruction", "每周两次推练优先胸肌");
+
+        // Free tier without BYOK must hit DEEP_AGENT upgrade gate (403 AI_PLAN_REQUIRED).
+        var freeResp = post(free, "/ai/inline/program-draft", req);
+        assertEquals(403, freeResp.statusCode(), freeResp.body());
+        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
+        verifyNoInteractions(upstream);
+
+        // Plus member gets structured schedule draft + real exercise hydration + 4-week RIR progression curve.
+        String aiJson = """
+            {"scheduleName":"上肢推拉四天周计划","notes":"聚焦胸肌容量","rationale":"兼顾力量渐进与末周减载","plans":[{"key":"push-a","name":"推日 A","notes":"主项卧推","exercises":[{"exerciseId":"%s","sets":4,"reps":8,"weight":60,"restSeconds":120,"notes":"控制离心"}]}],"days":[{"dayOfWeek":1,"dayType":"TRAINING","planKey":"push-a","label":"推日 A"},{"dayOfWeek":2,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":3,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":4,"dayType":"TRAINING","planKey":"push-a","label":"推日 B"},{"dayOfWeek":5,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":6,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":7,"dayType":"REST","planKey":null,"label":"休息"}]}
+            """.formatted(bench.id());
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion(aiJson, 120L, 90L));
+
+        var plusResp = post(plus, "/ai/inline/program-draft", req);
+        assertEquals(200, plusResp.statusCode(), plusResp.body());
+        var body = json(plusResp);
+        assertEquals("上肢推拉四天周计划", body.get("scheduleName").asString());
+        assertEquals(4, body.get("durationWeeks").asInt());
+        assertEquals(4, body.get("weeks").size());
+        assertEquals("DELOAD", body.get("weeks").get(3).get("phase").asString());
+        assertEquals(bench.id().toString(), body.get("plans").get(0).get("exercises").get(0).get("exerciseId").asString());
+        assertEquals("平板卧推", body.get("plans").get(0).get("exercises").get(0).get("name").asString());
+        assertEquals(7, body.get("days").size());
+    }
 }

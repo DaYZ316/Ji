@@ -18,20 +18,25 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import {
+  applyProgression,
   createScheduleDraft,
   currentScheduleTimeZone,
   dayOfWeekKey,
   deleteWeeklySchedule,
+  dismissProgression,
   dispatchWeeklyScheduleUpdated,
+  fetchLatestProgression,
   type Muscle,
   saveWeeklySchedule,
   swapScheduleDays,
   validateScheduleDraft,
+  type WeeklyProgressionView,
   type WeeklyScheduleDayView,
   type WeeklyScheduleDraft,
   type WeeklyScheduleView,
   weeklySchedulePath,
 } from '@/shared/training/weeklySchedule'
+import { WeeklyProgressionCard } from '@/shared/training/WeeklyProgressionCard'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
@@ -150,6 +155,9 @@ export function WeeklyScheduleSection({
   const [swapSourceDow, setSwapSourceDow] = useState<number>()
   const [swapping, setSwapping] = useState(false)
   const [swappedPair, setSwappedPair] = useState<[number, number] | null>(null)
+  const [progression, setProgression] = useState<WeeklyProgressionView | null>(null)
+  const [progressionApplying, setProgressionApplying] = useState(false)
+  const [progressionDismissing, setProgressionDismissing] = useState(false)
   const saveAttempt = useRef<Stamp | null>(null)
   const clearAttempt = useRef<Stamp | null>(null)
   const writeAbort = useRef<AbortController | null>(null)
@@ -160,21 +168,86 @@ export function WeeklyScheduleSection({
   const fieldErrors = useFieldErrors(['name', 'days'])
   useErrorNotification('training-schedule-save', saveError, 'save')
 
+  const refreshProgression = useCallback((signal?: AbortSignal) => {
+    fetchLatestProgression(currentScheduleTimeZone(), signal)
+      .then((value) => {
+        if (!signal?.aborted) setProgression(value)
+      })
+      .catch(() => undefined)
+  }, [])
+
   const refreshAll = useCallback(() => {
     schedule.refresh()
     onPlansRefresh()
-  }, [schedule, onPlansRefresh])
+    refreshProgression()
+  }, [schedule, onPlansRefresh, refreshProgression])
 
   useEffect(() => {
-    const onSchedule = () => schedule.refresh()
-    const onWorkout = () => schedule.refresh()
+    const controller = new AbortController()
+    refreshProgression(controller.signal)
+    return () => controller.abort()
+  }, [refreshProgression])
+
+  useEffect(() => {
+    const onSchedule = () => {
+      schedule.refresh()
+      refreshProgression()
+    }
+    const onWorkout = () => {
+      schedule.refresh()
+      refreshProgression()
+    }
     window.addEventListener('ji:schedule-updated', onSchedule)
     window.addEventListener('ji:workout-updated', onWorkout)
     return () => {
       window.removeEventListener('ji:schedule-updated', onSchedule)
       window.removeEventListener('ji:workout-updated', onWorkout)
     }
-  }, [schedule])
+  }, [schedule, refreshProgression])
+
+  async function handleApplyProgression(item: WeeklyProgressionView) {
+    if (progressionApplying || progressionDismissing) return
+    setProgressionApplying(true)
+    try {
+      const updated = await applyProgression(item.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: item.version,
+      })
+      setProgression(updated)
+      toast.show({
+        id: 'weekly-progression-applied',
+        tone: 'success',
+        title: (
+          <LocalizedText ns="training">
+            {(translate) => translate(($) => $.weekly.progression.applied)}
+          </LocalizedText>
+        ),
+      })
+      refreshAll()
+    } catch (reason: unknown) {
+      setSaveError(describeError(reason))
+    } finally {
+      setProgressionApplying(false)
+    }
+  }
+
+  async function handleDismissProgression(item: WeeklyProgressionView) {
+    if (progressionApplying || progressionDismissing) return
+    setProgressionDismissing(true)
+    try {
+      const updated = await dismissProgression(item.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: item.version,
+      })
+      setProgression(updated)
+    } catch (reason: unknown) {
+      setSaveError(describeError(reason))
+    } finally {
+      setProgressionDismissing(false)
+    }
+  }
 
   useEffect(
     () => () => {
@@ -890,6 +963,15 @@ export function WeeklyScheduleSection({
                   >
                     {t(($) => $.weekly.editSchedule)}
                   </Button>
+                  <ButtonLink
+                    variant="brand-outline"
+                    size="sm"
+                    width="auto"
+                    to="/training/plans/ai?mode=cycle"
+                  >
+                    {t(($) => $.weekly.openCycleWorkbench)}
+                    <ArrowIcon direction="up-right" />
+                  </ButtonLink>
                   {jio.aiEnabled && (
                     <ButtonLink
                       variant="brand-outline"
@@ -912,6 +994,75 @@ export function WeeklyScheduleSection({
                 </div>
               </div>
             </section>
+
+            <WeeklyProgressionCard
+              progression={progression}
+              applying={progressionApplying}
+              dismissing={progressionDismissing}
+              onApply={(item) => void handleApplyProgression(item)}
+              onDismiss={(item) => void handleDismissProgression(item)}
+            />
+
+            {currentSchedule.activeMesocycle && (
+              <div className={styles.mesocycleStrip}>
+                <div className={styles.mesocycleMeta}>
+                  <span className={styles.mesocycleBadge}>
+                    {t(($) => $.weekly.mesocycle.badge)}
+                  </span>
+                  <strong className={styles.mesocycleTitle}>
+                    {currentSchedule.activeMesocycle.name}
+                  </strong>
+                  <span className={styles.mesocycleDetail}>
+                    {t(($) => $.weekly.mesocycle.weekProgress, {
+                      current: currentSchedule.activeMesocycle.currentWeekNumber,
+                      total: currentSchedule.activeMesocycle.durationWeeks,
+                    })}
+                    {currentSchedule.activeMesocycle.currentWeek && (
+                      <>
+                        {' · '}
+                        {t(
+                          ($) =>
+                            $.weekly.mesocycle.phases[
+                              currentSchedule.activeMesocycle!.currentWeek!.phase
+                            ],
+                        )}
+                        {' · '}
+                        {t(($) => $.weekly.mesocycle.rirTarget, {
+                          rir: currentSchedule.activeMesocycle.currentWeek.targetRir.toFixed(1),
+                        })}
+                      </>
+                    )}
+                  </span>
+                </div>
+                {currentSchedule.activeMesocycle.currentWeek?.phase === 'DELOAD' && (
+                  <span className={styles.mesocycleDeload}>
+                    {t(($) => $.weekly.mesocycle.deloadTag)}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {currentSchedule.plannedMuscleVolumes &&
+              currentSchedule.plannedMuscleVolumes.length > 0 && (
+                <div className={styles.volumeSummaryStrip}>
+                  <p className={styles.volumeSummaryTitle}>{t(($) => $.weekly.volumeZone.title)}</p>
+                  <div className={styles.volumeChipsGrid}>
+                    {currentSchedule.plannedMuscleVolumes.map((item) => (
+                      <span key={item.muscle} className={styles.volumeChip} data-zone={item.zone}>
+                        <span className={styles.volumeChipName}>
+                          {muscleDisplayName(item.muscle, t)}
+                        </span>
+                        <span className={styles.volumeChipSets}>
+                          {t(($) => $.weekly.volumeZone.setsCount, { count: item.effectiveSets })}
+                        </span>
+                        <span className={styles.volumeZoneTag}>
+                          {t(($) => $.weekly.volumeZone[item.zone])}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             <div
               className={styles.swapBannerWrap}
@@ -1401,6 +1552,10 @@ function EmptyWeeklySchedule({
       <h3>{t(($) => $.weekly.emptyTitle)}</h3>
       <p>{t(($) => $.weekly.emptyDescription)}</p>
       <div className={styles.emptyActions}>
+        <ButtonLink variant="brand-outline" width="auto" to="/training/plans/ai?mode=cycle">
+          {t(($) => $.weekly.openCycleWorkbench)}
+          <ArrowIcon direction="up-right" />
+        </ButtonLink>
         {aiEnabled ? (
           <>
             <ButtonLink width="auto" to="/training/plans/ai?mode=weekly">

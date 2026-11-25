@@ -35,6 +35,7 @@ public class TrainingWeeklyScheduleService {
     private final TrainingPlanSetMapper planSets;
     private final WorkoutMapper workouts;
     private final TrainingPlanService planService;
+    private final TrainingMesocycleService mesocycles;
     private final TrainingOperations operations;
     private final TrainingExerciseSupport exercises;
     private final JsonMapper json;
@@ -47,6 +48,7 @@ public class TrainingWeeklyScheduleService {
                                          TrainingPlanSetMapper planSets,
                                          WorkoutMapper workouts,
                                          TrainingPlanService planService,
+                                         TrainingMesocycleService mesocycles,
                                          TrainingOperations operations,
                                          TrainingExerciseSupport exercises,
                                          JsonMapper json,
@@ -58,6 +60,7 @@ public class TrainingWeeklyScheduleService {
         this.planSets = planSets;
         this.workouts = workouts;
         this.planService = planService;
+        this.mesocycles = mesocycles;
         this.operations = operations;
         this.exercises = exercises;
         this.json = json;
@@ -86,6 +89,7 @@ public class TrainingWeeklyScheduleService {
             workoutByDow.put(dow, w);
         }
 
+        var activeMesocycle = mesocycles.active(user, zone.getId());
         var schedule = schedules.selectOne(Wrappers.lambdaQuery(TrainingWeeklySchedule.class)
             .eq(TrainingWeeklySchedule::getUserId, user));
         if (schedule == null) {
@@ -96,7 +100,7 @@ public class TrainingWeeklyScheduleService {
                     List.of(), false, "", "", dow == todayDow, w != null, w == null ? null : w.id, w == null ? null : w.name));
             }
             return new WeeklyScheduleView(false, null, "", "", 0L, null, zone.getId(), weekStart.toString(),
-                todayDow, 0, 0, weekWorkouts.size(), List.copyOf(emptyDays));
+                todayDow, 0, 0, weekWorkouts.size(), List.copyOf(emptyDays), List.of(), activeMesocycle);
         }
 
         var dayRows = scheduleDays.selectList(Wrappers.lambdaQuery(TrainingWeeklyScheduleDay.class)
@@ -113,16 +117,17 @@ public class TrainingWeeklyScheduleService {
             : plans.selectByIds(referencedPlanIds).stream()
                 .filter(p -> user.equals(p.userId))
                 .collect(Collectors.toMap(p -> p.id, Function.identity()));
-        var itemsByPlan = referencedPlanIds.isEmpty() ? Map.<UUID, List<TrainingPlanExercise>>of()
+        var allPlanItems = referencedPlanIds.isEmpty() ? List.<TrainingPlanExercise>of()
             : planExercises.selectList(Wrappers.lambdaQuery(TrainingPlanExercise.class)
-                    .in(TrainingPlanExercise::getPlanId, referencedPlanIds)
-                    .orderByAsc(TrainingPlanExercise::getPosition))
-                .stream()
-                .collect(Collectors.groupingBy(e -> e.planId));
+                .in(TrainingPlanExercise::getPlanId, referencedPlanIds)
+                .orderByAsc(TrainingPlanExercise::getPosition));
+        var itemsByPlan = allPlanItems.stream().collect(Collectors.groupingBy(e -> e.planId));
+        var setsByPlanExercise = loadPlanSets(allPlanItems);
 
         int plannedTrainingDays = 0;
         int completedTrainingDays = 0;
         var days = new ArrayList<WeeklyScheduleDayView>(7);
+        var muscleVolumeCounts = new LinkedHashMap<Muscle, Integer>();
         for (int dow = 1; dow <= 7; dow++) {
             var row = dayByDow.get(dow);
             ScheduleDayType dayType = row == null ? ScheduleDayType.REST : row.dayType;
@@ -144,6 +149,16 @@ public class TrainingWeeklyScheduleService {
                 } else {
                     var items = itemsByPlan.getOrDefault(plan.id, List.of());
                     var targetMuscles = extractPrimaryMuscles(items);
+                    for (var item : items) {
+                        int workingSets = (int) setsByPlanExercise.getOrDefault(item.id, List.of()).stream()
+                            .filter(s -> setType(s.setType) != SetType.WARMUP)
+                            .count();
+                        if (workingSets > 0) {
+                            for (var muscle : safeSnapshot(item.snapshot).primaryMuscles()) {
+                                muscleVolumeCounts.merge(muscle, workingSets, Integer::sum);
+                            }
+                        }
+                    }
                     days.add(new WeeklyScheduleDayView(dow, ScheduleDayType.TRAINING, plan.id, plan.name, plan.version,
                         items.size(), targetMuscles, false, label, notes, dow == todayDow, completed,
                         w == null ? null : w.id, w == null ? null : w.name));
@@ -155,9 +170,20 @@ public class TrainingWeeklyScheduleService {
             }
         }
 
+        var plannedMuscleVolumes = muscleVolumeCounts.entrySet().stream()
+            .map(e -> {
+                int count = e.getValue();
+                VolumeZone zoneEnum = count < 10 ? VolumeZone.UNDER : (count > 20 ? VolumeZone.HIGH : VolumeZone.OPTIMAL);
+                return new MuscleVolumeSummary(e.getKey(), count, zoneEnum, 10, 20);
+            })
+            .sorted(Comparator.comparingInt(MuscleVolumeSummary::effectiveSets).reversed()
+                .thenComparing(m -> m.muscle().name()))
+            .toList();
+
         return new WeeklyScheduleView(true, schedule.id, schedule.name, schedule.notes, schedule.version,
             schedule.updatedAt, zone.getId(), weekStart.toString(), todayDow,
-            plannedTrainingDays, completedTrainingDays, weekWorkouts.size(), List.copyOf(days));
+            plannedTrainingDays, completedTrainingDays, weekWorkouts.size(), List.copyOf(days),
+            plannedMuscleVolumes, activeMesocycle);
     }
 
     @Transactional

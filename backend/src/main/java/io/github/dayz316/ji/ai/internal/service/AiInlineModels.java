@@ -5,7 +5,10 @@ import io.github.dayz316.ji.nutrition.api.NutritionModels.NutritionConfidence;
 import io.github.dayz316.ji.nutrition.api.NutritionModels.OilLevel;
 import io.github.dayz316.ji.training.api.ExerciseModels;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
+import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
+import io.github.dayz316.ji.training.api.TrainingModels.MesocycleWeekPhase;
+import io.github.dayz316.ji.training.api.TrainingModels.ScheduleDayType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -198,6 +201,103 @@ public final class AiInlineModels {
         @NotEmpty @Size(max = 30) List<@NotNull @Valid MealParseAiItem> items,
         @Size(max = 200) String note,
         @Size(max = 120) String changeSummary
+    ) {
+    }
+
+    public record ProgramDraftRequest(
+        @NotBlank @Size(max = 40) String goal,
+        @Min(2) @Max(6) int daysPerWeek,
+        @Min(4) @Max(8) int durationWeeks,
+        boolean deloadFinalWeek,
+        @Size(max = 15) List<@NotNull Muscle> focusMuscles,
+        @Size(max = 300) String instruction
+    ) {
+    }
+
+    public record ProgramDraftExercise(
+        UUID exerciseId,
+        String name,
+        RecordType recordType,
+        List<Muscle> primaryMuscles,
+        int sets,
+        Integer reps,
+        BigDecimal weight,
+        int restSeconds,
+        String notes
+    ) {
+    }
+
+    public record ProgramDraftPlan(
+        String key,
+        String name,
+        String notes,
+        List<ProgramDraftExercise> exercises
+    ) {
+    }
+
+    public record ProgramDraftDay(
+        int dayOfWeek,
+        ScheduleDayType dayType,
+        String planKey,
+        String label
+    ) {
+    }
+
+    public record ProgramDraftWeek(
+        int weekNumber,
+        MesocycleWeekPhase phase,
+        BigDecimal targetRir,
+        BigDecimal volumeMultiplier,
+        BigDecimal intensityMultiplier,
+        String notes
+    ) {
+    }
+
+    public record ProgramDraftResponse(
+        String scheduleName,
+        String notes,
+        String rationale,
+        String goal,
+        int durationWeeks,
+        boolean deloadFinalWeek,
+        List<ProgramDraftPlan> plans,
+        List<ProgramDraftDay> days,
+        List<ProgramDraftWeek> weeks
+    ) {
+    }
+
+    record ProgramDraftAiExercise(
+        @NotNull UUID exerciseId,
+        @Min(1) @Max(12) int sets,
+        @Min(1) @Max(100) Integer reps,
+        @DecimalMin("0") @DecimalMax("500") BigDecimal weight,
+        @Min(15) @Max(3600) Integer restSeconds,
+        @Size(max = 200) String notes
+    ) {
+    }
+
+    record ProgramDraftAiPlan(
+        @NotBlank @Size(max = 40) String key,
+        @NotBlank @Size(max = 60) String name,
+        @Size(max = 300) String notes,
+        @NotEmpty @Size(max = 12) List<@NotNull @Valid ProgramDraftAiExercise> exercises
+    ) {
+    }
+
+    record ProgramDraftAiDay(
+        @Min(1) @Max(7) int dayOfWeek,
+        @NotNull ScheduleDayType dayType,
+        @Size(max = 40) String planKey,
+        @Size(max = 60) String label
+    ) {
+    }
+
+    record ProgramDraftAiOutput(
+        @NotBlank @Size(max = 80) String scheduleName,
+        @Size(max = 400) String notes,
+        @NotBlank @Size(max = 300) String rationale,
+        @NotEmpty @Size(max = 7) List<@NotNull @Valid ProgramDraftAiPlan> plans,
+        @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid ProgramDraftAiDay> days
     ) {
     }
 }

@@ -29,6 +29,7 @@ import {
   type PlanningSubmission,
 } from './PlanningRequirementsForm'
 import { updateTrainingProfile } from './planningApi'
+import { CycleWorkbench } from './CycleWorkbench'
 import { usePageExitWarning } from './usePageExitWarning'
 import styles from './AiPlanGuidePage.module.css'
 
@@ -44,7 +45,9 @@ export function AiPlanGuidePage() {
   const jio = useJio()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const mode: 'single' | 'weekly' = searchParams.get('mode') === 'weekly' ? 'weekly' : 'single'
+  const modeParam = searchParams.get('mode')
+  const mode: 'single' | 'weekly' | 'cycle' =
+    modeParam === 'cycle' ? 'cycle' : modeParam === 'weekly' ? 'weekly' : 'single'
   const toast = useToast()
   const { user } = useCurrentUser()
   const topbarReveal = useReveal<HTMLElement>()
@@ -179,28 +182,30 @@ export function AiPlanGuidePage() {
         <header ref={topbarReveal} className={styles.topbar}>
           <BackLink
             className={styles.topbarBack}
-            to={mode === 'weekly' ? '/training#schedule' : '/training'}
+            to={mode === 'single' ? '/training' : '/training#schedule'}
             label={t(($) => $.back)}
           />
-          <div
-            ref={previewRef}
-            className={styles.briefCard}
-            data-collapsed={previewCollapsed}
-            inert={previewCollapsed}
-            aria-hidden={previewCollapsed}
-          >
-            <h2 className={styles.briefTitle}>{t(($) => $.ai.guide.summaryTitle)}</h2>
-            <div ref={avatarRef} className={styles.briefAvatar}>
-              <Avatar seed={user?.id} url={user?.avatarUrl} />
+          {mode !== 'cycle' && (
+            <div
+              ref={previewRef}
+              className={styles.briefCard}
+              data-collapsed={previewCollapsed}
+              inert={previewCollapsed}
+              aria-hidden={previewCollapsed}
+            >
+              <h2 className={styles.briefTitle}>{t(($) => $.ai.guide.summaryTitle)}</h2>
+              <div ref={avatarRef} className={styles.briefAvatar}>
+                <Avatar seed={user?.id} url={user?.avatarUrl} />
+              </div>
+              <div className={styles.briefDetails}>
+                <dl ref={factsRef} className={styles.briefFacts}>
+                  {preview.facts.map(({ label, value }) => (
+                    <BriefFact key={label} label={label} value={value} editing={previewEditing} />
+                  ))}
+                </dl>
+              </div>
             </div>
-            <div className={styles.briefDetails}>
-              <dl ref={factsRef} className={styles.briefFacts}>
-                {preview.facts.map(({ label, value }) => (
-                  <BriefFact key={label} label={label} value={value} editing={previewEditing} />
-                ))}
-              </dl>
-            </div>
-          </div>
+          )}
         </header>
 
         <div ref={introReveal} className={styles.intro}>
@@ -216,9 +221,11 @@ export function AiPlanGuidePage() {
             />
           </h1>
           <p>
-            {mode === 'weekly'
-              ? t(($) => $.ai.guide.weeklyDescription)
-              : t(($) => $.ai.guide.description)}
+            {mode === 'cycle'
+              ? t(($) => $.weekly.cycleWorkbench.subtitle)
+              : mode === 'weekly'
+                ? t(($) => $.ai.guide.weeklyDescription)
+                : t(($) => $.ai.guide.description)}
           </p>
           <div className={styles.modeSwitch}>
             <SegmentedControl
@@ -227,54 +234,63 @@ export function AiPlanGuidePage() {
               options={[
                 { value: 'single', label: t(($) => $.ai.guide.modes.single) },
                 { value: 'weekly', label: t(($) => $.ai.guide.modes.weekly) },
+                { value: 'cycle', label: t(($) => $.weekly.cycleWorkbench.tabLabel) },
               ]}
               onChange={(nextMode) => {
                 if (syncing) return
-                setSearchParams(nextMode === 'weekly' ? { mode: 'weekly' } : {}, { replace: true })
+                setSearchParams(nextMode === 'single' ? {} : { mode: nextMode }, { replace: true })
               }}
             />
           </div>
         </div>
 
-        <aside ref={desktopRunwayReveal} className={styles.desktopRunway}>
-          <PlanRunway
-            mode={mode}
-            step={step}
-            preview={preview}
-            disabled={syncing}
-            onSelectStep={(target) => requestStep(target, -1)}
-          />
-        </aside>
-
-        <div ref={panelRef} className={styles.panel}>
-          <PlanningRequirementsForm
-            mode={mode}
-            step={step}
-            busy={syncing}
-            disabled={syncing}
-            submitDisabled={syncing}
-            onStepRequest={requestStep}
-            onPreviewChange={setPreview}
-            onUserEdit={() => setPreviewEditing(true)}
-            onSubmit={submit}
-            onDirtyChange={setDirty}
-          />
-        </div>
-
-        <details ref={mobileRunwayReveal} className={styles.mobileRunway}>
-          <summary className={`${disclosureStyles.trigger} ${styles.mobileSummary}`}>
-            <DisclosureLabel>{t(($) => $.ai.guide.viewProgress)}</DisclosureLabel>
-          </summary>
-          <div className={styles.mobileRunwayBody}>
-            <PlanRunway
-              mode={mode}
-              step={step}
-              preview={preview}
-              disabled={syncing}
-              onSelectStep={(target) => requestStep(target, -1)}
-            />
+        {mode === 'cycle' ? (
+          <div className={styles.workbenchSlot}>
+            <CycleWorkbench />
           </div>
-        </details>
+        ) : (
+          <>
+            <aside ref={desktopRunwayReveal} className={styles.desktopRunway}>
+              <PlanRunway
+                mode={mode}
+                step={step}
+                preview={preview}
+                disabled={syncing}
+                onSelectStep={(target) => requestStep(target, -1)}
+              />
+            </aside>
+
+            <div ref={panelRef} className={styles.panel}>
+              <PlanningRequirementsForm
+                mode={mode}
+                step={step}
+                busy={syncing}
+                disabled={syncing}
+                submitDisabled={syncing}
+                onStepRequest={requestStep}
+                onPreviewChange={setPreview}
+                onUserEdit={() => setPreviewEditing(true)}
+                onSubmit={submit}
+                onDirtyChange={setDirty}
+              />
+            </div>
+
+            <details ref={mobileRunwayReveal} className={styles.mobileRunway}>
+              <summary className={`${disclosureStyles.trigger} ${styles.mobileSummary}`}>
+                <DisclosureLabel>{t(($) => $.ai.guide.viewProgress)}</DisclosureLabel>
+              </summary>
+              <div className={styles.mobileRunwayBody}>
+                <PlanRunway
+                  mode={mode}
+                  step={step}
+                  preview={preview}
+                  disabled={syncing}
+                  onSelectStep={(target) => requestStep(target, -1)}
+                />
+              </div>
+            </details>
+          </>
+        )}
       </section>
 
       <dialog

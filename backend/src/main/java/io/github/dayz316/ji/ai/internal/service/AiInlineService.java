@@ -8,6 +8,13 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineAiOutpu
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ParsedMealItem;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftAiOutput;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftDay;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftExercise;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftPlan;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftRequest;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftResponse;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftWeek;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentAiOutput;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentResponse;
@@ -258,6 +265,143 @@ public class AiInlineService {
         input.put("today", context);
         long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
         return ai.generateFast(user, target, prompt(AiInlinePrompts.MEAL_REFINE, input), deadline, this::decodeMealRefine);
+    }
+
+    public ProgramDraftResponse programDraft(UUID user, ProgramDraftRequest request) {
+        var target = ai.selectedTarget(user, AiModels.Workload.DEEP_AGENT);
+        var focus = request.focusMuscles() == null ? List.<Muscle>of() : request.focusMuscles();
+        var pool = catalog.planningCandidates(user, List.of(), focus, List.of(), List.of());
+        var candidatesById = pool.items().stream()
+            .collect(Collectors.toMap(PlanningCandidate::id, Function.identity(), (a, b) -> a));
+
+        var input = new LinkedHashMap<String, Object>();
+        input.put("goal", request.goal().strip());
+        input.put("daysPerWeek", request.daysPerWeek());
+        input.put("durationWeeks", request.durationWeeks());
+        input.put("deloadFinalWeek", request.deloadFinalWeek());
+        input.put("focusMuscles", focus);
+        input.put("instruction", request.instruction() == null ? "" : request.instruction().strip());
+        input.put("profile", profiles.trainingProfile(user));
+        input.put("candidates", pool.items().stream().map(c -> Map.of(
+            "exerciseId", c.id(),
+            "name", c.name(),
+            "recordType", c.recordType(),
+            "muscles", c.muscles(),
+            "equipment", c.equipment()
+        )).toList());
+
+        long deadline = System.nanoTime() + 45_000_000_000L;
+        return ai.generate(user, target, prompt(AiInlinePrompts.PROGRAM_DRAFT, input), deadline,
+            content -> decodeProgramDraft(content, request, candidatesById));
+    }
+
+    private ProgramDraftResponse decodeProgramDraft(String content, ProgramDraftRequest request,
+                                                    Map<UUID, PlanningCandidate> candidatesById) {
+        var output = strictDecode(content, ProgramDraftAiOutput.class);
+        var planMap = new LinkedHashMap<String, ProgramDraftPlan>();
+        for (var p : output.plans()) {
+            String key = p.key().strip();
+            var exercises = new ArrayList<ProgramDraftExercise>(p.exercises().size());
+            for (var ex : p.exercises()) {
+                var candidate = candidatesById.get(ex.exerciseId());
+                if (candidate == null) {
+                    throw problem(502, "AI_RESPONSE_INVALID");
+                }
+                Integer reps = candidate.recordType() == RecordType.DURATION
+                    || candidate.recordType() == RecordType.WEIGHT_DURATION
+                    || candidate.recordType() == RecordType.DISTANCE_DURATION
+                    ? null
+                    : (ex.reps() == null ? 10 : ex.reps());
+                BigDecimal weight = candidate.recordType() == RecordType.BODYWEIGHT_REPS
+                    || candidate.recordType() == RecordType.DURATION
+                    || candidate.recordType() == RecordType.DISTANCE_DURATION
+                    ? null
+                    : ex.weight();
+                exercises.add(new ProgramDraftExercise(
+                    candidate.id(),
+                    candidate.name(),
+                    candidate.recordType(),
+                    candidate.muscles() == null ? List.of() : candidate.muscles(),
+                    ex.sets(),
+                    reps,
+                    weight,
+                    ex.restSeconds() == null ? 90 : ex.restSeconds(),
+                    ex.notes() == null ? "" : ex.notes().strip()));
+            }
+            planMap.put(key, new ProgramDraftPlan(key, p.name().strip(),
+                p.notes() == null ? "" : p.notes().strip(), List.copyOf(exercises)));
+        }
+
+        var dayByDow = new LinkedHashMap<Integer, ProgramDraftDay>();
+        int trainingCount = 0;
+        for (var d : output.days()) {
+            if (dayByDow.containsKey(d.dayOfWeek())) {
+                throw problem(502, "AI_RESPONSE_INVALID");
+            }
+            if (d.dayType() == io.github.dayz316.ji.training.api.TrainingModels.ScheduleDayType.TRAINING) {
+                if (d.planKey() == null || !planMap.containsKey(d.planKey().strip())) {
+                    throw problem(502, "AI_RESPONSE_INVALID");
+                }
+                trainingCount++;
+                dayByDow.put(d.dayOfWeek(), new ProgramDraftDay(d.dayOfWeek(), d.dayType(),
+                    d.planKey().strip(), d.label() == null ? "" : d.label().strip()));
+            } else {
+                dayByDow.put(d.dayOfWeek(), new ProgramDraftDay(d.dayOfWeek(), d.dayType(),
+                    null, d.label() == null ? "" : d.label().strip()));
+            }
+        }
+        if (dayByDow.size() != 7 || trainingCount == 0) {
+            throw problem(502, "AI_RESPONSE_INVALID");
+        }
+        var sortedDays = new ArrayList<ProgramDraftDay>(7);
+        for (int dow = 1; dow <= 7; dow++) {
+            sortedDays.add(dayByDow.get(dow));
+        }
+
+        return new ProgramDraftResponse(
+            output.scheduleName().strip(),
+            output.notes() == null ? "" : output.notes().strip(),
+            output.rationale().strip(),
+            request.goal().strip(),
+            request.durationWeeks(),
+            request.deloadFinalWeek(),
+            List.copyOf(planMap.values()),
+            List.copyOf(sortedDays),
+            buildProgramWeeks(request.durationWeeks(), request.deloadFinalWeek()));
+    }
+
+    private static List<ProgramDraftWeek> buildProgramWeeks(int durationWeeks, boolean deloadFinalWeek) {
+        int workingWeeks = deloadFinalWeek ? durationWeeks - 1 : durationWeeks;
+        var weeks = new ArrayList<ProgramDraftWeek>(durationWeeks);
+        for (int week = 1; week <= durationWeeks; week++) {
+            if (deloadFinalWeek && week == durationWeeks) {
+                weeks.add(new ProgramDraftWeek(
+                    week,
+                    io.github.dayz316.ji.training.api.TrainingModels.MesocycleWeekPhase.DELOAD,
+                    BigDecimal.valueOf(3.5),
+                    new BigDecimal("0.60"),
+                    new BigDecimal("0.80"),
+                    "减载恢复周：降低训练容量与重量以消除累积疲劳"));
+            } else {
+                double progress = workingWeeks <= 1 ? 1.0 : (double) (week - 1) / (workingWeeks - 1);
+                var phase = progress < 0.5
+                    ? io.github.dayz316.ji.training.api.TrainingModels.MesocycleWeekPhase.ACCUMULATION
+                    : io.github.dayz316.ji.training.api.TrainingModels.MesocycleWeekPhase.INTENSIFICATION;
+                double rir = Math.round((3.0 - progress * 2.0) * 2.0) / 2.0;
+                double vol = Math.round((0.90 + progress * 0.25) * 20.0) / 20.0;
+                double intensity = Math.round((0.95 + progress * 0.075) * 20.0) / 20.0;
+                weeks.add(new ProgramDraftWeek(
+                    week,
+                    phase,
+                    BigDecimal.valueOf(rir),
+                    BigDecimal.valueOf(Math.min(1.20, Math.max(0.85, vol))),
+                    BigDecimal.valueOf(Math.min(1.10, Math.max(0.90, intensity))),
+                    phase == io.github.dayz316.ji.training.api.TrainingModels.MesocycleWeekPhase.ACCUMULATION
+                        ? "容量积累期"
+                        : "强度推进期"));
+            }
+        }
+        return weeks;
     }
 
     private MealParseResponse decodeMealParse(String content) {

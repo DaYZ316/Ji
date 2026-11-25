@@ -4,6 +4,8 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealParseResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.MealRefineResponse;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftRequest;
+import io.github.dayz316.ji.ai.internal.service.AiInlineModels.ProgramDraftResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteRequest;
@@ -57,5 +59,11 @@ public class AiInlineController {
     public MealRefineResponse mealRefine(@AuthenticationPrincipal UUID user,
                                          @Valid @RequestBody MealRefineRequest request) {
         return inline.mealRefine(user, request);
+    }
+
+    @PostMapping("/program-draft")
+    public ProgramDraftResponse programDraft(@AuthenticationPrincipal UUID user,
+                                             @Valid @RequestBody ProgramDraftRequest request) {
+        return inline.programDraft(user, request);
     }
 }

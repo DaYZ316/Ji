@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("42", rows.getString(1));
+                assertEquals("43", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -736,6 +736,57 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                     "INSERT INTO nutrition_weekly_report(id,user_id,week_start_date,time_zone,status,formula_tdee_kcal,goal,summary_text,created_at,updated_at) VALUES ('"
                         + UUID.randomUUID() + "','" + user + "','2026-11-16','Asia/Shanghai',0,2200,0,'重复',now(),now())"));
                 assertEquals("23505", dupWeek.getSQLState());
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
+
+    @Test
+    void v43AddsTrainingMesocyclesAndWeeklyProgression() throws Exception {
+        String schema = "mesocycle_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "42").migrate();
+        UUID user = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','meso_user','meso_user','test-only',now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                UUID meso = UUID.randomUUID();
+                sql.executeUpdate("INSERT INTO training_mesocycle(id,user_id,name,goal,status,duration_weeks,start_date,time_zone,deload_final_week,created_at,updated_at) VALUES ('"
+                    + meso + "','" + user + "','4周肌肥大','HYPERTROPHY',0,4,'2026-11-02','Asia/Shanghai',true,now(),now())");
+                // Only one ACTIVE mesocycle per user (partial unique index on status = 0).
+                var dupActive = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO training_mesocycle(id,user_id,name,goal,status,duration_weeks,start_date,time_zone,deload_final_week,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','第二个周期','STRENGTH',0,4,'2026-11-09','Asia/Shanghai',true,now(),now())"));
+                assertEquals("23505", dupActive.getSQLState());
+
+                // Out-of-bounds duration (< 4) rejected.
+                var badDuration = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO training_mesocycle(id,user_id,name,goal,status,duration_weeks,start_date,time_zone,deload_final_week,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','过短周期','STRENGTH',1,2,'2026-11-09','Asia/Shanghai',true,now(),now())"));
+                assertEquals("23514", badDuration.getSQLState());
+
+                // Week rows + weekly progression JSON check.
+                sql.executeUpdate("INSERT INTO training_mesocycle_week(id,mesocycle_id,week_number,phase,target_rir,volume_multiplier,intensity_multiplier) VALUES ('"
+                    + UUID.randomUUID() + "','" + meso + "',1,0,3.0,0.90,0.95)");
+                sql.executeUpdate("INSERT INTO training_weekly_progression(id,user_id,week_start_date,mesocycle_id,status,summary_text,suggestions_json,created_at,updated_at) VALUES ('"
+                    + UUID.randomUUID() + "','" + user + "','2026-11-16','" + meso + "',0,'本周建议进阶','[]',now(),now())");
+                var badJson = assertThrows(SQLException.class, () -> sql.executeUpdate(
+                    "INSERT INTO training_weekly_progression(id,user_id,week_start_date,mesocycle_id,status,summary_text,suggestions_json,created_at,updated_at) VALUES ('"
+                        + UUID.randomUUID() + "','" + user + "','2026-11-23','" + meso + "',0,'坏结构','{}',now(),now())"));
+                assertEquals("23514", badJson.getSQLState());
             } finally {
                 connection.setSchema(original);
             }

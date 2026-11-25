@@ -22,6 +22,14 @@ import { WeeklyMetabolismReportBanner } from '@/shared/nutrition/WeeklyMetabolis
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
+import {
+  applyProgression,
+  currentScheduleTimeZone,
+  dismissProgression,
+  fetchLatestProgression,
+  type WeeklyProgressionView,
+} from '@/shared/training/weeklySchedule'
+import { WeeklyProgressionCard } from '@/shared/training/WeeklyProgressionCard'
 import { Avatar } from '@/shared/ui/Avatar'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
@@ -109,11 +117,15 @@ export function AccountHomePage() {
   const nutritionReveal = useReveal<HTMLElement>()
   const toast = useToast()
   const { t: progressT } = useTranslation('progress')
+  const { t: trainingT } = useTranslation('training')
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
+  const [weeklyProgression, setWeeklyProgression] = useState<WeeklyProgressionView | null>(null)
+  const [progressionApplying, setProgressionApplying] = useState(false)
+  const [progressionDismissing, setProgressionDismissing] = useState(false)
   const startController = useRef<AbortController | null>(null)
   const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
   useErrorNotification('home:current-workout', workout.error)
@@ -126,8 +138,53 @@ export function AccountHomePage() {
         if (!controller.signal.aborted) setWeeklyReport(value)
       })
       .catch(() => undefined)
+    fetchLatestProgression(currentScheduleTimeZone(), controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setWeeklyProgression(value)
+      })
+      .catch(() => undefined)
     return () => controller.abort()
   }, [])
+
+  async function handleApplyWeeklyProgression(progression: WeeklyProgressionView) {
+    if (progressionApplying || progressionDismissing) return
+    setProgressionApplying(true)
+    try {
+      const updated = await applyProgression(progression.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: progression.version,
+      })
+      setWeeklyProgression(updated)
+      window.dispatchEvent(new Event('ji:plans-updated'))
+      toast.show({
+        id: 'home-weekly-progression-applied',
+        tone: 'success',
+        title: trainingT(($) => $.weekly.progression.applied),
+      })
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setProgressionApplying(false)
+    }
+  }
+
+  async function handleDismissWeeklyProgression(progression: WeeklyProgressionView) {
+    if (progressionApplying || progressionDismissing) return
+    setProgressionDismissing(true)
+    try {
+      const updated = await dismissProgression(progression.id, {
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        version: progression.version,
+      })
+      setWeeklyProgression(updated)
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setProgressionDismissing(false)
+    }
+  }
 
   async function handleApplyWeeklyReport(report: WeeklyMetabolismReport) {
     if (reportApplying || reportDismissing) return
@@ -269,6 +326,14 @@ export function AccountHomePage() {
         dismissing={reportDismissing}
         onApply={(report) => void handleApplyWeeklyReport(report)}
         onDismiss={(report) => void handleDismissWeeklyReport(report)}
+      />
+      <WeeklyProgressionCard
+        compact
+        progression={weeklyProgression}
+        applying={progressionApplying}
+        dismissing={progressionDismissing}
+        onApply={(progression) => void handleApplyWeeklyProgression(progression)}
+        onDismiss={(progression) => void handleDismissWeeklyProgression(progression)}
       />
       <div ref={dashboardReveal} className={styles.dashboard}>
         <section

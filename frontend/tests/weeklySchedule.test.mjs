@@ -14,7 +14,10 @@ mock.module('../src/shared/api/client.ts', {
 })
 
 const {
+  applyProgression,
   buildPlanLinkedDaysMap,
+  computeProgramMuscleVolumes,
+  createMesocycle,
   createScheduleDraft,
   dayOfWeekKey,
   deleteWeeklySchedule,
@@ -217,4 +220,89 @@ test('fetch/save/delete weekly schedule target /api/v1/training-schedule with ex
   const delBody = JSON.parse(requests[2].options.body)
   assert.equal(delBody.operationId, 'op-del-1')
   assert.equal(delBody.version, 2)
+})
+
+test('computeProgramMuscleVolumes classifies UNDER (<10), OPTIMAL (10-20), HIGH (>20)', () => {
+  const plans = [
+    {
+      key: 'upper',
+      name: 'Upper',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: 'ex-chest',
+          name: '卧推',
+          recordType: 'WEIGHT_REPS',
+          primaryMuscles: ['CHEST'],
+          sets: 6,
+          reps: 8,
+          weight: 60,
+          restSeconds: 90,
+          notes: '',
+        },
+        {
+          exerciseId: 'ex-back',
+          name: '划船',
+          recordType: 'WEIGHT_REPS',
+          primaryMuscles: ['BACK'],
+          sets: 4,
+          reps: 10,
+          weight: 50,
+          restSeconds: 90,
+          notes: '',
+        },
+        {
+          exerciseId: 'ex-quad',
+          name: '深蹲',
+          recordType: 'WEIGHT_REPS',
+          primaryMuscles: ['QUADRICEPS'],
+          sets: 11,
+          reps: 8,
+          weight: 80,
+          restSeconds: 120,
+          notes: '',
+        },
+      ],
+    },
+  ]
+  const days = [
+    { dayOfWeek: 1, dayType: 'TRAINING', planKey: 'upper', label: 'A' },
+    { dayOfWeek: 2, dayType: 'REST', planKey: null, label: '' },
+    { dayOfWeek: 3, dayType: 'REST', planKey: null, label: '' },
+    { dayOfWeek: 4, dayType: 'TRAINING', planKey: 'upper', label: 'B' },
+    { dayOfWeek: 5, dayType: 'REST', planKey: null, label: '' },
+    { dayOfWeek: 6, dayType: 'REST', planKey: null, label: '' },
+    { dayOfWeek: 7, dayType: 'REST', planKey: null, label: '' },
+  ]
+  const volumes = computeProgramMuscleVolumes(plans, days)
+  const byMuscle = new Map(volumes.map((item) => [item.muscle, item]))
+  assert.equal(byMuscle.get('CHEST')?.effectiveSets, 12)
+  assert.equal(byMuscle.get('CHEST')?.zone, 'OPTIMAL')
+  assert.equal(byMuscle.get('BACK')?.effectiveSets, 8)
+  assert.equal(byMuscle.get('BACK')?.zone, 'UNDER')
+  assert.equal(byMuscle.get('QUADRICEPS')?.effectiveSets, 22)
+  assert.equal(byMuscle.get('QUADRICEPS')?.zone, 'HIGH')
+})
+
+test('mesocycle and progression endpoints dispatch expected HTTP requests', async () => {
+  requests.length = 0
+  responder = async () => ({ id: 'meso-1' })
+  await createMesocycle({
+    operationId: 'op-m-1',
+    occurredAt: '2026-11-25T06:00:00Z',
+    name: '四周增肌',
+    goal: 'HYPERTROPHY',
+    durationWeeks: 4,
+    deloadFinalWeek: true,
+  })
+  assert.equal(requests[0].path, '/api/v1/training-mesocycles')
+  assert.equal(requests[0].options.method, 'POST')
+
+  await applyProgression('prog-1', {
+    operationId: 'op-p-1',
+    occurredAt: '2026-11-25T06:01:00Z',
+    version: 1,
+  })
+  assert.equal(requests[1].path, '/api/v1/training-progressions/prog-1/apply')
+  assert.equal(requests[1].options.method, 'POST')
 })

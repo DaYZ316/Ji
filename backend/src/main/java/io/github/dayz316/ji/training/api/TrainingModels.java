@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -63,6 +64,47 @@ public final class TrainingModels {
         ScheduleDayType(int code) {
             this.code = code;
         }
+    }
+
+    public enum MesocycleStatus {
+        ACTIVE(0), COMPLETED(1), ARCHIVED(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        MesocycleStatus(int code) {
+            this.code = code;
+        }
+    }
+
+    public enum MesocycleWeekPhase {
+        ACCUMULATION(0), INTENSIFICATION(1), DELOAD(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        MesocycleWeekPhase(int code) {
+            this.code = code;
+        }
+    }
+
+    public enum VolumeZone {
+        UNDER, OPTIMAL, HIGH
+    }
+
+    public enum ProgressionStatus {
+        PENDING(0), APPLIED(1), DISMISSED(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        ProgressionStatus(int code) {
+            this.code = code;
+        }
+    }
+
+    public enum ProgressionAction {
+        INCREASE_WEIGHT, INCREASE_REPS, HOLD, DELOAD
     }
 
     public enum RecordKind {
@@ -232,6 +274,92 @@ public final class TrainingModels {
         String completedWorkoutName) {
     }
 
+    public record MuscleVolumeSummary(
+        Muscle muscle,
+        int effectiveSets,
+        VolumeZone zone,
+        int minOptimalSets,
+        int maxOptimalSets) {
+    }
+
+    public record MesocycleWeekInput(
+        @Min(1) @Max(8) int weekNumber,
+        @NotNull MesocycleWeekPhase phase,
+        @NotNull @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal targetRir,
+        @NotNull @DecimalMin("0.40") @DecimalMax("1.25") BigDecimal volumeMultiplier,
+        @NotNull @DecimalMin("0.50") @DecimalMax("1.15") BigDecimal intensityMultiplier,
+        @Size(max = 500) String notes) {
+    }
+
+    public record MesocycleInput(
+        @NotNull UUID operationId,
+        @NotNull Instant occurredAt,
+        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Size(max = 40) String goal,
+        @Min(4) @Max(8) int durationWeeks,
+        LocalDate startDate,
+        @Size(max = 60) String timeZone,
+        boolean deloadFinalWeek,
+        UUID scheduleId,
+        @Size(max = 2000) String notes,
+        @Size(max = 8) List<@NotNull @Valid MesocycleWeekInput> weeks) {
+    }
+
+    public record MesocycleWeekView(
+        int weekNumber,
+        MesocycleWeekPhase phase,
+        BigDecimal targetRir,
+        BigDecimal volumeMultiplier,
+        BigDecimal intensityMultiplier,
+        String notes) {
+    }
+
+    public record MesocycleView(
+        UUID id,
+        UUID scheduleId,
+        String name,
+        String goal,
+        MesocycleStatus status,
+        int durationWeeks,
+        LocalDate startDate,
+        String timeZone,
+        boolean deloadFinalWeek,
+        int currentWeekNumber,
+        MesocycleWeekView currentWeek,
+        List<MesocycleWeekView> weeks,
+        String notes,
+        long version,
+        Instant createdAt,
+        Instant updatedAt) {
+    }
+
+    public record ProgressionItem(
+        UUID planId,
+        String planName,
+        UUID exerciseId,
+        String exerciseName,
+        ProgressionAction action,
+        BigDecimal currentWeight,
+        BigDecimal suggestedWeight,
+        Integer currentReps,
+        Integer suggestedReps,
+        BigDecimal averageRpe,
+        String reason) {
+    }
+
+    public record WeeklyProgressionView(
+        UUID id,
+        LocalDate weekStartDate,
+        UUID mesocycleId,
+        ProgressionStatus status,
+        String summaryText,
+        List<ProgressionItem> items,
+        Instant appliedAt,
+        Instant dismissedAt,
+        long version,
+        Instant createdAt) {
+    }
+
     public record WeeklyScheduleView(
         boolean exists,
         UUID id,
@@ -245,7 +373,26 @@ public final class TrainingModels {
         int plannedTrainingDays,
         int completedTrainingDays,
         int totalWorkoutsThisWeek,
-        List<WeeklyScheduleDayView> days) {
+        List<WeeklyScheduleDayView> days,
+        List<MuscleVolumeSummary> plannedMuscleVolumes,
+        MesocycleView activeMesocycle) {
+        public WeeklyScheduleView(
+            boolean exists,
+            UUID id,
+            String name,
+            String notes,
+            long version,
+            Instant updatedAt,
+            String timeZone,
+            String weekStartDate,
+            int todayDayOfWeek,
+            int plannedTrainingDays,
+            int completedTrainingDays,
+            int totalWorkoutsThisWeek,
+            List<WeeklyScheduleDayView> days) {
+            this(exists, id, name, notes, version, updatedAt, timeZone, weekStartDate, todayDayOfWeek,
+                plannedTrainingDays, completedTrainingDays, totalWorkoutsThisWeek, days, List.of(), null);
+        }
     }
 
     public record WeeklyNewPlanDraft(

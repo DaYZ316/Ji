@@ -6,6 +6,8 @@ import io.github.dayz316.ji.training.internal.mapper.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
@@ -24,12 +26,14 @@ public class WorkoutService {
     private final WorkoutRestMapper rests;
     private final WorkoutPauseMapper pauses;
     private final TrainingPlanService plans;
+    private final TrainingMesocycleService mesocycles;
     private final TrainingOperations operations;
     private final TrainingExerciseSupport exercises;
     private final Clock clock;
 
     public WorkoutService(WorkoutMapper workouts, WorkoutExerciseMapper workoutExercises, WorkoutSetMapper workoutSets,
-                          WorkoutRestMapper rests, WorkoutPauseMapper pauses, TrainingPlanService plans, TrainingOperations operations,
+                          WorkoutRestMapper rests, WorkoutPauseMapper pauses, TrainingPlanService plans,
+                          TrainingMesocycleService mesocycles, TrainingOperations operations,
                           TrainingExerciseSupport exercises, Clock clock) {
         this.workouts = workouts;
         this.workoutExercises = workoutExercises;
@@ -37,6 +41,7 @@ public class WorkoutService {
         this.rests = rests;
         this.pauses = pauses;
         this.plans = plans;
+        this.mesocycles = mesocycles;
         this.operations = operations;
         this.exercises = exercises;
         this.clock = clock;
@@ -73,6 +78,7 @@ public class WorkoutService {
         for (var item : items) {
             exercises.requireActive(user, item.exerciseId, item.recordType);
         }
+        var activeWeek = mesocycles.currentWeekFor(user, input.occurredAt());
         var w = new Workout();
         w.id = UUID.randomUUID();
         w.userId = user;
@@ -97,8 +103,9 @@ public class WorkoutService {
             e.restSeconds = item.restSeconds;
             e.notes = item.notes;
             workoutExercises.insert(e);
-            for (var source : targets.getOrDefault(item.id, List.of())) {
-                addWorkoutSet(e, source.position, target(source));
+            var scaledTargets = applyMesocycleScaling(targets.getOrDefault(item.id, List.of()), activeWeek);
+            for (int i = 0; i < scaledTargets.size(); i++) {
+                addWorkoutSet(e, i, scaledTargets.get(i));
             }
         }
         operations.remember(user, input.operationId(), "START_WORKOUT", input, w.id, input.occurredAt());
@@ -803,6 +810,55 @@ public class WorkoutService {
     private Target target(TrainingPlanSet s) {
         return new Target(new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds,
             setType(s.setType), s.rpe);
+    }
+
+    private List<Target> applyMesocycleScaling(List<TrainingPlanSet> sourceSets, TrainingMesocycleWeek week) {
+        if (sourceSets.isEmpty()) {
+            return List.of();
+        }
+        if (week == null || (week.volumeMultiplier.compareTo(BigDecimal.ONE) == 0
+            && week.intensityMultiplier.compareTo(BigDecimal.ONE) == 0)) {
+            return sourceSets.stream().map(this::target).toList();
+        }
+        double volMult = week.volumeMultiplier.doubleValue();
+        double intMult = week.intensityMultiplier.doubleValue();
+        var warmups = new ArrayList<TrainingPlanSet>();
+        var working = new ArrayList<TrainingPlanSet>();
+        for (var s : sourceSets) {
+            if (setType(s.setType) == SetType.WARMUP) {
+                warmups.add(s);
+            } else {
+                working.add(s);
+            }
+        }
+        var result = new ArrayList<Target>();
+        for (var w : warmups) {
+            result.add(target(w));
+        }
+        if (!working.isEmpty()) {
+            int targetCount = volMult == 1.0 ? working.size()
+                : Math.min(30 - warmups.size(), Math.max(1, (int) Math.round(working.size() * volMult)));
+            int baseCount = Math.min(working.size(), targetCount);
+            for (int i = 0; i < baseCount; i++) {
+                result.add(scaleTarget(working.get(i), intMult));
+            }
+            var tail = working.getLast();
+            for (int i = baseCount; i < targetCount; i++) {
+                result.add(scaleTarget(tail, intMult));
+            }
+        }
+        return result;
+    }
+
+    private Target scaleTarget(TrainingPlanSet s, double intensityMultiplier) {
+        BigDecimal scaledWeight = s.weight;
+        if (scaledWeight != null && scaledWeight.signum() > 0 && intensityMultiplier != 1.0) {
+            double raw = scaledWeight.doubleValue() * intensityMultiplier;
+            double rounded = Math.max(0.5, Math.round(raw * 2.0) / 2.0);
+            scaledWeight = BigDecimal.valueOf(rounded).setScale(1, RoundingMode.HALF_UP);
+        }
+        return new Target(new Values(s.reps, scaledWeight, s.durationSeconds, s.distanceMeters),
+            s.restSeconds, setType(s.setType), s.rpe);
     }
 
     private void closePause(Workout w, Instant at) {
