@@ -45,6 +45,7 @@ export function MonthlyCadencePanel({
   const { t } = useTranslation('progress')
   const titleId = useId()
   const svgRef = useRef<SVGSVGElement>(null)
+  const suppressedHoverDayRef = useRef<string | null>(null)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [pinnedDay, setPinnedDay] = useState<string | null>(null)
 
@@ -89,10 +90,14 @@ export function MonthlyCadencePanel({
   const numberFormatter = new Intl.NumberFormat(locale)
   const formatCount = (value: number) => numberFormatter.format(value)
 
-  const activeDayDate = hoveredDay ?? pinnedDay
-  const activeDay = activeDayDate
-    ? (cadence.days.find((day) => day.date === activeDayDate) ?? null)
+  const pinnedDayItem = pinnedDay
+    ? (cadence.days.find((day) => day.date === pinnedDay) ?? null)
     : null
+  const hoveredDayItem = hoveredDay
+    ? (cadence.days.find((day) => day.date === hoveredDay) ?? null)
+    : null
+  const activeDay = hoveredDayItem ?? pinnedDayItem
+  const hasHighlightedDay = pinnedDayItem !== null || hoveredDayItem !== null
 
   const plotWidth = SVG_WIDTH - PAD_LEFT - PAD_RIGHT
   const step = plotWidth / Math.max(1, cadence.days.length)
@@ -139,6 +144,28 @@ export function MonthlyCadencePanel({
     return base
   }
 
+  function updateHoveredDay(date: string | null) {
+    if (date === null) {
+      suppressedHoverDayRef.current = null
+      setHoveredDay(null)
+      return
+    }
+    if (suppressedHoverDayRef.current === date) return
+    suppressedHoverDayRef.current = null
+    setHoveredDay(date)
+  }
+
+  function togglePinnedDay(date: string) {
+    if (pinnedDay === date) {
+      suppressedHoverDayRef.current = date
+      setPinnedDay(null)
+      setHoveredDay(null)
+      return
+    }
+    suppressedHoverDayRef.current = null
+    setPinnedDay(date)
+  }
+
   function scrubPointer(event: PointerEvent<SVGSVGElement>) {
     const svg = svgRef.current
     if (!svg || cadence.days.length === 0) return
@@ -147,21 +174,22 @@ export function MonthlyCadencePanel({
     const svgX = ((event.clientX - rect.left) / rect.width) * SVG_WIDTH
     const rawIndex = Math.floor((svgX - PAD_LEFT) / step)
     if (rawIndex < 0 || rawIndex >= cadence.days.length) {
-      setHoveredDay(null)
+      updateHoveredDay(null)
       return
     }
-    setHoveredDay(cadence.days[rawIndex].date)
+    updateHoveredDay(cadence.days[rawIndex].date)
   }
 
   function handleDayKeyDown(event: KeyboardEvent<SVGGElement>, index: number, date: string) {
     if (event.key === 'Escape') {
+      suppressedHoverDayRef.current = null
       setPinnedDay(null)
       setHoveredDay(null)
       return
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      setPinnedDay((current) => (current === date ? null : date))
+      togglePinnedDay(date)
       return
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -359,13 +387,13 @@ export function MonthlyCadencePanel({
                 ref={svgRef}
                 key={cadence.month}
                 className={styles.cadenceSvg}
-                data-has-active={activeDay !== null || undefined}
+                data-has-active={hasHighlightedDay || undefined}
                 viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
                 role="group"
                 aria-label={t(($) => $.month.cadenceLabel)}
                 onPointerMove={scrubPointer}
                 onPointerDown={scrubPointer}
-                onPointerLeave={() => setHoveredDay(null)}
+                onPointerLeave={() => updateHoveredDay(null)}
               >
                 <g aria-hidden="true">
                   {cadence.days.map((day, index) => {
@@ -438,8 +466,9 @@ export function MonthlyCadencePanel({
                   {cadence.days.map((day, index) => {
                     const cx = Math.round((PAD_LEFT + (index + 0.5) * step) * 100) / 100
                     const barX = Math.round((cx - barWidth / 2) * 100) / 100
-                    const isActive = activeDay?.date === day.date
-                    const isPinned = pinnedDay === day.date
+                    const isPinned = pinnedDayItem?.date === day.date
+                    const isHovered = hoveredDayItem?.date === day.date
+                    const isHighlighted = isPinned || isHovered
                     const upHeight =
                       day.trainingRatio > 0 ? Math.round(day.trainingRatio * MAX_BAR * 10) / 10 : 3
                     const downHeight =
@@ -454,20 +483,18 @@ export function MonthlyCadencePanel({
                         key={day.date}
                         className={styles.cadenceDay}
                         data-day-index={index}
-                        data-active={isActive || undefined}
+                        data-active={isHighlighted || undefined}
                         data-future={day.isFuture || undefined}
                         tabIndex={0}
                         role="button"
                         aria-label={daySummary}
                         aria-pressed={isPinned}
-                        onMouseEnter={() => setHoveredDay(day.date)}
-                        onFocus={() => setHoveredDay(day.date)}
+                        onMouseEnter={() => updateHoveredDay(day.date)}
+                        onFocus={() => updateHoveredDay(day.date)}
                         onBlur={() =>
                           setHoveredDay((current) => (current === day.date ? null : current))
                         }
-                        onClick={() =>
-                          setPinnedDay((current) => (current === day.date ? null : day.date))
-                        }
+                        onClick={() => togglePinnedDay(day.date)}
                         onKeyDown={(event) => handleDayKeyDown(event, index, day.date)}
                       >
                         <rect
@@ -506,7 +533,7 @@ export function MonthlyCadencePanel({
                             r={day.isToday ? 2.8 : 2.1}
                           />
                         )}
-                        {isActive && day.workoutRecords > 0 && (
+                        {isHighlighted && day.workoutRecords > 0 && (
                           <text
                             className={`${styles.cadenceInlineValue} ${styles.cadenceInlineValueUp}`}
                             x={cx}
@@ -517,7 +544,7 @@ export function MonthlyCadencePanel({
                             {t(($) => $.month.inlineSets, { count: day.completedSets })}
                           </text>
                         )}
-                        {isActive && day.mealCount > 0 && (
+                        {isHighlighted && day.mealCount > 0 && (
                           <text
                             className={styles.cadenceInlineValue}
                             x={cx}
