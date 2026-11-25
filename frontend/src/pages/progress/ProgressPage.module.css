@@ -912,17 +912,13 @@
 }
 
 .cadenceHighlight {
-  fill: color-mix(in srgb, var(--primary) 12%, transparent);
+  fill: none;
   opacity: 0;
   transition: opacity var(--motion-press) var(--ease-out);
 }
 
-.cadenceDay[data-active='true'] .cadenceHighlight,
 .cadenceDay:focus-visible .cadenceHighlight {
   opacity: 1;
-}
-
-.cadenceDay:focus-visible .cadenceHighlight {
   stroke: var(--primary);
   stroke-width: 1.5;
 }
