@@ -63,7 +63,12 @@
   stroke-linecap: round;
   transition:
     stroke-dasharray 660ms var(--ring-sprint),
-    stroke var(--motion-feedback) var(--ease-out);
+    stroke var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.progress[data-empty='true'] {
+  opacity: 0;
 }
 
 .progress[data-over='true'] {
@@ -193,7 +198,8 @@
 }
 
 .ring[data-variant='compact'] .center {
-  padding: var(--space-4);
+  gap: 2px;
+  padding: var(--space-3);
 }
 
 .goalTag {
@@ -221,7 +227,7 @@
 }
 
 .ring[data-variant='compact'] .value {
-  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
 }
 
 .unit {
@@ -230,6 +236,12 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.ring[data-variant='compact'] .unit {
+  font-size: 10px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
 }
 
 .delta,
@@ -266,6 +278,18 @@
 .previewDelta[data-tone='sub'] {
   background: var(--raised);
   color: var(--ink);
+}
+
+.ring[data-variant='compact'] :is(.delta, .previewDelta) {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.ring[data-variant='compact'] .delta[data-over='true'] {
+  background: transparent;
 }
 
 .nutrients {

@@ -250,6 +250,7 @@ export function CalorieRing({
           )}
           <circle
             className={styles.progress}
+            data-empty={visibleFill <= 0 ? 'true' : undefined}
             data-over={over ? 'true' : undefined}
             cx={CENTER}
             cy={CENTER}
